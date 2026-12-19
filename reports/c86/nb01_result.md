@@ -1,0 +1,4 @@
+REQ-046 ON-DEV 4c1b652f5 test app/agent/tests/unit/v168_round_count_text_test.py, v170_action_once_test.py, rc2_vibe_grouping_status_test.py PASS (50 passed, 1 skipped); live vibe walk with an unmet ask still BLOCKED on REQ-1481 (no Preview/Validate/Repair/MVP run submitted)
+REQ-481 FIXED (cherry-pick of 57ed099cc: Monitor page had no value disclaimer beside the Discovery effort saved box; the commit was only on scratch/c98_g481, never on dev) test app/frontend/test/req481MonitorDisclaimer.test.mjs fail-before (assert on dev MonitorPage.jsx: no ValueDisclaimer import) pass-after (1/1); noCompanyNames 11/11, notebook cmp ok, bundle no diff, frontend npm run build ok, dist committed
+REQ-BIG-01 ON-DEV 8242c1010,96a185eaa test app/backend/test/sqlStatements.test.js (30/30) and app/backend/test/implementHistoryLatency.test.js (2/2) PASS; live walk needs a >25 MiB result, not walkable
+DONE 1e26665ea
