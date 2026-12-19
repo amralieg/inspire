@@ -1,0 +1,2 @@
+D-BLOCKED-1825 DUPLICATE scratch/c98_mdblocked1825r2 85941850f superseded: the row records a harness permission refusal (11-15), not a code defect. Its REQ-048 half (30M-row copy) is superseded by D-NO30M (out of RC scope). Its REQ-311 half is DONE (live walk in ledger). REQ-037 is DONE; REQ-040/042 are tracked on their own rows (BUILDING). No code change, no test, no App created (nothing to delete). No earlier brief branch (origin/scratch/c98_mdblocked1825) exists.
+DONE 85941850f
