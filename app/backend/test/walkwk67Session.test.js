@@ -14,3 +14,9 @@ test('wk67 walk finds a session through the Open run buttons', () => {
   assert.doesNotMatch(walk, /a\[href\*="\/review\/"\]/);
   assert.match(walk, /name: \/\^Open run \//);
 });
+
+test('wk67 walk judges "at the top" against the use case list, not a fixed pixel row', () => {
+  assert.doesNotMatch(walk, /first\.top < 400/);
+  assert.match(walk, /progress is not above the use case list/);
+  assert.match(walk, /findSessions\(page\)\)\[0\]/);
+});

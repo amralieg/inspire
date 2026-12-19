@@ -46,11 +46,8 @@ for (const vp of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
   const assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
   writeFileSync(`${out}/served_assets_${vp}.txt`, assets.join('\n')); meta[`assets_${vp}`] = assets;
-  let sessions = [];
   await row(page, log, 'REQ-AUD-12', vp, async () => {
     await page.locator('[data-run-boxes]').first().waitFor({ state: 'visible', timeout: 45000 });
-    // Run cards open through an "Open run <name>" button (ChoosePage), not an anchor: find a finished run with use cases by clicking them in turn.
-    sessions = await findSessions(page);
     const boxes = await page.locator('[data-run-boxes]').count();
     const saved = await page.locator('[data-saved-open]').count();
     const texts = await page.locator('[data-saved-open]').evaluateAll((es) => es.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
@@ -63,9 +60,10 @@ for (const vp of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     const counts = await page.locator('[data-run-boxes]').first().innerText().then((t) => t.replace(/\s+/g, ' ')).catch(() => '');
     const overall = await page.locator('[data-overall]').count();
     const overallText = overall ? (await page.locator('[data-overall]').first().innerText()).replace(/\s+/g, ' ') : '';
-    return { failures, runBoxes: boxes, savedBoxes: saved, savedTexts: texts, firstRunBoxesText: counts.slice(0, 600), overallBands: overall, overallText: overallText.slice(0, 400), sessions };
+    return { failures, runBoxes: boxes, savedBoxes: saved, savedTexts: texts, firstRunBoxesText: counts.slice(0, 600), overallBands: overall, overallText: overallText.slice(0, 400) };
   });
-  const session = a.session || sessions[0];
+  // Run cards open through an "Open run <name>" button (ChoosePage), not an anchor: find a finished run with use cases by clicking them in turn (after the AUD-12 row, which needs the list as loaded).
+  const session = a.session || (await findSessions(page))[0];
   await row(page, log, 'REQ-769', vp, async () => {
     if (!session) throw new Error('no run on #/start to open (no session id found)');
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
@@ -83,7 +81,7 @@ for (const vp of a.vp ? [a.vp] : ['desktop', 'laptop']) {
       const s = await bar.evaluate((el) => {
         const p = el.querySelector('[role=progressbar]'); const t = el.querySelector('[data-total-amount]'); const l = el.querySelector('[data-value-run-label]');
         const box = el.querySelector('[data-value-run-total]'); const bb = box && box.getBoundingClientRect(); const pbr = p && p.getBoundingClientRect(); const eb = el.getBoundingClientRect();
-        return { now: p && p.getAttribute('aria-valuenow'), max: p && p.getAttribute('aria-valuemax'), label: l && l.innerText.replace(/\s+/g, ' '), total: t && t.innerText, boxLeft: bb && Math.round(bb.left), barLeft: pbr && Math.round(pbr.left), top: Math.round(eb.top), done: [...el.querySelectorAll('button')].some((b) => /^Dismiss$/.test(b.innerText.trim())) };
+        return { now: p && p.getAttribute('aria-valuenow'), max: p && p.getAttribute('aria-valuemax'), label: l && l.innerText.replace(/\s+/g, ' '), total: t && t.innerText, boxLeft: bb && Math.round(bb.left), barLeft: pbr && Math.round(pbr.left), top: Math.round(eb.top), bottom: Math.round(eb.bottom), firstRowTop: (() => { const c = document.querySelector('input[type=checkbox][aria-label^="Select "]:not([aria-label="Select all"])'); return c ? Math.round(c.getBoundingClientRect().top) : null; })(), done: [...el.querySelectorAll('button')].some((b) => /^Dismiss$/.test(b.innerText.trim())) };
       }).catch(() => null);
       if (s) samples.push({ t: Math.round((Date.now() - t0) / 1000), ...s });
       if (s && !shot && Number(s.now) >= 1 && Number(s.now) < Number(s.max)) { await page.screenshot({ path: `${out}/shots/REQ-769_${vp}_midrun.png` }).catch(() => {}); shot = true; }
@@ -97,7 +95,7 @@ for (const vp of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     const failures = [];
     if (!last.label || !/\d+ of \d+/.test(last.label)) failures.push(`label is not "n of N": ${last.label}`);
     if (last.boxLeft == null || last.barLeft == null || !(last.boxLeft <= last.barLeft)) failures.push(`total box is not left of the bar (box ${last.boxLeft}, bar ${last.barLeft})`);
-    if (!(first.top < 400)) failures.push(`progress is not at the top (top ${first.top})`);
+    if (!(first.firstRowTop == null || first.bottom <= first.firstRowTop)) failures.push(`progress is not above the use case list (bar bottom ${first.bottom}, first row ${first.firstRowTop})`);
     if (!grew) failures.push(`the total never grew: ${[...new Set(totals)].join(' | ')}`);
     return { failures, session, useCases: nCases, samples: samples.filter((_, i) => i % 3 === 0 || i === samples.length - 1), final: last };
   });
