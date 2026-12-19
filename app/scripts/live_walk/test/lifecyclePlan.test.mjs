@@ -54,3 +54,16 @@ test('REQ-189 must fail: the discovery launch body only uses widget names the no
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.ok(src.includes('discoveryParams(') && src.includes('launch_pending'), 'L02 must use discoveryParams and re-ask on a 202 launch_pending');
 });
+
+test('REQ-189 must fail: the walk builds a use case the session really has, not a hardcoded id', async () => {
+  const { readFileSync } = await import('node:fs');
+  const plan = await import('../lifecyclePlan.mjs');
+  assert.equal(typeof plan.firstUseCaseId, 'function', 'lifecyclePlan.mjs must export firstUseCaseId');
+  assert.equal(plan.firstUseCaseId([{ id: 'N02-U03' }, { id: 'N01-U01' }]), 'N02-U03');
+  assert.equal(plan.firstUseCaseId([{ use_case_id: 'X1' }]), 'X1');
+  assert.equal(plan.firstUseCaseId([]), '');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(!src.includes("'N01-U01'") || src.includes('firstUseCaseId('), 'no hardcoded default use case id');
+  assert.ok(!/uc: a\.uc \|\| 'N01-U01'/.test(src), 'ctx.uc must not default to a hardcoded id');
+  assert.ok(src.includes('ctx.uc = a.uc || firstUseCaseId('), 'L03 must pick the session use case');
+});

@@ -17,6 +17,12 @@ export function discoveryParams({ business, database, tables, out }) {
   return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '15_operation': 'Discover Use Cases', '11_generation_path': out };
 }
 
+// The id of the first use case a discovery session produced (the walk must build one the session has, never a guessed id).
+export function firstUseCaseId(list = []) {
+  const u = (list || [])[0] || {};
+  return String(u.id ?? u.use_case_id ?? u.usecase_id ?? u.No ?? u.no ?? '');
+}
+
 // Problems in a plan: a required step missing, an unknown or duplicate step, a step that asserts nothing, steps out of order. [] means complete.
 export function planProblems(steps = STEPS) {
   const out = [];
