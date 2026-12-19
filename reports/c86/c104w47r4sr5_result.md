@@ -31,4 +31,4 @@ M764_tiles AMBER run 1001004549642264: 5 tiles for 5 typed use cases; desktop 5 
 M765_score PASS run 898689421663265 (my-gcp, results .../walks/c104w47r4sr4b_20261219T040209Z, session 1797650680009880506): Review tab shows a 0-10 match score on 4 use case rows (desktop scores 9,7,3; laptop 9,3,7), 0 console errors, 0 4xx/5xx; shots M765_score_desktop.png and M765_score_laptop.png
 M764_tiles AMBER: the review run reads only M765_score, so tiles were not re-read; last reading (run 1001004549642264) was 5 tiles for 5 typed use cases, 1 matched, 2 partly matched, 2 waiting, colour order unproven
 D-33 CLEANUP: App inspire-c98-c104w47 deleted on my-gcp (state DELETING after databricks apps delete); no jobs matching c104w47 listed on my-gcp; nothing else created, no refused deletes
-DONE b5481af61
+DONE 984301a70
