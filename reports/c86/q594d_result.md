@@ -1,0 +1,6 @@
+REQ-594d FIXED scratch/c98_q594d f039e503e: already on origin/dev (64f0d362b absolute Request Access link + search-listings read; 24a055ed7 and 260302405 fail-first tests). Backend c47MarketplaceLink, req594dMarketplaceRoute, r594_valueKinds: 9 of 9 pass on f039e503e (node --test, deps installed with npm ci). No new code needed.
+Install: dry-run v1.6.2-rc.5 from f039e503e built on my-aws (assets via build_via_proxy, rc_release.py --dry-run, leak scan 0 hits); workspace installer run 106047187276969 ended TERMINATED SUCCESS; scratch App inspire-c98-q594d reached RUNNING.
+Live walk NOT DONE: the Value macro step (Marketplace Request Access link, empty list line) only shows for a use case with economic factors, which needs a finished Discover run on the fresh App (fixture tables, grants, a long run); none was started. Code proof stands.
+Created and cleaned (D-33): App inspire-c98-q594d on my-aws deleted (state DELETING at 05:35Z); workspace folder c98q594d deleted; no schema or job of mine left (installer job run only). Local files only: ~/rcset_q594d.json, ~/c98w/q594d.
+Note for the next attempt: rc_release.py needs the repo root for both dirs (not app/), and drive_install.py needs work/<tag> (symlink to <tag>-dry).
+DONE f039e503e
