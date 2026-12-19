@@ -60,3 +60,10 @@ export async function submitWithPersonGrant(submit, grant) {
   if (!granted.ok) return { first, granted, final: granted };
   return { first, granted, final: await submit() };
 }
+
+// A failed build is reported by its status_message (the cause); the JSON dump opens with spec_json and the cause was cut off (run 31950231271225).
+export function buildFailure(body) {
+  const l = (body && body.latest) || body || {};
+  const msg = String(l.status_message || (body && body.status_message) || '').replace(/\s+/g, ' ').trim();
+  return `build failed: ${msg ? msg.slice(0, 600) : JSON.stringify({ status: l.status, spec_version: l.spec_version })}`;
+}

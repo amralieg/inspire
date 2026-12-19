@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildFailure } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -70,4 +70,10 @@ test('REQ-479 must-keep: nobody-can-grant, a failed grant and a clean 200 are re
 test('REQ-479 must-fail: a Discover run carries its own session id like the Start page, so the launch record names the launcher (run 971536164019955: grant-access 403 "no record of who launched session")', () => {
   const b = discoveryRunBody({ business: 'Access check', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o' });
   assert.match(b.params['14_session_id'], /^\d{14,19}$/);
+});
+
+test('REQ-479 must-fail: a failed build names its status_message first, not the spec_json dump that hid the cause (run 31950231271225)', () => {
+  const body = { latest: { status: 'failed', spec_version: 1, spec_json: { config: { x: 'y'.repeat(900) } }, status_message: 'App not published: page.json does not fit the App' } };
+  assert.match(buildFailure(body), /^build failed: App not published: page\.json does not fit the App$/);
+  assert.match(buildFailure({ latest: { status: 'failed', spec_version: 2 } }), /"status":"failed"/);
 });
