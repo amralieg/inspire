@@ -2236,3 +2236,17 @@ class UnpackBundleStageTest(unittest.TestCase):
                 self.assertEqual(len(stages), 1)
                 self.assertNotEqual(stages[0], shared)
                 self.assertFalse(os.path.exists(stages[0]), "the private stage is removed after the copy")
+
+
+class AppAtLimitTest(unittest.TestCase):
+    def test_limit_refusal_for_an_existing_app_counts_as_existing(self):  # REQ-1175
+        limit = Resp(400, {}, "Failed to create app x. Workspace has reached the maximum limit of 100 apps.")
+        self.assertTrue(setup._app_already_there(limit, lambda p: {"name": "x"}, "x"))
+        self.assertTrue(setup._app_already_there(Resp(409, {}, "App already exists"), lambda p: 1 / 0, "x"))
+
+    def test_limit_refusal_for_a_missing_app_still_fails(self):
+        def missing(path):
+            raise RuntimeError("404")
+        limit = Resp(400, {}, "reached the maximum limit of 100 apps")
+        self.assertFalse(setup._app_already_there(limit, missing, "x"))
+        self.assertFalse(setup._app_already_there(Resp(200, {}, ""), lambda p: {"name": "x"}, "x"))
