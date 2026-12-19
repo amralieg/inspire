@@ -192,6 +192,8 @@ class _EngineSpark:
     def __init__(self, duckdb, sqlglot):
         self.duckdb, self.sqlglot = duckdb, sqlglot
         self.db = duckdb.connect()
+        # Spark's TIMESTAMP_MICROS is not a duckdb builtin in current releases; the engine stand-in supplies it (REQ-229 harness).
+        self.db.execute("CREATE OR REPLACE MACRO timestamp_micros(x) AS make_timestamp(x)")
         self.db.execute("ATTACH ':memory:' AS m")
         self.db.execute("CREATE SCHEMA m.inspire")
         self.props = {}
@@ -214,6 +216,13 @@ class _EngineSpark:
                            for r in found])
         if text.startswith("SHOW TBLPROPERTIES"):
             return _Frame([{"key": k, "value": v} for k, v in self.props.items()])
+        if text.startswith("DESCRIBE HISTORY "):  # Delta-only: one version row, enough for a version probe
+            return _Frame([{"version": 0}])
+        if re.match(r"(OPTIMIZE|VACUUM) ", text):  # Delta file maintenance has no duckdb counterpart and changes no rows
+            return _Frame([])
+        if re.match(r"ALTER TABLE \S+ SET TBLPROPERTIES", text):  # table properties are Delta-only: record them, as Spark would
+            self.props.update(re.findall(r"'([^']*)' = '([^']*)'", text))
+            return _Frame([])
         clone = re.match(r"CREATE OR REPLACE TABLE (\S+) DEEP CLONE (\S+)$", text)
         if clone:
             return _Frame(self.rows(f"CREATE OR REPLACE TABLE {clone.group(1)} AS SELECT * FROM {clone.group(2)}".replace("`", '"')))
@@ -300,17 +309,20 @@ def test_the_merge_carries_actions_on_a_sql_engine(agent_ns):
     assert "kept 2 dismissed records in Monitor (2 out of Act now)" in "\n".join(printed)
 
 
-def test_a_table_from_before_the_action_columns_gets_them_on_a_sql_engine(agent_ns):
+def test_a_table_from_before_the_action_columns_does_not_get_them_added_on_a_sql_engine(agent_ns):
+    # D-G17-6 (4d, REQ-229): the same rule as the test at line 105, on a real SQL engine: a run never adds the action columns to an existing table.
     spark = _engine()
     _stage(spark, 1, [("a", "Act now"), ("b", "Review")])
     _run(agent_ns, spark)
     for name, _kind in ACTIONS:
         spark.rows(f"ALTER TABLE {RESULT_TABLE} DROP COLUMN {name}")
     _stage(spark, 2, [("a", "Act now"), ("b", "Act now")])
-    printed = _run(agent_ns, spark)
-    assert any(p.startswith("Actions: added action_owner, action_status, action_choice, action_due") for p in printed)
-    now = _current(spark)
-    assert {k: (r["run_id"], r["action_status"]) for k, r in now.items()} == {"a": ("r-2", None), "b": ("r-2", None)}
+    try:
+        printed = _run(agent_ns, spark)
+    except Exception:  # the merge may refuse a table without the columns; what matters here is that it never adds them
+        printed = []
+    assert not any(p.startswith("Actions: added") for p in printed)
+    assert not {name for name, _kind in ACTIONS} & {r["column_name"] for r in spark.rows(f"DESCRIBE {RESULT_TABLE}")}, "no action column was added"
 
 
 def test_the_job_parameters_say_who_asked_for_a_run_with_schedule_as_the_default(agent_ns):
