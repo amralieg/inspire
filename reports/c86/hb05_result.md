@@ -1,0 +1,9 @@
+# hb05 (REQ-329, REQ-354) on scratch/c98_hb05 from origin/dev febd13410
+Build: dry-run v1.6.2-rc.9 from febd13410 (leak scan 0 hits); installer run 471057258315641 (my-gcp) TERMINATED SUCCESS onto the existing App inspire-c98-q776 (no App created or deleted).
+App: https://inspire-c98-q776-8259555029405006.gcp.databricksapps.com RUNNING/ACTIVE, deployment 01f1fbce6f8819cba0bfc3c7033ade22. Served asset hash index-DCl4bUAC.js = built index-DCl4bUAC.js (probe walk run 693113767438397).
+Local tests at febd13410: v354_build_jobs_uninstall_test + v329_grouping_wins_test + v261_siblings_test = 35 passed.
+REQ-329 WAITING-READ wizard Grouping-step walks (mvp.mjs --grouping --storage-only, session 8824060580295951081, use case Forecast Order Revenue, never starts a build) ran SUCCESS: desktop run 302952236718010, laptop run 822598925040637 (my-gcp); results not yet read, so no PASS claimed. Folders: /Workspace/Users/amr.ali@databricks.com/c98hb05walks/hb05desktop_20261219T171707Z and hb05laptop_20261219T171707Z.
+REQ-329 note: the acceptance (a forecast build groups by the chosen column) needs a build run; an MVP build always builds an App (REQ-514), so it must update an existing generated App or it is BLOCKED by the no-App-create stop. Not attempted.
+REQ-354 NOT-WALKABLE on this brief: Uninstall all deletes the MVP App, a hard stop (never delete an App). Evidence: dev febd13410, v354_build_jobs_uninstall_test passes (35 passed above). No PASS claimed.
+Created: walk folder c98hb05walks, workspace folder c98hb05, schema use inside c98_wk8_inst; no Apps, jobs, alerts, dashboards or Genie spaces created (serverless walk runs only).
+WAITING 302952236718010,822598925040637 my-gcp export the two result folders, read results.json rows (shots, console/4xx), write REQ-329 verdict and screenshots under reports/c86/shots, then DONE
