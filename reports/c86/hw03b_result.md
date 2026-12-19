@@ -1,0 +1,3 @@
+REQ-1175 NOT-WALKABLE coordination row (Governor 06 session-count directive), no product surface; dev tip febd13410; not claimed PASS
+REQ-1223 not yet walked: dry-run release v1.6.2-rc.9 built from febd13410 (leak scan 0 hits), installed on inspire-c98-c104w20r2 (my-gcp) by installer run 1010438368310826; walk script app/scripts/live_walk/walkc65005.mjs pushed (8050a1750)
+WAITING 1010438368310826 my-gcp when SUCCESS: databricks apps get inspire-c98-c104w20r2 (RUNNING), record served asset hash vs build, cp app/frontend/test/ui/support/uiFlowProbe.js app/scripts/live_walk/, submit walkc65005.mjs via submit_walk.py (--base /Workspace/Users/<me>/walks, '--' before script args) at both viewports, then write PASS/FAIL rows
