@@ -7,4 +7,4 @@ REQ-589 WALK h589r3 fixed walker resubmitted as serverless run 361671403286713 o
 REQ-589_desktop PASS 1440x900 walk run 361671403286713 on my-gcp against scratch App inspire-c98-h589 (build v1.6.2-rc.8 from fa9219f72, shown in the page header): Get Started clicked, Runs page lists the demo run, Start New Discovery opens the wizard; console errors 0, 4xx/5xx 0, shot REQ-589_desktop.png; row product state FIXED-PRIOR on dev 85941850f
 REQ-589_laptop PASS 1280x800 same run 361671403286713, same clicks, console errors 0, 4xx/5xx 0, shot REQ-589_laptop.png
 REQ-589 CLEANUP D-33: deleted App inspire-c98-h589 (confirmed gone), walk result folders and installer upload folder in my workspace on my-gcp. No schema or job for h589 existed in c98_wk8_inst or the job list (the shared catalog and its other schemas belong to other builders and were left alone). Nothing refused. No product code changed on this branch, so no fail-first test applies.
-DONE 897ed91d7
+DONE 8310cf70e
