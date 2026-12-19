@@ -4,3 +4,4 @@ REQ-534 PASS-ON-DEV 327664c63 origin/dev already satisfies the row: explainers.j
 REQ-534 NOT-WALKABLE chips render only inside a finished use case's records and story views; c104w39r3 showed no generated App can be built on my-aws (MVP build blocked by an unrelated leftover App, REQ-527/530 root cause), so the passing browser-driven Playwright tests on the real TermChip bundle are the proof. No App, job, alert, dashboard or Genie space created; D-33 has nothing to delete.
 Ledger note: the row still reads BUILDING; it can move to DONE on this evidence.
 
+DONE 39ba6c514
