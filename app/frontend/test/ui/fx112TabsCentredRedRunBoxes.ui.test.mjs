@@ -22,6 +22,8 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       const vw = await page.evaluate(() => document.documentElement.clientWidth);
       assert.ok(Math.abs((left + right) / 2 - vw / 2) <= 40, `tabs centred: centre ${(left + right) / 2} vs page ${vw / 2}`);
       assert.ok(right - left <= vw * 0.6, `tabs are a centred group, not full width (${right - left} of ${vw})`);
+      const top = await list.evaluate((el) => el.getBoundingClientRect().top);
+      assert.ok(top < 260, `REQ-AUD-07: the tabs sit at the top of the page, above the run summary (y=${Math.round(top)})`);
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();
