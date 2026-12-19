@@ -1,0 +1,5 @@
+REQ-179 NOT-WALKABLE cbd61fded origin/dev already satisfies the row: the row is a one-time recovery of the agent notebook after a whole-file stage-3 checkout, not a screen. a2195c659 (recovered notebook) is an ancestor of dev; on dev cbd61fded: noCompanyNames.test.js 11/11 pass, cmp app/agent/agent/dbx_inspire_ai_agent.ipynb app/dbx_inspire_ai_agent.ipynb identical, node scripts/bundle-agent-notebook.mjs leaves no diff (git status clean). Earlier attempts q179, h179, q179n reached the same result (dd81459ec); no code change made, so no fail-first test is possible.
+REQ-179 note: c104w01r12sr6 recorded REQ-179 FAIL (Build page "0 of 1 MVP ready" after an as-is rebuild, runs 109828684468052 / 617365874016655 on my-gcp). That is the rebuild-as-is vibe behaviour (REQ-186/REQ-192/REQ-290 area), not notebook recovery; not fixed here, not claimed fixed. Recommend the coordinator re-scope that observation to its own row and close REQ-179 on serverless CI for dev.
+NOT verified: Python behavioural suite (serverless CI, coordinator's); no App installed, nothing to delete (D-33).
+Created assets: none.
+DONE cbd61fded
