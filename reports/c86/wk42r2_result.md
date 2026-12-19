@@ -1,0 +1,13 @@
+# wk42r2 result (continues wk42r1) (REQ-189)
+Build: dry-run release v1.6.2-rc.1 from origin/dev 024397dc8 (leak scan 0 hits, nothing published); target App inspire-c98-v530r1 on my-gcp (RUNNING before install, active deployment 2026-12-19T16:52:32Z).
+Install: installer job run 383777787143340 submitted 19:56Z; still RUNNING at 20:05Z. Not yet confirmed: new deployment, served asset hash = built hash.
+Open: L-lifecycle walk (lifecycle.mjs) uninstalls/creates a use-case App, which the hard stops forbid (100/100 Apps); the REQ-189 walk must use walkreq_rebuild.mjs / walkreq_vibe.mjs on an existing built MVP session at both viewports.
+D-33 cleanup: nothing created (no App, job, alert, dashboard or Genie space; the installer run is a job run, not a persistent job).
+wk42r1 progress: installer run 383777787143340 TERMINATED:SUCCESS; App inspire-c98-v530r1 on my-gcp RUNNING, new deployment 01f1fbe69f2a15968c4e7113af324957 (SUCCEEDED 2026-12-19T20:01:02Z). Served-vs-built asset hash not yet compared (built dist has assets/index-Du3_jRmY.js and index-LnQVPQbl.js; compare with walk569.mjs output).
+Walk target: session 1797701561867351444 use case AI040UC001 (app inspire-live-walk-custome-a0c8, ready_with_warnings); the only status=ready session (AI003UC001) has a build running by another owner, so it was not used.
+Submitted walkreq_rebuild.mjs at 1440x900: run 615473639483388 on my-gcp, results folder /Workspace/Users/amr.ali@databricks.com/walks/wk42r1_rebuild_d_20261219T200644Z. It only starts the rebuild.
+REQ-189 not yet judged; no PASS claimed. D-33: nothing created (job runs only).
+wk42r2 progress: installer run 383777787143340 SUCCESS and rebuild run 615473639483388 SUCCESS (walk itself FAIL REQ-192-start: wrong use-case title, plus 403 INSUFFICIENT_PERMISSIONS for the App service principal on the walk session's result tables).
+wk42r2 fix of the walk setup: granted the App service principal USE CATALOG and USE SCHEMA+SELECT on the scratch walk schema (scratch catalog, my-gcp); AI040UC001 is 'Match Duplicate Customer Records'. Another App (inspire-c98-g1457) is building AI040UC002 on the same session; this App's service principal has no running job.
+Resubmitted walkreq_rebuild.mjs desktop with --uc-title: run 784902030685413 on my-gcp, results /Workspace/Users/amr.ali@databricks.com/walks/wk42r2_rebuild_d_20261219T201507Z. REQ-189 not yet judged; no PASS claimed. D-33: nothing created (job runs only).
+WAITING 784902030685413 my-gcp when the run ends: export results folder; if the rebuild started, wait for its build job, then walkreq_mvp.mjs desktop and laptop (--session 1797701561867351444 --uc-id AI040UC001), walkreq_rebuild laptop, walkreq_vibe start/check, walk569 for served hash; record one REQ-189 line
