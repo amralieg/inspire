@@ -43,7 +43,7 @@ for (const viewport of ['desktop', 'laptop']) {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP }).catch(() => {});
   const facts = { viewport };
   const seen = [];
-  page.on('response', async (r) => { if (r.url().includes('/api/access-request') || r.url().includes('/api/run/check')) { const b = await r.text().catch(() => ''); seen.push({ method: r.request().method(), url: r.url().split('/api/')[1], status: r.status(), body: b.slice(0, 1500) }); } });
+  page.on('response', async (r) => { if (r.url().includes('/api/access-request') || r.url().includes('/api/run/check')) { const b = await r.text().catch(() => ''); seen.push({ method: r.request().method(), url: r.url().split('/api/')[1], status: r.status(), body: b.slice(0, 1500), req: String(r.request().postData() || '').slice(0, 1500) }); } });
   facts.regrant = await regrant();
   let err = '';
   try {
@@ -86,6 +86,7 @@ for (const viewport of ['desktop', 'laptop']) {
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
       await sleep(page, 800);
       facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      facts.copyButtons = await dlg.getByRole('button').allInnerTexts().catch(() => []);
       facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
       const lines = facts.copied.split('\n').filter(Boolean);
       facts.copiedLines = lines.length;
@@ -111,7 +112,7 @@ for (const viewport of ['desktop', 'laptop']) {
       const p = await popup; facts.popupUrl = p ? p.url() : ''; if (p) await p.close().catch(() => {});
     }
     const post = seen.find((s) => s.method === 'POST' && s.url === 'access-request');
-    facts.postBody = post ? post.body.slice(0, 1200) : '';
+    facts.postBody = post ? post.req.slice(0, 1200) : ''; facts.postResponse = post ? post.body.slice(0, 400) : '';
     facts.schemaRequest = /"type":"SCHEMA"/.test(facts.postBody) || new RegExp(`explore/data/${CAT}/${SCH}(?!/)`).test(facts.postBody + ' ' + (facts.popupUrl || ''));
     facts.tableUrls = (facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || []).length;
     await page.screenshot({ path: `${out}/shots/REQ-408_${viewport}.png` });

@@ -86,3 +86,8 @@ test('RC6-BLD-05: viewerRows and tableRows give one row per viewer and shown nam
       'admins|amr_cat._inspire.uc_out_reasons', 'users|amr_cat._inspire.uc_out_reasons']);
   assert.equal(tableRows(reads).filter((r) => appReadsName(r.table).startsWith('this use case')).length, 1);
 });
+
+test('REQ-329: a statement carried by two entries is copied once', () => {
+  const permissions = [{ statements: [GRANT, 'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `a`'], principal: 'a' }, { statements: [GRANT], principal: 'a' }];
+  assert.equal(copyText(permissions), `${GRANT};\nGRANT USE SCHEMA ON SCHEMA \`main\`.\`s\` TO \`a\`;`);
+});
