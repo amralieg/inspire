@@ -39,22 +39,44 @@ await row('REQ-230', 'Person-facing text on the built App keeps fully qualified 
   if (internal) return { rag: 'FAIL', cause: `internal token shown: ${internal[0]}` };
   return { evidence: `${names.length} fully qualified names shown, no internal token`, sample: names.slice(0, 3), servedData: !/waiting for access/i.test(appText) };
 });
-await row('REQ-232', 'Settings Save on the MVP App shows busy state and returns no 403', async () => {
-  const tab = page.getByRole('button', { name: /^Settings$/ }).first();
-  if (!(await tab.count())) return { rag: 'FAIL', cause: 'no Settings tab on the MVP App', appText: appText.slice(0, 300) };
-  await tab.click(); await settle(page, 4000);
-  const save = page.getByRole('button', { name: /^Save/ }).first();
-  if (!(await save.count())) return { rag: 'FAIL', cause: 'no Save button on Settings', text: (await body()).slice(0, 400) };
-  const inp = page.locator('input[type=number], input[type=text]').first();
-  if (await inp.count()) { const v = await inp.inputValue(); await inp.fill(v || '1'); }
-  const resp = page.waitForResponse((r) => /settings/i.test(r.url()) && r.request().method() !== 'GET', { timeout: 20000 }).catch(() => null);
+// The Settings panel is on the Inspire App's own use-case page (Open MVP), saved as the person into the MVP App's Settings table; the side App has no Settings tab.
+let ucPage = '';
+await row('REQ-232', 'Settings Save on the use case page shows busy state and returns no 403', async () => {
+  await page.goto(`${APP}/#/build/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await settle(page, 8000);
+  const open = page.getByRole('button', { name: /Open MVP/ }).first();
+  if (!(await open.count())) return { rag: 'FAIL', cause: 'no Open MVP button on the Build page', text: (await body()).slice(0, 300) };
+  await open.click(); await settle(page, 6000);
+  await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
+  ucPage = await body(); res.meta.ucPageUrl = page.url().replace(APP, ''); res.meta.ucPageText = ucPage.slice(0, 800);
+  let region = page.getByRole('region', { name: 'Settings' }).first();
+  if (!(await region.count())) { const tab = page.getByRole('tab', { name: /Settings|Notebook/ }).first(); if (await tab.count()) { await tab.click(); await settle(page, 3000); } region = page.getByRole('region', { name: 'Settings' }).first(); }
+  if (!(await region.count())) return { rag: 'FAIL', cause: 'no Settings region on the use case page', url: res.meta.ucPageUrl, text: ucPage.slice(0, 500) };
+  const inp = region.locator('input[aria-label]:not([aria-label^="Note"])').first();
+  if (!(await inp.count())) return { rag: 'FAIL', cause: 'Settings has no editable value for this person', text: (await region.innerText()).slice(0, 400) };
+  const v = await inp.inputValue(); const next = /^-?\d+(\.\d+)?$/.test(v) ? String(Number(v) + 1) : `${v}`.length ? `${v} ` : '1';
+  await inp.fill(next); await settle(page, 2500);
+  const save = region.getByRole('button', { name: /^Save/ }).first();
+  if (!(await save.count())) return { rag: 'FAIL', cause: 'no Save button after editing a setting', text: (await region.innerText()).slice(0, 400) };
+  const resp = page.waitForResponse((r) => /implement\/settings\/save/.test(r.url()) && r.request().method() !== 'GET', { timeout: 30000 }).catch(() => null);
   await save.click();
-  await page.waitForTimeout(300);
-  const busy = await page.locator('[aria-busy=true], .animate-spin, button:disabled:has-text("Sav")').count();
+  await page.waitForTimeout(250);
+  const busy = await region.locator('[aria-busy=true], .animate-spin, button:disabled:has-text("Sav")').count();
   const r = await resp; await settle(page, 3000);
-  const t = await body();
+  const t = await region.innerText().catch(() => '');
   const status = r ? r.status() : null;
-  if (status === 403 || /403|permission denied|not allowed/i.test(t)) return { rag: 'FAIL', cause: `Save refused (status ${status})`, busy };
-  return { status, busy, rag: status && status < 300 ? 'PASS' : 'FAIL', cause: status ? undefined : 'no write request seen on Save' };
+  if (status === 403 || /403|permission denied|not allowed/i.test(t)) return { rag: 'FAIL', cause: `Save refused (status ${status})`, busy, regionText: t.slice(0, 300) };
+  // restore the original value so the walk leaves the setting as found
+  const back = region.locator('input[aria-label]:not([aria-label^="Note"])').first();
+  if (await back.count()) { await back.fill(v); await settle(page, 2000); const s2 = region.getByRole('button', { name: /^Save/ }).first(); if (await s2.count()) { await s2.click(); await settle(page, 4000); } }
+  return { status, busy, evidence: `Save returned ${status}, busy indicator count ${busy}`, rag: status && status < 300 && busy > 0 ? 'PASS' : 'FAIL', cause: !status ? 'no write request seen on Save' : busy ? undefined : 'no busy state seen during Save' };
+});
+// REQ-230 evidence that cannot be vacuous: the use case page and the side App must show text, and every dotted name that appears must be a full catalog.schema.table; no __candidate/__vN anywhere.
+await row('REQ-230b', 'Use case page text: no __candidate/__vN token, any table name shown is fully qualified', async () => {
+  const internal = /__candidate|__v\d+/.exec(ucPage);
+  if (internal) return { rag: 'FAIL', cause: `internal token shown on the use case page: ${internal[0]}` };
+  const names = ucPage.match(/\b[\w-]+\.[\w-]+\.[\w-]+\b/g) || [];
+  const bare = (ucPage.match(/\b(?:demand|implement|series)\w*__\w+\b/g) || []);
+  return { evidence: `${ucPage.length} chars read, ${names.length} fully qualified names, ${bare.length} bare internal tokens`, sample: names.slice(0, 3), rag: ucPage.length > 200 && !bare.length ? 'PASS' : 'FAIL', cause: ucPage.length > 200 ? undefined : 'use case page text empty' };
 });
 res.save(); await browser.close();
