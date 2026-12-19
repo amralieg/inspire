@@ -1,0 +1,3 @@
+REQ-1225 NOT-WALKABLE no product surface (decided UI tests, static markup): dev febd13410; node --test c22Ui6.ui.test.mjs w65A11y.ui.test.mjs w65bA11y.ui.test.mjs = 19 pass, 0 fail (req511ValueMap.ui.test.mjs also passes)
+REQ-1228 PENDING walk: dry-run build v1.6.2-rc.9 from febd13410 (0 leak hits) installing onto the existing App on my-gcp; installer run 199911546338799; walk walk1228.mjs next at both viewports, check served hash = build hash, then D-33 cleanup
+WAITING 199911546338799 my-gcp when the installer run ends SUCCESS: databricks apps get the App (RUNNING), record served asset hash vs build, submit walk1228.mjs via submit_walk.py (--base /Workspace/Users/<me>/walks, -- separator), fetch shots to reports/c86/shots/REQ-1228_<viewport>.png, write rows, DONE
