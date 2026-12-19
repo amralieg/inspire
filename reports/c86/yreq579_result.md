@@ -1,0 +1,4 @@
+REQ-579 PASS 01670758d origin/dev already satisfies the row: q579sr4 (c8d1d0d53, DONE line 3df821b3f) live walk PASS at 1440x900 and 1280x800 (run 460934292453617, my-aws, build v1.6.2-rc.9 dry-run, 0 console errors, no 4xx/5xx, one [data-match-box] per input use case with a match status); walker fix c1158847f + test app/scripts/live_walk/test/walk579.test.mjs; all merged to dev in fb6fad74e (merge10). No code change on this branch.
+Caveat: that walk ran on the rc.9 build, not on current dev HEAD 01670758d; no re-walk submitted (nothing in the row changed since). The walked Match run itself ended INTERNAL_ERROR, outside the row's Monitor-box acceptance and not investigated.
+D-33: this session created no App, job, alert, dashboard or Genie space; nothing to delete. Lines added/removed: src 0/0, tests 0/0.
+DONE 01670758d
