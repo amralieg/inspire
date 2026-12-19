@@ -1411,6 +1411,17 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
     raise RuntimeError(f"The App {app_name} was still deploying after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
+def _app_found_at_limit(resp, api_get, app_name):
+    """A workspace at its App limit refuses the create even for an App that exists; the install then updates that App in place."""
+    if "maximum limit" not in resp.text.lower():
+        return False
+    try:
+        found = api_get(f"/api/2.0/apps/{app_name}")
+        return bool(found.get("name") or found.get("url"))
+    except Exception:
+        return False
+
+
 def step_create_app_and_find_sp(ctx):
     api = ctx["api"]
     api_get = ctx["api_get"]
@@ -1457,7 +1468,7 @@ def step_create_app_and_find_sp(ctx):
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower():
+    elif "already exists" in resp.text.lower() or _app_found_at_limit(resp, api_get, app_name):
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)

@@ -1327,14 +1327,14 @@ ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
 class DeployedSettingsTest(unittest.TestCase):
-    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
+    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True, create=(409, "App already exists")):
         calls, deployed, polls = [], [], {"n": 0}
         defaults = list(defaults) if defaults is not None else None
 
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
-                return Resp(409, {}, "App already exists")
+                return Resp(create[0], {}, create[1])
             if path == "/api/2.0/workspace/import":
                 return Resp(imported[0], {}, imported[1])
             if method == "POST" and path == "/api/2.0/apps/inspire-ai/deployments":
@@ -1415,6 +1415,12 @@ class DeployedSettingsTest(unittest.TestCase):
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def test_an_existing_app_is_updated_in_place_when_the_workspace_is_at_its_app_limit(self):
+        limit = (400, "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps.")
+        calls, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], create=limit)
+        self.assertIsNone(error)
+        self.assertIn("App exists: inspire-ai", said)
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
