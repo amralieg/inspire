@@ -126,7 +126,7 @@ const controls = (page) => page.evaluate(() => {
   const SEL = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], summary';
   const fold = window.innerHeight;
   const vis = (e) => { if (!e.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top < fold && r.bottom > 0; };
-  const all = [...document.querySelectorAll(SEL)].filter((e) => vis(e) && !e.closest('header, [role=menu], [role=dialog]'));
+  const all = [...document.querySelectorAll(SEL)].filter((e) => vis(e) && !e.closest('header, [data-harness-header], [data-showcase-bar], [role=menu], [role=dialog], [aria-modal=true], .sr-only, output'));
   const outside = all.filter((e) => !e.closest('[data-use-case-row]'));
   const primaries = [...document.querySelectorAll('button')].filter((b) => b.dataset.variant === 'primary' && b.checkVisibility?.());
   const perRow = [...document.querySelectorAll('[data-use-case-row]')].slice(0, 12).map((r) => r.querySelectorAll(SEL).length);
@@ -135,7 +135,8 @@ const controls = (page) => page.evaluate(() => {
 async function req510(ctx, c) {
   const { page } = ctx;
   const out = {};
-  await page.goto(`${APP}/#/choose`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+  await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+  await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
   const more = page.getByRole('button', { name: /^More for / });
   c.ok(await more.count() >= 1, 'Start: no "More for <run>" menu on any run');
   if (await more.count()) {
