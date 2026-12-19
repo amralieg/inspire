@@ -1,14 +1,15 @@
 // REQ-435: the value box can be edited after a value exists, and the Calculate value dialog offers the five value parts that are not in the data.
-// Usage: --session <run id> --uc <use case title>. Steps: open Calculate value, check the five parts, fill two, calculate; then Edit value, add a number by hand, save.
+// Usage: --session <run id> [--uc <use case title>] (default: the first use case listed). Steps: open Calculate value, check the five parts, fill two, calculate; then Edit value, add a number by hand, save.
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 export const PARTS = ['Time saved', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided'];
 export const spec = {
-  id: 'REQ-435', title: 'Value box re-editable; five non-data value parts', needs: ['session', 'uc'],
+  id: 'REQ-435', title: 'Value box re-editable; five non-data value parts', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     const s = a.state || (a.state = {});
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    if (!a.uc) a.uc = (await page.getByRole('checkbox', { name: UC_SELECT }).first().getAttribute('aria-label')).replace(/^Select /, '');
     await page.getByText(a.uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
