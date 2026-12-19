@@ -1,6 +1,6 @@
 # yreq756: REQ-756 answer-due comparison (App-side fast classifier vs stuffing more tables into one model context)
 
-REQ-756 ANSWERED-BY-MEASUREMENT origin/dev 01670758d: no product code changed; the row is an ANSWER-DUE comparison for Amr, not a walkable UI check (NOT-WALKABLE). Earlier briefs wkA3r2 and wkA3r3 ended BLOCKED on exactly that and measured nothing; this run measured it.
+REQ-756 NOT-WALKABLE scratch/c98_yreq756 9f6cf27e6 (answer-due comparison measured on origin/dev 01670758d): no product code changed; the row is an ANSWER-DUE comparison for Amr, not a walkable UI check (NOT-WALKABLE). Earlier briefs wkA3r2 and wkA3r3 ended BLOCKED on exactly that and measured nothing; this run measured it.
 
 ## Method (one bench dataset: bench6 tpcds_sf1, 24 tables, 426 columns, 25 gold use cases in the bench6 answer key)
 - Same serverless gateway (my-uae), same generator model (Sonnet 5.5) and same judge (Sonnet 5.5) in both arms. One run each, default sampling, so recall differences of 1-2 use cases are noise.
@@ -23,7 +23,7 @@ Time to FIRST use case was not isolated (calls were not streamed); the list time
 - The classifier costs about 225 Haiku input tokens per table, batches in parallel and scales linearly, so 10,000 tables is about 2.3 M small-model input tokens; the big model then only sees the kept subset.
 
 ## Conclusion
-- At 24 tables stuffing is as good and simpler: equal recall (19/25 each), same wall time, 14% fewer big-model tokens and no extra step. The classifier adds a 2.9 s step and 5.9 k small-model tokens and gives no recall gain here.
+- At 24 tables stuffing is as good and simpler: equal recall (19/25 each), same wall time, 36% fewer total tokens (8.7 k vs 13.5 k; the classifier trims Sonnet tokens by 12% but adds 5.9 k Haiku tokens) and no extra step. The classifier adds a 2.9 s step and 5.9 k small-model tokens and gives no recall gain here.
 - The classifier is required at customer scale, not for quality at small scale: it is what makes "fast discovery over thousands of tables" possible, since one context cannot hold them and the classifier's labels also carry the prod/dev and reference/master/transactional signal that the agent consumes (REQ-582, REQ-583).
 - Decision stays as recorded in REQ-582: App-side fast classifier. Stuffing is only a fallback for scopes under about 100 tables, where it costs the same.
 - NOT measured: a full agent run end to end, scopes above 24 tables, dollar cost (tokens only; no price table used), and variance across repeated runs.
