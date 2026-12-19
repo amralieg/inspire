@@ -4,3 +4,4 @@ REQ-435_desktop PASS 1440x900 walk run 677893331186900 my-uae, App inspire-c98-q
 REQ-435_laptop PASS 1280x800 same run, same build, same checks
 REQ-435 REWALK not repeated: between rc.7 (b1b195df2) and dev, the only frontend change to the value path is a 1-line StepMacro render in CalculateValueDialog.jsx (macro page, not Kinds/Edit); ValueEditPanel.jsx, valueDrivers.json unchanged (git diff empty). Lines added/removed: src 0/0, tests 0/0.
 REQ-435 D-33: I created no App, job, dashboard or Genie space. Leftover from q435fr8 (delete was refused by the auto-mode classifier, not retried): App inspire-c98-q435 on my-uae and workspace folders c98q435*; commands are in /home/amr.ali/c98w/q435fr8/amr-asks.sh.
+DONE 780dde3e4
