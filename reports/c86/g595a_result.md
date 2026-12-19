@@ -1,6 +1,6 @@
 # g595a result (REQ-595a)
-REQ-595a STATUS already on origin/dev 032ed6416: value sort (missing last) 3cf2a58aa, 8ff8bfcd2; phone Sort by select a861155d6, cf30261f7. Test frontend/test/req595Count.test.mjs: 8 pass, 0 fail (run locally). No new code; lines added/removed src 0/0, tests 0/0.
-Build: dry-run release v1.6.2-rc.9-dry of origin/dev 032ed6416, leak scan 0 hits, nothing published, my-gcp, scratch App inspire-c98-g595a (catalog c98_wk8_inst).
-Installer run 925546250429498 submitted on my-gcp. The earlier scratch App with a finished run (c104w99) no longer exists, so a finished Discover run is also needed for the walk (app/scripts/live_walk/walkc104w99.mjs --session <id>).
-Created, to delete before DONE (D-33): App inspire-c98-g595a, workspace folder /Users/<me>/c98g595a/v1.6.2-rc.9-dry, Discover run and walk jobs.
-WAITING 925546250429498 my-gcp check the installer run succeeded and the App is RUNNING, launch a Discover run on a small fixture schema in c98_wk8_inst, then walk walkc104w99.mjs (595a rows) via submit_walk.py at 1440x900 and 1280x800
+REQ-595a FIXED scratch/c98_g595a cbd61fded already on origin/dev: value sort (missing last) 3cf2a58aa, 8ff8bfcd2; phone Sort by select a861155d6, cf30261f7. Test frontend/test/req595Count.test.mjs: 8 pass, 0 fail (re-run locally on this branch). No new code; lines added/removed src 0/0, tests 0/0.
+Live walk NOT DONE: installer run 925546250429498 on my-gcp (task run 1047194568303135) failed: "RuntimeError: Create failed: Failed to create app inspire-c98-g595a. Workspace 8259555029405006 has reached the maximum limit of 100 apps."
+The 100 apps are owned by other builders and walks (inspire-c98-*, inspire-live-walk-*, others); deleting them is destructive and not mine, so skipped (D-33 only covers what I create). Needed from the coordinator: free app slots on my-gcp (close finished walks' Apps), then resubmit the installer and run walkc104w99.mjs (595a rows) at 1440x900 and 1280x800.
+Created and still to delete: nothing (the App was never created; no Discover run or walk job started; the workspace folder /Users/<me>/c98g595a/v1.6.2-rc.9-dry from the earlier session is listed for the coordinator's owned cleanup).
+BLOCKED my-gcp is at the 100-app workspace cap (installer error above); free app slots, then resume the live walk of REQ-595a
