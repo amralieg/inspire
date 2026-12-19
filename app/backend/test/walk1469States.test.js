@@ -15,3 +15,9 @@ test('REQ-1469: a status body with no runs block, or an unreadable one, reads as
   assert.deepEqual(runStatesOf({ runs: { ok: false, error: 'x', runs: [] } }), []);
   assert.deepEqual(runStatesOf(null), []);
 });
+
+test('REQ-1469: the cleanup posts to the uninstall-one route and a refusal keeps the answer text (must-fail on the base: neither export existed, the row read only "uninstall 403")', async () => {
+  const { UNINSTALL_PATH, uninstallFailure } = await import('../../scripts/live_walk/walk1469States.mjs');
+  assert.equal(UNINSTALL_PATH, '/api/inspire/implement/uninstall-one');
+  assert.deepEqual(uninstallFailure({ status: 403, text: 'User does not have SELECT on Table x' }, 'ready'), ['uninstall 403 User does not have SELECT on Table x ready']);
+});

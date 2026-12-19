@@ -4,7 +4,7 @@
 // Usage (submit_walk.py): walk1469.mjs wk53r5 -- --session ID --uc AI045UC005 --database cat.schema --warehouse ID [--max-min 4] [--read-only: no submit, only read status] [--keep: no uninstall]
 import { args, results, APP } from './walklib.mjs';
 import { currentToken } from './walkToken.mjs';
-import { runStatesOf } from './walk1469States.mjs';
+import { runStatesOf, UNINSTALL_PATH, uninstallFailure } from './walk1469States.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,10 +45,10 @@ row('R01_status', 'REQ-1469 readiness and preview finish: the version is built a
   ...BAD.filter(([m, r]) => r === 'REQ-1469' && all.includes(m)).map(([m]) => `output contains "${m}"`)], `status ${finished.st}, runs ${states.length} ${[...new Set(states)].join(',')}, message ${String((finished.r.json.latest || {}).status_message || '').slice(0, 300)}, steps ${(finished.r.json.steps || []).length}`);
 row('R02_anomaly', 'REQ-1470 the notebook defines VALUE_AT_STAKE_FORMULA: no InspireOutcomeMissing', BAD.filter(([m, r]) => r === 'REQ-1470' && all.includes(m)).map(([m]) => `output contains "${m}"`), '');
 if (!a.keep && /^ready/.test(finished.st)) {
-  const u = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: { ...spec(), uninstall: true } });
+  const u = await api('POST', `${UNINSTALL_PATH}?${dbq()}`, {});
   let s = null; const t1 = Date.now();
   while (u.ok && Date.now() - t1 < 180000) { s = await statusOf(); if (/uninstalled|failed/.test(s.st)) break; await sleep(10000); }
-  row('R03_cleanup', 'D-33 the version is uninstalled', u.ok && s && /uninstalled/.test(s.st) ? [] : [`uninstall ${u.status} ${s ? s.st : ''}`], '');
+  row('R03_cleanup', 'D-33 the version is uninstalled', u.ok && s && /uninstalled/.test(s.st) ? [] : uninstallFailure(u, s ? s.st : ''), '');
 }
 res.save();
 process.exit(res.rows.every((r) => r.rag === 'PASS') ? 0 : 1);
