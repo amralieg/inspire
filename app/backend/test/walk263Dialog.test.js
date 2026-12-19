@@ -1,0 +1,23 @@
+// REQ-263: the Grouping walk found the Start Use Case MVP dialog open but matched it case-sensitively against the CSS-uppercased
+// label (DOM text is "Start Use Case MVP with Genie"), so every run died with "locator.waitFor: Timeout". It must match with /i and
+// choose Advanced MVP build settings on step 1, the only path that shows the Data groups step.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..', '..');
+const walk = fs.readFileSync(path.join(root, 'scripts/live_walk/walk263.mjs'), 'utf8');
+const wizard = fs.readFileSync(path.join(root, 'frontend/src/lib/implementWizard.js'), 'utf8');
+
+test('walk263 dialog locator matches the real label case-insensitively', () => {
+  const m = walk.match(/hasText: (\/START USE CASE MVP\/(\w*))/);
+  assert.ok(m, 'dialog filter present');
+  const re = new RegExp('START USE CASE MVP', m[2]);
+  const label = wizard.match(/START_MVP_LABEL = '([^']+)'/)[1];
+  assert.match(label, re);
+});
+
+test('walk263 picks Advanced MVP build settings on the How to build step', () => {
+  assert.match(walk, /Advanced MVP build settings/);
+});

@@ -5,7 +5,7 @@ import { args, launch, openContext, settle, mark, since, APP } from './walklib.m
 const a = args(); const out = a.out; const session = a.session; const vp = a.vp || 'desktop';
 const browser = await launch(); const { page, log } = await openContext(browser, { viewport: vp, theme: 'light' });
 mkdirSync(`${out}/shots`, { recursive: true });
-const dlg = page.locator('[role=dialog]').filter({ hasText: /START USE CASE MVP/ }).first(); const rep = { vp, session, ucs: [] };
+const dlg = page.locator('[role=dialog]').filter({ hasText: /START USE CASE MVP/i }).first(); const rep = { vp, session, ucs: [] };
 const save = () => writeFileSync(`${out}/walk263_${vp}.json`, JSON.stringify({ ...rep, log }, null, 1));
 await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
 await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
@@ -18,6 +18,7 @@ for (const uc of (a.uc ? [a.uc] : titles.filter((t) => t !== 'all'))) {
     await rowOf.getByRole('button', { name: /^(Re)?build MVP/i }).first().click({ timeout: 15000 });
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     for (let k = 0; k < 14; k++) {
+      const adv = dlg.getByRole('radio', { name: /Advanced MVP build settings/ }); if (await adv.count()) { await adv.first().check().catch(() => {}); await page.waitForTimeout(500); }
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {}); await page.waitForTimeout(1500); }
       const open = dlg.getByRole('button', { name: /^Change Data groups in Advanced$/ });
