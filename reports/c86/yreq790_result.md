@@ -2,3 +2,4 @@ REQ-790 DUPLICATE-OF-LANDED (already satisfied on origin/dev 01670758d): start w
 REQ-790 PASS scratch/c98_q790r2 b2f93ca06 live walk on my-aws at 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, screenshots in origin/scratch/c98_q790r2 reports/c86/shots790/ (earlier brief q790r2, result DONE 5af0babb3). Value wizard/Edit value form NOT-WALKABLE live (needs a finished Discover run); the UI test is the proof.
 D-33: created nothing in this session (no App, job, alert, dashboard, Genie space); the q790r2 App was already deleted.
 Ledger row 1105 still reads BUILDING: the coordinator should mark it DONE from q790r2's walk.
+DONE 0b4682205
