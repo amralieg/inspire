@@ -24,7 +24,8 @@ async function readAnswer(page) {
     const tables = [...(log || document).querySelectorAll('table')];
     const t = tables[tables.length - 1];
     return {
-      text: (log || document.body).innerText,
+      // innerText of an HTML table separates cells with tabs; only text outside the tables can be a raw tab-separated dump.
+      text: (() => { const c = (log || document.body).cloneNode(true); c.querySelectorAll('table').forEach((el) => el.remove()); return c.innerText ?? c.textContent; })(),
       tables: tables.length,
       headers: t ? [...t.querySelectorAll('thead th')].map((h) => h.innerText.trim()) : [],
       rowCells: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.children.length) : [],
