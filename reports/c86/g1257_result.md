@@ -1,0 +1,2 @@
+REQ-1257 FIXED scratch/c98_g1257 cbd61fded already on origin/dev: source 439d097d6 (16 pages per browser pass, word-width cache), test 55ade6a5f (w86Pdf600: layout equality + at most 85% of old time), dist 7d8791396, merged d23632f8a. No new change on this branch. Not walked live: the check needs a 600-use-case PDF build; w86Pdf600 on dev is the proof (not re-run here; node-suite serverless hold). Ledger row still says OPEN: coordinator to flip it. Created no Apps, jobs or other assets.
+DONE cbd61fded
