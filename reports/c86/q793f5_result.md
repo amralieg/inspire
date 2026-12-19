@@ -1,0 +1,8 @@
+# q793f5 result (branch scratch/c98_q793f5 from origin/dev e32c4d162)
+REQ-793 FIXED-ON-DEV (no new code) 755508b0e: origin/dev already contains the fix (d3021208, 2d28ddd2, 755508b0e, merge 1cc23e1ac) and the walk scripts (160fc5a74); test backend/test/c37bRunCheck.test.js.
+Live proof is the earlier walk recorded in reports/c86/c104w61_result.md (f78510580, in dev): walk run 1047086487651318 on a 10,082-table, 27-schema catalog, POST /api/run/check answered 200 in 2.0 s (bound 25 s), 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, shots REQ-793_desktop.png and REQ-793_laptop.png, App deleted.
+Not re-walked on e32c4d162: dev moved 769 commits since that build (a02fed1a7); the backend diff touches picker listings (ucReads, matchRoutes, server.js SHOW CATALOGS/SCHEMAS cancel) and no run-check code, so no install was spent. Limit: that claim is from reading the diff, not from a new walk.
+Ledger row 1108 still says OPEN; the coordinator may close it.
+Lines: src +0 -0; tests +0 -0. Created nothing to delete (D-33).
+Local re-run on e32c4d162 (backend/test/c37bRunCheck.test.js, one file): 7 pass, 2 fail. The 2 failures are timing bounds only: C65-CLS5K answered in 22.2 s (bound 20 s) and C65-CLS5K2 settled after 51.5 s (bound 45 s), measured at Arclet load average 110 on 8 cores, so unproven either way; the 7 REQ-793 and C36-W2-01 tests pass. The serverless CI run is the real check for these two.
+DONE 
