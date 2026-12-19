@@ -1,0 +1,8 @@
+# wb49 result (REQ-625 REQ-626 REQ-627 REQ-629 REQ-630 REQ-632), base origin/dev d3e8b1a94
+Build: dry-run release v1.6.2-rc.9-dry from d3e8b1a94 (leak scan 0 hits, nothing published). Scratch App inspire-c98-wb49 on my-aws, catalog amr_ali_cat_02, workspace folder c98wb49.
+Created (D-33 cleanup list): App inspire-c98-wb49, workspace folder c98wb49, installer job and runs, walk jobs.
+Not yet walked: all six rows. Not worked on: any product-code change (out of scope).
+wb49r1: installer run 1008714319124797 SUCCESS on my-aws; App inspire-c98-wb49 RUNNING (https://inspire-c98-wb49-7474654331476930.aws.databricksapps.com). Probe walk of App root/tabs (probe_c104.mjs) submitted, results in /Workspace/Users/amr.ali@databricks.com/walks/wb49r1/wb49r1_20261219T084008Z. Rows 625 626 627 629 630 632 not yet walked. Not worked on: product code. D-33 list: App inspire-c98-wb49, folder c98wb49, installer job, walk jobs, walks/wb49r1 folder.
+wb49r2: probe run 1078305530491021 SUCCESS: App root loads, assets index-6Gvroceo.js, 0 console/page errors, 0 4xx/5xx (1440x900). Walks for 630 and 626 (walkc104w55.mjs) being submitted on my-aws.
+REQ-629 PARTIAL tags present: Jobs API on my-aws, 90 of 90 go/inspire jobs (first 100 jobs listed) carry dbx_inspire_ai_discovery_cost_saved_thousands and dbx_inspire_ai_provisional_value_at_stake_thousands (e.g. job 941942270303338 cost 2, stake 0). NOT-VERIFIED: refresh after a run compared with SQL (no sampled job has stake above 0).
+Not yet walked: 625 626 627 630 632 (632 and the run-row part of 630 need a finished run; a fresh scratch App has none). Not worked on: product code.
