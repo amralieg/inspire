@@ -9,3 +9,4 @@ Live walk: NOT-WALKABLE now (no Monitor/Review probe walk on dev; Review rows ne
 D-33: nothing created (no App, job, alert, dashboard, Genie space). Skipped: none. Not worked: live walk at 1440x900 and 1280x800; other REQ-608 rows.
 
 REQ-1223 FIXED scratch/c98_xreq1223 (sha in DONE line) c5f8fcc29 base fix plus min-h-6 on the Edit button removes the 23.99994 px flake; test 3/1 before, 4/0 after
+DONE 8dbb4aaf4
