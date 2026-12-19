@@ -11,14 +11,17 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   const m0 = mark(log);
   await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 8000);
   console.log('ASSETS', (await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.src.split('/').pop()))).join(' '));
-  const pages = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"], nav a, nav button')].map((e) => ({ t: e.innerText.trim().slice(0, 40), h: e.getAttribute('href') })).filter((x) => x.t));
-  res.meta = { ...(res.meta || {}), [`pages_${viewport}`]: pages };
+  const route = await page.evaluate(() => (window.location.hash.replace(/^#\/?/, '').split('/')[0] || ''));
+  const diag = await page.evaluate(() => ({ hash: window.location.hash, h1: document.querySelector('h1,h2')?.innerText?.slice(0, 80), tables: document.querySelectorAll('table').length, rows: document.querySelectorAll('tr.is-click').length, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
+  res.meta = { ...(res.meta || {}), [`diag_${viewport}`]: diag, [`route_${viewport}`]: route };
   let perm = 0, found = null, tried = [];
-  const targets = [null, ...pages.map((p) => p.h).filter((h) => h && h.startsWith('#'))].slice(0, 12);
+  // The shell routes by hash: #/<page>/<section>; records live in the work section (all tab) and dashboard.
+  const targets = route ? [`#/${route}/work?tab=all`, `#/${route}/dashboard`, `#/${route}`] : [null];
   for (const h of targets) {
     if (h) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(page, 4000); }
     perm += await page.locator('[data-permission-dialog]').count();
-    const row = page.locator('table tbody tr, [data-record], [data-row]').first();
+    const row = page.locator('tr.is-click, table tbody tr, [data-record], [data-row]').first();
+    await row.waitFor({ timeout: 30000 }).catch(() => {});
     tried.push(`${h || 'home'}:${await row.count()}`);
     if (!found && await row.count()) {
       await row.click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(2500);
