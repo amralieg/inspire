@@ -32,3 +32,4 @@ REQ-248 BLOCKED not walkable: test-suite row (no UI); proof = q248 result 362988
 REQ-253 BLOCKED not walkable: python suites row; proof = c104w03sr2 result, serverless my-aws run is the coordinator's (none submitted by wb72r6).
 Not worked on: any resubmission of the lifecycle walk (hard stops L-gen/L-fix); per-row screenshots (none produced); no product change.
 D-33 cleaned on my-gcp: App inspire-c98-wb72r3 (deleted, get returns not found), schema c98_wk8_inst.c98_wb72r4_life (force delete), walks folders wb72r4smoke_*, wb72r4life_*, wb72r5life_*, workspace folder c98wb72r3. Left: empty predecessor stub folders c98wb72 and c98wb72r2 (not created by this session; rm outside own folder skipped). The installer's own schema in c98_wk8_inst was not found by name wb72, so nothing further to delete.
+BLOCKED walk rows 238/241/250 need a published build; L04 first build timed out and L-gen hard stop (REQ-1481) bars a rerun
