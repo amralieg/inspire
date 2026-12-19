@@ -1,3 +1,3 @@
 REQ-512f ON-DEV: fix a15f63c7a (docs flag, refined score and tracking id in the Name+Domain fallback via one shared helper in app/frontend/src/lib/useCaseList.js), merged into dev by 3814bbfd0. Test app/frontend/test/ui/rc3DocsFlagFallback.ui.test.mjs: 5 tests, 5 pass on origin/dev (43b998d47); with the pre-fix useCaseList.js (a15f63c7a^) 2 pass, 3 fail. Docs column sort live walk app/scripts/live_walk/walk512f.mjs: r14 PASS at both viewports on dev history (d2bddfecd, 64b1e9f92). Its dry-run test walk512f.test.mjs cannot run here (playwright module not installed in this clone); not a REQ-512f defect. Live walk this session: NOT-WALKED (already on dev). No code change, no App, job or alert created.
 REQ-512f PASS ALREADY-ON-DEV a15f63c7a rc3DocsFlagFallback.ui.test.mjs 5/5 pass (3 red before fix)
-DONE cf1319933
+DONE 576465f37
