@@ -45,3 +45,12 @@ export function mvpStorageStep({ steps = [] }) {
   if (!line) return { rag: 'FAIL', cause: 'no line says which storage Inspire decided' };
   return { rag: 'PASS', decided: line[0] };
 }
+
+// REQ-634: the output checkboxes the Build MVP walk must tick on the wizard step, from its flags. The walk never ticked Dashboard, so a
+// "Dashboard on" run (q634r15sr3, AI024UC004) saved outputs.dashboard=false and built no dashboard; B06 and T-DASH-01 then failed on a walker gap.
+export function mvpOutputTicks(a = {}) {
+  const ticks = [];
+  if (a['alert-email']) ticks.push('Alert');
+  if (a.dashboard) ticks.push('Dashboard');
+  return ticks;
+}

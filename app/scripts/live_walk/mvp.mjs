@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep } from './mvpChecks.mjs';
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpOutputTicks } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -61,9 +61,12 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
       if (await fresh.count() && !(await fresh.isChecked().catch(() => true))) { await fresh.check().catch(() => fresh.click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
+    // REQ-634 (--dashboard): tick the Dashboard output the same way (mvpOutputTicks), so a build asked for a dashboard saves outputs.dashboard=true.
+    for (const out of mvpOutputTicks(a)) {
+      const box = dlg.getByRole('checkbox', { name: new RegExp(`^${out}\\b`) }).first();
+      if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta[`${out.toLowerCase()}Ticked`] = true; await page.waitForTimeout(1000); }
+    }
     if (a['alert-email']) {
-      const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
-      if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
       const mail = dlg.getByLabel(/Email recipients/).first();
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }

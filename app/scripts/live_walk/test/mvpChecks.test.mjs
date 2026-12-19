@@ -72,3 +72,10 @@ test('B06 cause quotes what the page shows beside each missing asset label (REQ-
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Not published yet / Alert none` }).seen, /Dashboard seen: "Dashboard Not published yet/);
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published` }).seen, /Alert seen: absent/);
 });
+
+import { mvpOutputTicks } from '../mvpChecks.mjs';
+test('REQ-634 Build MVP walk ticks Dashboard when --dashboard is given, Alert when --alert-email is given', () => {
+  assert.deepEqual(mvpOutputTicks({ dashboard: true, 'alert-email': 'a@b.c' }), ['Alert', 'Dashboard']);
+  assert.deepEqual(mvpOutputTicks({ dashboard: true }), ['Dashboard']);
+  assert.deepEqual(mvpOutputTicks({}), []);
+});
