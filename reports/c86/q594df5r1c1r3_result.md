@@ -13,3 +13,4 @@ REQ-594d PASS build rc v1.6.2-rc.5 from 1413dd45f (branch head 70efba7b1), App i
 REQ-594d_desktop PASS 1440x900, 0 console errors, 0 page errors, no 4xx/5xx; screenshot reports/c86/shots_q594d/REQ-594d_desktop.png
 REQ-594d_laptop PASS 1280x800, 0 console errors, 0 page errors, no 4xx/5xx; screenshot reports/c86/shots_q594d/REQ-594d_laptop.png
 Cleanup D-33 (q594df5r1c1r3): deleted App inspire-c98-q594df5r1c1 (state DELETING), workspace folders c98walks_q594r1c1r1, c98walks_q594r1c1r2, c98q594df5r1c1 (verified gone). Schema: the walk created no schema of its own in amr_ali_cat_02 that I could attribute (none named for this App; others created today belong to other builders, not touched).
+DONE ca4eb769e
