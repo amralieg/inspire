@@ -55,3 +55,4 @@ REQ-432 PASS 1440x900 and 1280x800 (run 605737452654864).
 REQ-433 PASS-as-superseded (removed by Amr under REQ-523).
 REQ-434 PASS 1440x900 and 1280x800 (run 628532638527672, App inspire-c98-c104w80c1 build v1.6.2-rc.9; CARD, DRAWER, DIALOG, EXPORT shots REQ-434-*_1440.png and _1280.png, REQ-434_desktop.png and REQ-434_laptop.png in the results folder c98c104w80c1r5/c104w80c1r5_20261219T073246Z).
 D-33 cleanup done on my-aws: App inspire-c98-c104w80c1 deleted (apps get: does not exist), schema amr_ali_cat.c98_c104w80c1_src dropped (statement SUCCEEDED). No jobs, alerts, dashboards or Genie spaces were created. Workspace result folders c98c104w80c1r1..r5 kept as screenshot evidence (not deleted).
+DONE 5b2f36cd3
