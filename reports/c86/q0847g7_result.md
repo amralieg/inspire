@@ -2,3 +2,4 @@ REQ-0847 FIXED scratch/c98_q0847g7 origin/dev b27a6ed39 already carried the REQ-
 Remaining gap fixed: the gate (LEAK_KINDS) did not flag the dotted sign-in handle that the publisher masks. Added ("person sign-in handle", SCRATCH_PERSON). Fail-first: test_req0847_gate_flags_dotted_sign_in_handle_alone 1 failed / 38 passed before, 39 passed after. Lines: src +1 -0, tests +5 -0. Closing grep: dotted handle in app/docs empty.
 NOT verified: noCompanyNames node test prints pass 0 / fail 0 on this Arclet (node broken, REQ-1471), serverless node runs held; coordinator reads GitHub CI on the branch. notebook cmp ok, bundle leaves no diff.
 REQ-0847 NOT-WALKABLE the row is a CI leak gate, not a UI flow; no App, job or alert created (nothing to delete under D-33).
+DONE 4e0925c14e27a041e9dc327eac58b518ce8f3088
