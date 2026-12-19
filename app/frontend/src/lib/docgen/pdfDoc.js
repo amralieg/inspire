@@ -235,8 +235,11 @@ export function vectorPdfWriter() {
         const s = winAnsi(op.text); lost += s.lost;
         if (!s.text.trim()) continue;
         const font = (op.serif ? 4 : 0) + (op.bold ? 1 : 0) + (op.italic ? 2 : 0);
-        const tz = op.natural > 0 ? Math.min(200, Math.max(40, (op.width / op.natural) * 100)) : 100;
-        c += `q ${gs(op.color.a)}${col(op.color)} rg BT /F${font} ${num(op.size)} Tf ${num(tz)} Tz ${num(op.spacing || 0)} Tc 1 0 0 -1 ${num(op.x)} ${num(op.y)} Tm (${s.text}) Tj ET Q\n`;
+        // REQ-566: glyphs are squeezed or stretched by at most 6 %; a larger gap to the browser's width is closed by the font size, so letters never touch.
+        const fit = op.natural > 0 ? (op.width / op.natural) * 100 : 100;
+        const tz = Math.min(106, Math.max(94, fit));
+        const size = op.size * (fit / tz);
+        c += `q ${gs(op.color.a)}${col(op.color)} rg BT /F${font} ${num(size)} Tf ${num(tz)} Tz ${num(op.spacing || 0)} Tc 1 0 0 -1 ${num(op.x)} ${num(op.y)} Tm (${s.text}) Tj ET Q\n`;
       }
     }
     const body = await deflate(c);
