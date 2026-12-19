@@ -1,0 +1,2 @@
+REQ-261 ALREADY-ON-DEV 6e18ce464 backend/test/buildDiagnostics.test.js, implementScopeRows.test.js, wizardSourceRefusal.test.js (36/36 pass), implementControl.test.js, implementAssetVibes.test.js (56/56 pass); noCompanyNames pass. Fixes on dev: a95ea2060 (diagnostics keep only codes/templates, free text becomes <text>), 6c2f81a62 and 04e3536bc (source refusal, no build button), 41c9d6e3d. No code change; each of the 6 listed failures has an existing test that passes on dev. Not walked (no live proof needed for a test-suite row).
+DONE 45c596ce8
