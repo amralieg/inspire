@@ -207,3 +207,10 @@ def test_node_without_npm_installs_the_node_wheel_and_never_runs_a_missing_npm(m
     only_node = lambda name: "/x/node" if name == "node" else None  # noqa: E731
     assert ci.ensure_node(only_node, install) is False and asked == [1]
     assert ci.ensure_node(lambda name: "/x/" + name, install) is True and asked == [1]
+
+
+def test_failed_npm_ci_fails_on_the_install_and_shows_npm_output():
+    # REQ-048: run 678828935507157 showed only "Cannot find module 'express'"; the npm ci result was never checked, so its error was lost
+    with pytest.raises(RuntimeError, match="(?s)npm ci failed.*E403 registry"):
+        ci.npm_ci("/x/backend", lambda cmd, cwd: (1, "npm ERR! E403 registry"))
+    ci.npm_ci("/x/backend", lambda cmd, cwd: (0, "ok"))

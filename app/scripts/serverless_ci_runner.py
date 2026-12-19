@@ -125,6 +125,14 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def npm_ci(cwd, runner=None):
+    """REQ-048: a failed npm ci used to surface only as a later "Cannot find module"; fail on the install itself with npm's own output."""
+    code, out = (runner or run)(["npm", "ci", "--no-audit", "--no-fund"], cwd)
+    print("npm ci %s rc=%d" % (os.path.basename(cwd), code))
+    if code:
+        raise RuntimeError("npm ci failed in %s (rc=%d)\n%s" % (cwd, code, "\n".join(out.splitlines()[-40:])))
+
+
 def ensure_node(have=shutil.which, install=None):
     """REQ-048: serverless can ship node without npm (FileNotFoundError 'npm'). Install the node wheel (node + npm) and put its bin on PATH; False if unavailable."""
     if have("node") and have("npm"):
@@ -190,8 +198,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
         for sub in NODE_INSTALL_DIRS[use]:
-            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], os.path.join(cwd, sub))
-            print("npm ci %s rc=%d" % (sub or ".", code))
+            npm_ci(os.path.join(cwd, sub))
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
         code, out = run(["node", "--test"] + extra + rel, cwd)
