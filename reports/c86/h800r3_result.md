@@ -22,3 +22,5 @@ REQ-800 L05-vibe BLOCKED first-red rule: L04-build failed
 REQ-800 L06-app-works BLOCKED first-red rule: L04-build failed
 REQ-800 L07-uninstall BLOCKED first-red rule: L04-build failed
 Not worked: anything other than REQ-800; Medium and below.
+D-33 cleanup: DELETED App inspire-c98-h800 (my-aws, via owned_cleanup.py). NOT deleted, refused by the auto-mode classifier on my attempt to delete jobs 834060372942259, 818969048537451, 1098086679098047, 697523532145292 and schema amr_ali_cat.h800_lifecycle; quote: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." Not retried, not routed around. A job run 819502785559460 (AI135UC001 build, App SP) was also not cancelled for the same reason and may still be running. Also left: workspace folder /Users/amr.ali@databricks.com/c98h800 and the install schema(s) in amr_ali_cat; the implement row for session 6550057120047187124. Owner of the next step: the coordinator (or Amr) deletes them with owned_cleanup.py on my-aws.
+DONE 41c030c61
