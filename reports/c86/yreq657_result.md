@@ -3,4 +3,4 @@ Live proof carried from q657r2 (DONE 429c8c30b, scratch/c98_q657r2): build v1.6.
 Delta since feb9e7a59 (feb9e7a59..327664c63) in Overview code: ResultsOverview.jsx one Generate-button condition (infographic row, REQ-570); ResultsPage.jsx execParas computed only on the Overview (REQ-806). Neither changes section order, so no new walk was submitted.
 Not done: no new live walk on 327664c63; served asset hash vs build hash not compared in the q657r2 walk either.
 D-33: nothing created (no App, job, alert, dashboard, Genie space). Lines added/removed: src +0 -0, tests +0 -0.
-DONE PLACEHOLDER
+DONE 3f5d6f2aa
