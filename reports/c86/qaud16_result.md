@@ -1,0 +1,3 @@
+REQ-AUD-16 FIXED scratch/c98_qaud16 2210383e2 CLAUDE.md section 3 (Live walks) now states the walk is the last step before handing to the owner, and section 4 step 3 repeats it. Not on origin/dev before (no prior REQ-AUD-16 commit; grep for the rule in CLAUDE.md found nothing). Fail-first test added to app/backend/test/repoLedger.test.js: failed on base, passes now (repoLedger, repoRoot, noCompanyNames: all pass; notebook cmp ok; bundle leaves no diff). Closing grep: grep -n REQ-AUD-16 CLAUDE.md shows both sites.
+REQ-AUD-16 NOT-WALKABLE process rule in a repo rule file, no UI; the passing test on the branch is the proof. No App, job, alert, dashboard or Genie space created, so nothing to delete (D-33).
+DONE 2210383e2
