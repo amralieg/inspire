@@ -1,0 +1,4 @@
+REQ-329 FIXED-ON-DEV b27a6ed39 fix 84bc0c25b (group_by variable holds only the widget value; fail-pre/pass-post test app/agent/tests/unit/v329_grouping_wins_test.py) is an ancestor of origin/dev b27a6ed39; earlier builders (c98_q329, c98_q329n, w329r3sr1..5) found no further defect, only the live Grouping proof missing (wizard showed no Grouping step for the use cases tried; generated notebooks AI002UC001 line 299 and AI002UC002 line 321 assign group_by only from the widget).
+REQ-329 PASS serverless test run 1040127614266017 on my-aws (suite py, sha b27a6ed395526c2791a7179cc053d30f7a29f98e, file v329_grouping_wins_test.py): TERMINATED SUCCESS, 8 passed.
+Live walk NOT done by this session: row needs a screen, the walk is the last step on the final build (REQ-AUD-16). Nothing created, so no D-33 cleanup owed by this session.
+DONE b27a6ed39
