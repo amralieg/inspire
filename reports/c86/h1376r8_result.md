@@ -42,4 +42,4 @@ D-33 cleanup done on my-aws: App inspire-c98-h1376 deleted (verified "does not e
 Result: REQ-1376 B01-B06 FAIL on desktop (B01-B03 PASS) and laptop (all FAIL); no code fix proven.
 h1376r8: run 1080260471740075 was already read and its B01-B06 laptop rows and the D-33 cleanup recorded by h1376r7 (rows above); nothing left to execute. Re-verified on my-aws: App inspire-c98-h1376 does not exist, schema amr_ali_cat.c98_h1376_src does not exist, folder c98h1376 does not exist. origin/dev has no commit naming REQ-1376, so REQ-1376 stays open (not fixed on dev).
 REQ-1376 FAIL a8de8c430: B04 open MVP fails on desktop and laptop (MVP run 913381596444541, "RuntimeError: The use case MVP failed for AI121UC001; the Build page shows each step and error."); root cause of the relaunch after a SUCCEEDED preview validation not proven; first file to look at: app/agent inspire_lib failed-use-case check. Not worked on: code fix, a new MVP build (about 1 h per run, over this builder's 2400 s budget and the 5 min wait rule).
-DONE 64dd17fba
+DONE 49a0d2a82
