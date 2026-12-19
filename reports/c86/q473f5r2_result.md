@@ -8,3 +8,4 @@ REQ-473 PASS desktop 1440x900 build index-9XmiZQHy.js (v1.6.2-rc.7 from 5f7fced5
 REQ-473 PASS laptop 1280x800 same build, same run and clicks, pages data -> kinds, 0 console/page errors, no 4xx/5xx; shot shots/REQ-473_laptop.png in the same folder
 Note: first walk run 889223540023710 FAILed because walk473.mjs assumed the bulk button opens the wizard; it opens a scope chooser. The walk was corrected (test script only, no product change) and rerun.
 D-33 cleanup: deleted App inspire-c98-q473f5 (owned_cleanup.py, state DELETING), workspace folders /Workspace/Shared/inspire-ai/apps/inspire-c98-q473f5, /Workspace/Shared/inspire-c98-q473f5, /Workspace/Users/amr.ali@databricks.com/c98q473f5. No installer job or schema of this install was found by name (no schema in c98_inst1410g matches; shared _inspire left alone). Kept: walk result folders under /Workspace/Users/amr.ali@databricks.com/walks (evidence). No Genie spaces, dashboards or alerts were created.
+DONE 920ccc42d
