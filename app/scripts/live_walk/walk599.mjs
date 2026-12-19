@@ -17,14 +17,14 @@ export const spec = {
     const dlg = page.locator('[role=dialog]').first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     a.texts = [];
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 60; i++) {
       await page.waitForTimeout(1500);
       a.texts.push((await dlg.innerText().catch(() => '')).replace(/\s+/g, ' '));
       const adv = dlg.getByRole('button', { name: /who sees which rows|advanced/i });
       for (let k = 0; k < await adv.count(); k++) await adv.nth(k).click({ timeout: 2000 }).catch(() => {});
       a.texts.push((await dlg.innerText().catch(() => '')).replace(/\s+/g, ' '));
       const next = dlg.getByRole('button', { name: /^(next|continue|looks good|skip)/i }).first();
-      if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
+      if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) { if (/Loading the (steps|use case)/i.test(a.texts[a.texts.length - 1])) continue; break; } // the wizard loads its steps first: wait, do not stop
       await next.click({ timeout: 4000 }).catch(() => {});
     }
     console.log('WIZARD_LAST', (a.texts[a.texts.length - 1] || '').slice(0, 700));
