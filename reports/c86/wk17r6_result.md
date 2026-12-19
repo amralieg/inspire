@@ -14,3 +14,4 @@ REQ-374a PASS Discover dropped the constant-measure use case: 7 use cases, all o
 REQ-374b BLOCKED naming clause not demonstrated: no use case on the constant table reached the App, so no build blamed the data; nothing to read. Needs a fixture where a use case on a constant measure is user-named (protected) and the build runs. No code changed, so no fail-first test was added.
 OBSERVATIONS (not fixed, not this row): (1) UI use-case titles differ from /api/inspire/usecases titles in the same session (UI "Detect Abnormal Spend Accounts", API "Detect Unusual Customer Spend"). (2) The same use case shows $164K on desktop and $360K on laptop with different basis text; likely the value estimate regenerates per walk, unverified.
 CLEANUP D-33: dropped schema amr_ali_cat_02.c98_wk17r1_fx (cascade, verified gone). Created by me: no App, job, alert, dashboard or Genie space.
+DONE b7298a578
