@@ -1,2 +1,4 @@
-REQ-766 STEP1 origin/dev (9510676c2) already holds the fix d93cd8dec (One by one wizard asks for the Work list window, held back records never queued; fail-first focusJourney test) and the m766r13 walk PASS on run 615788091573621 (my-uae, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx). No new code change.
-REQ-766-live PENDING my-gcp scratch install of origin/dev as App inspire-c98-q766 (build started).
+REQ-766 STEP1 origin/dev (9510676c2) already holds the fix d93cd8dec (One by one wizard asks for the Work list window, held back records never queued; fail-first focusJourney test) and the m766r13 walk PASS on run 615788091573621 (my-uae, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx). No new code change on this branch.
+REQ-766-build PASS dry-run release v1.6.2-rc.8 from origin/dev 9510676c2 (leak scan 0 hits), settings ~/rcset_q766.json (my-gcp, catalog c98_proofoutcome1), work ~/c98w/q766/work.
+REQ-766-install PENDING installer run 93307788091020 on my-gcp for scratch App inspire-c98-q766 (log ~/c98w/q766/it/install.log).
+WAITING 93307788091020 my-gcp when it succeeds: run discovery and one MVP build on App inspire-c98-q766, then walk766.mjs at 1440x900 and 1280x800 via submit_walk.py, write REQ-766 PASS/FAIL rows, then D-33 delete of the App and its jobs.
