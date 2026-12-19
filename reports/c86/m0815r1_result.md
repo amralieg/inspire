@@ -8,4 +8,4 @@ REQ-0815 is a progress note written by builder wscale2 on 2026-12-13, not an ask
 
 REQ-0815 DUPLICATE 85941850f superseded by REQ-793, REQ-593a and REQ-C47-004 (each has its own row and a merged fix). No code change; NOT-WALKABLE as its own row (no UI acceptance check). No App, job or other asset created, so nothing to delete (D-33).
 
-DONE ed36dbb42
+DONE 71346a06f
