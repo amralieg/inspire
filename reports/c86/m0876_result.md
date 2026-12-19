@@ -1,0 +1,2 @@
+REQ-0876 DUPLICATE scratch/c98_m0876 80ffe7d91 Row is a one-off coordination request (a Coordinator 70 asking Coordinator 69 to close finished sessions, 2026-12-13). It is not app behaviour: no code site, no UI to walk, no earlier REQ-0876 commits on origin/dev. The standing rule for closing finished sessions is REQ-0806 (plus REQ-0057 in the global rules); the four sessions named were closed by their creator per the row's own state. No App, job or dashboard created.
+DONE 80ffe7d91
