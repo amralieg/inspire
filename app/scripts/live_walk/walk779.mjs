@@ -13,7 +13,9 @@ export const spec = {
       const g = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, top: Math.round(r.top * 10) / 10, radius: cs.borderTopLeftRadius, border: cs.borderTopWidth }; };
       const out = [];
       for (const s of [...document.querySelectorAll('[data-score-box]')].filter(vis).slice(0, 5)) {
-        const v = [...(s.parentElement.nextElementSibling?.querySelectorAll('[data-value-box]') || [])].find(vis); // the value cell follows the score cell in the row grid (UseCaseRow.jsx)
+        let cell = s; // the score box sits in a wrapper inside its grid cell; climb to the ancestor whose next sibling (the value cell) holds the value box (UseCaseRow.jsx)
+        while (cell && !cell.nextElementSibling?.querySelector('[data-value-box]')) cell = cell.parentElement;
+        const v = [...(cell?.nextElementSibling?.querySelectorAll('[data-value-box]') || [])].find(vis);
         if (v) out.push({ score: g(s), value: g(v) });
       }
       return out;
