@@ -12,4 +12,5 @@ Findings
 
 Not done: slot_run.sh itself (outside the repo): the coordinator must give its full py gate a budget above 72 min, or call serverless_ci.py with its new default. No xdist added (no benchmark shows a gain). Start/end/exit are in the Jobs run record; nothing new recorded.
 
-D-GATES FIXED scratch/c98_qtes (sha in last line) serverless_ci.py py budget 5400 s; fail-first test passes locally (25 passed); slot_run.sh part NOT-WALKABLE (outside repo, no UI)
+D-GATES FIXED scratch/c98_qtes 3cabffceffb498d5766cf78d821f64221bff6e7d serverless_ci.py py budget 5400 s; fail-first test passes locally (25 passed); slot_run.sh part NOT-WALKABLE (outside repo, no UI)
+DONE 3cabffceffb498d5766cf78d821f64221bff6e7d
