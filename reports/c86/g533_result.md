@@ -1,0 +1,2 @@
+REQ-533 FIXED-ON-DEV d28e84d1d code landed earlier on dev: 7f94933fb (fail-first test), ed5aa5527 (record story in drawer), 99d1314f0 + d2303e84c (40-word clip, empty-head guard); app_shell/web/test/story.test.mjs 8/8 pass locally (node v24, npm ci). Live walk on my-gcp pending: dry-run release building.
+WAITING build my-gcp assemble dry-run release v1.6.2-rc.1, drive_install.py as scratch App inspire-c98-g533, then walk the record drawer at 1440x900 and 1280x800
