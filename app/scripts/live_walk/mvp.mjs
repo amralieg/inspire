@@ -73,7 +73,8 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
       const g = dlg.locator('[data-grouping-choice]');
       if (await g.count() && !meta.groupingPicked) {
         const ids = await g.evaluateAll((rows) => rows.map((r) => ({ id: r.dataset.groupingChoice, rec: r.hasAttribute('data-recommended') || !!r.querySelector('[data-recommended]') })));
-        const other = ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(',')) || ids.find((x) => x.id !== 'all' && !x.rec);
+        const named = typeof a.grouping === 'string' ? ids.find((x) => x.id === a.grouping) : null; // REQ-331: --grouping <column> picks that exact column when offered
+        const other = named || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(',')) || ids.find((x) => x.id !== 'all' && !x.rec);
         meta.groupingChoices = ids.map((x) => x.id + (x.rec ? '*' : '')).join('|');
         if (other) { await dlg.locator(`[data-grouping-choice="${other.id}"] input`).first().check(); meta.groupingPicked = other.id; await page.waitForTimeout(1000); }
       }

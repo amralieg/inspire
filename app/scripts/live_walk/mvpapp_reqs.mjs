@@ -1,5 +1,5 @@
 // wkmvp2sr13: walk REQ-269 (dated Ask matches the source count), REQ-330 (answer table headers match values, one table, no internal prompt text) and REQ-214 (vibe adds a bar chart and a filter) on the built MVP App (WALK_APP = the delivered MVP App).
-// Usage: --rows 269,330,214 [--vp desktop|laptop]; expected values come from fixture counts passed as --n-week 119 --from 2026-09-01 --to 2026-09-07 --pm-count 1000
+// Usage: --rows 269,330,214 [--vp desktop|laptop] [--uc-id ai001uc011] [--series 3]; expected values come from fixture counts passed as --n-week 119 --from 2026-09-01 --to 2026-09-07 --pm-count 1000
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args();
 const rows = String(a.rows || '269,330,214').split(',');
@@ -29,7 +29,7 @@ async function tablesOf(page) {
 }
 for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   const { page, log } = await openContext(browser, { viewport, theme: 'light' });
-  await page.goto(`${APP}/#/ai001uc011/genie`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${APP}/#/${a['uc-id'] || 'ai001uc011'}/genie`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await settle(page, 6000);
   const finish = async (id, title, m, r) => {
     r.id = `REQ-${id}_${viewport}`; r.title = title; r.viewport = viewport;
@@ -106,7 +106,8 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
       const t = await bodyText(page); r.bodyHead = t.slice(0, 1500); r.url = page.url();
       // The Work screen counts the groups as series: 3 payment_method groups (card, cash, online) read "of 3 series"; the swapped global grouping would read 1.
       const n = /of (\d+) series/.exec(t); r.seriesCount = n ? Number(n[1]) : null;
-      if (r.seriesCount !== 3) { r.rag = 'FAIL'; r.cause = `the built page counts ${r.seriesCount} series, the chosen payment_method grouping has 3 groups`; }
+      const want = Number(a.series || 3);
+      if (r.seriesCount !== want) { r.rag = 'FAIL'; r.cause = `the built page counts ${r.seriesCount} series, the chosen payment_method grouping has ${want} groups`; }
       if (/\ball (records|rows) \(global\)|global grouping|one group/i.test(t)) { r.rag = 'FAIL'; r.cause = 'page reports the swapped global grouping'; }
     } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await finish('331', 'A repair never swaps the chosen grouping (payment_method stays)', m, r);
