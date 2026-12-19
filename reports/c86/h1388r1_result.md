@@ -1,0 +1,5 @@
+REQ-1388 context: fix/c90_walk616i 5584d807a is not on any remote; origin/dev already has the ChoosePage run-aside pointer-events-none (since 1ea30f324, REQ-575) and 347735a02 (REQ-616 Value button toggles). Live re-walk of walk616_noeffect on a dev build is in progress.
+Scratch install of origin/dev c873f7c8a: App inspire-c98-h1388 on my-aws, installer run 726486154753020.
+WAITING 726486154753020 my-aws when SUCCESS: run walk616_noeffect.mjs on inspire-c98-h1388 at 1440x900 and 1280x800 (only ABOUT*, CHANGE*, VALUE*), record rows, delete the App (D-33)
+Walk runs submitted on my-aws against inspire-c98-h1388 (dev c873f7c8a install, run 726486154753020 SUCCESS): 1440x900 run 15609276846200 (results /Workspace/Users/amr.ali@databricks.com/walks/h1388r1_20261219T105204Z), 1280x800 run 771589119262617 (results .../h1388r1_20261219T105301Z); rows ABOUT-*, CHANGE-*, VALUE-*.
+WAITING 15609276846200,771589119262617 my-aws when both TERMINATED: read results.json and shots/ from the two results folders, record one row per id and viewport (console errors, 4xx/5xx), then delete App inspire-c98-h1388 and both results folders (D-33), write DONE
