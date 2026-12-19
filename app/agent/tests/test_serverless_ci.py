@@ -186,3 +186,22 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_a_node_that_dies_with_exec_format_error_is_not_usable(tmp_path, monkeypatch):
+    """REQ-1470: runs 872642716268823 / 322097870808117 died with `Exec format error: 'node'` and `No such file: 'npm'` because the runner only checked `which node`."""
+    bad = tmp_path / "node"
+    bad.write_bytes(b"\x00\x01notanexecutable")
+    bad.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert ci.node_usable() is False
+
+
+def test_ensure_node_installs_the_node_wheel_when_node_is_unusable(monkeypatch):
+    calls = []
+    import types, sys as _s
+    runner = _s.modules["serverless_ci_runner"]
+    monkeypatch.setattr(runner, "node_usable", lambda env=None: len(calls) > 0)
+    monkeypatch.setitem(_s.modules, "nodejs_wheel", types.SimpleNamespace(__file__="/x/nodejs_wheel/__init__.py"))
+    assert runner.ensure_node(install=lambda: (calls.append(1), (0, ""))[1]) is True
+    assert calls == [1]

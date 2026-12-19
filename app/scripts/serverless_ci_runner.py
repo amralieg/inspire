@@ -122,6 +122,34 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def node_usable(env=None):
+    """REQ-1470: `shutil.which` only finds a file. The serverless image ships a `node` that dies with Exec format error and no `npm`, so run both."""
+    for tool in ("node", "npm"):
+        try:
+            code, _ = run([tool, "--version"], os.getcwd(), env)
+        except OSError:
+            return False
+        if code:
+            return False
+    return True
+
+
+def ensure_node(install=None):
+    """Return True when node and npm run. When they do not, install the nodejs-wheel-binaries wheel (pypi-proxy, like PIP_DEPS) and put its bin first on PATH."""
+    if node_usable():
+        return True
+    code, out = (install or (lambda: run([sys.executable, "-m", "pip", "install", "-q", "nodejs-wheel-binaries"], os.getcwd())))()
+    if code:
+        print("node wheel install failed: " + out[-500:])
+        return False
+    try:
+        import nodejs_wheel
+        os.environ["PATH"] = os.path.join(os.path.dirname(nodejs_wheel.__file__), "bin") + os.pathsep + os.environ.get("PATH", "")
+    except ImportError:
+        return False
+    return node_usable()
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -144,7 +172,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
+    if suite in ("backend", "shell", "frontend") and not ensure_node():
         print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
         use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)
