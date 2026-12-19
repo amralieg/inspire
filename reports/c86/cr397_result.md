@@ -1,2 +1,2 @@
 REQ-397 ALREADY-ON-DEV eb2c4f5e1 app/agent/agent/app_shell/web/test/req397RecordPanel.test.mjs: 2 tests, pass 2, fail 0 (1440x900 and 1280x800, run on origin/dev 43b998d47 after a fresh vite build): one primary action (.btn--pri count 1), secondary row Resolve / Not an issue / Later / More, one visible note textarea, one act-form with a single Save action. No code change needed. Not walked live (dev test covers the row).
-DONE
+DONE b1db24f81
