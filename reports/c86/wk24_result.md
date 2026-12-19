@@ -1,0 +1,2 @@
+REQ-BIG-01 IN-PROGRESS dev build f45dcc13f dry-run tag v1.6.2-rc.8-dry installing onto existing App inspire-c98-w1410g (my-gcp), installer run 808572887250594; walk not yet done
+WAITING 808572887250594 my-gcp when SUCCESS: databricks apps get inspire-c98-w1410g (RUNNING), read served asset hash and compare with the build hash, then walk REQ-BIG-01 screens (Review next use cases, Value Kinds of value, MVP How to build) at 1440x900 and 1280x800
