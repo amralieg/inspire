@@ -1,0 +1,3 @@
+hb07 setup: branch scratch/c98_hb07 from origin/dev febd13410 (has REQ-1481..1485, REQ-1419). Dry-run release v1.6.2-rc.9 built (leak scan 0 hits, built from febd13410) and uploaded to App inspire-c98-wk1 on my-gcp; installer run 761397938673203 submitted 17:02Z. Settings ~/rcset_hb07.json (catalog c98_data1410g). Walk of REQ-419 and REQ-527 not started yet.
+Note: walk527 needs a generated App URL (--genapp); creating an App is a hard stop, so an existing generated App must be found or the row is NOT-WALKABLE.
+WAITING 761397938673203 my-gcp when the installer run is SUCCESS: databricks apps get inspire-c98-wk1 (RUNNING), compare served asset hash to build hash, then walk REQ-527 and REQ-419 at 1440x900 and 1280x800
