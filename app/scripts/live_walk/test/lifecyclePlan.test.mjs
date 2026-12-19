@@ -117,3 +117,16 @@ test('REQ-1151: the walk token is re-read on every call, so a 90 min wait outliv
   }
   assert.ok(readFileSync(new URL('../walk_job.py', import.meta.url), 'utf8').includes('WALK_TOKEN_FILE'), 'walk_job.py refreshes the token file');
 });
+
+test('REQ-1151: a failed build reports its reason, not the first 300 characters of the spec JSON', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { describeBuildStatus } = await import('../lifecyclePlan.mjs');
+  const body = { latest: { spec_json: { pad: 'x'.repeat(2000) }, status_message: 'job 7 failed: no warehouse', error: { code: 'E1' } } };
+  const d = describeBuildStatus({ r: { status: 200 }, st: 'failed', ver: 1, body });
+  assert.match(d, /job 7 failed: no warehouse/);
+  assert.match(d, /E1/);
+  assert.ok(d.length < 600 && !d.includes('xxxx'), 'spec_json never floods the line');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(!src.includes('JSON.stringify(s.body).slice'), 'no raw body dump in the failure');
+  assert.ok(src.includes('failed: ${describeBuildStatus(s)}'));
+});

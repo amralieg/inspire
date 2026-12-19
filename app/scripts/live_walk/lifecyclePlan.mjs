@@ -78,7 +78,8 @@ export function mvpAppName(wanted = '', now = Date.now()) {
 export function describeBuildStatus(r) {
   if (!r) return 'no status read';
   const l = (r.body && r.body.latest) || {};
-  return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${String(l.status_message || '').slice(0, 200)}`.trim();
+  const why = [l.status_message, l.error, l.error_message, r.body && r.body.error, r.body && r.body.message].filter(Boolean).map((x) => (typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 200)).join(' | ');
+  return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${why}`.trim();
 }
 
 // REQ-1151: the inspire database is shared by every walk on the workspace, so the newest listed session may be another walk's. The session of this walk is the one whose
