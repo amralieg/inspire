@@ -1,1 +1,2 @@
 REQ-1222 DUPLICATE scratch/c98_h1222 85941850f superseded by REQ-1234 (ledger row 1546, state DONE: walk wk1234 on build v1.6.2-rc.9, Classify tree Next keeps the wizard on step 5 at 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx). REQ-1222 is itself a relay of the same wizard-closes-on-Next symptom (REQ-585 R9). No code change, no live walk, no App/job created (nothing to delete under D-33).
+DONE b9e9437fe
