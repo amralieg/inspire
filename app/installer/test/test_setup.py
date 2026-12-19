@@ -1385,6 +1385,36 @@ class DeployedSettingsTest(unittest.TestCase):
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
 
+    def test_full_workspace_limit_error_on_an_existing_app_is_treated_as_exists(self):
+        limit = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+        for exists in (True, False):
+            def api(method, path, body=None):
+                return Resp(400, {}, limit) if (method, path) == ("POST", "/api/2.0/apps") else Resp(200, {})
+
+            def api_get(path):
+                if path == "/api/2.0/apps/inspire-ai":
+                    if not exists:
+                        raise RuntimeError("404 not found")
+                    return {"name": "inspire-ai", "url": APP_URL, "description": setup.app_description("v1.4.0"),
+                            "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+                return {"Resources": []}
+
+            saved, clock = setup.write_app_yaml_deploy, setup.time
+            setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+            setup.time = types.SimpleNamespace(sleep=lambda s: None)
+            ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+                   "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+                   "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out), self.assertRaises(RuntimeError) as caught:
+                    setup.step_create_app_and_find_sp(ctx)
+                    setup.step_deploy_source(ctx)
+            finally:
+                setup.write_app_yaml_deploy, setup.time = saved, clock
+            self.assertEqual("maximum limit" in str(caught.exception), not exists)
+            self.assertEqual("App exists: inspire-ai" in out.getvalue(), exists)
+
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
             asked = []
