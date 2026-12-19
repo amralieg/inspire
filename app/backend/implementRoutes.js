@@ -563,6 +563,10 @@ function registerImplementRoutes(app, deps) {
     // it starts with the first wave and is awaited only when the App's rows show gaps (before: a second, sequential SQL wave).
     const personToken = P.forwardedTokenOf(req);
     const personRead = personToken ? accessRowsOf(req, personToken, warehouseId, table) : Promise.resolve([]);
+    // REQ-1260: the App's own warehouse check depends only on the request, not on the access rows, so it starts with the first wave.
+    const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
+    const ownWarehouseRead = own ? appWarehouseCheck(req, options.appWarehouse, '', true) : null;
+    if (ownWarehouseRead) ownWarehouseRead.catch(() => {});
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
       loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
@@ -578,12 +582,12 @@ function registerImplementRoutes(app, deps) {
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
     const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
+    if (options.timings) options.timings.output_schema = Date.now() - began; // REQ-1260: after the schema read, to name the stage after the first wave
     const builderName = builderLabelOf(builderPrincipal);
     const access = I.outputAccess(rows, table, { builder, createsSchema, identity: builderName });
     const model = I.trainsModel(useCase)
       ? I.modelAccess(elsewhere ? modelRows : rows, modelName, { builder, createsSchema: !elsewhere && createsSchema, identity: builderName }) : null;
-    const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
-    const appWarehouse = own ? await appWarehouseCheck(req, options.appWarehouse, '', true) : warehouse;
+    const appWarehouse = own ? await ownWarehouseRead : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
       ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, options.warehouseName)];
     if (warnings.length) access.grant = { ...access.grant, warn: joinSentences(...warnings) };
@@ -615,6 +619,7 @@ function registerImplementRoutes(app, deps) {
         safety = { ok: true, detail: `${access.table} exists but its columns could not be read, so go/inspire could not check whose rows it holds` };
       }
     }
+    if (options.timings) options.timings.output_checks = (options.timings.output_checks || 0) + 1; // REQ-1260: 2 means the managed-table re-check ran
     return { ...access, safety, ...(model ? { model } : {}), ok: access.write.ok && safety.ok && (!model || model.ok) };
   }
 

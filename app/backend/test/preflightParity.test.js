@@ -322,6 +322,8 @@ test('REQ-1260: the preflight answer carries each probe duration', async () => {
     }
     for (const name of ['before_handler', 'handler']) assert.equal(typeof data.probe_ms[name], 'number', `probe_ms.${name}`);
     assert.equal(typeof data.probe_ms.output_access, 'number', 'probe_ms.output_access'); // REQ-1260: the output check's first SQL wave apart from its columns wave
+    assert.equal(data.probe_ms.output_checks, 1, 'probe_ms.output_checks counts the output checks (2 = the managed-table re-check ran)'); // REQ-1260
+    assert.equal(typeof data.probe_ms.output_schema, 'number', 'probe_ms.output_schema'); // REQ-1260: the schema read after the first wave
     assert.ok(data.probe_ms.output >= 50, `output took ${data.probe_ms.output} ms at 50 ms per statement`);
   } finally {
     await srv.close();
