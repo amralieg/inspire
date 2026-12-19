@@ -38,3 +38,8 @@ test('p1481r8: the walk waits for the final button after the access check instea
   const j = src.indexOf("throw new Error('never reached the final Build it Now button')");
   assert.ok(i > 0 && j > i, 'waitFor on the final button precedes the never-reached throw');
 });
+// p1481r10: the wizard's suggested free App name can itself be taken; the walk must keep taking the offered name (loop), not click once.
+test('p1481r10: the walk keeps taking the wizard-offered free App name until none is offered', () => {
+  assert.match(src, /for \(let f = 0; f < 10 && \(await freeName\.count\(\)\); f\+\+\) \{ await freeName\.click\(\)/);
+  assert.doesNotMatch(src, /if \(await freeName\.count\(\)\) \{ await freeName\.click/);
+});
