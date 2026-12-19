@@ -1,0 +1,2 @@
+REQ-612 BLOCKED-PENDING install of origin/dev cbd61fded as v1.6.2-rc.9 (dry-run build, scratch App inspire-c98-v612, my-gcp); installer run 453558065281832; walk walk612.mjs at 1440x900 and 1280x800 plus the REQ-171 scope-picks gap follows
+WAITING 453558065281832 my-gcp when the installer run ends SUCCESS, walk REQ-612 (walk612.mjs via submit_walk.py with --base /Workspace/... and -- before walk args) on inspire-c98-v612 and write the result row
