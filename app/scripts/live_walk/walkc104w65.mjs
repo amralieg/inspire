@@ -38,6 +38,9 @@ for (const viewport of ['desktop', 'laptop']) {
       const dBox = await d.first().boundingBox().catch(() => null);
       seen.push({ name, bar: await bar.count(), top: barBox && dBox ? Math.round(barBox.y - dBox.y) : null, h: dBox?.height });
       if (/market|public/i.test(name)) {
+        // REQ-774: with economic factors the offer page links to the Public data sources card; open it, read it, go back.
+        const seeSources = d.getByRole('button', { name: /See the public data sources/i });
+        if (await seeSources.count()) { await seeSources.click({ timeout: 10000 }); await d.locator('[data-macro-source-row]').first().waitFor({ timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1500); }
         const body = (await d.innerText()).replace(/\s+/g, ' ');
         const srcRows = await d.locator('[data-macro-source-row]').count();
         const mkt = (await d.locator('[data-marketplace-listing],[data-marketplace-none],[data-marketplace-read]').count()) + (/marketplace/i.test(body) ? 1 : 0);
@@ -46,6 +49,8 @@ for (const viewport of ['desktop', 'laptop']) {
         if (!mkt) bad('REQ-774', 'no Marketplace path on the market step');
         console.log(`REQ774 sources=${srcRows} marketplace=${mkt}`);
         await shot('REQ-774');
+        const backBtn = d.locator('[data-wizard-page="macro:sources"]').getByRole('button', { name: /^Back$/ });
+        if (await backBtn.count()) await backBtn.click({ timeout: 10000 });
       }
       if (/story/i.test(name)) await shot('REQ-773');
       const next = d.getByRole('button', { name: /^Next$/ });
