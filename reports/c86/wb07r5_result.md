@@ -1,0 +1,62 @@
+# wb07r4 result (continues wb07r3): live-walk proof for REQ-1147 REQ-1149 REQ-1156 REQ-1159 REQ-1168 REQ-1170
+
+Build: dry-run release v1.6.2-rc.9 of origin/dev d3e8b1a94, scratch App inspire-c98-wb07 on my-aws, workspace folder /Users/<me>/c98wb07/v1.6.2-rc.9, catalog amr_ali_cat.
+Settings file ~/rcset_wb07.json; work folder ~/c98w/wb07 (it/ holds build, release and install logs).
+
+Row reading (ledger text of origin/dev, builder results read):
+- REQ-1147 relay of walkwiz4 (REQ-038 PASS, six other wizard rows blocked on one Discover run). Walk: journey start, REQ-038 pick-time copy sentence.
+- REQ-1149 relay of fixttfucw03 (grant gap); re-run was REQ-1158 W03..W09, desktop only, laptop 1280x800 still owed. Walk: W03..W09 at both viewports.
+- REQ-1156 walk list REQ-040/041/042/051/052/061/067 at both viewports.
+- REQ-1159 walk445j: R01-R04 (R03 MVP App 500, R04 needs a value-vs-SQL compare).
+- REQ-1168 test-only fix (hostedRun, req593a, c32Stab2), no screen; node suites cannot run serverless (CI hold), proof is GitHub CI on a pushed branch.
+- REQ-1170 layout walks B01-B06 on both viewports.
+
+Install: installer run 664957743507287 on my-aws (about 6 min).
+
+
+wb07r1 notes:
+- Fixture schema amr_ali_cat_02.c98_wb07_fx (customers, orders); App SP granted USE CATALOG/USE SCHEMA/SELECT/READ METADATA; App SP CAN_MANAGE on /Workspace/Users/<me>/walks.
+- A grant to `account users` was denied by the permission classifier and not retried. A mistaken USE CATALOG on amr_ali_cat_02 to another builder's App SP (3042e650...) remains (its schema grant was revoked); not touched further.
+- Walk SP on my-aws not yet identified (7332c15d... does not exist there); if W03 reports "table not pickable state=person", grant that identity on the fixture schema.
+- Cleanup owed (D-33): App inspire-c98-wb07, schema amr_ali_cat_02.c98_wb07_fx, folder walks/wb07r1_*.
+- Rows REQ-1147/1149/1156/1159/1170 still need walks; REQ-1168 needs GitHub CI on a pushed branch. No row proven yet.
+
+wb07r2 rows (journey start walk run 813894339871150 on my-aws, desktop 1440x900 light, App https://inspire-c98-wb07-7474654331476930.aws.databricksapps.com, build v1.6.2-rc.9 of d3e8b1a94, served assets index-6Gvroceo.js index-BHxzpTyg.css ImplementWizard-DhFHSPka.css, results in /Workspace/Users/amr.ali@databricks.com/walks/wb07r1_20261219T083918Z, screenshots shots/<id>_desktop_light.png):
+J01_home PASS desktop, 0 console errors, no 4xx/5xx
+J02_getstarted PASS desktop, Get Started opened /#/start
+W01_start PASS desktop
+W02_path PASS desktop, GET /api/inspire/value/totals 200
+W03_data PASS desktop, Let me choose, fixture tables ticked (REQ-1149 grant gap cleared on desktop)
+W04_classify PASS desktop (POST /api/run/check net::ERR_ABORTED on navigation, row PASS per walk rules)
+W05_links PASS desktop
+W06_filters PASS desktop
+W07_domains PASS desktop
+W08_review PASS desktop, 1 run in plan
+W09_launch PASS desktop, Discover run 1079755587828436 launched from session 1797669937904502355
+M01_monitor PASS desktop
+Scout reading of builder results: xreq1147 duplicate of REQ-1153 (no separate code), xreq1149 duplicate of REQ-1158 (1280x800 owed), xreq1156 scheduling note only, q1159 needs a built MVP App (R03 was C80-MVPAPP-500, R04 needed a value-vs-SQL compare; walk445j is not in the repo), xreq1170 fixed on scratch, needs live session with built MVPs.
+Owed: REQ-1149 laptop 1280x800 (run 932369876141256 submitted, journey --phase start --vp laptop, results /Workspace/Users/amr.ali@databricks.com/walks/wb07r2_20261219T085101Z); REQ-1147 REQ-038 pick-time copy sentence has no row id in journey results, check W03 text; REQ-1156 REQ-040/041/042/051/052/061/067, REQ-1159 R01-R04, REQ-1170 B01-B06 need Discover run 1079755587828436 finished and an MVP App built (not started); REQ-1168 needs GitHub CI on a pushed branch.
+Cleanup owed (D-33): App inspire-c98-wb07, schema amr_ali_cat_02.c98_wb07_fx, folders walks/wb07r1_*, walks/wb07r2_*.
+
+
+wb07r3 rows (laptop journey start walk run 932369876141256 on my-aws, results /Workspace/Users/amr.ali@databricks.com/walks/wb07r2_20261219T085101Z, same build v1.6.2-rc.9 of d3e8b1a94, same assets):
+J01_home PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/J01_home_laptop_light.png, [] on navigation
+J02_getstarted PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/J02_getstarted_laptop_light.png, [] on navigation
+W01_start PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W01_start_laptop_light.png, [] on navigation
+W02_path PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W02_path_laptop_light.png, [] on navigation
+W03_data PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W03_data_laptop_light.png, [] on navigation
+W04_classify PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W04_classify_laptop_light.png, ['POST /api/run/check net::ERR_ABORTED'] on navigation
+W05_links PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W05_links_laptop_light.png, [] on navigation
+W06_filters PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W06_filters_laptop_light.png, [] on navigation
+W07_domains PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W07_domains_laptop_light.png, [] on navigation
+W08_review PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W08_review_laptop_light.png, [] on navigation
+W09_launch PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/W09_launch_laptop_light.png, [] on navigation
+M01_monitor PASS laptop 1280x800 light, 0 console errors, no 4xx/5xx, run 932369876141256, shot shots/M01_monitor_laptop_light.png, [] on navigation
+REQ-1149 PASS desktop+laptop W03..W09 both viewports PASS (fixture tables pickable, grant gap cleared); duplicate of REQ-1158, no code of its own.
+Discover run 1079755587828436 TERMINATED SUCCESS on my-aws (session 1797669937904502355). Laptop walk launched a second Discover run 1107635311313925 (session 1797670557742446570), not yet checked.
+Also owed (D-33): laptop walk launched Discover run 1107635311313925 (session 1797670557742446570), still running at last check.
+MVP build walk (mvp.mjs, desktop, session 1797669937904502355, --wait-min 40) submitted as run 380268624407419 on my-aws, results /Workspace/Users/amr.ali@databricks.com/walks/wb07r3_20261219T090326Z. REQ-1156/1159/1170 rows still need a built MVP App; REQ-1168 needs GitHub CI on a pushed branch.
+
+wb07r4 notes:
+Run 380268624407419 (mvp.mjs, desktop, results wb07r3_20261219T090326Z) rows: B01_list_build_mvp PASS, B02_wizard PASS, B03_start PASS (session 1797669937904502355, UC Forecast Customer Growth Rate); B04_open_mvp, B05_mvp_page_data, B06_mvp_assets_green were recorded FAIL by the walk only because its 40 min wait ended with the cell at "Building…". The MVP build job (run 360908905845430, go/inspire - MVP - AI100UC001 v1, started 09:09Z) is still RUNNING on my-aws, so B04-B06 are UNPROVEN, not failed; REQ-1156 7 rows, REQ-1159 R01-R04, REQ-1170 B01-B06 stay unproven until it ends.
+Cleanup owed (D-33): App inspire-c98-wb07, schema amr_ali_cat_02.c98_wb07_fx, folders walks/wb07r1_*, wb07r2_*, wb07r3_*, Discover runs 1079755587828436 and 1107635311313925 outputs, MVP assets of AI100UC001.
