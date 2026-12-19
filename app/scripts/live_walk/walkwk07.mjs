@@ -10,7 +10,9 @@ export const spec = {
     a.trace = [];
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 });
     const failed = page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]') }).first();
-    await failed.click(); a.trace.push('clicked the run card with a failed-builds chip');
+    const sid = await failed.getAttribute('data-run');
+    await failed.click(); a.trace.push(`clicked the run card with a failed-builds chip (run ${sid})`);
+    if (sid && !page.url().includes(sid)) { await page.goto(new URL(`/#/review/${sid}`, page.url()).href); a.trace.push(`card click landed elsewhere, opened run ${sid} directly`); }
     await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
     const failedRows = page.locator('[data-use-case-row]').filter({ has: page.locator('[data-implement-status="failed"]') });
     const row = failedRows.first();
