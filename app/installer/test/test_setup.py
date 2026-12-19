@@ -1497,7 +1497,7 @@ class DeployedSettingsTest(unittest.TestCase):
 
 
 class AppUrlTest(unittest.TestCase):
-    def deploy(self, exists=False, described="go/inspire v1.3.0", update=(200, "SUCCEEDED"), calls=None):
+    def deploy(self, exists=False, described="go/inspire v1.3.0", update=(200, "SUCCEEDED"), calls=None, quota=False):
         scopes = list(setup.INSPIRE_APP_OWN_SCOPES)
         states = [{"url": "Unavailable", "compute_status": {"state": "STARTING"}, "user_api_scopes": scopes, "description": described},
                   {"url": "Unavailable", "compute_status": {"state": "ACTIVE"}, "user_api_scopes": scopes},
@@ -1508,6 +1508,8 @@ class AppUrlTest(unittest.TestCase):
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
+                if quota:
+                    return Resp(400, {}, "Failed to create app inspire-ai. Workspace has reached the maximum limit of 100 apps.")
                 return Resp(409, {}, "App already exists") if exists else Resp(200, {"name": "inspire-ai", "url": "Unavailable"})
             if path == "/api/2.0/apps/inspire-ai/update":
                 return Resp(update[0], {}, "PERMISSION_DENIED: not a manager of the App" if update[0] >= 400 else "")
@@ -1534,6 +1536,10 @@ class AppUrlTest(unittest.TestCase):
         finally:
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return ctx, out.getvalue()
+
+    def test_an_existing_app_is_reused_when_the_workspace_is_at_its_app_limit(self):
+        ctx, out = self.deploy(exists=True, quota=True)
+        self.assertIn("App exists: inspire-ai", out)
 
     def test_a_new_app_is_described_with_the_release_it_installs(self):
         calls = []
