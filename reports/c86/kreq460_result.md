@@ -23,4 +23,6 @@ Submitted mvp.mjs build of MVP 1 ("Segment Observatories by Environmental Profil
 To delete before DONE (D-33): App inspire-c98-q460f1, the MVP build App(s), workspace folder c98q460f1, walk folders walks/q460f1r1_20261219T070509Z, walks/q460f1r3_20261219T072150Z, walks/q460f1r4a_20261219T072727Z, installer job.
 
 kreq460 (continuation): origin/dev already carries the REQ-460 fix (backend and UI tests, b89ceae12, fail-first 30f576fe4), so no code change is needed. Only the live walk is outstanding. MVP 1 build run 782886459504465 on my-aws was still RUNNING after about 10 min.
+
+kreq460 (continuation 2, 07:44Z): origin/dev still carries the REQ-460 fix (b89ceae12, fail-first 30f576fe4); no code change, 0 lines added/removed. MVP 1 build run 782886459504465 on my-aws still RUNNING (about 16 min). Nothing walked yet, REQ-460 live row is not PASS.
 WAITING 782886459504465 my-aws when TERMINATED: read results.json of walks/q460f1r4a_20261219T072727Z (B04 Open MVP PASS), run mvp.mjs for the second use case into the same App, then walk460.mjs --session 179766408389341497 --uc <MVP 1 id> --others "Correlate Wind and Seeing Degradation" at 1440x900 and 1280x800, then delete everything listed under D-33 above
