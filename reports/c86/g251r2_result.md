@@ -1,2 +1,3 @@
 REQ-251 FIXED scratch/c98_g251r2 cbd61fded already on origin/dev: fix 90f5aec72 ('at least 1 or auto' range read, not repaired; re-applied 0eb1b9e10 keeps a two-sided range refused), landed in merge train D 3814bbfd0. app/agent/tests/unit/p73_placeholder_default_test.py: 7 passed on dev cbd61fded; with the pre-fix notebook (90f5aec72^) all 7 error at load, restored and passing again. Closing grep: 'or auto' handling present in app/agent/agent/inspire_lib.py and app/inspire_lib.py. No further site found.
 REQ-251 NOT-WALKABLE the defect is the agent notebook's range normalisation of a Genie widget (lookback_days 'at least 1 or auto'), not a UI screen; the passing test on dev is the proof. No App, job or other asset created, nothing to delete (D-33).
+DONE 0018529ad
