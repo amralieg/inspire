@@ -82,7 +82,7 @@ def collect(root, suite, files_globs=""):
     found = {os.path.relpath(p, root) for p in found if "node_modules" not in p}
     if files_globs:
         wanted = [g for g in files_globs.split(",") if g]
-        found = {p for p in found if any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(os.path.basename(p), g) for g in wanted)}
+        found = {p for p in found if any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(p, "*/" + g) or fnmatch.fnmatch(os.path.basename(p), g) for g in wanted)}
     return sorted(found)
 
 
