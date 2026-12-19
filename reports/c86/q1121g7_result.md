@@ -1,0 +1,2 @@
+REQ-1121 DUPLICATE scratch/c98_q1121g7 0c118ff2a Superseded by REQ-1123 and REQ-1164 (same cause: walk593e's denied-table failure was walk setup order, the fixture revoked access after start, not product). Product behaviour is on origin/dev: 5c8261d21, 4129d7a2a, merged in 13eaa77b0; REQ-1123 value-map walk PASS on dev (16898fcde). Confirmed against origin/dev 0c118ff2a; prior builder result on origin/scratch/c98_q1121 (744cdc83a) agrees. No code change; no App, job or schema created, nothing to delete (D-33).
+DONE 0c118ff2a
