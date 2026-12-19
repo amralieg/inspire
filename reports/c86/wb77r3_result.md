@@ -15,4 +15,9 @@ REQ-619 pending walk
 D-33 cleanup still owed at DONE: App inspire-c98-wb77, installer folder c98wb77, schemas and jobs of the install.
 wb77r3: wb77r2 run 1049314964678326 failed on the walker, not the App: catalog amr_ali_cat_02 has 5353 tables (>100), so the Classify step by design starts with 0 in / 5353 out and Next stays disabled (dialog text in the run's walk.log STUCK line). Root cause is the walker (walk643.mjs never moved anything to Included); fixed in 633d14905 with a test. No catalog with <=100 tables that I can grant on exists on my-aws (fins_genie_kit, 58 tables: GRANT refused "Principal 'Amr Ali' does not have MANAGE on Catalog 'fins_genie_kit'").
 REQ-643 resubmitted run 880978779219539 my-aws, walker 633d14905 (moves one schema to Included), results /Workspace/Users/amr.ali@databricks.com/c98wb77/wb77r3_20261219T130535Z
+Scout notes for the four unwalked rows (from builder results; no walk script exists on any of their branches except walk599.mjs on c98_h532, which checks the wizard access line as admin only):
+REQ-531: needs a built MVP App with discovered data; check the record drawer shows the "Compared-to-the-rest" line; evidence so far serverless pytest run 613297698013448.
+REQ-532: needs a built MVP App plus a gain-kind record; labels "Gain", "Loss (at risk)" and the Dashboard "Could save" tile.
+REQ-599: needs a second identity without SELECT to see "Request access"; a single-admin workspace cannot supply it (record BLOCKED with that reason if no second identity exists).
+REQ-619: needs an installed App plus a 600-use-case discovery; "Show all 600" then last row "Scale case 600" attaches at both viewports; no step seeds it.
 WAITING 880978779219539 my-aws read results.json and walk.log from /Workspace/Users/amr.ali@databricks.com/c98wb77/wb77r3_20261219T130535Z, record REQ-643 PASS|FAIL, then walk REQ-531 REQ-532 REQ-599 REQ-619 on App inspire-c98-wb77 and clean up per D-33
