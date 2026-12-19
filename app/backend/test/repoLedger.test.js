@@ -26,3 +26,12 @@ test('CLAUDE.md live-walk section names the Apps API check and the number-vs-SQL
   assert.match(s3, /SQL/);
   assert.match(s3, /Never check with curl and a token/);
 });
+
+// REQ-AUD-16, REQ-AUD-17: the live-walk-last order and the meaning of an ETA live in the repo rule file.
+test('CLAUDE.md live-walk section states the walk-last order and what an ETA means', () => {
+  const claude = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  const s3 = claude.split(/^### Live walks/m)[1].split(/^## /m)[0];
+  assert.match(s3, /REQ-AUD-16[^\n]*last step before a build is handed to the owner/);
+  assert.match(s3, /REQ-AUD-17[^\n]*deployed live, every scenario tested and all green/);
+  assert.match(s3, /unknown with the missing input/);
+});

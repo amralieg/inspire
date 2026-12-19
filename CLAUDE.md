@@ -68,6 +68,10 @@ Installer changes also run `app/installer/test` (pytest).
 
 Run on a scratch App on an installed build, never a local server. Check: served asset hash matches the build; viewports 1440x900 and 1280x800; no console errors or 4xx/5xx; one screenshot per row named by REQ id; one RAG per row. Record build, URL, viewports and result in the evidence column.
 
+Order (REQ-AUD-16): the live walk is the last step before a build is handed to the owner, after every feature and bug fix is in; a change after the walk means walking again.
+
+ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. An ETA that cannot be computed from the open rows is written as unknown with the missing input, then worked until it is known.
+
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
 ## 4. Release flow
