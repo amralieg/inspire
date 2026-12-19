@@ -1,0 +1,4 @@
+REQ-1479 FIXED scratch/c98_g1479r2 cbd61fded origin/dev already satisfies the row: f1d61b917 (lifecycle walk uninstalls the App it built when an earlier step failed; runPlan cleanup in lifecycle.mjs/lifecyclePlan.mjs) is an ancestor of origin/dev cbd61fded; b9b1ef86f is the earlier result. Test: app/scripts/live_walk/test/lifecyclePlan.test.mjs REQ-1479 test, 25 pass 0 fail on this branch (fail-first shown in b9b1ef86f). No code change needed.
+REQ-1479 NOT-WALKABLE walk-harness code with no UI surface; the passing test is the proof. The ledger live check (failure-class sweep of the test workspace) is the coordinator's; sweep of other walkers' existing Apps skipped (cannot prove their builders are not live).
+D-33: this session created no App, job, alert, dashboard or Genie space.
+DONE cbd61fded
