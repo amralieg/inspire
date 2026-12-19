@@ -1327,14 +1327,14 @@ ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
 class DeployedSettingsTest(unittest.TestCase):
-    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
+    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True, create=(409, "App already exists"), app_missing=False):
         calls, deployed, polls = [], [], {"n": 0}
         defaults = list(defaults) if defaults is not None else None
 
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
-                return Resp(409, {}, "App already exists")
+                return Resp(create[0], {}, create[1])
             if path == "/api/2.0/workspace/import":
                 return Resp(imported[0], {}, imported[1])
             if method == "POST" and path == "/api/2.0/apps/inspire-ai/deployments":
@@ -1350,6 +1350,8 @@ class DeployedSettingsTest(unittest.TestCase):
             return Resp(200, {})
 
         def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai" and app_missing:
+                raise RuntimeError("404 RESOURCE_DOES_NOT_EXIST")
             if path == "/api/2.0/apps/inspire-ai":
                 polls["n"] += 1
                 done = deployed and polls["n"] >= polls_to_succeed
@@ -1384,6 +1386,18 @@ class DeployedSettingsTest(unittest.TestCase):
         finally:
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
+
+    def test_an_existing_app_is_upgraded_in_a_workspace_at_its_app_limit(self):
+        limit = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+        calls, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], create=(400, limit))
+        self.assertIsNone(error)
+        self.assertIn("App exists: inspire-ai", said)
+        self.assertTrue(deployed)
+
+    def test_a_missing_app_in_a_workspace_at_its_app_limit_still_fails_with_the_limit(self):
+        limit = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+        calls, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {})], create=(400, limit), app_missing=True)
+        self.assertIn("maximum limit of 100 apps", error)
 
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
