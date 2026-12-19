@@ -1,0 +1,2 @@
+REQ-409 DUPLICATE c873f7c8a superseded by REQ-418 (759a0c82d, an ancestor of origin/dev, retired run-as-me: the App service principal runs Inspire and its builds). On origin/dev app/installer/inspire_setup.py has no run_as = bool(schema_pair); tests app/installer/test/test_setup.py:2200 and app/backend/test/spIdentity.test.js:104 assert no run-as flag. The ledger row already records "q409 reports duplicate of REQ-418". No code change; no App, job or other asset created.
+DONE c873f7c8a
