@@ -5,3 +5,4 @@ Created: nothing (no App, job, folder); D-33 n/a.
 Run 161834983399032 (my-adp) FAILED with OSError [Errno 8] Exec format error: 'node' at serverless_ci_runner before any test started: infrastructure (REQ-1471 node-on-serverless hold), not a product failure. Per the serverless CI hold, not resubmitted; proof is the targeted local run plus GitHub CI.
 REQ-599 PASS fbc9a6585 origin/dev already delivers it (app_access defaults to user, implementWizard.js:224/1385/2488). Local targeted node runs at origin/dev b27a6ed39: app/backend/test/implementWizardApp.test.js 17/17 pass, app/frontend/test/identityStep.test.mjs 5/5 pass. Not walked (needs a screen, REQ-AUD-16; demo never mounts the MVP wizard).
 Created: nothing (no App, job, folder); D-33 n/a.
+DONE 856966b94
