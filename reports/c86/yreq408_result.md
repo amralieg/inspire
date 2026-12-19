@@ -1,4 +1,4 @@
 REQ-408 PASS-DEV-PROVEN scratch/c98_yreq408 3814bbfd0 RfA half already on origin/dev: 8d2a3e097 is an ancestor of origin/dev (git merge-base --is-ancestor true). When a run needs more than half of a schema's tables, backend/lib/accessRequest.js (REQ-408b) sends ONE schema-level request. Test app/backend/test/req408b_schema_grants.test.js: 3 of 3 pass on origin/dev (3814bbfd0, local node --test). Fail-before recorded in origin/scratch/c98_q408 (accessRequest.js at 8d2a3e097^: 1 fail of 3).
 REQ-408 DUPLICATE/SUPERSEDED dialog half: superseded by decided REQ-518 / SEC-01 W3 (one grant line per table; 7ffcced90 dropped the coarsening pins). Ledger row 659 still says BUILDING: coordinator should set it to DEV-PROVEN (RfA half) / superseded (dialog half).
 REQ-408 NOT-WALKABLE: the schema-level request needs a real access-request flow with a table-heavy run; no UI screen shows it a scratch App walk could assert. No App, job, alert, dashboard or Genie space created, nothing to delete (D-33). Lines added/removed: src 0/0, tests 0/0.
-DONE 22549e53e
+DONE 9ef7b8496
