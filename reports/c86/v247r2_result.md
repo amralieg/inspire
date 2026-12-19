@@ -1,0 +1,6 @@
+REQ-247 build v1.6.2-rc.9 (dry-run release of origin/dev cbd61fded) first installed as scratch App inspire-c98-v247 on my-gcp; installer run 974784994304562 FAILED: infrastructure, "Failed to create app inspire-c98-v247. Workspace 8259555029405006 has reached the maximum limit of 100 apps." (not a product failure).
+Resubmitted once on my-aws (99 apps there): installer run 1040392640584464.
+Next: when the installer run is SUCCESS, walk REQ-247 (Genie Agent join specs scoped to Genie tables) in the App UI at 1440x900 and 1280x800, shots in reports/c86/shots/, then delete App and created assets (D-33).
+Run 1040392640584464 (my-aws) FAILED: infrastructure, installer task error "Failed to create app inspire-c98-v247. Workspace has reached the maximum limit of 100 apps." Not a product failure. my-gcp then had 98 of 100 apps.
+Rebuilt v1.6.2-rc.9-dry from origin/dev cbd61fded (assets via pypi-proxy, leak scan 0 hits, nothing published) and resubmitted the installer as scratch App inspire-c98-v247r2 on my-gcp: run 390999570792302.
+WAITING 390999570792302 my-gcp check installer run result, then walk REQ-247 in the App UI (1440x900 and 1280x800), then delete App inspire-c98-v247r2 and workspace folder c98v247r2 (D-33)
