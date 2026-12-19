@@ -1,0 +1,9 @@
+# hw11br2 result (REQ-466, REQ-468), continues hw11br1
+Branch scratch/c98_hw11b from origin/dev febd13410. Dry-run release v1.6.2-rc.1 built (leak scan 0 hits), uploaded to the workspace folder c98hw11b/v1.6.2-rc.1; installer run 1018495508774891 on my-gcp targets the existing App inspire-c98-c104w70 (App was RUNNING before install; install in progress).
+hw11br1 continues hw11b: install run 1018495508774891 = SUCCESS on my-gcp.
+Built entry assets (workspace bundle bundle_20261219_170132): index-B0omVahe.js, index-BHxzpTyg.css. App inspire-c98-c104w70 RUNNING (apps get). Probe run 897843581243084 reads served assets and sessions; results folder /Workspace/Users/amr.ali@databricks.com/walks_hw11br1/hw11br1_20261219T171025Z.
+hw11br2: probe run 897843581243084 SUCCESS (my-gcp). Served entry asset index-DCl4bUAC.js = the entry index.html of bundle_20261219_170132 references (App deployment 01f1fbce369b179cbc1d47b7f2a0a86b, RUNNING); the earlier "built entry" index-B0omVahe.js is a lazy chunk imported by it, not the entry. Served = built.
+Session with use cases: 179770001995143389 (done, 3 use cases). No App-SP job running on my-gcp before submit.
+REQ-468 NOT-WALKABLE a go-live timeline question, no product surface; origin/dev 6e18ce464; no repo test covers it (none exists to cite).
+REQ-466 WAITING walk run 1111005367024816 (journey_docs.mjs --session 179770001995143389, results /Workspace/Users/amr.ali@databricks.com/walks_hw11br2/hw11br2_20261219T172505Z); no row line until it is read. Also check the xlsx header list against _EXPORT_FIXED_HEADERS (inspire_lib.py).
+WAITING 1111005367024816 my-gcp when SUCCESS: read results folder (shots, results json), check served hash index-DCl4bUAC.js, 1440x900 and 1280x800 rows, inspect exported xlsx columns vs the 34 fixed headers, write REQ-466 PASS/FAIL line, push, then message coordinator
