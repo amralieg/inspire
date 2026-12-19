@@ -2,6 +2,7 @@
 // Usage: --tables cat.schema.t1,cat.schema.t2 (tables the walk identity cannot read). The expected 403 on /api/run/check is not counted as a bad response.
 // Hook mode (ISS-C85-02, access lost after the picker loaded): add --revoke-app-sp <App SP client id> --warehouse <sql warehouse id>. The tables are then readable by both identities,
 // the walk SP must own the fixture catalog. After the picker shows each table pickable, the hook revokes SELECT from the App SP by SQL (REVOKE, then SHOW GRANTS as proof) and only then ticks the table.
+import { revokeSteps, regrantSteps } from './walk300_408_steps.mjs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 const a = args(); const out = a.out;
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
@@ -17,12 +18,10 @@ async function sql(statement) {
   return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+async function regrant() { const out = []; for (const st of regrantSteps(TABLES, REVOKE_SP)) { const r = await sql(st); out.push(`${r.state} ${r.error}`.trim()); } return out.join('; '); }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
-  const q = '`' + REVOKE_SP + '`';
-  const steps = [...TABLES.map((t) => `REVOKE ALL PRIVILEGES ON TABLE ${t} FROM ${q}`),
-    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`];
+  const steps = revokeSteps(TABLES, REVOKE_SP);
   facts.revoke = [];
   for (const st of steps) { const r = await sql(st); facts.revoke.push(`${r.state} ${st}${r.error ? ' :: ' + r.error : ''}`); }
   const shown = [];
