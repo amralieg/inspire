@@ -32,3 +32,8 @@ test('wkx3r8: the wizard row records a per-click stall trace so a stuck step sho
   assert.match(src, /meta\.wizardTrace/);
   assert.match(src, /nextDisabled/);
 });
+test('wb77r7: the wizard row waits for the Next button (steps loaded) before stepping and presses Try again once', () => {
+  assert.match(src, /nextBtn\.first\(\)\.waitFor\(\{ state: 'visible', timeout: 90000 \}\)/);
+  assert.match(src, /name: \/\^Try again\//);
+  assert.ok(src.indexOf('nextBtn.first().waitFor') < src.indexOf('for (let k = 0; k < 14'), 'wait comes before the step loop');
+});
