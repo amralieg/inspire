@@ -1,0 +1,4 @@
+REQ-1389 FIXED origin/dev bf5f770aa (usecases list reads Data Filters scope and latest build scope in one round; sessions fix bd370a429 earlier; fail-first test c806ReviewLoadTime.test.js on dev). No new code change by this branch; the 3000 ms bar is UNPROVEN until the live walk below.
+Install: v1.6.2-rc.9 dry-run build of origin/dev d28e84d1d, scratch App inspire-c98-g1389 on my-gcp (catalog c98_wk8_inst, workspace folder c98g1389), installer run 520264268447228. Work folder ~/c98w/g1389 (it/rcset ~/rcset_g1389.json).
+Next: when the run succeeds, walk app/scripts/live_walk/walk1389.mjs at 1440x900 and 1280x800 (submit_walk.py, --base /Workspace/..., '--' before walk args), record R01/R03 per-call timings; then D-33 delete App inspire-c98-g1389 and the workspace folder.
+WAITING 520264268447228 my-gcp when the installer run is SUCCESS, deploy check served asset hash, then run walk1389.mjs on inspire-c98-g1389 at both viewports and write R01/R03 PASS|FAIL rows
