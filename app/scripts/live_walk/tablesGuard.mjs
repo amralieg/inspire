@@ -16,3 +16,14 @@ export const scopedGridText = (rows, cat, sch, tables = [], unreadable = argUnre
   return (rows || []).filter((r) => own.has(r.name)).map((r) => r.text).join('\n');
 };
 export const gridRows = (page) => page.locator('tr[data-grid-row]').evaluateAll((l) => l.map((e) => ({ name: e.getAttribute('data-grid-row'), text: e.innerText })));
+
+// REQ-512 walk: the Data tree can open already expanded (a draft or earlier pick of the same identity), so "Expand X" does not exist and a plain click times out after 20 s.
+// Expand only when the node is collapsed; a node showing "Collapse X" is already open. `name` is a string (exact) or a RegExp over the part after the verb.
+export async function expandIfCollapsed(page, name, { settle = async () => {}, timeout = 120000, first = false } = {}) {
+  const re = (verb) => (typeof name === 'string' ? { name: `${verb} ${name}`, exact: true } : { name: new RegExp(name.source.replace(/^\^?/, `^${verb} `), name.flags) });
+  const collapsed = page.getByRole('button', re('Collapse'));
+  const expand = page.getByRole('button', re('Expand'));
+  const pick = (l) => (first ? l.first() : l);
+  await pick(expand).or(pick(collapsed)).waitFor({ timeout });
+  if (await pick(expand).count()) { await pick(expand).click(); await settle(); }
+}

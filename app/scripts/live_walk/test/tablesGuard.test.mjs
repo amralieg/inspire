@@ -40,3 +40,11 @@ test('C93-INSTALL-NOREADGRANT review4: only the walk\'s own CAT.SCH and TABLES r
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.match(src, /scopedGridText\(await gridRows\(pg\), CAT, SCH, TABLES\)/);
 });
+test('REQ-512 walk: W03 expands a catalog or schema only when collapsed (an already-open tree showed "Collapse X" and the Expand click timed out 20 s)', async () => {
+  const { expandIfCollapsed } = await import('../tablesGuard.mjs');
+  const mk = (labels) => { const clicks = []; const page = { getByRole: (_r, { name, exact }) => { const match = (l) => (exact ? l === name : name.test(l)); const loc = (list) => ({ count: async () => list.filter(match).length, click: async () => { clicks.push(list.find(match)); }, first() { return this; }, or(o) { return { waitFor: async () => { if (!(list.some(match) || o.__has)) throw new Error('none'); } }; }, __has: list.some(match) }); return loc(labels); } }; return { page, clicks }; };
+  const open = mk(['Collapse c', 'Collapse c.s']); await expandIfCollapsed(open.page, 'c'); assert.deepEqual(open.clicks, []);
+  const shut = mk(['Expand c']); await expandIfCollapsed(shut.page, 'c'); assert.deepEqual(shut.clicks, ['Expand c']);
+  const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
+  assert.match(src, /expandIfCollapsed\(page, CAT/); assert.doesNotMatch(src, /name: `Expand \$\{CAT\}`/);
+});

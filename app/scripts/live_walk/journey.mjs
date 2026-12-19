@@ -2,7 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
+import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows, expandIfCollapsed } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { UC_SELECT, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
@@ -89,13 +89,12 @@ async function wizard(ctx, launchRun) {
     if (phase === 'start' && tablesProblem(TABLES)) throw new Error(tablesProblem(TABLES));
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
-    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
-    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await expandIfCollapsed(page, CAT, { settle: () => settle(page, 3000) });
+    await expandIfCollapsed(page, new RegExp(`.*${SCH}$`), { settle: () => settle(page, 3000) });
     for (const sc of expansions(TABLES).schemas.filter((x) => x !== `${CAT}.${SCH}`)) { // REQ-669: every other schema among --tables is collapsed too
       const [c2, s2] = sc.split('.');
-      if (c2 !== CAT) { await page.getByRole('button', { name: `Expand ${c2}`, exact: true }).click(); await settle(page, 3000); }
-      await page.getByRole('button', { name: new RegExp(`Expand .*${s2}$`) }).first().click(); await settle(page, 3000);
+      if (c2 !== CAT) await expandIfCollapsed(page, c2, { settle: () => settle(page, 3000) });
+      await expandIfCollapsed(page, new RegExp(`.*${s2}$`), { first: true, settle: () => settle(page, 3000) });
     }
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     { const text = async (pg) => scopedGridText(await gridRows(pg), CAT, SCH, TABLES); const unreadable = appCannotReadProblem(CAT, SCH, await text(page)); if (unreadable) throw new Error(unreadable); } // C93-INSTALL-NOREADGRANT: text here is only the walk's own CAT.SCH and TABLES rows, so another amber catalog cannot fail W03
