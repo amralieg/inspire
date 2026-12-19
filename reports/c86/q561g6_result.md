@@ -1,0 +1,4 @@
+REQ-561 PASS 11d51e68a already on origin/dev (no new code): b9c6bdacd/7c5d725b2 (side-panel business fields, value-story page/slide), 18a2258a9, b0025c323/5573d64d9, 7d0ede5e6/274362e93, merged 72c21986e. Local re-run on dev head 11d51e68a: test/c25DocPanel, c27BusinessOnly, c32Doc1Infog = 17 tests, 17 pass, 0 fail. Earlier: origin/scratch/c98_q561, c98_q561f5 (same conclusion).
+REQ-561 serverless proof FAIL (infra, not the row): my-adp frontend runs 173265426603015 (fx113DocGen) FileNotFoundError npm, the known REQ-1471 cause; run 69413404584138 had no files selected because the three REQ-561 tests sit in app/frontend/test, outside the frontend suite root app/frontend/test/ui, so no serverless suite collects them.
+REQ-561 NOT-WALKABLE live: needs a completed run with use cases; fresh scratch App has none and discovery exceeds REQ-1088. No App, job or asset created (D-33: nothing to delete).
+DONE 11d51e68a
