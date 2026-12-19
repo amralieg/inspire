@@ -1,0 +1,2 @@
+REQ-1120 DUPLICATE scratch/c98_m1120 80ffe7d91 Row is a fixttfuc2 builder status snapshot (rerun submitted after a stale assets path was refused by the pin check), not a defect with code to fix. Superseded by REQ-1112 (TTFUC profile and 345 s baseline, fix ask) and REQ-1139 / REQ-1158 (fixttfuc3 and fixttfucw03b follow-ups: TTFUC walk W03..W09 PASS). First-use-case timing code already on dev: f99de2c25 (REQ-590 firstUseCaseAt), d2d69d9d2 (W09 walk). No code change, no App or job created (nothing to delete).
+DONE 80ffe7d91
