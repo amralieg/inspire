@@ -1,0 +1,5 @@
+REQ-1475 NOT-WALKABLE scratch/c98_g1475r2 cbd61fded already fixed on origin/dev by 6664814b1 (runner drops only files that import psycopg) and merged in 238e8e82f; origin/dev is an ancestor-check PASS. Not a UI row (serverless CI runner), so no App walk; the passing test is the proof.
+Evidence: app/agent/tests/test_serverless_ci.py on origin/dev: 46 passed. Same file with app/scripts/serverless_ci_runner.py reverted to 6664814b1~1: 3 failed (test_a_file_that_only_names_the_module_in_a_string_is_not_dropped, test_a_test_file_that_only_names_the_module_in_a_string_is_kept, test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_already_set), 43 passed.
+Closing grep: drop_mentioning is the only psycopg-dropping site (serverless_ci_runner.py lines 249, 266, 60), all via the import-statement regex.
+Note: ledger row REQ-1475 still shows OPEN on dev; the coordinator should mark it FIXED. No new run submitted (serverless hold). No Apps, jobs or other assets created (D-33 n/a).
+DONE cbd61fded
