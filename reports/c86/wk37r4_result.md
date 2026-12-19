@@ -4,3 +4,4 @@ Re-checked: run 691588825811890 TERMINATED:SUCCESS (my-gcp); results.json in rep
 D-33 verified: schema amrali_wwi.c98_wk37_fx does not exist; /Workspace/.../c98wk37walks is empty. No Apps, jobs, alerts, dashboards or Genie spaces were created by this builder or its predecessors.
 REQ-578 M578_01..M578_13 PASS at 1440x900 and 1280x800 on dev build rc.7 (024397dc8), App https://inspire-c98-c104w46-8259555029405006.gcp.databricksapps.com, served hashes = built; evidence: runs 1111535320811110 (rows 01..11 desktop), 469773091988932 (rows 12..13 both viewports), 691588825811890 (rows 01..11 laptop); shots reports/c86/shots/wk37r2/ and reports/c86/shots/wk37r3/shots/.
 Open note: the two client-aborted POST /api/run/check (net::ERR_ABORTED) in M578_05 and M578_06 are cancelled requests, not HTTP errors.
+DONE 15662ad30
