@@ -12,7 +12,7 @@ const browser = await launch();
 const UC_SELECT = /^Select (?!all$)/;
 const median = (v) => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)];
 
-for (const viewport of ['desktop', 'laptop']) {
+viewportLoop: for (const viewport of ['desktop', 'laptop']) {
   const ctx = await openContext(browser, { viewport, theme: 'light' });
   const { page, log } = ctx;
   const m0 = mark(log);
@@ -29,7 +29,19 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.goto('about:blank');
     const t0 = Date.now(); T0 = t0; timing.push(`--- run ${i}`);
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    try {
+      await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    } catch (e) {
+      // REQ-1389: a missing row list is a recorded FAIL with the page state, not an uncaught crash with no evidence.
+      await page.screenshot({ path: `${out}/shots/R01_list_${viewport}_timeout.png` }).catch(() => {});
+      const body = await page.evaluate(() => (document.body?.innerText || '').slice(0, 1500)).catch(() => '');
+      writeFileSync(`${out}/timeout_${viewport}.txt`, [`url ${page.url()}`, `elapsed ${Date.now() - t0} ms`, 'api:', ...api, 'timing:', ...timing, 'console:', JSON.stringify(since(log, m0)).slice(0, 3000), 'body:', body].join('\n'));
+      res.rows.push({ id: 'R01_list', viewport, rag: 'FAIL', cause: `no use case row within 60000 ms (see timeout_${viewport}.txt)`, shot: `shots/R01_list_${viewport}_timeout.png` });
+      console.log(`FAIL R01_list ${viewport} no row in 60 s`);
+      res.save();
+      await ctx.context.close();
+      continue viewportLoop;
+    }
     r01.push(Date.now() - t0);
     await settle(page, 1500);
     if (!shot01) { await page.screenshot({ path: `${out}/shots/R01_list_${viewport}.png` }); shot01 = true; }
