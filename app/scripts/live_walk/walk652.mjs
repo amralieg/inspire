@@ -23,6 +23,13 @@ export function pageState({ loading, question, alert }) {
 export const QUICK_MS = 1000;
 export const quickText = async (loc) => (await loc.first().innerText({ timeout: QUICK_MS }).catch(() => '')).trim();
 
+// A use case that already has a value opens the Edit value panel (REQ-771), not the wizard; Recalculate leaves it for the wizard. Returns whether it clicked.
+export async function enterWizard(dlg) {
+  const rc = dlg.getByRole('button', { name: /^Recalculate/ });
+  if (!(await rc.count())) return false;
+  await rc.first().click(); return true;
+}
+
 async function run() {
   const { args, launch, openContext, settle, results, mark, since, APP } = await import('./walklib.mjs');
   const a = args(); const out = a.out; const session = a.session;
@@ -38,7 +45,7 @@ async function run() {
     try {
       await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
       await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-      await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click(); await dlg.first().waitFor({ state: 'visible', timeout: 20000 });
+      await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click(); await dlg.first().waitFor({ state: 'visible', timeout: 20000 }); await enterWizard(dlg.first()); await settle(page, 1500);
     } catch (e) { open.failures.push(String(e.message).split('\n')[0].slice(0, 250)); }
     open.shot = `shots/${open.id}_${viewport}.png`; await page.screenshot({ path: `${out}/${open.shot}` }).catch(() => {});
     Object.assign(open, since(log, m)); push(open);
