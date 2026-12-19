@@ -9,3 +9,4 @@ REQ-548 PASS d3e8b1a94 HOME_laptop_dark 1280x800, same run 911390302716971: html
 D-33 (wb40r1): deleted App inspire-c98-wb40 (DELETING confirmed), workspace folders inspire-ai/apps/inspire-c98-wb40, c98wb40, c98wb40walks, walks_wb40r1. SKIPPED: the installer's schema in an existing my-uae catalog (name not recoverable from this Arclet, dropping a guessed schema is destructive); no job or dashboard created by the walk remains (serverless submit runs only).
 D-33 recheck (wb40r2, my-uae): App inspire-c98-wb40 does not exist (apps get: does not exist or is deleted); no workspace folder matching wb40 under the user folder. Still SKIPPED: the installer schema in an existing my-uae catalog (name not recoverable, drop is destructive); listed for Amr.
 Not worked: REQ-540/541/542/543/551 stay BLOCKED (need a generated MVP App or have no UI); REQ-548 asset-hash-vs-build compare and pixel measurement vs Omnigent not done.
+DONE b347d1f94
