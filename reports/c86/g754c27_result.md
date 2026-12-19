@@ -1,4 +1,6 @@
 REQ-754-c27 FIXED-ON-DEV origin/dev def29ed19 (agent) + cccdd37e1 (fail-first tests); on this branch (dev 032ed6416) app/agent/tests/test_req753_754_deep_value.py: 3 passed (local venv). Node UI test r8DeepValuePanel not run locally (no node_modules, serverless node CI on hold); cite GitHub CI for the pushed branch.
 Live proof: scratch release v1.6.2-rc.7 (dry run, built from 032ed6416) installer run 230490224603339 on my-gcp for scratch App inspire-c98-g754c27, catalog c98_inst1410g. Next: walk discovery, side panel shows formula, inputs with source, ramp, cost, low/expected/high without Calculate, at 1440x900 and 1280x800.
-Created (D-33, delete before DONE): App inspire-c98-g754c27, workspace folder c98g754c27, schemas in c98_inst1410g.
-WAITING 230490224603339 my-gcp check installer run SUCCESS, open App inspire-c98-g754c27, start a discovery, walk the side panel at both viewports, then delete the App
+Installer run 230490224603339 on my-gcp ended INTERNAL_ERROR FAILED at step_create_app_and_find_sp: RuntimeError: Create failed: Failed to create app inspire-c98-g754c27. Workspace 8259555029405006 has reached the maximum limit of 100 apps.
+The 100 apps on my-gcp all belong to other builders or coordinators (inspire-c98-*, inspire-live-walk-*); deleting them is destructive and not mine, so skipped (D-33: none created by me; workspace folder c98g754c27 deleted). my-aws, my-uae and my-adp are barred this hour. Needs a free app slot on my-gcp, or approval to use another profile.
+REQ-754-c27 FIXED origin/dev def29ed19 (live walk not done)
+BLOCKED my-gcp is at the 100-app limit (Failed to create app inspire-c98-g754c27); live walk of REQ-754-c27 needs a free App slot or another profile
