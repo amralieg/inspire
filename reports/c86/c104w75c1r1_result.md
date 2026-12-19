@@ -1,0 +1,10 @@
+# c104w75c1r1 result (REQ-099, REQ-101, REQ-104, REQ-125)
+Continuation of c104w75. Prior row lines (superseded as walks complete):
+REQ-099 BLOCKED code on dev 87b49125b; no live walk this session: dry-run release build failed (below)
+REQ-101 BLOCKED code on dev 22af94836; no live walk this session: same build failure
+REQ-104 BLOCKED code on dev 1d7a75135; no live walk this session: same build failure
+REQ-125 BLOCKED prior live PASS on build 503414f90 stands; no new walk: same build failure
+Blocker re-check: FileNotFoundError did not reproduce; dry-run build run again from branch head with assets built via build_via_proxy (profile my-uae).
+Fixture: schema c98_c104w75c1_src (customers, products, orders, events) created in an existing writable catalog on my-uae; cleanup owed.
+Dry-run release v1.6.2-rc.9 of branch head built and leak-scanned clean (0 hits); the FileNotFoundError does not reproduce (app/dbx_inspire_ai_agent.ipynb present, bundle-agent-notebook leaves no diff). Installer run 226863804606620 on my-uae, scratch App inspire-c98-c104w75c1.
+SETUP-SKIP PASS build v1.6.2-rc.9 dry-run (branch head 667d9979e), App https://inspire-c98-c104w75c1-3642885996758754.14.azure.databricksapps.com, serverless walk run 492141727148046 my-uae: envSkipsSetupWizard=true, no wizard text on home, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, served assets index-BWby2VSo.js and index-BHxzpTyg.css
