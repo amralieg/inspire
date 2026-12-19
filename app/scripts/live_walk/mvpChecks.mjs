@@ -81,3 +81,18 @@ export function vibeScoreboardVerdict({ checks = [], served = {} }) {
   }
   return bad.length ? { rag: 'FAIL', cause: bad.join('; ') } : { rag: 'PASS' };
 }
+
+// REQ-214: the ask checklist sits on the card of the part that was rebuilt (App, Genie, notebook...), not on the page the Build link opens. Read every tab and every part pill, de-duplicated by ask.
+export async function collectAskChecks(page, settle) {
+  const read = () => page.locator('[data-check]').evaluateAll((els) => els.map((e) => ({ ask: e.querySelector('p')?.textContent || '', done: e.getAttribute('data-check') === 'done' })));
+  const seen = new Map();
+  const take = async () => { for (const c of await read()) seen.set(c.ask, c); };
+  await take();
+  const tabs = await page.getByRole('tab').allInnerTexts();
+  for (const name of tabs) {
+    await page.getByRole('tab', { name }).first().click().catch(() => {});
+    await settle(page, 1500);
+    await take();
+  }
+  return [...seen.values()];
+}

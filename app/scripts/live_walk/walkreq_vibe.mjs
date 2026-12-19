@@ -1,7 +1,7 @@
 // REQ-214: vibe "Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise" on a built MVP; the scoreboard must match what the published App serves.
 // Usage: walkreq_vibe.mjs <name> -- --session <id> --uc-id AI010UC001 --vp desktop|laptop --phase start|check
 // start: Add or change features, type the vibe, Add vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
-import { vibeScoreboardVerdict } from './mvpChecks.mjs';
+import { vibeScoreboardVerdict, collectAskChecks } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const VIBE = 'Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise';
@@ -44,7 +44,7 @@ if ((a.phase || 'start') === 'start') {
   let href = null;
   await row('REQ-214-check', 'Scoreboard lists the chart and the filter and matches what the published App serves', async () => {
     await openBuild();
-    const checks = await page.locator('[data-check]').evaluateAll((els) => els.map((e) => ({ ask: e.querySelector('p')?.textContent || '', done: e.getAttribute('data-check') === 'done' })));
+    const checks = await collectAskChecks(page, settle);
     const buildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 900);
     href = await page.locator('a:has-text("Open App")').first().getAttribute('href').catch(() => null);
     if (!href) return { rag: 'FAIL', cause: 'no Open App link', checks, buildText };
