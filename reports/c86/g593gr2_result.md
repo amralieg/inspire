@@ -16,6 +16,8 @@ Local frontend tests not runnable here (no node_modules); g593g recorded 52 pass
 D-33 pending: App inspire-c98-g593g, workspace folder c98g593g, scratch schema in catalog c98_wk8_inst.
 Installer run 383210727325401 submitted 13:11:58Z on my-gcp.
 
-g593gr2 (13:20Z): run 383210727325401 (my-gcp) FAILED: infrastructure. step_create_app_and_find_sp: "Workspace 8259555029405006 has reached the maximum limit of 100 apps." No product fault. Resubmitting once on my-aws (scratch App inspire-c98-g593g, folder c98g593gr2, catalog amr_ali_cat_02), dry-run build v1.6.2-rc.10 of this branch.
+g593gr2 (13:20Z): run 383210727325401 (my-gcp) FAILED: infrastructure. step_create_app_and_find_sp: "Workspace 8259555029405006 has reached the maximum limit of 100 apps." No product fault. Resubmitting once on my-aws (scratch App inspire-c98-g593g, folder c98g593gr2, catalog amr_ali_cat_02), dry-run build v1.6.2-rc.9 of this branch.
 D-33 pending: App inspire-c98-g593g (my-aws), workspace folder c98g593gr2, scratch schema in amr_ali_cat_02. my-gcp: nothing was created (App create refused).
 REQ-593g FIXED-ON-DEV 032ed6416 live re-walk pending (install in progress on my-aws)
+Installer run 522253122789270 submitted 13:19:49Z on my-aws (build v1.6.2-rc.9 of 5455536). The my-gcp attempt created nothing.
+WAITING 522253122789270 my-aws when TERMINATED SUCCESS: check served asset hash, submit journey start walk then docs walk (submit_walk.py, --base /Workspace/..., -- before walk args) on App inspire-c98-g593g at 1440x900 and 1280x800; then D-33 delete App, folder c98g593gr2 (workspace /Users/amr.ali@databricks.com/c98g593gr2), schema in amr_ali_cat_02. Settings ~/rcset_g593gr2.json on inspire-w6 (not persisted: recreate from rcset_w472r1.json if the Arclet stopped).
