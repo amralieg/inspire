@@ -884,13 +884,30 @@ def _grant_builder(ctx):
           f"CAN_MANAGE on the warehouse, so builds can attach it to the Apps they make {'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}; {'' if ok else '⚠️ '}{said}")
 
 
-def _create_app(api, app_name, description, scopes):
+class _AppExists:
+    """The answer a create gets when the App is already there: the workspace app limit is checked before the name, so a full workspace refuses the create of an App that exists."""
+    status_code = 409
+    text = "already exists"
+
+    def json(self):
+        return {"message": self.text}
+
+
+def _create_app(api, app_name, description, scopes, api_get=None):
     body = {"name": app_name, "description": description}
     resp = api("POST", "/api/2.0/apps", dict(body, user_api_scopes=scopes) if scopes else body)
     if scopes and _scope_refused(resp.status_code, resp.text):
         note = USER_SCOPES_REFUSED.format(why=_api_message(resp), scopes=", ".join(scopes))
-        return api("POST", "/api/2.0/apps", body), note
-    return resp, ""
+        resp, scopes = api("POST", "/api/2.0/apps", body), None
+    else:
+        note = ""
+    if resp.status_code >= 400 and "maximum limit" in _api_message(resp).lower() and api_get:
+        try:
+            if (api_get(f"/api/2.0/apps/{app_name}") or {}).get("name") == app_name:
+                return _AppExists(), note
+        except Exception:
+            pass
+    return resp, note
 
 
 def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
@@ -1453,7 +1470,7 @@ def step_create_app_and_find_sp(ctx):
     app_url = ""
     scopes = _merged_scopes(ctx.get("APP_USER_SCOPES"), INSPIRE_APP_OWN_SCOPES)
     description = app_description(ctx["RELEASE_VERSION"])
-    resp, note = _create_app(api, app_name, description, scopes)
+    resp, note = _create_app(api, app_name, description, scopes, api_get)
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())

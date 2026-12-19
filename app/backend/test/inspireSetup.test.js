@@ -345,6 +345,36 @@ assert listed == [] and deleted == ["/Users/me/InspireAI/bundle_old_2", "/Users/
 print("ok")
 `;
 
+const CREATE_AT_LIMIT_PROBE = String.raw`${INSTALLER_LOADER}
+import ast, sys, types
+path = sys.argv[1]
+tree = ast.parse(open(path, encoding="utf-8").read())
+wanted = {"_create_app", "_scope_refused", "_api_message", "_AppExists", "USER_SCOPES_REFUSED"}
+body = [n for n in tree.body if (isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in wanted)
+        or (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in wanted for t in n.targets))]
+ns = {"print": lambda *a, **k: None}
+load_installer(tree, body, ns, path)
+LIMIT = "Failed to create app x. Workspace 1 has reached the maximum limit of 100 apps."
+def resp(code, text=""):
+    return types.SimpleNamespace(status_code=code, text=text, json=lambda: {"message": text})
+def create(post, existing):
+    def api(method, url, body=None):
+        return post
+    def api_get(url):
+        if existing is None:
+            raise RuntimeError("404")
+        return {"name": existing}
+    return ns["_create_app"](api, "x", "d", [], api_get)[0]
+# REQ-426: a full workspace still updates an App that exists in place.
+got = create(resp(400, LIMIT), "x")
+assert got.status_code == 409 and "already exists" in got.text.lower(), got.text
+# A missing App at the limit stays a real refusal; other errors and successes pass through.
+assert "maximum limit" in create(resp(400, LIMIT), None).text
+assert create(resp(200), "x").status_code == 200
+assert create(resp(500, "boom"), "x").status_code == 500
+print("ok")
+`;
+
 const DEPLOY_PROBE = String.raw`${INSTALLER_LOADER}
 import ast, os, sys, types
 path = sys.argv[1]
@@ -527,6 +557,7 @@ print("ok")
 for (const [name, probe] of [
   ['a reinstall unpacks into a new bundle folder and removes the older ones through the API', BUNDLE_PROBE],
   ['a reinstall never removes a bundle folder an app still runs from, and removes none when the apps cannot be listed', IN_USE_BUNDLE_PROBE],
+  ['a create refused only by the workspace app limit counts as an existing App (REQ-426)', CREATE_AT_LIMIT_PROBE],
   ['the deploy step removes only the older bundles that no app runs from', DEPLOY_PROBE],
   ['an incomplete install shows its banner and fails the job', MAIN_PROBE],
   ['a reinstall never deletes the App, so its service principal stays, and only service principals no App uses are removed', CLEANUP_PROBE],
