@@ -1,2 +1,2 @@
 REQ-760-c27 NOT-WALKABLE scratch/c98_q760c27 aa1381c5c Process row for the coordinator (before an rc is handed over, show one table of every ask in scope: inbox line, REQ id, SHA on dev, walk verdict with screenshot; rows without SHA and GREEN block the hand-over). No product site: grep of origin/dev for a hand-over table or gate finds none in app/, and the ledger row is "not in RC2 scope". Its parent REQ-671 is audited OUT (process, not product code) in app/docs/audit/W72_rows.md:55. git log origin/dev --grep REQ-760-c27 finds no earlier attempt. No code change, no fail-first test possible, no App installed, nothing created so nothing to delete (D-33). Coordinator action: keep it as a coordinator rule or close it as a process row.
-DONE 95fa2142b
+DONE 3503ffc94
