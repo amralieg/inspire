@@ -12,3 +12,31 @@ export async function openGeniePanel(page, settle) {
   await panel.first().waitFor({ timeout: 30000 });
   if (settle) await settle(page, 1500);
 }
+
+// REQ-330: a rendered table's innerText joins cells with tabs; only text outside the tables can hold a tab-separated dump.
+export function proseText(text, tableTexts = []) {
+  return tableTexts.reduce((t, tt) => (tt ? t.split(tt).join('') : t), String(text || ''));
+}
+
+// REQ-330: the answer streams (rows arrive one by one); it is final only when two reads in a row show the same table.
+export function answerStable(prev, cur) {
+  if (!prev || !cur || cur.tables < 1) return false;
+  return JSON.stringify([prev.headers, prev.rowCells, prev.text]) === JSON.stringify([cur.headers, cur.rowCells, cur.text]);
+}
+
+// REQ-330: every script the page loaded (DOM tags plus network), so "served" is never empty because the tag was injected late.
+export async function servedAssets(page, seen = []) {
+  const dom = await page.evaluate(() => [...document.scripts].map((s) => s.getAttribute('src') || '').filter(Boolean)).catch(() => []);
+  return [...new Set([...dom, ...seen].map((u) => (String(u).match(/index-[\w-]+\.js/) || [])[0]).filter(Boolean))];
+}
+
+// Pure check over what the page shows (a node test can drive it): the answer region's text, header texts, row cell counts, table count.
+export function checkAnswer({ text, headers, rowCells, tables }) {
+  const failures = [];
+  if (tables !== 1) failures.push(`expected one answer table, found ${tables}`);
+  if (!headers.length) failures.push('answer table has no headers');
+  if (rowCells.some((n) => n !== headers.length)) failures.push(`a row has ${rowCells.join('/')} cells for ${headers.length} headers`);
+  if (/Asked Genie:/.test(text)) failures.push('answer text starts with internal wording "Asked Genie:"');
+  if (/\t/.test(text)) failures.push('answer holds a tab-separated dump');
+  return failures;
+}
