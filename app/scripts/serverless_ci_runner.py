@@ -5,6 +5,7 @@
 import fnmatch
 import glob
 import os
+import platform
 import re
 import shutil
 import signal
@@ -41,13 +42,29 @@ def drop_mentioning(root, files, module):
     return [f for f in files if f not in dropped], dropped
 
 
+def import_probe(root, module, python=None):
+    """REQ-1475: import the module in a child process; returns (rc, stderr+stdout, signal name or ""). rc<0 is death by that signal."""
+    code, out = run([python or sys.executable, "-X", "faulthandler", "-c", "import " + module], root)
+    sig = signal.Signals(-code).name if code < 0 else ""
+    return code, out, sig
+
+
 def drop_unimportable(root, files, module, python=None):
     """REQ-1460: a native import that aborts the interpreter (psycopg[binary] on the serverless image, rc=-6) kills the whole shard.
     Probe the import in a child process; when it fails, drop the test files that mention the module. Returns (kept, dropped)."""
-    code, _ = run([python or sys.executable, "-c", "import " + module], root)
+    code, _, _ = import_probe(root, module, python)
     if code == 0:
         return list(files), []
     return drop_mentioning(root, files, module)
+
+
+def dropped_error(dropped, module, detail, named):
+    """REQ-1475: a dropped file is a missing test, so the run must end red. Returns the error text, or None when nothing was dropped.
+    named=True when the caller picked the files with --files: then the run must not start at all."""
+    if not dropped:
+        return None
+    return ("%s: %d test file(s) dropped because %s does not import on this image: %s\nimport error: %s"
+            % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail.strip()[-1500:] or "(none)"))
 
 
 def node_refusal(suite, which=shutil.which):
@@ -210,7 +227,13 @@ def main(sha, suite, shard, files_globs, snapshot):
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
-        mine, dropped = drop_unimportable(root, mine, "psycopg")
+        pcode, pout, psig = import_probe(root, "psycopg")
+        print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
+        mine, dropped = (list(mine), []) if pcode == 0 else drop_mentioning(root, mine, "psycopg")
+        detail = "rc=%d signal=%s %s" % (pcode, psig or "none", pout)
+        err = dropped_error(dropped, "psycopg", detail, bool(files_globs))
+        if err and files_globs:
+            raise RuntimeError(err)
         if dropped:
             print("SKIPPED %d files: psycopg does not import on this image: %s" % (len(dropped), ", ".join(dropped)))
         if not mine:
@@ -227,6 +250,7 @@ def main(sha, suite, shard, files_globs, snapshot):
             if not dropped or not mine:
                 break
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
+            detail = "pytest died on signal rc=%d" % code
     else:
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
@@ -234,6 +258,9 @@ def main(sha, suite, shard, files_globs, snapshot):
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
+    err = dropped_error(dropped, "psycopg", detail, False) if use in ("py", "installer") else None
+    if err and not code:
+        raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
         bad = junit_failures(junit)[1] if use in ("py", "installer") else []

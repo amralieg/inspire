@@ -291,3 +291,39 @@ def test_job_timeout_must_exceed_the_per_test_timeout():
     with pytest.raises(ValueError, match="per-test timeout"):
         ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", timeout=600)
     assert ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["timeout_seconds"] > 600
+
+
+def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_green_run(tmp_path):
+    """REQ-1475: run 754538198558677 dropped the one file named by --files and still looked like a pass-shaped skip; the drop must now raise."""
+    import sys
+    (tmp_path / "abortmod.py").write_text("import os\nos.abort()\n")
+    (tmp_path / "test_bad.py").write_text("import abortmod\n")
+    code, out, sig = ci.import_probe(str(tmp_path), "abortmod", sys.executable)
+    assert code != 0 and sig == "SIGABRT"
+    kept, dropped = ci.drop_mentioning(str(tmp_path), ["test_bad.py"], "abortmod")
+    err = ci.dropped_error(dropped, "abortmod", "rc=%d signal=%s %s" % (code, sig, out), True)
+    assert err and "REQUIRED files dropped" in err and "abortmod" in err and "test_bad.py" in err and "SIGABRT" in err
+    assert "incomplete" in ci.dropped_error(dropped, "abortmod", "x", False)
+
+
+def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
+    import sys
+    (tmp_path / "okmod.py").write_text("X = 1\n")
+    code, out, sig = ci.import_probe(str(tmp_path), "okmod", sys.executable)
+    assert (code, sig) == (0, "")
+    assert ci.dropped_error([], "okmod", out, True) is None
+
+
+def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
+    # REQ-582: a run with files="backend/test/a.test.js" died "no test files selected" (the repo-relative path starts with app/)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    d = tmp_path / "app" / "backend" / "test"
+    d.mkdir(parents=True)
+    (d / "a.test.js").write_text("")
+    (d / "b.test.js").write_text("")
+    assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == ["app/backend/test/a.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "b.test.js") == ["app/backend/test/b.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "") != []

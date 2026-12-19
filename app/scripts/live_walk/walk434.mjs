@@ -3,6 +3,7 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
+const STEP_LIMIT = 20;
 const SHORT = 'Estimated, not promised';
 const out = () => { const i = process.argv.indexOf('--out'); return (i > 0 && process.argv[i + 1]) || process.env.WALK_OUT || '.'; };
 const shot = (page, id) => { mkdirSync(`${out()}/shots`, { recursive: true }); return page.screenshot({ path: `${out()}/shots/${id}_${page.viewportSize().width}.png` }).catch(() => {}); };
@@ -42,7 +43,7 @@ export const spec = {
     let seen = 0;
     try {
       await dlg.waitFor({ timeout: 30000 });
-      for (let i = 0; i < 10 && !seen; i++) {
+      for (let i = 0; i < STEP_LIMIT && !seen; i++) {
         seen = await dlg.locator('[data-value-disclaimer]').count();
         if (seen) break;
         const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();

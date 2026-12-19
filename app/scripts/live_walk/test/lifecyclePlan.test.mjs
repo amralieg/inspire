@@ -137,6 +137,9 @@ test('REQ-800: L03 takes the walk\'s own discovery session by its business name 
   assert.equal(sessionFinished({ processing_status: 'done', completed_percent: 100 }), true);
   assert.equal(sessionFinished({ processing_status: 'running', completed_percent: 1 }), false);
   assert.equal(sessionFinished({ processing_status: 'failed', completed_percent: 40 }), true);
+  // REQ-1469: the notebook writes status 'ready' on every progress flush, so 'ready' below 100% is mid-run, not finished (the walk read 0 use cases 14 min early).
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 12 }), false);
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 100 }), true);
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.match(src, /ownSession\(/);
