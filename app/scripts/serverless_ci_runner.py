@@ -29,12 +29,14 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 
 def drop_mentioning(root, files, module):
-    """Split files into (kept, dropped): dropped are the test files that mention the module."""
+    """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
+    requirements line, does not make a file unimportable)."""
     dropped = []
+    uses = re.compile(r"^\s*(?:import|from)\s+" + re.escape(module) + r"\b|importorskip\(\s*[\"']" + re.escape(module), re.M)
     for f in files:
         try:
             with open(os.path.join(root, f), errors="replace") as fh:
-                if re.search(r"\b" + re.escape(module) + r"\b", fh.read()):
+                if uses.search(fh.read()):
                     dropped.append(f)
         except OSError:
             pass
