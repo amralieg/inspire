@@ -115,3 +115,8 @@ export function ownSession(list, business) {
 export function sessionFinished(se) {
   return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
 }
+
+// REQ-515: a build wait that times out names the last status body it saw, so a red L04 says what status it sat in instead of "timed out".
+export function timeoutDetail(what, last) {
+  return `timed out waiting for ${what}; last status: ${last == null ? 'none read' : JSON.stringify(last).slice(0, 300)}`;
+}
