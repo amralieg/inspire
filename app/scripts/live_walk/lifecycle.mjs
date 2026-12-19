@@ -1,10 +1,11 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--smoke] [--stop-after STEP]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--smoke] [--stop-after STEP] [--app-sp APP_SP_CLIENT_ID]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan, discoveryBody } from './lifecyclePlan.mjs';
+import { grantAppFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,6 +46,8 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
+    // REQ-080: /api/run saves its files under the results folder with the App's own token, so the App SP needs CAN MANAGE there first (403 "can't write to" otherwise).
+    if (a['app-sp']) { try { await grantAppFolder({ host: process.env.WALK_HOST, token: TOKEN, appSp: a['app-sp'], folder: out }); } catch (e) { return fail(String(e.message || e)); } }
     const l = await api('POST', '/api/run', discoveryBody({ business: a.business, tables: ctx.tables, database: ctx.db, warehouse: ctx.wh, out: a.out }));
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });

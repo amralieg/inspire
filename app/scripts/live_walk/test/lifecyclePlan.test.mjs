@@ -53,3 +53,10 @@ test('REQ-080 must fail before: the L02 discovery body names notebook widgets, s
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /discoveryBody\(/);
 });
+test('REQ-080 must fail before: L02 gives the App SP CAN MANAGE on the results folder before it posts /api/run', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  const l02 = src.slice(src.indexOf("async 'L02-discovery'"), src.indexOf("async 'L03-goals'"));
+  assert.match(l02, /a\['app-sp'\]/);
+  assert.ok(l02.indexOf('grantAppFolder(') > 0 && l02.indexOf('grantAppFolder(') < l02.indexOf("'/api/run'"), 'grant must come before /api/run');
+});
