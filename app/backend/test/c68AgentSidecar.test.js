@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { publishAgent, agentFilePath, agentFingerprint } = require('../lib/agentPublish');
+const { publishAgent, agentFilePath, agentFingerprint, notebookInfo } = require('../lib/agentPublish');
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const nb = (pin) => Buffer.from(JSON.stringify({ cells: [{ cell_type: 'code', metadata: {}, outputs: [], execution_count: null, source: [`INSPIRE_LIB_SHA256 = "${pin}"\n`] }], metadata: {}, nbformat: 4, nbformat_minor: 5 }));
@@ -51,4 +51,15 @@ test('c68: must keep: with neither copy the publish still fails and names the sh
   const { imports, dbFetch } = fakeFetch();
   await assert.rejects(publishAgent({ dbFetch, host: 'h', token: 't', folder: '/F', dir }), (e) => e.code === 'ENOENT' && e.message.includes('inspire_discover.ipynb'));
   assert.strictEqual(imports.length, 0);
+});
+
+// REQ-1437: GET /api/dbc/info answered 500 "ADM-ZIP: Invalid or unsupported zip format" on an installed App, because the sidecar path ends in .ipynb.json and the route took the legacy archive branch.
+test('c68: the notebook preview reads the installer\'s plain-file copy as a Jupyter notebook (fail-first: no notebookInfo, 500 on the .ipynb.json path)', () => {
+  const dir = appDir({ sidecar: () => nb(sha(LIB)) });
+  const file = agentFilePath(dir, 'inspire_discover.ipynb');
+  assert.ok(file.endsWith('.ipynb.json'));
+  const info = notebookInfo(file, 'inspire_discover.ipynb');
+  assert.strictEqual(info.format, 'JUPYTER');
+  assert.strictEqual(info.notebooks[0].code_cells, 1);
+  assert.strictEqual(info.file, 'inspire_discover.ipynb');
 });

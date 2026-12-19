@@ -17,7 +17,6 @@ dotenv.config({ path: path.join(BACKEND_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '..', '.env'), quiet: true });
 const multer = require('multer');
-const AdmZip = require('adm-zip');
 const crypto = require('crypto');
 const yaml = require('js-yaml');
 const { stripAiDemoDisclaimerHtml, stripDisclaimerDeep } = require('./stripAiDisclaimer');
@@ -90,7 +89,7 @@ const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSI
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, firstUseCaseAt, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
-const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
+const { tablesText, appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
@@ -218,7 +217,7 @@ function hasDatabricksPlatformAuth() {
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
 const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
+const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath, notebookInfo } = require('./lib/agentPublish');
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
@@ -2243,59 +2242,7 @@ app.get('/api/dbc/info', (req, res) => {
     if (!fs.existsSync(BUNDLED_NOTEBOOK_PATH)) {
       return res.status(404).json({ error: 'Bundled notebook file not found.' });
     }
-
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-
-    if (isIpynb) {
-      // JUPYTER notebook — parse ipynb JSON
-      const content = fs.readFileSync(BUNDLED_NOTEBOOK_PATH, 'utf8');
-      const nb = JSON.parse(content);
-      const cells = nb.cells || [];
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'JUPYTER',
-        notebooks: [{
-          name: path.basename(BUNDLED_NOTEBOOK_PATH),
-          language: nb.metadata?.kernelspec?.language || 'python',
-          cell_count: cells.length,
-          code_cells: cells.filter(c => c.cell_type === 'code').length,
-          markdown_cells: cells.filter(c => c.cell_type === 'markdown').length,
-        }],
-        entry_count: 1,
-      });
-    } else {
-      // Legacy DBC archive
-      const zip = new AdmZip(BUNDLED_NOTEBOOK_PATH);
-      const entries = zip.getEntries();
-      const notebooks = [];
-
-      for (const entry of entries) {
-        if (entry.entryName.endsWith('.python') || entry.entryName.endsWith('.sql') || entry.entryName.endsWith('.scala')) {
-          try {
-            const content = entry.getData().toString('utf8');
-            const data = JSON.parse(content);
-            const commands = data.commands || [];
-            notebooks.push({
-              name: entry.entryName,
-              language: data.language || 'python',
-              command_count: commands.length,
-              version: data.version || 'unknown',
-            });
-          } catch {
-            notebooks.push({ name: entry.entryName, error: 'Could not parse' });
-          }
-        }
-      }
-
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'DBC',
-        notebooks,
-        entry_count: entries.length,
-      });
-    }
+    res.json(notebookInfo(BUNDLED_NOTEBOOK_PATH, BUNDLED_NOTEBOOK_FILE));
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -2730,7 +2677,7 @@ async function scopeRefusal(req, { lost, notChecked }, launch) {
   if (!lost.length && !notChecked) return null;
   if (!lost.length) return { ...UNCHECKED_SCOPE, message: launch ? LAUNCH_UNCHECKED_MESSAGE : UNCHECKED_MESSAGE };
   return lostTablesRefusal(req, lost, {
-    why: (names) => `Discover starts only while you can read ${names.join(', ')}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
+    why: (names) => `Discover starts only while you can read ${tablesText(names)}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
     message: (names, hidden, owners) => (names.length
       ? `You cannot read ${countText(names.length + hidden)} of this scope, so the run did not start. Request Access to each first, or choose other tables you can read:\n`
         + `${names.map((n) => `- ${n}${owners.get(n) ? ` (owner: ${owners.get(n)})` : ''}`).join('\n')}${hidden ? `\n- and ${countText(hidden)} more you cannot see` : ''}`
@@ -2776,7 +2723,7 @@ async function appScopeRefusal(req, scope) {
   if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'go/inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
   if (!probed.lost.length) return null;
   const permission = permissionRequired({ statements: readStatementsFor(probed.lost, SP_CLIENT_ID), principal: SP_CLIENT_ID,
-    why: `Discover reads ${probed.lost.join(', ')} as the go/inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
+    why: `Discover reads ${tablesText(probed.lost)} as the go/inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
   return { status: 403, request: 'inspire', permissions: permission ? [permission] : [], unreadable: probed.lost,
     message: `go/inspire cannot read ${probed.lost.length} of the tables you picked, so the run did not start. Request access for go/inspire, then start again.` };
 }
@@ -4056,8 +4003,11 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
         : `   📋 usecases: ${plural(rows.length, 'row')} for session ${session_id}`
     );
     // REQ-171: each use case carries the Data Filters of its session's Table Scope, so the App shows them on the use case.
-    const sessionScopes = await tableScopesOfRows(req, warehouse_id, catalog, schema, rows);
-    const builtScopes = await builtScopesOfRows(req, warehouse_id, catalog, schema, rows);
+    // REQ-1389: the two reads depend only on the rows' session ids, so they share one warehouse round (the Review list waited on both in turn).
+    const [sessionScopes, builtScopes] = await Promise.all([
+      tableScopesOfRows(req, warehouse_id, catalog, schema, rows),
+      builtScopesOfRows(req, warehouse_id, catalog, schema, rows),
+    ]);
     for (const row of rows) {
       const chosen = builtScopes.built.get(`${row.session_id}|${row.id}`);
       const scopes = chosen !== undefined ? chosen : sessionScopes.get(String(row.session_id));

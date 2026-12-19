@@ -71,6 +71,7 @@ LEAK_KINDS = (
     ("scratch App name", SCRATCH_APP),
     ("scratch workspace name", SCRATCH_WORKSPACE),
     ("scratch catalog name", SCRATCH_CATALOG),
+    ("person sign-in handle", SCRATCH_PERSON),
     ("profanity", PROFANITY),
 )
 

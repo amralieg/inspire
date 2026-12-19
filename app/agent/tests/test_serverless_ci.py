@@ -18,13 +18,6 @@ def _load():
 ci = _load()
 
 
-def _load_runner():
-    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 class FakeApi:
     def __init__(self, have_snapshot=False):
         self.calls, self.posts, self.have = [], [], have_snapshot
@@ -195,119 +188,106 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert out.returncode == 0 and "a.txt" in out.stdout
 
 
-def test_node_suites_get_node_and_npm_provisioned_when_the_image_has_none(tmp_path, monkeypatch):
-    """REQ-1471: the serverless image has no npm (FileNotFoundError npm); the runner must pip-install a node toolchain and put its bin dir on PATH."""
-    runner = _load_runner()
-    calls = []
-    bindir = tmp_path / "bin"
-    bindir.mkdir()
-    for tool in ("node", "npm"):
-        (bindir / tool).write_text("#!/bin/sh\n")
-    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (calls.append(cmd) or (0, str(bindir) + "\n")))
-    env = runner.ensure_node({"PATH": "/usr/bin"})
-    assert any("nodejs-wheel-binaries" in c for cmd in calls for c in cmd)
-    assert env["PATH"].split(os.pathsep)[0] == str(bindir)
+def test_classic_payload_is_one_capped_ephemeral_cluster_and_default_stays_serverless():
+    """REQ-761-c27: --classic-node-type runs the suite on one new_cluster capped at the stated workers; no flag stays serverless."""
+    assert _args().classic_node_type is None
+    a = _args("--classic-node-type", "n2-standard-4")
+    assert a.classic_node_type == "n2-standard-4"
+    c = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version}
+    p = ci.check_payload(ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap", classic=c), True)
+    task = p["tasks"][0]
+    assert task["new_cluster"]["autoscale"] == {"min_workers": 1, "max_workers": ci.CLASSIC_MAX_WORKERS}
+    assert "environment_key" not in task and "environments" not in p and SHA[:8] in p["run_name"]
+    with pytest.raises(ValueError, match="serverless only"):
+        ci.check_payload(p)
+    task["new_cluster"]["autoscale"]["max_workers"] = ci.CLASSIC_MAX_WORKERS + 1
+    with pytest.raises(ValueError, match="at most"):
+        ci.check_payload(p, True)
 
 
-def test_node_already_on_the_image_is_left_alone(monkeypatch):
-    runner = _load_runner()
-    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: "/usr/bin/" + name)
-    monkeypatch.setattr(runner, "run", lambda *a, **k: pytest.fail("must not install"))
-    assert runner.ensure_node({"PATH": "/usr/bin"}) == {"PATH": "/usr/bin"}
+def test_submit_posts_the_classic_cluster_when_asked():
+    api = FakeApi()
+    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
+    assert "new_cluster" in api.posts[0][1]["tasks"][0]
 
 
-def test_runner_has_no_bare_npm_call_outside_ensure_node():
-    # REQ-1471 closing grep: every npm call goes through the env that ensure_node returns
-    src = open(os.path.join(SCRIPTS, "serverless_ci_runner.py")).read()
-    assert 'run(["npm", "ci", "--no-audit", "--no-fund"], cwd)' not in src
-    assert "ensure_node(" in src
+def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
+    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    for suite in ("shell", "frontend"):
+        assert "GitHub-CI-only" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
+    assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
+    assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
+    assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
 
 
-def test_failed_npm_ci_stops_the_run_and_surfaces_the_npm_error(tmp_path, monkeypatch):
-    """REQ-1471: a failed `npm ci` must not fall through to node --test (which only reports a missing package); the error carries rc and npm's output."""
-    runner = _load_runner()
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (1, "npm error code E403\nnpm error 403 Forbidden - GET registry"))
+def _runner():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TREE = ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js", "app/backend/test/support/helper.js",
+        "app/agent/tests/test_a.py", "app/agent/tests/test_b.py"]
+
+
+def test_a_missing_test_path_is_refused_before_any_run_is_created():
+    """REQ-1471 class (a): 11 runs died with 'no test files selected' after the submit; now the submit refuses first."""
+    api = FakeApi()
+    with pytest.raises(ValueError, match="no test files match"):
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--files", "nope*"]), api,
+                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+    assert api.posts == [] and api.calls == []
+
+
+def test_files_globs_in_the_forms_callers_use_select_the_file():
+    """REQ-1471: 'backend/test/req593*' and bare 'rowGroups' selected zero files in real runs."""
+    r = _runner()
+    assert r.select_paths(TREE, "backend", "backend/test/req593*") == ["app/backend/test/req593Foo.test.js"]
+    assert r.select_paths(TREE, "backend", "rowGroups,req593*") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+    assert r.select_paths(TREE, "backend") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+
+
+def test_a_refused_suite_is_refused_before_submit():
+    """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
+    for suite in ("shell", "frontend"):
+        api = FakeApi()
+        with pytest.raises(ValueError, match="GitHub-CI-only"):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+        assert api.posts == [] and api.calls == []
+    assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "shell", "--no-wait"], api=FakeApi()) == 2
+
+
+def test_an_empty_shard_is_refused_before_submit():
+    with pytest.raises(ValueError, match="shard 3/3.*empty"):
+        _runner().preflight("py", "3/3", TREE[3:], "")
+
+
+def test_a_failing_shard_exit_message_names_the_suite_and_the_first_failing_line(tmp_path):
+    """REQ-1471 class (b): 'SystemExit: 1' carried no detail; the error text now leads with suite, shard and the first failing line."""
+    import io
+    import tarfile
+    r = _runner()
+    (tmp_path / "src" / "app" / "agent" / "tests").mkdir(parents=True)
+    (tmp_path / "src" / "app" / "agent" / "tests" / "test_bad.py").write_text("def test_boom():\n    assert 1 == 2\n")
+    snap = tmp_path / "snap.tgz"
+    with tarfile.open(snap, "w:gz") as tf:
+        tf.add(tmp_path / "src" / "app", arcname="app")
     with pytest.raises(RuntimeError) as e:
-        runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
-    assert "npm ci rc=1" in str(e.value) and "E403" in str(e.value)
+        r.main(SHA, "py", "1/1", "", str(snap))
+    first = str(e.value).splitlines()[0]
+    assert first.startswith("suite py shard 1/1 failed (rc=1): ") and "test_bad" in first and "test_boom" in first
+    assert r.first_failing_line("a\nb\nTraceback (most recent call last):\nx") == "Traceback (most recent call last):"
+    del io
 
 
-def test_successful_npm_ci_returns_quietly(tmp_path, monkeypatch):
-    runner = _load_runner()
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, "added 300 packages"))
-    runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
-
-
-def test_provisioned_node_runs_npm_through_npm_cli_js_not_the_wheel_bin_stub(tmp_path, monkeypatch):
-    """REQ-1471: nodejs-wheel's bin/npm is a stub (`require('../lib/cli.js')`) that fails with MODULE_NOT_FOUND; npm must run as `node <npm-cli.js>`."""
-    runner = _load_runner()
-    pkg = tmp_path / "nodejs_wheel"
-    cli = pkg / "lib" / "node_modules" / "npm" / "bin" / "npm-cli.js"
-    cli.parent.mkdir(parents=True)
-    cli.write_text("")
-    (pkg / "bin").mkdir()
-    for tool in ("node", "npm"):
-        (pkg / "bin" / tool).write_text("")
-    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, str(pkg / "bin") + "\n"))
-    env = runner.ensure_node({"PATH": "/usr/bin"})
-    seen = []
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
-    runner.install_node_deps(str(tmp_path), env)
-    assert seen[0][:2] == ["node", str(cli)] and seen[0][2] == "ci"
-
-
-def test_npm_on_the_image_is_still_called_as_npm(tmp_path, monkeypatch):
-    runner = _load_runner()
-    seen = []
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
-    runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
-    assert seen[0][0] == "npm"
-
-
-def test_provisioned_node_is_found_on_sys_path_when_the_import_probe_fails(tmp_path, monkeypatch, capsys):
-    """REQ-1471: run 394315279956893 printed 'node not available' with no cause: the probe subprocess failed silently. Fall back to a sys.path scan and print the probe result."""
-    runner = _load_runner()
-    bindir = tmp_path / "nodejs_wheel" / "bin"
-    bindir.mkdir(parents=True)
-    (bindir / "node").write_text("")
-    monkeypatch.setattr(runner.sys, "path", [str(tmp_path)] + list(runner.sys.path))
-    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, "") if "pip" in cmd else (1, "ModuleNotFoundError"))
-    env = runner.ensure_node({"PATH": "/usr/bin"})
-    assert env["PATH"].split(os.pathsep)[0] == str(bindir)
-    assert "probe rc=1" in capsys.readouterr().out
-
-
-def test_playwright_browser_is_installed_with_the_project_cli_after_npm_ci(tmp_path, monkeypatch):
-    """REQ-1471: run 352072294513000 got node and npm ci working, then every browser test failed with 'browserType.launch: Executable doesn't exist'. npm ci does not download browsers."""
-    runner = _load_runner()
-    cli = tmp_path / "node_modules" / "playwright" / "cli.js"
-    cli.parent.mkdir(parents=True)
-    cli.write_text("")
-    seen = []
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append((cmd, env)) or (0, "ok")))
-    runner.install_playwright_browser(str(tmp_path), {"PATH": "/usr/bin"})
-    cmd, env = seen[0]
-    assert cmd == ["node", str(cli), "install", "chromium"]
-    assert env["PLAYWRIGHT_BROWSERS_PATH"]
-
-
-def test_playwright_browser_install_is_skipped_when_the_project_has_no_playwright(tmp_path, monkeypatch):
-    runner = _load_runner()
-    seen = []
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
-    runner.install_playwright_browser(str(tmp_path), {"PATH": "/usr/bin"})
-    assert seen == []
-
-
-def test_failed_playwright_browser_install_stops_the_run_with_the_error(tmp_path, monkeypatch):
-    runner = _load_runner()
-    cli = tmp_path / "node_modules" / "playwright" / "cli.js"
-    cli.parent.mkdir(parents=True)
-    cli.write_text("")
-    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (1, "Failed to download chromium: ENOTFOUND"))
-    with pytest.raises(RuntimeError) as e:
-        runner.install_playwright_browser(str(tmp_path), {"PATH": "/usr/bin"})
-    assert "playwright install rc=1" in str(e.value) and "ENOTFOUND" in str(e.value)
+def test_job_timeout_must_exceed_the_per_test_timeout():
+    with pytest.raises(ValueError, match="per-test timeout"):
+        ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", timeout=600)
+    assert ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["timeout_seconds"] > 600

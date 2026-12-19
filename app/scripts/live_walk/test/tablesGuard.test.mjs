@@ -5,6 +5,10 @@ test('one table is refused, two are accepted', () => {
   assert.match(tablesProblem(['c.s.a']), /at least 2 tables/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
 });
+test('REQ-171: a bare table name (no catalog.schema) is refused up front; the Data step waited 120 s for "Expand <table name>" (q171r9 run 344760841143242)', () => {
+  assert.match(tablesProblem(['shop_customers', 'shop_products']), /catalog\.schema\.table/);
+  assert.equal(tablesProblem(['c.s.shop_customers', 'c.s.shop_products']), '');
+});
 test('the journey W03 row refuses a one-table scope before ticking', () => {
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.match(src, /tablesProblem\(TABLES\)/);
@@ -39,4 +43,8 @@ test('C93-INSTALL-NOREADGRANT review4: only the walk\'s own CAT.SCH and TABLES r
   assert.match(run([...fine.slice(0, 3), { name: 'c.s.b', text: `b\t${amber}` }]), /cannot read c\.s/); // one of the walk's tables is amber: fails
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.match(src, /scopedGridText\(await gridRows\(pg\), CAT, SCH, TABLES\)/);
+});
+test('--tables with short names (a.b.c,orders,events) is refused by name, not a 20 s click timeout (c104w72r3)', () => {
+  assert.match(tablesProblem(['c.s.customers', 'orders', 'events']), /full catalog\.schema\.table names; not full: orders, events/);
+  assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
 });

@@ -73,3 +73,51 @@ test('C38-02: the label typed on the Filters step is sent in the launch params (
     assert.equal(JSON.parse(m.launches[0].params['17_table_scope']).use_case_label, 'Walk c38 retail bank');
   } finally { await ui.close(); }
 });
+
+// REQ-171: a categorical row filter set on the wizard Filters step reaches the run's Table Scope (17_table_scope), so the Excel and the
+// use case page can list it. Before: the plan launch sent the label only and the filter was dropped.
+const COL = (name, type, n) => ({ column_name: name, data_type: type, ordinal_position: n });
+const FILTER_STATE = {
+  ...EMPTY,
+  columnsByTable: { 'main.sales.orders': [COL('order_id', 'BIGINT', 1), COL('region', 'STRING', 2)], 'main.sales.invoices': [COL('invoice_id', 'BIGINT', 1), COL('amount', 'DECIMAL(12,2)', 2)] },
+  groupCounts: [{ region: 'North', records: 7 }, { region: 'South', records: 5 }],
+  groupCountsByColumn: { region: [{ region: 'North', records: 7 }, { region: 'South', records: 5 }] },
+  readinessRows: [{ row_count: '12' }],
+};
+
+test('REQ-171: a row filter added on the wizard Filters step is in the launch params 17_table_scope with the label', async () => {
+  const m = mounts();
+  const ui = await openUi('choose', FILTER_STATE, '', { mount: m.mount });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await toRuns(dialog, ['tree', 'links', 'filters']);
+    for (const name of [/^Focus on part of your data/, /^Name the use cases for/]) {
+      const b = dialog.getByRole('button', { name }).first();
+      if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
+    }
+    await dialog.getByRole('radio', { name: /^Set filters by hand/ }).click();
+    await dialog.getByLabel('Search column names', { exact: true }).fill('region');
+    await dialog.getByRole('button', { name: /^Row filter on region/ }).first().click();
+    await dialog.getByLabel(/^Operator for /).first().selectOption({ label: 'is not' });
+    await dialog.getByLabel(/^Value for /).first().fill('Nowhere');
+    await dialog.getByRole('button', { name: 'Add value', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Add filter', exact: true }).click();
+    await until(async () => /Your filters \(1\)/.test(await dialog.innerText()), 'the filter is listed', 20000);
+    await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).fill('q171c');
+    await toRuns(dialog, ['domains', 'runs']);
+    await dialog.locator('[data-wiz-step="review"]').waitFor();
+    await dialog.locator('[data-wiz-start]').click();
+    await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
+    const scope = JSON.parse(m.launches[0].params['17_table_scope']);
+    assert.equal(scope.use_case_label, 'q171c');
+    const rows = Object.entries(scope).filter(([k]) => k !== 'use_case_label').flatMap(([, v]) => v.rows);
+    assert.ok(rows.some((r) => r.column === 'region' && r.op === '!=' && r.values.join() === 'Nowhere'), `the launch carries the region filter: ${JSON.stringify(scope)}`);
+  } finally { await ui.close(); }
+});
