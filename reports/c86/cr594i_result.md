@@ -3,4 +3,4 @@ Fail-first: tests were added in a0d267192 (acceptance tests before the fix), so 
 Closing grep: no VALUE_DISPLAY_CAP, CASE_CEILING or "20M+" left in app/frontend/src, app/backend/src or app/agent (only base64 noise in app_shell.b64).
 Live walk: NOT-WALKED (not required for this row; no App, job or alert created, nothing to clean up).
 No agent or UI change, so no notebook regeneration or frontend build.
-DONE be7c88774
+DONE 789d6f908
