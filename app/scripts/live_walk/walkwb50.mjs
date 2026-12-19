@@ -78,7 +78,7 @@ await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({
 meta.catalogsShown = await page.getByRole('button', { name: /^Expand / }).count();
 await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
 await page.getByRole('button', { name: expandSchemaName(SCH) }).click(); await settle(page, 3000);
-await tickTables(page, TABLES, a.unreadable);
+try { await tickTables(page, TABLES, a.unreadable); } catch (e) { await failDump(page, `${out}/fail_data_${vp}`, String(e.message), fs); res.save(); throw e; } // wb50r2: leave a dump (grid rows, page text) when the Data step lists no table
 await settle(page, 3000);
 meta.selectionBar = (await text()).match(/(\d+)\s+tables?\s+selected|Selected[^\n]*/i)?.[0] || '';
 meta.catalogCallsAtData = catalogCalls.length;
