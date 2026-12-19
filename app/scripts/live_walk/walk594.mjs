@@ -12,6 +12,30 @@ export const spec = {
     await btn.click();
     await dlg(page).waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForTimeout(2500);
+    // the Edit value page is a summary; the wizard (Recalculate) shows the formula, charts and projection on every step
+    const rc = dlg(page).getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
+    // walk to the last step (never press Accept and save: read only)
+    const snap = async () => dlg(page).locator('span[style*="height"], span[style*="width"], svg path, svg rect, svg circle').evaluateAll((l) => l.map((e) => e.getAttribute('style') || e.getAttribute('d') || e.getAttribute('width') || e.getAttribute('cy') || '').join('|'));
+    for (let k = 0; k < 14; k++) {
+      if (!page.__moved) {
+        const inp = dlg(page).locator('input[type=number], input[type=range], input[type=text]:not([readonly]), textarea').first();
+        if (await inp.count()) {
+          const before = await snap(); const t1 = await dlg(page).innerText();
+          const v = await inp.inputValue().catch(() => '');
+          const nv = v && !isNaN(Number(v)) ? String(Number(v) * 2 + 1) : '77';
+          await inp.fill(nv).catch(() => {}); await inp.blur().catch(() => {}); await page.waitForTimeout(1500);
+          const after = await snap(); const t2 = await dlg(page).innerText();
+          if (after !== before || t2 !== t1) page.__moved = true; else page.__movedWhy = `step ${k}: input changed ${v} to ${nv}, no graph or number moved`;
+        }
+      }
+      if (await dlg(page).getByRole('button', { name: /^Accept and save$/ }).count()) break;
+      const n = dlg(page).getByRole('button', { name: /^Next/ });
+      for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+      if (!(await n.count())) break;
+      await n.first().click(); await page.waitForTimeout(2500);
+    }
+    await page.waitForTimeout(1500);
   },
   async expect(page) {
     const c = checks();
@@ -23,17 +47,7 @@ export const spec = {
     c.ok((await d.locator('svg, canvas, [data-projection-bar], [role=img], [role=progressbar]').count()) > 0, '594g: no chart element in the dialog');
     c.ok((await d.locator('[data-rag], [class*=bg-ok], [class*=bg-warning], [class*=bg-error]').count()) > 0, '594g: no RAG dot');
     c.ok(!/20\s?M\b[^\n]*(cap|ceiling|limit)|(cap|ceiling|limit)[^\n]*20\s?M\b/i.test(text), '594i: dialog names a 20M cap');
-    // 594g: an input change moves a graph
-    const before = await d.locator('span[style*="height"], span[style*="width"]').evaluateAll((l) => l.map((e) => e.getAttribute('style')).join('|'));
-    const inp = d.locator('input[type=number], input[type=text]:not([readonly]), input[type=range]').first();
-    if (await inp.count()) {
-      const v = await inp.inputValue().catch(() => '');
-      const nv = v && !isNaN(Number(v)) ? String(Number(v) * 2 + 1) : '77';
-      await inp.fill(nv).catch(() => {}); await inp.blur().catch(() => {}); await page.waitForTimeout(1500);
-      const after = await d.locator('span[style*="height"], span[style*="width"]').evaluateAll((l) => l.map((e) => e.getAttribute('style')).join('|'));
-      const t2 = await d.innerText();
-      c.ok(after !== before || t2 !== text, '594g: changing the input moved no graph and no number');
-    } else c.ok(false, '594g: no editable input on the dialog first page to prove a graph moves (open Recalculate wizard step)');
+    c.ok(page.__moved === true, `594g: ${page.__movedWhy || 'no input changed on any wizard step'}`);
     return c.failures;
   },
 };
