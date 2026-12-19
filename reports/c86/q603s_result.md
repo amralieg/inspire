@@ -1,0 +1,3 @@
+REQ-603 FIXED scratch/c98_q603s origin/dev 357905845 already holds the REQ-603 feature (bc8d5b447, 0b97ccde9: Links read starts when Classify finishes), but dev's wizard looped "Maximum update depth exceeded" since dd0f4f465 (REQ-171): scopePicks in LaunchPage.jsx depended on the `wiz` object StartWizard rebuilds every render, so the wizOnState effect re-ran forever. Fix: depend on a boolean. Existing tests t587Ui05Links + d1Req587Shell: 10 of 29 failed before (incl. T-603-01), 29 of 29 pass after. Closing grep: no other useMemo in LaunchPage.jsx lists `wiz` as a dependency.
+Live walk on my-gcp: not yet done.
+WAITING none my-gcp live walk: build own scratch release per ~/inspire_kit/README.txt, install inspire-c98-q603 and walk 1440x900 and 1280x800

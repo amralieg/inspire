@@ -1,0 +1,2 @@
+REQ-609 PASS-PENDING scratch/c98_q609 f039e503e origin/dev already satisfies the row: the Review run header (RunHeader.jsx), the shared consultant hours editor (ConsultantHours.jsx, consultantSaved.js) and the run use-case count are on dev (commits 5a40e8665, edb926ed9, 00aae6db8, f4b41aec1; tests req609Kinds + req608Lane6 'REQ-609 count ... 208 hours'). No code change needed. Live walk on my-aws next.
+WAITING build-wheels my-aws build wheels via proxy, assemble dry-run release, install as inspire-c98-q609, walk at 1440x900 and 1280x800

@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-594a-773",
+ "title": "Value wizard: formula bar on every step, at the top, updating",
+ "app": "https://inspire-c98-q594af5c1-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T06:52:00.798Z",
+ "rows": [
+  {
+   "id": "REQ-594a-773_desktop",
+   "viewport": "desktop",
+   "title": "Value wizard: formula bar on every step, at the top, updating",
+   "failures": [],
+   "shot": "shots/REQ-594a-773_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-594a-773_laptop",
+   "viewport": "laptop",
+   "title": "Value wizard: formula bar on every step, at the top, updating",
+   "failures": [],
+   "shot": "shots/REQ-594a-773_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T06:53:20.460Z"
+}
