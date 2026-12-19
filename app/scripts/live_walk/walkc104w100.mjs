@@ -8,6 +8,7 @@ export const spec = {
   id: `REQ-595${row}`, title: T[row], needs: [],
   route: () => '/#/start',
   async steps(page, a) {
+    log('served asset', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map((e) => (e.src || e.href).split('/').pop()))));
     const cards = await page.locator('[data-run]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-run'), failed: (e.querySelector('[data-run-chip="mvps_failed"]')?.innerText || '').replace(/\s+/g, ' ').trim(), built: (e.querySelector('[data-run-chip="mvps_built"]')?.innerText || '').replace(/\s+/g, ' ').trim() })));
     log('run cards', cards.length, 'with a failed chip:', JSON.stringify(cards.filter((x) => x.failed)));
     const hit = cards.find((x) => /^[1-9]\d* failed/.test(x.failed));
