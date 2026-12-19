@@ -1,0 +1,47 @@
+{
+ "walk": "REQ-397-398",
+ "title": "Record panel: one primary action, one note box; Mark done closes the panel with a toast and Undo",
+ "app": "https://inspire-live-walk-order-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T12:08:43.523Z",
+ "rows": [
+  {
+   "id": "REQ-397-398_desktop",
+   "viewport": "desktop",
+   "title": "Record panel: one primary action, one note box; Mark done closes the panel with a toast and Undo",
+   "failures": [
+    "REQ-398 Undo did not reopen the panel"
+   ],
+   "pageUrl": "https://inspire-live-walk-order-3642885996758754.14.azure.databricksapps.com/#/ai005uc006/work",
+   "pageText": "Live walk - Databricks go/inspire Use Cases Hub Shift Acquisition Toward Sticky Channels Screen Genie $0 so far IT inspire_test_nonadmin Shift Acquisition Toward Sticky Channels Which acquisition cohorts retain customers best, and which channels should we expand or reduce based on repeat behavior? Acquisition cohorts 10 Views Overview KEY NUMBERS First run: the 1 group channel = phone Acquisition cohorts 10 ■ unchanged vs previous run Scope: 9 checked records, 7 open, 1 held back, 1 done or closed. 1 could not be checked and are never open work. Ask Genie Customers represented 500 ■ unchanged vs previous run Ask Genie Cohorts tested 90% ■ unchanged vs previous run Ask Genie Average repeat-order difference 0 ■ unchanged vs previous run Ask Genie REASON (FROM AI) All REPEAT BEHAVIOR RELATIVE TO BASELINE (FROM AI) All RUN DATE Last 3 months Last 6 months Last 12 months Last 24 months All time Pick dates ORDER DATE Last 3 months Last 6 months Last 12 months Last 24 months All time Pick dates CONFIDENCE All TEST STATUS All EVIDENCE QUALITY All ACQUISITION CHANNEL All COHORT PROFILE All SUGGESTED TREATMENT All More filters (6) Ask Genie ? Open 7 New 9 In progress 0 Done 1 Not an issue 0 Could not fix 0 Could not be checked 1 Mine 1 All 10 Acquisition cohorts to review 7 records. Monthly first-order cohorts ranked for action using repeat behavior only; acquisition cost is unavailable. ? Changed since the last run Ask Genie Start working Clear my queue Act on all 7 matching Recent ch",
+   "stepsSeen": [],
+   "shot": "shots/REQ-397-398_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-397-398_laptop",
+   "viewport": "laptop",
+   "title": "Record panel: one primary action, one note box; Mark done closes the panel with a toast and Undo",
+   "failures": [
+    "REQ-398 toast: null",
+    "REQ-398 toast actions: undefined",
+    "REQ-398 Undo did not reopen the panel"
+   ],
+   "pageUrl": "https://inspire-live-walk-order-3642885996758754.14.azure.databricksapps.com/#/ai005uc006/work",
+   "pageText": "Live walk - Databricks go/inspire Use Cases Hub Shift Acquisition Toward Sticky Channels Screen Genie $0 so far IT inspire_test_nonadmin Shift Acquisition Toward Sticky Channels Which acquisition cohorts retain customers best, and which channels should we expand or reduce based on repeat behavior? Acquisition cohorts 10 Views Overview KEY NUMBERS First run: the 1 group channel = phone Acquisition cohorts 10 ■ unchanged vs previous run Scope: 9 checked records, 6 open, 1 held back, 2 done or closed. 1 could not be checked and are never open work. Ask Genie Customers represented 500 ■ unchanged vs previous run Ask Genie Cohorts tested 90% ■ unchanged vs previous run Ask Genie Average repeat-order difference 0 ■ unchanged vs previous run Ask Genie REASON (FROM AI) All REPEAT BEHAVIOR RELATIVE TO BASELINE (FROM AI) All RUN DATE Last 3 months Last 6 months Last 12 months Last 24 months All time Pick dates ORDER DATE Last 3 months Last 6 months Last 12 months Last 24 months All time Pick dates CONFIDENCE All TEST STATUS All EVIDENCE QUALITY All ACQUISITION CHANNEL All COHORT PROFILE All SUGGESTED TREATMENT All More filters (6) Ask Genie ? Open 6 New 8 In progress 0 Done 2 Not an issue 0 Could not fix 0 Could not be checked 1 Mine 2 All 10 Acquisition cohorts to review 6 records. Monthly first-order cohorts ranked for action using repeat behavior only; acquisition cost is unavailable. ? Changed since the last run Ask Genie Start working Clear my queue Act on all 6 matching Recent ch",
+   "stepsSeen": [],
+   "shot": "shots/REQ-397-398_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "FAIL"
+  }
+ ],
+ "finished": "2026-12-19T12:11:11.222Z"
+}
