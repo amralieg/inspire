@@ -42,10 +42,13 @@ await row('REQ-230', 'Person-facing text on the built App keeps fully qualified 
 // The Settings panel is on the Inspire App's own use-case page (Open MVP), saved as the person into the MVP App's Settings table; the side App has no Settings tab.
 let ucPage = '';
 await row('REQ-232', 'Settings Save on the use case page shows busy state and returns no 403', async () => {
-  await page.goto(`${APP}/#/build/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await settle(page, 8000);
-  const open = page.getByRole('button', { name: /Open MVP/ }).first();
-  if (!(await open.count())) return { rag: 'FAIL', cause: 'no Open MVP button on the Build page', text: (await body()).slice(0, 300) };
+  await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+  await settle(page, 4000);
+  const uc = a.uc || 'Steer New Customers to Sticky Categories';
+  const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Open MVP/ }) }).last();
+  const open = rowEl.getByRole('button', { name: /Open MVP/ }).first();
+  if (!(await open.count())) return { rag: 'FAIL', cause: 'no Open MVP button on the Review list row', text: (await body()).slice(0, 300) };
   await open.click(); await settle(page, 6000);
   await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
   ucPage = await body(); res.meta.ucPageUrl = page.url().replace(APP, ''); res.meta.ucPageText = ucPage.slice(0, 800);
