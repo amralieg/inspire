@@ -1,0 +1,2 @@
+REQ-1286 DUPLICATE scratch/c98_q1286 4e1737243 Row is only a relay of a walkdevE report (REQ-473, 475 PASS; REQ-472, 474 FAIL live); it has no ask of its own and the ledger already records it DONE. Superseded by REQ-472 (DONE, walked live: dev commits 2c76dbdb6, 7f39d5885) and REQ-474 (OPEN under its own row, tracked there). REQ-473 and REQ-475 also have their own rows. No code change, no App or job created, nothing to clean up (D-33).
+DONE 4e1737243
