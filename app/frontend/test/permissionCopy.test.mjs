@@ -86,3 +86,13 @@ test('RC6-BLD-05: viewerRows and tableRows give one row per viewer and shown nam
       'admins|amr_cat._inspire.uc_out_reasons', 'users|amr_cat._inspire.uc_out_reasons']);
   assert.equal(tableRows(reads).filter((r) => appReadsName(r.table).startsWith('this use case')).length, 1);
 });
+
+test('REQ-300: a grant carried by two permission entries is copied and requested once', async () => {
+  const { statementsOf } = await import('../src/lib/accessRequestText.js');
+  const permissions = [
+    { statements: [GRANT, 'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `owner@example.com`'], principal: 'owner@example.com' },
+    { statements: [GRANT], principal: 'owner@example.com' },
+  ];
+  assert.equal(copyText(permissions).split('\n').length, 2);
+  assert.equal(statementsOf(permissions).length, 2);
+});
