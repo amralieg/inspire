@@ -5,4 +5,4 @@ REQ-398 NOT-RUN: test/busy.test.mjs (asserts the panel closes after Mark done, l
 REQ-398 NOT-WALKED: no live walk (row needs none per brief step 0; no code change, so no notebook regeneration, build or leak check needed).
 APP: none (no code commit; dev already fixes it).
 Cleanup: no App, job, alert, dashboard or Genie space created.
-DONE de6e8d684
+DONE 3b5ba4eae
