@@ -1,2 +1,2 @@
 REQ-444-contract ALREADY-ON-DEV 123a5867d app/backend/test/startTotals.test.js (8 pass, 0 fail; asserts ResultsPage.jsx reads all runs with all: '1'), also covered by app/frontend/test/ui/req444ContractResultsAllRuns.ui.test.mjs (1ca2dc320). ResultsPage.jsx:591 has all: '1'. Base origin/dev fe8591650. noCompanyNames.test.js passes. No code change, no live walk (NOT-WALKED; prior walks on dev: 1eb31aa14). No Apps, jobs or other assets created.
-DONE PLACEHOLDER
+DONE e4e19ca34
