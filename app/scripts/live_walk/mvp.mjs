@@ -103,8 +103,11 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     (meta.wizardTrace = meta.wizardTrace || []).push({ k, moved: before !== after, nextDisabled: await n.first().isDisabled().catch(() => null), alerts: (await dlg.locator('[role=alert]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 200), text: after.slice(-220) });
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
+  // REQ-288: the access check ("Checking access...") runs several seconds on the last step and the name clash shows only when it ends, so wait for the final button or the free-name link before deciding.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
+  for (let w = 0; w < 30 && !(await start.count()) && !(await freeName.count()); w++) await page.waitForTimeout(2000);
   if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+  for (let w = 0; w < 30 && !(await start.count()); w++) await page.waitForTimeout(2000);
 
   if (!(await start.count())) { meta.wizardText = (await dlg.innerText().catch(() => 'no dialog')).replace(/\n+/g, ' / ').slice(0, 1200); meta.stepsSeen = stepsSeen.map((s) => s.text.slice(0, 300)); throw new Error('never reached the final Build it Now button'); }
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
