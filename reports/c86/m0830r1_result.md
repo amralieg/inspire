@@ -1,0 +1,2 @@
+REQ-0830 DUPLICATE scratch/c98_m0830r1 85941850f Superseded by REQ-0833 (UNFREEZE D-17, 2026-12-13T05:05Z). REQ-0830 was a one-time Governor budget-freeze directive (no new builders until UNFREEZE); it has no product code or UI behaviour, and git log origin/dev --grep REQ-0830 shows no commits. An earlier attempt reached the same conclusion on scratch/c98_m0830 (1cfa3eab1). Not walkable, no code change, no test. Created no Apps, jobs, alerts, dashboards or Genie spaces.
+DONE 85941850f
