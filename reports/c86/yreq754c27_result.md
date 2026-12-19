@@ -4,3 +4,4 @@ REQ-754-c27_desktop PASS (earlier brief q754c27r4sr9, build v1.6.2-rc.3, 1440x90
 REQ-754-c27_laptop PASS (same run, 1280x800; shot reports/c86/shots_q754c27/REQ-754-c27_laptop.png)
 Live walk was not repeated on this merge: the code is the same as the walked build apart from the repin to the current lib hash. The walked App, installer job and folders were deleted by q754c27r4sr9 (D-33, App list shows 0 matches again). I created no App, job or folder.
 Not done: App-created Inspire session rows in the shared scratch schema were left (not mine, not dropped). Serverless node CI was not submitted (hold D-G13-14); GitHub CI for this branch is the node proof.
+DONE 74d8f35bd
