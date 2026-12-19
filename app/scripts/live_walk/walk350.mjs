@@ -3,6 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-350', title: 'No Agent entry in top bar or avatar menu; /agent deep link lands on Work', needs: [],
+  removedDeepLink: true, // REQ-350 walks a link of a removed section on purpose: the app must land on Work, so walkRoutes.test.mjs does not require this hash to resolve
   route: () => '/#/home/agent',
   async steps(page) { await page.waitForTimeout(5000); },
   async expect(page) {

@@ -8,6 +8,7 @@ for (const f of readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n))) {
   test(`${f}: a static hash route resolves to an app page`, async () => {
     const { spec } = await import(`../${f}`).catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; });
     if (!spec || typeof spec.route !== 'function') return;
+    if (spec.removedDeepLink) return;
     const route = spec.route({ session: '123' });
     const hash = route.includes('#') ? route.slice(route.indexOf('#')) : '';
     if (!hash || /[?]/.test(hash)) return;
