@@ -1,0 +1,7 @@
+REQ-593a WAITING dev 327664c63: dry-run build v1.6.2-rc.9-dry of origin/dev installed to scratch App inspire-c98-wdreq593a (my-gcp), installer run 492409321160547 submitted 08:01Z. Walk identity (secret scope inspire_walk) is a non-owner SP with no SELECT on the catalog, so the second-identity check is walkable.
+Fixture (to delete, D-33): schema c98_wk8_inst.c98_wdreq593a_fx with orders_open (walk SP has SELECT) and payroll_restricted (no grant); folder /Users/<me>/c98wdreq593a; App inspire-c98-wdreq593a.
+Walk plan: walk593refusal.mjs --catalog c98_wk8_inst --schema c98_wdreq593a_fx --unreadable c98_wk8_inst.c98_wdreq593a_fx.payroll_restricted --readable c98_wk8_inst.c98_wdreq593a_fx.orders_open at 1440x900 and 1280x800; compare row with SQL (SELECT grant check).
+Not worked on: product code, ledger status.
+Grants done 08:15Z: USE CATALOG c98_wk8_inst, USE SCHEMA, SELECT, READ_METADATA on c98_wk8_inst.c98_wdreq593a_fx to App SP 2605d547-4a42-4a0f-8592-e1b5bab7cf27. Installer run 492409321160547 SUCCESS, App RUNNING.
+Walk run 197997933021055 (my-gcp) submitted 08:16Z, results folder /Workspace/Shared/c98wdreq593ar1/wdreq593ar1_20261219T081611Z.
+WAITING 197997933021055 my-gcp read results.json and shots from the results folder, write REQ-593a PASS|FAIL row, then D-33 delete App inspire-c98-wdreq593a, schema c98_wk8_inst.c98_wdreq593a_fx, folders /Users/<me>/c98wdreq593a and /Workspace/Shared/c98wdreq593ar1
