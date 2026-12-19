@@ -40,3 +40,7 @@ g330r8: MVP job run 199637580740202 (my-aws) TERMINATED:SUCCESS after 3602 s; AI
 g330r8: Ask walk walkask330.mjs submitted on my-aws against that MVP App (both viewports); result next.
 g330r9: g330r8 Ask walk (results g330r8_20261219T162747Z, my-aws) REQ-330_desktop FAIL and REQ-330_laptop FAIL: harness locator.fill timeout on the Ask input; screenshot shows the MVP App with no Ask Genie panel open (0 console errors, no 4xx/5xx). Walker defect, first file: app/scripts/live_walk/walkask330.mjs (waited for no panel; never read why the input was unusable).
 g330r9: walker now waits for aside[aria-label="Ask Genie"], and records the panel text when the input is disabled; resubmitting on my-aws.
+g330r9: Ask walk resubmitted on my-aws: run 1103569684357095, results /Workspace/Users/amr.ali@databricks.com/walks/g330r9_20261219T163359Z. Not worked on: any other REQ; no product code change; Preview/Validate/Repair/MVP untouched (REQ-1481 hard stop).
+REQ-330 PENDING walker fix pushed; live Ask walk run 1103569684357095 my-aws in progress
+D-33 pending (delete after the walk): App inspire-c98-g330, MVP App inspire-live-walk-event, installer job, schemas.
+WAITING 1103569684357095 my-aws when the walk run is TERMINATED: read g330r9_20261219T163359Z/results.json, record REQ-330_desktop and REQ-330_laptop PASS/FAIL (if the input is disabled, record the panel text as the cause), commit and push, then D-33 delete App inspire-c98-g330, MVP App, job, schemas and write DONE
