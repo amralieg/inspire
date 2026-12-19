@@ -1,0 +1,26 @@
+# c104w74sr4 (continues c104w74s; (REQ-076, REQ-079, REQ-091, REQ-092)
+
+Code audit: all four rows have code and tests on origin/dev (REQ-076 ba5883d46; REQ-079 ddb1691bf; REQ-091 1a6a6e12f/46f1a5f72; REQ-092 ca7d8ccfd, 9e191b115). No source change needed so far: 0 lines added/removed (src, tests). Each row still needs its live walk.
+
+Build: dry-run release v1.6.2-rc.7 of aa1381c5c (leak scan 0 hits). Install: run 440164910766943 on my-gcp, App inspire-c98-c104w74s, catalog amrali_wwi.
+Install attempt 1 (run 440164910766943) FAILED: App compute still STARTING after 5 min (installer RuntimeError); compute is ACTIVE now. Attempt 2: run 43388823797327.
+Fixture: schema amrali_wwi.c98_c104w74s_src with customers(100), orders(200), products(60), events(150), column comments.
+
+REQ-076 BLOCKED not walked yet: needs a finished Discover run, then a document job (Excel)
+REQ-079 BLOCKED not walked yet: needs an MVP build, then the tag query
+REQ-091 BLOCKED not walked yet: needs a build with an App
+REQ-092 BLOCKED not walked yet: needs a built MVP App
+
+Created for D-33 cleanup: App inspire-c98-c104w74s, schema amrali_wwi.c98_c104w74s_src, workspace folder c98c104w74s, installer artifacts.
+
+
+c104w74sr2: installer run 43388823797327 SUCCESS; App inspire-c98-c104w74s deployed (deployment SUCCEEDED, compute ACTIVE, URL https://inspire-c98-c104w74s-8259555029405006.gcp.databricksapps.com). Submitted the start walk (wizard to Discover launch) on schema amrali_wwi.c98_c104w74s_src: run 275667884472710, results folder /Workspace/Shared/inspire-ai/walks_c104w74sr1/c104w74sr1_20261219T011527Z. Source change: 0 lines added/removed (src, tests).
+
+c104w74sr2: start walk run 275667884472710 FAILED at W03_data (J01, J02, W01, W02 PASS): the App service principal had only BROWSE, CREATE_SCHEMA, USE_CATALOG on amrali_wwi, because that catalog was also the install catalog and the installer grants read only on other catalogs. Product behaviour as documented (installer message), so the fix is configuration: rebuilt the dry-run release v1.6.2-rc.7 (leak scan 0 hits) and reinstalling on my-gcp with install catalog c98_wk8_inst (existing) and the default data catalogs, so the installer grants read on amrali_wwi. Installer run 624325746962661 (my-gcp), same App inspire-c98-c104w74s. Source change: 0 lines added/removed (src, tests).
+Extra D-33 cleanup: install schema left in amrali_wwi by the first install, install schema in c98_wk8_inst (check names when cleaning).
+
+c104w74sr3: installer run 624325746962661 TERMINATED:SUCCESS; App inspire-c98-c104w74s deployment SUCCEEDED (02:15Z), compute ACTIVE; its service principal (2b1d442c) now holds SELECT, READ_METADATA, USE_CATALOG, USE_SCHEMA on amrali_wwi (databricks grants get catalog). Resubmitted the start walk: run 315986920902146 on my-gcp, results folder /Workspace/Shared/inspire-ai/walks_c104w74sr2/c104w74sr2_20261219T024302Z. Source change: 0 lines added/removed (src, tests).
+
+c104w74sr4: run 315986920902146 FAILED at W03_data (J01, J02, W01, W02 PASS): "table not pickable ... state=person: the walk identity cannot read it". Root cause: the walk service principal (the signed-in person in the Data grid) had no USE SCHEMA/SELECT on the fixture schema (the App SP was already fine). Not a product bug (walk README documents the grant). Fix: granted USE_SCHEMA and SELECT on amrali_wwi.c98_c104w74s_src and USE_CATALOG on amrali_wwi to the walk SP (databricks grants update, my-gcp). Resubmitted the start walk: run 382725411881945 on my-gcp, results folder /Workspace/Shared/inspire-ai/walks_c104w74sr4/c104w74sr4_20261219T030230Z. Source change: 0 lines added/removed (src, tests).
+Extra D-33 cleanup: walks_c104w74sr4 folder; revoke nothing needed (grants vanish with the schema).
+WAITING 382725411881945 my-gcp when it is TERMINATED: export the results folder, check the wizard was skipped and a Discover run started (session id in results.json), write WAITING <discover run id> my-gcp; when Discover finishes walk REQ-076, REQ-079, REQ-091, REQ-092 at 1440x900 and 1280x800, then D-33 cleanup of App inspire-c98-c104w74s, schema amrali_wwi.c98_c104w74s_src, install schemas in amrali_wwi and c98_wk8_inst, folder c98c104w74s and the walks folders (walks_c104w74sr1..sr4)
