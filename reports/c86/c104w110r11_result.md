@@ -48,3 +48,4 @@ Not covered: the walk ran desktop/light only (no 1280x800 shots for E2E-01); BIG
 D-33 cleanup: deleted App inspire-c98-c104w110r6 (get returns "does not exist"); dropped schema amrali_wwi.c98_c104w110_src (get returns "does not exist"); deleted workspace folders c98c104w110, r4..r10 under the home folder (list shows none left).
 SKIPPED, destructive on a shared asset: schema amrali_cat._inspire. It holds 90 tables, not created by this task alone, and other walkers' Apps use it; dropping it would break them. Left for Amr/coordinator to decide.
 Lines added/removed this continuation: src +0/-0, tests +0/-0 (walker fix from r10: src +11/-1, tests +8/-0).
+DONE 65282959c
