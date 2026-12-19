@@ -2,3 +2,4 @@ REQ-514 PASS scratch/c98_q514f5 fb6fad74e origin/dev already satisfies the row: 
 Live proof is from earlier builders, not redone: q514r6/q514r7 walk run 194067055873063 on my-gcp, App built from 92c9a45ed: REQ-514_desktop PASS (1440x900) and REQ-514_laptop PASS (1280x800), Review > Build MVP > "How will people use this use case?": no checkbox/switch on App with Genie, only Dashboard and Alert toggles, 0 console errors, no 4xx/5xx, one screenshot per viewport. Wizard source has not changed since that build (git diff 92c9a45ed..origin/dev on implementWizard.js and pages: only MonitorPage.jsx, unrelated).
 Not on dev yet: walk514.mjs and the exact-schema expander fix in walkpick.mjs (branch scratch/c98_q514r7, 9657eb327); coordinator may merge it.
 Created by this session: nothing (no App, job, alert, dashboard or Genie space). Earlier builder's App, folders and grant were verified deleted (q514r7 CLEANUP VERIFIED).
+DONE d49021f14
