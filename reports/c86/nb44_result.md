@@ -1,0 +1,2 @@
+REQ-1109 BLOCKED coordination only: ledger row is a Governor 06 directive (relaunch fixrun403, close walkdocs2x, refill slots, RC ETA), no product behaviour, no code or test to prove or fix; already recorded as DUPLICATE of REQ-1125/REQ-1132/REQ-1140 (earlier branch commits 38e1ca103, 4bab9006a, not on dev). Row left to the coordinator; ledger untouched.
+BLOCKED REQ-1109 is coordination only (no code, test or walkable behaviour); origin/dev 4ca26f988 unchanged
