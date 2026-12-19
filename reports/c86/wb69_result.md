@@ -1,0 +1,7 @@
+# wb69 live-walk proof: REQ-1410 REQ-1414 REQ-1419 REQ-1460 REQ-147
+Build: dev 484920d7a, dry-run release v1.6.2-rc.9 (built via ~/inspire_kit, assets tar extracted into the assets folder), scratch App inspire-c98-wb69 on my-gcp.
+Installer run 681609563457175 (my-gcp) submitted 11:59Z from folder /Users/<me>/c98wb69/v1.6.2-rc.9.
+Created (D-33, delete after the walk): App inspire-c98-wb69, installer job run folder c98wb69, schema c98_wk8_inst.c98_wb69_inst, schema c98_wk8_inst.c98_wb69_nodb (holds table hidden_t, an empty-of-session schema for REQ-1410 and an unreadable table for the 403 case).
+Settings used (outside git, ~/rcset_wb69.json): profile my-gcp, warehouse 2023d0a3a188bd24, catalog c98_wk8_inst, schema c98_wb69_inst, scratch_app inspire-c98-wb69, workspace_folder c98wb69, leak_scan ~/inspire_kit/leak_rules_dryrun.py, net_wait ["true"], extra_leak_pattern "(?!x)x". Use ~/venv_q607/bin/python (has databricks-sdk).
+Plan: walkc104w24.mjs (run-figures and value/answers give no 500 on a schema with no __inspire_session; run/check 403 names permissions) covers REQ-1410 and REQ-1419 follow-up 2 at 1440x900 and 1280x800; REQ-1414, REQ-147 need a ~1 h MVP build (REQ-1088); REQ-1460 is a CI helper (no UI).
+WAITING 681609563457175 my-gcp read installer run output for the App URL, confirm served asset hash, then submit_walk.py walkc104w24.mjs (--nodb c98_wk8_inst.c98_wb69_nodb --unreadable c98_wk8_inst.c98_wb69_nodb.hidden_t --warehouse 2023d0a3a188bd24)
