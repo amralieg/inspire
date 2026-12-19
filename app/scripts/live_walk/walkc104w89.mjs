@@ -52,8 +52,12 @@ await row('REQ-232', 'Settings Save on the use case page shows busy state and re
   await open.click(); await settle(page, 6000);
   await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
   ucPage = await body(); res.meta.ucPageUrl = page.url().replace(APP, ''); res.meta.ucPageText = ucPage.slice(0, 800);
-  let region = page.getByRole('region', { name: 'Settings' }).first();
-  if (!(await region.count())) { const tab = page.getByRole('tab', { name: /Settings|Notebook/ }).first(); if (await tab.count()) { await tab.click(); await settle(page, 3000); } region = page.getByRole('region', { name: 'Settings' }).first(); }
+  const nbBtn = () => page.getByRole('button', { name: /Versions of the Notebook/ }).first();
+  if (!(await nbBtn().count())) { const title = page.getByText(uc, { exact: true }).first(); if (await title.count()) { await title.click().catch(() => {}); await settle(page, 4000); } }
+  res.meta.buttons = (await page.getByRole('button').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || e.innerText || '').trim().slice(0, 50)).filter(Boolean))).slice(0, 60);
+  if (await nbBtn().count()) { await nbBtn().click(); await settle(page, 5000); }
+  const region = page.getByRole('region', { name: 'Settings' }).first();
+  await region.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
   if (!(await region.count())) return { rag: 'FAIL', cause: 'no Settings region on the use case page', url: res.meta.ucPageUrl, text: ucPage.slice(0, 500) };
   const inp = region.locator('input[aria-label]:not([aria-label^="Note"])').first();
   if (!(await inp.count())) return { rag: 'FAIL', cause: 'Settings has no editable value for this person', text: (await region.innerText()).slice(0, 400) };
