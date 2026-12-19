@@ -6,7 +6,7 @@ export const spec = {
   async steps(page) {
     const out = await page.evaluate(async () => {
       const r = {};
-      for (const p of ['/api/showcase', '/api/runs', '/api/sessions', '/api/history', '/api/defaults']) {
+      for (const p of ['/api/showcase', '/api/runs', '/api/defaults']) {
         try { const x = await fetch(p); const t = await x.text(); r[p] = `${x.status} ${t.slice(0, 700)}`; } catch (e) { r[p] = String(e); }
       }
       return r;
