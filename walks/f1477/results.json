@@ -1,0 +1,40 @@
+{
+ "walk": "walk1477",
+ "app": "<app-url>",
+ "started": "2026-12-19T21:18:46.615Z",
+ "rows": [
+  {
+   "id": "REQ-1477_1440x900",
+   "viewport": "desktop",
+   "status": 200,
+   "served": [
+    "index-LnQVPQbl.js"
+   ],
+   "shot": "shots/REQ-1477_1440x900.png",
+   "hashOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-1477_1280x800",
+   "viewport": "laptop",
+   "status": 200,
+   "served": [
+    "index-LnQVPQbl.js"
+   ],
+   "shot": "shots/REQ-1477_1280x800.png",
+   "hashOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T21:19:01.752Z"
+}
