@@ -22583,6 +22583,38 @@ def _implement_group_by_substitutes(tree) -> list:
             found.append(node.lineno)
     return found
 
+def _implement_widget_read(node) -> bool:
+    # REQ-329: the only value the group_by variable may hold is the widget's own: dbutils.widgets.get("group_by") or inspire_widget("group_by"),
+    # inside str() or .strip(), so the Grouping the person asked for is the Grouping the run uses.
+    if not isinstance(node, ast.Call):
+        return False
+    first = node.args[0] if node.args else None
+    if isinstance(first, ast.Constant) and first.value == INSPIRE_GROUP_BY and _implement_called_name(node) in ("get", "inspire_widget"):
+        return True
+    if isinstance(node.func, ast.Attribute) and node.func.attr == "strip":
+        return _implement_widget_read(node.func.value)
+    if isinstance(node.func, ast.Name) and node.func.id == "str" and len(node.args) == 1:
+        return _implement_widget_read(node.args[0])
+    return False
+
+
+def _implement_group_by_substitutes(tree) -> list:
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
+            targets, value = [node.target], node.value
+        elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor)):
+            targets, value = [node.target], None
+        else:
+            continue
+        names = [part for target in targets for part in ast.walk(target) if isinstance(part, ast.Name) and part.id == INSPIRE_GROUP_BY]
+        if names and not _implement_widget_read(value):
+            found.append(node.lineno)
+    return found
+
+
 def implement_grouping_problems(cells, grouping) -> list:
     if not (grouping or {}).get("applies"):
         return []
