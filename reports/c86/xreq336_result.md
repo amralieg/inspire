@@ -1,0 +1,4 @@
+REQ-336 DUPLICATE-SATISFIED scratch/c98_xreq336 e13bab823 origin/dev already satisfies the row: D-SQUASH landed as one squash commit e80ada8d6 (verified ancestor of origin/dev e13bab823, tag v1.5.3-rc.2). origin has no rc2/int branch (ls-remote 'refs/heads/rc2*' lists only rc2/l2-ci-reds), so the lane commits carrying customer names were never pushed. No code change (0 lines added or removed, src and tests).
+REQ-336 PASS earlier proof: scratch/c98_q336g7r2 9e9f9d8fa, serverless python suite app/agent/tests/unit/ledger_leak_gate_test.py 38 passed, run 1383282566775, my-adp, SUCCESS; history scans on c98_q336 and c98_q336n found 0 hits against the 45 name digests. Not re-run: my-adp is closed to new runs and node suites are under the CI hold.
+REQ-336 NOT-WALKABLE the acceptance check is a git-history scan, not UI behaviour. D-33: no App, job, alert, dashboard or Genie space created.
+DONE e13bab823
