@@ -4,3 +4,4 @@ Step 1 verdict: already satisfied on origin/dev, so no fail-first test is owed (
 Live proof: no new install or run this session. Existing live evidence on a dev-based build (v1.6.2-rc.8, my-gcp, walk run 917355395439714, row REQ-771, both viewports, 0 console errors, 0 4xx/5xx): the Edit panel with Keep / add manually / Recalculate was found (reports/c86/c104w65r7_result.md). NOT live-walked: the "existing formulas shown" part of the panel. Prior q777r2/r3 walks failed because the walk session had no launch record for the App's service principal (403 on /api/inspire/*), a walk-setup cause; walk777.mjs needs a session launched by the walk principal.
 Local node tests: cannot load on this Arclet (no node_modules; node suites on serverless are on hold, REQ-1471). GitHub CI for dev head 01670758d is pending (run 50461114321); cite it when it finishes.
 D-33: nothing created (no App, job, alert, dashboard or Genie space), nothing to delete.
+DONE 6388169c0
