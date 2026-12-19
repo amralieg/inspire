@@ -6,3 +6,4 @@ Step 3: existing live proof on dev, not re-walked by me: c104w11r3 (commit 5cd2c
 D-33: nothing created, nothing to delete.
 
 REQ-587 PASS 3814bbfd0 already on dev; umbrella row, closed by the c104w11r3 walk above (duplicate of REQ-589 / REQ-600 for acceptance)
+DONE bc25862be
