@@ -92,6 +92,9 @@ for (const viewport of ['desktop', 'laptop']) {
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
       await sleep(page, 800);
       facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      facts.copyButtons = await dlg.getByRole('button').allInnerTexts().catch(() => []);
+      facts.copyStatus = await dlg.locator('[role=status]').allInnerTexts().catch(() => []);
+      facts.pageFocused = await page.evaluate(() => document.hasFocus()).catch(() => null);
       facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
       const lines = facts.copied.split('\n').filter(Boolean);
       facts.copiedLines = lines.length;
