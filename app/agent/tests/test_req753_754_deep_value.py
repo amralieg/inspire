@@ -60,3 +60,17 @@ def test_deep_value_is_saved_with_the_use_case(agent_ns):
     assert ("deep_value", "Deep Value", "json") in cls._V130_TRACKING_FIELDS
     stored = cls._v130_tracking_value({"Deep Value": DEEP}, "Deep Value", "json")
     assert json.loads(stored) == DEEP
+
+
+def test_deep_value_prompt_asks_for_strict_json_and_reads_prose_wrapped_json(agent_ns):
+    """REQ-754-c27: the live run answered in prose (no JSON contract in the prompt), so every deep value was dropped (0 of 3). The prompt
+    names the strict JSON shape, and an answer with prose around the JSON still parses."""
+    prompts = []
+
+    def call(**kw):
+        prompts.append(kw["prompt"])
+        return "Here is the valuation.\n```json\n" + json.dumps(DEEP) + "\n```\nCaveats: all inputs are assumptions."
+    deep = agent_ns["inspire_deep_value"](dict(ODD), call)
+    assert deep == DEEP
+    for field in ("STRICT JSON", "formula", "inputs", "ramp", "cost", "low", "expected", "high", "assumption"):
+        assert field in prompts[0], f"the deep value prompt never names {field}"

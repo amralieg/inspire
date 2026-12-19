@@ -16032,11 +16032,14 @@ def inspire_deep_value(uc: dict, call) -> dict:
               f"Use case: {inspire_plain_text(uc.get('Name'))}\nStatement: {inspire_plain_text(uc.get('Statement'))}\n"
               f"Tables: {inspire_plain_text(uc.get('Tables Involved'))}\n"
               f"KPIs: {', '.join(inspire_plain_text(k.get('name')) for k in uc.get('KPIs') or [] if isinstance(k, dict))}\n"
-              f"Hint, where the value usually comes from: {inspire_plain_text(kind.get('value_formula'))}")
+              f"Hint, where the value usually comes from: {inspire_plain_text(kind.get('value_formula'))}\n\n"
+              "OUTPUT (STRICT JSON, no prose before or after): {\"formula\": \"<the yearly value as a formula over the input names>\", "
+              "\"inputs\": [{\"name\": \"<input name>\", \"value\": <number>, \"source\": \"data|assumption\", \"basis\": \"<why this number>\"}], "
+              "\"ramp\": [<year 1 share>, <year 2 share>, <year 3 share>], \"cost\": <number>, \"low\": <number>, \"expected\": <number>, \"high\": <number>}")
     try:
         answer = call(prompt=prompt, prompt_name="deep_value", response_schema=INSPIRE_DEEP_VALUE_SCHEMA,
                       display_name=f"Deep value {uc.get('No') or ''}".strip(), skip_cache=False)
-        deep = json.loads(re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", answer)) if isinstance(answer, str) else answer
+        deep = json.loads(clean_json_response(answer, want=dict)) if isinstance(answer, str) else answer
         numbers = [deep["cost"], deep["low"], deep["expected"], deep["high"], *deep["ramp"], *(i["value"] for i in deep["inputs"])]
         ok = (inspire_plain_text(deep["formula"]) and deep["inputs"] and deep["ramp"] and all(isinstance(n, (int, float)) for n in numbers)
               and deep["low"] <= deep["expected"] <= deep["high"] and all(i["name"] and i["source"] in ("data", "assumption") for i in deep["inputs"]))
