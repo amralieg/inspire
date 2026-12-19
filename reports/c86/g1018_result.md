@@ -1,0 +1,2 @@
+REQ-1018 NOT-WALKABLE scratch/c98_g1018 cbd61fded Row is a time-boxed coordination ask (a builder reports DONE or BLOCKED with rows left by 17:30Z on 2026-12-14), not a product behaviour: no code site, no UI acceptance check, nothing to fix or walk. Deadline passed; its rows were reported in dev commits 70e0331ad and 7473359db (c104w14 walk). Superseded as a process item; no fix, no App, no run created, nothing to delete.
+DONE cbd61fded
