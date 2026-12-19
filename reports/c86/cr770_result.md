@@ -1,0 +1,4 @@
+REQ-770 ON-DEV: the fix is on origin/dev f312095ec (value Edit shares the name Edit face: pencil + Edit, same size and style; Keep / Let me add manually / Recalculate panel from 67bc88127 and 7c645a603). Test app/frontend/test/ui/valueEdit.ui.test.mjs (added in f312095ec) plus test/ui/c33ValueEditPanel.ui.test.mjs: 12 tests, 12 pass, 0 fail, run on origin/dev febd13410 (node --test with test/ui/prebundle.mjs global setup). backend/test/noCompanyNames.test.js passes.
+REQ-770 ALREADY-ON-DEV f312095ec app/frontend/test/ui/valueEdit.ui.test.mjs, c33ValueEditPanel.ui.test.mjs 12 pass / 0 fail
+No code change, so no APP commit. Live walk NOT-WALKED (not required: dev already carries the fix, the HARD STOPs bar Preview/Validate/Repair/MVP clicks). No Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE febd13410
