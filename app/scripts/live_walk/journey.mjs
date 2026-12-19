@@ -2,7 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { discoverEndedWell } from './mvpChecks.mjs';
+import { discoverEndedWell, sessionDiscoverEnd } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
@@ -267,7 +267,9 @@ if (phase === 'review') {
       const { page } = ctx0;
       await page.goto(`${APP}/#/monitor/${session}${a.run ? '/' + a.run : ''}`, { waitUntil: 'domcontentloaded' });
       const t0 = Date.now(); let last = '';
-      while (Date.now() - t0 < 95 * 60000) {
+      // a run that finished before this walk started shows no job line: ask the sessions API once (REQ-414)
+      meta.discoverEnd = sessionDiscoverEnd(await (await page.request.get(`${APP}/api/inspire/sessions`)).json().catch(() => null), session) || undefined;
+      while (!meta.discoverEnd && Date.now() - t0 < 95 * 60000) {
         await page.waitForTimeout(60000);
         const t = await text(page);
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
@@ -282,6 +284,7 @@ if (phase === 'review') {
       const bodies = readdirSync(out).filter((f) => /^api_.*use.?case/i.test(f)).map((f) => { try { return JSON.parse(readFileSync(`${out}/${f}`, 'utf8')); } catch { return null; } }).filter(Boolean);
       const problem = aiKindsProblem(bodies, a['expect-kinds']); if (problem) throw new Error(problem);
     });
+    if (a['kinds-only']) { saveMeta(); await browser.close(); process.exit(res.rows.some((r) => r.rag === 'FAIL') ? 1 : 0); } // REQ-414: stop after K01, no value dialog, no Preview or MVP click
     const uc = await pickUc(ctx0);
     meta.uc = uc; note(`picked use case: ${uc}`);
     await reviewScreens(ctx0, uc, !a['read-only']); // --read-only: value dialog opened, never Recalculate/Accept

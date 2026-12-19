@@ -50,6 +50,8 @@ export function mvpStorageStep({ steps = [] }) {
 
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
+// REQ-414: the sessions API body ({sessions:[{session_id, processing_status}]}) says whether the Discover run is already done; '' while unknown or running
+export function sessionDiscoverEnd(body, id) { const r = ((body && body.sessions) || []).find((x) => String(x.session_id) === String(id)); return r && r.processing_status === 'done' ? 'Finished' : ''; }
 
 // REQ-179/197/210 read-only verdicts on a built MVP (walkreq_mvp.mjs).
 const WAITING_FOR_DATA = /waiting for access to its data|numbers and records stay empty/i;

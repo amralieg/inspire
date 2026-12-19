@@ -125,3 +125,14 @@ test('B05 REQ-1170: the session-wide banner naming another use case building doe
   // the opened use case has no card with Open App: still an empty shell
   assert.equal(mvpPageData({ summary, alerts: [], body: 'Build summary / ' + summary, uc: 'Recommend Next Product to Each Customer' }).rag, 'FAIL');
 });
+
+// REQ-414: a Discover run that finished before the review walk started shows no "Databricks job:" line on the Monitor, so --wait polled 95 minutes and failed M02; the sessions API already says done
+import { sessionDiscoverEnd } from '../mvpChecks.mjs';
+test('sessionDiscoverEnd reads a finished session from the sessions API body', () => {
+  const body = { sessions: [{ session_id: '7', processing_status: 'running' }, { session_id: '9', processing_status: 'done', completed_percent: 100 }] };
+  assert.equal(sessionDiscoverEnd(body, '9'), 'Finished');
+  assert.equal(discoverEndedWell(sessionDiscoverEnd(body, '9')), true);
+  assert.equal(sessionDiscoverEnd(body, '7'), '');
+  assert.equal(sessionDiscoverEnd(body, '404'), '');
+  assert.equal(sessionDiscoverEnd(null, '9'), '');
+});
