@@ -1,2 +1,2 @@
 REQ-587a DUPLICATE 032ed6416 Superseded by REQ-648/REQ-830 (Amr verbatim 2 Dec: every run ticked by default, ranked by business fit). The W7 "Top 2 by value" default was restored in ce86d75af, then replaced: app/frontend/src/lib/runPlanner.js line 152 sorts runs by signal and sets selected: true on every run (checked on origin/dev 032ed6416). The other REQ-587a part (distinct plan ids per launched plan) is on dev in ef8927134 and a25e3d0d9 with test app/backend/test/c47PlanIdUnique.test.js. Same conclusion as earlier branches q587a (4b8715de2) and yreq587a (01670758d). NOT-WALKABLE: no behaviour left to walk. No code change (src 0/0, tests 0/0); no App, job, dashboard or other asset created, nothing to delete.
-DONE 095a972b6
+DONE ea6e02b41
