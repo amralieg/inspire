@@ -171,6 +171,17 @@ def test_a_pytest_signal_death_drops_the_files_that_mention_the_module_even_when
     assert kept == ["test_other.py"] and dropped == ["test_pg.py"]
 
 
+def test_a_signal_death_also_drops_files_that_import_a_dropped_test_file(tmp_path):
+    """REQ-1460: rc2_fix_grouping_filter_test imports v161_app_column_filters_test (which imports psycopg) and aborted shard 1/3 on devp04r1."""
+    (tmp_path / "test_pg.py").write_text("import psycopg\n")
+    (tmp_path / "test_via.py").write_text("from test_pg import X\n")
+    (tmp_path / "test_via2.py").write_text("import test_via\n")
+    (tmp_path / "test_other.py").write_text("import os\n")
+    files = ["test_pg.py", "test_via.py", "test_via2.py", "test_other.py"]
+    kept, dropped = ci.drop_mentioning(str(tmp_path), files, "psycopg")
+    assert kept == ["test_other.py"] and dropped == files[:3]
+
+
 def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
     # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
     names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}

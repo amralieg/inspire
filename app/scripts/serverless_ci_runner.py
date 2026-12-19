@@ -29,16 +29,35 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 
 def drop_mentioning(root, files, module):
-    """Split files into (kept, dropped): dropped are the test files that mention the module."""
-    dropped = []
+    """Split files into (kept, dropped): dropped are the test files that mention the module or import (transitively) a repo .py file
+    that does (REQ-1460: rc2_fix_grouping_filter_test imports v161_app_column_filters_test, which imports psycopg, and aborted shard 1/3)."""
+    texts = {}
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [d for d in dn if d not in ("node_modules", ".git")]
+        for name in fn:
+            if name.endswith(".py"):
+                try:
+                    with open(os.path.join(dp, name), errors="replace") as fh:
+                        texts[os.path.relpath(os.path.join(dp, name), root)] = fh.read()
+                except OSError:
+                    pass
     for f in files:
-        try:
-            with open(os.path.join(root, f), errors="replace") as fh:
-                if re.search(r"\b" + re.escape(module) + r"\b", fh.read()):
-                    dropped.append(f)
-        except OSError:
-            pass
-    return [f for f in files if f not in dropped], dropped
+        if f not in texts:
+            try:
+                with open(os.path.join(root, f), errors="replace") as fh:
+                    texts[f] = fh.read()
+            except OSError:
+                pass
+    bad, names = set(), [module]
+    while names:
+        pat = re.compile("|".join(r"\b" + re.escape(n) + r"\b" for n in names))
+        names = []
+        for f, t in texts.items():
+            if f not in bad and pat.search(t):
+                bad.add(f)
+                names.append(os.path.splitext(os.path.basename(f))[0])
+    dropped = [f for f in files if f in bad]
+    return [f for f in files if f not in bad], dropped
 
 
 def drop_unimportable(root, files, module, python=None):
