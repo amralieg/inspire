@@ -395,3 +395,22 @@ test('C94-REVIEW-CONSOLE-ERRS: GET runplans with a DELTA_TABLE_NOT_FOUND plan st
   assert.equal(got.status, 200, got.text);
   assert.deepEqual(got.data.runs, []);
 });
+
+// REQ-171: the wizard sends the whole Table Scope with the launch; each planned run reads its own tables, so each run's job carries the
+// filters of its own tables only (and the use case label), never a filter on a table that run does not read.
+test('REQ-171: each planned run gets the row filters of its own tables and the label, and the launch is not refused (must-fail on the base)', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  S.state.sqlHook = db.hook;
+  const scope = { use_case_label: 'q171c', 'main.dom1.a': { columns: ['id', 'region'], rows: [{ column: 'region', op: '!=', values: ['Nowhere'] }] },
+    'main.dom2.b': { columns: ['id', 'kind'], rows: [{ column: 'kind', op: '=', values: ['x'] }] } };
+  const body = LAUNCH_BODY();
+  body.params['17_table_scope'] = JSON.stringify(scope);
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'deferred', 'p-4': 'deferred' }, 'both selected runs started');
+  const jobs = Object.values(S.state.runJobs).map((j) => j.tasks.find((t) => t.notebook_task).notebook_task.base_parameters);
+  const of = (id) => JSON.parse(jobs.find((p) => p['08_generation_instructions'].includes(`- RUN PLAN: ${id}`))['17_table_scope']);
+  assert.deepEqual(of('p-1'), { use_case_label: 'q171c', 'main.dom1.a': scope['main.dom1.a'] });
+  assert.deepEqual(of('p-2'), { use_case_label: 'q171c', 'main.dom2.b': scope['main.dom2.b'] });
+});

@@ -115,6 +115,42 @@ def test_prep_goes_on_to_the_workspace_for_the_scratch_app(release_tool):
     assert w.workspace.made == ["delete", "mkdirs"]
 
 
+def test_prep_points_the_installer_at_its_stamped_release_not_at_a_dry_run_key(release_tool, monkeypatch):
+    # REQ-1442: the installer refuses a release setting that is not its own stamped tag, so a "-dry" staging key must not reach it.
+    install = release_tool.load("rc_install")
+    monkeypatch.setattr(install, "workspace", types.SimpleNamespace(ImportFormat=types.SimpleNamespace(SOURCE=1, RAW=2),
+                                                                    Language=types.SimpleNamespace(PYTHON=3)))
+    work = release_tool.root / "work" / "v0.0.1-rc.1-dry"
+    (work / "release").mkdir(parents=True)
+    (work / "release" / "inspire_installer.py").write_text('RELEASE_TAG = "v0.0.1-rc.1"\nINTERNET_BLOCKED = False\n', encoding="utf-8")
+    seen = {}
+
+    class Workspace:
+        def delete(self, *a, **k):
+            pass
+
+        def mkdirs(self, *a, **k):
+            pass
+
+        def import_(self, *a, **k):
+            pass
+
+        def upload(self, path, data, **k):
+            seen[path] = data
+            raise RuntimeError("stop here")
+
+    with pytest.raises(RuntimeError, match="stop here"):
+        install.prep(types.SimpleNamespace(workspace=Workspace()), "v0.0.1-rc.1-dry", "/Users/me/x", "scratch-app", work)
+    (data,) = seen.values()
+    assert json.loads(data)["release"].endswith("/releases/download/v0.0.1-rc.1")
+
+
+def test_release_base_of_a_dry_run_tag_is_the_installers_own_release_tag(release_tool):
+    install = release_tool.load("rc_install")
+    assert install.release_base("v1.6.2-rc.9-dry").endswith("/releases/download/v1.6.2-rc.9")
+    assert install.release_base("v1.6.2-rc.9").endswith("/releases/download/v1.6.2-rc.9")
+
+
 def test_a_scratch_app_listed_as_protected_is_still_refused(release_tool):
     release_tool.settings["protected_apps"].append("scratch-app")
     install = release_tool.load("rc_install")

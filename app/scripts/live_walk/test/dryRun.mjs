@@ -12,6 +12,7 @@ export async function expectOn(spec, html, a = {}, viewport = { width: 1440, hei
   await page.goto('http://fixture.test/');
   try { return await spec.expect(page, a); } finally { await page.close(); }
 }
+export const launch = async () => (browser ||= await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] }));
 export const closeBrowser = () => browser?.close();
 // Every spec: fixture page that satisfies it passes with no failures; each broken variant yields at least one failure.
 export function dryRunSuite(test, assert, spec, good, bads, a = {}) {

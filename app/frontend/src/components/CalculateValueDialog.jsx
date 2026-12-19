@@ -192,7 +192,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       const confirmed = accepted && review?.approved !== false;
       const sent = bodyOf(plan, final, confirmed).answers;
       // REQ-457: the measure settings ride along: the wizard's live ones, else the saved ones (initialAnswers drops unknown fields).
-      await values.run(useCaseId, table, { ...sent, ...(measure ? measure.values : measureOfSaved(saved)), plan: { ...bodyOf(plan, final).plan, ...(review && yearly?.total ? { review: { ...review, accepted_amount: yearly.total.amount } } : {}) } });
+      await values.run(useCaseId, table, { ...sent, origin: 'person', ...(measure ? measure.values : measureOfSaved(saved)), plan: { ...bodyOf(plan, final).plan, ...(review && yearly?.total ? { review: { ...review, accepted_amount: yearly.total.amount } } : {}) } });
       setSavedKey(confirmed ? JSON.stringify([final.scope, final.drivers, final.economics, final.attribution_pct]) : '');
       if (pageRef.current !== 'terms') go('terms');
       setDone(true);
@@ -361,7 +361,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           <>
             <StepQuestion question="Does the wider market change what this is worth?" explainer="Market factors and public economic data can raise or lower your value. Keep the ones that apply." example="a price index that moves what each record is worth, or a public growth rate" />
             {showsFactors(plan, answers) && <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />}
-            {hasMacro && <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />}
+            <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
           </>
         )}
         {page === 'adjustments' && <StepQuestion question="Is there anything we did not consider?" explainer="Add a factor from your business that go/inspire cannot see in the data. It changes the value by an amount or a percentage." example="a signed contract worth 50,000 a year, or a 10% price rise next year" />}

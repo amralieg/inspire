@@ -1243,8 +1243,8 @@ function registerImplementRoutes(app, deps) {
       res.json(await DF.proposeFocus({
         description,
         tables,
-        readColumns: (table) => sqlRows(req.dbHost, token, warehouseId, DF.commentedColumnsStatement(table)),
-        readValues: async (table, column) => (await sqlRows(req.dbHost, token, warehouseId, I.columnValuesStatement(table, column, DF.TOP_VALUES))).map((r) => r.value).filter((v) => v != null && v !== ''),
+        readColumns: (table) => I.readPickedTable(table, () => sqlRows(req.dbHost, token, warehouseId, DF.commentedColumnsStatement(table))),
+        readValues: async (table, column) => (await I.readPickedTable(table, () => sqlRows(req.dbHost, token, warehouseId, I.columnValuesStatement(table, column, DF.TOP_VALUES)))).map((r) => r.value).filter((v) => v != null && v !== ''),
         ask: (messages) => askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS),
       }));
     } catch (err) {
@@ -1321,8 +1321,7 @@ function registerImplementRoutes(app, deps) {
     if (!sourcesReadBy(spec, history)) return { refusal: null, reads: NO_READS, app_unreadable: null };
     // REQ-324: the App's probes and the person's read plan are independent, so they run together.
     const tables = I.sourceTables(spec, I.useCaseTables(useCase));
-    const scope = await buildScopeOf(req, warehouseId);
-    const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', scope), U.runReadPlan(dbFetch, req, { tables })]);
+    const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId)), U.runReadPlan(dbFetch, req, { tables })]);
     const blocking = I.blockingMissingTables(sourced.missing, spec, useCase);
     const refusal = sourced.app_unreadable
       ? Object.assign(I.badRequest(sourced.app_unreadable.text, 409), { details: { missing_tables: sourced.missing, app_unreadable: sourced.app_unreadable } })
@@ -1368,6 +1367,15 @@ function registerImplementRoutes(app, deps) {
       const principals = principalsOf(req);
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
+      // REQ-1260: reads that need nothing from another stage start now and overlap the identity, features and warehouse reads and the output check.
+      const useCaseStage = probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
+      const capabilitiesStage = q(req, 'capabilities') === '1'
+        ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
+        : null;
+      // A stage that fails after the route already answered an error must not surface as an unhandled rejection.
+      [useCaseStage, historyStage, builderStage, capabilitiesStage].forEach((stage) => stage && stage.catch(() => {}));
       const [principalRead, features, warehousesRead, appRead] = await Promise.all([
         probe('identity', () => loadTokenPrincipal(req)),
         loadFeatures(req, probe),
@@ -1390,10 +1398,17 @@ function registerImplementRoutes(app, deps) {
           return { output: null, outputError: err.message || String(err), moved: null };
         }
       });
+      // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
+      const specSentOf = (history) => (req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {}));
+      const sourcesStage = Promise.all([useCaseStage, historyStage]).then(async ([useCaseDone, historyDone]) => {
+        const history = seen(historyDone, []);
+        const sent = specSentOf(history);
+        const checkSpec = I.withResultTable(sent, resultTable || (sent.config && sent.config.result_table) || '');
+        return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history)) };
+      });
+      sourcesStage.catch(() => {});
       const [outputRead, useCaseRead, historyRead] = await Promise.all([
-        outputStage,
-        probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
-        probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
+        outputStage, useCaseStage, historyStage,
       ]);
       const { output, outputError, moved } = seen(outputRead, { output: null, outputError: 'the access check did not answer in time', moved: null });
       const useCaseNow = seen(useCaseRead, null);
@@ -1412,10 +1427,13 @@ function registerImplementRoutes(app, deps) {
           : unchecked,
       };
       if (output && output.model) checks.model = output.model;
-      const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((historyNow[0] && historyNow[0].spec_json) || {});
-      const checkSpec = I.withResultTable(sent, moved ? moved.to : (resultTable || (sent.config && sent.config.result_table) || ''));
-      // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
-      const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
+      const { checkSpec: askedSpec, sourcesRead: speculated } = await sourcesStage;
+      const finalTable = moved ? moved.to : (resultTable || (specSentOf(historyNow).config && specSentOf(historyNow).config.result_table) || '');
+      // The source check ran beside the output check with the asked-for result table; a moved table is the only change that needs a second run.
+      const checkSpec = I.withResultTable(specSentOf(historyNow), finalTable);
+      const sourcesRead = finalTable === askedSpec.config.result_table || useCaseNow === null
+        ? speculated
+        : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
       const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];
@@ -1450,10 +1468,7 @@ function registerImplementRoutes(app, deps) {
       if (wantsAlert) {
         checks.alerts = { ok: features.alerts, detail: features.alerts ? 'the App can create SQL alerts' : 'the App cannot create SQL alerts in this workspace' };
       }
-      const builder = await probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
-      const capabilities = q(req, 'capabilities') === '1'
-        ? await probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
-        : null;
+      const [builder, capabilities] = await Promise.all([builderStage, capabilitiesStage]);
       res.json({
         ok: Object.values(checks).every((c) => c.ok),
         // The App's principal is the identity a build runs as; a service principal has no user name, so the label falls back to the App's name.
@@ -1582,7 +1597,7 @@ function registerImplementRoutes(app, deps) {
     const statements = [...new Set(left.flatMap((t) => t.grants))];
     const name = app?.name || record.app_name || '';
     const permission = PM.permissionRequired({ statements, principal: name || app?.id || record.app, wholeCatalogs,
-      why: `The App ${name} cannot read ${left.map((t) => t.table).join(', ')}, so the build cannot show that data.`.replace('App  ', 'App ') });
+      why: `The App ${name} cannot read ${PM.tablesText(left.map((t) => t.table))}, so the build cannot show that data.`.replace('App  ', 'App ') });
     return permission ? [permission] : [];
   }
 
@@ -1621,6 +1636,9 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       // C47-CUJ-C-F13: who may open the App is unknown to this person (403): a plain 200 answer, never a console error; nothing is granted.
       if (err.audienceUnknown) return res.json({ state: 'unknown', tables: [], ran: [], failed: [], text: err.message });
+      // REQ-089: the page's own check asks `quiet`: a built App that is gone has nothing to grant, a plain 200 and never a console 404.
+      // A caller that does not ask keeps the 404 and its message (RC7W-W8-04).
+      if (err.appGone && req.body && req.body.quiet === true) return res.json({ state: 'unknown', tables: [], ran: [], failed: [], text: err.message });
       sendError(res, err);
     }
   };
@@ -1837,6 +1855,25 @@ function registerImplementRoutes(app, deps) {
     return Boolean(page && typeof page.set_aside === 'string' && page.set_aside);
   }
 
+  // REQ-1457: an alert emails only workspace users, and the agent refuses any other recipient only after the rest of the MVP is built.
+  // Ask the workspace now. A lookup that fails stays silent (the agent still checks); a recipient the live alert already has is kept.
+  async function unknownAlertRecipients(req, spec, history) {
+    const asked = [...new Set((spec.outputs?.alert ? spec.outputs.alert_recipients || [] : []).map((e) => String(e).trim()).filter(Boolean))];
+    if (!asked.length || !req.dbToken) return [];
+    let kept = [];
+    try { kept = (parseExactJson(I.previousBuilt(history)?.spec_json || '{}').outputs?.alert_recipients || []).map((e) => String(e).toLowerCase()); } catch { /* none kept */ }
+    const unknown = [];
+    await Promise.all(asked.filter((e) => !kept.includes(e.toLowerCase())).map(async (email) => {
+      try {
+        const got = await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/preview/scim/v2/Users?filter=${encodeURIComponent(`userName eq "${email.replace(/["\\]/g, '')}"`)}&attributes=userName,active`);
+        if (!got.ok) return;
+        const found = (got.data.Resources || []).some((r) => r.active !== false && String(r.userName || '').toLowerCase() === email.toLowerCase());
+        if (!found) unknown.push(email);
+      } catch { /* the agent checks again */ }
+    }));
+    return asked.filter((e) => unknown.includes(e));
+  }
+
   async function prepareSubmission(req) {
     const { sid, warehouseId, inspire_database, catalog, schema, raw, history, legacyAccess, asked } = await askedSpec(req);
     const scopeIssues = I.firstRunScopeIssues(history, asked);
@@ -1862,6 +1899,8 @@ function registerImplementRoutes(app, deps) {
     if (policyIssues.length) throw I.badRequest(policyIssues.join(' '));
     const kpiIssues = I.implementKpiTargetProblems(raw, I.implementKpiOptions(useCase, history), history);
     if (kpiIssues.length) throw I.badRequest(kpiIssues.join('; '));
+    const unknownRecipients = await unknownAlertRecipients(req, spec, history);
+    if (unknownRecipients.length) throw I.badRequest(I.alertRecipientsRefusal(unknownRecipients));
     const keyRef = I.resultKeyRef(spec, useCase);
     if (keyRef) {
       const read = req.dbToken

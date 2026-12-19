@@ -12,7 +12,7 @@
 const schema = require('../../shared/run_plan.schema.json');
 const { isMissingTableError } = require('./inspireFeedback');
 const LB = require('./launchBoard');
-const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
+const { INSPIRE_NOTEBOOK_WIDGET_KEYS, narrowTableScopeToPicks } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
 const { parseExactJson } = require('./exactJson');
 const { plural } = require('./plural');
@@ -171,6 +171,7 @@ function createRunPlans(deps) {
     params['08_generation_instructions'] = `${own ? `${own}\n` : ''}${LINE}${row.plan_id}`;
     const tables = [...(plan.core_tables || []), ...(plan.context_tables || [])];
     if (tables.length) params['01_uc_metadata'] = tables.join(',');
+    if (params['17_table_scope']) narrowTableScopeToPicks(params); // REQ-171: this run's tables only
     if (plan.domain && !text(params['00_business_name'])) params['00_business_name'] = plan.domain;
     return { params, notebook_path: saved.notebook_path, cluster_id: saved.cluster_id, profile_id: saved.profile_id };
   }
