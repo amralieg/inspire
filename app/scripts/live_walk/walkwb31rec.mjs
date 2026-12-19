@@ -34,6 +34,8 @@ export const spec = {
     const dlg = page.locator('dialog.drawer[open]').first();
     await dlg.waitFor({ timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(2500);
+    // The Actions section renders after the record's current state loads: wait for it instead of a fixed pause.
+    await dlg.locator('section[aria-label="Actions"]').first().waitFor({ timeout: 30000 }).catch(() => { a.actionsWait = 'timeout'; });
     a.panelOpen = await dlg.count();
     if (a.panelOpen) {
       a.panel = await dlg.evaluate((d) => {
@@ -54,12 +56,14 @@ export const spec = {
       a.hasDone = await done.count();
       if (a.hasDone) {
         const netAt = net.length;
+        await page.evaluate(() => { window.__toasts = []; new MutationObserver(() => { const t = document.querySelector('.toast'); if (t) { const s = `${t.className}|${t.innerText.replace(/\s+/g, ' ')}|in:${t.closest('dialog') ? 'dialog' : 'body'}`; if (window.__toasts[window.__toasts.length - 1] !== s) window.__toasts.push(s); } }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); });
         await done.click();
         a.toastSeen = null;
         for (let i = 0; i < 20 && !a.toastSeen; i++) { await page.waitForTimeout(250); const t = page.locator('.toast .toast-t').first(); if (await t.count()) { a.toastSeen = { text: (await t.innerText()).trim(), actions: await page.locator('.toast .toast-a button').allInnerTexts(), box: await page.locator('.toast').first().boundingBox(), lineH: await t.evaluate((e) => parseFloat(getComputedStyle(e).lineHeight) || 20) }; } }
         a.closedAfterDone = false;
         for (let i = 0; i < 20 && !a.closedAfterDone; i++) { a.closedAfterDone = !(await page.locator('dialog.drawer[open]').count()); if (!a.closedAfterDone) await page.waitForTimeout(250); }
         await page.screenshot({ path: `${outDir()}/shots/REQ-398_${vp}.png` }).catch((e) => { a.shotErr = e.message; });
+        a.toastLog = await page.evaluate(() => window.__toasts || []);
         a.actNet = net.slice(netAt).filter((e) => e.m !== 'GET').map((e) => `${e.m} ${e.p.slice(0, 50)} ${e.s} ${e.body.slice(0, 160)}`);
         const undo = page.locator('.toast .toast-a button', { hasText: 'Undo' }).first();
         if (await undo.count()) { await undo.click().catch(() => {}); await page.waitForTimeout(3000); a.reopenedAfterUndo = !!(await page.locator('dialog.drawer[open]').count()); }
