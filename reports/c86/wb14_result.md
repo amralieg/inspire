@@ -1,0 +1,6 @@
+# wb14 result (walk proof for REQ-1392 1397 1400 1403 1406 1408)
+Dev sha under test: cbd61fded022cd130e55436895c0ed87e1d3419d (origin/dev). Build: dry-run v1.6.2-rc.8, profile my-aws, scratch App inspire-c98-wb14, catalog amr_ali_cat schema c98_wb14_inst, workspace folder c98wb14.
+Builder results read (origin/scratch/c98_*): 1392, 1397, 1400, 1403 are coordinator status notes (no product defect, no UI screen: NOT-WALKABLE); 1406 walk measurement fix (live walk needed: first use case on Monitoring board [data-live-use-case] under 1200 s, both viewports); 1408 reason text only shows when every page is set aside (not UI-triggerable; unit test proof on file).
+Created and to delete (D-33): App inspire-c98-wb14, schema amr_ali_cat.c98_wb14_inst, folder /Users/amr.ali@databricks.com/c98wb14, installer job runs.
+Venv for databricks-sdk: ~/c98w/wb14/venv. Settings: ~/rcset_wb14.json (export INSPIRE_RC_SETTINGS). Release staged at ~/c98w/wb14/it/work/v1.6.2-rc.8/release.
+WAITING 383253319377073 my-aws installer job: when SUCCESS, confirm App inspire-c98-wb14 RUNNING and asset hash, then walk REQ-1406 (journey.mjs via submit_walk.py, --base /Workspace/..., both viewports), record 1392/1397/1400/1403/1408 rows, D-33 cleanup
