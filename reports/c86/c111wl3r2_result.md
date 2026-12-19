@@ -14,3 +14,4 @@ REQ-593c PASS(walk surface) build v1.6.2-rc.7 App https://inspire-c98-wb72-74746
 REQ-593f PASS(walk surface) same run 960278248012293, same hash, viewports 1440x900,1280x800: PPTX (D04_dl04, D04_dl10) and catalog PDF (D04_dl09) generated and downloaded, magic ok, 0 errors; slide wording not parsed here. Shots reports/c86/shots/REQ-593f_1440x900.png,REQ-593f_1280x800.png
 REQ-595c FAIL(precondition) no run on this App has a failed MVP build (every failed chip reads 0), so the Failed-build card cannot be opened; stays FAIL until an App run has a failed build (not created here: never create MVP runs on inspire-c98-mvp-*).
 Not worked on: other REQ ids, the ledger. D-33: this session created no Apps, jobs, alerts, dashboards or Genie spaces (walk jobs are run records only).
+DONE 438b86abb
