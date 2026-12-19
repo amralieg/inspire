@@ -29,3 +29,4 @@ REQ-079 FAIL not proven: no MVP build job completed, tags and usage-report query
 REQ-762, REQ-AUD-01, REQ-AUD-06, REQ-AUD-09: not walked (no live step of their own, see above); none PASS
 Not resubmitted on another profile: the failure is a product-side generated-code TypeError, a full reinstall plus discovery plus 96 min build does not fit the 2400s budget and the 5 min wait rule; the coordinator decides.
 D-33 cleanup done: App inspire-c98-wb28r2 (deleting), MVP job 4852604829484, folders c98wb28r2, walks_wb28r3, walks_wb28r4, /Shared/inspire-c98-wb28r2 (my-uae), folder c98wb28r1 (my-aws). Not deleted: schema _inspire in amrali_semunity (shared with other builders' installs; not mine alone). App inspire-c98-wb28 on my-uae is not from this lineage, untouched.
+DONE 1cbb3763b
