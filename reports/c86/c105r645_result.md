@@ -1,4 +1,4 @@
-REQ-645 BLOCKED-PENDING build f359e2471 (dry-run v1.6.2-rc.9) installing as scratch App inspire-c98-c105r645 on my-gcp; walk not yet run.
+REQ-645 PENDING (no verdict yet) build f359e2471 (dry-run v1.6.2-rc.9) installing as scratch App inspire-c98-c105r645 on my-gcp; walk not yet run.
 Created (D-33 cleanup list): test service principal inspire-c98-r645-restricted (id 218507201287018), its OAuth secret (local file outside git, copy in secret scope inspire_walk_r645), App inspire-c98-c105r645, workspace folder c98c105r645, installer run 586698109179787.
 Grants given to the SP: CAN_USE on warehouse 2023d0a3a188bd24, USE CATALOG/USE SCHEMA/SELECT/BROWSE on amrali_wwi. Not readable by it: c79_noread (USE only via account users).
 Tooling: walk_job.py takes --walk-scope NAME (signs the walk in as another identity); walk645.mjs walks the row (needs --noread c79_noread).
