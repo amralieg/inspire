@@ -1,2 +1,2 @@
 REQ-1469 ON-DEV a06feaa7c test app/agent/tests/unit/g1469d_generated_run_failures_test.py PASS (9 passed with req593e_readable_tables_test.py on dev 0b784f894, python -m pytest -q -p no:cacheprovider --timeout=600; launcher fix 77bd37ab8 covered by req593e_readable_tables_test.py). Live check (readiness and preview 3 of 3 on two profiles) is left to the coordinator walk; nothing submitted serverless. No App, job or alert created.
-DONE 0b784f894
+DONE 29d6b31bd
