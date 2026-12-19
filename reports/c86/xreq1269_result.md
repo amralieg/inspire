@@ -1,0 +1,3 @@
+# xreq1269 result
+REQ-1269 DUPLICATE scratch/c98_xreq1269 3814bbfd0 Ledger row on origin/dev (line 1584) is itself marked "duplicate of REQ-1404 and REQ-1217". Both are DONE on origin/dev: REQ-1217 (walkstartsync C67-START-SYNC-ROUTES, both viewports, console 0) and REQ-1404 (domains/propose 502 fixed in 2f36f696a and 2b39ae85e; walkdev98b W01..W09 + M01 12 PASS, 0 console errors, 0 4xx/5xx). The row's own ask (walkdevA BLOCKED, re-queue walkdevA2) is a walk re-queue, not a code defect. No code change; lines added/removed: src 0/0, tests 0/0. No Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE 3814bbfd0
