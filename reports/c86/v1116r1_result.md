@@ -1,0 +1,6 @@
+# v1116r1 result (REQ-1116)
+SETUP: branch scratch/c98_v1116 from origin/dev 56d14ea0e; dry-run release v1.6.2-rc.9 built on a worker, installing as scratch App inspire-c98-v1116 on my-gcp.
+GAP: Copy button clipboard text and scrollable statement box of the Permission Required dialog (walk: app/scripts/live_walk/walk300_408.mjs, REQ-300 row checks both).
+RESUME: prior run 250450091305393 (my-gcp) FAILED, infrastructure: "Workspace 8259555029405006 has reached the maximum limit of 100 apps" (my-gcp 100 Apps, my-aws 100, my-adp barred by Governor 18). Resubmitted once on my-uae (99 Apps, 1 free slot), catalog amrali_wwi, schema c98_v1116r1_inst, scratch App inspire-c98-v1116r1, build v1.6.2-rc.9-dry from 56d14ea0e, work dir ~/c98w/v1116r1/work, settings ~/rcset_v1116r1.json (python: ~/c98w/c104w100r2c1/venv/bin/python).
+CLEANUP D-33 pending: delete App inspire-c98-v1116r1, schema amrali_wwi.c98_v1116r1_inst, workspace folder /Users/amr.ali@databricks.com/c98v1116r1 on my-uae after the walk.
+WAITING 663592475663417 my-uae installer run of inspire-c98-v1116r1: when SUCCESS read work/v1.6.2-rc.9-dry/installer_out.txt for the App URL, then submit app/scripts/live_walk/walk300_408.mjs via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, '--' before the walk args) at both viewports on my-uae; then delete what was created
