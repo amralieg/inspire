@@ -1,18 +1,13 @@
 // REQ-599: the Build MVP wizard defaults the App to per-user access (each viewer signs in as themselves), never the shared service principal.
-// Opens the demo from Home, its Review page, Build MVP on the first use case, steps the wizard (never pressing Build it Now), and reads the access line.
-// Usage: no extra args.
+// Opens the Review page of a real finished run (--session), Build MVP on the first use case, steps the wizard (never pressing Build it Now), and reads the access line.
+// Usage: --session <finished run id>.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
-  id: 'REQ-599', title: 'Build MVP wizard: App access defaults to per-user', needs: [],
-  route: () => '/#/home',
+  id: 'REQ-599', title: 'Build MVP wizard: App access defaults to per-user', needs: ['session'],
+  route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
-    await page.getByRole('button', { name: 'Get Started' }).first().click({ timeout: 20000 }).catch(() => {});
-    await page.getByRole('button', { name: /Open the demo/ }).first().click({ timeout: 20000 });
-    await page.waitForTimeout(4000);
-    const m = /^#\/demo\/([^/]+)/.exec(await page.evaluate(() => location.hash));
-    if (!m) throw new Error('demo did not open');
-    await page.evaluate((h) => { location.hash = h; }, `#/demo/${m[1]}/review`);
-    // The demo run has every MVP built, so rows read Open MVP: tick the first row and open the wizard from the bulk bar ("Build MVP for 1") (ValueBulkBar.jsx).
+    // The demo review is read-only (no select boxes, no bulk bar), so the walk opens a real finished run: --session <id> (route below).
+    // A run with no MVP built has Build MVP rows; one with every MVP built reads Open MVP: tick the first row and open the wizard from the bulk bar ("Build MVP for 1") (ValueBulkBar.jsx).
     const rowBtn = page.getByRole('button', { name: /^(Re)?build MVP$/i }).first();
     if (await rowBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)) await rowBtn.click();
     else {
