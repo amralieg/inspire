@@ -1,0 +1,2 @@
+REQ-0864 DUPLICATE scratch/c98_m0864 80ffe7d91 Row is a coordinator process directive (Governor 02, 13 Dec: send batches of 3+ lookups to a Haiku scout), not product code. It is a duplicate of REQ-0867 (row text: "Same as REQ-0864") and is superseded by REQ-0886 (the same directive restated, with a Haiku-share check) and the standing rule in the global rules section 2 (REQ-0120). origin/dev has no REQ-0864 commits and no code site to fix; nothing in app/ is involved, so no test or live walk applies (NOT-WALKABLE). No assets created; nothing to delete.
+DONE 80ffe7d91
