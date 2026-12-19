@@ -17,7 +17,7 @@ export const spec = {
     const dlg = page.locator('[role=dialog]').first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     a.texts = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 25; i++) {
       await page.waitForTimeout(1500);
       a.texts.push((await dlg.innerText().catch(() => '')).replace(/\s+/g, ' '));
       const adv = dlg.getByRole('button', { name: /who sees which rows|advanced/i });
@@ -27,6 +27,8 @@ export const spec = {
       if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
       await next.click({ timeout: 4000 }).catch(() => {});
     }
+    console.log('WIZARD_LAST', (a.texts[a.texts.length - 1] || '').slice(0, 700));
+    console.log('WIZARD_BUTTONS', JSON.stringify(await dlg.getByRole('button').allInnerTexts().catch(() => [])).slice(0, 400));
     a.checked = await dlg.locator('input[type=radio]:checked').evaluateAll((els) => els.map((e) => (e.closest('label')?.innerText || e.value || '').replace(/\s+/g, ' ').slice(0, 120))).catch(() => []);
     console.log('ACCESS_TEXT', a.texts.filter((t) => /who sees|signs in as|same rows|own rows/i.test(t)).map((t) => (t.match(/.{0,80}(who sees|signs in as|same rows|own rows).{0,120}/i) || [''])[0]).join(' || '));
     console.log('CHECKED', JSON.stringify(a.checked));
