@@ -1,3 +1,4 @@
 REQ-1479 ON-DEV: fix on origin/dev (43b998d47) via d5a37b422 (installer created_app_guard deletes the App it created, in a finally path, even on failure) and f1d61b917 (lifecycle walk deletes the App it built when an earlier step failed). Tests: app/scripts/live_walk/test/test_owned_cleanup.py 11 pass / 0 fail on dev, 5 errors on d5a37b422~1; app/scripts/live_walk/test/lifecyclePlan.test.mjs 29 pass / 0 fail on dev, fails on f1d61b917~1. Closing grep: created_app_guard / finally sites are rc_install.py:502 and lifecycle.mjs:103 only; no other App-creating path.
 REQ-1479 NOT-WALKED: no live proof (not needed for a code-covered fix; G20 forbids new runs on my-gcp/my-uae/my-adp and creating or deleting Apps). Existing finished walkers' scratch Apps NOT deleted by this session (G20: never create or delete an App); the 3 h failure-class sweep is the coordinator's check.
 No APP commit: nothing to fix.
+DONE 71b6fa31c
