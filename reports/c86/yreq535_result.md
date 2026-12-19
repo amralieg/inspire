@@ -4,3 +4,4 @@ REQ-535-1440 NOT-WALKABLE Ask Genie lives in the generated use-case App shell (a
 REQ-535-1280 NOT-WALKABLE same reason; no 1280x800 run by any builder.
 Lines added/removed: src 0/0, tests 0/0. Created nothing, so nothing to delete (D-33).
 NOT CHECKED: Playwright e2e against current dev 3814bbfd0; the coordinator's CI should cover it.
+DONE 859edfed6
