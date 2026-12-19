@@ -1,0 +1,2 @@
+REQ-609 ALREADY-ON-DEV edb926ed9, 00aae6db8 (origin/dev 43b998d47): app/frontend/test/ui/req609Kinds.ui.test.mjs + req608Lane6.ui.test.mjs, 9/9 pass, 0 fail (local run, node v24.22.1). Fail-first test f4b41aec1 (red before 00aae6db8) already covers the last gap. Live walk PASS at both viewports on my-aws on dev: 9bd793696 (reports/c86/hz15r7_result.md). noCompanyNames test run. No app change.
+DONE 0a2b5e225
