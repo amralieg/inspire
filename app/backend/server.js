@@ -17,7 +17,6 @@ dotenv.config({ path: path.join(BACKEND_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '..', '.env'), quiet: true });
 const multer = require('multer');
-const AdmZip = require('adm-zip');
 const crypto = require('crypto');
 const yaml = require('js-yaml');
 const { stripAiDemoDisclaimerHtml, stripDisclaimerDeep } = require('./stripAiDisclaimer');
@@ -218,7 +217,7 @@ function hasDatabricksPlatformAuth() {
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
 const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
+const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath, notebookInfo } = require('./lib/agentPublish');
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
@@ -402,10 +401,10 @@ async function dbFetch(host, token, apiPath, options = {}) {
 }
 
 /** SQL warehouse fallback when REST catalog list is empty (SP often sees catalogs here first). */
-async function listCatalogNamesSql(host, token, warehouseId) {
+async function listCatalogNamesSql(host, token, warehouseId, signal = null) {
   if (!warehouseId) return [];
   try {
-    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS');
+    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS', undefined, signal ? { signal } : undefined);
     const rows = sqlResultToObjects(result);
     const names = [];
     for (const row of rows) {
@@ -424,11 +423,12 @@ async function listCatalogNamesSql(host, token, warehouseId) {
   }
 }
 
-async function listSchemasSql(host, token, warehouseId, catalog) {
+// REQ-0844: `signal` aborts the statement on the warehouse (executeSql cancels it), so a listing the picker stopped waiting for does not keep running.
+async function listSchemasSql(host, token, warehouseId, catalog, signal = null) {
   if (!warehouseId || !catalog) return [];
   try {
     const stmt = `SHOW SCHEMAS IN ${quotedIdent(catalog)}`;
-    const result = await executeSql(host, token, warehouseId, stmt);
+    const result = await executeSql(host, token, warehouseId, stmt, undefined, signal ? { signal } : undefined);
     const rows = sqlResultToObjects(result);
     const out = [];
     for (const row of rows) {
@@ -1937,7 +1937,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     }
     const countAfterRest = byName.size;
     if (warehouseId && (restErr || restCut || !raw.length)) {
-      const sqlNames = await answeredWithin(listCatalogNamesSql(req.dbHost, token, warehouseId), Math.max(deadline - Date.now(), 0), []);
+      const sqlNames = await answeredOrCancelled((signal) => listCatalogNamesSql(req.dbHost, token, warehouseId, signal), Math.max(deadline - Date.now(), 0), []);
       for (const name of sqlNames) {
         if (!byName.has(name) && !String(name).startsWith('__')) {
           byName.set(name, { name, comment: '', owner: '', ...(showUnreadable ? { readable: true } : {}) });
@@ -2012,8 +2012,10 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     }
     const countAfterRest = byKey.size;
     // REQ-387 / C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS is always merged when a warehouse is set, but never holds the answer past the picker budget (a cold warehouse takes minutes).
+    // REQ-0843: one budget covers the whole expand (SHOW SCHEMAS, then the state probe), as the catalog list does; REQ-0844: a SHOW SCHEMAS past it is cancelled.
+    const deadline = Date.now() + pickerBudgetMs();
     if (warehouseId) {
-      const sqlRows = await answeredWithin(listSchemasSql(req.dbHost, token, warehouseId, catalog), pickerBudgetMs(), []);
+      const sqlRows = await answeredOrCancelled((signal) => listSchemasSql(req.dbHost, token, warehouseId, catalog, signal), pickerBudgetMs(), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
@@ -2027,7 +2029,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     if (raw.length === 0 && schemas.length === 0 && restErr) {
       return PM_ERROR.sendFailure(res, restStatus, restErr);
     }
-    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), pickerBudgetMs(), null);
+    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), Math.max(deadline - Date.now(), 0), null);
     const states = read || new Map();
     const withState = schemas.map((s) => ({ ...s, inspire_readable: states.has(s.full_name) ? states.get(s.full_name) : null }));
     res.json({ schemas: withState, count: withState.length, truncated: restCut && byKey.size === countAfterRest, ...(read ? {} : PICKER_PARTIAL) });
@@ -2240,59 +2242,7 @@ app.get('/api/dbc/info', (req, res) => {
     if (!fs.existsSync(BUNDLED_NOTEBOOK_PATH)) {
       return res.status(404).json({ error: 'Bundled notebook file not found.' });
     }
-
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-
-    if (isIpynb) {
-      // JUPYTER notebook — parse ipynb JSON
-      const content = fs.readFileSync(BUNDLED_NOTEBOOK_PATH, 'utf8');
-      const nb = JSON.parse(content);
-      const cells = nb.cells || [];
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'JUPYTER',
-        notebooks: [{
-          name: path.basename(BUNDLED_NOTEBOOK_PATH),
-          language: nb.metadata?.kernelspec?.language || 'python',
-          cell_count: cells.length,
-          code_cells: cells.filter(c => c.cell_type === 'code').length,
-          markdown_cells: cells.filter(c => c.cell_type === 'markdown').length,
-        }],
-        entry_count: 1,
-      });
-    } else {
-      // Legacy DBC archive
-      const zip = new AdmZip(BUNDLED_NOTEBOOK_PATH);
-      const entries = zip.getEntries();
-      const notebooks = [];
-
-      for (const entry of entries) {
-        if (entry.entryName.endsWith('.python') || entry.entryName.endsWith('.sql') || entry.entryName.endsWith('.scala')) {
-          try {
-            const content = entry.getData().toString('utf8');
-            const data = JSON.parse(content);
-            const commands = data.commands || [];
-            notebooks.push({
-              name: entry.entryName,
-              language: data.language || 'python',
-              command_count: commands.length,
-              version: data.version || 'unknown',
-            });
-          } catch {
-            notebooks.push({ name: entry.entryName, error: 'Could not parse' });
-          }
-        }
-      }
-
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'DBC',
-        notebooks,
-        entry_count: entries.length,
-      });
-    }
+    res.json(notebookInfo(BUNDLED_NOTEBOOK_PATH, BUNDLED_NOTEBOOK_FILE));
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3121,6 +3071,16 @@ function answeredWithin(work, ms, late) {
   let timer;
   const wait = new Promise((resolve) => { timer = setTimeout(() => resolve(late), ms); });
   return Promise.race([work, wait]).finally(() => clearTimeout(timer));
+}
+
+// REQ-0844: like answeredWithin, but `start(signal)` gets an AbortSignal that fires when the budget ends, so a statement nobody waits for is cancelled on the warehouse.
+async function answeredOrCancelled(start, ms, late) {
+  const stop = new AbortController();
+  const NONE = Symbol('late');
+  const got = await answeredWithin(start(stop.signal), ms, NONE);
+  if (got !== NONE) return got;
+  stop.abort();
+  return late;
 }
 
 // c37 (REQ-582 REQ-583): before a Let Inspire Decides run is submitted, the App labels the scope (dev|prod, then the table role) with the cheapest
@@ -4601,10 +4561,13 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
     const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed. RC11K-K16-02: the listed runs are checked while the starting runs are read.
+    // REQ-1389: the run currencies of the listed runs are read in the same round as the starting runs and the visibility checks (rows are shared, so a hidden run's field is never sent); only the starting runs are read after.
+    const listedCurrencies = attachRunCurrencies(req, inspire_database, sessions.slice());
     const [starting, listedShown] = await Promise.all([startingSessions(req, inspire_database, warehouse_id, sessions), visibleSessions(req, warehouse_id, parsed, sessions.slice())]);
-    sessions.splice(0, sessions.length, ...await visibleSessions(req, warehouse_id, parsed, starting), ...listedShown);
+    const startingShown = await visibleSessions(req, warehouse_id, parsed, starting);
+    sessions.splice(0, sessions.length, ...startingShown, ...listedShown);
 
-    await attachRunCurrencies(req, inspire_database, sessions);
+    await Promise.all([listedCurrencies, attachRunCurrencies(req, inspire_database, startingShown)]);
     for (const s of sessions) {
       // Reconstruct widget_values from individual columns
       s.widget_values = {

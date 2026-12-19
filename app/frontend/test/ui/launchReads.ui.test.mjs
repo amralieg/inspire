@@ -85,11 +85,13 @@ test('with no sign-in the Setup page shows the sign-in refusal under the catalog
   try {
     const why = page.locator('[data-uc-why]');
     const next = page.getByRole('button', { name: 'Continue' });
-    for (let i = 0; i < 5; i += 1) {
-      await why.or(next).first().waitFor();
-      if (await why.count()) break;
-      await next.click();
-      await page.waitForLoadState('networkidle');
+    // The step re-renders under load, so the button can vanish between seeing it and clicking it:
+    // poll for the refusal or a clickable Continue, click with a short timeout, and look again.
+    const deadline = Date.now() + 25000;
+    while (Date.now() < deadline && !(await why.count())) {
+      await next.click({ timeout: 1500 }).catch(() => null);
+      await page.waitForLoadState('networkidle').catch(() => null);
+      await page.waitForTimeout(100);
     }
     await why.getByText(NO_PERSON_TOKEN, { exact: true }).waitFor({ timeout: 20000 });
     assert.deepEqual(pageErrors.filter((line) => !forbidden(line)), []);
