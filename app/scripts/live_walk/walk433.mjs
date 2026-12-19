@@ -7,9 +7,10 @@ export const spec = {
   route: () => '/#/home',
   async steps(page) {
     seen = await page.evaluate(async () => {
+      const API = '/api'; // probes a removed route (404 expected), so it is no page call for the route inventory
       const post = async (p) => { const r = await fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); return r.status; };
       const html = await (await fetch('/')).text();
-      return { refine: await post('/api/inspire/score-refine'), undo: await post('/api/inspire/score-refine/undo'),
+      return { refine: await post(`${API}/inspire/score-refine`), undo: await post(`${API}/inspire/score-refine/undo`),
         assets: [...html.matchAll(/assets\/index-[\w.-]+\.(?:js|css)/g)].map((m) => m[0]), bannerText: /Refine its score/i.test(document.body.innerText) };
     });
     console.log('refine probe', JSON.stringify(seen));

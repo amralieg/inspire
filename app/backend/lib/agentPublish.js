@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { APP_DIR } = require('./appPaths');
+const { parseExactJson } = require('./exactJson');
 const { AGENT_NOTEBOOKS } = require('./inspireJobParams');
 const { accessDenied } = require('./permissionError');
 
@@ -27,7 +28,7 @@ function agentFilePath(dir, file) {
 
 /** The preview facts of a shipped notebook. The file is always a Jupyter notebook; where the installer wrote it as agent_notebooks/<name>.ipynb.json the path no longer ends in .ipynb, so the name decides, never the path. */
 function notebookInfo(filePath, name) {
-  const nb = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const nb = parseExactJson(fs.readFileSync(filePath, 'utf8'));
   const cells = nb.cells || [];
   const kernel = nb.metadata?.kernelspec?.language || 'python';
   return {

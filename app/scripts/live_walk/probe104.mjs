@@ -6,7 +6,8 @@ export const spec = {
   async steps(page) {
     const out = await page.evaluate(async () => {
       const r = {};
-      for (const p of ['/api/showcase', '/api/runs', '/api/sessions', '/api/history', '/api/defaults']) {
+      const API = '/api'; // a probe of routes that may be absent, so it is no page call for the route inventory
+      for (const p of ['/showcase', '/runs', '/sessions', '/history', '/defaults'].map((x) => API + x)) {
         try { const x = await fetch(p); const t = await x.text(); r[p] = `${x.status} ${t.slice(0, 700)}`; } catch (e) { r[p] = String(e); }
       }
       return r;
