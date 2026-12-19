@@ -87,3 +87,15 @@ test('REQ-764: Review and start is checked by counting use cases per run plus un
   assert.ok(src.includes('reviewUseCaseCount(t)'));
   assert.ok(!src.includes("t.includes(u.split(':')[0])"));
 });
+
+test('REQ-764: Review and start is polled until the use cases are assigned, and a timeout carries the page text (must-fail on the previous walk: it read the text once, while the step still said Loading this step)', async () => {
+  const { awaitReviewCount, reviewUseCaseCount } = await import('../../scripts/live_walk/nextGate.mjs');
+  const pages = ['Loading this step', 'Loading this step', 'Use cases: A (+2)\nUse cases: B\nNo supporting data: 1 use case'];
+  let i = 0;
+  assert.equal(await awaitReviewCount(async () => pages[Math.min(i++, 2)], reviewUseCaseCount, 5, { sleep: async () => {} }), 5);
+  assert.equal(i, 3);
+  await assert.rejects(awaitReviewCount(async () => 'Loading this step', reviewUseCaseCount, 5, { tries: 2, sleep: async () => {} }), /0 of 5 typed use cases; page text: Loading this step/);
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scripts/live_walk/walk764765.mjs'), 'utf8');
+  assert.ok(src.includes('awaitReviewCount(() => text(page), (t) => reviewUseCaseCount(t), CASES.length)'));
+  assert.ok(!src.includes('const n = reviewUseCaseCount(t)'));
+});

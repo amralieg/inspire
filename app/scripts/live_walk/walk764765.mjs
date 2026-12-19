@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { tickTables } from './walkpick.mjs';
-import { LAST_STEP, reachStep, reviewUseCaseCount, watchSession } from './nextGate.mjs';
+import { LAST_STEP, awaitReviewCount, reachStep, reviewUseCaseCount, watchSession } from './nextGate.mjs';
 
 const a = args();
 const phase = a.phase || 'start';
@@ -68,8 +68,7 @@ async function startRun(ctx) {
     await page.getByRole('button', { name: new RegExp(`Expand .*${s}$`) }).click(); await settle(page, 3000);
     await tickTables(page, TABLES, a.unreadable); await settle(page, 2000);
     await reachStep(page, LAST_STEP, next);
-    const t = await text(page);
-    const n = reviewUseCaseCount(t); if (n !== CASES.length) throw new Error(`Review and start accounts for ${n} of ${CASES.length} typed use cases`);
+    await awaitReviewCount(() => text(page), (t) => reviewUseCaseCount(t), CASES.length);
   });
   await row(ctx, 'M764_launch', 'Start launches the Match run', async () => {
     await page.locator('[data-wiz-start]').click();

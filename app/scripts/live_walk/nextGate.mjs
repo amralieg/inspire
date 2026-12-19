@@ -57,3 +57,14 @@ export function reviewUseCaseCount(text) {
   const u = /No supporting data: (\d+) use case/.exec(text);
   return n + (u ? Number(u[1]) : 0);
 }
+
+// REQ-764: the Start button exists before Review and start has assigned the use cases ("Loading this step"), so poll the page text until every typed use case is accounted for; on timeout the error carries the page text.
+export async function awaitReviewCount(readText, count, expected, { tries = 18, waitMs = 5000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  let t = '';
+  for (let k = 0; k < tries; k++) {
+    t = await readText();
+    if (count(t) === expected) return expected;
+    await sleep(waitMs);
+  }
+  throw new Error(`Review and start accounts for ${count(t)} of ${expected} typed use cases; page text: ${String(t).replace(/\s+/g, ' ').slice(0, 500)}`);
+}
