@@ -1,2 +1,2 @@
 REQ-AUD-07 DUPLICATE scratch/c98_qaud07 5f7fced53 superseded by REQ-504 (DONE, ledger.md line 828, walked v1.6.2-rc.7 at 1440x900 and 1280x800): same ask ("Business / Use Cases / Assets tabs at the top middle of the page"). origin/dev code: app/frontend/src/components/results/ResultsNav.jsx line 20 Tabs className="justify-center"; test app/frontend/test/ui/fx112TabsCentredRedRunBoxes.ui.test.mjs is tagged REQ-504, REQ-AUD-07 and asserts the tablist is centred at 1440x900 and 1280x800 (commit 65f47a393). No source change, no App, job or other asset created, nothing to delete (D-33). Coordinator: close AUD-07 as a duplicate of REQ-504.
-DONE 2417f4589
+DONE 91cd4386d
