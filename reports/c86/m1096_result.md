@@ -1,0 +1,3 @@
+REQ-1096 NOT-WALKABLE scratch/c98_m1096 80ffe7d91 ledger row (app/docs/requirements/ledger.md line 1407, Medium issue, status BUILDING) is a coordinator process directive from Governor 06 ("Keep a ready queue of at least 14"; evidence: briefs_c78 holds 10). It names no product behaviour, no app/ file or UI path; the row itself says "not in RC2 scope". git log origin/dev --grep REQ-1096 finds no earlier attempt. Closing grep: grep -rn "REQ-1096" in the tree (excluding node_modules) matches only the ledger row. No code change, no test, no App installed, nothing to delete (D-33).
+Coordinator action: this is a queue-size rule for coordinators; close the row as process-only or move it to the Governor directives list.
+DONE 16a849c79
