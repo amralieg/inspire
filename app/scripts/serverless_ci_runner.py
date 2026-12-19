@@ -133,6 +133,16 @@ def npm_ci(cwd, runner=None):
         raise RuntimeError("npm ci failed in %s (rc=%d)\n%s" % (cwd, code, "\n".join(out.splitlines()[-40:])))
 
 
+def npm_shim(wheel_dir):
+    """REQ-048: the wheel's bin/npm stub is require('../lib/cli.js'), which is missing once the wheel is unpacked (runs 931977181503781, 382047042429512). Return a dir whose npm runs the wheel's npm-cli.js with the wheel's node."""
+    shim = tempfile.mkdtemp(prefix="npm_shim_")
+    path = os.path.join(shim, "npm")
+    with open(path, "w") as f:
+        f.write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (os.path.join(wheel_dir, "bin", "node"), os.path.join(wheel_dir, "lib", "node_modules", "npm", "bin", "npm-cli.js")))
+    os.chmod(path, 0o755)
+    return shim
+
+
 def ensure_node(have=shutil.which, install=None):
     """REQ-048: serverless can ship node without npm (FileNotFoundError 'npm'). Install the node wheel (node + npm) and put its bin on PATH; False if unavailable."""
     if have("node") and have("npm"):
@@ -141,7 +151,8 @@ def ensure_node(have=shutil.which, install=None):
     spec = importlib.util.find_spec("nodejs_wheel") if code == 0 else None
     if not spec or not spec.submodule_search_locations:
         return False
-    os.environ["PATH"] = os.path.join(list(spec.submodule_search_locations)[0], "bin") + os.pathsep + os.environ["PATH"]
+    wheel = list(spec.submodule_search_locations)[0]
+    os.environ["PATH"] = os.pathsep.join([npm_shim(wheel), os.path.join(wheel, "bin"), os.environ["PATH"]])
     return bool(shutil.which("node") and shutil.which("npm"))
 
 

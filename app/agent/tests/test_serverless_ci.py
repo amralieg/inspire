@@ -209,6 +209,14 @@ def test_node_without_npm_installs_the_node_wheel_and_never_runs_a_missing_npm(m
     assert ci.ensure_node(lambda name: "/x/" + name, install) is True and asked == [1]
 
 
+def test_npm_shim_runs_the_wheels_npm_cli_not_its_broken_stub(tmp_path):
+    # REQ-048: runs 931977181503781 and 382047042429512: npm from the node wheel died "Cannot find module '../lib/cli.js'"
+    shim = ci.npm_shim(str(tmp_path))
+    text = open(os.path.join(shim, "npm")).read()
+    assert os.access(os.path.join(shim, "npm"), os.X_OK)
+    assert str(tmp_path / "bin" / "node") in text and "node_modules/npm/bin/npm-cli.js" in text and "cli.js'" not in text
+
+
 def test_failed_npm_ci_fails_on_the_install_and_shows_npm_output():
     # REQ-048: run 678828935507157 showed only "Cannot find module 'express'"; the npm ci result was never checked, so its error was lost
     with pytest.raises(RuntimeError, match="(?s)npm ci failed.*E403 registry"):
