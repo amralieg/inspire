@@ -5,3 +5,4 @@ REQ-AUD-20 ON-DEV: test is red on the parent commit (64b583ce6^ CLAUDE.md has 0 
 APP n/a (no code change; no agent or UI change, so no notebook regeneration or frontend build; no live walk needed for a rules row: NOT-WALKED).
 Created assets (D-33): none.
 
+DONE 70b821584
