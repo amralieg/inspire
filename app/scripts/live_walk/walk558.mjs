@@ -2,7 +2,7 @@
 // Read only: presses Next through every page, never Accept and save. Usage: --session <run id> [--uc <use case title>].
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
-const REFUSAL = /no date column|cannot work out a value per year|work out a value per year/i;
+const REFUSAL = /(cannot|can.?t|could not|unable to)[^.]{0,40}(value per year|date column)|(needs|requires) a date column/i;
 // The shipped fix shows the notice "This table has no date column, so go/inspire assumed its records cover one year": that is the PASS state, not a refusal.
 export const isRefusal = (text) => REFUSAL.test(text) && !/assum(ed|ing)|one year/i.test(text);
 export const REQUIRED = ['Data', 'Kinds', 'Value story'];

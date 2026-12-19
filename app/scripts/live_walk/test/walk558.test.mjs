@@ -6,8 +6,11 @@ test('the assumed-one-year notice is not a refusal', () => {
 });
 test('a real refusal is still caught', () => {
   assert.equal(isRefusal('go/inspire cannot work out a value per year: no date column.'), true);
-  assert.equal(isRefusal('This table has no date column.'), true);
+  assert.equal(isRefusal('This table needs a date column.'), true);
 });
 test('an "assuming one year" wording is not a refusal either', () => {
   assert.equal(isRefusal('No date column found, assuming one year.'), false);
+});
+test('the Data page info line "no date column found" is not a refusal (live run 1094238890086210 style false positive)', () => {
+  assert.equal(isRefusal('40 franchise exposures, no date column found / Recommended / All data'), false);
 });
