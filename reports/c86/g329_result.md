@@ -5,4 +5,4 @@ Live evidence (earlier walk wk329c106r4, installed dev 18c9caed5 on my-gcp, MVP 
 The r4 "FAIL" (3 of 4 plan_tier values, "free" missing) is not a REQ-329 defect: INSPIRE_SUGGESTED_GROUPS = 3 (app/agent/agent/app_shell/result_history.txt:278; inspire_lib.py:13426, "empty, the 3 largest groups"), so the First run covers the 3 largest groups by design; the 4 groups tie at 500 rows. Readiness row_count 1495 = 3 groups x 500 - 5 matches that.
 Not proven live: the wizard Data groups step (never reached in r4: MVP cell stalled at "Building..." 1559s, Build button not reached on laptop; earlier walks showed no Grouping step on fixtures without groupable results). Not re-run, same wizard stall failed twice. No App, job, schema or folder created in this run, so no D-33 cleanup.
 REQ-329 PASS cbd61fded unit proof 14 passed (v329 test 5 + a10_ports b1-b3) plus run-level live grouping by plan_tier on dev 18c9caed5; wizard-step walk NOT-WALKABLE (stall, see above)
-DONE
+DONE ad0277df7
