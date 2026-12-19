@@ -136,3 +136,11 @@ test('B06 asks only for the assets the build header lists as delivered (REQ-1197
   assert.equal(mvpAssetsGreen({ body: live }).rag, 'PASS');
   assert.match(mvpAssetsGreen({ body: live.replace('Genie Agent Live', 'x') }).cause, /not green: Genie Agent/);
 });
+
+test('B05 REQ-355: the banner reading "queued" for another use case does not fail the opened, built use case', () => {
+  const body = 'Build summary / 1 MVP queued Match Duplicate Customer Records / Identify Tier Upgrade Candidates / Open App / MVP READY';
+  const summary = '1 MVP queued Match Duplicate Customer Records: go/inspire started building this version.';
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Identify Tier Upgrade Candidates' }).rag, 'PASS');
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Match Duplicate Customer Records' }).rag, 'FAIL'); // names the opened use case itself
+  assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
+});
