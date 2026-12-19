@@ -1,5 +1,5 @@
 // REQ-644: the catalog list is read once per wizard, however often the person goes Next and Back from the Data step.
-// Usage: no extra args. Opens Start New Discovery, reaches the Data step (Let Inspire find data), presses Next then Back twice, counts GET /api/catalogs.
+// Usage: no extra args. Opens Get Started, then Start New Discovery, reaches the Data step (Let Inspire find data), presses Next then Back twice, counts GET /api/catalogs.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-644', title: 'Data step: catalog list read once across Next/Back twice', needs: [],
@@ -8,6 +8,7 @@ export const spec = {
     const reads = [];
     page.on('request', (r) => { const u = new URL(r.url()); if (r.method() === 'GET' && u.pathname === '/api/catalogs') reads.push(u.pathname); });
     a._reads = reads;
+    await page.getByRole('button', { name: 'Get Started' }).first().click();
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click();
     const next = page.getByRole('button', { name: 'Next', exact: true });
     const name = page.getByLabel('Business Name', { exact: true });
