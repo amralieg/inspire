@@ -1,0 +1,3 @@
+# q612 result (REQ-612)
+Branch scratch/c98_q612 from origin/dev f039e503e. No source change needed: REQ-612 is already on dev (G1-G7 DescribeFocus + route, G9' UseCaseLabel own Advanced row; commits 3fb511008, e037c838b, 48cfc835c, 769516f28, 21db30d4f, 54828f95d; the REDO-03 change 9b87f535e was reverted by 8cab8c217). Earlier live walk c104w46r11 PASS on an earlier build (reports on dev 54163ac5e). Lines added/removed: src 0/0, tests 0/0.
+STEP own scratch build of origin/dev f039e503e started on Arclet inspire-w12 (build_via_proxy, rc_release dry-run, drive_install to App inspire-c98-q612 on my-gcp, catalog c98_wk8_inst). Live walk follows.
