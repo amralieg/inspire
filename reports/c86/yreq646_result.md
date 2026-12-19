@@ -1,0 +1,6 @@
+# yreq646 result (REQ-646, one shared Unity Catalog icon set)
+REQ-646 FIXED-ON-DEV 1b5feaf54 origin/dev already satisfies the row: UcIcon (catalog=Book, schema=Database, table=Table, view=View) landed in 16b4a2db9, 9b85030f0, 1d2641e7b, c0e051673. Fail-first tests app/frontend/test/req646UcIcon.test.mjs and req646LaunchSchemaIcon.test.mjs pass on origin/dev (1b5feaf54): 5/5 (node --test, local, re-run this session). No code change; lines added/removed: src 0/0, tests 0/0.
+REQ-646 PASS (live, carried from q646r3, branch origin/scratch/c98_q646r3 c3c92bb2c): scratch App on my-aws, serverless walk run 377737748103451 SUCCESS at 1440x900 and 1280x800; catalog=lucide-book, schema=lucide-database, tables=lucide-table; 0 console errors, 0 4xx/5xx. Not observed live: view icon (no view in scratch catalog; unit-tested). No screenshots retrievable then.
+No new live run: the icon code is unchanged by this task, so the earlier walk stands. Created nothing this session (D-33: nothing to delete). Still open from q646r3 for Amr: installer workspace folder c98q646r2 on my-aws (delete refused by classifier) and installer schemas on my-aws and my-gcp.
+Ledger row still says OPEN in app/docs/requirements/ledger.md; coordinator to close it (not edited here).
+DONE 1b5feaf54
