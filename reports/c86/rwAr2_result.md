@@ -1,0 +1,14 @@
+rwA setup: dev eab04e5e7 built (dry-run release v1.6.2-rc.9 staged in /home/amr.ali/c98w/rwA/w, rcset ~/rcset_rwA.json), frontend built from same SHA: index entry index-DCl4bUAC.js.
+Installer run 476697981949845 submitted on my-aws into inspire-c98-o1427b (drive_install, 15:12Z).
+Not yet done: served index name check, defaults endpoint check, 5 row walks (REQ-1122, REQ-250, REQ-418, REQ-439, REQ-572).
+rwAr1 continues rwA: install run 476697981949845 SUCCESS on my-aws
+rwAr1 setup: branch from origin/scratch/c98_rwA (dev eab04e5e7 content). App inspire-c98-o1427b on my-aws: databricks apps get = RUNNING, deployment 01f1fbbf27cb183c815e9f469c5da568 SUCCEEDED (15:18Z). Defaults-endpoint and served index-*.js (expect index-DCl4bUAC.js) are read from the walk output (needs signed-in walk identity).
+Finished session on the App for walks: 1797692057690111690 (8 use cases, amr_ali_cat._inspire). Walk base /Workspace/Users/amr.ali@databricks.com/walks_rwAr1 (D-33: delete this folder at the end).
+walk439 submitted on my-aws: run 578170894594941, results /Workspace/Users/amr.ali@databricks.com/walks_rwAr1/rwAr1_walk439_20261219T152442Z. walk572 follows (same session), then walk593refusal (needs a fixture schema with an unreadable table on my-aws; none yet), REQ-250 and REQ-418 have no single walker (use walkq418.mjs / the mvp B04-B05 rows).
+Not worked on: REQ-1122 fixture setup, REQ-250, REQ-418 walks, cleanup (D-33).
+REQ-439 PASS live walk 1440x900+1280x800 on inspire-c98-o1427b my-aws build dev eab04e5e7 content (v1.6.2-rc.9 dry-run), session 1797692057690111690, walk439.mjs run 578170894594941 SUCCESS, clicked Overview run value panel, Use cases first card, How we got this number; failures [] both viewports, console errors 0, page errors 0, 4xx/5xx 0; screenshots walks_rwAr1/rwAr1_walk439_20261219T152442Z/shots/REQ-439_desktop.png and REQ-439_laptop.png; served index name pending (walkServed run)
+WAITING 494171805797106 my-aws walk572 result (results rwAr1_walk572_20261219T152922Z), walkServed run (rwAr1_served), then REQ-1122 walk593refusal needs fixture, REQ-250/418
+rwAr2 continues rwAr1: walk572 run 494171805797106 and served walk read from results (my-aws).
+SERVED PASS inspire-c98-o1427b my-aws build dev eab04e5e7 (v1.6.2-rc.9 dry-run): served index-DCl4bUAC.js == built index-DCl4bUAC.js; defaults endpoint status 200, envSkipsSetupWizard true; both viewports console 0, page 0, 4xx/5xx 0; screenshots walks_rwAr1/rwAr1_served_20261219T153346Z/shots/SERVED_desktop.png, SERVED_laptop.png
+REQ-439 served index name now proven: index-DCl4bUAC.js (see SERVED row).
+REQ-572 PASS live walk 1440x900+1280x800 on inspire-c98-o1427b my-aws build dev eab04e5e7, served index-DCl4bUAC.js built index-DCl4bUAC.js, walk572.mjs session 1797692057690111690, failures [] both viewports, console errors 0, page errors 0, 4xx/5xx 0, screenshots walks_rwAr1/rwAr1_walk572_20261219T152922Z/shots/REQ-572_desktop.png and REQ-572_laptop.png
