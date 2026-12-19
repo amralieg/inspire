@@ -1,1 +1,2 @@
 REQ-1116 FIXED origin/dev 603d20ceb (fix 0f84dce40 + test 603d20ceb: the App principal grant plan carries USE CATALOG, USE SCHEMA, SELECT, READ METADATA; both reachable from origin/dev). No new code needed. Live Build MVP walk on my-gcp still to run.
+WAITING 426497896004355 my-gcp installer run for scratch App inspire-c98-h1116 (build v1.6.2-rc.9 dry-run from origin/dev 93d269b0d, settings ~/rcset_h1116.json, release in ~/c98w/h1116/work/h1116); on SUCCESS walk Build MVP wizard R01 at 1440x900 and 1280x800 via live_walk, then delete the App (D-33)
