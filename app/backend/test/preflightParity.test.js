@@ -295,6 +295,23 @@ test('REQ-1260: the columns read of an existing result table starts with the acc
   }
 });
 
+// REQ-1260: the other-rows count needs nothing from the access verdict either (a missing table's count error is held and unused), so it starts with the access and columns reads: one wave, not two (must fail before the fix).
+test('REQ-1260: the other-rows count of a result table starts with the access read, so the output check is one SQL wave', async () => {
+  const SLOW = 500;
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: EXISTING, sqlLatencyMs: 20, sqlLatencyFor: { 'system.information_schema': SLOW, 'COUNT_IF': SLOW },
+    columns: ['use_case_id', 'run_id', 'as_of_date', 'churn'].map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 })) }));
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`)).json();
+    const elapsed = Date.now() - started;
+    assert.match(data.checks.output.detail, /holds only this use case's rows/);
+    assert.ok(elapsed < 1.5 * SLOW, `the cold preflight took ${elapsed} ms; access, columns and count are one wave (${SLOW} ms), so it must stay under ${1.5 * SLOW} ms`);
+  } finally {
+    await srv.close();
+  }
+});
+
 // REQ-1260: the answer names how long each probe took, so a walk over the bar shows the slowest stage (must fail before the change).
 test('REQ-1260: the preflight answer carries each probe duration', async () => {
   const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: 50 }));
