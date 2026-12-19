@@ -1,2 +1,3 @@
 REQ-594d ALREADY-ON-DEV 64f0d362b (fix: absolute workspace Request Access link, search-listings read, plain none line; fail-first tests 24a055ed7 and 260302405, red before the fix): on origin/dev 43b998d47, backend/test/c47MarketplaceLink.test.js, req594dMarketplaceRoute.test.js, r594_valueKinds.test.js = 9 of 9 pass (0 fail); noCompanyNames.test.js 11 of 11 pass. Prior live walk PASS at 1440x900 and 1280x800 (yreq594dr1, my-aws, scratch App deleted). No source change, no new test needed (0 src lines, tests +0/-0). No App, job or schema created in this session.
 NOT-WALKED: no new live walk; dev's existing walk covers the row.
+DONE dd2cc44fe
