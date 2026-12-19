@@ -116,6 +116,16 @@ export function sessionFinished(se) {
   return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
 }
 
+// REQ-515: a build wait that times out names the last status body it saw, so a red L04 says what status it sat in instead of "timed out".
+export function timeoutDetail(what, last) {
+  return `timed out waiting for ${what}; last status: ${last == null ? 'none read' : JSON.stringify(last).slice(0, 300)}`;
+}
+
+// REQ-515: a 401/403 on a poll is a lost sign-in, never "still building"; name it at once instead of polling an empty body for the whole wait.
+export function authLost(r) {
+  return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
+}
+
 /** REQ-080: ids of the steps after `stopAfter` (all steps run when it is empty); an unknown step id throws, so a typo never runs the whole plan. */
 export function laterSteps(steps, stopAfter) {
   if (!stopAfter) return new Set();
