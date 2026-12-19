@@ -14,3 +14,4 @@ FIXED pluralText (1 red on merged tree, closing guard now passes): scripts/live_
 NOTE repoRoot.test.js 2 reds are expected on any scratch branch (reports/ folder); they pass once the coordinator merges without reports/.
 Pre-push: noCompanyNames 11/11, notebook copies cmp ok, bundle leaves no diff.
 Not worked: Medium and below, serverless node suites (hold D-G13-14), frontend browser suites (stale-base reds, re-proved by the new CI run).
+WAITING 50468666822 github next: gh run view 50468666822 -R amralieg/inspire --json status,conclusion,jobs; read failed jobs with a Haiku subagent; fix reds that are not stale-base or reports/ root-tree; then DONE <sha> (REQ-070 proof is a green run, or only branch-specific reds)
