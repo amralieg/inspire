@@ -1,0 +1,16 @@
+# q663r3 result
+Step 1: origin/dev (9510676c2) already satisfies REQ-663 (style previews are readable 4:3 page crops, full-width scrollable step). Prior fixes on dev: ae94a6907, 89c931f21; tests: c28Dialog.test.mjs (m) and ui/fx114GenerateDocsWizard.ui.test.mjs W7 (4e89b4bbe, 9d42e89ce). No code change needed. Ledger row still OPEN, awaiting live proof.
+Step 3: dry-run release v1.6.2-rc.9-dry built from this branch (leak scan 0 hits). Scratch App inspire-c98-q663 on my-gcp (catalog c98_wk8_inst, schema c98_q663_inst, folder /Users/amr.ali@databricks.com/c98q663/v1.6.2-rc.9-dry). Installer run 523342455910729 submitted 05:45Z. Walk script app/scripts/live_walk/walk663.mjs pushed (rows REQ-663_desktop, REQ-663_laptop).
+Walk needs a finished run with use cases in the App: after the installer is SUCCESS, run journey.mjs --phase start on a readable table in my-gcp (amrali_wwi), then submit_walk.py --base /Workspace/... walk663.mjs q663 -- --session <run id>.
+REQ-663 FIXED scratch/c98_q663 9510676c2 already on dev; live walk pending
+Cleanup owed (D-33): App inspire-c98-q663, schema c98_wk8_inst.c98_q663_inst, workspace folder c98q663.
+q663r1: installer run 523342455910729 SUCCESS on my-gcp; App inspire-c98-q663 RUNNING at https://inspire-c98-q663-8259555029405006.gcp.databricksapps.com. App SP 542c960b-b92b-415e-92f5-f53457b8b844 granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA on the fixture catalog. Discovery walk (journey.mjs --phase start --ttfuc, tables customers+orders of the c104w106 fixture schema) submitted as run 565856968738686; results folder /Workspace/Users/amr.ali@databricks.com/c98q663walks/q663r1_20261219T060245Z.
+Cleanup owed (D-33): App inspire-c98-q663, schema c98_wk8_inst.c98_q663_inst, workspace folder c98q663, walk folder c98q663walks.
+q663r2: discovery run 565856968738686 SUCCESS, session 1797660361558489709 (7 use cases). Walk run 832640918616149 on my-gcp FAILED on a walk-script flaw (walk663.mjs clicked the "Each use case" scope control, which does not exist with one use case selected; the Style step was not reached; the App showed 0 console errors). Fixed in 80dcfc2d9. Resubmitted as run 89614000631025, results folder /Workspace/Users/amr.ali@databricks.com/c98q663walks/q663r2_20261219T062639Z.
+Cleanup owed (D-33): App inspire-c98-q663, schema c98_wk8_inst.c98_q663_inst, workspace folders c98q663 and c98q663walks.
+q663r3: walk run 89614000631025 SUCCESS on my-gcp (results folder q663r2_20261219T062639Z), exported results.json and shots to reports/c86/q663r3_shots.
+REQ-663_desktop PASS build v1.6.2-rc.9-dry, App https://inspire-c98-q663-8259555029405006.gcp.databricksapps.com, 1440x900, walk663.mjs opened the Style step; 4 style previews rendered as readable crops; 0 console errors, 0 page errors, 0 4xx/5xx, 0 failed requests; shot shots/REQ-663_desktop.png; run 89614000631025
+REQ-663_laptop PASS build v1.6.2-rc.9-dry, same App, 1280x800, same clicks, 4 previews, 0 console errors, 0 4xx/5xx; shot shots/REQ-663_laptop.png; run 89614000631025
+Not checked: served asset hash against the build was not compared in this session (walk script does not record it).
+D-33 cleanup done: App inspire-c98-q663 deleted (state DELETING), schema c98_wk8_inst.c98_q663_inst deleted, workspace folders c98q663 and c98q663walks deleted. Nothing refused. No code change on this branch.
+DONE 38e6d376b
