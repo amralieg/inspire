@@ -17,3 +17,4 @@ REQ-481_review PASS 1440x900 and 1280x800, $26.2M value box carries the disclaim
 Walk rows desktop and laptop both PASS (rag PASS, failures [], consoleErrors [], badResponses []). Run page: no money shown, no disclaimer needed (extra shot only). Served-asset-hash comparison was not separately recorded by walk481.mjs: build identity is the installer run 884282697051699 of v1.6.2-rc.8 built from d6caf8757.
 D-33 cleanup on my-uae: deleted App inspire-c98-h481 (state DELETING), workspace folder /Workspace/Users/amr.ali@databricks.com/c98h481, folder walks_h481r1 (listing shows 0 left). Schema: the install created none in inspire_walk_uae2 (no schema created in the install window 1797677667-1797677994; the existing _inspire schema predates it and is shared), so none dropped; nothing destructive skipped. No jobs, alerts, dashboards or Genie spaces created.
 REQ-481 PASS scratch/c98_h481r2 d6caf8757 live walk both viewports
+DONE 425cac140
