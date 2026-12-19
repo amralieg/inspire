@@ -19,7 +19,9 @@ for (const viewport of ['desktop', 'laptop']) {
   const r01 = [], r03 = [], api = [];
   page.on('response', (r) => { const u = new URL(r.url()); if (u.host === new URL(APP).host && /\/api\//.test(u.pathname)) api.push(`${r.status()} ${r.request().method()} ${u.pathname}`); });
   let shot01 = false, T0 = 0; const timing = [];
-  page.on('requestfinished', async (rq) => { const u = new URL(rq.url()); if (u.host === new URL(APP).host && /\/api\//.test(u.pathname) && T0) { const t = rq.timing(); timing.push(`${Math.round(Date.now() - T0 - (t.responseEnd - t.startTime))}+${Math.round(t.responseEnd - t.startTime)}ms ${rq.method()} ${u.pathname}`); } });
+  const startAt = new Map();
+  page.on('request', (rq) => { if (T0) startAt.set(rq, Date.now() - T0); });
+  page.on('requestfinished', (rq) => { const u = new URL(rq.url()); if (u.host === new URL(APP).host && /\/api\//.test(u.pathname) && startAt.has(rq)) timing.push(`start ${startAt.get(rq)} end ${Date.now() - T0} ms ${rq.method()} ${u.pathname}${u.search.includes('session_id') ? ' sid' : ''}`); });
   for (let i = 0; i < RUNS; i++) {
     // cold: drop HTTP cache and storage between runs by going through about:blank and a fresh CDP cache clear
     const cdp = await ctx.context.newCDPSession(page);

@@ -641,15 +641,13 @@ export default function ResultsPage({
         warehouse_id: warehouseId,
       });
       if (sid) q.set('session_id', sid);
+      // REQ-1389: the use case rows read starts with the results read (two warehouse rounds side by side, not in turn); a failed read leaves null.
+      const usecasesRead = apiFetch(`/api/inspire/usecases?${q}`).then((u) => (u.usecases?.length > 0 ? u.usecases : null)).catch(() => null);
       // Try final results_json first
       const data = await apiFetch(`/api/inspire/results?${q}`);
       if (data.results) {
         // Await usecases before committing results so the first paint includes notebook_path / genie fields from __inspire_usecases when present.
-        let loadedUsecases = null;
-        try {
-          const ucData = await apiFetch(`/api/inspire/usecases?${q}`);
-          if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
-        } catch { /* silent */ }
+        const loadedUsecases = await usecasesRead;
         setResults(data.results);
         setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
@@ -664,11 +662,7 @@ export default function ResultsPage({
       // No final results — try progressive results from __inspire_step
       const stepData = await apiFetch(`/api/inspire/step-results?${q}`);
       if (stepData.results && stepData.results._use_case_count > 0) {
-        let loadedUsecases = null;
-        try {
-          const ucData = await apiFetch(`/api/inspire/usecases?${q}`);
-          if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
-        } catch { /* silent */ }
+        const loadedUsecases = await usecasesRead;
         setResults(stepData.results);
         setUsecases(loadedUsecases);
         setIsProgressive(true);

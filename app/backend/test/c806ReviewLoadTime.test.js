@@ -129,3 +129,11 @@ test('REQ-806: a 100 KB whitespace run and a 20 KB tail after a marker are linea
   assert.equal(ws.Note.includes('UNKNOWN'), false);
   assert.equal(tail.Note, 'Keep.');
 });
+
+test('REQ-1389: the Review page starts the use case rows read with the results read, not after it', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/src/pages/ResultsPage.jsx'), 'utf8');
+  const at = src.indexOf('// Try final results_json first');
+  assert.ok(at > -1);
+  assert.ok(src.slice(at - 700, at + 200).includes('/api/inspire/usecases?${q}'), 'the usecases request must be issued before the results request is awaited (one warehouse round, not two in turn)');
+  assert.equal(src.slice(at + 200).includes('await apiFetch(`/api/inspire/usecases?${q}`)'), false, 'no use case read waits behind the results read');
+});
