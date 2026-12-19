@@ -213,3 +213,15 @@ test('REQ-472: a bulk save is marked auto, so a later stale or review-less read 
   assert.equal(puts[0].origin, 'auto');
   assert.deepEqual(autoOf(ucs(['A']), { A: { yearly: { total: { amount: 25700 } }, answers: puts[0] } }), ['A'], 'its review has no model: it is reviewed again');
 });
+
+// REQ-1225 / REQ-1410: the queue marks its case-plan call bulk, so the server answers a table the person cannot read as a 200 skipped row (no 403 per row);
+// the skipped answer reads as the skipped row with the server's reason and no Retry.
+test('REQ-1225: the worker sends bulk true, and a 200 skipped unreadable answer is a skipped row with the reason', async () => {
+  const sent = [];
+  const reason = "You can't read 1 source table; ask the owner for SELECT.";
+  const post = async (route, body) => { sent.push(body); return { skipped: true, code: 'unreadable', reason }; };
+  const worker = valueWorker({ apiPostJson: post, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save: async () => ({}) });
+  const rows = await runBulk({ items: [{ id: 'A', table: 't' }], worker });
+  assert.equal(sent[0].bulk, true);
+  assert.deepEqual([rows[0].state, rows[0].reason], ['skipped', reason]);
+});

@@ -3186,7 +3186,11 @@ function registerImplementRoutes(app, deps) {
       const anchored = anchor ? { likely_value: { amount: defaultYearlyOf({ ...plan, groups: counted.groups }) ?? anchor.typical, currency: currencyOf(req.body?.currency), reason: anchor.reason }, economic_trend: anchor.economic_trend, economic_factors: anchor.economic_factors || [] } : {};
       return res.json({ plan: { ...plan, ...anchored, ...(review ? { review } : {}), table, ...dated, ...(dateColumn && period ? { period_days: period.days, period_assumed: period.assumed } : {}), days: counted.days, groups: counted.groups, use_case_id: useCaseId, basis: plan.basis || VCP.PLAN_BASIS, ...(valueCheck ? { value_check: valueCheck } : {}) } });
     } catch (err) {
-      return sendError(res, estimateFailure(err, table));
+      const failure = estimateFailure(err, table);
+      // REQ-1225 / REQ-1410: the Review page's auto-value queue (bulk) plans every use case; a table the person cannot read is a known refusal, answered 200 skipped
+      // like D-C50-09 (no 403 and no console error per row). The wizard's own call keeps the 403 that opens Permission Required.
+      if (req.body?.bulk === true && failure.statusCode === 403 && failure.denial) return res.json({ skipped: true, reason: failure.message, code: 'unreadable' });
+      return sendError(res, failure);
     }
   });
 

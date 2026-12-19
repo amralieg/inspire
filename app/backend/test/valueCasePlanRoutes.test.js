@@ -140,3 +140,17 @@ test('PUT answers with the old shape returns the same yearly as before', async (
   assert.equal(got.data.yearly.total.amount, 50000);
   assert.equal(got.data.yearly.estimated, true);
 });
+
+// REQ-1225 / REQ-1410: the Review page's auto-value queue (bulk: true) plans every use case. A table the person cannot read is a known refusal answered
+// 200 skipped (no 403 and no console error per row, like D-C50-09); the wizard's own call (no bulk) keeps the 403 that opens Permission Required.
+const READ_DENIED = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\nUser does not have SELECT on Table 'main.s.orders'.";
+const deniedApp = () => makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: COLUMNS, responses: modelWorks, sqlErrors: { 'information_schema.tables': READ_DENIED } });
+test('case-plan: a bulk call on a table the person cannot read answers 200 skipped; the wizard call keeps its 403', async () => {
+  const bulk = await call(deniedApp(), 'POST', '/api/inspire/value/case-plan', { ...BODY, bulk: true });
+  assert.equal(bulk.status, 200, JSON.stringify(bulk.data));
+  assert.equal(bulk.data.skipped, true);
+  assert.equal(bulk.data.code, 'unreadable');
+  assert.match(bulk.data.reason, /You can't read 1 source table; ask the owner for SELECT/);
+  const wizard = await call(deniedApp(), 'POST', '/api/inspire/value/case-plan', BODY);
+  assert.equal(wizard.status, 403, JSON.stringify(wizard.data));
+});

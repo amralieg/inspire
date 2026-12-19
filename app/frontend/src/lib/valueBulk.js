@@ -116,7 +116,7 @@ export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, session
   // RC6-G-01: the server plans on a table; with none, no request is made and the row is skipped (status 422 reads as skipped).
   if (!item.table) throw Object.assign(new Error('This use case names no table to plan its value on.'), { status: 422 });
   const got = await apiPostJson(CASE_PLAN_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId),
-    use_case_id: item.id, table: item.table, ...(currency ? { currency } : {}) });
+    use_case_id: item.id, table: item.table, bulk: true, ...(currency ? { currency } : {}) }); // REQ-1225: bulk marks the auto-value queue, so a table the person cannot read is a 200 skipped row, not a 403 per row
   if (got?.skipped) throw Object.assign(new Error(got.reason || 'go/inspire found no records to plan a value on.'), { status: 422 }); // D-C50-09: the server's 200 refusal reads as the 422 skipped row, no Retry
   if (!got?.plan) throw new Error('go/inspire got no plan back for this use case.');
   const plan = got.plan;
