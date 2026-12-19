@@ -1,0 +1,2 @@
+REQ-0850 DUPLICATE scratch/c98_h0850 dc1836acb Row is a Governor dispatch instruction ("give the 6th slot the next High issue"), not a product defect: no code, test or UI acceptance check exists. Its only recorded blocker, REQ-0851 (dev install fails), is DONE on dev (22e2b692a). Earlier attempts q0850 (c433ec946), xreq0850 (a791538cc) and wb03r3 (8d3610496) reached the same verdict. NOT-WALKABLE. No code change (0 lines src, 0 lines tests); no App, job, alert, dashboard or Genie space created, nothing to delete (D-33).
+DONE dc1836acb
