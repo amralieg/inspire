@@ -194,3 +194,10 @@ test('REQ-1260: the preflight answer reports a duration for every stage it ran (
     assert.equal(typeof got.data.timings[stage], 'number', `no timing for ${stage}`);
   }
 });
+
+// REQ-1260: the output check reads the builder and both warehouses beside the access rows, so its critical path is the rows, the columns and the row count.
+test('REQ-1260: the output stage is not slowed by a builder or warehouse read run after the access rows (must fail before the fix)', async () => {
+  const LAT = 150;
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
+  assert.ok(got.data.timings.output <= LAT * 4.5, `output stage took ${got.data.timings.output} ms with ${LAT} ms per call`);
+});

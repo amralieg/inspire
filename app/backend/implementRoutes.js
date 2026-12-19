@@ -558,11 +558,15 @@ function registerImplementRoutes(app, deps) {
     const modelName = asked || I.defaultModelName(table);
     const elsewhere = !I.sameSchema(modelName, table);
     const sid = sessionIdOf(req);
-    const [rows, useCase, modelRows, holder] = await Promise.all([
+    // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
+    const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
       loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
       elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
+      loadBuilderPrincipal(req),
+      appWarehouseCheck(req, warehouseId, options.warehouseName),
+      options.appWarehouse && options.appWarehouse !== warehouseId ? appWarehouseCheck(req, options.appWarehouse, '', true) : null,
     ]);
     // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
     // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
@@ -570,13 +574,12 @@ function registerImplementRoutes(app, deps) {
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
     const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
-    const builderName = builderLabelOf(await loadBuilderPrincipal(req));
+    const builderName = builderLabelOf(builderPrincipal);
     const access = I.outputAccess(rows, table, { builder, createsSchema, identity: builderName });
     const model = I.trainsModel(useCase)
       ? I.modelAccess(elsewhere ? modelRows : rows, modelName, { builder, createsSchema: !elsewhere && createsSchema, identity: builderName }) : null;
-    const warehouse = await appWarehouseCheck(req, warehouseId, options.warehouseName);
     const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
-    const appWarehouse = own ? await appWarehouseCheck(req, options.appWarehouse, '', true) : warehouse;
+    const appWarehouse = own ? ownRead : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
       ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, options.warehouseName)];
     if (warnings.length) access.grant = { ...access.grant, warn: joinSentences(...warnings) };
