@@ -471,3 +471,18 @@ def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
     assert _args().timeout > 72 * 60
     assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
     assert _args("--timeout", "600").timeout == 600
+
+
+def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
+    """REQ-1471: backend runs died MODULE_NOT_FOUND express (serverless has no npm, nothing installs app/backend packages); refuse before any run."""
+    r = _runner()
+    tree = TREE + ["app/backend/package.json"]
+    msg = r.deps_refusal("backend", tree)
+    assert msg and "GitHub-CI-only" in msg and "app/backend" in msg
+    assert r.deps_refusal("backend", tree + ["app/backend/node_modules/express/index.js"]) is None  # packages present: run
+    assert r.deps_refusal("backend", TREE) is None and r.deps_refusal("py", tree) is None
+    api = FakeApi()
+    with pytest.raises(ValueError, match="GitHub-CI-only"):
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
+                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
+    assert api.posts == [] and api.calls == []

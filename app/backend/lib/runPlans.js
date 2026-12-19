@@ -176,7 +176,20 @@ function createRunPlans(deps) {
     return { params, notebook_path: saved.notebook_path, cluster_id: saved.cluster_id, profile_id: saved.profile_id };
   }
 
+  // REQ-578: every App of a workspace reads the one plan table and launches its queued rows, so reading 'queued' and launching was not atomic: two Apps (or an App and a
+  // page poll on another instance) made two job runs of one plan. The claim is one conditional write (queued -> running, no job run id yet); only the App whose write
+  // changed the row launches. A claimed row that never gets a job run id fails after START_WINDOW_MS (advance), so a crash after the claim does not strand it.
+  async function claim(ctx, row) {
+    const got = await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = 'running', updated_at = current_timestamp() WHERE plan_id = :plan_id AND session_id = :session_id AND status = 'queued'`,
+      [str('plan_id', row.plan_id), str('session_id', row.session_id)]);
+    const changed = deps.sqlResultToObjects(got)[0];
+    const count = changed && finite(changed.num_affected_rows);
+    if (count === 0) { row.status = 'running'; return false; }
+    return true;
+  }
+
   async function launchOne(ctx, row) {
+    if (!(await claim(ctx, row))) return 'taken';
     let got;
     try {
       got = await deps.launchRun(ctx.reqFor(lower(row.owner) || null), bodyOf(row));
@@ -187,6 +200,7 @@ function createRunPlans(deps) {
     const why = text(got && got.body && got.body.error).slice(0, 4000) || `HTTP ${got && got.status}`;
     if (got && TRANSIENT_LAUNCH.has(got.status)) {
       console.warn(`run plan ${row.plan_id}: the launch is busy (${why}), it stays queued`);
+      await setStatus(ctx, row, 'queued').catch(() => {});
       return 'busy';
     }
     console.warn(`run plan ${row.plan_id}: the launch failed (${why})`);

@@ -224,9 +224,9 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
                 </button>
                 : <div key={i} className="flex h-16 items-center rounded-lg border border-dashed border-border px-3 text-[12px] text-text-secondary">Nothing queued</div>))}
             </div>
-            {nextBest?.reason && (
+            {nextBest && (
               <p data-next-best-run={nextBest.plan_id} className="text-[12px] text-text-secondary">
-                <b className="text-text-primary">Next best run: {nextBest.domain || nextBest.plan_id}.</b> {nextBest.reason}
+                <b className="text-text-primary">Next best run: {nextBest.domain || nextBest.plan_id}.</b>{nextBest.reason ? ` ${nextBest.reason}` : ''}
               </p>
             )}
           </section>
