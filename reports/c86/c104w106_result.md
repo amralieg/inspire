@@ -9,10 +9,11 @@ Build: dry-run v1.6.2-rc.9 of origin/dev aa1381c5c (leak scan 0 hits), scratch A
 Fixture: schema amrali_wwi.c98_c104w106_src (customers 120, products 60, orders 200, events 150 rows).
 Installer run 1048150632646541 submitted on my-gcp.
 
-REQ-AUD-08 BLOCKED not yet walked: waiting on install run 1048150632646541
-REQ-AUD-09 BLOCKED not yet walked: waiting on install run 1048150632646541
-REQ-AUD-10 BLOCKED not yet walked: waiting on install run 1048150632646541
 
 D-33 to clean at the end: App inspire-c98-c104w106, schema amrali_wwi.c98_c104w106_src, workspace folder c98c104w106.
-
-WAITING 1048150632646541 my-gcp when the installer run is SUCCESS: confirm wizard skipped, open the App, start Discover on schema c98_c104w106_src, then walk the three rows at 1440x900 and 1280x800
+Install: run 1048150632646541 TERMINATED SUCCESS; App https://inspire-c98-c104w106-8259555029405006.gcp.databricksapps.com RUNNING (build v1.6.2-rc.9 from aa1381c5c).
+Walk journey --phase start (wizard to Discover launch on the four fixture tables) submitted: run 704299743844674, results folder /Workspace/Users/amr.ali@databricks.com/c98c104w106/walks/c104w106_20261219T004601Z
+REQ-AUD-08 BLOCKED not yet walked: waiting on walk run 704299743844674
+REQ-AUD-09 BLOCKED not yet walked: waiting on walk run 704299743844674
+REQ-AUD-10 BLOCKED not yet walked: waiting on walk run 704299743844674
+WAITING 704299743844674 my-gcp when it ends: read results.json (wizard skipped, Discover run id, console and 4xx/5xx, screenshots), export the folder, then WAITING on the Discover run, walk the rows at 1440x900 and 1280x800, D-33 cleanup
