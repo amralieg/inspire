@@ -32,6 +32,13 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(spec["environments"][0]["spec"]["client"], "4")
         self.assertNotIn("new_cluster", spec["tasks"][0])
 
+    # REQ-101 (wk07r2): the script was given as scripts/live_walk/walkwk07.mjs; the task runs "$W/pw/$SCRIPT" where only bare file names are copied,
+    # so two runs died with MODULE_NOT_FOUND after a 90 s setup; the submit refuses a path.
+    def test_walk_script_must_be_a_bare_file_name(self):
+        with self.assertRaises(ValueError):
+            job_spec("n", "/Workspace/x", "https://app", "scripts/live_walk/walkwk07.mjs", [])
+        job_spec("n", "/Workspace/x", "https://app", "walkwk07.mjs", [])
+
     # REQ-435: an App name instead of its URL made every walk fail at start (TypeError Invalid URL in the walker); the submit refuses it.
     def test_app_must_be_a_url(self):
         with self.assertRaises(ValueError):
