@@ -1,0 +1,4 @@
+REQ-757-c27 ALREADY-ON-DEV 440755d60 (merged e539ea5eb): app/agent/tests/unit/v263_usage_report_tags_test.py, 135 passed on origin/dev fe8591650; the 2 REQ-757-c27 tests (test_the_use_case_table_prices_every_product_in_dollar_dbus_with_a_total_column, test_the_use_case_table_charges_a_shared_warehouse_by_the_use_cases_share_of_tagged_query_time) fail (2 failed, 133 passed) against app/docs/inspire_usage_report.sql from 440755d60^ and pass on dev.
+Covers: statement 6 of app/docs/inspire_usage_report.sql: per-use-case job/app/lakebase exact, warehouse by tagged query-duration share, all $DBUs (usage_quantity x list price), total_usd_dbus column.
+NOT PROVEN: statement 6 SQL has not been run on a workspace and the list_prices table name (main.centralized_system_tables.list_prices) is unverified; the logfood dashboard Inspire tab itself is not changed by this row. No App/job created, nothing to delete. Lines changed by me: 0 src, 0 tests.
+DONE PLACEHOLDER
