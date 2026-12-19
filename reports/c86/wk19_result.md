@@ -1,3 +1,4 @@
 REQ-595b PASS build f45dcc13f (dry-run release v1.6.2-rc.8, installer run 443029269339588 on my-gcp) App https://inspire-c98-q754c27g-8259555029405006.gcp.databricksapps.com (RUNNING, existing App updated in place) hash served index-Cvo2vtHT.js = built index-Cvo2vtHT.js viewports 1440x900,1280x800 walk runs 981424162587858 and 340268680073904 (row b: Runs list, run card 3089263423256936541 chips read "0 MVPs built" and "1 failed"; console=0 page=0 bad=0) SQL cross-check: __inspire_implement latest status for that session = failed x1, none live (matches) shots reports/c86/shots/REQ-595b_1440x900.png, reports/c86/shots/REQ-595b_1280x800.png
 D-33: no App, job, alert, dashboard or Genie space created (walk runs are finished one-off runs; the existing App was updated, not created or deleted).
 Not covered: REQ-595c and REQ-595d (not in this row list).
+DONE daa8999543b8afd6cc5e89b2884fce83d49108ea
