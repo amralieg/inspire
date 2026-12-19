@@ -1,4 +1,5 @@
 // Fixture steps a walk runs as the walk principal before it opens the App. No browser imports, so tests load it directly.
+import { currentToken } from './walkToken.mjs';
 const TOKEN = process.env.WALK_TOKEN || '';
 const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 
@@ -10,7 +11,7 @@ const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 export const DOCS_BUTTON = /^(Re-generate|Generate) docs for \d+/;
 export const OVERALL_NAMES = [/deck.*\.pptx$/, /catalog.*\.pdf$/, /use_cases.*\.xlsx$/]; // saved names are <run>_deck_<n>_selected.pptx etc.
 export const DOCS_WAIT_MS = 900000; // 61 files, one at a time, took over 300s
-export async function grantAppFolder({ host = process.env.WALK_HOST, token = TOKEN, appSp, folder, fetchImpl = fetch }) {
+export async function grantAppFolder({ host = process.env.WALK_HOST, token = currentToken(), appSp, folder, fetchImpl = fetch }) {
   if (!appSp || !folder) throw new Error('grantAppFolder needs --app-sp <App service principal client id> and --grant-folder <workspace folder>');
   const call = async (path, opts = {}) => {
     const r = await fetchImpl(`${String(host).replace(/\/$/, '')}${path}`, { ...opts, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
@@ -30,7 +31,7 @@ export async function grantAppFolder({ host = process.env.WALK_HOST, token = TOK
 // REQ-800: a Discover launch saves the metadata snapshot into the run's output folder with the signed-in person's token, so the folder must belong to
 // that person (the walk SP): the default output folder is the installer's, and the launch answered 502 "could not read the details of your tables as you"
 // (run 300637917377341). The walk makes its own folder under its home, gives the App CAN MANAGE on it, and passes it as 11_generation_path.
-export async function ownRunFolder({ host = process.env.WALK_HOST, token = TOKEN, appSp, stamp, fetchImpl = fetch }) {
+export async function ownRunFolder({ host = process.env.WALK_HOST, token = currentToken(), appSp, stamp, fetchImpl = fetch }) {
   const base = String(host).replace(/\/$/, '');
   const call = async (path, opts = {}) => {
     const r = await fetchImpl(`${base}${path}`, { ...opts, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });

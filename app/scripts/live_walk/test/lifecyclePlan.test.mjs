@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, timeoutDetail } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -160,4 +160,19 @@ test('REQ-1479: a walk that created an App deletes it even when an earlier step 
   await runPlan(STEPS, red, { appSubmitted: false }, { cleanup });
   await runPlan(STEPS, handlers, { appSubmitted: true }, { cleanup });
   assert.deepEqual(calls, ['cleanup']);
+});
+
+test('REQ-515 must fail before: a build timeout names the last status it saw', () => {
+  assert.match(timeoutDetail('first build', { status: 'building', spec_version: 1 }), /timed out waiting for first build; last status: .*"building"/);
+  assert.match(timeoutDetail('first build', null), /last status: none read/);
+});
+
+test('REQ-515 must fail before: a 401 on a poll is named at once; the walk reads the refreshed token file', async () => {
+  const { authLost } = await import('../lifecyclePlan.mjs');
+  const { currentToken } = await import('../walkToken.mjs');
+  assert.match(authLost({ status: 401, text: '' }), /walk token refused \(401\)/);
+  assert.equal(authLost({ status: 200, text: '{}' }), '');
+  assert.equal(currentToken({ WALK_TOKEN: 'old', WALK_TOKEN_FILE: '/f' }, () => 'new\n'), 'new');
+  assert.equal(currentToken({ WALK_TOKEN: 'old', WALK_TOKEN_FILE: '/f' }, () => { throw new Error('x'); }), 'old');
+  assert.equal(currentToken({ WALK_TOKEN: 'old' }), 'old');
 });
