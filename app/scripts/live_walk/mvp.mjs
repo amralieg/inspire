@@ -79,6 +79,18 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
         if (other) { await dlg.locator(`[data-grouping-choice="${other.id}"] input`).first().check(); meta.groupingPicked = other.id; await page.waitForTimeout(1000); }
       }
     }
+    // hz03r3 (--join-app <App name>): on the App placement step choose "Add to an existing App" and pick that App, so the build never creates one (every workspace is at its App limit).
+    if (a['join-app'] && !meta.joinedApp) {
+      const join = dlg.getByRole('radio', { name: /Add to an existing App/ }).first();
+      if (await join.count() && await join.isEnabled().catch(() => false)) {
+        await join.check().catch(() => join.click()); await page.waitForTimeout(2000);
+        const want = dlg.locator('[data-app-list] input[name="app-target"]').filter({ hasNot: page.locator('[disabled]') });
+        const mine = dlg.locator('[data-app-list] li').filter({ hasText: String(a['join-app']) }).locator('input[name="app-target"]').first();
+        if (await mine.count()) { await mine.check().catch(() => mine.click()); meta.joinedApp = String(a['join-app']); }
+        else meta.joinedApp = `first open (${await want.count()} open; ${a['join-app']} not listed)`;
+        await page.waitForTimeout(1500);
+      }
+    }
     // wkx3r4 (--pick-schema cat.schema): on the Results step choose "Pick a catalog and schema" and use a schema the persona can already write, so no create-schema call is made.
     if (a['pick-schema'] && !meta.pickedSchema) {
       const pick = dlg.getByRole('radio', { name: /Pick a catalog and schema/ }).first();
