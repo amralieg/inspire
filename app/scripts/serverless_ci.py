@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, drop_mentioning, drop_unimportable, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -55,6 +55,8 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
         raise ValueError("payload needs the full SHA")
     i, n = parse_shard(shard)
+    if timeout <= TEST_TIMEOUT:
+        raise ValueError("job timeout %ds must exceed the per-test timeout %ds" % (timeout, TEST_TIMEOUT))
     task = {
         "task_key": "ci",
         "notebook_task": {
@@ -136,7 +138,14 @@ def archive(repo, sha, dest):
             raise RuntimeError("git archive %s failed" % sha)
 
 
-def submit(args, api, archiver=archive):
+def tree_paths(repo, sha):
+    """Every file path of the commit, from git, before any run is created (REQ-1471)."""
+    p = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "--name-only", sha], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
+
+
+def submit(args, api, archiver=archive, lister=tree_paths):
+    preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
     snap_dir = "%s/snap/%s" % (base, args.sha)
@@ -176,7 +185,11 @@ def run_report(api, run_id):
 def main(argv=None, api=None):
     args = parse_args(argv)
     api = api or Cli(args.profile)
-    run_id = submit(args, api)
+    try:
+        run_id = submit(args, api)
+    except ValueError as e:
+        print("NOT SUBMITTED: %s" % e, file=sys.stderr)
+        return 2
     print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
     if args.no_wait:
         return 0
