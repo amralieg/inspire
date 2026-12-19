@@ -9,3 +9,4 @@ Premise check against origin/dev cbd61fded:
 Resources created (D-33): none. No App installed, no serverless run submitted.
 
 REQ-1471 NOT-WALKABLE scratch/c98_g1471 (CI infrastructure, no UI); dev refusal fix 285c23b90 + b27a6ed39, 46/46 test_serverless_ci.py; backend node deps on serverless remain open pending hold
+DONE 2805903ad
