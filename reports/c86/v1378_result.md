@@ -1,0 +1,3 @@
+REQ-1378 NOT-WALKED v1.6.2-rc.9 dry-run build of origin/dev 56d14ea0e installed via installer run 597270069883866 into inspire-c98-c104w70 (my-gcp); walk of the permission dialog (Copy clipboard text, scrollable statement box at 1440x900 and 1280x800) not yet done. Ledger row REQ-1378 is a status relay with no acceptance text; the gap is checked against PermissionRequired.jsx (Copy button, data-permission-box max-h-56 overflow-y-auto).
+Created: nothing besides the installer job and schema c98_v1378_inst in amrali_wwi (to delete after the walk, D-33).
+WAITING 597270069883866 my-gcp when the installer run succeeds, walk the Permission Required dialog on inspire-c98-c104w70 at both viewports, then write REQ-1378 PASS|FAIL rows with shots in reports/c86/shots/
