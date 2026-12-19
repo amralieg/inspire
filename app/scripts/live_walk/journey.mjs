@@ -156,10 +156,22 @@ async function wizard(ctx, launchRun) {
     return { filterChips: chips, label: lab, rag: chips >= 1 && (!a.label || lab === String(a.label)) ? 'PASS' : 'FAIL' };
   });
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
+    // REQ-640: watch the real grouping: tiles before the last chunk, the bar moving n of N, the 'X found, merged to Y' line, ready only at the end
+    await page.evaluate(() => {
+      window.__r640 = { bar: [], max: 0, tilesAtBar: [], dedupe: '', readyEarly: false };
+      new MutationObserver(() => {
+        const w = window.__r640, bar = document.querySelector('[data-wiz-step=domains] [role="progressbar"]');
+        if (bar) { const n = Number(bar.getAttribute('aria-valuenow')); w.max = Number(bar.getAttribute('aria-valuemax')) || w.max; if (n !== w.bar[w.bar.length - 1]) { w.bar.push(n); w.tilesAtBar.push(document.querySelectorAll('[data-wiz-step=domains] [data-domain]').length); } }
+        const line = document.querySelector('[data-domains-dedupe]'); if (line && !w.dedupe) w.dedupe = line.textContent.trim();
+        if (bar && document.querySelector('output[aria-label="Step ready"]')?.textContent === 'yes') w.readyEarly = true;
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
     await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     await waitNextEnabled(page, b, 'domains grouping');
-    if (a['stop-after'] !== 'domains') return;
+    const w640 = await page.evaluate(() => window.__r640); const steps640 = w640.bar.filter((n) => n > 0);
+    meta.req640 = { ...w640, progressShown: w640.max > 1 && steps640.length > 0, tilesBeforeEnd: w640.tilesAtBar.some((t, i) => t > 0 && w640.bar[i] < w640.max) };
+    if (a['stop-after'] !== 'domains') return { req640: meta.req640 };
     // REQ-647: tiles 5 per row, Remove/Merge/Split icon buttons per tile, a + Add domain tile, Remove all, no "Domain actions" button
     const g = await page.evaluate(() => {
       const t = [...document.querySelectorAll('[data-wiz-step=domains] [data-domain]')];
@@ -171,7 +183,7 @@ async function wizard(ctx, launchRun) {
     const removeAll = await page.getByRole('button', { name: 'Remove all', exact: true }).count();
     meta.domainsStep = { ...g, removeAll };
     const ok = g.tiles >= 1 && g.perRow <= 5 && (g.tiles < 5 || g.perRow === 5) && g.tileButtons.every((x) => x === 'Merge+Remove+Split') && g.add === 1 && removeAll === 1 && g.domainActions === 0;
-    return { domainsStep: meta.domainsStep, rag: ok ? 'PASS' : 'FAIL' };
+    return { domainsStep: meta.domainsStep, req640: meta.req640, rag: ok ? 'PASS' : 'FAIL' };
   }, { settle: 3000 });
   if (a['stop-after'] === 'domains') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
