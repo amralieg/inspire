@@ -105,6 +105,11 @@ def test_req0847_gate_flags_dotted_sign_in_handle_alone():
     """REQ-0847: the publisher masked the dotted handle but the gate did not flag it, so a hand-edited ledger row could carry it."""
     assert lp.find_leaks("Ask " + HANDLES["dotted sign-in handle"] + " to grant it"), "the gate must flag the handle by itself"
 
+@pytest.mark.parametrize("name", sorted(HANDLES))
+def test_req0847_gate_flags_each_owner_spelling_alone(name):
+    """REQ-0847: the leak gate (find_leaks) must flag a bare handle or catalog spelling, not only the sanitizer, so a hand-edited row cannot reach the public ledger."""
+    assert lp.find_leaks(f"State as recorded: asked {HANDLES[name]} to grant it"), name
+
 
 def test_req071_public_repo_owner_handle_is_kept():
     assert lp.sanitize("see github.com/" + OWNER + "alieg/inspire")[0].endswith(OWNER + "alieg/inspire")
