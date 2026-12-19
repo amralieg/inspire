@@ -1,0 +1,2 @@
+hb01 install: dry-run release v1.6.2-rc.9 built from origin/dev febd13410 (leak scan 0 hits), installer run 583309813391108 submitted on my-gcp onto the existing App inspire-c98-wkc4 (corrected target; nothing was installed on the MVP App). Walk rows REQ-1421 and REQ-1427 not yet started.
+WAITING 583309813391108 my-gcp when the installer run is SUCCESS: databricks apps get inspire-c98-wkc4 (RUNNING), record served asset hash vs built hash (work dir c98w/hb01/work/v1.6.2-rc.9-dry), then walk REQ-1421 and REQ-1427 at 1440x900 and 1280x800
