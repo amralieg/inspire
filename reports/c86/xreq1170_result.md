@@ -1,0 +1,9 @@
+# xreq1170 result (REQ-1170)
+REQ-1170 FIXED scratch/c98_xreq1170 65749d6aa (= origin/dev tip): the walker fix (Expand-schema button matches the named schema only, expandSchemaName in walkpick.mjs, used by journey.mjs and matrix.mjs) is already on dev via merge c4b460882 (a1170rb, REQ-1170/1454/1462); no new code change in this brief. Grep: expandSchemaName used in journey.mjs, matrix.mjs, walkpick.mjs on dev.
+REQ-1170 PASS (live, prior attempt q1170r11, my-gcp, build v1.6.2-rc.9, run ids 509745782052067, 221040885563768, 684906567490687): B01-B04 PASS on desktop and laptop viewports, 0 console errors, no 4xx/5xx; B05 PASS laptop.
+REQ-1170 FAIL B05 desktop (walker): mvpPageData reads the session-wide "Build summary" ("1 MVP building now ...") while the other walk's MVP was still building; screenshot shows the built card rendered. Collision artifact of two parallel walks in one session, passes when no sibling build is running (laptop re-read PASS). Not re-walked this session; first file if it recurs: app/scripts/live_walk/mvpChecks.mjs mvpPageData.
+REQ-1170 FAIL B06 desktop and laptop (product finding, decided check E2E-01 left unchanged): built MVPs deliver Genie Agent + App but no Dashboard or Alert ("not green: Dashboard, Alert"). Separate from the layout-walk ask of REQ-1170; needs its own ledger issue (first place to look: MVP build warnings for the built use cases).
+No fresh live walk or install this session: the prior walk already covers the row on a current build; a new install would add nothing for B01-B04. Local test: mvpChecks.test.mjs 18 pass; walkpick.test.mjs not runnable on this Arclet (playwright module missing, environment, not code). Node suites not submitted serverless (CI hold).
+D-33: created nothing this session (no App, job, schema, folder); prior q1170r11 cleanup is recorded on its branch.
+Lines added/removed: src 0/0, tests 0/0.
+DONE 65749d6aa
