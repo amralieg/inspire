@@ -6,3 +6,4 @@ Closing grep: git grep -n "REQ-1254" origin/dev outside reports returns only the
 Created: no App, job, alert, dashboard, Genie space or install (nothing to delete under D-33).
 
 REQ-1254 NOT-WALKABLE origin/dev 32288d39c ledger row is an operator-script status line (amr-asks.sh), not an App behaviour; recommend closing it as not a product item.
+DONE 8f34e6d3b
