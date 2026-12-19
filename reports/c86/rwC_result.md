@@ -1,0 +1,3 @@
+Build: dev eab04e5e7 (v1.6.2-rc.9 dry-run build), installer run 360974973253510 SUCCESS on my-aws into inspire-c98-q329 (RUNNING, deployment 2026-12-19T15:16Z). Defaults endpoint envSkipsSetupWizard=true, no Setup Wizard text (walk run 32992920586035).
+Served index-DCl4bUAC.js, built from the same dev SHA (app/frontend npm ci; npm run build) index-DCl4bUAC.js: MATCH.
+REQ-630 PASS live walk 1440x900+1280x800 on inspire-c98-q329 my-aws build eab04e5e7, served index-DCl4bUAC.js built index-DCl4bUAC.js, console errors 0, 4xx/5xx 0, walk run 334717030655164 (walkc104w55.mjs --row 630: overall band with 3 iconed aligned boxes, run row 3 aligned boxes, clicked Value sort, aria-pressed), screenshots reports/c86/rwC_shots/REQ-630_desktop.png REQ-630_laptop.png
