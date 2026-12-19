@@ -1,0 +1,6 @@
+REQ-657 PASS 327664c63 (origin/dev head; no code change on this branch). Step 1: dev already satisfies the row. Fix commits 6393e0d0b, 12c12d048, b477d4c4d are ancestors of origin/dev (git merge-base --is-ancestor). Closing grep: grep -rni "build order" app/frontend/src gives 0 hits. Existing tests on dev: resultsNav.ui.test.mjs and review.ui.test.mjs (REQ-657/660 Overview cases); not re-run (serverless node hold, no GitHub CI run cited).
+Live proof carried from q657r2 (DONE 429c8c30b, scratch/c98_q657r2): build v1.6.2-rc.9 from feb9e7a59, my-gcp, walk run 311616167097421. 1440x900 and 1280x800 both PASS: summary above figure tiles above value map; no use-case table, no Suggested build order and no Download Excel on Overview; Download Excel on the Use cases tab gave an xlsx; console 0, 4xx/5xx 0.
+Delta since feb9e7a59 (feb9e7a59..327664c63) in Overview code: ResultsOverview.jsx one Generate-button condition (infographic row, REQ-570); ResultsPage.jsx execParas computed only on the Overview (REQ-806). Neither changes section order, so no new walk was submitted.
+Not done: no new live walk on 327664c63; served asset hash vs build hash not compared in the q657r2 walk either.
+D-33: nothing created (no App, job, alert, dashboard, Genie space). Lines added/removed: src +0 -0, tests +0 -0.
+DONE PLACEHOLDER
