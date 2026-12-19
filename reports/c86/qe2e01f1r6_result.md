@@ -28,3 +28,4 @@ B04_open_mvp FAIL desktop+laptop: build run 819561644240029 FAILED with the Type
 B05_mvp_page_data BLOCKED on B04 (no MVP page exists)
 B06_mvp_assets_green BLOCKED on B04 (no MVP assets exist)
 D-33: App inspire-c98-qe2e01f1 confirmed gone (databricks apps list --profile my-aws shows only inspire-c98-qe2e01f1r3). No job, alert, dashboard or Genie space made by r6. Skipped (destructive, previous delete denied by the auto-mode classifier "Reason: [Destructive or Unwanted Actions]"; not retried), listed for Amr: databricks apps delete inspire-c98-qe2e01f1r3 --profile my-aws. Not worked on: REQ-1481 generator fix (owned by its own row), other REQ rows. No code change, so no tests run.
+DONE dc7bb173a
