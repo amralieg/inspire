@@ -16,6 +16,7 @@ function fetchWithin(url, init = {}, { ms = answerMs(), label = 'The request' } 
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, ms);
+  timer.unref?.(); // the open request or the server keeps the process alive; a call nobody waits for any more must not hold it open for the full bound
   if (init.signal) {
     if (init.signal.aborted) controller.abort();
     else init.signal.addEventListener('abort', () => controller.abort(), { once: true });

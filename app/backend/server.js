@@ -1973,7 +1973,8 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       source,
       truncated: restCut && byName.size === countAfterRest,
       restError: restErr && catalogs.length === 0 ? restErr : undefined,
-      ...(grantRead === LATE ? PICKER_PARTIAL : {}),
+      // the App has a credential (`ahead`) but its grant reads gave no answer inside the budget (late, or cut at the same instant): say so, never a silent unknown
+      ...(grantRead === LATE || (ahead && grantRead === null) ? PICKER_PARTIAL : {}),
     });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
