@@ -36,3 +36,4 @@ REQ-558 laptop 1280x800 cell PASS: walk run 856580070079575 (folder .../walks/wb
 D-33 cleanup done: App inspire-c98-wb25 (delete accepted, state DELETING), schema amrali_wwi.c98_wb25_src (DROP CASCADE SUCCEEDED), workspace folder /Users/amr.ali@databricks.com/c98wb25 (deleted, get-status confirms gone), franchises Discover job 765739939481968 (deleted). NOT deleted: the Discover jobs of sessions 1797670164564111824 and 1797670506845996684 (and earlier walk-session jobs): their job ids could not be told apart from other builders' 'Live walk' jobs in the shared workspace (job names carry no session id), so deleting by guess was skipped; they hold no running run.
 Rows summary: REQ-549 PASS, REQ-559 PASS, REQ-587 PASS (Runs page and Match run not covered), REQ-558 PASS. REQ-556 and REQ-586a were never walked by wb25..wb25r5: NOT covered, no row.
 Code changes: 0 lines added/removed (src, tests).
+DONE d42e6d7e9
