@@ -1,0 +1,3 @@
+# q799 result
+REQ-799 NOT-WALKABLE scratch/c98_q799 f039e503e already satisfied on origin/dev by 2481819e0 (agent: Try again beside Request on each wizard grid row, CatalogGrid.jsx tryAgain) with fail-first test 50fc76a38 (test/ui/c38GridTryAgain.ui.test.mjs). Re-run on this branch: 4/4 pass (Try again turns row Accessible; not-readable answer shows "Still no access"). Not walkable live: a No-access row needs a catalog the signed-in user cannot read, and the my-* scratch install runs as workspace admin, so every catalog is readable. No code change; no App, job or other asset created, nothing to delete (D-33). Ledger row REQ-799 still reads OPEN on dev; coordinator may mark it FIXED.
+DONE f039e503e
