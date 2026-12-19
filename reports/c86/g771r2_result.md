@@ -13,3 +13,4 @@ Bonus rows in the same walk (not this task): REQ-772, REQ-773, REQ-774 PASS at b
 Not checked: served asset hash vs build was not separately recorded by the walk script; 4xx/5xx beyond the script's console and page error counts.
 D-33: deleted App inspire-c98-g771r1 and workspace folder c98g771r1 on my-aws (both confirmed gone). No jobs, alerts, dashboards or Genie spaces named g771 remain. Kept the walk result folders g771r2 and g771r2p under walks/ as evidence.
 Code change: none (lines added/removed src 0/0, tests 0/0).
+DONE bb7752cc4
