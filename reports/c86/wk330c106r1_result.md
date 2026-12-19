@@ -17,3 +17,7 @@ Next steps for the continuing session:
 REQ-330 WAITING (no PASS/FAIL yet; install not yet read)
 
 Continuation wk330c106r1: installer run 85349484241184 TERMINATED SUCCESS (my-aws, v1.6.2-rc.8 dry-run from dev 18c9caed5). App inspire-c98-wk330c106 RUNNING at https://inspire-c98-wk330c106-7474654331476930.aws.databricksapps.com. Prior work folder was on another Arclet and is gone; rebuilding fixture next.
+Fixture (my-aws): amr_ali_cat_02.c98_wk330c106_data.orders (3000 rows; card/cash/online 1000 each) and customers (400). Grants done: walk SP read + CREATE SCHEMA on amr_ali_cat_02 and amr_ali_cat; App SP read on amr_ali_cat_02, create/modify on both. Discovery start walk (journey.mjs --phase start) submitted: run 1086752233338443, results /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r1/wk330c106r1_20261219T053023Z.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, any MVP App/jobs/Genie space, workspace folders walks_wk330c106r1, c98wk330c106.
+REQ-330 not yet PASS/FAIL (needs discovery, MVP build, then mvpapp_reqs.mjs --rows 330 at desktop and laptop; compare order count with SQL = 3000).
+WAITING 1086752233338443 my-aws read the walk result; if SUCCESS take the session id from results.json, wait for the discovery job, then run mvp.mjs --session <id> --vp desktop, then mvpapp_reqs.mjs --rows 330 against the MVP App
