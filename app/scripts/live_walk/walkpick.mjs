@@ -98,3 +98,12 @@ export const discoverEnd = (jobLine, session) => {
 export const GEN_DOCS = /generate docs/i;
 // REQ-668: domain tiles live in the Use cases sidebar, not on the Overview tab; count them before switching tabs.
 export const domainTileCount = (page) => page.locator('[data-domain-tile]').count();
+// REQ-662: the Generate documents wizard opened for a selection has no "Documents for" scope switch (single mode) and starts with PowerPoint, PDF and Excel ticked;
+// leave only the Infographic ticked, clicking the scope switch only where it exists.
+export async function pickInfographicOnly(dialog) {
+  const scope = dialog.locator('[data-doc-scope="each"]');
+  if (await scope.count()) await scope.click();
+  for (const k of ['pptx', 'pdf', 'xlsx', 'docx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  const inf = dialog.locator('[data-doc-kind="infographic"]');
+  if ((await inf.getAttribute('aria-checked')) !== 'true') await inf.click();
+}

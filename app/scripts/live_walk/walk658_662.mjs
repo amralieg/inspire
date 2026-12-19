@@ -4,7 +4,7 @@
 // 662 Generate docs with only Infographic: every Next click moves to a new page (at most 5 clicks to Review).
 // Usage: --session <run id> (optional). Screenshots are shots/REQ-<n>_<viewport>.png; one row per REQ and viewport in results.json.
 import * as lib from './walklib.mjs';
-import { GEN_DOCS } from './walkpick.mjs';
+import { GEN_DOCS, pickInfographicOnly } from './walkpick.mjs';
 
 const ADVANCED = ['Technique', 'Kind', 'Quality', 'Databricks AI instruction', 'MVP', 'Value'];
 const fail = (f, cond, why) => { if (!cond) f.push(why); return !!cond; };
@@ -78,10 +78,10 @@ async function row661(page) {
   const n = Math.min(await rows.count(), 5);
   let seen = 0;
   for (let i = 0; i < n; i++) {
-    const p = await rows.nth(i).evaluate((e) => {
-      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => GEN_DOCS.test(x.textContent));
+    const p = await rows.nth(i).evaluate((e, gd) => {
+      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => new RegExp(gd.source, gd.flags).test(x.textContent));
       return docs ? { border: getComputedStyle(docs).borderTopWidth, dh: docs.getBoundingClientRect().height, bh: build ? build.getBoundingClientRect().height : null, deco: getComputedStyle(docs).textDecorationLine } : null;
-    });
+    }, { source: GEN_DOCS.source, flags: GEN_DOCS.flags });
     if (!p) continue; seen++;
     fail(f, p.border !== '0px', `row ${i}: Generate docs has no border (a text link)`);
     fail(f, p.bh != null && Math.abs(p.dh - p.bh) <= 1, `row ${i}: Generate docs height ${p.dh} vs Build MVP ${p.bh}`);
@@ -100,8 +100,7 @@ async function row662(page) {
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  await dialog.locator('[data-doc-scope="each"]').click();
-  for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  await pickInfographicOnly(dialog);
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
   let clicks = 0;

@@ -105,3 +105,10 @@ test('REQ-661 must-keep: GEN_DOCS matches Generate and Re-generate docs', async 
 test('REQ-668: domainTileCount counts the sidebar tiles', async () => {
   assert.equal(await expectOn(spec((p) => domainTileCount(p)), '<div data-domain-tile="a"></div><div data-domain-tile="b"></div>'), 2);
 });
+test('REQ-662: pickInfographicOnly works on the single-mode dialog (no scope switch, Infographic unticked, three other kinds ticked)', async () => {
+  const { pickInfographicOnly } = await import('../walkpick.mjs');
+  const st = { pptx: true, pdf: true, xlsx: true, infographic: false }; const clicks = [];
+  const loc = (sel) => { const m = sel.match(/data-doc-kind="(\w+)"/); const k = m && m[1]; return { count: async () => (k && k in st ? 1 : 0), getAttribute: async () => String(!!st[k]), click: async () => { if (!k) throw new Error('scope switch absent'); clicks.push(k); st[k] = !st[k]; } }; };
+  await pickInfographicOnly({ locator: loc });
+  assert.deepEqual(st, { pptx: false, pdf: false, xlsx: false, infographic: true });
+});
