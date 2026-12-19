@@ -27,3 +27,4 @@ REQ-589 PASS rc.6 build of e54c80873, App https://inspire-c98-wdreq214-825955502
 Not proven: console errors and 4xx/5xx counts are not recorded in this walk's results.json or walk.log (the only 4xx seen is the expected 403 of the access check); node suites not run on serverless (CI hold), GitHub CI for the branch not read.
 REQ-408 rows FAIL in the same walk (desktop, laptop; error text empty, facts show dialog open and 4 copied lines): not investigated here, first place to look is the REQ-408 asserts in walk300_408.mjs.
 D-33 cleanup done: GRANT SELECT ON CATALOG c98_wk8_inst TO the App SP restored (SUCCEEDED); DROP SCHEMA c98_wk8_inst.c98_v589r1_fx CASCADE (SUCCEEDED). Created nothing else. App inspire-c98-wdreq214 is reused and pre-existing, not deleted.
+DONE 763402bec
