@@ -22,4 +22,4 @@ REQ-593g3 PASS build e0aa876eb App https://inspire-c98-h1388-7474654331476930.aw
 REQ-564 BLOCKED-UNPROVEN eyes on catalog PDF page 1 and page 5 (593g3 shots) and the Documents tab (D0501): colourful dark-green cover with stat tiles, tinted cards, no overlap, short opening. The row's "tone differs per use case" cannot be shown: the walk catalog holds 1 use case, so no cross-use-case comparison. No PASS claimed. Next: a run with >=2 use cases with documents, compare the cover tone.
 REQ-566 BLOCKED-UNPROVEN PDF pages look sharp at 1x with no overlapping text (593g3 p1, p5); the row's 200% zoom check has no walker (needs device scale factor 2 plus zoomed viewer capture). No PASS claimed.
 No Apps, jobs, alerts, dashboards or Genie spaces created by this session (D-33).
-DONE 842036f7e
+DONE e7e8c65ca (rows 593g3 PASS; 564, 566, 580, 585, 595d, 595e unproven or FAIL as listed above; 702, 750 NOT-WALKABLE)
