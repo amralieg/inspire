@@ -188,9 +188,10 @@ def test_a_helper_that_only_names_or_lazily_imports_the_module_does_not_drop_the
     (tmp_path / "test_uses_helper.py").write_text("import helper\ndef test_a():\n    pass\n")
     (tmp_path / "test_pg.py").write_text("import psycopg\n")
     (tmp_path / "test_via.py").write_text("import helper, test_pg\n")
-    files = ["test_uses_helper.py", "test_pg.py", "test_via.py"]
+    (tmp_path / "test_lazy.py").write_text("def test_b():\n    from test_pg import X\n")
+    files = ["test_uses_helper.py", "test_pg.py", "test_via.py", "test_lazy.py"]
     kept, dropped = ci.drop_mentioning(str(tmp_path), files, "psycopg")
-    assert kept == ["test_uses_helper.py"] and dropped == ["test_pg.py", "test_via.py"]
+    assert kept == ["test_uses_helper.py"] and dropped == ["test_pg.py", "test_via.py", "test_lazy.py"]
 
 
 def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
