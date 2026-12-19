@@ -1,0 +1,3 @@
+REQ-796 FIXED scratch/c98_yreq796 01670758d already satisfied on origin/dev: fail-first test 50fc76a38, fix 2481819e0 (src/components/startWizard/CatalogGrid.jsx, Try again beside Request on no-access grid rows). Re-ran on dev 01670758d: test/ui/c38GridTryAgain.ui.test.mjs 4 pass 0 fail (local, node 24). No code change; lines added/removed 0/0 (src), 0/0 (tests). Ledger row still says OPEN, coordinator can close it.
+NOT-WALKABLE: the check needs a catalog the user cannot read plus a real owner grant (same finding as q796f5); the passing test on dev is the proof. No serverless node run submitted (CI hold). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE 01670758d
