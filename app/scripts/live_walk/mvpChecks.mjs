@@ -47,3 +47,20 @@ export function mvpStorageStep({ steps = [] }) {
 
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
+
+// REQ-179/197/210 read-only verdicts on a built MVP (walkreq_mvp.mjs).
+const WAITING_FOR_DATA = /waiting for access to its data|numbers and records stay empty/i;
+export const reqMvpVerdict = {
+  ready: (s) => { const r = /(\d+) of \d+ MVPs? ready/i.exec(s.body || ''); return r && Number(r[1]) && s.href ? { rag: 'PASS' } : { rag: 'FAIL', cause: `Build page: ready="${r ? r[0] : 'absent'}", Open App link ${s.href ? 'present' : 'absent'}` }; },
+  served: (body = '') => {
+    const w = WAITING_FOR_DATA.exec(body);
+    if (w) return { rag: 'FAIL', cause: `App shows "${w[0]}"` };
+    if (!/\d/.test(body) || body.replace(/\s+/g, ' ').trim().length < 80) return { rag: 'FAIL', cause: `App shows no data (${body.length} chars)` };
+    return { rag: 'PASS' };
+  },
+  names: (page = '', href = '', app = '') => {
+    if (/-v\d\b/.test(href)) return { rag: 'FAIL', cause: `App URL carries a version suffix: ${href.replace(/-\d{10,}.*/, '')}` };
+    const c = /__candidate\b/.exec(`${page} ${app}`);
+    return c ? { rag: 'FAIL', cause: 'page names a __candidate view' } : { rag: 'PASS' };
+  },
+};

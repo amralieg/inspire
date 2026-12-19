@@ -79,3 +79,18 @@ test('M02: a finished Discover run passes, a failed or running one does not', ()
   assert.equal(discoverEndedWell('Running'), false);
   assert.equal(discoverEndedWell(undefined), false);
 });
+
+import { reqMvpVerdict } from '../mvpChecks.mjs';
+test('REQ-197 served: waiting-for-access App fails, an App with numbers passes', () => {
+  assert.equal(reqMvpVerdict.served('This App is waiting for access to its data. numbers and records stay empty').rag, 'FAIL');
+  assert.equal(reqMvpVerdict.served('Unusual payments ranked by amount at stake. 12 records, 3 flagged, total 4,310 over the last 30 days, filter by status').rag, 'PASS');
+});
+test('REQ-210 names: -v2 App and __candidate view fail', () => {
+  assert.equal(reqMvpVerdict.names('', 'https://inspire-x-v2-123.databricksapps.com', '').rag, 'FAIL');
+  assert.equal(reqMvpVerdict.names('view a__implement_scope__candidate', '', '').rag, 'FAIL');
+  assert.equal(reqMvpVerdict.names('ok', 'https://inspire-x-123.databricksapps.com', 'ok').rag, 'PASS');
+});
+test('REQ-179 ready: needs a ready MVP and an Open App link', () => {
+  assert.equal(reqMvpVerdict.ready({ body: '1 of 1 MVP ready', href: 'h' }).rag, 'PASS');
+  assert.equal(reqMvpVerdict.ready({ body: '0 of 1 MVP ready', href: 'h' }).rag, 'FAIL');
+});
