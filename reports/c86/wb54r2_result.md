@@ -17,3 +17,4 @@ REQ-764 PASS build bundle_20261219_082944 (origin/dev d3e8b1a94); App https://in
 REQ-766 NOT-WALKED needs a built MVP App; prior live PASS inherited from m766r14 run 615788091573621 (my-uae, rc.8), not re-walked here.
 REQ-751 REQ-756 REQ-759 REQ-767 stay NOT-WALKABLE as recorded above (python test or process rows, no UI check).
 D-33: deleted walk folder walks_wb54r1 (my-aws). App inspire-c98-wb54 delete issued, state DELETING (the App's service principal goes with it, so the two grants on amr_ali_cat now point at a removed principal). NOT dropped: installer schemas in amr_ali_cat_02, since that catalog holds many schemas from other builders and I cannot tell which are mine; listed for the owner.
+DONE df5df0fb3
