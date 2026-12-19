@@ -1,2 +1,2 @@
 REQ-0863 NOT-WALKABLE scratch/c98_m0863 80ffe7d91 No code defect: the row is a one-off coordination deadline (Governor 02, 13 Dec 15:30Z, "by 16:00Z one dev CI run on 703fe10e8, compare new failures against 0cf32b90e"), expired 6 days ago. Both commits are in origin/dev history (703fe10e8 is an ancestor of dev, dev head 80ffe7d91); no GitHub CI run exists for 703fe10e8; the baseline 0cf32b90e never had one (per the row). A new comparison would need a node-suite run, which the serverless CI hold (D-G13-14) forbids, and dev has moved on, so the result would not describe current dev. Nothing to fix, no test to extend, no App created (nothing to delete). Recommend the coordinator close the row as superseded by later dev CI runs on current dev.
-DONE 80ffe7d91
+DONE 53dde2d91
