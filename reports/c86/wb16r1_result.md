@@ -1,0 +1,9 @@
+Build: dry-run installer of origin/dev d3e8b1a94 (tag v1.6.2-rc.9 dry), scratch App inspire-c98-wb16.
+First install on my-gcp run 850537224665417 FAILED: "Failed to create app inspire-c98-wb16. Workspace 8259555029405006 has reached the maximum limit of 100 apps." (no App of mine to delete there; other Apps are not mine). Retried on my-aws (allowed by the PROFILE rule): installer run 699474290792001 submitted 08:38Z.
+No row has been walked yet. Rows REQ-147, REQ-1470, REQ-179, REQ-197, REQ-210, REQ-223 get a PASS/FAIL/BLOCKED line after the install.
+Created for D-33 cleanup: App inspire-c98-wb16 (my-aws), schema amr_ali_cat.c98_wb16_inst (my-aws), workspace folder c98wb16 on my-aws and my-gcp (uploads), installer jobs.
+Continuation wb16r1: install run 699474290792001 TERMINATED SUCCESS on my-aws (v1.6.2 dry-run of d3e8b1a94). App inspire-c98-wb16 RUNNING at https://inspire-c98-wb16-7474654331476930.aws.databricksapps.com (install.log was not on this Arclet; URL read from `databricks apps get`).
+Smoke walk submitted on my-aws: run 372115841497468, results folder /Workspace/Users/amr.ali@databricks.com/walks/wb16r1_20261219T085109Z.
+Row preconditions (from builder results): REQ-147 needs a ~93 min N01-U01 MVP build on a data-filter dataset; REQ-1470 needs a discovered anomaly use case notebook; REQ-223/REQ-210/REQ-197 need a built MVP App with merge/rebuild state; REQ-179 has no single UI check. A fresh App has none of these; rows get BLOCKED with that reason unless the smoke run shows a walkable screen.
+D-33 cleanup still owed after the walk: App inspire-c98-wb16, schema amr_ali_cat.c98_wb16_inst, folders c98wb16 and walks/wb16r1_*, installer jobs (my-aws); folder c98wb16 (my-gcp).
+WAITING 372115841497468 my-aws when TERMINATED: databricks workspace export-dir the results folder, record smoke PASS/FAIL, write each row line (BLOCKED with the precondition above where not walkable), then D-33 cleanup of the assets listed
