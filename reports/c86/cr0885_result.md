@@ -4,3 +4,4 @@ REQ-0885 NO-CODE-PATH 43b998d47: Amr's one-time order of 13 Dec 2026 22:36Z to r
 NOT-WALKED: no UI or agent change. No App, job, alert, dashboard or Genie space was created (D-33 n/a).
 APP: none (no code commit; docs-only change, so notebook and bundle checks do not apply).
 Not worked on: REQ-0885 stays a coordinator-owned ledger row; closing it is the coordinator's call.
+DONE 21e976afa
