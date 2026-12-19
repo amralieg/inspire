@@ -20,7 +20,10 @@ export async function waitNext(page, { steps = 120, ms = 5000, step = 'wizard' }
 }
 
 // Classify step: tick every Excluded row the walk's tables sit in and press Include selected. Returns the fqns moved.
+// REQ-293: the classifier runs for a minute or more ("Classifying your catalogs 2 of 2"); the Excluded list is filled only when it ends, so wait for it first, or a table it excludes later (a money fact table) is never included and Discover reads one table.
+export const CLASSIFYING = /^Classifying your /;
 export async function includeExcluded(page, tables) {
+  await page.getByText(CLASSIFYING).first().waitFor({ state: 'detached', timeout: 300000 }).catch(() => {});
   const list = page.locator('[data-tree-list=out]');
   const moved = [];
   for (const t of tables) {
