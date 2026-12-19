@@ -6,3 +6,4 @@ No App, job or alert created (D-33).
 REQ-071 FIXED 37a198e79 ci 50519096771 leak job success (job 'notebook, size, embed and leak checks' conclusion success on the branch) hits before 52 after 0 (gating scan: "tree and commit messages after origin/dev: 0 hit(s)"; the informational diff vs origin/main still prints hits but no longer sets the exit code)
 NOT WORKED: other jobs in the same run failed (backend node suite, frontend unit 2/6 3/6 6/6, frontend browser 3/4 4/4, python unit 9/10, release gate); none is the REQ-071 job and no step of this change touches them; not diagnosed here.
 No App, job or alert created (D-33); nothing to delete.
+DONE 16f8cdcd4
