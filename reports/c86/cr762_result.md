@@ -3,3 +3,4 @@ REQ-762 ON-DEV: 21 commits name REQ-762 on origin/dev (wizard: none pre-ticked, 
 NOT-WALKED: no live walk (the row needs none; L-gen hard stop blocks generated-notebook steps). No App, job or dashboard created, nothing to clean up.
 NO APP COMMIT: no code change was needed.
 RE-VERIFIED on merged origin/dev 4490d0130 (dependencies installed): c33Fail1ReviewLaunch, c32Stab1, c32Stab2 = 12 tests, 12 pass, 0 fail; noCompanyNames 11 pass 0 fail.
+DONE eda90e214
