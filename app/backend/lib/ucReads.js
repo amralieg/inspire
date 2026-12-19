@@ -312,7 +312,7 @@ async function runReadPlan(dbFetch, req, reads) {
   const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads, listingsOf(req));
   if (plan.unchecked.length) console.warn(`run read check: not checked: ${plan.unchecked.join('; ')}`);
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
-  if (plan.files.length) return { ...none, refusal: unreadableRefusal(req, runUnreadableText(plan.files), plan.files) };
+  if (plan.files.length) return { ...none, refusal: { status: 403, message: runUnreadableText(plan.files), unreadable: plan.files } }; // a file is not a UC table: no GRANT statements are built from its path (REQ-418)
   if (plan.unreadable.length && !plan.entries.length) {
     return { ...none, refusal: { ...unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable), kind: 'tables' } }; // kind: a launch words it as the scope refusal (server.js launchTablesRefusal)
   }
