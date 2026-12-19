@@ -230,3 +230,23 @@ test('REQ-1260: the parallel id lookup keeps the asked form when it has rows and
   assert.equal(other.rows.length, 1);
   assert.equal(reads.length, 4, 'both forms are read at once');
 });
+
+// REQ-1260: the use case, history and output reads need nothing from the first REST wave (identity, features, warehouse), so they start with it.
+test('REQ-1260: the SQL reads start with the first REST wave, not after it (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const waves = async (extra) => {
+    const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`);
+      return { data: await resp.json(), elapsed: Date.now() - started };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await waves({ fetchLatencyMs: LATENCY, sqlLatencyMs: LATENCY });
+  const fast = await waves({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  assert.ok(slow.elapsed < 3.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per call; it must stay under ${3.5 * LATENCY} ms`);
+});

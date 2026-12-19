@@ -1374,29 +1374,7 @@ function registerImplementRoutes(app, deps) {
       const capabilitiesStage = q(req, 'capabilities') === '1'
         ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
         : null;
-      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
-        probe('identity', () => loadTokenPrincipal(req)),
-        loadFeatures(req, probe),
-        probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`)),
-        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
-      ]);
-      const principal = seen(principalRead, {});
-      const warehouses = seen(warehousesRead, { ok: false, status: 0, data: {} });
-      const existingApp = seen(appRead, null);
-      const warehouseName = warehouses.ok ? (warehouses.data.name || warehouseId) : warehouseId;
-      // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
-      const outputStage = probe('output', async () => {
-        try {
-          const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
-          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
-          const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse }, resultTable);
-          return { output: checked.output, outputError: '', moved: checked.moved || held };
-        } catch (err) {
-          return { output: null, outputError: err.message || String(err), moved: null };
-        }
-      });
-      // REQ-1260: the source check needs only the use case and the history, so it starts when those two answer and runs beside the output check.
+      // REQ-1260: the source check needs only the use case and the history, so it starts when those two answer and runs beside the first wave and the output check.
       const specOf = (history, table) => {
         const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {});
         return I.withResultTable(sent, table || (sent.config && sent.config.result_table) || '');
@@ -1412,6 +1390,32 @@ function registerImplementRoutes(app, deps) {
         const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, specOf(historyNow, resultTable), historyNow));
         return { useCaseNow, historyNow, sourcesRead };
       });
+      const warehouseStage = probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`));
+      // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
+      const outputStage = probe('output', async () => {
+        try {
+          const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
+          // REQ-1260: the moved-table read and the warehouse read are independent, so the output check starts with the first wave.
+          const [held, whRead] = await Promise.all([movedResultTable(req, warehouseId, useCaseId, resultTable), warehouseStage]);
+          const wh = seen(whRead, { ok: false, status: 0, data: {} });
+          const warehouseName = wh.ok ? (wh.data.name || warehouseId) : warehouseId;
+          const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
+            { principals, warehouseName, viewed, appWarehouse }, resultTable);
+          return { output: checked.output, outputError: '', moved: checked.moved || held };
+        } catch (err) {
+          return { output: null, outputError: err.message || String(err), moved: null };
+        }
+      });
+      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
+        probe('identity', () => loadTokenPrincipal(req)),
+        loadFeatures(req, probe),
+        warehouseStage,
+        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
+      ]);
+      const principal = seen(principalRead, {});
+      const warehouses = seen(warehousesRead, { ok: false, status: 0, data: {} });
+      const existingApp = seen(appRead, null);
+      const warehouseName = warehouses.ok ? (warehouses.data.name || warehouseId) : warehouseId;
       const [outputRead, early] = await Promise.all([outputStage, sourcesStage]);
       const { output, outputError, moved } = seen(outputRead, { output: null, outputError: 'the access check did not answer in time', moved: null });
       const { useCaseNow, historyNow } = early;
