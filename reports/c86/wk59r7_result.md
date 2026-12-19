@@ -19,3 +19,4 @@ REQ-662 PASS build rc.9 (dev f8b593a78, walker fix 3c3134779) App https://inspir
 REQ-668 FAIL (run 489517294965362 earlier walk; open decision): PDF has 13 fixed pages vs the walker bound of 10 (product agentPdfPages gives 13 to 14, frontend/test/c44PdfCat.test.mjs requires cards == use cases and domain pages == 2 x domains). Raising the bound alters an acceptance threshold, which rules forbid without an owner decision, so the row stays FAIL. Asks of the owner: decide 10 vs 13-14 (recommended: 14, the product's own maximum).
 Created assets (D-33): none (no App, job, alert, dashboard or Genie space created by wk59r7; walk runs are one-off job runs).
 Not worked on: REQ-646 (PASS earlier), REQ-652 (PASS earlier), REQ-658..660 (walked PASS in the same run, not in this row set), the REQ-668 bound.
+DONE d47a7a69e
