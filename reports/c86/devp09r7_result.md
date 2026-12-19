@@ -19,4 +19,4 @@ REQ-421 PASS py 288866920215095 on my-gcp, 173 passed 0 failed (v120_metadata_on
 No product fix made: no row test fails on dev head. Titles not matched in the log (3 in implementTableReads, 3 in implementApp, 1 in req418NativeListing) are counted neither passed nor failed (title text built from template strings).
 Out of row scope, for the coordinator (not worked here): the 39 red titles above are dev-head defects; python unit 4/10 reports_catalog_literal_test and backend repoRoot are caused by reports/ folders being tracked on a scratch branch.
 Created resources (D-33): none by this session; the CI-only branch scratch/c98_devp09r6_ci from devp09r6 deleted at close.
-DONE 8afa02ae2
+DONE c8f6f6854
