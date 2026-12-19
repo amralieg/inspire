@@ -24,3 +24,4 @@ REQ-269_desktop PASS 1440x900, same App and ask, answer 700 = source 700; 0 cons
 Note: the answer states the whole table count (700), not a first-run sample, so the "names the sample" caveat does not apply to this fixture.
 D-33 cleanup on my-gcp: deleted Apps inspire-c98-wdreq269 and inspire-live-walk-trip (state DELETING), MVP job 143456825918175 and discovery job 1125312475019516, Genie space 01f1fb8d6483133fa4fdecbd8167cead (trashed), schema c98_wk8_inst.wdreq269_data (trips, zones; confirmed gone), workspace folders /Workspace/Shared/inspire-c98-wdreq269 and c98wdreq269. Kept: walk result folders under /Workspace/Users/.../walks (evidence). Nothing refused.
 Lines: src 0, tests/walker +5 -5.
+DONE 3267d2ed3
