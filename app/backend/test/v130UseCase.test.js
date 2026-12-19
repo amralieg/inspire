@@ -293,6 +293,8 @@ test('the use case view exposes the star, the reason it was not starred, and the
     assert.ok(V130_TRACKING_FIELDS.includes(field), field);
   }
   assert.ok(V130_TRACKING_FIELDS.includes('foundation_ids'), 'the App reads each use case\'s foundation tags again');
+  assert.ok(V130_TRACKING_FIELDS.includes('deep_value'), 'REQ-754-c27: the App reads the stored deep value');
+  assert.deepEqual(normalizeV130UseCaseFields({ deep_value: JSON.stringify({ formula: 'a * b', inputs: [] }) }).deep_value, { formula: 'a * b', inputs: [] }, 'REQ-754-c27: the job rows parse the deep value');
   assert.deepEqual(v130View({ foundation_ids: ['F1', 'F2'] }).foundations, ['F1', 'F2']);
   assert.deepEqual(normalizeV130UseCaseFields({ foundation_ids: 'F1,F2' }).foundation_ids, ['F1', 'F2'], 'the job rows split their foundation tags again');
   assert.deepEqual(v130View({ Foundations: ['F1'] }).foundations, ['F1']);

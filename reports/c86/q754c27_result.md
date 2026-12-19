@@ -1,0 +1,5 @@
+REQ-754-c27 FIXED def29ed19 already on origin/dev (tests cccdd37e1): discovery makes one deep value call per shortlisted use case (formula, inputs with source/assumption, ramp, cost, low/expected/high) and the side panel shows it without Calculate; tests/test_req753_754_deep_value.py 3 passed on branch base aa1381c5c (pytest run from app/agent).
+Live proof: dry-run build v1.6.2-rc.1 of aa1381c5c assembled (leak scan 0 hits), installer job submitted on my-adp, scratch App inspire-c98-q754c27, catalog amrali_semunity, folder /Users/amr.ali@databricks.com/c98q754c27/v1.6.2-rc.1. my-aws not used (paused per D-C104-3).
+Walk not yet done: after install, run a discovery on the App, open a shortlisted use case side panel at 1440x900 and 1280x800, check formula/inputs/ramp/cost/range show with no Calculate click.
+D-33 cleanup owed: delete App inspire-c98-q754c27, installer job/run artifacts and workspace folder c98q754c27 before DONE.
+WAITING 867273939037644 my-adp check installer run SUCCESS, then walk REQ-754-c27 on App inspire-c98-q754c27 at 1440x900 and 1280x800, then D-33 cleanup

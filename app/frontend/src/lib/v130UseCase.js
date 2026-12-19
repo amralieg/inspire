@@ -28,7 +28,7 @@ export const V130_TRACKING_FIELDS = [
   'best_of_best', 'best_of_best_rank', 'best_of_best_score', 'best_of_best_reason',
   'use_case_kind', 'kind_family', 'app_layout', 'serving_summary', 'method_summary', 'value_source', 'selection_basis',
   'selection_replaced', 'selection_score_gap', 'name_with_technique', 'suggested_group_by', 'record_level',
-  'value_estimate', 'value_estimate_text',
+  'value_estimate', 'value_estimate_text', 'deep_value',
 ];
 
 const KPI_UP = /\b(increase|increasing|up|higher|maximi[sz]e|raise|grow|growth)\b/i;
