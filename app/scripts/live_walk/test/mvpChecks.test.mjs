@@ -137,3 +137,11 @@ test('M02 a sign-in redirect is detected so the Monitor wait stops at once', () 
   assert.equal(signedOut('https://app.example/#/monitor/1'), false);
   assert.equal(signedOut(undefined), false);
 });
+
+// REQ-E2E-01: the Build page names the alert tile "Alerts" (ASSET_TILES), so B06 must read "Alerts OK" as the alert state, not only "Alert OK".
+test('B06 reads the plural Alerts tile label as the alert state', () => {
+  const base = 'App Running / Dashboard Published / Genie Agent Live';
+  for (const state of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `${base} / Alerts / ${state}` }).rag, 'PASS', state);
+  assert.match(mvpAssetsGreen({ body: `${base} / Alerts / Check failed` }).cause, /Check failed/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Alerts / 0` }).cause, /not green: Alert$/);
+});
