@@ -1,2 +1,2 @@
 REQ-1106 DUPLICATE scratch/c98_g1106 base 8233d896f: the row is a walk445f status note (review phase PASS; R01-R04 BLOCKED for lack of a Build MVP / uninstall / Genie walk script), not a product defect. Its blocker was carried forward and handled by REQ-1116 (walk grant plan carries USE CATALOG, USE SCHEMA, SELECT, READ METADATA; merged to dev as 603d20ceb and 0f84dce40) and by REQ-1200 / REQ-1201 (ABAC read gate needs READ METADATA; both DONE). No code change; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
-DONE ceefeb6b8
+DONE ce6afd9d2
