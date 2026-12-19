@@ -5,3 +5,4 @@ Caveats: (1) that walk was on an older build, not the current dev tip 85941850f.
 D-33: this session created no App, job, alert, dashboard or Genie space.
 REQ-474 PASS 85941850f (already on dev, evidence above; no new walk)
 Not worked: Medium and below.
+DONE 5784d912d7aad1fafd5363ebde8b508d8dfe2d27
