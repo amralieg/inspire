@@ -3,3 +3,4 @@ InspireOutcome (formula names value_at_stake itself): root cause: the pre-run fo
 UNRESOLVED_COLUMN: not reproduced; no failing run found on my-aws, my-gcp, my-uae; prior builder q1469ns traced the 3 to walk-induced group_by=id. Not worked further.
 INSUFFICIENT_PERMISSIONS: not reproduced; prior builder q1469ns found walk ACL and fixture infra only. Not worked further.
 Not run: embed.py write (npm missing on this Arclet; the embedded shell is unchanged by this fix). D-33: no Apps, jobs, alerts or schemas created.
+Post-rebase proof: my-aws run 934275049296373 on 9cf1c0c5a, 28 passed, new test PASSED. UNRESOLVED_COLUMN and INSUFFICIENT_PERMISSIONS stay unreproduced (no failing run to fix from).
