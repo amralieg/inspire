@@ -1,0 +1,2 @@
+REQ-0846 PASS 80ffe7d91 Already satisfied on origin/dev: the row is a process instruction ("merge docsinfo once CI passes"), not product behaviour. Tips of lane/c68_docsinfo (db6c9f867) and lane/c70_docsinfo (d9ec17c5b) are both ancestors of origin/dev 80ffe7d91 (git merge-base --is-ancestor); the docsinfo REQ-806 fix landed as 2d911409f. NOT-WALKABLE: no UI behaviour; no code change, no assets created.
+DONE 80ffe7d91
