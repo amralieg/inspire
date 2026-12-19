@@ -1,0 +1,5 @@
+REQ-046 FIXED-ON-DEV scratch/c98_q046g7 b27a6ed39 vibe build publishes what was met and lists each unmet ask; fix commit 4c1b652f5 is an ancestor of origin/dev (b27a6ed39). Earlier attempts q046..q046r8 read: r8 walk could not reach a built MVP (MVP build job failed on a model-written code error, product failure, not retried per READINESS); no new code needed here.
+REQ-046 NOT-WALKABLE now: the walk needs a built version spec (REQ-AUD-16: walk is the last step on the final build); proof is the backend test run below.
+SERVERLESS PROOF SUBMITTED run 939829895954637 my-adp suite=py sha b27a6ed395526c2791a7179cc053d30f7a29f98e files v163_hold_gate_test.py, v143_vibes_test.py, v152_mvp_vibe_test.py
+D-33: no App, job, alert, dashboard or Genie space created by this session (the run is a runs/submit job that ends itself).
+WAITING 939829895954637 my-adp read the run result (serverless_ci.py output tail); if all 3 files pass write "REQ-046 PASS b27a6ed39 run 939829895954637" and DONE b27a6ed39, else FAIL with the failing test line
