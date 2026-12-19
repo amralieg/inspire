@@ -55,6 +55,10 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
+    // kreq288r1: a same-named App from another walk blocks the Build step ("fix it on Look"): take the suggested free name on Look, the click a person makes; on the Build step go Back to Look first.
+    const freeNow = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).first();
+    if (await freeNow.count()) { await freeNow.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+    else if (await dlg.getByText(/is used by another App/).count()) { const back = dlg.getByRole('button', { name: /^Back/ }); if (await back.count()) { await back.first().click().catch(() => {}); meta.backToLook = (meta.backToLook || 0) + 1; await page.waitForTimeout(2000); continue; } }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
