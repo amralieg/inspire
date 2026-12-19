@@ -1,5 +1,6 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(new URL('../../frontend/package.json', import.meta.url))('playwright'); // playwright is installed under app/frontend only (same resolution as test/dryRun.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 export const VIEWPORTS = {

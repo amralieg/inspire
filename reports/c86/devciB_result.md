@@ -1,0 +1,4 @@
+frontend unit suite 2/6: root cause: the SaveButton in the manual value-edit panel had a disabled rule and no `why`, so a disabled Save named no reason (saveButtonWhy). Fix: pass `why`. Commit: pending. CI run: pending.
+frontend unit suite 3/6: root cause: the live-walk helper walklib.mjs did a bare `import 'playwright'`, which resolves only under app/frontend, so liveWalkDryRun failed to load walk529/walk612 (ERR_MODULE_NOT_FOUND). Fix: resolve playwright via createRequire from frontend/package.json, as test/dryRun.mjs does. Commit: pending. CI run: pending.
+frontend unit suite 6/6: root cause: the Results row reason line used text-[11px], which the shared small-text lint (req508Lint L6c) rejects. Fix: text-xs. Commit: pending. CI run: pending.
+WAITING pending github dispatch ci.yml on scratch/c98_devciB

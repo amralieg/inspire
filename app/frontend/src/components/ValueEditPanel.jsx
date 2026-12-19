@@ -69,7 +69,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          {manual ? <SaveButton busy={busy} disabled={!ok} onClick={save} className={`${BTN} inline-flex items-center gap-1.5 disabled:opacity-50`}>Save</SaveButton> : (
+          {manual ? <SaveButton busy={busy} disabled={!ok} why="Fill in the number, who set it and the reason." onClick={save} className={`${BTN} inline-flex items-center gap-1.5 disabled:opacity-50`}>Save</SaveButton> : (
             <>
               <button data-variant="secondary" type="button" onClick={onKeep} className={BTN}>Keep this number</button>
               {onSave && <button data-variant="secondary" type="button" onClick={() => setManual(true)} className={BTN}>Let me add manually</button>}
