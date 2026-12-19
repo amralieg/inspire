@@ -1,0 +1,8 @@
+# v175 result (branch scratch/c98_v175, base origin/dev 56d14ea0e)
+REQ-175 NOTE: the brief names a gap (Copy button clipboard text, scrollable statement box in the permission dialog) that is not in the REQ-175 ledger row (use case name simplification, PASS in q175r5 at base 2cc83c01e). The gap code is PermissionRequired.jsx (data-permission-box, Copy); the existing walk is app/scripts/live_walk/walk300_408.mjs. Planned: run it plus journey.mjs review on the new install.
+REQ-175 BUILD PASS dry-run release v1.6.2-rc.9 built from 56d14ea0e (assets via build_via_proxy.py, leak scan 0 hits), staged and uploaded to my-gcp (sha256 checked).
+REQ-175 INSTALL FAIL installer run 683338951679190 on my-gcp INTERNAL_ERROR: "RuntimeError: Create failed: Failed to create app inspire-c98-v175. Workspace 8259555029405006 has reached the maximum limit of 100 apps." my-aws also lists 100 apps (49 inspire-c98-*); my-gcp 58 inspire-c98-*. Fallbacks my-uae and my-adp are forbidden by the brief.
+REQ-175 NOT-WALKED no App could be created, so no walk, no screenshots, no clipboard or scroll evidence; REQ-175 stays OPEN.
+ISSUE (High): scratch Apps from earlier builders fill the 100-app cap on my-gcp and my-aws; deleting apps I did not create is destructive and skipped. Needed: the owning coordinator deletes finished inspire-c98-* Apps (D-33), then re-run: INSPIRE_RC_SETTINGS=~/rcset_v175.json drive_install.py (release already staged in ~/c98w/v175/it/work/v1.6.2-rc.9).
+D-33 CLEANUP: no App created. Deleted my workspace upload folder /Users/<owner>/c98v175 on my-gcp. Nothing refused.
+BLOCKED my-gcp and my-aws both at the 100-app limit (Create failed ... maximum limit of 100 apps)
