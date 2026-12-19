@@ -6,3 +6,4 @@ Earlier attempt (branch scratch/c98_q456statusr2, dev 92c9a45ed, my-aws): instal
 Not re-walked: no new install on my-gcp in this session. The live proof is the r2 walk on an earlier dev build, not on f039e503e. The refusal path is covered by the unit test only. Created nothing, so D-33 has nothing to delete.
 No code change on this branch.
 REQ-456-status PASS f039e503e unit 7 OK on current dev; live PASS cited from r2 (my-aws, dev 92c9a45ed), not re-run on my-gcp
+DONE 9e1ad26c9
