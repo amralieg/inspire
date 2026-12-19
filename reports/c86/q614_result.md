@@ -1,2 +1,3 @@
 REQ-614 PASS f039e503e already satisfied on origin/dev: fix 68a9e67c7 (copy_assets hard-links work-folder assets to the sha256 cache; prune_dry drops the dry run's -b build and scratch), tests cb5585351 T-614-01 and T-614-02 in app/agent/tests/unit/v210_release_tools_test.py, merge f40780a3b era. Both tests pass locally (2 passed). The ledger row still reads BUILDING; the coordinator may mark it done.
 REQ-614 NOT-WALKABLE release tooling (rc_release.py, kinds_rc.sh), no UI surface; the passing tests on dev are the proof. No App, job or other asset created (D-33: nothing to delete).
+DONE e45af3a16
