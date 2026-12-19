@@ -11,3 +11,4 @@ REQ-1229_desktop PASS build 47555b1f7 (dry-run v1.6.2-rc.1-dry, install run 6352
 REQ-1229_laptop PASS build 47555b1f7 App https://inspire-c98-h1388-7474654331476930.aws.databricksapps.com viewport 1280x800: same served hash = built hash index-LnQVPQbl.js, health 200, 0 console errors, no 4xx/5xx; run 1022588823561969 (my-aws); shot walks/f1229/REQ-1229_laptop.png
 REQ-1229 scope note: the walk proves the installed build is the served build and is healthy at both viewports; the viewer-gate behaviour itself is proven by the fail-first test cited above (the gate is backend, no UI path of its own).
 REQ-1229 D-33: no App, job, alert, dashboard or Genie space created by f1229r4 (the walk used the existing App inspire-c98-h1388); nothing to delete.
+DONE c18ff14cd
