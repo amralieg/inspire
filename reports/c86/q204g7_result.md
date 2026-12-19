@@ -1,2 +1,3 @@
 REQ-204 DUPLICATE scratch/c98_q204g7 b27a6ed39 origin/dev already delivers it: as-is rebuild reuses the published App page (fix e80ada8d6, tests 78dbb5166); the ledger reopen "every group the same Amount (0)" is the zero-state chart check of REQ-290 (P87). Serverless run 271319651375216 on my-aws (task run 389985591250158), suite py, pinned to b27a6ed39: rc2_as_is_reuse_test.py, rc2_rebuild_as_is_test.py, p87_zero_exception_chart_test.py = 24 collected, run TERMINATED SUCCESS.
 REQ-204 NOT-WALKABLE now: journey.mjs has no as-is phase and the row needs a full MVP build (REQ-AUD-16, walk is the last step on the final build). Nothing created on any workspace, nothing to delete (D-33).
+DONE 4c99b27da
