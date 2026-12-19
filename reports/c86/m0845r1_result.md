@@ -1,0 +1,2 @@
+REQ-0845 NOT-WALKABLE scratch/c98_m0845r1 85941850f The ask was a process step: merge the data step lane once c69_cmp_ds3 reports new=0. That merge is already on origin/dev as 303454e6f "app: merge data step fix (C68-DATA-ACCESS-ALL, C68-DATA-EXPAND-SCHEMAS, REQ-0845, REQ-0853)" (ancestor of dev 85941850f, checked with git merge-base --is-ancestor). It is a merge action, not UI behaviour, so there is nothing to walk. No code change, no App, job or other asset created. Row can move from BUILDING to DONE.
+DONE 85941850f
