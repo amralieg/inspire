@@ -1,0 +1,10 @@
+# wb35r1 result (REQ-461 REQ-462 REQ-463 REQ-464 REQ-465 REQ-466), continues wb35
+
+Build: dry-run v1.6.2-rc.9-dry of origin/dev d3e8b1a94, served bundle index-6Gvroceo.js (matches /api/defaults frontendBuild.jsBundle), App https://inspire-c98-wb35-3642885996758754.14.azure.databricksapps.com (RUNNING, my-uae, route /#/demo/kinds-retail/review). Walks at 1440x900 and 1280x800, each: 0 console errors, 0 page errors, 0 4xx/5xx, 0 failed requests. Screenshots under the run folders in /Workspace/Users/amr.ali@databricks.com/walks (shots/REQ-<n>_desktop.png, _laptop.png).
+Installer run 282480314758058 TERMINATED SUCCESS (my-uae).
+
+REQ-461 PASS d3e8b1a94 run 824458163280941 /Workspace/Users/amr.ali@databricks.com/walks/wb35r1_461_20261219T084233Z/shots/REQ-461_desktop.png: page 'Use cases' number 17 = 17 rendered rows = '17 of 17'; the same 17 counted from the bundled demo data (usecases list of kinds-retail, node loadShowcases), no SQL table exists for the demo route; served assets include index-6Gvroceo.js = build; both viewports
+REQ-462 PASS d3e8b1a94 run 593485199544267 /Workspace/Users/amr.ali@databricks.com/walks/wb35r1_462_20261219T084402Z/shots/REQ-462_desktop.png: Generate docs > Excel columns step opened, 5 groups, 33 columns listed (ID, Use case, Domain ... Measures of success); both viewports
+REQ-463 PASS d3e8b1a94 run 811968755913942 /Workspace/Users/amr.ali@databricks.com/walks/wb35r1_463_20261219T084509Z/shots/REQ-463_desktop.png: clicked first Review row name; use case page opened (route /demo/kinds-retail/review, 1 open row, 20 headings, 'Choose Store Sites by Unmet Demand', score 7.7, value $7.9M, Open MVP and Generate docs buttons); both viewports
+REQ-464 PASS d3e8b1a94 run 750096253453450 /Workspace/Users/amr.ali@databricks.com/walks/wb35r1_464_20261219T084616Z/shots/REQ-464_desktop.png: 17 value boxes; idle box animation none; box marked data-value-calculating=on animates value-calculating-glow infinite with accent shadow; unmarked box none. Not driven: an end-to-end bulk run (marker set by script, as in the walk script header)
+REQ-465 pending run 893183665536162 my-uae
