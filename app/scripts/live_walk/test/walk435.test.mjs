@@ -10,7 +10,7 @@ dryRunSuite(test, assert, spec, '<p>box</p>', [
   ['the box is not re-editable after the edit', '<p/>', { state: { ...good, editVisibleAfter: false } }],
 ], { session: '1', uc: 'x', state: good });
 test('REQ-435: problemsOf is empty for a good state', () => assert.deepEqual(problemsOf(good), []));
-// REQ-435 fail-first (q435fr2 live run 1120047901570000): after the detail drawer opens, a page-wide first "Calculate value" button is a covered row
+// REQ-435 fail-first (q435fr2 live run): after the detail drawer opens, a page-wide first "Calculate value" button is a covered row
 // button and the click times out; the walk must press its own row's button and never open the drawer first.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(new URL('../../../frontend/package.json', import.meta.url))('playwright');
@@ -25,7 +25,7 @@ test('REQ-435: steps click the chosen use case row button, not the first one on 
     assert.equal(await p.evaluate(() => window.__clicked === true), true);
   } finally { await b.close(); }
 });
-// REQ-435 fail-first (q435fr3 live run 852763610027885): Next changes the dialog text at once and the Kinds page renders later; the walk pressed Next again
+// REQ-435 fail-first (q435fr3 live run): Next changes the dialog text at once and the Kinds page renders later; the walk pressed Next again
 // in between, skipped Kinds and never read the five parts. The walk must wait for the Kinds page before it presses Next again.
 test('REQ-435: steps wait for the Kinds page and never press Next past it', async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -50,7 +50,7 @@ test('REQ-435: steps wait for the Kinds page and never press Next past it', asyn
     assert.deepEqual(a.state.kinds, ['Time saved', 'Cost cut']);
   } finally { await b.close(); }
 });
-// REQ-435 fail-first (q435fr5 live run 532463493962154): the App labels the time-saved kind with the use case ("Analyst time saved answering routine order
+// REQ-435 fail-first (q435fr5 live run): the App labels the time-saved kind with the use case ("Analyst time saved answering routine order
 // questions"), so the walk reported "Time saved" missing; and Accept and save is disabled until the terms box is ticked, so its click timed out.
 test('REQ-435: a use-case-tailored kind label still counts as its part', () => {
   const kinds = ['Analyst time saved answering routine order questions', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided', 'Brand perception'];
@@ -77,7 +77,7 @@ test('REQ-435: steps tick the terms box before Accept and save', async () => {
     assert.equal(await p.evaluate(() => window.__saved === true), true);
   } finally { await b.close(); }
 });
-// REQ-435 fail-first (q435fr6 live run 1022642980583102): the Edit value panel keeps Save disabled until By whom and Reason are filled, so the walk's Save click timed out.
+// REQ-435 fail-first (q435fr6 live run): the Edit value panel keeps Save disabled until By whom and Reason are filled, so the walk's Save click timed out.
 test('REQ-435: steps fill By whom and Reason before Save in the Edit value panel', async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {

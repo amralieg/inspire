@@ -5,7 +5,7 @@ test('one table is refused, two are accepted', () => {
   assert.match(tablesProblem(['c.s.a']), /at least 2 tables/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
 });
-test('REQ-171: a bare table name (no catalog.schema) is refused up front; the Data step waited 120 s for "Expand <table name>" (q171r9 run 344760841143242)', () => {
+test('REQ-171: a bare table name (no catalog.schema) is refused up front; the Data step waited 120 s for "Expand <table name>" (q171r9)', () => {
   assert.match(tablesProblem(['shop_customers', 'shop_products']), /catalog\.schema\.table/);
   assert.equal(tablesProblem(['c.s.shop_customers', 'c.s.shop_products']), '');
 });
