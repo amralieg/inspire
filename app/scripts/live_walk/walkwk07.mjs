@@ -13,13 +13,23 @@ export const spec = {
     // The failed chip is drawn on every run card, with a 0 when nothing failed (reviewFigures.js), so only a card whose chip counts 1 or more has a failed build.
     // The run figures load after the cards are drawn (wk07r7 runs 693762829977015 and 246229779044717 counted the chips before they held numbers), so wait for a chip above 0.
     await failed.waitFor({ timeout: 90000 }).catch(() => {});
-    if (!(await failed.count())) {
+    let sid = null;
+    if (await failed.count()) sid = await failed.getAttribute('data-run');
+    else {
+      // The start page lists only the latest runs; a run with a failed build can be older. The portfolio keeps every run in a map keyed by session id, so open the first one that counts a failed build.
       const chips = await page.locator('[data-run-chip="mvps_failed"]').allInnerTexts().catch(() => []);
-      a.trace.push(`no run card has a failed-builds chip above 0 after 90 s (cards ${await page.locator('[data-run]').count()}, failed chips ${JSON.stringify(chips.slice(0, 12))})`);
-      throw new Error(a.trace.join(' | '));
+      sid = await page.evaluate(async () => {
+        const r = await fetch('/api/inspire/portfolio', { credentials: 'include' });
+        const j = await r.json().catch(() => null);
+        const all = j?.sessions ? (Array.isArray(j.sessions) ? j.sessions : Object.entries(j.sessions).map(([k, v]) => ({ session_id: k, ...v }))) : [];
+        const hit = all.find((x) => Number(x.mvps_failed) > 0);
+        return hit ? String(hit.session_id) : null;
+      }).catch(() => null);
+      a.trace.push(`no start-page card has a failed-builds chip above 0 after 90 s (cards ${await page.locator('[data-run]').count()}, chips ${JSON.stringify(chips.slice(0, 12))}); portfolio run with a failed build: ${sid}`);
+      if (!sid) throw new Error(a.trace.join(' | '));
+      await page.goto(new URL(`/#/review/${sid}`, page.url()).href);
     }
-    const sid = await failed.getAttribute('data-run');
-    await failed.click(); a.trace.push(`clicked the run card with a failed-builds chip (run ${sid})`);
+    if (await failed.count()) { await failed.click(); a.trace.push(`clicked the run card with a failed-builds chip (run ${sid})`); }
     if (sid && !page.url().includes(sid)) { await page.goto(new URL(`/#/review/${sid}`, page.url()).href); a.trace.push(`card click landed elsewhere, opened run ${sid} directly`); }
     await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
     // A Review row carries no data-implement-status (only the Build page badge does); a failed build shows as the row's "Rebuild MVP" button (UseCaseRow.buildCell). The MVP history loads after the rows, so wait for it.
