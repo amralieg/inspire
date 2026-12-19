@@ -28,3 +28,4 @@ REQ-593c PASS (review detail R02_detail at 1440x900 and 1280x800 on the installe
 REQ-593d PASS (R03_value Calculate value, accept, save at 1440x900 and 1280x800; value/scope and value/preview 200)
 Lines added/removed: src 0/0, tests 0/0.
 D-33 cleanup: App inspire-c98-c104w94 deleted (state DELETING), schema amrali_wwi.c98_c104w94_src dropped (get returns not found), workspace folder c98c104w94 deleted (not found). Not deleted: schema c98_wk8_inst._inspire (shared install catalog schema used by sibling builders, not proven created by this install); walk result folders under /Workspace/Users/.../walks (not created assets of the App).
+DONE eaf2f646f
