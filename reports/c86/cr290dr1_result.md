@@ -1,0 +1,4 @@
+REQ-290 ALREADY-ON-DEV e80ada8d6 (ancestor of origin/dev 6e18ce464) app/agent/tests/unit/p87_zero_exception_chart_test.py + rc2_zero_chart_test.py: 24 passed
+REQ-290 ON-DEV: rule_finds_nothing in shell_core.py decides from flagged records or exception measures; an all-zero chart with nothing flagged is a plain note, a real 0 from a bug stays strict. Re-verified independently on origin/dev 6e18ce464: 24 passed; with shell_core.py restored to e80ada8d6^ all 24 error (fail-first). The files cover the must-fail (real 0 from a bug) and must-keep (nothing flagged is a note) cases, so no new test added. No APP commit, no code change.
+REQ-290 NOT-WALKED: needs a published as-is MVP (full discovery plus build, over the REQ-1088 5 min limit) and the L-gen HARD STOP bars MVP jobs until REQ-1481 to REQ-1485 reach dev. No App, job, alert, dashboard or Genie space created (D-33).
+DONE 6e18ce464
