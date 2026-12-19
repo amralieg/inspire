@@ -1,0 +1,4 @@
+REQ-1481 ALREADY-ON-DEV 43b998d47 app/agent/tests/unit/g1481_ai_categories_test.py, g1469d_generated_run_failures_test.py, fixready6_formula_columns_decimal_test.py: 17 passed, 0 failed (pytest, local, 3 files)
+REQ-1481 ON-DEV: missing or constants-only VALUE_AT_STAKE_FORMULA refused before any run by implement_value_formula_problems (a06feaa7c REQ-1469, g1469d); missing or invalid AI_CATEGORIES refused by implement_ai_categories_problems (a76c901cd); both wired into the build loop (inspire_lib.py unrunnable refill check) and merged via febd13410. Fail-first tests: test_a_formula_naming_only_constants_is_refused_before_any_run, test_a_notebook_writing_ai_facts_without_categories_is_refused_before_any_run, test_the_build_loop_treats_missing_categories_as_unrunnable.
+NOT-WALKED: the 1 h failure-class sweep of the test workspaces is a coordinator step; no code change here, so no new App, job or install was created (nothing to delete).
+DONE 43b998d47
