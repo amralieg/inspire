@@ -49,3 +49,11 @@ export async function reachStep(page, sel, next, { tries = 12, waitMs = 10000 } 
 
 // REQ-764: the session the second viewport watches is the one the first viewport launched (a.session is only set in the review phase).
 export const watchSession = (a, meta) => a.session || meta.session || '';
+
+// REQ-764: Review and start groups use cases by run ("Use cases: <first> (+N)") and lists the unmapped ones under "No supporting data: N use case(s)"; count every typed use case the page accounts for.
+export function reviewUseCaseCount(text) {
+  let n = 0;
+  for (const m of String(text).matchAll(/Use cases: [^\n]*?(?:\(\+(\d+)\))?(?=\n|$)/g)) n += 1 + Number(m[1] || 0);
+  const u = /No supporting data: (\d+) use case/.exec(text);
+  return n + (u ? Number(u[1]) : 0);
+}

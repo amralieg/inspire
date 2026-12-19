@@ -78,3 +78,12 @@ test('REQ-764: the walk waits for the Start button on the last step, never for a
   assert.ok(!src.includes('matchReview'));
   assert.ok(src.includes('reachStep(page, LAST_STEP, next)'));
 });
+
+test('REQ-764: Review and start is checked by counting use cases per run plus unmapped, not by finding every name (must-fail on the previous walk: the page shows only the first use case of each run)', async () => {
+  const { reviewUseCaseCount } = await import('../../scripts/live_walk/nextGate.mjs');
+  assert.equal(reviewUseCaseCount('1. A\nUse cases: Revenue by customer tier: x (+2)\n2. B\nUse cases: Product margin: y\nNo supporting data: 1 use case\n'), 5);
+  assert.equal(reviewUseCaseCount('nothing'), 0);
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scripts/live_walk/walk764765.mjs'), 'utf8');
+  assert.ok(src.includes('reviewUseCaseCount(t)'));
+  assert.ok(!src.includes("t.includes(u.split(':')[0])"));
+});
