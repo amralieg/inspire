@@ -1,0 +1,7 @@
+# c104w88: REQ-223, REQ-225 (continuation check on origin/dev aa1381c5c)
+Decision: both rows already carry a PASS from earlier builders on builds that are ancestors of origin/dev head; the brief says never redo a PASS, so no code change, no install and no new App were made (nothing created, so D-33 has nothing to delete).
+REQ-223 PASS (carried, branch scratch/c98_c104w02sr2, commit 4760e2994) on build 522a48c5c (ancestor of dev head): no UI surface outside a built MVP shell; row check p52_owner_unassign_test + v144_undo_test 32 passed. Caveat: web node tests workReopen.test.mjs and p52WorkActions.test.mjs were not run there (playwright missing on the worker). Unmerge/Reopen behaviour itself is covered on dev by REQ-288/289.
+REQ-225 PASS (carried, branch scratch/c98_c104w29, commit f7eaf9233) on build d136a950c (ancestor of dev head): gate files v146, v148, v162, v164, v166, v168, v172, v179, v218 on my-gcp serverless run 758931445536249: 2181 passed, 53 skipped, 0 failed, 3 errors (v179_python310_compile_test, the job did not upload app/backend/lib: setup only). This ran repo tests at the build SHA, not the installed App's files.
+Not done: no fresh 1440x900 / 1280x800 walk and no setup-wizard-skip proof by this builder (both rows have no UI surface; the wizard-skip was proven by c104w29 on installed rc.8, commit 4af62b43c).
+Lines added/removed: src 0/0, tests 0/0.
+DONE 2838741ae
