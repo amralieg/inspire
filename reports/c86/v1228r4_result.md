@@ -14,3 +14,5 @@ r4: walk run 1111970243021701 on my-gcp SUCCESS, results read from the exported 
 REQ-1228_1440x900 PASS build 5988d83 (v1.6.2-rc.8) App https://inspire-c98-v1228-8259555029405006.gcp.databricksapps.com run 1111970243021701 walk1228.mjs: opened permission dialog, clicked Copy (button showed Copied), clipboard text read back contains GRANT and the statement shown; 0 console errors, 0 page errors, no 4xx/5xx; shot reports/c86/shots/REQ-1228_1440x900.png
 REQ-1228_1280x800 PASS same build and run, same clicks, same checks; shot reports/c86/shots/REQ-1228_1280x800.png
 Caveats: the statement box held only 2 GRANT lines so it did not overflow; scroll was verified as capability only (computed overflow-y auto, log BOX_NOT_OVERFLOWING), scrolling itself was not exercised. Served assets index-DCl4bUAC.js / index-BHxzpTyg.css were logged but not compared with a local build hash. Viewports are the walker's desktop (1440x900) and laptop (1280x800).
+D-33: deleted App inspire-c98-v1228, folders c98v1228 and walks_v1228r3 on my-gcp (verified gone). Nothing else created.
+DONE 7102e7f70
