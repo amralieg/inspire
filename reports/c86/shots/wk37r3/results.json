@@ -1,0 +1,179 @@
+{
+ "walk": "walk578-start",
+ "phase": "start",
+ "session": "179771203424887782",
+ "app": "https://inspire-c98-c104w46-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-19T20:25:28.706Z",
+ "rows": [
+  {
+   "id": "M578_01_home",
+   "title": "Home, Get Started",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/M578_01_home_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "M578_02_path",
+   "title": "Wizard: Path step offers Discover and Match; no operation selector on the launch form",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "discover+match buttons=true; Generate Use Cases offered=false",
+   "shot": "shots/M578_02_path_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_03_usecases",
+   "title": "Wizard: Your use cases step reads the typed use cases",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "3 use cases read",
+   "shot": "shots/M578_03_usecases_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_04_data",
+   "title": "Wizard: Data step advises production catalogs and picks the tables",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "production-catalog advice shown=true",
+   "shot": "shots/M578_04_data_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_05_classify",
+   "title": "Wizard: Classify step",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/M578_05_classify_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [
+    "POST /api/run/check net::ERR_ABORTED"
+   ],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "M578_06_links",
+   "title": "Wizard: Links step",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/M578_06_links_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [
+    "POST /api/run/check net::ERR_ABORTED"
+   ],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "M578_07_filters",
+   "title": "Wizard: Filters step",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/M578_07_filters_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "M578_08_domains",
+   "title": "Wizard: Domains step",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/M578_08_domains_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "M578_09_review",
+   "title": "Wizard: Match path ends in Review and start with a Start matching button (REQ-579: no per-piece screen in the wizard)",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "Start matching buttons=1; business card shown=true",
+   "shot": "shots/M578_09_review_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_10_launch",
+   "title": "Wizard: Start launches the Match run and opens the Monitor",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/M578_10_launch_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "M578_11_monitor_boxes",
+   "title": "Monitor: one box per typed use case with a match status",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "1|waiting, 2|waiting, 3|waiting",
+   "shot": "shots/M578_11_monitor_boxes_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  }
+ ],
+ "meta": {
+  "session": "179771203424887782",
+  "assets": [
+   "index-LnQVPQbl.js",
+   "index-BHxzpTyg.css",
+   "ImplementWizard-DhFHSPka.css"
+  ],
+  "pathButtons": true,
+  "generateOffered": false,
+  "productionAdvice": true,
+  "run": "841264525156253",
+  "boxes": [
+   "1|waiting",
+   "2|waiting",
+   "3|waiting"
+  ]
+ },
+ "finished": "2026-12-19T20:29:00.454Z"
+}
