@@ -189,7 +189,7 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
 
 
 def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
-    # REQ-1471: run 720123999468037 died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
+    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
     import importlib.util
     spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
     runner = importlib.util.module_from_spec(spec)
