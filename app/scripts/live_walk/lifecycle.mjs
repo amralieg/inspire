@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { ownRunFolder } from './fixture.mjs';
 
@@ -31,7 +31,7 @@ const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_c
 const submit = async (spec, more = {}) => (ctx.appSubmitted = true, followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p)));
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
-const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s.body; if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; }); } catch (e) { throw /^timed out/.test(e.message) ? new Error(timeoutDetail(what, last)) : e; } };
+const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s.body; if (s.st === 'failed') throw new Error(`${what} failed: ${buildFailureDetail(s.body)}`); return built(s.st) && s.ver >= minVer ? s : null; }); } catch (e) { throw /^timed out/.test(e.message) ? new Error(timeoutDetail(what, last)) : e; } };
 const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/live?${dbq()}`); const runs = JSON.stringify(r.json.runs || r.json.job_runs || []); return { r, bad: /"result_state":"(FAILED|TIMEDOUT|CANCELED)"/.test(runs) || !r.ok, seen: /"result_state":"SUCCESS"/.test(runs) }; };
 
 const handlers = {
@@ -92,7 +92,7 @@ const handlers = {
     return { failures: f, asserted: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'], detail: `version ${s.ver}` };
   },
   async 'L06-app-works'() {
-    const look = await api('GET', `/api/inspire/implement/app-look?${dbq()}`);
+    const st = await statusOf();
     const h = await api('GET', '/api/health');
     const browser = await launch(); const f = [];
     try {
@@ -102,8 +102,8 @@ const handlers = {
       const l = c.log; if (l.consoleErrors.length || l.pageErrors.length || l.badResponses.length) f.push(`console ${l.consoleErrors.length} page ${l.pageErrors.length} bad ${l.badResponses.join(',')}`);
     } finally { await browser.close(); }
     if (h.status !== 200) f.push(`health ${h.status}`);
-    if (!JSON.stringify(look.json).includes('Risk')) f.push(`the built App does not serve the Risk feature (app-look ${look.status})`);
-    return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: `app-look ${look.status}` };
+    f.push(...appServedVerdict(st.body, ctx.version));
+    return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: `app_status version ${(st.body.app_status || {}).spec_version}` };
   },
   async 'L07-uninstall'() {
     const r = await submit({ ...specOf(), uninstall: true });

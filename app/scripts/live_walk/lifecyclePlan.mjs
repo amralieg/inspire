@@ -125,3 +125,28 @@ export function timeoutDetail(what, last) {
 export function authLost(r) {
   return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
 }
+// REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
+export function appServedVerdict(statusBody, version) {
+  const a = (statusBody || {}).app_status;
+  if (!a) return ['the status body has no app_status'];
+  if (a.ok === false) return [`the built App is unreadable: ${a.error || ''}`];
+  const f = [];
+  if (a.app_state !== 'RUNNING') f.push(`App state ${a.app_state || 'unknown'}, not RUNNING`);
+  if (a.deployment_state !== 'SUCCEEDED') f.push(`deployment ${a.deployment_state || 'unknown'}, not SUCCEEDED`);
+  if (Number(a.spec_version) !== Number(version)) f.push(`the App serves version ${a.spec_version}, not the vibe's ${version}`);
+  return f;
+}
+/** REQ-189: the reason a build failed, from the status body's own messages (status_message, error, run state_message) and never its spec_json. */
+export function buildFailureDetail(body) {
+  const found = [];
+  const walk = (v, key) => {
+    if (!v || typeof v !== 'object' || key === 'spec_json') return;
+    for (const [k, x] of Object.entries(v)) {
+      if (typeof x === 'string' && x && /^(status_message|error|state_message|message|reason)$/.test(k)) found.push(`${k}: ${x.slice(0, 300)}`);
+      else walk(x, k);
+    }
+  };
+  walk(body || {}, '');
+  const st = String((body || {}).status || ((body || {}).latest || {}).status || '');
+  return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
+}
