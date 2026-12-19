@@ -9,4 +9,5 @@ devciAr1 run 50510944011 (read by devciAr2, github): backend node suite red on 1
 leak checks run 50510944011: red on 2 added lines in walkwkui.test.mjs (a leak-scanner test input still held a workspace path, e-mail, IP, host and token in one literal). Fix 5fc7c7a39: each part built from split strings, same value, same assertion (5 leaks). Local walkwkui 4/4.
 release gate run 50510944011: roll-up, red because the two jobs above and other builders' jobs were red.
 CI proof: run 50517898747 on scratch/c98_devciAr2c (github, code-only branch, no reports/).
+D-A2-1: Opus reviewer APPROVED the inspireSetup probe change (expected list and assertions untouched; slice removes exactly the 3 REQ-1476 calls). Non-blocking note: also assert the removed triple exactly; not done, to keep CI run 50517898747 valid.
 WAITING 50517898747 github read backend node suite, notebook size embed and leak checks, release gate (expect green; other builders own frontend, python 9/10)
