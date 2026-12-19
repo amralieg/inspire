@@ -626,12 +626,21 @@ function registerImplementRoutes(app, deps) {
   // REQ-478, REQ-456: a result table the identity Inspire builds as cannot write, or cannot open to the new App, moves to the
   // Inspire-managed default (the schema the installer made it own) when that one passes, so the build never stops on a permission.
   async function checkManagedOutput(req, warehouseId, table, useCaseId, needsApp, options = {}, from = table) {
-    const output = await checkOutput(req, warehouseId, table, useCaseId, options);
-    if (output.write.ok && (!needsApp || output.app.ok)) return { output, moved: null };
     const { inspire_database } = dbOf(req, splitInspireDatabase);
     const managed = I.defaultResultTable(inspire_database, useCaseId, sessionIdOf(req));
-    if (!managed || I.sameSchema(managed, table)) return { output, moved: null };
-    const there = await checkOutput(req, warehouseId, managed, useCaseId, options);
+    // an invalid table name is refused by the first check, with its own message
+    const other = managed && !(() => { try { return I.sameSchema(managed, table); } catch (_) { return true; } })();
+    // REQ-1260: the managed table's check needs nothing from the first one, so it starts with it (before: a second, sequential SQL wave
+    // of ~1.2 s whenever the first table could not be written); its answer or error is held and used only when the first check fails.
+    const { timings, ...quiet } = options;
+    const thereRead = other ? checkOutput(req, warehouseId, managed, useCaseId, quiet).then((value) => ({ value }), (error) => ({ error })) : null;
+    const output = await checkOutput(req, warehouseId, table, useCaseId, options);
+    if (output.write.ok && (!needsApp || output.app.ok)) return { output, moved: null };
+    if (!other) return { output, moved: null };
+    const done = await thereRead;
+    if (timings) timings.output_checks = (timings.output_checks || 0) + 1; // REQ-1260: 2 means the managed-table re-check was used
+    if (done.error) throw done.error;
+    const there = done.value;
     if (!there.ok || !there.app.ok) return { output, moved: null };
     return { output: there, moved: I.managedResultMove(from, managed) };
   }

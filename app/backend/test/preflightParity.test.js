@@ -357,3 +357,18 @@ test('REQ-1260: a table in the use case own schema still reads the session when 
     await srv.close();
   }
 });
+
+// REQ-1260: a result table outside the Inspire-managed schema that cannot be written falls back to the managed table; that table's check needs nothing from the first, so it starts with it (must fail before the fix: two sequential waves).
+test('REQ-1260: the managed-table re-check starts with the first output check, so a refused table is still one SQL wave', async () => {
+  const SLOW = 500;
+  const NO_RIGHTS = [{ level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' }];
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NO_RIGHTS, sqlLatencyMs: SLOW }));
+  const srv = await listen(app);
+  try {
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&result_table=main.other.churn_out&warehouse_id=wh1`)).json();
+    assert.equal(data.probe_ms && data.probe_ms.output_checks, 2, 'the managed-table check was used');
+    assert.ok(data.probe_ms.output < 1.5 * SLOW, `the output check took ${data.probe_ms.output} ms; both table checks are one wave (${SLOW} ms)`);
+  } finally {
+    await srv.close();
+  }
+});
