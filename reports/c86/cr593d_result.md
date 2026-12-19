@@ -1,0 +1,6 @@
+REQ-593d ON-DEV: fix commits 9ecb99a66, 1618cf5a1, 0a4a43a06, 246f1e650, 76700f898, bb6452e44 are on origin/dev fe8591650; backend/test/req593ReadableTables.test.js is 1 pass / 1 fail on dev fe8591650 and 2 pass / 0 fail on 9fed84970~1.
+APP n/a (no code commit: the feature is on dev; the only failure is a test input regressed by REQ-1478 commit 9fed84970)
+REQ-593d FAIL (test regression, not feature): "REQ-593d/593e: the launch hands the job the tables the person can read, and a client value never survives" calls J.sanitizeInspireNotebookJobParams without 00_business_name; REQ-1478 (9fed84970) now throws 400 "Business Name is required". Fix needs a one-key input change ('00_business_name') to the decided test, no assertion altered; needs the Opus-approved decided-test change (D-n) per rules. Not edited here.
+Live walk: NOT-WALKED (HARD STOP: no App create; no App named in row evidence reachable).
+Created assets: none (no Apps, jobs, alerts, dashboards, Genie spaces).
+BLOCKED decided test "REQ-593d/593e: the launch hands the job the tables the person can read, and a client value never survives" (backend/test/req593ReadableTables.test.js) needs input '00_business_name' added after REQ-1478; Opus approval required
