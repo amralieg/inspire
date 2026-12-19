@@ -112,6 +112,8 @@ test('launch UI exposes v1.2.0 quality modes and Auto-Genie widget 13', () => {
   assert.match(launchPage, /'13_generate_genie_code_for':\s*'0'/);
   const afterDemo = fs.readFileSync(path.join(appRoot, 'dbx_inspire_after_demo.py'), 'utf8');
   assert.match(afterDemo, /"13_generate_genie_code_for":\s*"0"/);
+  // REQ-1478: a blank task value never reaches the agent as the business name (the agent notebook fails the run), so the default also covers a blank.
+  assert.match(afterDemo, /display_name = _task\("display_name"\) or _task\("business_name"\) or "Demo Business"/);
   assert.match(launchPage, /'03_discovery_type':\s*DISCOVERY_TYPE_DEFAULT/);
   assert.doesNotMatch(launchPage, /DISCOVERY_RECOMMENDED/);
   assert.match(launchPage, /'10_strategic_context':\s*''/);

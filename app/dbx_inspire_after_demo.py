@@ -27,7 +27,7 @@ def _task(key, default=""):
         return default
 
 uc_metadata = _task("uc_metadata")
-display_name = _task("display_name") or _task("business_name", "Demo Business")
+display_name = _task("display_name") or _task("business_name") or "Demo Business"
 user_description = _task("user_description", "")
 
 if not uc_metadata:
