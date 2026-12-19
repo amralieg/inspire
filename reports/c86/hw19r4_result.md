@@ -13,4 +13,4 @@ REQ-537 NOT-WALKABLE on the Inspire App: One-by-one Focus wizard lives in the ge
 REQ-423 PASS build febd13410 (v1.6.2-rc.9-dry) App https://inspire-c98-wk288c106-8259555029405006.gcp.databricksapps.com hash index-DCl4bUAC.js=index-DCl4bUAC.js viewports 1440x900,1280x800 shots reports/c86/shots/REQ-423_desktop.png,reports/c86/shots/REQ-423_laptop.png console=0 page=0 bad=0 run 913478457560255 (my-gcp), modelAccess state=checked blocked=false
 REQ-485 walk run 791608463435677 (hw19r2n485, my-gcp) FAIL: no below-bar card in the first 8 runs, rows=0 on every run: walker read rows after a fixed 4 s; fixed walk485.mjs to wait for rows (60 s); resubmitting
 REQ-426 PENDING: not walked in this session (sections/bidi tests need playwright; GitHub CI for the branch is the node-suite proof). NOT being worked on: REQ-426 walk.
-WAITING 1002421531858069 my-gcp read walk.log in /Workspace/Users/amr.ali@databricks.com/walks/hw19r4_20261219T173123Z, write REQ-485 PASS/FAIL per viewport with shots, then walk REQ-426
+WAITING 1002421531858069 my-gcp read walk.log in /Workspace<home>/walks/hw19r4_20261219T173123Z, write REQ-485 PASS/FAIL per viewport with shots, then walk REQ-426

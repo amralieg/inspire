@@ -1,6 +1,6 @@
 # wk67r1 result (continues wk67) (REQ-769, REQ-AUD-12)
 Build: dry-run v1.6.2-rc.9 from dev f8b593a78 (leak scan 0 hits); installer run 382364579897663 on my-gcp TERMINATED SUCCESS, updated the existing App inspire-c98-c104w82c1 in place (no App created). databricks apps get: app RUNNING, compute ACTIVE. Built assets: index-LnQVPQbl.js, index-BHxzpTyg.css (from inspire-app.zip). Served hash still to be read from the walk (served_assets_<vp>.txt).
-Walk: walkwk67.mjs (commit 22a5f56d1), serverless run 193512116102159 on my-gcp, results folder /Workspace/Users/amr.ali@databricks.com/walks_wk67/wk67_20261219T204233Z.
+Walk: walkwk67.mjs (commit 22a5f56d1), serverless run 193512116102159 on my-gcp, results folder /Workspace<home>/walks_wk67/wk67_20261219T204233Z.
 Not yet walked: REQ-769, REQ-AUD-12. Out of scope: the value Edit wizard (REQ-771), other REQ ids, the ledger.
 Run 193512116102159 (my-gcp) FAILED: walker fault, not a product fault. REQ-769 found no session because walkwk67.mjs scraped a[href*="/review/"] anchors; the run list draws "Open run <name>" buttons. Fixed in the walker with a fail-first test (backend/test/walkwk67Session.test.js). Served hash on both viewports: index-LnQVPQbl.js and index-BHxzpTyg.css = built.
 REQ-AUD-12 walk rendered at 1440x900 and 1280x800, 0 console errors, no 4xx/5xx; shots reports/c86/shots/REQ-AUD-12_desktop.png and _laptop.png; SQL comparison of the counts still to do.
