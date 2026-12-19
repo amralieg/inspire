@@ -15,5 +15,6 @@ Checks: cmp of both agent notebook copies identical; gen_notebooks current; bund
 Lines: src +50 -1 (inspire_lib.py, result_history.txt; regenerated copies not counted), tests +45 -0.
 Created no App, job, alert, dashboard or Genie space (D-33).
 
-REQ-1473 FIXED scratch/c98_g1473v <sha> classes (a) and (b) fixed at the shared helpers; proof is the fail-first tests above, no serverless run submitted (the path is pure python, covered by the unit files).
+REQ-1473 FIXED scratch/c98_g1473v 597075d39831a65d0d54bdd16835b1e906fe2f1c classes (a) and (b) fixed at the shared helpers; proof is the fail-first tests above, no serverless run submitted (the path is pure python, covered by the unit files).
 WALK: at 1440x900 and 1280x800, on an installed build with this branch: regenerate and run one use case whose rows carry a DECIMAL measure multiplied by a float column and whose reasons carry two numbers; the validate run must end with an outcome (written or stopped with a reason), never InspireOutcomeMissing, and no top reason holds a second number.
+DONE 597075d39831a65d0d54bdd16835b1e906fe2f1c
