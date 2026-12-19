@@ -8,4 +8,4 @@ REQ-657_desktop 1440x900 PASS: tops summary 794 < figures 1788 < value map 2118;
 REQ-657_laptop 1280x800 PASS: tops 813 < 1807 < 2153; same absences; same xlsx; console 0, page 0, 4xx/5xx 0; shots REQ-657_laptop.png, REQ-657_overview_1280.png (kept in the walk's workspace folder, which is deleted; not committed).
 Not done: served asset hash was not compared to the build hash (the footer shows v1.6.2-rc.9 only). Node suites not run: serverless node hold; no GitHub CI run cited.
 Cleanup (D-33) done and verified: App inspire-c98-q657 deleted; workspace folder c98q657 absent; walks folder deleted; schema c98_q657r1_inst absent in c98_wk8_inst (delete answered "does not exist"). No jobs created besides submit runs.
-DONE 53c1d7fd7
+DONE 429c8c30b
