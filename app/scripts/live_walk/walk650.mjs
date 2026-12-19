@@ -34,6 +34,10 @@ export const spec = {
       const path = ramp.querySelector('path[data-curve]').getBoundingClientRect(); const card = ramp.getBoundingClientRect();
       return { rampH: card.height, projH: proj.getBoundingClientRect().height, span: path.width / card.width };
     }).catch(() => null);
+    if (!m) {
+      const seen = await d.locator('[data-value-charts]').evaluate((root) => ({ kinds: [...root.querySelectorAll('[data-chart-kind]')].map((e) => e.getAttribute('data-chart-kind')), curves: root.querySelectorAll('path[data-curve]').length, head: (document.querySelector('[role=dialog] h2, [role=dialog] h3') || {}).textContent })).catch((e) => ({ err: String(e).slice(0, 120) }));
+      console.log(`DIAG650 ${JSON.stringify(seen)} charts=${await d.locator('[data-value-charts]').count()}`);
+    }
     if (!c.ok(m, 'ramp_curve and projection_bars not both rendered on the Terms page')) return c.failures;
     console.log(`measured rampH=${Math.round(m.rampH)} projH=${Math.round(m.projH)} span=${Math.round(m.span * 100)}%`);
     c.ok(Math.abs(m.rampH - m.projH) <= 4, `ramp card ${Math.round(m.rampH)}px vs Y1-Y3 card ${Math.round(m.projH)}px`);
