@@ -22,11 +22,16 @@ for (const vp of ['desktop', 'laptop']) {
       const failed = page.getByText(/failed|not published/i).first();
       if (await failed.count()) { clicked = (await failed.innerText().catch(() => '')).slice(0, 80); await failed.click({ timeout: 5000 }).catch(() => {}); await settle(page, 3000); txt += ' || AFTER CLICK || ' + await words(page); }
     });
+    // The verdict reads the Build failed banner itself (not the progress card's raw status line): its own reason sentence and its own options.
+    const banner = page.locator('section[aria-label="Build failed"]').first();
+    const bannerText = (await banner.count()) ? (await banner.innerText().catch(() => '')).replace(/\s+/g, ' ') : '';
+    if (bannerText) await banner.scrollIntoViewIfNeeded().catch(() => {});
     await page.screenshot({ path: `${a.out}/shots/${id}.png` }).catch(() => {});
+    console.log(`BANNER ${id} ${bannerText.slice(0, 900)}`);
     console.log(`TEXT ${id} ${txt.slice(0, 1800)}`);
     console.log(`CLICK ${id} ${JSON.stringify(clicked)}`);
-    const reason = /not published|could not|failed because|went wrong/i.test(txt);
-    const options = ['Try again', 'Change', 'without the App'].filter((w) => txt.includes(w));
+    const reason = /^The build (failed|stopped)\b/.test(bannerText) && bannerText.replace(/^The build (failed|stopped)/, '').trim().length > 20;
+    const options = ['Try again', 'Change', 'without the App'].filter((w) => bannerText.includes(w));
     const clean = !(own.consoleErrors || []).length && !(own.badResponses || []).length;
     const ok = clean && reason && options.length >= 2; if (!ok) red++;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${id} console=${(own.consoleErrors || []).length} bad=${(own.badResponses || []).join(',')} reason=${reason} options=${options.join('|')}`);
