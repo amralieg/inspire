@@ -6,3 +6,4 @@ NOT DONE: no live proof in this session. The proof needs install + Discover + MV
 NEXT (coordinator): re-walk REQ-214 with `walkreq_vibe.mjs h214 -- --phase check` on a built MVP that has had the vibe rebuild; if the scoreboard still lists no asks on any tab, the FAIL is real and the first file is app/frontend/src/lib/implementControl.js builtChecks (vibes_checks of row.asset_status).
 NOT WORKED: tables and empty lists judged on spec (ledger residual); the v163_vibe_judge alert-gate IndexError carried from q214 (needs its own row).
 
+DONE 1171bcdfe
