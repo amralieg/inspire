@@ -1,7 +1,7 @@
 // REQ-653: Value wizard text is at least 14 px body, 16 px questions. Opens the Value dialog on a use case and measures the computed font size of every visible text node in it.
 // Usage (submit_walk.py): walk653.mjs q653 -- --session <run id> --uc <use case title>
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const MIN_BODY_PX = 14;
 export const MIN_QUESTION_PX = 16;
 // Chart axis ticks are decorative (aria-hidden) and not body text or questions.
@@ -14,9 +14,13 @@ export const spec = {
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-    await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
+    await rowOfUc(page, a.uc).getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
+    const d = page.locator('[role=dialog]');
+    await d.waitFor({ timeout: 20000 });
+    // REQ-771: a valued row opens the panel first; measure it, then Recalculate opens the wizard.
+    page.__sizes = await page.evaluate(sizes);
+    const rc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click({ timeout: 10000 }); await page.waitForTimeout(3000); }
     const next = page.getByRole('button', { name: /^Next/ }).first();
     for (let i = 0; i < 6; i++) {
       page.__sizes = [...(page.__sizes || []), ...(await page.evaluate(sizes))];
