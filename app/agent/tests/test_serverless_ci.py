@@ -278,3 +278,36 @@ def test_provisioned_node_is_found_on_sys_path_when_the_import_probe_fails(tmp_p
     env = runner.ensure_node({"PATH": "/usr/bin"})
     assert env["PATH"].split(os.pathsep)[0] == str(bindir)
     assert "probe rc=1" in capsys.readouterr().out
+
+
+def test_playwright_browser_is_installed_with_the_project_cli_after_npm_ci(tmp_path, monkeypatch):
+    """REQ-1471: run 352072294513000 got node and npm ci working, then every browser test failed with 'browserType.launch: Executable doesn't exist'. npm ci does not download browsers."""
+    runner = _load_runner()
+    cli = tmp_path / "node_modules" / "playwright" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("")
+    seen = []
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append((cmd, env)) or (0, "ok")))
+    runner.install_playwright_browser(str(tmp_path), {"PATH": "/usr/bin"})
+    cmd, env = seen[0]
+    assert cmd == ["node", str(cli), "install", "chromium"]
+    assert env["PLAYWRIGHT_BROWSERS_PATH"]
+
+
+def test_playwright_browser_install_is_skipped_when_the_project_has_no_playwright(tmp_path, monkeypatch):
+    runner = _load_runner()
+    seen = []
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
+    runner.install_playwright_browser(str(tmp_path), {"PATH": "/usr/bin"})
+    assert seen == []
+
+
+def test_failed_playwright_browser_install_stops_the_run_with_the_error(tmp_path, monkeypatch):
+    runner = _load_runner()
+    cli = tmp_path / "node_modules" / "playwright" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("")
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (1, "Failed to download chromium: ENOTFOUND"))
+    with pytest.raises(RuntimeError) as e:
+        runner.install_playwright_browser(str(tmp_path), {"PATH": "/usr/bin"})
+    assert "playwright install rc=1" in str(e.value) and "ENOTFOUND" in str(e.value)

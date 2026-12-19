@@ -167,6 +167,20 @@ def install_node_deps(cwd, env):
         raise RuntimeError("npm ci rc=%d in %s\n%s" % (code, cwd, out[-3000:]))
 
 
+def install_playwright_browser(cwd, env):
+    """REQ-1471: `npm ci` installs the playwright package but not a browser; browser tests then fail with 'Executable doesn't exist'.
+    Download chromium with the project's own playwright CLI into a folder under the work dir (the run raises with rc and output on failure)."""
+    cli = os.path.join(cwd, "node_modules", "playwright", "cli.js")
+    if not os.path.isfile(cli):
+        return env
+    env = dict(env, PLAYWRIGHT_BROWSERS_PATH=os.path.join(os.path.dirname(cwd), "ms-playwright"))
+    code, out = run(["node", cli, "install", "chromium"], cwd, env)
+    print("playwright install rc=%d" % code)
+    if code:
+        raise RuntimeError("playwright install rc=%d in %s\n%s" % (code, cwd, out[-3000:]))
+    return env
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -222,6 +236,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         cwd = os.path.join(root, cwd)
         if use != "backend":
             install_node_deps(cwd, node_env)
+            node_env = install_playwright_browser(cwd, node_env)
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
         code, out = run(["node", "--test"] + extra + rel, cwd, node_env)
