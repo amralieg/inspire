@@ -1,0 +1,10 @@
+# kreq331r1 result (REQ-331)
+
+REQ-331 FIXED-ON-DEV 3814bbfd0 (dev tip) fix cr331 e80ada8d6 (rc2_choice_guard_test + f20_grouping_repair_test, 20 pass; serverless py run 861037864997183 20 passed per commit 15ad22b41). No code delta needed: origin/dev contains the fix (git branch -r --contains e80ada8d6 -> origin/dev). Lines added/removed: src 0/0, tests 0/0.
+Live walk (my-aws, App inspire-c98-wk331c106r1s, build from earlier dev tip): continuation of wk331c106r1sr4. journey rows J01..W09, M01 PASS (run 936787881121886). mvp.mjs desktop run 146935460322380 SUCCESS but rows B04-B06 FAIL: the walk built use case "Match Duplicate Customer Records" (not the payment_method use case), cell stayed "Building..." for 26 min, no console errors, no 4xx/5xx. This is not a REQ-331 grouping failure; the build job is still running: run 994814090161188 (dbx_inspire_ai_match_duplicate_customer_records_c680cb8f, started 07:17Z).
+Not worked on: laptop-viewport MVP walk, mvpapp_reqs.mjs --rows 331 screenshots (REQ-331_1440x900.png, REQ-331_1280x800.png), D-33 cleanup.
+D-33 cleanup owed (Apps and data kept until the walk ends): Apps inspire-c98-wk331c106r1s and inspire-c98-wk331c106r1, schema amr_ali_cat.wk331_fx, installer schemas in amr_ali_cat_02, job run 994814090161188 if still running.
+Continuation kreq331r1: build run 994814090161188 (my-aws) TERMINATED SUCCESS; its log has no "a repair tried to change it" line and no guard error (it is the duplicate-customer use case, grouped by region blocks, so the payment_method grouping is judged by the walk below, not this run).
+Walk: mvpapp_reqs.mjs --rows 331 submitted at both viewports, run 583264135478853, results /Workspace/Users/amr.ali@databricks.com/walks_wk331c106r1s/kreq331r1_20261219T074516Z.
+Not worked on: D-33 cleanup (Apps inspire-c98-wk331c106r1s and inspire-c98-wk331c106r1, schema amr_ali_cat.wk331_fx, installer schemas in amr_ali_cat_02) until the walk ends.
+WAITING 583264135478853 my-aws read the walk results folder; record REQ-331 PASS or FAIL per viewport (series count 3, screenshots REQ-331_1440x900 and REQ-331_1280x800), then D-33 cleanup
