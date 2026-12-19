@@ -1,0 +1,3 @@
+# wk18 result (REQ-418)
+wk18: branch scratch/c98_wk18 from origin/dev f45dcc13f (contains 4ca26f988, febd13410). Dry-run release v1.6.2-rc.9-dry built from f45dcc13f (leak scan 0 hits). Install onto existing App inspire-c98-q479f5 (my-gcp, catalog c98_wk8_inst) submitted: installer run 330474913004559. No App created, no job of the App SP was active at submit.
+WAITING 330474913004559 my-gcp when SUCCESS: databricks apps get inspire-c98-q479f5 --profile my-gcp (RUNNING), record served asset hash vs build hash, then walk REQ-418 (walkq418.mjs: plain and policied rows, 1440x900 and 1280x800, shots reports/c86/shots/REQ-418_<viewport>.png) and write the REQ-418 row
