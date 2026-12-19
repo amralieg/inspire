@@ -21,3 +21,4 @@ M09_filters PASS both viewports, run 137525834189575
 M10_domains PASS both viewports, run 137525834189575
 M11_review PASS both viewports, run 137525834189575
 M12_accept_start PASS both viewports, run 137525834189575
+WAITING 477683577534398 my-aws when TERMINATED read results.json in /Workspace/Users/amr.ali@databricks.com/c98q765r4/q765r4_20261219T062738Z (walk763 --phase after, session 1797661332096665243); record M13/M14 at 1440x900 and 1280x800 (if matching had not finished, rerun after it does), then delete App inspire-c98-q765 (D-33) and report DONE
