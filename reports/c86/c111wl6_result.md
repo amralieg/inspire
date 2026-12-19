@@ -12,4 +12,4 @@ REQ-498 NOT-WALKABLE release layout, ledger says DROPPED by Amr ("keep whatever 
 REQ-756 NOT-WALKABLE answer-due comparison (classifier vs more tables per context); a report to Amr, no UI.
 REQ-758 NOT-WALKABLE answer-due: create least-privilege test service principals; account step, no UI.
 REQ-759 NOT-WALKABLE process rule (auditor verdict per Amr comment); no UI.
-WAITING 664709842451072,795899325119979 my-aws when both end: export results.json and shots from the results folders under /Workspace/Users/<me>/c98c111wl6/walks, record REQ-466 and REQ-482 per viewport, run walk503, then D-33 (nothing created besides walk jobs and folders)
+WAITING 664709842451072,795899325119979 my-aws when both end: export results.json and shots from the results folders under /Workspace<home>/c98c111wl6/walks, record REQ-466 and REQ-482 per viewport, run walk503, then D-33 (nothing created besides walk jobs and folders)

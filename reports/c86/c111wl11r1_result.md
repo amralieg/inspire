@@ -4,4 +4,4 @@ REQ-AUD-11 NOT-WALKABLE process gate on REQ-563 ("show executive PDFs before shi
 REQ-AUD-14 NOT-WALKABLE Drive deck update, outward-facing shared file; no product surface; listed for amr-asks.
 REQ-AUD-15 NOT-WALKABLE legal document edits, tracked only; no product code.
 AUD-04 fixture: amr_ali_cat_02.c98_c111wl11r1_stage (orders, customers readable by the App SP; payroll not); walk run 192523157356370 (walkaud04.mjs) submitted on my-aws.
-WAITING 192523157356370 my-aws read results.json in /Workspace/Users/amr.ali@databricks.com/c98walks/c111wl11r1_20261219T220900Z, write the AUD-04 rows
+WAITING 192523157356370 my-aws read results.json in /Workspace<home>/c98walks/c111wl11r1_20261219T220900Z, write the AUD-04 rows

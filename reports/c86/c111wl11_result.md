@@ -5,4 +5,4 @@ REQ-AUD-11 NOT-WALKABLE process gate on REQ-563 ("show executive PDFs before shi
 REQ-AUD-14 NOT-WALKABLE Drive deck update, outward-facing shared file; no product surface; listed for amr-asks.
 REQ-AUD-15 NOT-WALKABLE legal document edits, tracked only; no product code.
 REQ-AUD-04, REQ-AUD-08, REQ-AUD-10, REQ-563, REQ-530: probe walk submitted, rows follow after it reports.
-WAITING 494684763074597 my-aws read the probe results (workspace folder /Workspace/Users/amr.ali@databricks.com/c98walks/c111wl11probe_20261219T220020Z), write per-row walks for AUD-04, AUD-08, AUD-10, 563, 530 at 1440x900 and 1280x800, compare served hash with the built hash
+WAITING 494684763074597 my-aws read the probe results (workspace folder /Workspace<home>/c98walks/c111wl11probe_20261219T220020Z), write per-row walks for AUD-04, AUD-08, AUD-10, 563, 530 at 1440x900 and 1280x800, compare served hash with the built hash
