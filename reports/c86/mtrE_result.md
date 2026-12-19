@@ -35,3 +35,8 @@ No hunk serving only a Medium/Low/Very Low row was identified; no existing asser
 None observed.
 
 ## Serverless
+- py suite, my-uae, tip c1852faae7b5fb3f3f7a4646bf8b0f29ac9d4b25 (files v144, v198, v215): run 426332564744212 (submitted --no-wait).
+- backend suite on my-aws: NOT submitted. The serverless node-suite hold (D-G13-14, REQ-1471 node fix not on dev) forbids it. Local backend results are above; GitHub Actions showed no run for this branch at push time (gh run list empty), so the coordinator should trigger or accept the local counts.
+- No App, job, alert, dashboard or Genie space created (D-33); only the CI run above.
+
+WAITING 426332564744212 my-uae poll the py run; if SUCCESS write DONE c1852faae7b5fb3f3f7a4646bf8b0f29ac9d4b25 (the coordinator reviews the train diff and merges to dev)
