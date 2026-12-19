@@ -1,0 +1,3 @@
+# wk49r1 result (REQ-250, REQ-251, REQ-321, REQ-326, REQ-338), continues wk49
+wk49 lines carried over: Build: dry-run v1.6.2-rc.9 of dev f8b593a78, leak scan 0 hits, nothing published. Installer run 1089151052444530 (my-gcp, catalog amrali_wwi) onto the existing App inspire-c98-c104w58: TERMINATED:SUCCESS. No App or job created by wk49.
+Install check (wk49r1): databricks apps get inspire-c98-c104w58 = RUNNING, active deployment 01f1fbeaa2c813ac844652651e154cfb SUCCEEDED 20:29Z, URL https://inspire-c98-c104w58-8259555029405006.gcp.databricksapps.com. Built main bundle in the deployed bundle folder: assets/index-LnQVPQbl.js and assets/index-BHxzpTyg.css.
