@@ -15,3 +15,4 @@ q589g7r6: GitHub run 50469152694 (head bd9150ca9) read from the job logs. d1Req5
 REQ-589 PASS GitHub CI run 50469152694: the fix 92bb00fbc holds, the Discover wizard render loop is gone.
 Other red jobs in that run, none in REQ-589 files, not worked here: shard 2/4 T-592-UI-01 (Monitor Prompt cache line, REQ-592); shard 4/4 GR-5 1, C47-B12 and REQ-806 slow-CPU timing, then cancelled at the 30 min mark; shard 1/4 cancelled at 11:35; frontend unit 3/6 liveWalkDryRun "Cannot find package 'playwright'" (CI setup); backend node suite root-entry/reports-folder tests (the scratch branch carries reports/, never on dev); python unit 3/10, 6/10, 9/10 and the release gate not read. They are outside this row and not worked.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No new serverless run (CI hold).
+DONE d6f02d6bc github run 50469152694
