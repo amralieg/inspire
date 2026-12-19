@@ -1,0 +1,15 @@
+# c104w47r4s result (REQ-756, REQ-758, REQ-764, REQ-765)
+Continues c104w47r3 (rows below copied from it).
+REQ-764 PENDING already on origin/dev (24e351d04, 90e09bbff, bef8cdba1; MatchMonitorBoxes.jsx); live walk not yet run
+REQ-765 PENDING already on origin/dev (d4c6cff3e, 3971d1b2e, 612238916, af2472ed9; InspireScoreBadge.jsx); live walk not yet run
+REQ-758 PENDING four least-privilege service principals created on the scratch workspace (inspire_persona_installer, _runner, _creator, _viewer; workspace-access only); the persona list is not defined in the repo, so it is derived from REQ-597
+REQ-756 PENDING
+REQ-756 FAIL not delivered: needs two measured benchmark agent runs (App-side classifier vs one big context); none run in this session
+REQ-764 FAIL run 162556000632115 (my-gcp, two identical passes): M764_start timed out waiting for a Next button that the last wizard step replaces with Start; M764_launch PASS; M764_tiles desktop AMBER (2 matched, 1 not matched, 2 waiting after 15 min, not finished); M764_tiles laptop FAIL because it opened /#/monitor/ with an empty session. No console errors, no 4xx/5xx. Both causes were walker defects, not product failures
+FIX walk764765.mjs + nextGate.mjs reachStep/watchSession, test walkNextGate.test.js (fails on the base, passes now), commit bae135ca7; resubmitted start phase as run 76422181019620 on my-gcp
+REQ-765 PENDING review phase needs the session id from run 76422181019620
+ROOTCAUSE run 76422181019620 (my-gcp): M764_start FAIL again with a 30 s locator timeout although M764_launch PASS and the Match run launched (session 1797634870305484055). The wizard's last step (matchReview) rendered after reachStep's 8 s wait, so the walk pressed a Next that Start had already replaced. Walker defect, not a product failure; no console errors, no 4xx/5xx in any row.
+FIX reachStep presses Next only while a Next is visible and waits up to 12 x 10 s for the step; test walkNextGate.test.js 'never presses a Next that is gone' fails on the old nextGate.mjs (4 pass, 1 fail) and passes now (5 pass); noCompanyNames 11 pass; notebook cmp ok; agent untouched. Commit 7ad57263e (+13/-4 lines, src 2 / tests 11 net)
+REQ-764 PENDING M764_tiles AMBER in run 76422181019620 (desktop: 1 partly matched, 4 waiting; laptop: 1 matched, 2 partly matched, 2 waiting, after 15 min); order and colour rows need the review run below; M764_start needs a clean rerun
+RESUBMITTED review phase on the already launched session: run 715474458679338 (my-gcp, results .../walks/c104w47r4sr_20261219T001803Z); fresh start phase with the fixed walker: run 888639222705310 (my-gcp, results .../walks/c104w47r4ss_20261219T001803Z)
+WAITING 715474458679338,888639222705310 my-gcp when the runs end: read results.json in each results folder (databricks workspace export); record M765_score PASS/FAIL from the review run and M764_start/M764_launch/M764_tiles from the start run (if it launches a new session, run --phase review --session <new id> with walk764765.mjs name c104w47r4sx), then D-33 cleanup of the App inspire-c98-c104w47 (databricks apps delete) and any jobs, list them, and write DONE <sha>
