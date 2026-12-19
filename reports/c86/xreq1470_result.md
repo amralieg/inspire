@@ -1,0 +1,10 @@
+# xreq1470 result (REQ-1470, High issue)
+origin/dev (3814bbfd0) does not carry the fix (ledger row still OPEN; the fix 66dfbc9ed on scratch/c98_c104fx07 was never merged).
+REQ-1470 FIXED scratch/c98_xreq1470 7f3e4dfc3 cherry-pick of the earlier fix (q1470g6 79467491e) onto current dev; generated discover/generate notebooks keep dev's content with INSPIRE_LIB_SHA256 refreshed to 628c5049...; bundle script leaves no diff; the two agent notebooks are identical.
+Fix: a notebook that writes value_at_stake without a valid top-level VALUE_AT_STAKE_FORMULA is refused in _implement_preview before any run (cell check hands Genie the missing formula), and a run stopped with InspireOutcomeMissing is not launched again unchanged. Root cause and closing grep: reports/c86/c104fx07_result.md on scratch/c98_c104fx07r1.
+Fail-first (v215_outcome_contract_test.py, three new tests, fix files swapped to origin/dev): 3 failed (value_at_stake_without_the_formula_is_refused_before_any_run, cell_check_hands_genie_the_missing_formula, run_stopped_with_outcome_missing_is_not_launched_again_unchanged); with the fix: 3 passed.
+Whole file: 5 other tests in v215_outcome_contract_test.py fail identically on origin/dev without the fix (8 failed on dev, 5 failed with the fix, 29 passed incl. a06_thin_notebooks_test); not caused by this change, no assertion edited.
+Lines: src +62 inspire_lib.py (x2 copies and bundled notebook), tests +66, 0 removed. noCompanyNames.test.js 11 pass.
+Live proof: prior run on branch q1470g6r4 (installed v1.6.2-rc.9 on my-adp, walk run 662440660253173, 8 of 8 PASS at 1440x900 and 1280x800, 0 console errors, no 4xx/5xx; screenshots reports/c86/q1470g6r4_shots/). The anomaly-preview click is NOT-WALKABLE in a fresh App (no discovered anomaly use case); the guard is proven by the 3 fail-first tests. No new install on this rebase (only the generated-notebook hash changed). Assets created by this session: none (D-33).
+Not run: frontend build (no UI change); full CI (coordinator, node suites on GitHub CI per the hold).
+DONE 7f3e4dfc3
