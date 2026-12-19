@@ -1,0 +1,10 @@
+# wb57 result (live-walk proof for REQ-782 784 787 788 790 792)
+Build: dry-run installer of origin/dev 65ecc5d53 (v1.6.2-rc.9), installer run 280496595625285 SUCCESS, scratch App inspire-c98-wb57 on my-aws, fixture schema amr_ali_cat_02.c98_wb57_fx (3 tables).
+Walk runs (my-aws): start journey 494567702922949 (creates a session and discovery run for 782/784/790); wizard rows 787 run 218075071949659, 788 run 849181315121950, 792 run 1084648104318093.
+D-33 to clean at the end: App inspire-c98-wb57, schema amr_ali_cat_02.c98_wb57_fx, schema amr_ali_cat_02._inspire (installer), workspace folders c98wb57.
+REQ-787 PASS 65ecc5d53 218075071949659 /Workspace/Users/amr.ali@databricks.com/c98wb57/walks/wb57w787_20261219T090553Z/shots/REQ-787_desktop.png (+_laptop.png) walk787.mjs on App inspire-c98-wb57, desktop+laptop, 0 console/page errors, 0 bad responses; served bundle index-CWDmbaU2.js (not compared with a local build hash)
+REQ-788 PASS 65ecc5d53 849181315121950 /Workspace/Users/amr.ali@databricks.com/c98wb57/walks/wb57w788_20261219T090553Z/shots/REQ-788_desktop.png (+_laptop.png) walk788.mjs, desktop+laptop, 0 console/page errors, 0 bad responses
+REQ-792 PASS 65ecc5d53 1084648104318093 /Workspace/Users/amr.ali@databricks.com/c98wb57/walks/wb57w792_20261219T090553Z/shots/REQ-792_desktop.png (+_laptop.png) walk792.mjs, desktop+laptop, 0 console/page errors, 0 bad responses
+REQ-782 / REQ-784 / REQ-790 not yet proven: need the finished discovery of session 1797671274182130541 (run 223630319652297, started 09:08Z, still RUNNING at 09:15Z).
+Continuation wb57r2: discovery run 223630319652297 TERMINATED:SUCCESS. Walk runs submitted on my-aws: walk782 run 735982236590484 (results .../walks/wb57r2w782_20261219T093223Z), walk784_790 run 979372102175597 (results .../walks/wb57r2w784_20261219T093319Z).
+WAITING 735982236590484,979372102175597 my-aws when both TERMINATED read the two results folders with a Haiku subagent, record REQ-782/784/790, then D-33 cleanup (App inspire-c98-wb57, schemas amr_ali_cat_02.c98_wb57_fx and _inspire, folder c98wb57)
