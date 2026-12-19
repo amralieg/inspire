@@ -1,0 +1,21 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { dryRunSuite, launch, closeBrowser } from './dryRun.mjs'; import { spec } from '../walk240.mjs';
+// REQ-240: the wizard's own header X is labelled Close; steps() must never press it, or the wizard is gone before the blocked preview shows.
+const pick = '<button data-pick-replacement>Choose a replacement table</button>';
+const wizard = `<div role=dialog><button aria-label=Close id=x>x</button><div id=body>step 1</div><button id=n>Next</button></div>`;
+const page = (html) => `<!doctype html><body><button id=b>Build MVP</button><script>
+b.onclick=()=>{document.body.insertAdjacentHTML('beforeend',${JSON.stringify(wizard)});let k=0;
+document.getElementById('x').onclick=()=>document.querySelector('[role=dialog]').remove();
+document.getElementById('n').onclick=()=>{k++;if(k==2)document.getElementById('body').innerHTML=${JSON.stringify(pick)};};};</script></body>`;
+test('REQ-240: steps() reaches the pick button without closing the wizard through its header Close', async () => {
+  const browser = await launch(); const p = await (await browser.newContext()).newPage(); p.setDefaultTimeout(4000);
+  await p.route('http://fixture.test/**', (r) => r.fulfill({ contentType: 'text/html', body: page() }));
+  await p.goto('http://fixture.test/'); await spec.steps(p, {});
+  assert.equal(await p.locator('[data-pick-replacement]').count(), 1);
+});
+test.after(closeBrowser);
+const good = `<div role=dialog><p id=t>These source tables are missing or not readable: a.b.c</p><button disabled>All Good, Build it Now</button><button>Back</button>${pick}</div><script>document.querySelector('[data-pick-replacement]').onclick=()=>{document.getElementById('t').textContent='Table to use for the use case'};</script>`;
+dryRunSuite(test, assert, spec, good, [
+  ['there is no pick button', good.replace(pick, '')],
+  ['Build it Now is enabled', good.replace('<button disabled>', '<button>')],
+], { session: '1' });

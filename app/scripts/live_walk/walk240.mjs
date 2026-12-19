@@ -14,13 +14,17 @@ export const spec = {
     const btn = page.getByRole('button', { name: /^Build MVP/ });
     await btn.first().waitFor({ state: 'visible', timeout: 90000 });
     await btn.first().click();
-    const dlg = page.locator('[role=dialog]');
+    const all = page.locator('[role=dialog]');
+    // The wizard is the first dialog; Permission Required and the like open after it. Its header X is also labelled Close, so Close is pressed only inside a later dialog.
+    const dlg = all.first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     for (let k = 0; k < 14 && !(await dlg.locator(PICK).count()) && !(await dlg.getByRole('button', { name: FINAL }).count()); k++) {
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); await page.waitForTimeout(1500); }
-      const close = dlg.getByRole('button', { name: /^(Close|Got it|OK)$/ });
-      if (await close.count()) await close.first().click().catch(() => {});
+      if (await all.count() > 1) {
+        const close = all.last().getByRole('button', { name: /^(Close|Got it|OK)$/ });
+        if (await close.count()) await close.first().click().catch(() => {});
+      }
       const n = dlg.getByRole('button', { name: /^Next/ });
       for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       if (!(await n.count())) break;
@@ -30,8 +34,9 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks();
-    const dlg = page.locator('[role=dialog]');
+    const dlg = page.locator('[role=dialog]').first();
     const pick = dlg.locator(PICK);
+    if (!(await pick.count())) c.ok(false, `dialog text at the end: ${((await dlg.innerText().catch(() => 'no dialog open')) || '').replace(/\s+/g, ' ').slice(0, 400)}`);
     c.ok(await pick.count() > 0, 'no "Choose a replacement table" button on the blocked preview');
     if (await pick.count()) {
       c.ok((await pick.first().textContent()).trim() === 'Choose a replacement table', 'the pick button label is not "Choose a replacement table"');
