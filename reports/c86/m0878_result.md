@@ -1,0 +1,2 @@
+REQ-0878 DUPLICATE scratch/c98_m0878 80ffe7d91 Process relay of 13 Dec 2026 (Governor 17:00Z: Opus spend cap $8/h, post M1, post M3 22:00Z feasibility), not a product defect. Its deadlines passed on 13/14 Dec, and the Opus $8/h target and M1 cutoff are restated in REQ-0880 (17:30Z). No code site, no test, no UI to walk (no App created, nothing to delete). Row is already marked "not in RC2 scope" in the ledger; origin/dev has no REQ-0878 commits.
+DONE f414b1d23
