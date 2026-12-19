@@ -68,3 +68,11 @@ test('Review (every use case tied to a strategy goal): the sticky side rail is n
     } finally { await ui.close(); }
   }
 });
+
+// REQ-1223: the Edit/Rename button was 23.99994 px tall under load (14 px line + 2 x 5 px padding, sub-pixel rounding), so the 24 px probe flaked.
+// A min height makes the 24 px target exact; every use of EDIT_BTN shares it.
+test('Review: the Edit/Rename button has a 24 px minimum height so the target never rounds under 24', async () => {
+  const src = fs.readFileSync(new URL('../../src/components/UseCaseNameEditor.jsx', import.meta.url), 'utf8');
+  const btn = src.match(/export const EDIT_BTN = '([^']+)'/)[1].split(' ');
+  assert.ok(btn.includes('min-h-6'), 'EDIT_BTN carries min-h-6');
+});
