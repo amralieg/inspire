@@ -1,0 +1,7 @@
+REQ-637 FIXED d28e84d1d already on origin/dev: Included/Excluded side-by-side lists by catalog (app: 16b4a2db9, fail-first test: 7c3dcac49, merge f740f7a58). ledger row still says OPEN but the code satisfies it (move buttons, per-list Select all / Deselect all).
+Evidence: app/frontend/test/ui/d2ClassifyTreeStep.ui.test.mjs on d28e84d1d, local run: tests 12, pass 12, fail 0. No code change needed, none made.
+Live walk: NOT DONE. Built v1.6.2-rc.9 dry-run release from d28e84d1d (leak scan 0 hits) and uploaded it to my-gcp; installer run 597390491860248 (task 264047731415381) FAILED at step_create_app_and_find_sp: "Create failed: Failed to create app inspire-c98-g637. Workspace 8259555029405006 has reached the maximum limit of 100 apps."
+Not attempted: deleting other Apps (destructive, not mine to remove); other profiles (brief limits this hour to my-gcp).
+Created and to delete (D-33): nothing created in the workspace except uploaded release files under /Users/<me>/c98g637/v1.6.2-rc.9-dry (no App, job, alert, dashboard or Genie space exists); rm of that folder is listed for Amr.
+Needs from Amr/coordinator: free an App slot on my-gcp (or allow another profile), then re-run: INSPIRE_RC_SETTINGS=~/rcset_g637.json python3 ~/inspire_kit/drive_install.py <repo> v1.6.2-rc.9-dry inspire-c98-g637, then walk the Classify step at 1440x900 and 1280x800.
+BLOCKED my-gcp workspace at 100-app limit: "Failed to create app inspire-c98-g637. Workspace 8259555029405006 has reached the maximum limit of 100 apps."
