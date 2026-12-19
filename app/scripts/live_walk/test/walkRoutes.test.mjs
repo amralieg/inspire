@@ -6,6 +6,7 @@ import { hashLink, START_PAGE } from '../../../frontend/src/lib/runPages.js';
 const dir = fileURLToPath(new URL('..', import.meta.url));
 for (const f of readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n))) {
   test(`${f}: a static hash route resolves to an app page`, async () => {
+    if (!/export const spec\b/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))) return; // a script-style walk runs on import (walk616_own exits 2 without --catalog); it has no spec to check
     const { spec } = await import(`../${f}`).catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; });
     if (!spec || typeof spec.route !== 'function') return;
     if (spec.removedDeepLink) return;
