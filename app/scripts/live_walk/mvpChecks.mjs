@@ -53,6 +53,8 @@ export function mvpStorageStep({ steps = [] }) {
   return { rag: 'PASS', decided: line[0] };
 }
 
+// M02: a Monitor wait that landed on the workspace sign-in page (bearer token expired) can never read a job line; stop at once instead of polling for 95 min.
+export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
 

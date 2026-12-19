@@ -130,3 +130,10 @@ test('B01 must-fail: no button at all, or Open MVP when a build must start, is c
   assert.match(mvpListRow({ labels: ['Open MVP'] }).cause, /no Build MVP button/);
   assert.match(mvpListRow({ labels: ['Open MVP'], named: true, noStart: false }).cause, /no Build MVP button/);
 });
+
+import { signedOut } from '../mvpChecks.mjs';
+test('M02 a sign-in redirect is detected so the Monitor wait stops at once', () => {
+  assert.equal(signedOut('https://ws.example/login.html?next_url=%2Foidc%2Foauth2%2Fv2.0%2Fauthorize#/monitor/1'), true);
+  assert.equal(signedOut('https://app.example/#/monitor/1'), false);
+  assert.equal(signedOut(undefined), false);
+});
