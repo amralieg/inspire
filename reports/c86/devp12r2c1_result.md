@@ -19,3 +19,12 @@ BLOCKED REQ-1471: serverless CI has no npm/node, so these node/frontend suites c
 --- devp12r2c1 (continues devp12r2; Governor 18 re-brief) ---
 Serverless node-suite submits stay held (D-G13-14) and origin/dev has no npm on serverless yet (REQ-1471 OPEN), so node suites are proven on GitHub CI for this branch plus a local targeted run.
 Local, node v24, pinned to branch base 11d51e68a: backend c47pin_REQ-595e.test.js + implementWizard.test.js = 95 tests, 95 pass, 0 fail; frontend test/req595Count.test.mjs = 8 tests, 8 pass, 0 fail. Browser (.ui) files need playwright, left to GitHub CI.
+REQ-595a PENDING local req595Count 8/8 pass; browser files in GitHub CI run 50454696799 (frontend shards); walk at final build (REQ-AUD-16)
+REQ-595b PENDING local req595Count 8/8 pass; GitHub CI run 50454696799; walk at final build
+REQ-595c PENDING local implementWizard 95/95 pass (with c47pin); frontend .ui files in GitHub CI run 50454696799; walk at final build
+REQ-595d PENDING same as REQ-595c
+REQ-595e PENDING local c47pin_REQ-595e 95/95 pass (shared run with implementWizard); GitHub CI run 50454696799
+REQ-1471 STILL-OPEN not fixed on dev, no serverless node submit made (D-G13-14); not this brief's code
+REQ-AUD-16 honoured: no walk now, screens walked at the final build
+GitHub CI workflow_dispatch run 50454696799 on scratch/c98_devp12r2c1 (https://github.com/amralieg/inspire/actions/runs/50454696799). No App, job, alert, dashboard or Genie space created (D-33 nothing to delete).
+WAITING 50454696799 github-ci read the run's jobs (gh run view 50454696799 --repo amralieg/inspire --json jobs), turn each row PASS or FAIL from the backend job and frontend shards, then DONE
