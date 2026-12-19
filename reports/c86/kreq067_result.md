@@ -6,5 +6,5 @@ REQ-067 FIXED scratch/c98_kreq067 7ade536c1 unit-proven, live NOT-WALKABLE (no u
 DONE 7ade536c1
 
 kreq067 (this session): origin/dev 327664c63 does not hold the App-side fix (grep toAnswer in valueCasePlan.js on dev: 0). Branch scratch/c98_kreq067 (7ade536c1 plus walker) merged with current dev: clean merge, valueCasePlan + valueDriversCalc + noCompanyNames 35/35 pass on the merged tree. Live proof stays NOT-WALKABLE for the conversion (see above; wk067c1r7 walk 964988004774570 proved groups EUR/USD separate, one USD total, mixed input gone). No App, job, schema or folder created by this session (D-33: nothing to delete). d00ValueNumbers and valueCasePlanAnchorEffort need GitHub CI (no node_modules, CI hold).
-REQ-067 FIXED scratch/c98_kreq067 MERGED_SHA unit-proven on dev+fix, live NOT-WALKABLE (no use case with a per-currency data-driven money input); ready to merge
-DONE MERGED_SHA
+REQ-067 FIXED scratch/c98_kreq067 4437d8999 unit-proven on dev+fix, live NOT-WALKABLE (no use case with a per-currency data-driven money input); ready to merge
+DONE 4437d8999
