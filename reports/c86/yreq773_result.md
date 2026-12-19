@@ -1,0 +1,6 @@
+# yreq773 result (branch scratch/c98_yreq773, base origin/dev 327664c63)
+Lines added/removed: src 0/0, tests 0/0. No source change; no App, job or schema created, so nothing to delete under D-33.
+Step 1: origin/dev already satisfies REQ-773 (formula bar under the title on every step and the story, every calculation kept). Landed in 7e1259f64 and 3dc8b65cb (plus e32e44dff, 3471fdcc2). Existing test: app/frontend/test/ui/c33Wz2FormulaBar.ui.test.mjs.
+Step 3: the live proof already exists from q773r8 (origin/scratch/c98_q773r8, DONE 64296f474): walk run 709073609021271 on my-aws, App build v1.6.2-rc.8 of dev (asset index-DI01s6Qu.js), 1440x900 and 1280x800 PASS, formula bar on all 10 wizard steps, 0 console errors, no 4xx/5xx. Also c104w65r7 walk run 917355395439714 on my-gcp PASS. That App and its schema were deleted by q773r8. A re-walk would repeat the same code (dev has no REQ-773 change since), so I did not install a new App.
+REQ-773 PASS 327664c63 live walk run 709073609021271 (my-aws, 1440x900 and 1280x800, shots REQ-773_desktop and REQ-773_laptop in /Workspace/Users/amr.ali@databricks.com/walks/q773r7walk_20261219T072259Z, deleted by q773r8 D-33 cleanup); dev already holds the fix at 7e1259f64 and 3dc8b65cb; the ledger row in app/docs/requirements/ledger.md is still OPEN and needs the coordinator to close it.
+DONE 327664c63
