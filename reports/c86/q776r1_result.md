@@ -1,0 +1,4 @@
+# q776r1 result (continues q776)
+REQ-776 ON-DEV scratch/c98_q776r1 9510676c2 Fixed by earlier attempts already on dev: 7e1259f64 (v4 step flow, Formula bar with Edit per box), e316078ba (fits 1440x900 and 1280x800), e32e44dff (FormulaBar). Tests on dev: frontend/test/ui/c33Wz7WizardSteps.ui.test.mjs (WZ7-B, WZ7-C) and c33Wz2FormulaBar.ui.test.mjs. No code change needed.
+Live walk: dry-run release of dev built (v1.6.2-rc.9-dry). my-gcp install run 960555700646817 FAILED (infrastructure): "Failed to create app inspire-c98-q776. Workspace 8259555029405006 has reached the maximum limit of 100 apps." Resubmitted once on my-aws: run 76983831636509 (App inspire-c98-q776, catalog amr_ali_cat).
+WAITING 76983831636509 my-aws when the run succeeds: walk App inspire-c98-q776 at 1440x900 and 1280x800 (wizard sliders without fold, Edit on a formula box lands on its step, 0 console errors, 1 screenshot per viewport), then delete the App per D-33
