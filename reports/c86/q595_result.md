@@ -1,0 +1,3 @@
+REQ-595 DUPLICATE scratch/c98_q595 11d51e68a Parent row is superseded by its split rows REQ-595a..REQ-595e (ledger row says "BUILDING (split a-e)"), each already on origin/dev: 595a 8ff8bfcd2 + cf30261f7 (value sort null-last, phone Sort by select), 595b 8ff8bfcd2 + 32f370b41 + 8d62c3902 (built-only MVP count), 595c/d/e f4e4dcde3 (one Report issue dialog, one failed-card choice set, error kept in report). All are ancestors of origin/dev 11d51e68a. Sibling task q595b (scratch/c98_q595b) owns the live proof of 595b; the remaining sub-row live walks belong to those rows, not this parent.
+REQ-595 NOT-WALKABLE parent row has no acceptance check of its own; no App, job, alert, dashboard or Genie space was created, so nothing to delete (D-33).
+DONE 11d51e68a
