@@ -5,3 +5,4 @@ REQ-1414-hash PASS served bundle assets/index-LnQVPQbl.js = built bundle in insp
 REQ-1414-scope NOT-WALKED the ledger's full proof (new MVP run, then REQ-028 q1 + 2 questions) was not run; this session proved the fix by the fail-first test (4 passed, rerun here) and the install + home walk only
 checks: noCompanyNames 11 pass; notebook copies identical (cmp); bundle-agent-notebook leaves no diff; notebook cells parse
 cleanup (D-33): no App, job, alert, dashboard or Genie space created; the walk was a one-time submit run; existing App inspire-c98-o1427b left in place as instructed
+DONE e6051219c8da62f62f91378459d3a2b5548ba16b
