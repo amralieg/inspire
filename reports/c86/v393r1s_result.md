@@ -1,0 +1,4 @@
+REQ-393 NOTE ledger row on origin/dev and q393r1 cover the built App's Agent page being off; neither mentions the Copy button or the permission dialog statement box (those are REQ-311/313/408 in app_shell/web/src/PermissionDialog.jsx). Walk covers both.
+Build v1.6.2-rc.9 dry-run of 56d14ea0e (not published), install to scratch App inspire-c98-v393 on my-gcp in progress.
+Continuation: no earlier v393r1 branch or work folder existed on this Arclet, so the build was redone here: wheels, dry-run release v1.6.2-rc.9 of 503cf1567 (app tree = dev 56d14ea0e), leak scan 0 hits, installer uploaded to my-gcp (catalog c98_wk8_inst), App inspire-c98-v393.
+WAITING 143891682235264 my-gcp when the installer run is TERMINATED SUCCESS (tail ~/c98w/v393r1s/it/install.log on inspire-w20 for the end line), walk REQ-393 incl. Copy-button clipboard text and permission-dialog statement box at 1440x900 and 1280x800, then delete App inspire-c98-v393 and the installer schema (D-33)
