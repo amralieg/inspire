@@ -1,8 +1,9 @@
 // REQ-330 (Ask Genie answer: headers match columns, one table, no "Asked Genie:" text) on a built Agentic App.
-// Usage: --mvp-url <built App URL> [--question "..."] ; runs both viewports (1440x900, 1280x800), one shot per viewport named REQ-330_<vp>.png.
+// Usage: --mvp-url <built App URL> --hash <built index-*.js> [--question "..."] ; runs both viewports (1440x900, 1280x800), one shot per viewport named REQ-330_<vp>.png.
 // Own file; the walk token reaches the built App the same way it reaches the Inspire App.
 import { args, launch, openContext, settle, results, mark, since } from './walklib.mjs';
 
+import { checkHash } from './walk330Checks.mjs';
 export const SCREENS = ['desktop', 'laptop'];
 
 // Pure check over what the page shows (a node test can drive it): the answer region's text, header texts, row cell counts, table count.
@@ -40,12 +41,14 @@ export async function run(argv = process.argv.slice(2)) {
   const res = results(a.out, { walk: 'ask330', mvp: a['mvp-url'] });
   const browser = await launch();
   let red = 0;
+  let hashFailures = [];
   for (const viewport of SCREENS) {
     const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
     const row = { id: `REQ-330_${viewport}`, viewport, title: 'Ask answer: headers match columns, one table, no Asked Genie text' };
     const m = mark(log);
     try {
       await page.goto(a['mvp-url'], { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
+      const h = checkHash(await page.content(), a.hash); row.served = h.served; hashFailures = h.failures;
       const open = page.getByRole('button', { name: /Ask Genie/ }).first();
       if (await open.count()) { await open.click(); await settle(page, 2000); }
       const pick = page.locator('[aria-label="Use cases with a Genie Agent"] button').first();
@@ -56,7 +59,7 @@ export async function run(argv = process.argv.slice(2)) {
       for (let k = 0; k < 40; k++) { await page.waitForTimeout(3000); const r = await readAnswer(page); if (r.tables >= 1 || /could not|error/i.test(r.last)) break; }
       const ans = await readAnswer(page);
       row.answer = { headers: ans.headers, rowCells: ans.rowCells, tables: ans.tables, last: ans.last };
-      row.failures = checkAnswer(ans);
+      row.failures = [...hashFailures, ...checkAnswer(ans)];
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     row.shot = `shots/REQ-330_${viewport}.png`;
     await page.screenshot({ path: `${a.out}/${row.shot}` }).catch(() => {});
