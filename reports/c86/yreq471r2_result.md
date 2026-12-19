@@ -6,3 +6,4 @@ REQ-471_desktop PASS 1440x900, walk471.mjs run 503499662849197 on my-aws, App in
 REQ-471_laptop PASS 1280x800, same run and App, 0 console errors, 0 page errors, no 4xx/5xx, 15 catalogs listed, shot shots/REQ-471_laptop.png
 REQ-471 PASS no code change (0 lines added or removed, src and tests); fix already on dev 3814bbfd0, live walk of current dev passes at both viewports.
 Cleanup (D-33): App inspire-c98-yreq471 confirmed absent on my-aws (apps get: does not exist); no job named for yreq471 on my-aws; no schema with 471 in amr_ali_cat or amr_ali_cat_02, catalog c98_yreq471_inst does not exist. Nothing left to delete.
+DONE e5a07954e
