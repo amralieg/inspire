@@ -8,7 +8,7 @@ const SID = '987654';
 const OPTIONAL = { statements: ['GRANT CREATE ON DATABASE databricks_postgres TO "builder@example.com";'], instructions: [], principal: 'builder@example.com',
   why: 'Optional: pages load faster once your admin runs this. Until then the App reads Delta tables.', optional: true };
 const ROW = { session_id: SID, use_case_id: 'N01-U01', spec_version: 1, status: 'ready_with_warnings', change_classes: 'initial', created_by: 'owner@example.com',
-  updated_at: '2026-10-25T04:00:00Z', spec_json: '{}', asset_status: JSON.stringify({ permissions: [OPTIONAL] }) };
+  updated_at: '2026-10-25T04:00:00Z', spec_json: '{}', asset_status: { permissions: [OPTIONAL] } };  // the history and status routes return asset_status parsed (an object), not a JSON string
 const UC = { use_case_id: 'N01-U01', Name: 'Predict churn', Statement: 'Find customers likely to leave', Solution: 'Rank by risk', Priority: 'High', _domain: 'Sales' };
 const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 const browser = await launch(); let red = 0;
@@ -22,7 +22,8 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     if (p.endsWith('/api/inspire/results')) { seen.push(p); return json(route, { results: null }); }
     if (p.endsWith('/api/inspire/implement/history')) { seen.push(p); return json(route, { latest: [ROW], notebook_run: null }); }
     if (p.endsWith('/api/inspire/implement/status')) { seen.push(p); return json(route, { history: [ROW], latest: ROW }); }
-    return route.continue();
+    // Every other read of this fresh install is answered empty, so the walk sees no 403 from tables the install has not built.
+    seen.push(p); return json(route, {});
   });
   try {
     await page.goto(`${APP}/#/build/${SID}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
