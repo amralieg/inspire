@@ -57151,7 +57151,10 @@ Only include entries for subdomains that need renaming. Start your response with
                              if not re.search(r"(?<![a-z0-9_])" + re.escape(c.lower()) + r"(?![a-z0-9_])", text))
             if unnamed:
                 gaps[fqtn] = unnamed
-        self.signal_column_gaps = {t: list(c) for t, c in sorted(gaps.items())}  # REQ-700-c27: the results readout reads this
+        # REQ-700-c27: the results readout reads this. The catch-all loop calls this once per round, so keep every
+        # table seen in an earlier round; a later round with no gaps must not erase them.
+        seen = getattr(self, "signal_column_gaps", None) or {}
+        self.signal_column_gaps = {t: sorted(set(seen.get(t, [])) | set(gaps.get(t, []))) for t in sorted(set(seen) | set(gaps))}
         if gaps:
             self.logger.info(f"[SIGNAL-COLUMN FIRED] {inspire_plural(len(gaps), 'table')} with high-signal columns that no use "
                              f"case names; one targeted retry each: "
