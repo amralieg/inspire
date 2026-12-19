@@ -1,0 +1,5 @@
+REQ-782 PASS scratch/c98_yreq782 origin/dev 327664c63 already satisfies the row: value wizard step "Your adjustments" (name + value, amount adds / percent multiplies, increase/decrease) feeds formula bar, total, story and Edit panel; landed in 6f9504b5c 840547ee4 e316078ba 534d0eff7 bab3d9443 5f0491be9; backend valueCasePlan.test.js 18/18 (q782r3).
+REQ-782 live proof (inherited, newest earlier brief c104w49c1r7, result DONE 4a3ace3e2 on origin/scratch/c98_c104w49c1r7): my-aws walk run 928054393361823, build v1.6.2-rc.9, App inspire-c98-c104w49c1r1, opened Edit value, Recalculate, Next to "Your adjustments"; 1440x900 and 1280x800 PASS, 0 console errors, 0 page errors, 0 4xx/5xx; shots REQ-782_desktop.png and REQ-782_laptop.png in the results folder. The walker fix (walk782.mjs, commit chain c4c30ec4f) lives on that branch, not on dev; the coordinator may merge it.
+No new App, job, alert, dashboard or Genie space created by this session (D-33: nothing to delete). Ledger row 1097 still says OPEN: the coordinator should flip it to DONE.
+Lines added/removed: src 0/0, tests 0/0 (result file only).
+DONE 1fce436c5
