@@ -2823,6 +2823,8 @@ _NOTEBOOK_WIDGET_NAMES = [
     "inspire_implement_use_case",
     "inspire_implement_spec_version",
 ]
+# REQ-1469: params the App sets on the job run only (no widget is created for them); the launcher forwards them to the child run it starts.
+_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot"]
 
 # COMMAND ----------
 
@@ -21830,7 +21832,9 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
             # REQ-251: "at least 1 or auto" is a numeric range plus a non-number choice; it is read as the range, or as any value when the
             # default is that non-number choice, so the repair does not loop on it.
             alt = _GENIE_ALLOWED_ALT_RE.fullmatch(str(widget.get("allowed") or "").strip())
-            if alt and genie_allowed_rule(alt.group(1)) is not None:
+            # Only a one-sided range ("at least 1") takes the alternative; a closed "0 to 1, or empty" stays unreadable and is sent back.
+            alt_rule = genie_allowed_rule(alt.group(1)) if alt else None
+            if alt_rule is not None and (genie_rule_parts(alt_rule)[0] is None) != (genie_rule_parts(alt_rule)[1] is None):
                 kept = alt.group(1) if _GENIE_WIDGET_NUMBER_RE.fullmatch(str(widget.get("default") or "").strip()) else ""
                 print(f"[RANGE-ALT FIRED] widget {name}: '{widget.get('allowed')}' read as '{kept or 'any value'}'", flush=True)
                 widget["allowed"] = kept
@@ -74013,7 +74017,7 @@ def main():
             import uuid as _jl_uuid
             _generated_sid = str((_jl_uuid.uuid4().int >> 64) & 9223372036854775807)
             _job_widgets = {}
-            for _wn in _NOTEBOOK_WIDGET_NAMES:
+            for _wn in _NOTEBOOK_WIDGET_NAMES + _JOB_ONLY_PARAM_NAMES:
                 try:
                     _job_widgets[_wn] = dbutils.widgets.get(_wn)
                 except Exception:
