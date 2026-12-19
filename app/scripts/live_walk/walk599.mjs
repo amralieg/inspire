@@ -25,6 +25,8 @@ export const spec = {
     }
     const dlg = page.locator('[role=dialog]').first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
+    // The wizard loads the use case and its steps first (spinner text): wait for it to settle before reading, else the first read sees only the spinner and the loop ends.
+    await page.waitForFunction(() => { const d = document.querySelector('[role=dialog]'); return d && !/Loading the/i.test(d.innerText); }, null, { timeout: 90000 }).catch(() => {});
     a.texts = [];
     for (let i = 0; i < 12; i++) {
       await page.waitForTimeout(1500);
