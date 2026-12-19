@@ -22,7 +22,9 @@ export const spec = {
     const btns = page.locator('[data-grid-row]:has([data-uc-icon=schema]) button[aria-label^="Expand "]');
     const total = Math.min(await btns.count(), 12);
     for (let i = 0; i < total; i++) {
-      await btns.nth(i).click(); await page.waitForTimeout(3500);
+      // an expanded schema row flips its label to Collapse, so the next unexpanded one is always the first match (nth(i) ran past the shrinking list and timed out)
+      if (!(await btns.count())) break;
+      await btns.first().click(); await page.waitForTimeout(3500);
       if (await page.locator('[data-grid-row] svg[data-uc-icon=table], [data-grid-row] svg[data-uc-icon=view]').count()) break;
     }
   },
