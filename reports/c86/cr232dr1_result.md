@@ -2,3 +2,4 @@ REQ-232 ON-DEV: origin/dev 6e18ce464 already fixes it. Settings writes use the A
 Red check (done here, missing from the earlier q232 run): removing IMPLEMENT_MODIFY_NEED from _implement_app_sibling_access in inspire_lib.py and the notebook copy made that test fail (1 failed); restored, tree clean.
 APP: no code commit (dev already fixes it; the test covers it and is red under mutation).
 Not done: no live walk (NOT-WALKED; the row's "live republish pending" step needs an installed build and the REQ-1481 hold applies). Not changed: no code, no test. No App, job, alert, dashboard or Genie space created.
+DONE a73333f8b
