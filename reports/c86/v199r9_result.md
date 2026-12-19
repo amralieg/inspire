@@ -57,3 +57,4 @@ REQ-408_laptop PASS same at 1280x800; shot reports/c86/shots/REQ-408_laptop.png
 REQ-199 PASS (dialog gap: Copy clipboard text and scrollable statement box, both viewports; shots REQ-199_desktop.png, REQ-199_laptop.png). Ledger REQ-199 is the vibe-grouping row: its ~1 h MVP rebuild live proof is NOT done and not covered.
 D-33 cleaned on my-aws: Apps inspire-c98-v199r2, r6, r8 (apps list shows none); workspace folders c98v199r1, r2, r3walk, r4walk, r5walk, r6, r7walk, r8, r9walk and /Shared/inspire-ai/apps/inspire-c98-v199r{2,6,8}; schemas amr_ali_cat_02.c98_v199r3, amr_ali_cat.c98_v199r6_inst, amr_ali_cat.c98_v199r8_inst dropped. Walk jobs were one-off submit runs (no job objects). Nothing refused.
 Not being worked on: node suites (REQ-1471 hold), vibe-grouping MVP rebuild, Preview/Readiness/Validate/Repair/MVP (L-gen).
+DONE 7db61e251
