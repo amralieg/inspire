@@ -237,3 +237,30 @@ def test_successful_npm_ci_returns_quietly(tmp_path, monkeypatch):
     runner = _load_runner()
     monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, "added 300 packages"))
     runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
+
+
+def test_provisioned_node_runs_npm_through_npm_cli_js_not_the_wheel_bin_stub(tmp_path, monkeypatch):
+    """REQ-1471: nodejs-wheel's bin/npm is a stub (`require('../lib/cli.js')`) that fails with MODULE_NOT_FOUND; npm must run as `node <npm-cli.js>`."""
+    runner = _load_runner()
+    pkg = tmp_path / "nodejs_wheel"
+    cli = pkg / "lib" / "node_modules" / "npm" / "bin" / "npm-cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("")
+    (pkg / "bin").mkdir()
+    for tool in ("node", "npm"):
+        (pkg / "bin" / tool).write_text("")
+    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, str(pkg / "bin") + "\n"))
+    env = runner.ensure_node({"PATH": "/usr/bin"})
+    seen = []
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
+    runner.install_node_deps(str(tmp_path), env)
+    assert seen[0][:2] == ["node", str(cli)] and seen[0][2] == "ci"
+
+
+def test_npm_on_the_image_is_still_called_as_npm(tmp_path, monkeypatch):
+    runner = _load_runner()
+    seen = []
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
+    runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
+    assert seen[0][0] == "npm"

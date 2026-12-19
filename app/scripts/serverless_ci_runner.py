@@ -136,13 +136,18 @@ def ensure_node(env=None):
     bindir = out.strip().splitlines()[-1] if code == 0 and out.strip() else ""
     if bindir and os.path.isdir(bindir):
         env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
+        # the wheel's bin/npm is a stub (require('../lib/cli.js')) that fails MODULE_NOT_FOUND; npm runs as `node npm-cli.js`
+        cli = os.path.join(os.path.dirname(bindir), "lib", "node_modules", "npm", "bin", "npm-cli.js")
+        if os.path.isfile(cli):
+            env["INSPIRE_NPM_CLI"] = cli
         print("node toolchain provisioned: " + bindir)
     return env
 
 
 def install_node_deps(cwd, env):
     """REQ-1471: `npm ci` must succeed before node --test; a failure raises with rc and npm's output (the run error field is the only text a failed task returns)."""
-    code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd, env)
+    cli = env.get("INSPIRE_NPM_CLI")
+    code, out = run((["node", cli] if cli else ["npm"]) + ["ci", "--no-audit", "--no-fund"], cwd, env)
     print("npm ci rc=%d" % code)
     if code:
         raise RuntimeError("npm ci rc=%d in %s\n%s" % (code, cwd, out[-3000:]))
