@@ -93,3 +93,12 @@ export const scriptSrcs = (html) => [...String(html || '').matchAll(/<script[^>]
 export function featureServed(texts, word) {
   return (texts || []).some((t) => String(t || '').includes(word));
 }
+
+// REQ-189: a failed build was reported as the first 300 chars of the status body (the spec JSON), hiding the cause. The cause is the
+// "Status message:" line of /implement/diagnostics ({text}); keep that line (and the build/preview run ids), never the spec.
+export function buildFailure(diag) {
+  const t = String((diag && diag.text) || '');
+  const pick = (k) => ((new RegExp(`^${k}: (.*)$`, 'm').exec(t) || [])[1] || '').trim();
+  const out = ['Status message', 'Build run id', 'Preview run id'].map((k) => [k, pick(k)]).filter((x) => x[1]).map((x) => `${x[0]}: ${x[1]}`);
+  return out.length ? out.join(' | ').slice(0, 900) : 'no diagnostics text';
+}

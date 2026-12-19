@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId, jobRunVerdict, builtAppUrl, scriptSrcs, featureServed } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId, jobRunVerdict, builtAppUrl, scriptSrcs, featureServed, buildFailure } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -107,4 +107,12 @@ test('must fix: L06 reads the built App itself, not the static App-look catalog 
   assert.equal(featureServed(['<html></html>', 'var a="Risk score"'], 'Risk'), true);
   assert.equal(featureServed(['<html></html>', ''], 'Risk'), false);
   assert.equal(featureServed([], 'Risk'), false);
+});
+
+test('must fix: a failed build reports its status message, not the spec JSON (REQ-189)', () => {
+  const text = 'go/inspire build diagnostics\nBuild status: failed\nBuild run id: 7\nPreview run id: 9\nStatus message: App not published: 429 Too Many Requests\nOther: x';
+  const f = buildFailure({ text });
+  assert.match(f, /Status message: App not published: 429 Too Many Requests/);
+  assert.match(f, /Build run id: 7/);
+  assert.equal(buildFailure({}), 'no diagnostics text');
 });
