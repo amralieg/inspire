@@ -1,0 +1,4 @@
+REQ-624 ON-DEV: origin/dev 43b998d47 already brands all four formats: brand.js (BRAND_NAME go/inspire, Nova mark); agentPdf.js (wordmark, cover and footer mark); agentPptx.js (cover go/inspire, Nova image); infog/useCase.js (go/inspire footer); xlsxDoc.js (Summary B1 go/inspire and embedded Nova PNG). Merged via 673767e3c and earlier (15 commits name REQ-624). Local runs on dev: gi1Brand, c25AgentPdf, c25AgentPptx 26/26 pass; c34InfogSpread, c40wr_wrdocs.xlsx 12/12 pass; gi6Brand, c43DocInfo 9/9 pass; noCompanyNames 11/11 pass; notebook copies cmp-identical, bundle leaves no diff.
+Gap: no test asserted the Excel name and logo. Added gi1Brand 'REQ-624: the Excel Summary shows go/inspire and the Nova mark image': red on xlsxDoc.js from 587b852e0^ (pre-branding), green on dev (5/5).
+Code commit: none needed (test only) 199e4ca81. No UI or agent change; no App, job or alert created. NOT-WALKED (test-only row).
+DONE fb775066d
