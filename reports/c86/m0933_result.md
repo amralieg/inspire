@@ -1,0 +1,2 @@
+REQ-0933 NOT-WALKABLE scratch/c98_m0933 80ffe7d91 Row is a coordinator reporting instruction (Governor 04: "post the new milestone dates in your next beat"), recorded as State BUILDING, Lane/branch empty, Live acceptance check empty, Release "not in RC2 scope". No product code, UI or test surface: git log origin/dev --grep REQ-0933 has no commits; grep for the row in ledger.md finds only this row. No code change made; nothing created on any workspace, so nothing to delete (D-33). Coordinator action: post milestone dates in a heartbeat, then close the row.
+DONE 80ffe7d91
