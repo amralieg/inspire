@@ -52,4 +52,4 @@ REQ-330_laptop PASS same checks at 1280x800, served asset index-DCl4bUAC.js = bu
 g330r14: run 289940167771713 (g330r13_20261219T170649Z) also PASS on both rows. It did not record the asset hash, so the walker was extended (servedAssets.mjs checkServed + --hash; test walkAsk330Opener.test.js fails before, 4/4 pass after; noCompanyNames 11/11, notebook cmp ok) and re-run as 643031839508851.
 D-33 cleanup: SKIPPED, listed for the coordinator: App inspire-c98-g330 and MVP App inspire-live-walk-event (Apps held back per the 17:08Z App delete stop); installer job not found by name in my-aws job list; schemas in amr_ali_cat that this run created cannot be told apart from other walkers' schemas, so none dropped (destructive, not attributable).
 Not worked on: any other REQ; Preview/Validate/Repair/MVP untouched (REQ-1481 hard stop).
-DONE b92f61a39
+DONE c069b1367
