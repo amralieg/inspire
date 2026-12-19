@@ -29,6 +29,13 @@ class JobSpec(unittest.TestCase):
                 job_spec("n", "/Workspace/x", bad, "s.mjs", [])
         self.assertEqual(job_spec("n", "/Workspace/x", "https://a.example/", "s.mjs", [])["tasks"][0]["spark_python_task"]["parameters"][3], "https://a.example/")
 
+    # REQ-1151 (q1151r21 run 166945615013288): the walk was given the repo path app/scripts/live_walk/lifecycle.mjs, but the scripts are imported flat into
+    # <base>/_scripts, so node died with MODULE_NOT_FOUND. A repo-relative path under live_walk/ resolves to the flat script name.
+    def test_repo_relative_script_path_resolves_to_the_flat_name(self):
+        for given in ("app/scripts/live_walk/lifecycle.mjs", "./app/scripts/live_walk/lifecycle.mjs", "live_walk/lifecycle.mjs", "lifecycle.mjs"):
+            p = job_spec("n", "/Workspace/x", "https://app", given, [])["tasks"][0]["spark_python_task"]["parameters"]
+            self.assertEqual(p[1], "lifecycle.mjs", given)
+
     # must keep: without --classic the walk stays on serverless (environment version 4) with no cluster.
     def test_default_walk_stays_serverless(self):
         spec = job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])

@@ -7,6 +7,7 @@ CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never mor
 
 
 def job_spec(name, ws, app, script, extra, classic=None):
+    script = re.sub(r"^(?:.*/)?live_walk/", "", script)  # scripts are imported flat into <ws>/_scripts, so a repo-relative path is reduced to its file name
     if not re.match(r"^https?://[^/\s]+", app or ""):
         raise ValueError(f"--app must be the full App URL (https://<host>), got {app!r}")
     # max_retries 0: a red walk must not be run again by the platform (a second run repeats every start the first one made and overwrites walk.log).
