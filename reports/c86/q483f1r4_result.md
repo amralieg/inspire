@@ -20,3 +20,4 @@ B06_mvp_assets_green FAIL desktop and laptop: no MVP assets (consequence of B03)
 q483f1r4: not re-run: a re-walk needs a use case on the 140-row orders table (new Discover ~10 min plus the 25 min MVP wait); recorded for the coordinator. Earlier live walk q483nsr7 (my-uae) had B01-B05 PASS at both viewports.
 REQ-483 PASS-PENDING 357905845: access row proven live (B01, B02: App reads the user's own table); B03-B06 not proven because of the 8-row fixture.
 D-33 cleanup (my-aws): deleted App inspire-c98-q483f1; Discover and MVP jobs of its SP (628569354016205, 890646137051201, 908999700575084, two with an active run cancelled first); schema amr_ali_cat_02.q483f1_own; workspace folder c98q483f1; walk folders q483f1r1_*, q483f1r3_* (six). No MVP App or Genie space was created (B03 never started a build). Installer job: none found by name or creator. All deletes rc=0 (the second cancel-run timed out, rc=124, its job delete still succeeded); verified gone.
+DONE ef3680033
