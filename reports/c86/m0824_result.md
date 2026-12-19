@@ -1,2 +1,2 @@
 REQ-0824 DUPLICATE 8e6c7589c Row is a coordinator status log of builder walk results (2026-12-13), not a code defect: no site to fix, no UI acceptance check of its own. Its three items live on their own rows: REQ-791 DONE (ledger line 1105), REQ-608 DONE (line 993, on dev ae712f205, walk800c PASS both viewports), REQ-017 tracked on its own row (line 204, open). Follow-up row REQ-0828 (line 1142) supersedes it (REQ-793 / REQ-608 / REQ-017 re-dispatched). No earlier commit on origin/dev names REQ-0824 (git log --grep). Nothing created, nothing to delete (D-33). No code changed, so the pre-push checks are not applicable.
-DONE 6d865f1cd
+DONE e6cdc5274
