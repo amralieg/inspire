@@ -83,3 +83,18 @@ export function results(out, meta) {
 }
 
 export const RAG = { PASS: '🟢', FAIL: '🔴', AMBER: '🟡', 'NOT-RUN': '⚫' };
+
+// A run row opens the Monitor page while the run is still going (no Overview tab) and Review once it is complete. The walks that read the Overview open the
+// first run that lands on Review, so the run order on the Start page (a run started by another walk comes first) cannot turn a row red.
+export async function openCompletedRun(page, { max = 12 } = {}) {
+  const runs = page.locator('[data-run]:has([data-run-boxes]) button');
+  const n = Math.min(await runs.count(), max);
+  if (!n) throw new Error('no run row on the App');
+  for (let i = 0; i < n; i += 1) {
+    await runs.nth(i).click(); await settle(page, 4000);
+    if (/#\/review\//.test(page.url())) return { runRows: await runs.count().catch(() => n), tried: i + 1 };
+    await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+    await page.locator('[data-run] [data-run-boxes]').first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
+  }
+  throw new Error(`none of the first ${n} runs opens Review (all still running)`);
+}

@@ -2,7 +2,7 @@
 // Usage: --out DIR (App from walklib). Opens the first run, reuses an existing .xlsx in Documents or generates the overall workbook, downloads it, inspects hyperlinks.
 import { writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+import { args, launch, openContext, settle, results, APP, openCompletedRun } from './walklib.mjs';
 const a = args(); const out = a.out;
 const res = results(out, { walk: 'REQ-624', title: 'Excel export carries the go/inspire branding' });
 const browser = await launch(); let red = 0;
@@ -12,10 +12,7 @@ for (const viewport of ['desktop', 'laptop']) {
   try {
     await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
     await page.locator('[data-run] [data-run-boxes]').first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
-    const runs = page.locator('[data-run]:has([data-run-boxes]) button');
-    row.runRows = await runs.count();
-    if (!row.runRows) throw new Error('no run row on the App');
-    await runs.first().click(); await settle(page, 5000);
+    Object.assign(row, await openCompletedRun(page)); row.clicks = [...(row.clicks || []), 'open first completed run'];
     row.url = page.url().replace(APP, '');
     await page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(page, 2000);
     await page.locator('[data-overview-panel=documents]').click(); await settle(page, 3000);
