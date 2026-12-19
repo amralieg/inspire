@@ -14,4 +14,4 @@ REQ-772 PASS laptop 1280x800 same build and run, wizard steps all fit (h 768), c
 REQ-772 PASS overall: no code change needed (landed on dev: 50303ee88, b5cdbffbd, test c33Wz7WizardSteps.ui.test.mjs). Not separately verified: served asset hash vs build (walk script does not print it; the App was installed from this exact dry-run build).
 D-33 cleanup: deleted App inspire-c98-q772 (my-aws, state DELETING at last check), folder /Users/amr.ali@databricks.com/c98q772 (my-aws and my-gcp), walk results walks/q772r2_20261219T061802Z (my-aws). No jobs or alerts created by me remain known; installer job runs are run history only. Refused deletes: none.
 Lines: 0 src, 0 tests added/removed.
-DONE 835fde941
+DONE 80cb72a86
