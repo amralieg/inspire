@@ -1,0 +1,3 @@
+REQ-348 NOT-WALKABLE scratch/c98_xreq348 3814bbfd0 origin/dev already satisfies the row, no code change. The two v144 failures from q348g7r3 (duckdb harness shims; stale expectation) were fixed on dev by 41cb93e54 and b5aa38714 (REQ-229, D-G17-6). Local run on origin/dev 3814bbfd0 with duckdb 2.x, sqlglot, psycopg, pyyaml: v144 97 passed; v140+v146+v150 835 passed (the one v146 failure was a missing pyyaml in my venv, passes once installed); v157+v162_app_blocks+v164 401 passed, 3 skipped. Test-suite row, no UI, nothing to screenshot. Not run: node suites (serverless CI hold). Lines added/removed: src 0/0, tests 0/0.
+No App, job or other asset created. Local venv only.
+DONE 3814bbfd0
