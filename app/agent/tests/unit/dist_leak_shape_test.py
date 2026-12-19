@@ -45,7 +45,7 @@ def test_the_build_plugin_escapes_the_at_sign_of_that_run():
 FLAGGED = {
     "agent/tests/unit/v140_implement_test.py": ["(/|Users/x/app_source)"],
     "agent/tests/unit/v210_release_tools_test.py": ['"/|Users/me/x"'],
-    "scripts/live_walk/README.md": ["/Workspace/|Users/<you>"],
+    "scripts/live_walk/README.md": ["/Workspace/|Users/<you>", "--profile my-|gcp"],
     "scripts/live_walk/test/walkwkui.test.mjs": ["/Workspace/|Users/a/b", "a.b|@c.com", "179756|5759268861947"],
     "scripts/live_walk/wkc3b_rows.mjs": ["179757|4006678134571"],
 }
