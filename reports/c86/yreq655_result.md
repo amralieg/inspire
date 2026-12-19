@@ -3,3 +3,4 @@ REQ-655_desktop PASS (carried from origin/scratch/c98_q655r5 ffa292f56) build 80
 REQ-655_laptop PASS (same walk) 1280x800, same step, same footer y, console=0 bad=0, shot reports/c86/q655r5_shots/REQ-655_laptop.png on that branch
 D-33: q655r5 cleaned its App, schema and workspace folders; this session created nothing.
 Coordinator: ledger row REQ-655 can be closed DONE on this evidence.
+DONE 00880ec1d
