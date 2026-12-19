@@ -4,3 +4,4 @@ Evidence: desktop 1440x900 W01-W09 PASS (branch c98_c104w18r5 @ cf90c2abf, run 5
 No code change, no new App, job or schema created by h1147, so nothing to clean up under D-33 (earlier branches' owed cleanup stays with them).
 Not done: no new live walk by h1147 (not needed, rows already PASS on both viewports).
 REQ-1147 DUPLICATE of REQ-1153 (wizard rows W01-W09 PASS both viewports; evidence above) scratch/c98_h1147 dc1836acb
+DONE 1ad1d58cd
