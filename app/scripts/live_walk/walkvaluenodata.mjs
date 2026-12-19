@@ -1,17 +1,19 @@
 // C72-VALUE-NODATA: the Value dialog on a use case whose tables hold no rows shows the clear fallback notice (estimates you can change), keeps going, and does not crash.
 // Usage: --session <run id> --uc <use case title whose tables are empty>.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const FALLBACK = /could not read the data for this; the numbers are estimates you can change/;
 export const spec = {
   id: 'C72-VALUE-NODATA', title: 'Value dialog on empty tables: no-data fallback, no crash', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-    await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
-    await page.getByRole('button', { name: /^Next/ }).first().click().catch(() => {});
+    // REQ-492/REQ-558: the drawer covers the page-wide first row button (click timeout), so click this use case's own row button; a valued use case's Edit value opens the REQ-771 panel, so press Recalculate to reach the wizard.
+    await rowOfUc(page, a.uc).getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
+    const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
+    const rc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click({ timeout: 10000 }); await page.waitForTimeout(3000); }
+    await d.getByRole('button', { name: /^Next/ }).first().click({ timeout: 90000 }).catch(() => {});
     await page.waitForTimeout(8000);
   },
   async expect(page) {

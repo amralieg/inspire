@@ -6,3 +6,16 @@ dryRunSuite(test, assert, spec, `<div role="dialog">${note}<p>${body}</p></div>`
   ['the fallback notice is missing', `<div role="dialog"><p>${body}</p></div>`], ['the notice has other text', `<div role="dialog"><p role="note" data-fallback-notice>oops</p><p>${body}</p></div>`],
   ['the dialog shows an error alert', `<div role="dialog">${note}<p role="alert">crash</p><p>${body}</p></div>`], ['the dialog is not open', '<p>nothing</p>'],
 ], { session: '1', uc: 'x' });
+// REQ-558 fail-first (q558f1r5 live run): a page-wide first button is covered/disabled and a valued use case opens the Edit panel; the walk must use its own row and press Recalculate.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(new URL('../../../frontend/package.json', import.meta.url))('playwright');
+test('REQ-558: steps click the chosen row Edit value, then Recalculate, then Next', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(3000);
+    await p.setContent('<div><input type="checkbox" aria-label="Select Other"><button id="o" disabled>Edit value</button><button>Build MVP</button></div><div><input type="checkbox" aria-label="Select Mine"><button id="e">Edit value</button><button>Build MVP</button></div>');
+    await p.evaluate(() => { document.getElementById('e').onclick = () => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = '<p>Edit value</p><button>Recalculate</button>'; d.querySelector('button').onclick = () => { d.innerHTML = '<button>Next</button>'; d.querySelector('button').onclick = () => { d.innerHTML = '<p data-fallback-notice>kinds</p>'; }; }; document.body.append(d); }; });
+    await spec.steps(p, { uc: 'Mine' });
+    assert.equal(await p.locator('[role=dialog] [data-fallback-notice]').count(), 1);
+  } finally { await b.close(); }
+});
