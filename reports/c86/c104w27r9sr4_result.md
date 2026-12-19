@@ -62,3 +62,4 @@ REQ-1414 PASS-with-limit not claimable: Genie Agent built (2 Genie Agents, B05 P
 REQ-1416 BLOCKED: the row needs the uninstall walk and the R03/R04 post-walk after the MVP; not run (time; B06 FAIL stops the chain).
 Separate FAIL carried from r7 (not re-run, per REQ-1427): readiness run 635297814000571 for AI011UC007, INTERNAL_ERROR, "Settings: no step of this notebook reads act_now_share, review_share, min_probability, min_rows, ...".
 D-33 cleanup DONE and verified (apps get -> does not exist): Apps inspire-c98-c104w27r2 and inspire-live-walk-customer (my-uae), App inspire-c98-c104w27r1 (my-gcp); jobs 458770338079505 and 395362510409749 (my-uae); Genie spaces "Merge Duplicate Customer Records" and "Credit Hold Review Queue" (my-uae, trashed, list shows 0). No Dashboard or Alert asset was found to delete. Other builders' Apps left alone. No refused deletes.
+DONE cf158bcd4
