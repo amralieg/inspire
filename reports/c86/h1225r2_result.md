@@ -1,0 +1,2 @@
+REQ-1225 NOT-WALKABLE (already satisfied on dev, no code change) scratch/c98_h1225r2 at origin/dev dc1836acb: the decided tests app/frontend/test/ui/c22Ui6.ui.test.mjs (results#15) and app/frontend/test/ui/w65A11y.ui.test.mjs (W65 value map) pass locally, 13 of 13, node --test with prebundle. The row is a test-regression issue, not a UI check; earlier attempts (c98_h1225, q1225, q1225g7, xreq1225) reached the same result. No App, job or other asset created, nothing to delete.
+DONE dc1836acb
