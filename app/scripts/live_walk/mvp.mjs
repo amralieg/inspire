@@ -120,7 +120,11 @@ if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice
 });
 if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(0); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
-  await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
+  // hw17br4: the button shows its label while the use case schema is still being created ("Build waits for it") and stays disabled; wait for it to enable like a person does (up to 5 min), record why when it never does.
+  const go = dlg.getByRole('button', { name: FINAL_BUTTON }).first();
+  for (let w = 0; w < 100 && (await go.isDisabled().catch(() => true)); w++) await page.waitForTimeout(3000);
+  if (await go.isDisabled().catch(() => true)) { meta.buildDisabledText = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(-700); throw new Error('Build it Now stayed disabled for 5 min'); }
+  await go.click();
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
