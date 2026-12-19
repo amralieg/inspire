@@ -233,7 +233,7 @@ function registerImplementRoutes(app, deps) {
     Object.defineProperty(req, 'query', { value: { ...(req.query || {}), ...pinned }, writable: true, configurable: true, enumerable: true });
     if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) Object.assign(req.body, pinned);
   }
-  const requireToken = (req, res, next) => requireIdentity(req, res, async (err) => {
+  const requireToken = (req, res, next) => (req.arrivedAt = req.arrivedAt || Date.now(), requireIdentity(req, res, async (err) => {
     if (err) return next(err);
     try {
       await pinTarget(req);
@@ -250,7 +250,7 @@ function registerImplementRoutes(app, deps) {
     }
     if (!hidden) return next();
     return PM_ERROR.sendFailure(res, 403, PM_ERROR.sessionRefusalText(hidden), { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
-  });
+  }));
   const liveCache = C.createLiveCache();
   const missingControlLogs = new Map();
   const fetchJsonFor = (req) => (path) => jsonOf(dbFetch, req.dbHost, req.dbToken, path);
@@ -368,11 +368,11 @@ function registerImplementRoutes(app, deps) {
     return ((await describedRows(host, token, warehouseId, table, statementFor)) || []).map(I.parseImplementRow);
   }
 
-  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false) {
+  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false, parallel = false) {
     const table = I.implementTableName(catalog, schema);
     // REQ-569: one use case is read by the asked id, then by its other form when the session saved that one.
     if (!useCaseId) return implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, null, existing, lean));
-    return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)));
+    return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)), undefined, parallel);
   }
 
   // The build record is the App's own tracking table, so it is read as the App, as the Build page's status and history read it. The
@@ -558,35 +558,48 @@ function registerImplementRoutes(app, deps) {
     const modelName = asked || I.defaultModelName(table);
     const elsewhere = !I.sameSchema(modelName, table);
     const sid = sessionIdOf(req);
-    // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
-    const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
+    const began = Date.now();
+    // REQ-1260: the builder identity and the warehouse permission read need nothing from the table reads, so they ride the same wave.
+    // REQ-1260: the columns read is an information_schema read of the table's shape, no row of it; it starts with the access read and is
+    // used only when that read says the table exists and is writable (its answer or error is held until then, as the count was).
+    const columnsRead = I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table))).then((columns) => ({ columns }), (error) => ({ error }));
+    // REQ-1260: the person's own read of the same access rows (for the offer to open a new App's gaps) needs nothing from the App's read;
+    // it starts with the first wave and is awaited only when the App's rows show gaps (before: a second, sequential SQL wave).
+    const personToken = P.forwardedTokenOf(req);
+    const personRead = personToken ? accessRowsOf(req, personToken, warehouseId, table) : Promise.resolve([]);
+    // REQ-1260: the App's own warehouse check depends only on the request, not on the access rows, so it starts with the first wave.
+    const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
+    const ownWarehouseRead = own ? appWarehouseCheck(req, options.appWarehouse, '', true) : null;
+    if (ownWarehouseRead) ownWarehouseRead.catch(() => {});
+    const [rows, useCase, modelRows, holder, builderPrincipal, warehouse] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
       loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
       elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
       loadBuilderPrincipal(req),
       appWarehouseCheck(req, warehouseId, options.warehouseName),
-      options.appWarehouse && options.appWarehouse !== warehouseId ? appWarehouseCheck(req, options.appWarehouse, '', true) : null,
     ]);
+    if (options.timings) options.timings.output_access = Date.now() - began; // REQ-1260: the first SQL wave of the output check, apart from its columns wave
     // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
     // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
     const person = P.forwardedTokenOf(req);
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
     const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
+    if (options.timings) options.timings.output_schema = Date.now() - began; // REQ-1260: after the schema read, to name the stage after the first wave
     const builderName = builderLabelOf(builderPrincipal);
     const access = I.outputAccess(rows, table, { builder, createsSchema, identity: builderName });
     const model = I.trainsModel(useCase)
       ? I.modelAccess(elsewhere ? modelRows : rows, modelName, { builder, createsSchema: !elsewhere && createsSchema, identity: builderName }) : null;
-    const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
-    const appWarehouse = own ? ownRead : warehouse;
+    const appWarehouse = own ? await ownWarehouseRead : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
       ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, options.warehouseName)];
     if (warnings.length) access.grant = { ...access.grant, warn: joinSentences(...warnings) };
     access.app = I.appAccessCheck(access.app, own ? null : warehouse);
     const appGaps = I.accessPlan(table, rows, '', { createsSchema }).gaps;
     if (appGaps.length && builder) {
-      const offer = I.newAppsAccessOffer(table, person ? await accessRowsOf(req, person, warehouseId, table) : [], appGaps);
+      const offer = I.newAppsAccessOffer(table, person ? await personRead : [], appGaps);
+      if (options.timings) options.timings.output_offer = Date.now() - began;
       if (offer) access.app = { ...access.app, offer };
     }
     access.app_warehouse = appWarehouse;
@@ -595,29 +608,43 @@ function registerImplementRoutes(app, deps) {
     const held = I.resultTableHolderProblem(table, holder, sid, useCaseId);
     if (held) safety = { ok: false, detail: held };
     else if (access.exists && access.write.ok) {
-      const columns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
+      // The count is issued only for an existing, writable, unheld table with columns (decided tests: no COUNT statement otherwise).
+      const read = await columnsRead;
+      if (read.error) throw read.error;
+      const columns = read.columns;
+      if (options.timings) options.timings.output_columns = Date.now() - began;
       let problem = I.resultTableProblem(access.table, columns, 0);
       if (!problem && columns.length) {
-        const counted = await sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId));
-        problem = I.resultTableProblem(access.table, columns, counted[0] && counted[0].others);
+        const counted = { rows: await sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId)) };
+        problem = I.resultTableProblem(access.table, columns, counted.rows[0] && counted.rows[0].others);
       }
       if (problem) safety = { ok: false, detail: problem };
       else if (!columns.length) {
         safety = { ok: true, detail: `${access.table} exists but its columns could not be read, so go/inspire could not check whose rows it holds` };
       }
     }
+    if (options.timings) options.timings.output_checks = (options.timings.output_checks || 0) + 1; // REQ-1260: 2 means the managed-table re-check ran
     return { ...access, safety, ...(model ? { model } : {}), ok: access.write.ok && safety.ok && (!model || model.ok) };
   }
 
   // REQ-478, REQ-456: a result table the identity Inspire builds as cannot write, or cannot open to the new App, moves to the
   // Inspire-managed default (the schema the installer made it own) when that one passes, so the build never stops on a permission.
   async function checkManagedOutput(req, warehouseId, table, useCaseId, needsApp, options = {}, from = table) {
-    const output = await checkOutput(req, warehouseId, table, useCaseId, options);
-    if (output.write.ok && (!needsApp || output.app.ok)) return { output, moved: null };
     const { inspire_database } = dbOf(req, splitInspireDatabase);
     const managed = I.defaultResultTable(inspire_database, useCaseId, sessionIdOf(req));
-    if (!managed || I.sameSchema(managed, table)) return { output, moved: null };
-    const there = await checkOutput(req, warehouseId, managed, useCaseId, options);
+    // an invalid table name is refused by the first check, with its own message
+    const other = managed && !(() => { try { return I.sameSchema(managed, table); } catch (_) { return true; } })();
+    // REQ-1260: the managed table's check needs nothing from the first one, so it starts with it (before: a second, sequential SQL wave
+    // of ~1.2 s whenever the first table could not be written); its answer or error is held and used only when the first check fails.
+    const { timings, ...quiet } = options;
+    const thereRead = other ? checkOutput(req, warehouseId, managed, useCaseId, quiet).then((value) => ({ value }), (error) => ({ error })) : null;
+    const output = await checkOutput(req, warehouseId, table, useCaseId, options);
+    if (output.write.ok && (!needsApp || output.app.ok)) return { output, moved: null };
+    if (!other) return { output, moved: null };
+    const done = await thereRead;
+    if (timings) timings.output_checks = (timings.output_checks || 0) + 1; // REQ-1260: 2 means the managed-table re-check was used
+    if (done.error) throw done.error;
+    const there = done.value;
     if (!there.ok || !there.app.ok) return { output, moved: null };
     return { output: there, moved: I.managedResultMove(from, managed) };
   }
@@ -812,9 +839,15 @@ function registerImplementRoutes(app, deps) {
   async function createsUseCaseSchema(req, warehouseId, table, useCaseId) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
     const sid = sessionIdOf(req);
+    const asked = I.tableParts(table);
+    // REQ-1260: an own schema is always `_inspire[_<business>]_<use case>[__n]`; any other schema is never one, so the session read
+    // (a SQL statement, one more wave on the cold path) is skipped for it.
+    const bare = I.useCaseOwnSchemas(`${catalog}.${schema}`, useCaseId, sid, '')[0] || '';
+    const slug = bare.split('.')[1] ? bare.split('.')[1].replace(/^_inspire_?/, '') : '';
+    const named = String(asked.schema || '').toLowerCase();
+    if (!slug || !named.startsWith('_inspire') || !named.includes(slug)) return false;
     const session = await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
     const own = I.useCaseOwnSchemas(`${catalog}.${schema}`, useCaseId, sid, session.business_name);
-    const asked = I.tableParts(table);
     if (!own.includes(`${asked.catalog}.${asked.schema}`.toLowerCase())) return false;
     const { rows } = await useCaseSchemaRows(req, warehouseId, catalog, [asked.schema]);
     return Boolean(rows) && I.useCaseSchemaFacts(rows).canCreate;
@@ -1359,6 +1392,9 @@ function registerImplementRoutes(app, deps) {
   async function preflightOf(req, res) {
     try {
       const { probe, unknown, timings } = createPreflightProbes(preflightBudgetMs);
+      // REQ-1260: the time the sign-in, target pin and session checks took before this handler ran, so a walk shows whether the gap to the client's time is theirs.
+      const handlerStart = Date.now();
+      timings.before_handler = req.arrivedAt ? handlerStart - req.arrivedAt : 0;
       const sid = sessionIdOf(req);
       const warehouseId = warehouseOf(req);
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
@@ -1374,52 +1410,56 @@ function registerImplementRoutes(app, deps) {
       const principals = principalsOf(req);
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
-      // REQ-1260: reads that need nothing from another stage start now and overlap the identity, features and warehouse reads and the output check.
-      const useCaseStage = probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
-      const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      // REQ-1260: the builder identity and the capability read need nothing from the other checks, so they start with the first wave and are read at the end.
       const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
       const capabilitiesStage = q(req, 'capabilities') === '1'
         ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
         : null;
-      // A stage that fails after the route already answered an error must not surface as an unhandled rejection.
-      [useCaseStage, historyStage, builderStage, capabilitiesStage].forEach((stage) => stage && stage.catch(() => {}));
+      // REQ-1260: the source check needs only the use case and the history, so it starts when those two answer and runs beside the first wave and the output check.
+      const specOf = (history, table) => {
+        const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {});
+        return I.withResultTable(sent, table || (sent.config && sent.config.result_table) || '');
+      };
+      const readsStage = Promise.all([
+        probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
+        probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId, false, true)),
+      ]);
+      const sourcesStage = readsStage.then(async ([useCaseRead, historyRead]) => {
+        const useCaseNow = seen(useCaseRead, null);
+        const historyNow = seen(historyRead, []);
+        // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
+        const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, specOf(historyNow, resultTable), historyNow));
+        return { useCaseNow, historyNow, sourcesRead };
+      });
+      const warehouseStage = probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`));
+      // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
+      const outputStage = probe('output', async () => {
+        try {
+          const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
+          // REQ-1260: the moved-table read and the warehouse read are independent, so the output check starts with the first wave.
+          const [held, whRead] = await Promise.all([movedResultTable(req, warehouseId, useCaseId, resultTable), warehouseStage]);
+          const wh = seen(whRead, { ok: false, status: 0, data: {} });
+          const warehouseName = wh.ok ? (wh.data.name || warehouseId) : warehouseId;
+          const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
+            { principals, warehouseName, viewed, appWarehouse, timings }, resultTable);
+          return { output: checked.output, outputError: '', moved: checked.moved || held };
+        } catch (err) {
+          return { output: null, outputError: err.message || String(err), moved: null };
+        }
+      });
       const [principalRead, features, warehousesRead, appRead] = await Promise.all([
         probe('identity', () => loadTokenPrincipal(req)),
         loadFeatures(req, probe),
-        probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`)),
+        warehouseStage,
         appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
       ]);
       const principal = seen(principalRead, {});
       const warehouses = seen(warehousesRead, { ok: false, status: 0, data: {} });
       const existingApp = seen(appRead, null);
       const warehouseName = warehouses.ok ? (warehouses.data.name || warehouseId) : warehouseId;
-      // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
-      const outputStage = probe('output', async () => {
-        try {
-          const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
-          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
-          const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse }, resultTable);
-          return { output: checked.output, outputError: '', moved: checked.moved || held };
-        } catch (err) {
-          return { output: null, outputError: err.message || String(err), moved: null };
-        }
-      });
-      // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
-      const specSentOf = (history) => (req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {}));
-      const sourcesStage = Promise.all([useCaseStage, historyStage]).then(async ([useCaseDone, historyDone]) => {
-        const history = seen(historyDone, []);
-        const sent = specSentOf(history);
-        const checkSpec = I.withResultTable(sent, resultTable || (sent.config && sent.config.result_table) || '');
-        return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history)) };
-      });
-      sourcesStage.catch(() => {});
-      const [outputRead, useCaseRead, historyRead] = await Promise.all([
-        outputStage, useCaseStage, historyStage,
-      ]);
+      const [outputRead, early] = await Promise.all([outputStage, sourcesStage]);
       const { output, outputError, moved } = seen(outputRead, { output: null, outputError: 'the access check did not answer in time', moved: null });
-      const useCaseNow = seen(useCaseRead, null);
-      const historyNow = seen(historyRead, []);
+      const { useCaseNow, historyNow } = early;
       const outputDetail = output && (output.write.ok ? `${output.write.detail}; ${output.safety.detail}` : output.write.detail);
       const denied = !output && I.isReadDenied(outputError);
       const unchecked = denied
@@ -1434,13 +1474,11 @@ function registerImplementRoutes(app, deps) {
           : unchecked,
       };
       if (output && output.model) checks.model = output.model;
-      const { checkSpec: askedSpec, sourcesRead: speculated } = await sourcesStage;
-      const finalTable = moved ? moved.to : (resultTable || (specSentOf(historyNow).config && specSentOf(historyNow).config.result_table) || '');
-      // The source check ran beside the output check with the asked-for result table; a moved table is the only change that needs a second run.
-      const checkSpec = I.withResultTable(specSentOf(historyNow), finalTable);
-      const sourcesRead = finalTable === askedSpec.config.result_table || useCaseNow === null
-        ? speculated
-        : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
+      const checkSpec = specOf(historyNow, moved ? moved.to : resultTable);
+      // A moved result table renames the output only, so the early verdict stands unless the table moved; then the check runs again on the moved spec.
+      const sourcesRead = moved && moved.to !== resultTable && early.sourcesRead !== UNKNOWN
+        ? await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow))
+        : early.sourcesRead;
       const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];
@@ -1475,7 +1513,8 @@ function registerImplementRoutes(app, deps) {
       if (wantsAlert) {
         checks.alerts = { ok: features.alerts, detail: features.alerts ? 'the App can create SQL alerts' : 'the App cannot create SQL alerts in this workspace' };
       }
-      const [builder, capabilities] = await Promise.all([builderStage, capabilitiesStage]);
+      const builder = await builderStage;
+      const capabilities = capabilitiesStage === null ? null : await capabilitiesStage;
       res.json({
         ok: Object.values(checks).every((c) => c.ok),
         // The App's principal is the identity a build runs as; a service principal has no user name, so the label falls back to the App's name.
@@ -1485,7 +1524,7 @@ function registerImplementRoutes(app, deps) {
         features,
         ...(capabilities === null ? {} : { capabilities: seen(capabilities, { unknown: true, why: 'the capability check did not answer in time' }) }),
         ...(unknown.length ? { unknown } : {}),
-        timings,
+        probe_ms: { ...timings, handler: Date.now() - handlerStart },
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
         sample_copies: verdict.sample_copies.length ? { tables: verdict.sample_copies, schema: I.sampleCopyTarget(checkSpec.config.result_table, verdict.sample_copies[0]).split('.').slice(0, 2).join('.') } : null,

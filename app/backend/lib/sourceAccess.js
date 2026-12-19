@@ -143,6 +143,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     try {
       let policied = false;
       let token = '';
+      // REQ-1260: the native row filter and column mask read does not depend on the policy pages, so it starts with the first page (it never throws).
+      const nativeRead = nativePolicied(req, app, table);
       for (let page = 0; page < POLICY_PAGE_CAP; page += 1) {
         const resp = await dbFetch(req.dbHost, app, policyPath(table, token));
         if (resp.status === 404) return { unreadable: false, policied };
@@ -158,7 +160,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied: policied || await nativePolicied(req, app, table) };
+      return { unreadable: false, policied: await nativeRead || policied };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };

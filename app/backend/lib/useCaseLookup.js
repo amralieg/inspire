@@ -7,16 +7,21 @@ const { storedForms, sameUseCaseId } = require('../../shared/useCaseId.mjs');
 const hasRows = (rows) => !Array.isArray(rows) || rows.length > 0;
 
 // { rows, id }: the rows of read(id) and the id form that found them (the asked id when neither form finds a row).
-async function eitherIdFound(useCaseId, read, found = hasRows) {
+// REQ-1260: `parallel` reads both forms at once (a cold page that cannot afford a second round trip); the asked form still wins when it has rows.
+async function eitherIdFound(useCaseId, read, found = hasRows, parallel = false) {
   const [asked, other] = storedForms(useCaseId);
+  if (parallel && other) {
+    const [first, second] = await Promise.all([read(asked), read(other)]);
+    return !found(first) && found(second) ? { rows: second, id: other } : { rows: first, id: asked };
+  }
   const rows = await read(asked);
   if (!other || found(rows)) return { rows, id: asked };
   const again = await read(other);
   return found(again) ? { rows: again, id: other } : { rows, id: asked };
 }
 
-async function eitherIdRows(useCaseId, read, found = hasRows) {
-  return (await eitherIdFound(useCaseId, read, found)).rows;
+async function eitherIdRows(useCaseId, read, found = hasRows, parallel = false) {
+  return (await eitherIdFound(useCaseId, read, found, parallel)).rows;
 }
 
 // The id the saved rows hold for the asked use case (either form), else the asked id.

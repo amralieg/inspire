@@ -176,28 +176,199 @@ test('REQ-1260: an unreadable source still reads the session for the whole-catal
   assert.ok((seen.state.sessionReads || 0) >= 1, 'the offer reads the scope');
 });
 
-// REQ-1260: the cold preflight was ~3.7 s because its stages ran one after another; stages that do not depend on each other overlap,
-// so the wall time is the longest dependency chain (output | use case + history, then sources), not the sum of every statement.
-test('REQ-1260: the preflight stages overlap, so its wall time stays within the longest dependency chain (must fail before the fix)', async () => {
-  const LAT = 150;
-  const t0 = Date.now();
-  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
-  const ms = Date.now() - t0;
-  assert.equal(got.data.checks.sources.ok, true);
-  assert.ok(ms < LAT * 6, `preflight took ${ms} ms with ${LAT} ms per call`);
+// REQ-1260: the source check needs only the use case and the build history, so it starts when those two answer and runs beside the output check, not after it.
+test('REQ-1260: the source check runs beside the output check, so the cold preflight is not their sum (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const waves = async (extra) => {
+    const { app, state } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`);
+      const data = await resp.json();
+      return { data, elapsed: Date.now() - started, state };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await waves({ sqlLatencyMs: LATENCY });
+  assert.equal(slow.data.checks.sources.ok, true, slow.data.checks.sources.detail);
+  const fast = await waves({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  // Output check (wave 1) and use case + history reads (wave 1) overlap; the source check (wave 2) follows only the reads. Three waves of SQL is the sequential cost.
+  assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
 });
 
-// REQ-1260: the answer names how long each stage took, so a cold call over the bar shows which stage is on the critical path.
-test('REQ-1260: the preflight answer reports a duration for every stage it ran (must fail before the fix)', async () => {
-  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] } }));
-  for (const stage of ['use_case', 'build_history', 'identity', 'warehouse', 'output', 'sources']) {
-    assert.equal(typeof got.data.timings[stage], 'number', `no timing for ${stage}`);
+// REQ-1260: the builder identity and capability reads need nothing from the other checks, so they start with the first wave instead of after the source check.
+test('REQ-1260: the builder identity and capability reads run beside the first wave, not after the source check (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const waves = async (extra) => {
+    const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&capabilities=1&warehouse_id=wh1`);
+      return { data: await resp.json(), elapsed: Date.now() - started };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await waves({ fetchLatencyMs: LATENCY });
+  const fast = await waves({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  assert.ok(slow.elapsed < 4.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per REST call; it must stay under ${4.5 * LATENCY} ms`);
+});
+
+test('REQ-1260: the parallel id lookup keeps the asked form when it has rows and falls back to the other form when it has none (must-keep)', async () => {
+  const { eitherIdFound } = require('../lib/useCaseLookup');
+  const reads = [];
+  const rowsFor = (held) => async (id) => { reads.push(id); return held[id] ? [{ use_case_id: id }] : []; };
+  const both = await eitherIdFound('N01-U01', rowsFor({ 'N01-U01': 1, 'AI01-UC01': 1 }), undefined, true);
+  assert.equal(both.id, 'N01-U01');
+  const other = await eitherIdFound('N01-U01', rowsFor({ 'AI01-UC01': 1 }), undefined, true);
+  assert.equal(other.id, 'AI01-UC01');
+  assert.equal(other.rows.length, 1);
+  assert.equal(reads.length, 4, 'both forms are read at once');
+});
+
+// REQ-1260: the use case, history and output reads need nothing from the first REST wave (identity, features, warehouse), so they start with it.
+test('REQ-1260: the SQL reads start with the first REST wave, not after it (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const waves = async (extra) => {
+    const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`);
+      return { data: await resp.json(), elapsed: Date.now() - started };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await waves({ fetchLatencyMs: LATENCY, sqlLatencyMs: LATENCY });
+  const fast = await waves({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  assert.ok(slow.elapsed < 3.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per call; it must stay under ${3.5 * LATENCY} ms`);
+});
+
+// REQ-1260: a result table that already exists is checked by its columns and by the rows of other use cases; the two reads need nothing from each other, so they are one wave.
+const EXISTING = [
+  { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'amr@x' },
+  { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' },
+  { level: 'schema', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' },
+  { level: 'table', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' },
+];
+test('REQ-1260: the columns read and the other-rows count of an existing result table run together, not one after the other (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const run = async (extra) => {
+    const { app, state } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: EXISTING, columns: ['use_case_id', 'run_id', 'as_of_date', 'churn'].map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 })), ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`);
+      return { data: await resp.json(), elapsed: Date.now() - started, state };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await run({ sqlLatencyMs: LATENCY });
+  const fast = await run({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  assert.match(slow.data.checks.output.detail, /holds only this use case's rows/, 'the result table exists, so the column and count reads run');
+  assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
+});
+
+// REQ-1260: the columns read is an information_schema read that needs nothing from the access read, so it starts with it; only the row count waits for the access verdict (must fail before the fix).
+test('REQ-1260: the columns read of an existing result table starts with the access read, so only the row count follows it', async () => {
+  const SLOW = 500;
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: EXISTING, sqlLatencyMs: 20, sqlLatencyFor: { 'information_schema.columns': SLOW, 'system.information_schema': SLOW },
+    columns: ['use_case_id', 'run_id', 'as_of_date', 'churn'].map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 })) }));
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`)).json();
+    const elapsed = Date.now() - started;
+    assert.match(data.checks.output.detail, /holds only this use case's rows/);
+    assert.ok(elapsed < 1.6 * SLOW, `the cold preflight took ${elapsed} ms; the access and columns reads are one wave (${SLOW} ms), then the fast count, so it must stay under ${1.6 * SLOW} ms`);
+  } finally {
+    await srv.close();
   }
 });
 
-// REQ-1260: the output check reads the builder and both warehouses beside the access rows, so its critical path is the rows, the columns and the row count.
-test('REQ-1260: the output stage is not slowed by a builder or warehouse read run after the access rows (must fail before the fix)', async () => {
-  const LAT = 150;
-  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
-  assert.ok(got.data.timings.output <= LAT * 4.5, `output stage took ${got.data.timings.output} ms with ${LAT} ms per call`);
+// REQ-1260: the person's own read of the output access rows (for the new App's offer) needs nothing from the App's read, so a new table with App gaps is one SQL wave, not two (must fail before the fix).
+test('REQ-1260: the person read of the output access rows starts with the App read, so a new table is one SQL wave', async () => {
+  const SLOW = 500;
+  const NEW_TABLE = [{ level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'amr@x' }, { level: 'schema', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' }];
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NEW_TABLE, sqlLatencyMs: 20, sqlLatencyFor: { 'information_schema': SLOW } }));
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`)).json();
+    const elapsed = Date.now() - started;
+    assert.ok(elapsed < 1.5 * SLOW, `the cold preflight took ${elapsed} ms; the App read and the person read are one wave (${SLOW} ms)`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-1260: the answer names how long each probe took, so a walk over the bar shows the slowest stage (must fail before the change).
+test('REQ-1260: the preflight answer carries each probe duration', async () => {
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: 50 }));
+  const srv = await listen(app);
+  try {
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`)).json();
+    for (const name of ['use_case', 'build_history', 'output', 'sources']) {
+      assert.equal(typeof data.probe_ms[name], 'number', `probe_ms.${name}`);
+    }
+    for (const name of ['before_handler', 'handler']) assert.equal(typeof data.probe_ms[name], 'number', `probe_ms.${name}`);
+    assert.equal(typeof data.probe_ms.output_access, 'number', 'probe_ms.output_access'); // REQ-1260: the output check's first SQL wave apart from its columns wave
+    assert.equal(data.probe_ms.output_checks, 1, 'probe_ms.output_checks counts the output checks (2 = the managed-table re-check ran)'); // REQ-1260
+    assert.equal(typeof data.probe_ms.output_schema, 'number', 'probe_ms.output_schema'); // REQ-1260: the schema read after the first wave
+    assert.ok(data.probe_ms.output >= 50, `output took ${data.probe_ms.output} ms at 50 ms per statement`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-1260: when the catalog is owned but the schema is not yet created, the output check reads the session to see whether the table's schema is the use case's own; that read needs nothing from the access read, so it starts with it (must fail before the fix).
+test('REQ-1260: the session read for a schema not yet created starts with the access read, so the output check is one SQL wave', async () => {
+  const SLOW = 500;
+  const NO_SCHEMA = [{ level: 'catalog', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' }, { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' }];
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NO_SCHEMA, sqlLatencyMs: SLOW }));
+  const srv = await listen(app);
+  try {
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`)).json();
+    assert.ok(data.probe_ms && data.probe_ms.output < 1.5 * SLOW, `the output check took ${data.probe_ms && data.probe_ms.output} ms; its reads are one wave (${SLOW} ms)`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-1260 must-keep: a table in the use case's own schema (not yet created) still reads the session for its business name.
+test('REQ-1260: a table in the use case own schema still reads the session when the schema is not created (must-keep)', async () => {
+  const NO_SCHEMA = [{ level: 'catalog', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' }, { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' }];
+  const own = require('../lib/inspireImplement').useCaseOwnSchemas('main.inspire', 'N01-U01', '42', '')[0];
+  const { app, state } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NO_SCHEMA }));
+  const srv = await listen(app);
+  try {
+    await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&result_table=${own}.n01_u01_results&warehouse_id=wh1`)).json();
+    assert.ok((state.sessionReads || 0) >= 1, `no session read for ${own}`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-1260: a result table outside the Inspire-managed schema that cannot be written falls back to the managed table; that table's check needs nothing from the first, so it starts with it (must fail before the fix: two sequential waves).
+test('REQ-1260: the managed-table re-check starts with the first output check, so a refused table is still one SQL wave', async () => {
+  const SLOW = 500;
+  const NO_RIGHTS = [{ level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' }];
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NO_RIGHTS, sqlLatencyMs: SLOW }));
+  const srv = await listen(app);
+  try {
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&result_table=main.other.churn_out&warehouse_id=wh1`)).json();
+    assert.equal(data.probe_ms && data.probe_ms.output_checks, 2, 'the managed-table check was used');
+    assert.ok(data.probe_ms.output < 1.5 * SLOW, `the output check took ${data.probe_ms.output} ms; both table checks are one wave (${SLOW} ms)`);
+  } finally {
+    await srv.close();
+  }
 });
