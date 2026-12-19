@@ -104,7 +104,8 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
-  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+  // hb02r6: when the first 5 numbered names are all taken the wizard has no free name to offer yet and its link names the next number; each click re-checks and the next link names a free one, so click until no "Use" link is left (max 8), as a person would.
+  for (let c = 0; c < 8 && (await freeName.count()); c++) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; meta.freeNameClicks = c + 1; await page.waitForTimeout(4000); }
 
   // hb02r4: the last step's button reads "Listing the Apps…" / "Checking access…" until the checks settle; wait for the real label before judging (diagnostic text kept when it never settles).
   for (let w = 0; w < 60 && !(await start.count()); w++) await page.waitForTimeout(3000);
