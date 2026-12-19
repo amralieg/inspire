@@ -38,3 +38,6 @@ B04_open_mvp FAIL laptop 1280x800, MVP cell stayed "?" for 1515 s, no Open MVP. 
 B05_mvp_page_data FAIL laptop 1280x800, Open MVP never offered (follows B04)
 B06_mvp_assets_green FAIL laptop 1280x800, Open MVP never offered (follows B04)
 No run of SP 413f6bcd active on my-aws at the cleanup check. Not worked on: code fix (root cause of the failed MVP, relaunch after preview validation, not proven; first file to look at: app/agent inspire_lib failed-use-case check), a second MVP build.
+D-33 cleanup done on my-aws: App inspire-c98-h1376 deleted (verified "does not exist"), 5 jobs of its service principal deleted (891207197194203, 981368221772746, 215571391935282, 350530928270270, 932621695311147), schema amr_ali_cat.c98_h1376_src deleted, workspace folders c98h1376 and /Workspace/Shared/inspire-ai/apps/inspire-c98-h1376 deleted. No separate installer schema exists for this build (none named for h1376 in amr_ali_cat). Left alone: schema _inspire_live_walk_ai121uc001, owned by another principal (24987b09), not this App's. No run of the App SP was active.
+Result: REQ-1376 B01-B06 FAIL on desktop (B01-B03 PASS) and laptop (all FAIL); no code fix proven.
+DONE d2ce9ea10
