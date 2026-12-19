@@ -54,3 +54,10 @@ Lines added/removed: src 0/0, tests 0/0.
 Start walk 252767809784748 (r8) SUCCESS on my-gcp: W01-W09 and M01 PASS, 0 console errors, 0 bad responses; W09 launched Discover session 1797654457676481545, run 936079591689432 (results folder /Workspace/Users/amr.ali@databricks.com/walks/c104w97r8_20261219T042449Z). That Discover run was still RUNNING at r9 start, so the REQ-594c/d/e walk waits on it.
 Lines added/removed: src 0/0, tests 0/0.
 WAITING 936079591689432 my-gcp when the Discover run is TERMINATED:SUCCESS: walk REQ-594c/d/e at 1440x900 and 1280x800 on App inspire-c98-c104w97 (submit_walk.py --profile my-gcp --app https://inspire-c98-c104w97-8259555029405006.gcp.databricksapps.com --base /Workspace/Users/amr.ali@databricks.com/walks, session 1797654457676481545), then D-33 cleanup (App inspire-c98-c104w97, schema amrali_wwi.c98_c104w97_src, folder c98c104w97, installer jobs, install catalog c98_inst1410g if created by the installer) and DONE; if the Discover run fails record FAIL with its error line
+
+
+## c104w97r10
+Discover run 936079591689432 is TERMINATED:SUCCESS on my-gcp. No walk script existed for the three rows, so r10 added app/scripts/live_walk/walk594.mjs (read only: ticks Brand perception and External factor on Kinds, checks their own pages, opens the Marketplace source, checks the accept tick sits below the terms and enables "Accept and save"; never presses it). Source change: none. Tests: none added (walk script only).
+Walk submitted as run 789684320763732 on my-gcp (session 1797654457676481545, App inspire-c98-c104w97); results folder /Workspace/Users/amr.ali@databricks.com/walks/c104w97r10_20261219T045230Z.
+Lines added/removed: src 0/0, tests 0/0 (walk script 100/0).
+WAITING 789684320763732 my-gcp when the walk ends: export the results folder, record one PASS/FAIL line per REQ-594c, REQ-594d, REQ-594e at 1440x900 and 1280x800 from results.json (a walker red is FAIL with the failure line, first file walk594.mjs), then D-33 cleanup (App inspire-c98-c104w97, schema amrali_wwi.c98_c104w97_src, folder c98c104w97, installer jobs, install catalog c98_inst1410g if created by the installer) and DONE
