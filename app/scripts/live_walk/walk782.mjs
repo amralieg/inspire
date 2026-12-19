@@ -1,13 +1,14 @@
 // REQ-782: the Value wizard step "Your adjustments": add a factor (name, adds an amount or changes by a percent, raises or lowers, total or one kind), see its counted amount and the before/after summary.
-// Usage: --session <run id> --uc <use case title>.
+// Usage: --session <run id> [--uc <use case title>] (without --uc the first use case row is walked).
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 export const spec = {
-  id: 'REQ-782', title: 'Value wizard step "Your adjustments": add factors, amount and percent, counted in the total', needs: ['session', 'uc'],
+  id: 'REQ-782', title: 'Value wizard step "Your adjustments": add factors, amount and percent, counted in the total', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
+    const uc = a.uc || String(await page.getByRole('checkbox', { name: UC_SELECT }).first().getAttribute('aria-label')).replace(/^Select /, '');
+    await page.getByText(uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]');
     await d.waitFor({ timeout: 20000 });
