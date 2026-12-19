@@ -35,3 +35,5 @@ B05_mvp_page_data FAIL desktop+laptop (Open MVP did not reach a build page, foll
 B06_mvp_assets_green FAIL desktop+laptop (follows B04)
 D-33: App inspire-c98-qe2e01f1 already deleted; no job, alert, dashboard or Genie space created by this session. No code change, no tests run. Not worked on: REQ-1481 generator fix, other REQ rows.
 DONE dc7bb173a
+r6 (stale brief, 19:08Z): the WAITING line quoted in the brief is out of date. Its runs 785409705748269/881833057501744 are r33 walks (TERMINATED:SUCCESS, my-aws), already read: B01-B03 PASS, B04 FAIL (build run 819561644240029 failed, generated-notebook TypeError, REQ-1481 class), B05/B06 BLOCKED on REQ-1481 (rerun barred by HARD STOP). App inspire-c98-qe2e01f1 and r3 are gone on my-aws (apps list: 0 matches for c98-qe2e01f1). I submitted no run, made no job, alert, dashboard or Genie space. Not worked on: REQ-1481 generator fix, other REQ rows.
+DONE 3af83d554
