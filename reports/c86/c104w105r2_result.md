@@ -14,4 +14,4 @@ REQ-AUD-06 BLOCKED a live walk needs three separate sign-ins (A installs/runs, A
 REQ-AUD-07 FAIL results tabs (Use cases, Overview) are centred horizontally (strip centre 720 of 1440, 640 of 1280) but sit at y=532 (1440x900) and y=552 (1280x800), below the run summary and KPI cards, not at the top of the page; walk run 458044780908736, shot REQ-AUD-07_desktop.png. First file to look at: app/frontend/src/components/results/ResultsNav.jsx and the parent that renders it above the summary block. The 260 px "top" threshold is mine; Amr's words are "at the top middle of the page".
 Lines added/removed: src 0/0, tests+walks 49/0 (walkaud05.mjs, walkaud07.mjs, test/walkaud07.test.mjs).
 D-33 cleanup: deleted App inspire-c98-c104w105r1 (confirmed "does not exist"), deleted workspace walk folder c98c104w105r2. No jobs, alerts, dashboards, Genie spaces or schemas were created. Not removed: installer workspace folder c98c104w105r1 and the installer's shared bundle folder (owned by the installer; delete only with uninstall).
-DONE 000978a45
+DONE 7ad91b48f
