@@ -1,2 +1,2 @@
 REQ-0815 DUPLICATE scratch/c98_m0815 8e6c7589c Row is a 2026-12-13 builder status line (REQ-793 defect fixed db65a88b2, Classify 504 open, merged dev 046d3992d), not a separate defect. Superseded by REQ-793 (feature row, ledger line 1107) and REQ-0828 (later status of the same 504, line 1142). Classify fixes since then are on dev: d30212089, 2d28ddd25, fe593441f. No earlier commit names REQ-0815 (git log origin/dev --grep REQ-0815: none). No code change, no App or job created, nothing to delete. Live walk not run (NOT-WALKABLE: no acceptance check in the row).
-DONE 1f0c7e44c
+DONE 11eec55cb
