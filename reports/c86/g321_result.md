@@ -3,4 +3,4 @@ Evidence on dev cbd61fded: git ls-files | grep -c '^reports' = 0; node --test th
 No code change, so no new test; the existing repoRoot.test.js "committed root tree" test already guards the fix.
 D-33: no App, job, alert, dashboard or Genie space created; nothing to delete.
 NOTE: this file lives under reports/ and would fail repoRoot.test.js if merged to dev; do not merge this branch.
-DONE dc767aaec
+DONE befaf4a21
