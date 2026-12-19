@@ -62,6 +62,9 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   for (let k = 0; k < 14 && !(await start.count()); k++) {
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
+    // wb77r11: a default App target can be another session's App whose pages are gone (run 117052019599935 ended 'pages of the App ... could not be read'); always build a new App.
+    const newApp = dlg.getByRole('radio', { name: /Create a new App/ }).first();
+    if (await newApp.count() && !(await newApp.isChecked().catch(() => true))) { await newApp.check().catch(() => newApp.click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {
