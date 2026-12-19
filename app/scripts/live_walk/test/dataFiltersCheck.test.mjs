@@ -11,3 +11,9 @@ test('REQ-171: a page without the expected Data Filters line fails; the line pas
 test('REQ-171: the review R02 row calls the check', () => {
   assert.match(readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8'), /dataFiltersProblem\(/);
 });
+test('REQ-171: walk171 expects the wording the App writes for an "is not" filter ("all except"), never "is not"', () => {
+  const src = readFileSync(new URL('../walk171.mjs', import.meta.url), 'utf8');
+  assert.match(src, /region=all except zz/);
+  assert.doesNotMatch(src, /region=is not zz/);
+  assert.equal(dataFiltersProblem(['Data Filters: region: all except zz'], 'region=all except zz'), '');
+});
