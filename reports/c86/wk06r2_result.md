@@ -7,3 +7,4 @@ Created assets (D-33): none (no App, job, alert, dashboard or Genie space create
 wk06r2 re-check (databricks apps get inspire-c98-c104w58 --profile my-gcp): app_status RUNNING, compute ACTIVE, active deployment 01f1fbe348011f309fbc75e3e37935c0 SUCCEEDED (unchanged), source bundle_20261219_193254. The deployed bundle's frontend/dist/index.html references index-Cvo2vtHT.js + index-BHxzpTyg.css, equal to the hash served in the wk06r1 probe walk (run 81948704923568) and the built hash. The local dry-run build dir no longer exists, so the built-side value is the deployed bundle's own dist.
 REQ-048 NOT-WALKABLE no UI surface; the 30M-row run is excluded by D-NO30M. Evidence: 8 tests passed on dev f45dcc13f (scheduled_refresh_hang_test.py + c47pin_req048_scheduled_refresh_test.py); fix 43462743e is an ancestor of dev. No PASS claimed.
 Created assets (D-33): none (no App, job, alert, dashboard or Genie space created by wk06r2).
+DONE 687ba8726
