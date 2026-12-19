@@ -1,2 +1,2 @@
 REQ-1069 NOT-WALKABLE scratch/c98_m1069 80ffe7d91 Ledger row (app/docs/requirements/ledger.md:1377) is a Governor scheduling directive ("Finish everything by 31 Dec."), not a product behaviour: it has no app code path, no UI acceptance check and no earlier attempt (git log origin/dev --grep REQ-1069 is empty). No code change, so no fail-first test; no App, job or alert created, nothing to delete (D-33). Row stays OPEN for the coordinator to close as a program-level directive.
-DONE a8c3a8a39
+DONE 4ef7c6fc2
