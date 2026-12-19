@@ -25,4 +25,6 @@ REQ-330 FIXED origin/dev e885ca4e7 (git branch -r --contains). Re-check on merge
 Live walk: NOT DONE (App deleted, MVP build failed on a different use case). Row stays FIXED, not PASS. Lines added/removed: src 0/0, tests 0/0.
 D-33: this session created nothing. Not verified whether schemas amr_ali_cat.c98_wk330c106_inst, amr_ali_cat_02.c98_wk330c106_data and workspace folders walks_wk330c106r1/r2, c98wk330c106 still exist; they belong to wk330c106 and are left to it.
 Session 4 note: the other session's finding stands: AI064UC001 (customers-only) fails MVP output validation, a separate product row; REQ-330 live walk needs an orders use case.
+
+Session 5 (kreq330): REQ-330 FIXED e885ca4e7, confirmed on origin/dev (git branch -r --contains e885ca4e7 lists origin/dev). Re-run: genieAnswerView.test.mjs 9 pass, 0 fail. Live walk still NOT DONE: the earlier scratch App was deleted and the MVP build of the customers-only use case failed product-side (AI064UC001); a walk needs a fresh install, discovery and an MVP build of a use case that reads orders, which does not fit this budget. Row stays FIXED, not PASS. Lines added/removed: src 0/0, tests 0/0. D-33: this session created no App, job, schema or folder.
 DONE e885ca4e7
