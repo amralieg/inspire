@@ -17,6 +17,9 @@ for (const uc of (a.uc ? [a.uc] : titles.filter((t) => t !== 'all'))) {
     const rowOf = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
     await rowOf.getByRole('button', { name: /^(Re)?build MVP/i }).first().click({ timeout: 15000 });
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
+    // REQ-263: step 1 renders "Loading the steps…" first; picking Advanced before it is ready left the wizard on Standard, which has no Data groups step.
+    const advFirst = dlg.getByRole('radio', { name: /Advanced MVP build settings/ }).first();
+    await advFirst.waitFor({ state: 'visible', timeout: 60000 }); await advFirst.check({ timeout: 15000 }); r.advancedChecked = await advFirst.isChecked(); await page.waitForTimeout(1000);
     for (let k = 0; k < 14; k++) {
       const adv = dlg.getByRole('radio', { name: /Advanced MVP build settings/ }); if (await adv.count()) { await adv.first().check().catch(() => {}); await page.waitForTimeout(500); }
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);

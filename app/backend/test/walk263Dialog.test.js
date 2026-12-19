@@ -21,3 +21,8 @@ test('walk263 dialog locator matches the real label case-insensitively', () => {
 test('walk263 picks Advanced MVP build settings on the How to build step', () => {
   assert.match(walk, /Advanced MVP build settings/);
 });
+
+test('walk263 waits for the Advanced radio before stepping, so the Data groups step exists', () => {
+  assert.match(walk, /advFirst\.waitFor\(\{ state: 'visible'/);
+  assert.match(walk, /r\.advancedChecked = await advFirst\.isChecked\(\)/);
+});
