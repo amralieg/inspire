@@ -1,5 +1,4 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
-import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 export const VIEWPORTS = {
@@ -26,6 +25,7 @@ const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 
 export async function launch() {
   if (!APP || !TOKEN) throw new Error('WALK_APP and WALK_TOKEN must be set');
+  const { chromium } = await import('playwright'); // lazy: a walk script that only reads APP or args loads without the package (the unit suite imports them)
   return chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 }
 
