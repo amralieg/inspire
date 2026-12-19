@@ -6,8 +6,9 @@ export const spec = {
   async steps(page) {
     const out = await page.evaluate(async () => {
       const r = {};
-      for (const p of ['/api/showcase', '/api/runs', '/api/sessions', '/api/history', '/api/defaults']) {
-        try { const x = await fetch(p); const t = await x.text(); r[p] = `${x.status} ${t.slice(0, 700)}`; } catch (e) { r[p] = String(e); }
+      const q = 'inspire_database=amr_ali_cat._inspire&warehouse_id=7c313dcbcd3119c1';
+      for (const p of ['/api/showcase', `/api/inspire/sessions?${q}`, `/api/inspire/results?${q}&session_id=1797687145569816935`, '/api/me']) {
+        try { const x = await fetch(p); const t = await x.text(); r[p] = `${x.status} ${t.slice(0, 400)}`; } catch (e) { r[p] = String(e); }
       }
       return r;
     });
