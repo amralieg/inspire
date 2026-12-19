@@ -1,0 +1,6 @@
+# hz32r2 result (REQ-1479, REQ-1473, REQ-1124, REQ-1151)
+
+Build: dry-run v1.6.2-rc.9 of origin/dev 4ca26f988, profile my-aws, nothing published. Target App inspire-c98-c104w27 (existing, updated in place). Installer run 1062369091810015.
+REQ-461 PASS (generic built-App check, run 847114127806019 my-aws) served asset index-5klVLS2m.js = built index-5klVLS2m.js, viewports 1440x900 and 1280x800, 0 console/page errors, 0 bad responses; shots in /Workspace/Users/amr.ali@databricks.com/c98hz32r1/walks/hz32r1_20261219T190851Z/shots/REQ-461_{desktop,laptop}.png
+REQ-1479 NOT-WALKABLE no product surface (walk and install tooling that deletes its own scratch App); dev 4ca26f988 carries d5a37b422 and f1d61b917; proof run locally: live_walk/test/test_owned_cleanup.py 11 passed, live_walk/test/lifecyclePlan.test.mjs 25 passed incl. "REQ-1479: a walk that created an App deletes it even when an earlier step failed"
+REQ-1124 PARTIAL run 473180083856589 my-aws, App inspire-live-walk-facilit-cf9e (MVP built by the dev install, mode ask): GET /api/app answered 200 with pages (the missing-module 500 is gone), 0 console errors, 0 bad responses at 1440x900 and 1280x800; the walk's Work-rows checks FAILED because this use case's shell has no Work tab (its mode is ask, Work exists only in queue mode, web/src/modes.js). Retrying on a queue-mode MVP App (walks/hz32r2b).
