@@ -328,10 +328,17 @@ function yearlyOf(plan, answers) {
   const allGroups = Array.isArray(plan && plan.groups) ? plan.groups : [];
   const given = answers && answers.drivers && typeof answers.drivers === 'object' ? answers.drivers : {};
   const excluded = new Set(Array.isArray(answers && answers.excluded_groups) ? answers.excluded_groups.map(String) : []);
-  const groups = allGroups.filter((g) => !excluded.has(String(g.g)));
   const errors = {};
   const adjustments = adjustmentsOf(answers, drivers.map((d) => d.id), errors);
   const currency = String((answers && answers.currency) ?? '').trim().toUpperCase();
+  // REQ-067: when the groups are currencies, each group's money is converted into the answer currency before groups are added (never a mixed sum).
+  const toAnswer = (g) => {
+    const per = (c) => (c === 'USD' ? 1 : VP.AVERAGE_PER_USD[c]);
+    const code = String(g.g).trim().toUpperCase();
+    if (!/currency/i.test(String(plan.grouping || '')) || !/^[A-Z]{3}$/.test(code) || !(per(code) > 0) || !(per(currency) > 0)) return g;
+    return { ...g, fx: per(currency) / per(code) };
+  };
+  const groups = allGroups.filter((g) => !excluded.has(String(g.g))).map(toAnswer);
   if (!/^[A-Z]{3}$/.test(currency)) errors.currency = 'Choose the currency of the value as a three-letter code such as USD.';
   const a = DEF.attribution;
   const attribution = answers && answers.attribution_pct !== undefined && answers.attribution_pct !== null && answers.attribution_pct !== '' ? Number(answers.attribution_pct) : a.default;

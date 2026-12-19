@@ -257,3 +257,23 @@ test('a model filter that compares with the word null means is_not_null (!=) or 
   const sql = VCP.groupedSql({ statement: (_s, fn) => fn({}), previewFrom: (t) => t }, [], planWith('=', 'null'), 'c.s.t', 'event_date');
   assert.ok(!/'null'/i.test(JSON.stringify(sql)), 'no null word is bound as a value');
 });
+
+// REQ-067: groups that are currencies are never added as one mixed sum; each group's money is converted into the answer currency first.
+test('REQ-067 currency groups: EUR money is converted to the answer currency before the groups are added', () => {
+  const { AVERAGE_PER_USD } = require('../lib/fxRates');
+  const plan = clone(PLAN);
+  plan.grouping = 'currency_code';
+  plan.groupings = [{ column: 'currency_code', label: 'By currency' }];
+  plan.groups = [{ g: 'EUR', records_per_year: 1000, metrics: { avg_amount: 10 } }, { g: 'USD', records_per_year: 1000, metrics: { avg_amount: 10 } }];
+  const eurInUsd = 1 / AVERAGE_PER_USD.EUR;
+  const want = 5000 + 5000 * eurInUsd;
+  const usd = VCP.yearlyOf(plan, withAnswers({ grouping: 'currency_code' }));
+  assert.equal(usd.errors, undefined);
+  assert.ok(Math.abs(usd.yearly.total.amount - want) < 0.05, `${usd.yearly.total.amount} vs ${want}`);
+  assert.ok(usd.yearly.total.amount > 10000, 'not the raw mixed sum of 10,000');
+  const part = usd.yearly.parts.find((p) => p.id === 'risk_avoided');
+  assert.ok(Math.abs(part.inputs.find((i) => i.id === 'cost_per_incident').value - (10 + 10 * eurInUsd) / 2) < 0.01);
+  // a count is never converted, and a non-currency grouping is untouched
+  assert.equal(part.inputs.find((i) => i.id === 'incidents_per_year').value, 2000);
+  assert.equal(VCP.yearlyOf(PLAN, ANSWERS).yearly.total.amount, 35000);
+});
