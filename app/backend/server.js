@@ -2764,15 +2764,22 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   if (key && !hidden && forwardedTokenOf(req)) {
     if (sessionAllowed.size > 2000) sessionAllowed.clear();
     sessionAllowed.set(key, Date.now() + SESSION_ALLOW_MS);
+    sessionAllowedFor.set(`${String(person).trim().toLowerCase()}|${sessionId}`, Date.now() + SESSION_ALLOW_MS);
   }
   return hidden;
+}
+// REQ-1260: whether this person was let into this session a moment ago (any scope): then the check is a cache hit and needs no launch-record read ahead of it.
+const sessionAllowedFor = new Map();
+function recentlyAllowed(req, sessionId) {
+  const person = RP.forwardedPerson(req.headers);
+  return Boolean(person) && (sessionAllowedFor.get(`${String(person).trim().toLowerCase()}|${sessionId}`) || 0) > Date.now();
 }
 
 async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
-  const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
+  const launcher = known !== undefined ? await known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
   if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
@@ -2885,6 +2892,13 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
   let noSession = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
+  // REQ-1260: the launch record does not depend on the scope read, so both are one wave (the check read them one after the other, ahead of every route).
+  // A failed launch read throws the same error and only when the check needs it; a cached allow starts no read.
+  let launcher;
+  if (RP.forwardedPerson(req.headers) && !recentlyAllowed(req, sid)) {
+    launcher = readLaunchRecord(req, { kind: 'session', inspireDatabase, sessionId: sid }).catch((err) => { throw launchRecordUnreadable(`session ${sid}`, err); });
+    launcher.catch(() => {});
+  }
   if (isInt64Id(sid) && parsed && warehouseId) {
     const statement = `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`;
     // C75-VALUETOTALS-403: the scope is read as the App, then as the person, as /api/inspire/session reads it. A read that fails with both throws
@@ -2905,7 +2919,7 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, launcher }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.

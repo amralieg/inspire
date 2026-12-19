@@ -554,6 +554,7 @@ function registerImplementRoutes(app, deps) {
     const modelName = asked || I.defaultModelName(table);
     const elsewhere = !I.sameSchema(modelName, table);
     const sid = sessionIdOf(req);
+    const began = Date.now();
     // REQ-1260: the builder identity and the warehouse permission read need nothing from the table reads, so they ride the same wave.
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
@@ -563,6 +564,7 @@ function registerImplementRoutes(app, deps) {
       loadBuilderPrincipal(req),
       appWarehouseCheck(req, warehouseId, options.warehouseName),
     ]);
+    if (options.timings) options.timings.output_access = Date.now() - began; // REQ-1260: the first SQL wave of the output check, apart from its columns wave
     // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
     // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
     const person = P.forwardedTokenOf(req);
@@ -594,6 +596,7 @@ function registerImplementRoutes(app, deps) {
       // A count that fails stays silent unless the columns read says the table has columns, as before (the columns read alone throws first).
       const countRead = sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId)).then((rows) => ({ rows }), (error) => ({ error }));
       const columns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
+      if (options.timings) options.timings.output_columns = Date.now() - began;
       let problem = I.resultTableProblem(access.table, columns, 0);
       if (!problem && columns.length) {
         const counted = await countRead;
@@ -1407,7 +1410,7 @@ function registerImplementRoutes(app, deps) {
           const wh = seen(whRead, { ok: false, status: 0, data: {} });
           const warehouseName = wh.ok ? (wh.data.name || warehouseId) : warehouseId;
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse }, resultTable);
+            { principals, warehouseName, viewed, appWarehouse, timings }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
         } catch (err) {
           return { output: null, outputError: err.message || String(err), moved: null };
