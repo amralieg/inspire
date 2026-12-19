@@ -17,3 +17,4 @@ Loop log: repo 5/6 pass, dev 4/6 pass.
 
 REQ-1389 PENDING GitHub CI run of this branch (frontend browser suite shard 2/4 launchReads) not yet finished
 REQ-418 PENDING GitHub CI run of this branch (backend node suite) not yet finished
+WAITING 50455662905 github-ci next: when the run finishes read shard 2/4 (launchReads) and the backend suite; if shard 2/4 passes record REQ-1389 and REQ-418 PASS with raw counts; if it fails again on a run where dev also fails, record BLOCKED-DECIDED (test race at launchReads.ui.test.mjs:88-93)
