@@ -38,3 +38,4 @@ q558f1r8: run 734997634456901 (my-uae) SUCCESS. Walker commit d35b2d2e2 against 
 C72-VALUE-NODATA_desktop PASS 1440x900: opened the use case row's Calculate/Edit value, Recalculate, Next to Kinds; 0 console errors, 0 page errors, no 4xx/5xx; screenshot reports/c86/q558f1r8_shots/C72-VALUE-NODATA_desktop.png; run 734997634456901, commit 0ba48df66.
 C72-VALUE-NODATA_laptop PASS 1280x800: same clicks; 0 console errors, 0 page errors, no 4xx/5xx; screenshot reports/c86/q558f1r8_shots/C72-VALUE-NODATA_laptop.png; run 734997634456901, commit 0ba48df66.
 REQ-558 PASS 357905845 (dev fix) + d35b2d2e2 (walker); live walk 2/2 PASS.
+D-33 cleanup done: deleted App inspire-c98-q558f1, schema inspire_walk_uae2._inspire, schema wgen2_scratch.c98_q558f1_fx, workspace folder c98q558f1, walk results folders q558f1r2/r4/r5/r6/r7 (all verified gone). Not deleted: none. Not worked on: other walkers using the page-wide match (out of scope).
