@@ -5,7 +5,6 @@ REQ-213 PASS-BY-TEST 484920d7a run 805867177063744 (its test families had no fai
 REQ-225 PASS-BY-TEST 484920d7a run 805867177063744 (no failure in the run; no screenshot, NOT-WALKABLE suite list)
 REQ-229 PASS-BY-TEST 484920d7a run 805867177063744 (no failure in the run; built MVP App shell is not walkable here, no App installed)
 REQ-232 PASS-BY-TEST 484920d7a run 805867177063744 (no failure in the run; Save in a built MVP App not walked, no App installed)
-No App, job or schema created (D-33).
 REQ-230 PASS-BY-TEST 032ed6416 run 1078904821627644 (561 passed, 0 failed, v230 relay and queue-kind tests included; no screenshot, test-only proof)
 No App, job or schema created (D-33); nothing to delete.
-DONE c54ec146d
+DONE 687a2547a
