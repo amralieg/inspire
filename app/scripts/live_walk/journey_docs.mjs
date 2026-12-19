@@ -1,5 +1,6 @@
 // Documents part of the journey (C47-P0-06 / T-E2E-03): generate every document kind the Generate documents wizard offers, download each, check size + magic bytes.
-// Usage: --session <id> [--single-only: skip the overall documents so only one use case has docs made (REQ-512f needs both kinds of row)] [--read-only: no Generate, only list/download/view existing files] [--grant-folder <run's business folder> --app-sp <App SP client id>: give the App CAN MANAGE there first, REQ-620]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
+// Usage: --session <id> [--single-only: skip the overall documents so only one use case has docs made (REQ-512f needs both kinds of row)] [--build <asset hash of the installed build, compared with the served assets in D01>] [--read-only: no Generate, only list/download/view existing files] [--grant-folder <run's business folder> --app-sp <App SP client id>: give the App CAN MANAGE there first, REQ-620]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
+import { servedAssetsFailure } from './servedAssets.mjs';
 import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { UC_SELECT } from './walkpick.mjs';
@@ -164,6 +165,9 @@ const c1 = await newCtx('desktop', 'light');
 const { page } = c1;
 await row(c1, 'D01_overview', 'Review > Overview > Documents panel (before generating)', async () => {
   await openOverview(c1);
+  meta.assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
+  const hashFail = servedAssetsFailure(meta.assets, a.build); meta.assetHashCheck = hashFail || 'served assets contain the build hash';
+  if (hashFail) throw new Error(hashFail);
   meta.beforeFiles = await page.locator('[data-doc-file]').evaluateAll((l) => l.map((x) => x.dataset.docFile));
   meta.overallLabels = await page.locator('[data-overall-doc]').evaluateAll((l) => l.map((x) => x.dataset.overallDoc + ':' + x.querySelector('h4')?.innerText));
 });
