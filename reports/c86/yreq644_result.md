@@ -4,4 +4,4 @@ REQ-644_desktop PASS 1440x900, screenshot reports/c86/q644sr3_shots/REQ-644_desk
 REQ-644_laptop PASS 1280x800, screenshot reports/c86/q644sr3_shots/REQ-644_laptop.png (on branch scratch/c98_q644sr3)
 Not checked: served asset hash vs build (the walker does not record it); no new walk on the current dev tip 1b5feaf54, since the later dev commits were not shown to touch the wizard catalog read (not verified by a walk).
 D-33: this session created no App, job, alert, dashboard or Genie space. q644sr3 already deleted its App inspire-c98-q644 and workspace folders.
-DONE 4a737eb27
+DONE f7949a6d0
