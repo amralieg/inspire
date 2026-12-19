@@ -29,3 +29,4 @@ yreq578r5: read review walk results.json (run 291975000504880, my-aws, scratch A
 M578_12_monitor_final PASS Monitor boxes ended partly matched, not matched, not matched (every box reached a final state), shots/M578_12_monitor_final_desktop_light.png
 M578_13_review_pieces PASS Review shows 3 reports, 3 pieces, 9 keep/drop decisions, confidence and status words shown, shots/M578_13_review_pieces_desktop_light.png
 Cleanup D-33 done and verified by get calls: deleted App inspire-c98-yreq578r2, jobs 335695566347553 (live walk), 916824585860556 and 62671729000580 (Match run jobs), fixture schema amr_ali_cat.c98_yreq578r3_fx. No installer schema of this App was found in amr_ali_cat_02 or amr_ali_cat (none matching 578), so none was deleted. Walk submitted runs are one-time runs and left to expire. Screenshots remain in the workspace walks folder yreq578r4_20261219T084027Z.
+DONE 004617f9c
