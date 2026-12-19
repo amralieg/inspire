@@ -13,4 +13,4 @@ REQ-609 PASS 627d420d3 build v1.6.2-rc.9 (served index-DCl4bUAC.js + index-BHxzp
 REQ-408 FAIL (walker row, not the REQ-609 gap) run 489940085026947 both viewports: Request access pressed, send succeeded, schemaRequest true, but the walk's check tableUrls === 0 got 2 (request body links still hold 2 table URLs besides catalog and schema). Repro: walk300_408.mjs line 123. First file: app/frontend/src/lib/accessRequest.js (link building); ledger says REQ-408 dialog half is superseded by REQ-518 (one line per table), so the 0-table-URL expectation may be stale: decide before fixing.
 Note: copied text repeats the t1 and t2 SELECT lines (6 lines for 2 tables); looks like a duplicate statement in the dialog text (PermissionRequired.jsx), not covered by this walk; not fixed here.
 D-33 cleanup done on my-gcp: dropped schema c98_wk8_inst.c98_v609r3_fx; deleted workspace folders c98v609walks, c98v609, c98v609r1; no job named v609 exists; App inspire-c98-wk5 reused, kept (RUNNING). Lines: src +0 -0, tests +0 -0.
-DONE 3249fe6e9
+DONE 6e468e33f
