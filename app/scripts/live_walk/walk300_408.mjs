@@ -17,16 +17,17 @@ async function sql(statement) {
   return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+// The installer also gives the App SP SELECT on the whole catalog, which table and schema REVOKEs cannot remove (Unity Catalog inherits it), so the hook revokes the catalog SELECT too and this restores it.
+async function regrant() { const c = await sql(`GRANT SELECT ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} catalog:${c.state} ${c.error}`.trim(); }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
   const steps = [...TABLES.map((t) => `REVOKE ALL PRIVILEGES ON TABLE ${t} FROM ${q}`),
-    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`];
+    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`, `REVOKE SELECT ON CATALOG ${CAT} FROM ${q}`];
   facts.revoke = [];
   for (const st of steps) { const r = await sql(st); facts.revoke.push(`${r.state} ${st}${r.error ? ' :: ' + r.error : ''}`); }
   const shown = [];
-  for (const on of [`TABLE ${TABLES[0]}`, `SCHEMA ${sch}`]) {
+  for (const on of [`TABLE ${TABLES[0]}`, `SCHEMA ${sch}`, `CATALOG ${CAT}`]) {
     const r = await sql(`SHOW GRANTS ON ${on}`); shown.push({ on, state: r.state, error: r.error, rows: r.rows.filter((x) => x.join(' ').includes(REVOKE_SP)) });
   }
   facts.showGrantsAppSp = shown;
@@ -118,9 +119,10 @@ for (const viewport of ['desktop', 'laptop']) {
   } catch (e) { err = String(e.message).split('\n')[0].slice(0, 300); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
   const bad = log.badResponses.filter((b) => !/40[39] POST \/api\/run\/check/.test(b));
   const clean = !log.pageErrors.length && !bad.length && !log.consoleErrors.filter((c) => !/403/.test(c)).length;
+  const proven = !REVOKE_SP || facts.revokeProven === true;
   const verdict = {
-    'REQ-300': facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyLineCount === 1 && facts.askAdminCount === 0 && !!facts.box && /auto|scroll/.test(facts.box.overflowY),
-    'REQ-408': facts.dialogOpen && facts.pressed === true && facts.schemaRequest === true && facts.tableUrls === 0,
+    'REQ-300': proven && facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyLineCount === 1 && facts.askAdminCount === 0 && !!facts.box && /auto|scroll/.test(facts.box.overflowY),
+    'REQ-408': proven && facts.dialogOpen && facts.pressed === true && facts.schemaRequest === true && facts.tableUrls === 0,
   };
   for (const [id, ok] of Object.entries(verdict)) {
     const rag = ok && clean && !err ? 'PASS' : 'FAIL'; if (rag !== 'PASS') red++;
@@ -130,4 +132,4 @@ for (const viewport of ['desktop', 'laptop']) {
   console.log('FACTS', JSON.stringify(facts));
   await context.close();
 }
-await browser.close(); res.save(); process.exit(red ? 1 : 0);
+await regrant().catch(() => {}); await browser.close(); res.save(); process.exit(red ? 1 : 0);
