@@ -1,0 +1,3 @@
+REQ-421 NOTE: the ledger row REQ-421 on origin/dev is the v120 metadata-only guard test (Python, not UI); the Copy button clipboard text and scrollable statement box described in the brief are the REQ-300 Permission Required dialog. The walk below covers that dialog as the brief asks.
+SETUP DONE: dry-run release v1.6.2-rc.9-dry built from origin/dev 56d14ea0e (leak scan 0 hits); installer run 1027833278333671 submitted on my-gcp into existing App inspire-c98-q479f5 (reused, nothing created).
+WAITING 1027833278333671 my-gcp when the run is SUCCESS, walk the REQ-300 permission dialog (Copy text, scrollable statement box) at 1440x900 and 1280x800, shots to reports/c86/shots/REQ-421_<viewport>.png, then write the REQ-421 row and DONE
