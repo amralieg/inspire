@@ -16,3 +16,4 @@ W08b_strategy PASS laptop 1280x800: Review > Strategy; shots/W08b_strategy_lapto
 OTHER ROWS PASS laptop 1280x800: J01_home J02_getstarted W01_start W02_path W04_classify W05_links W07_domains W08_review
 REQ-470 PASS both viewports (1440x900 and 1280x800) for W03_data, W06_filters, W08b_strategy; fixes already on origin/dev (see FIXED-ON-DEV line). Data Management Relationships remains NOT-RUN (journey.mjs has no such row; not added, no code change in this task).
 CLEANUP (D-33): App inspire-c98-q470f1 deleted (get returns does-not-exist), schema wgen2_scratch.c98_q470f1_fx deleted (does not exist), walk folders q470f1r2_20261219T070332Z, q470f1r3_20261219T071350Z, q470f1r3_20261219T071504Z deleted; Discover run 523630350724194 TERMINATED:SUCCESS. No refused deletes. Left alone: yreq470_20261219T073219Z (another builder's).
+DONE 641a942e9
