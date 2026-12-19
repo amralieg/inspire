@@ -1,0 +1,4 @@
+REQ-BIG-01 FIXED scratch/c98_qBIG-01g6 11d51e68a already on origin/dev: 8242c1010 (backend reads past 25 MiB rerun as EXTERNAL_LINKS; merged 3d7bbd004) and 96a185eaa (MVP App shell reads EXTERNAL_LINKS chunks; merged 42555f89f). Earlier branches c98_qbig01 and c98_qbig01f5 reached the same conclusion with local tests only. No new code.
+REQ-BIG-01 NOT-WALKABLE a >25 MiB SQL result needs a 529-use-case run; no such dataset exists. Wire tests are the proof. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+Serverless proof submitted: suite backend, files sqlStatements/bigRetryScreens/implementHistoryLatency, sha 11d51e68a, run 794585443777794 on my-adp.
+WAITING 794585443777794 my-adp read run result (python3 app/scripts/serverless_ci.py output or databricks runs get-output), append PASS/FAIL line with run id, then write DONE <sha>
