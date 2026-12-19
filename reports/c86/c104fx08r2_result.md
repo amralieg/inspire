@@ -21,3 +21,4 @@ c104fx08r2 analysis of CI run 50418450503 (head 1e355aa4e, 8 failed jobs, logs r
 - Resources created (D-33): none.
 
 ROW REQ-1471 leak-scan defect (run id in test comment): FIXED in this commit, CI re-dispatched on it.
+WAITING 50425370437 my-adp when it completes, compare its failed jobs with dev run 50414951957 (same set = pre-existing dev red, record and report DONE for the REQ-1471 runner change; any job naming serverless_ci_runner or the leak scan = fix at root)
