@@ -65,3 +65,4 @@ REQ-1471 PASS serverless node setup works: walk runs on my-gcp installed node v2
 D-33 cleanup done (my-gcp): deleted App inspire-c98-c104w00c1, App inspire-live-walk-custome-95f3, jobs 170350411922244 and 126444677706341, Genie space 01f1fb8b8e011282b0978feb5944ebb1, schema c98_wk8_inst.c98_c104w00c1r1_fx (force), workspace folders c98c104w00c1 and c98c104w00c1walks. Not found / not deleted: the Genie space of AI001UC001 and the MVP notebook folders (ids not recorded), the shared schema c98_wk8_inst._inspire (installer's).
 Walk evidence folder deleted with D-33; results summarised above.
 Lines: +1 file rowsc104.mjs (+~70 src), result file; 0 removed.
+DONE b50598246
