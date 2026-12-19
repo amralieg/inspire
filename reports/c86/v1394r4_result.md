@@ -9,4 +9,4 @@ v1394r4: walk run 302919413939422 (my-gcp, smoke, results folder walks/v1394r3_2
 Not proven: the served asset hash was not recorded by the smoke walk, and the row's own state (a use case whose every page is set aside, so the reason must name the page problem) cannot be produced from the UI on demand. No click path reached the reason text; this is a home-page smoke only, not PASS of the reason text.
 D-33: App inspire-c98-v1394 (my-gcp) deleted via owned_cleanup.py --execute, state DELETING at last check. The walk was a one-off serverless run submit, no job or other asset left. Nothing else created; no refused deletes.
 REQ-1394 BLOCKED build v1.6.2-rc.8 (dry-run of a47208273) App inspire-c98-v1394 install run 482191664778821 walk run 302919413939422: home smoke clean at 1440x900 and 1280x800; the every-page-set-aside state is not producible from the UI, so the reason text is unwalked. First place to look: a fixture or API path that seeds a use case with all pages set aside (app/agent shell_core.py:875, inspire_lib.py:33799 per ledger REQ-1408).
-DONE ece213bfc
+DONE 86abb6082
