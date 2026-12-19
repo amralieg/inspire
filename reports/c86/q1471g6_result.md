@@ -1,0 +1,4 @@
+REQ-1471 FIXED scratch/c98_q1471g6 4188946788d3e0eaa8572297d680ad9e363f7ab7 root cause: serverless_ci_runner.py ran `npm ci` with no npm on the image (and only checked node). Fix: ensure_node() pip-installs nodejs-wheel-binaries and puts its bin on PATH for npm ci and node --test. Fail-first: 3 new tests in app/agent/tests/test_serverless_ci.py failed before, 24/24 pass after. Closing grep: every npm/node call in the runner passes node_env (lines 197, 203). NOT proven yet: playwright availability (q350n) on serverless; the run below shows it.
+NOT-WALKABLE for UI: CI tooling, no App screen; no App/job created, nothing to delete (D-33).
+Proof run: shell suite, file noAccess.test.mjs, my-adp, run 742988392159059, sha 4188946788d3e0eaa8572297d680ad9e363f7ab7.
+WAITING 742988392159059 my-adp poll the run: if "npm ci rc=0" and the node tests report pass, write REQ-1471 PASS and DONE; if playwright is missing, record the exact error line and FAIL that part
