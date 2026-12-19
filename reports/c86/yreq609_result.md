@@ -1,0 +1,5 @@
+REQ-609 PASS scratch/c98_yreq609 327664c63 origin/dev already satisfies the row, no code change. Fix commits on dev: 5a40e8665 (fail-first tests), edb926ed9 (Review run header, shared consultant hours editor), 00aae6db8 + f4b41aec1 (Why? lists no zero kind row). Tests on dev: req609Kinds.ui.test.mjs, req608Lane6 'REQ-609 count ... 208 hours'.
+Live proof carried, not re-walked: RunHeader.jsx, ConsultantHours.jsx and consultantSaved.js have an empty diff between the walked build base 39c8da2d3 and origin/dev 327664c63 (git diff --stat). Walks: q609r4 run 983580606287434 on my-aws (1440x900 and 1280x800, console=0, no 4xx/5xx), c104w54sr2c1r3 run 303542671347473 on my-uae (both viewports, hours edit changed the card total, console=0, no 4xx/5xx). Both evidenced on branches origin/scratch/c98_q609r4 and origin/scratch/c98_c104w54sr2c1r3.
+Ledger row still reads BUILDING on dev; the coordinator should flip it to DONE.
+D-33: I created no App, job, alert, dashboard or Genie space in this run; nothing to delete. Lines: src +0 -0, tests +0 -0.
+DONE 327664c63
