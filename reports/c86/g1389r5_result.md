@@ -12,3 +12,5 @@ R01_list FAIL laptop 1280x800: 3194, 3596, 4620 ms (median 3596, max 4620) over 
 R03_value PASS desktop 1440x900: 102, 96, 123 ms (bar 3000); shot reports/c86/g1389r5_shots/R03_value_desktop.png.
 R03_value PASS laptop 1280x800: 123, 102, 85 ms (bar 3000); shot reports/c86/g1389r5_shots/R03_value_laptop.png.
 REQ-1389 FAIL: the usecases list still exceeds the 3000 ms bar on the live build (median 3596-4183 ms, max 4620-6631 ms), so the fix on dev (bf5f770aa) does not meet the acceptance check at this session size. No code change made on this branch (no root cause measured yet; a fix needs server-side timing of the usecases handler).
+D-33 deleted (verified by re-listing): App inspire-c98-g1389 (my-uae); workspace folders /Users/<me>/c98g1389 (my-uae, my-gcp) and /Workspace/Users/<me>/c98g1389r2 (my-uae, incl. walk shots, copied here); App SP grants revoked: USE SCHEMA/SELECT on the c93_walk1233e_fx fixture schema and USE CATALOG on the catalog (my-uae). SKIPPED (destructive, not provably created by this chain): the inspire_walk_uae2._inspire_* schemas, which are owned by other principals and shared with other walks; left for the coordinator to decide.
+DONE %s
