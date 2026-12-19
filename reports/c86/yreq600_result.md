@@ -6,4 +6,4 @@ Step 3 live proof, my-aws, scratch App inspire-c98-q600 (build v1.6.2-rc.9-dry f
 Not walked this pass: the "Let inspire find" path (covered by the rc.8 walk c104w51r8, same 8 steps); the walk's results.json rows list was empty, the verdicts come from evidence.json.
 D-33 cleanup: App inspire-c98-q600 delete issued (state DELETING), installer job 786837778375705 deleted, workspace folders c98q600 and c98q600walk deleted, schema grants on amr_ali_cat_02.ipl revoked (one principal already gone with the App). Left: catalog-level USE CATALOG grants on amr_ali_cat_02 (not distinguishable from pre-existing grants).
 REQ-600 PASS f039e503e (already on dev; live my-aws proof above)
-DONE f81cf1d32
+DONE 139cb70f6
