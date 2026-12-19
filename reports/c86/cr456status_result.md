@@ -2,3 +2,4 @@ REQ-456-status ALREADY-ON-DEV 9b350764d app/installer/test/test_setup.py (GrantP
 REQ-456-status ON-DEV: fix reverted in a scratch copy (USE SCHEMA dropped from the data-catalog grant list) makes 2 of those tests FAIL; restored, all pass. Existing test already covers it, so no new test and no code commit. noCompanyNames.test.js 11 pass.
 REQ-456-status LIVE-WALK NOT-WALKED (HARD STOP D-C109-1: no App create or delete); earlier REQ-456-status docs commits on dev (c104w111r1sr1, sr4 "finished-Discover review walks PASS") record walks on an installed build.
 APP none (no code change). Apps, jobs, alerts, dashboards and Genie spaces created: none.
+DONE 63e5a9f68
