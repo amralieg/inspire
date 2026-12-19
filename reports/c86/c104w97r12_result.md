@@ -74,3 +74,5 @@ REQ-594d PASS 1440x900 shots/REQ-594d_market_1440.png and 1280x800 shots/REQ-594
 REQ-594e PASS 1440x900 shots/REQ-594e_terms_1440.png and 1280x800 shots/REQ-594e_terms_1280.png; terms tick below the text, enables Accept and save; run 500185725078210
 Not recorded: served asset hash (the walker does not log it; the App banner shows v1.6.2-rc.7).
 Lines added/removed: src 0/0, tests 0/0.
+D-33 cleanup: App inspire-c98-c104w97 deleted (get returns does not exist); schema amrali_wwi.c98_c104w97_src dropped (get returns does not exist); workspace folder c98c104w97 absent; no installer or walk jobs remain in the job list (no jobs match). Install catalog c98_inst1410g was not created by this task (it held other scratch installs' _inspire schema), so it is left and not dropped. The walk results folder under /walks is kept as evidence.
+DONE 6519dc9a4
