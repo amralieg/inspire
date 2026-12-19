@@ -1,0 +1,10 @@
+# wb68 result (REQ-1378 REQ-1383 REQ-1397 REQ-1406 REQ-1408)
+Build: dry-run release v1.6.2-rc.9 of origin/dev 484920d7a (leak scan 0 hits). Installer run 76551221050825 TERMINATED SUCCESS on my-aws, scratch App inspire-c98-wb68, catalog amr_ali_cat_02, fixture schema amr_ali_cat_02.c98_wb68_fx (orders, customers), workspace folder c98wb68. App SP granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA on the fixture.
+REQ-1378 NOT-WALKABLE 484920d7a none none Coordinator status relay (walkc65005b BLOCKED "change not on dev", walk445i WAITING), no acceptance check; the REQ-C65-005 change is an ancestor of dev (q1378 result, merge-base verified), so the BLOCKED reason is stale.
+REQ-1397 NOT-WALKABLE 484920d7a none none Coordinator sweep note with no UI screen; fix 7c11b860d (CI waits for settled UI before unchanged asserts) is on dev; proof is a green full CI on dev, which the coordinator runs.
+REQ-1408 PASS 484920d7a 775155453882211 none No UI surface (reason shows only when every page of a built App is set aside). Serverless run on my-aws loads inspire_lib.py from the installed inspire-app.zip of this build and asserts implement_short_reason keeps "no page is left to show; page n01_u05: kpi cards reads a table that is not there" whole and still cuts "it stopped; then it ended. later" to "it stopped": run TERMINATED SUCCESS (asserts raise otherwise).
+REQ-1383 PENDING 484920d7a desktop 505162793750558, laptop 902905211539107 none journey.mjs --phase start W07_domains (domains/propose must not 502) at 1440x900 and 1280x800
+REQ-1406 PENDING 484920d7a same runs none journey.mjs W09_launch --ttfuc, first use case within the 1200 s bar
+Results folders: /Workspace/Users/amr.ali@databricks.com/walks_wb68/wb68_desktop_20261219T120633Z and .../wb68_laptop_20261219T120731Z
+D-33 to delete after the walk: App inspire-c98-wb68, the two walk Discover jobs/runs, folder c98wb68, schema amr_ali_cat_02.c98_wb68_fx, folder c98wb68_chk.
+WAITING 505162793750558 my-aws read results.json of both walk runs (desktop 505162793750558, laptop 902905211539107), score REQ-1383 and REQ-1406 with served asset hash, screenshots, console/4xx/5xx, then D-33 cleanup
