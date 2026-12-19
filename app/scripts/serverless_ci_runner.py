@@ -80,6 +80,16 @@ def node_refusal(suite, which=shutil.which):
     return None
 
 
+def deps_refusal(suite, paths):
+    """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
+    died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
+    pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
+    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
+        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
+                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
+    return None
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -128,6 +138,9 @@ def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusa
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
+    refusal = deps_refusal(suite, paths)
+    if refusal:
+        raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
     matched = select_paths(paths, suite, files_globs)
     if not matched:
@@ -234,6 +247,11 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     refusal = node_refusal(suite)
+    if refusal:
+        raise RuntimeError("REFUSED " + refusal)
+    backend = os.path.join(root, "app", "backend")
+    seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
+    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
