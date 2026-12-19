@@ -1,2 +1,2 @@
 REQ-0903 NOT-WALKABLE scratch/c98_m0903 80ffe7d91 Row is a coordination instruction dated 2026-12-14T01:20Z ("(3) genapp: installed App by 02:00Z, then the 5 queued walks"; ledger.md line 1214), one of a numbered list of coordinator steps (REQ-0902, REQ-0904 siblings). It names no product behaviour, no code site and no acceptance check; the 02:00Z deadline has passed, and the genapp walks were carried on by later rows (e.g. REQ-0913, REQ-1356). git log origin/dev --grep REQ-0903 finds no earlier attempt. No code change is possible, so no fail-first test applies. Nothing created (no App, job, alert, dashboard or Genie space), so D-33 cleanup is empty. Recommend the coordinator closes the row as superseded.
-DONE 80ffe7d91
+DONE ce1a71f42
