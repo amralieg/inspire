@@ -1,0 +1,7 @@
+# wk594i: REQ-594i live walk (value sum above 20M shown as the real sum)
+- dev sha 65749d6aa: VALUE_DISPLAY_CAP and CASE_CEILING are not present in app/ (grep of the cap names and 20000000 shows no clamp in valueReview.js or frontend valueLedger.js); existing guard backend/test/r594_plausibility.test.js T-594-i-05/06.
+- Walk assertion added: walk594.mjs reads the shown use-case value in the dialog and the portfolio total, compares each with the SQL SUM (valueShown.mjs); must-fail unit test with a re-planted 20M clamp: node --test scripts/live_walk/test/valueShown594i.test.mjs, 4 pass.
+- Build: dry-run v1.6.2-rc.9 from the branch, scratch App inspire-c98-wk594i on my-gcp, installer run 686670929481548.
+- wk594ir1: installer run 686670929481548 on my-gcp is SUCCESS (App inspire-c98-wk594i RUNNING; SP granted CAN_MANAGE on walk folder and SELECT on c98_inst1410g.c98_wk594i_src). Submitted journey.mjs --phase start run 2870235897983 on my-gcp, results in /Workspace/Users/amr.ali@databricks.com/c98walks/wk594ir1_20261219T074019Z.
+REQ-594i PENDING journey start run 2870235897983, then discovery, then walk594 with --sql-uc/--sql-total
+WAITING 2870235897983 my-gcp when SUCCESS read the session id from the walk results, wait for the discovery run, then run walk594.mjs --session <id> --sql-uc <SQL SUM> --sql-total <SQL SUM> (submit_walk.py, base /Workspace/Users/amr.ali@databricks.com/c98walks), 1440x900 and 1280x800; then D-33 delete App inspire-c98-wk594i, the installed schema/jobs and the walk folder
