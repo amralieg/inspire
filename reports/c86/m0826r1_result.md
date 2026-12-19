@@ -1,1 +1,2 @@
 REQ-0826 DUPLICATE scratch/c98_m0826r1 Process directive (use Haiku for read-only lookups), not app code. Superseded by REQ-1021 (batches of 3+ lookups go to scout, REQ-0120); already delivered by the Haiku-for-reading rule in the builder brief prefix. origin/dev 85941850f: git log --grep REQ-0826 has no commits, and the Haiku references in app/ are model-roster entries, not a lookup-routing site. Earlier attempt scratch/c98_m0826 (f97f6cc6a) reached the same verdict. NOT-WALKABLE in the UI; no App, job or other asset created, nothing to delete (D-33).
+DONE bab257fc5
