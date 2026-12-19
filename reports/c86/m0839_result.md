@@ -1,0 +1,3 @@
+REQ-0839 NOT-WALKABLE 80ffe7d91 Operational ask relayed from Amr on 2026-12-13 ("Check inspire, arca guard might have shut it down, revive it all and make sure it is delivering"). The ledger row on origin/dev has no code defect, no acceptance check and no UI step. No commit on origin/dev mentions REQ-0839 or arca guard. The revive was a one-off fleet action (6 offline builders replaced 13:36Z, per the ledger). Nothing to fix or walk in the product, and no fail-first test applies. REQ-0840 is the duplicate of this row, so close it with it. Fleet delivery is tracked by the coordinator heartbeat.
+No Apps, jobs, alerts, dashboards or Genie spaces were created, so there is nothing to delete under D-33.
+DONE 364914937
