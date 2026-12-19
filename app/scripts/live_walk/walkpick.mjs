@@ -1,5 +1,7 @@
 // Pure page helpers shared by the live walks (no playwright import, so a fixture test can drive them).
 // Use-case row checkboxes are labelled "Select <title>"; the Results header checkbox is "Select all" and is not a use case.
+// REQ-514: the schema expander's name is exactly "Expand <catalog>.<schema>"; a regex ending in the schema also matched a sibling schema with the same suffix (strict-mode violation).
+export const expandSchemaButton = (page, cat, sch) => page.getByRole('button', { name: `Expand ${cat}.${sch}`, exact: true });
 export const UC_SELECT = /^Select (?!all$)/;
 // REQ-492: the smallest element holding both one use case's checkbox and its row buttons. A page-wide button match after opening the use case
 // detail drawer hits a row the drawer covers (click timeout), so a walk that clicks a row button scopes it with this.
