@@ -14,3 +14,4 @@ v248r10: walk run 878870201373826 SUCCESS on my-gcp (build v1.6.2-rc.9, App insp
 REQ-248 PASS desktop 1440x900 and laptop 1280x800: build v1.6.2-rc.9, App inspire-c98-c104w82c1 (my-gcp), run 878870201373826, clicked: tick catalogs until Permission Required dialog, Copy button (clipboard 83 chars == shown statements, button flipped to Copied), statement box overflow-y auto max-height 224px (scroll by computed style; content 112px did not overflow).
 D-33 cleanup: deleted workspace walks folder v248r9_20261219T183117Z (no v248r* walks remain); c98v248r2 already absent; the reused scratch App inspire-c98-c104w82c1 was not created by this chain and is not deleted. Created nothing else.
 v248r11: verified v248r10 outcome carried forward; shots present, no new runs or Apps created, nothing to clean (D-33: created nothing).
+DONE c55215131
