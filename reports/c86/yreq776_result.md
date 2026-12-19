@@ -4,4 +4,4 @@ REQ-776_desktop PASS 1440x900 (from q776r3, commit aec3f6bb5 on origin/scratch/c
 REQ-776_laptop PASS 1280x800 (same run, same checks); shots/REQ-776_laptop.png.
 Not rechecked this session: served asset hash vs build SHA (walk script does not record it). No new walk submitted: the row's evidence is complete and dev has not changed the wizard since. Ledger row still reads OPEN: coordinator to mark it done.
 Created this session (D-33): nothing. q776r3's App and workspace folders were deleted by that session; shared-catalog schemas it could not attribute were left for Amr.
-DONE f34b21e7f
+DONE 528f93062
