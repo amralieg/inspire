@@ -186,3 +186,26 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_classic_payload_is_one_capped_ephemeral_cluster_and_default_stays_serverless():
+    """REQ-761-c27: --classic-node-type runs the suite on one new_cluster capped at the stated workers; no flag stays serverless."""
+    assert _args().classic_node_type is None
+    a = _args("--classic-node-type", "n2-standard-4")
+    assert a.classic_node_type == "n2-standard-4"
+    c = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version}
+    p = ci.check_payload(ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap", classic=c), True)
+    task = p["tasks"][0]
+    assert task["new_cluster"]["autoscale"] == {"min_workers": 1, "max_workers": ci.CLASSIC_MAX_WORKERS}
+    assert "environment_key" not in task and "environments" not in p and SHA[:8] in p["run_name"]
+    with pytest.raises(ValueError, match="serverless only"):
+        ci.check_payload(p)
+    task["new_cluster"]["autoscale"]["max_workers"] = ci.CLASSIC_MAX_WORKERS + 1
+    with pytest.raises(ValueError, match="at most"):
+        ci.check_payload(p, True)
+
+
+def test_submit_posts_the_classic_cluster_when_asked():
+    api = FakeApi()
+    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
+    assert "new_cluster" in api.posts[0][1]["tasks"][0]

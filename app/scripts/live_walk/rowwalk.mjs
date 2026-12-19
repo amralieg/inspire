@@ -34,6 +34,19 @@ export function applyExpected(log, expected = []) {
   return { ...log, badResponses: bad, consoleErrors: con };
 }
 
+// A spec that deliberately probes a refused endpoint lists it in spec.expectedBad (e.g. '403 POST /api/run/check'): each entry leaves badResponses once, with one matching 'Failed to load resource' console line. Anything else still fails the row.
+export function applyExpectedBad(log, expected) {
+  if (!expected || !expected.length) return log;
+  const bad = [...log.badResponses]; const cons = [...log.consoleErrors];
+  for (const e of expected) {
+    const i = bad.indexOf(e); if (i < 0) continue;
+    bad.splice(i, 1);
+    const status = e.split(' ')[0];
+    const j = cons.findIndex((c) => c.startsWith('Failed to load resource') && c.includes(`status of ${status}`)); if (j >= 0) cons.splice(j, 1);
+  }
+  return { ...log, badResponses: bad, consoleErrors: cons };
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
@@ -44,7 +57,8 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   const browser = await lib.launch();
   let red = 0;
   for (const viewport of a.viewport ? [a.viewport] : SCREENS) {
-    const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
+    const { context, page, log: rawLog } = await lib.openContext(browser, { viewport, theme: 'light' });
+    let log = rawLog;
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
     try {

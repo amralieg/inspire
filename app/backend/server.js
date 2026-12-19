@@ -17,7 +17,6 @@ dotenv.config({ path: path.join(BACKEND_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '..', '.env'), quiet: true });
 const multer = require('multer');
-const AdmZip = require('adm-zip');
 const crypto = require('crypto');
 const yaml = require('js-yaml');
 const { stripAiDemoDisclaimerHtml, stripDisclaimerDeep } = require('./stripAiDisclaimer');
@@ -218,7 +217,7 @@ function hasDatabricksPlatformAuth() {
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
 const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
+const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath, notebookInfo } = require('./lib/agentPublish');
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
@@ -2243,59 +2242,7 @@ app.get('/api/dbc/info', (req, res) => {
     if (!fs.existsSync(BUNDLED_NOTEBOOK_PATH)) {
       return res.status(404).json({ error: 'Bundled notebook file not found.' });
     }
-
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-
-    if (isIpynb) {
-      // JUPYTER notebook — parse ipynb JSON
-      const content = fs.readFileSync(BUNDLED_NOTEBOOK_PATH, 'utf8');
-      const nb = JSON.parse(content);
-      const cells = nb.cells || [];
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'JUPYTER',
-        notebooks: [{
-          name: path.basename(BUNDLED_NOTEBOOK_PATH),
-          language: nb.metadata?.kernelspec?.language || 'python',
-          cell_count: cells.length,
-          code_cells: cells.filter(c => c.cell_type === 'code').length,
-          markdown_cells: cells.filter(c => c.cell_type === 'markdown').length,
-        }],
-        entry_count: 1,
-      });
-    } else {
-      // Legacy DBC archive
-      const zip = new AdmZip(BUNDLED_NOTEBOOK_PATH);
-      const entries = zip.getEntries();
-      const notebooks = [];
-
-      for (const entry of entries) {
-        if (entry.entryName.endsWith('.python') || entry.entryName.endsWith('.sql') || entry.entryName.endsWith('.scala')) {
-          try {
-            const content = entry.getData().toString('utf8');
-            const data = JSON.parse(content);
-            const commands = data.commands || [];
-            notebooks.push({
-              name: entry.entryName,
-              language: data.language || 'python',
-              command_count: commands.length,
-              version: data.version || 'unknown',
-            });
-          } catch {
-            notebooks.push({ name: entry.entryName, error: 'Could not parse' });
-          }
-        }
-      }
-
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'DBC',
-        notebooks,
-        entry_count: entries.length,
-      });
-    }
+    res.json(notebookInfo(BUNDLED_NOTEBOOK_PATH, BUNDLED_NOTEBOOK_FILE));
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }
