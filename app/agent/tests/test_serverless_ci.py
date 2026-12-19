@@ -71,6 +71,11 @@ def test_payload_is_serverless_and_pins_the_sha():
     assert p["environments"] and task["environment_key"] and not any(k in p or k in task for k in ci.CLUSTER_KEYS)
 
 
+def test_a_failed_suite_is_not_retried_so_it_reports_failed_not_timedout():
+    p = ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap")
+    assert p["tasks"][0]["max_retries"] == 0
+
+
 def test_payload_without_sha_is_rejected():
     with pytest.raises(ValueError):
         ci.build_payload("", "py", "1/1", "", "/nb", "/snap")
@@ -356,3 +361,105 @@ def test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_alrea
     assert runner.test_host_env({}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.1.2.3"
     assert runner.test_host_env({"INSPIRE_TEST_HOST": "10.9.9.9"}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.9.9.9"
     assert "INSPIRE_TEST_HOST" not in runner.test_host_env({}, own_ip="127.0.0.1")
+
+
+class GateApi(FakeApi):
+    """A profile's fake CLI: every run it is asked about ends with `result`; run ids are unique per profile."""
+    counter = 1000
+
+    def __init__(self, result="SUCCESS"):
+        super().__init__(have_snapshot=True)
+        self.result = result
+
+    def post(self, path, body):
+        GateApi.counter += 1
+        self.posts.append((path, body))
+        return {"run_id": GateApi.counter}
+
+    def get(self, path):
+        return {"state": {"life_cycle_state": "TERMINATED", "result_state": self.result}}
+
+
+def _gate(apis, profiles=("my-aws", "my-uae", "my-gcp"), suites=("py", "backend", "shell", "frontend"), **kw):
+    lines = []
+    rc = ci.gate(SHA, ".", list(profiles), list(suites), apis, poll=0, out=lines.append, **kw)
+    return rc, lines
+
+
+def test_gate_refuses_my_adp_and_an_empty_profile_list():
+    """REQ-1474 must-fail: the per-merge gate never loads my-adp."""
+    for bad in ("my-aws,my-adp", "my-adp", ""):
+        with pytest.raises(ValueError, match="refused"):
+            ci.gate_profiles(bad)
+    with pytest.raises(SystemExit):
+        ci.main_gate(["--sha", SHA, "--profiles", "my-uae,my-adp"], apis={})
+    assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
+
+
+def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
+    """REQ-1474 must-fail: one suite ending FAILED fails the gate; the others still print PASS."""
+    apis = {"my-aws": GateApi(), "my-uae": GateApi("FAILED"), "my-gcp": GateApi()}
+    rc, lines = _gate(apis, suites=("backend", "py"))
+    assert rc == 1
+    fail = [l for l in lines if l.startswith("FAIL py")]
+    assert len(fail) == 1 and "@my-uae" in fail[0] and "FAILED" in fail[0]
+    assert [l.split()[0] for l in lines] == ["PASS", "FAIL"]  # backend on my-aws; py shards 1 and 4 land on my-uae
+
+
+def test_gate_with_every_suite_successful_exits_zero_with_one_line_per_suite():
+    """REQ-1474 must-keep: all SUCCESS gives exit 0, one PASS line per suite carrying run ids and profiles, spread over all three profiles."""
+    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, lines = _gate(apis, suites=("py", "backend"))
+    assert rc == 0 and len(lines) == 2 and all(l.startswith("PASS") for l in lines)
+    assert [l.split()[1] for l in lines] == ["py", "backend"]
+    assert all(len(a.posts) >= 1 for a in apis.values()) and sum(len(a.posts) for a in apis.values()) == 5  # py x4 + backend
+    assert "my-aws" in lines[0] and "my-uae" in lines[0] and "my-gcp" in lines[0] and "my-adp" not in "".join(lines)
+    posted = [b["tasks"][0]["notebook_task"]["base_parameters"] for a in apis.values() for _, b in a.posts]
+    assert sorted(p["shard"] for p in posted if p["suite"] == "py") == ["1/4", "2/4", "3/4", "4/4"] and {p["sha"] for p in posted} == {SHA}
+
+
+def test_gate_reports_a_github_ci_only_suite_as_that_suites_fail_and_still_runs_the_rest():
+    """REQ-1474 with REQ-1471: shell and frontend are refused before submit on serverless; the gate says FAIL for them and runs py and backend."""
+    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, lines = _gate(apis)
+    assert rc == 1 and [l.split()[:2] for l in lines] == [["PASS", "py"], ["PASS", "backend"], ["FAIL", "shell"], ["FAIL", "frontend"]]
+    assert "GitHub-CI-only" in lines[2] and "GitHub-CI-only" in lines[3]
+
+
+def test_gate_submit_failure_is_that_suites_fail_and_the_rest_still_run():
+    class Broken(GateApi):
+        def post(self, path, body):
+            raise RuntimeError("quota")
+    good = GateApi()
+    rc, lines = _gate({"my-aws": Broken(), "my-uae": good}, profiles=("my-aws", "my-uae"), suites=("backend", "py"))
+    assert rc == 1 and lines[0].startswith("FAIL py") is False and lines[0].startswith("FAIL backend") and "submit failed" in lines[0]
+    assert len(good.posts) >= 1  # the suites that could submit still ran
+
+
+def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
+    rc, lines = _gate({"my-aws": GateApi()}, profiles=("my-aws",), suites=("backend",), no_wait=True)
+    assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-aws" in lines[0]
+
+
+def test_gate_rejects_an_unknown_suite():
+    with pytest.raises(ValueError):
+        ci.gate_jobs(["py", "installer"])
+
+
+def test_archive_from_a_subdirectory_still_snapshots_the_whole_tree(tmp_path):
+    """REQ-1474: `--repo .` run from app/scripts archived only that subtree, so shards found no test files."""
+    import subprocess
+    import tarfile
+    repo = tmp_path / "r"
+    (repo / "app" / "scripts").mkdir(parents=True)
+    (repo / "app" / "agent" / "tests").mkdir(parents=True)
+    (repo / "app" / "scripts" / "x.py").write_text("x")
+    (repo / "app" / "agent" / "tests" / "test_a.py").write_text("x")
+    for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "m"]):
+        subprocess.run(["git", "-C", str(repo)] + cmd, check=True)
+    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    dest = tmp_path / "s.tgz"
+    ci.archive(str(repo / "app" / "scripts"), sha, str(dest))
+    with tarfile.open(dest) as tf:
+        names = tf.getnames()
+    assert "app/agent/tests/test_a.py" in names
