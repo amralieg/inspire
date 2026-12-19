@@ -13,3 +13,4 @@ REQ-418 PASS policied 1280x800: same (1 fieldset, 2 radios), console 0, bad resp
 D-33 cleanup done: deleted row AI904UC002 from the instance usecases table (count 0 after), dropped schema c98_wk8_data.c98_wk18r1_fx CASCADE (gone), deleted the walk results folder (exported to it/ first). No App, job, alert, dashboard or Genie space created by this branch; the shared App inspire-c98-q479f5 was only updated, not created or deleted.
 Not touched: other REQ ids, the ledger.
 wk18r4: continues wk18r3; run 971286444838236 TERMINATED:SUCCESS:my-gcp. Re-verified: schema c98_wk8_data.c98_wk18r1_fx does not exist, walk results folder absent, four REQ-418 shots present, wk18r3 commit 833330805 on the remote. No new App, job, alert, dashboard or Genie space created; nothing submitted to my-uae or my-adp.
+DONE 2336e454c
