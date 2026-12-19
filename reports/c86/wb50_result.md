@@ -1,0 +1,1 @@
+WAITING 79259994358438 my-uae installer run of dev d3e8b1a94 (App inspire-c98-wb50); next: when the run is SUCCESS, grant the walk identity and App SP on amrali_acme, submit walkwb50.mjs desktop and laptop
