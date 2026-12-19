@@ -1,3 +1,3 @@
 REQ-314 PASS (already on dev) scratch/c98_m314r2 85941850f: group-counts answers 403 with the Permission Required payload, never 500. Landed e80ada8d6 (sendError maps warehouse/Unity Catalog denials to 403, app/backend/lib/permissionError.js), extended 8409a66a4 (empty-list count refusal). Proof: node --test backend/test/accessSweep.test.js on origin/dev 85941850f = 18 tests, 18 pass, 0 fail (incl. group-counts denied table 403, line 36, and the empty-list count refusal, line 76; must-exclude non-denial stays a server failure, line 56). Local run only; serverless node hold D-G13-14, so no new serverless run. No code change on this branch.
 REQ-314 NOT-WALKABLE the denial needs a second principal without SELECT on a table; the my-* profiles sign in as workspace admin who can read everything, so no denied table can be shown in the UI. The passing test on dev is the proof. No App, job or other asset created (D-33: nothing to delete).
-DONE PLACEHOLDER
+DONE 35ba9390e
