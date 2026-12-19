@@ -114,3 +114,10 @@ test('REQ-214 vibe scoreboard: each ask is listed once and its state matches wha
   assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: true } }).rag, 'FAIL'); // filter served but listed unmet
   assert.equal(vibeScoreboardVerdict({ checks: [], served: { chart: true, filter: true } }).rag, 'FAIL');
 });
+
+test('B06 asks only for the assets the build header lists as delivered (REQ-1197)', () => {
+  const page = 'Build / 2 Genie Agents, 2 Apps delivered / Show use cases with / Dashboard 0 / Genie Agent 2 / Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
+  assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
+});
