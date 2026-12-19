@@ -1,0 +1,2 @@
+REQ-0983 DUPLICATE scratch/c98_m0983 origin/dev 80ffe7d91: the row is a one-off Governor scheduling directive from 2026-12-14 ("REQ-800 walkT3 hard deadline 15:15Z with run ids, or split its walks across two my-* profiles"). It has no product behaviour, UI or code path to fix or walk. The deadline passed 5 days ago. Superseded by REQ-800 (ledger line 1796), which carries the work: dev has the REQ-800 lifecycle walk and its q800r9 rounds (dc078ace0, 88d46105d). No code change, no App, job or other asset created.
+DONE fbbcd7353
