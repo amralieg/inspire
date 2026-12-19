@@ -54,4 +54,4 @@ REQ-408 FAIL (same run, both viewports): walker criterion stale, not a product d
 No Preview/Readiness/Validate/Repair/MVP step was part of any walk (L-gen, L-fix honoured).
 D-33 cleanup done on my-aws: App inspire-c98-v329r4 (state DELETING), schema amr_ali_cat_02.c98_v329r5_fx (deleted --force, get returns does not exist), workspace folders c98v329r5walks, c98v329r6walks, c98v329r6 and /Workspace/Shared/inspire-ai/apps/inspire-c98-v329r4. Not found: no installer schema in amr_ali_cat is attributable to this App (no schema owned by or created by the App SP, none named v329), so none deleted. No jobs, alerts, dashboards or Genie spaces were created.
 Closing grep: git diff 24e873299..HEAD -- app is empty (the walked build is the branch's product code).
-DONE 53612da53
+DONE a3b9aebca
