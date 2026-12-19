@@ -884,6 +884,13 @@ def _grant_builder(ctx):
           f"CAN_MANAGE on the warehouse, so builds can attach it to the Apps they make {'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}; {'' if ok else '⚠️ '}{said}")
 
 
+def _existing_app(api_get, app_name):
+    try:
+        return (api_get(f"/api/2.0/apps/{app_name}") or {}).get("name") == app_name
+    except Exception:
+        return False
+
+
 def _create_app(api, app_name, description, scopes):
     body = {"name": app_name, "description": description}
     resp = api("POST", "/api/2.0/apps", dict(body, user_api_scopes=scopes) if scopes else body)
@@ -1457,7 +1464,8 @@ def step_create_app_and_find_sp(ctx):
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower():
+    elif "already exists" in resp.text.lower() or _existing_app(api_get, app_name):
+        # REQ-572: a workspace at its App limit refuses the create with the limit error, not "already exists"; an App that is there is updated in place.
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
