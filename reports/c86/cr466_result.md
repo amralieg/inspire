@@ -2,4 +2,4 @@ REQ-466 ALREADY-ON-DEV 9b208eabb, b55b03bf9 (merged by 5c12b17de): app/agent/tes
 REQ-466 APP n/a: the App workbook (xlsxDoc.js) already has no Notebook column and no Quality Bar or Foundations sheet (sheets: Summary, Use cases, By domain, Data used). Its pick list still offers Quality, Priority, Best of Best reason and Foundations as optional ticks, with Priority and Best of Best reason in the 17 defaults. That is decided by REQ-656 (test/req610Overview.test.mjs), which this row may not change, so I left it. Amr can decide if the pick should be cut to the 34 columns.
 NOT-RUN: node suites (REQ-656, noCompanyNames) not run here (no node_modules, serverless node hold); no code or notebook changed.
 NOT-WALKED: no live walk, the CSV is an agent-side export covered by the unit test.
-DONE
+DONE 38ad7b765
