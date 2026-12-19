@@ -13,7 +13,13 @@ res.meta = { servedAssets: served };
 const id = 'REQ-402-403';
 const m = mark(log); const r = { id, title: 'Build with a Grouping reaches the build start', viewport, theme, tried: [] };
 try {
-  for (const uc of String(a.ucs).split(',').filter(Boolean)) {
+  let ucList = String(a.ucs || '').split(',').filter(Boolean);
+  if (!ucList.length) {
+    await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
+    ucList = await page.evaluate(() => [...new Set([...document.querySelectorAll('[href*="/build/"],[data-uc],[data-usecase-id]')].map((e) => (e.getAttribute('href') || '').split('/build/')[1]?.split('/')[1] || e.getAttribute('data-uc') || e.getAttribute('data-usecase-id')).filter(Boolean))]);
+    r.discoveredUcs = ucList;
+  }
+  for (const uc of ucList) {
     const t = { uc };
     r.tried.push(t);
     await page.goto(`${APP}/#/build/${a.session}/${uc}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
