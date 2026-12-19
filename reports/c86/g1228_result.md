@@ -1,0 +1,4 @@
+REQ-1228 NOT-WALKABLE cbd61fded origin/dev already satisfies the row: GET /api/app (shell_core app_info) returns 200; app/agent/tests/unit/v141_app_shell_test.py::test_app_info_strips_sql_and_reports_options passes on origin/dev cbd61fded (1 passed, rerun here). Row's own note: cause was a stale deployed shell; dev has the fix, earlier attempts on dev (REQ-1228 commits c23fb9d36, da227996e, b52238a13) found no code change needed. No code change, no new test.
+Not walkable in the Inspire App UI: /api/app is a generated-App shell route; the Inspire App answers 404 on it (earlier walk run 709138411010773). A live row needs a generated App from a full discovery plus MVP build, then app/scripts/live_walk/walk1228.mjs against that App URL (already on dev). Not started here: it is not in RC2 scope per the ledger row, so the coordinator decides whether to spend it. Not claimed PASS.
+D-33: nothing created (no App, job or folder); nothing to delete.
+DONE cbd61fded
