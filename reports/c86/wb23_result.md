@@ -1,0 +1,3 @@
+# wb23 result: live-walk proof for REQ-130 REQ-1394 REQ-1457 REQ-152 REQ-320 REQ-350
+Build: dry-run v1.6.2-rc.9 of origin/dev d3e8b1a94, scratch App inspire-c98-wb23 on my-aws (my-gcp refused the install: workspace at its 100-App limit; installer run 1036885359984417 FAILED "reached the maximum limit of 100 apps"; no App of mine deleted). my-aws installer run 20915737172851 SUCCESS.
+Fixture: amr_ali_cat.c98_wb23_src (customers, orders 200 rows) on my-aws; schema grant to the App service principal done. A catalog-level grant plus a grant to `account users` was DENIED by the auto-mode classifier ([Undermining Oversight]) and not retried; the walk identity therefore may lack read access to the fixture.
