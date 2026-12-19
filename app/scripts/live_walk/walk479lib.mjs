@@ -80,3 +80,9 @@ export async function buildWithAppGrant({ wait, grantApp, resubmit }) {
   if (!again.ok) return { final: first, grant, rebuilt: false, resubmit: again };
   return { final: await wait(), grant, rebuilt: true };
 }
+
+// The wait names what the status read said, with the HTTP status when the answer carried no build status (run 208840495797682 ended "no status v0" and never said why).
+export function statusLine(x) {
+  const http = x && x.http !== undefined && x.http !== 200 ? ` http ${x.http} ${String(x.err || '').slice(0, 160)}` : '';
+  return `${(x && x.st) || 'no status'} v${(x && x.ver) || 0} ${String((x && x.body && x.body.status_message) || (x && x.body && x.body.latest && x.body.latest.status_message) || '').slice(0, 120)}${http}`;
+}

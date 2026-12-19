@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant } from './walk479lib.mjs';
+import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, statusLine } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -27,7 +27,7 @@ const tables = String(a.tables || '').split(',').filter(Boolean);
 const ctx = { session: a.session || '', uc: a.uc || 'N01-U01', db: a.database, wh: a.warehouse, appName: `q479-${Date.now().toString(36)}`, version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const spec = (extra = {}) => ({ use_case_id: ctx.uc, use_case_name: 'Access check', vibes: 'Show the top accounts by risk', config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
-const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
+const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { http: r.status, err: r.text, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 
 const res = results(out, { walk: 'walk479', tables, database: ctx.db });
@@ -77,7 +77,7 @@ async function main() {
   if ((sub.json.warnings || []).length) f1.push(`warnings: ${JSON.stringify(sub.json.warnings).slice(0, 200)}`);
   // The wait ends on the first built or failed status and names the last status it saw when it times out (run 832218206477050 only said "timed out").
   let last = '';
-  const waitTerminal = () => until('first build', async () => { const x = await statusOf(); last = `${x.st || 'no status'} v${x.ver} ${String(x.body.status_message || '').slice(0, 120)}`; return built(x.st) || x.st === 'failed' ? x : null; })
+  const waitTerminal = () => until('first build', async () => { const x = await statusOf(); last = statusLine(x); return built(x.st) || x.st === 'failed' ? x : null; })
     .catch((e) => { throw new Error(`${e.message} (last status: ${last})`); });
   const appGrant = async () => api('POST', `/api/inspire/implement/app-reads?${dbq()}`, { action: 'grant' });
   const bw = f1.length ? { final: { st: 'skipped', ver: 0, body: {} }, grant: null } : await buildWithAppGrant({ wait: waitTerminal, grantApp: appGrant, resubmit: () => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }) });

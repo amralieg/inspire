@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant , statusLine } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -103,4 +103,8 @@ test('REQ-479 must-keep: a clean build, another failure and a refused grant do n
   const twice = await buildWithAppGrant({ wait: async () => { n += 1; return appUnread; }, grantApp: async () => ({ ok: true, json: { state: 'readable' } }), resubmit: async () => ({ ok: true, json: {} }) });
   assert.equal(n, 2);
   assert.equal(twice.final, appUnread);
+});
+test('REQ-479: the wait line carries the HTTP status and error when the status read held no build status', () => {
+  assert.match(statusLine({ http: 502, err: 'bad gateway', st: '', ver: 0, body: {} }), /^no status v0 .*http 502 bad gateway/);
+  assert.equal(statusLine({ http: 200, st: 'building_outputs', ver: 1, body: { latest: { status_message: 'App: publishing v1' } } }), 'building_outputs v1 App: publishing v1');
 });
