@@ -18,3 +18,4 @@ REQ-541 PASS walk527 run 805223158379567 (desktop 1440x900) and 959822415108163 
 REQ-542 PASS same runs and rows (Make it yours dialog of 3 questions opened and answered, Settings entry present), both viewports
 REQ-543 PASS same runs and rows (guided tour starts, 5 stops or fewer), both viewports
 D-33 CLEANUP done and re-checked on my-gcp: deleted Apps inspire-c98-c104w41 and inspire-live-walk-order-2; deleted jobs 608482083140726 (MVP build), 1079727108913903 (live walk discovery), 964475678492258 (installer proof) via owned_cleanup.py; apps list and jobs list show none of them. Not touched: inspire-live-walk-order and inspire-live-walk-order-3 (not ours). Open from earlier rows: B05/B06 MVP data and assets FAIL, REQ-551 FAIL (evidence file missing), see lines above.
+DONE 6d08727ea
