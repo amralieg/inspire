@@ -4,3 +4,4 @@ REQ-0885 1280x800 NOT-WALKABLE same reason.
 Prior attempts reaching the same conclusion: origin/scratch/c98_q0885 (dc8b456b2), c98_q0885g7 (8fdddd5de), c98_q0885n (f9667499b).
 Lines added/removed: src 0/0, tests 0/0. Created nothing, so nothing to delete (D-33).
 Recommendation: coordinator closes the row as an executed operational directive.
+DONE 18a796c1d
