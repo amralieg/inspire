@@ -4,4 +4,4 @@ REQ-479 code path: installer grants Inspire SP MANAGE up front (app/installer/in
 REQ-479 NOT-WALKED: no code change in this row; live walk not run (my-gcp only, Preview/Readiness/MVP steps on HARD STOP).
 APP none (no code commit needed)
 Created assets (D-33): none.
-DONE_PLACEHOLDER
+DONE a9ca64e2a
