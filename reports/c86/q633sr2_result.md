@@ -3,3 +3,4 @@ REQ-633 PASS scratch/c98_q633sr1 (dev 357905845 build v1.6.2-rc.7 dry-run, insta
 D-33 cleanup: App inspire-c98-q633s deleted (state DELETING). Schema c98_wk8_inst._inspire left: it is shared by other builders' Apps in that catalog, so dropping it is skipped and listed for Amr.
 REQ-633 PASS scratch/c98_q633sr2 re-verified: walk run 49197745724998 TERMINATED:SUCCESS on my-gcp, results.json shows REQ-633_desktop and REQ-633_laptop rag PASS with 0 console errors, 0 page errors, 0 bad responses. App inspire-c98-q633s confirmed deleted (databricks apps get: does not exist or is deleted).
 D-33 listed: schema c98_wk8_inst._inspire is shared with other builders' Apps, not dropped; left for Amr.
+DONE 05ecd26ef
