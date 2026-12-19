@@ -27,6 +27,12 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(spec["environments"][0]["spec"]["client"], "4")
         self.assertNotIn("new_cluster", spec["tasks"][0])
 
+    # REQ-435: an App name instead of its URL made every walk fail at start (TypeError Invalid URL in the walker); the submit refuses it.
+    def test_app_must_be_a_url(self):
+        with self.assertRaises(ValueError):
+            job_spec("n", "/Workspace/x", "inspire-c98-q435", "s.mjs", [])
+        self.assertIn("https://app", job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])["tasks"][0]["spark_python_task"]["parameters"])
+
 
 if __name__ == "__main__":
     unittest.main()
