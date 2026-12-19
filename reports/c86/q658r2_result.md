@@ -3,3 +3,4 @@ REQ-658_desktop PASS build v1.6.2-rc.8 (dry-run of 52026c5fe, installer run 9972
 REQ-658_laptop PASS same build and run, 1280x800, shot REQ-658_laptop.png
 REQ-658 PASS no code change (already on dev 55ea1d246, a8da2df4b); walk script added app/scripts/live_walk/walk658.mjs
 D-33 deleted: App inspire-c98-q658, folder /Workspace/Shared/inspire-c98-q658, my two walk result folders; no schema c98q658 found on my-aws (nothing to drop). Not deleted: the shared installer folder /Workspace/Shared/inspire-ai and build artefacts in ~/c98w/q658 on inspire-w13 (not mine to rm here).
+DONE 46942c53e
