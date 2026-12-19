@@ -38032,6 +38032,7 @@ class DatabricksInspire:
         ("method_summary", "method_summary", "text"),
         ("value_source", "value_source", "text"),
         ("value_estimate", "Value Estimate", "json"),
+        ("deep_value", "Deep Value", "json"),
         ("value_estimate_text", "value_estimate_text", "text"),
         ("selection_basis", "selection_basis", "text"),
         ("selection_replaced", "selection_replaced", "text"),

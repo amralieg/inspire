@@ -52,3 +52,11 @@ def test_discovery_run_calls_the_shortlist_deep_value():
     calls = [n.func.attr for n in ast.walk(run_core) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
     assert "_deep_value_shortlist" in calls, "_run_core never runs the deep value for the shortlist"
     assert calls.index("_run_candidate_stages") < calls.index("_deep_value_shortlist")
+
+
+def test_deep_value_is_saved_with_the_use_case(agent_ns):
+    """REQ-754-c27: the deep value written at discovery is stored in the use case table and read back, so the App side panel can show it."""
+    cls = agent_ns["DatabricksInspire"]
+    assert ("deep_value", "Deep Value", "json") in cls._V130_TRACKING_FIELDS
+    stored = cls._v130_tracking_value({"Deep Value": DEEP}, "Deep Value", "json")
+    assert json.loads(stored) == DEEP

@@ -5,7 +5,7 @@ import InspireScoreBadge from './InspireScoreBadge';
 import UseCaseDetailBody from './UseCaseDetailBody';
 import { FeedbackChip, StrategyChip } from './UseCaseStrategyDetail';
 import QualityBarChip, { QualityBarReason } from './QualityBarChip';
-import { bestOfBestLabel } from '../lib/v130UseCase';
+import { bestOfBestLabel, parseJson } from '../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, KIND_INFORMATIONAL_TITLE, kindChipStyle } from '../lib/useCaseKind';
 import {
   cardTitlesOfUseCase,
@@ -75,6 +75,8 @@ function UseCaseCardBody({
   const subdomain = s(u.Subdomain);
   const ucType = s(u.type);
   const technique = s(fieldOf(u, 'Analytics Technique', 'analytics_technique'));
+  const deepRaw = parseJson(fieldOf(u, 'Deep Value', 'deep_value'));
+  const deepValue = deepRaw && typeof deepRaw === 'object' ? deepRaw : null;
   const priority = s(u.Priority || u.priority);
   const inspireScoreNum = inspireScoreFromUc(u);
   const showPriorityPill = !!(priority && inspireScoreNum == null && !isNumericPriorityString(priority));
@@ -153,9 +155,9 @@ function UseCaseCardBody({
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
                 <InspireScoreBadge score={u.inspire_match_score ?? inspireScoreNum} match={u.inspire_match_score != null} />
-                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate && !u['Deep Value']} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} calculating={calculating} />
+                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate && !deepValue} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} calculating={calculating} />
               </div>
-              <DeepValue deep={u['Deep Value']} canCalculate={canCalculate} onCalculate={onCalculate} />
+              <DeepValue deep={deepValue} canCalculate={canCalculate} onCalculate={onCalculate} />
             </div>
             <div className="flex items-center gap-2 flex-wrap mt-2">
               {kind && (
