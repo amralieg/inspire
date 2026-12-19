@@ -9,3 +9,5 @@ REQ-1419 NOT-WALKABLE a1318506b (already on origin/dev, ancestor check passed) B
 - NOT-WALKABLE: needs a database with a missing __inspire_session table and a second non-manager caller; the passing test is the proof.
 - Ledger note: the row text says Low and "not in RC scope" but its severity column says High; the coordinator should reconcile the row.
 - D-33: no App, job, alert, dashboard or Genie space was created; nothing to delete.
+
+DONE e14ff1292
