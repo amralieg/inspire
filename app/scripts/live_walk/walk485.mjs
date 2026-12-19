@@ -18,7 +18,9 @@ export const spec = {
     const base = page.url().split('#')[0];
     for (const sid of sids.slice(0, 8)) {
       await page.goto(`${base}#/results/${sid}`, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(4000);
+      // The rows load after the run's results call: wait for them (a fixed 4 s read rows=0 on a slow App).
+      await page.locator('[data-use-case-row]').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+      await page.waitForTimeout(1500);
       const chips = page.locator('[data-use-case-row] [data-testid="quality-bar-chip"][data-meets="no"]');
       const rows = await page.locator('[data-use-case-row]').count();
       this.seen.tried.push(`${sid}:rows=${rows}:belowbar=${await chips.count()}`);
