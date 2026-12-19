@@ -122,6 +122,32 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def node_usable():
+    """REQ-594c: serverless can have a `node` on PATH that cannot exec (OSError 8, Exec format error); only a node that answers --version counts."""
+    exe = shutil.which("node")
+    if not exe:
+        return False
+    try:
+        return subprocess.run([exe, "--version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def provision_node():
+    """REQ-594c: the image's node cannot exec, so install the node wheel from the pip proxy and put its bin dir first on PATH. True when node then runs."""
+    code, out = run([sys.executable, "-m", "pip", "install", "-q", "nodejs-wheel-binaries"], os.getcwd())
+    if code:
+        print("node wheel install failed: " + out[-500:])
+        return False
+    import importlib.util
+    spec = importlib.util.find_spec("nodejs_wheel")
+    for d in (spec.submodule_search_locations if spec else None) or []:
+        bindir = os.path.join(d, "bin")
+        if os.path.isfile(os.path.join(bindir, "node")):
+            os.environ["PATH"] = bindir + os.pathsep + os.environ.get("PATH", "")
+    return node_usable()
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -144,7 +170,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
+    if suite in ("backend", "shell", "frontend") and not node_usable() and not provision_node():
         print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
         use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)

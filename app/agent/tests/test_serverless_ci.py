@@ -186,3 +186,33 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_a_node_binary_that_cannot_execute_counts_as_no_node_so_the_python_shard_runs(tmp_path, monkeypatch):
+    # REQ-594c: serverless runs died with "OSError: [Errno 8] Exec format error: 'node'" because shutil.which found a node file that cannot exec
+    bad = tmp_path / "node"
+    bad.write_bytes(b"\x7fNOTANEXECUTABLE\x00\x01")
+    bad.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert ci.node_usable() is False
+    bad.write_text("#!/bin/sh\necho v20.0.0\n")
+    assert ci.node_usable() is True
+    bad.unlink()
+    assert ci.node_usable() is False
+
+
+def test_provision_node_puts_the_wheel_node_first_on_path_when_the_image_node_cannot_run(tmp_path, monkeypatch):
+    # REQ-594c: node suites (the r594 proof) need a node; the wheel's bin/node replaces the one that fails with Exec format error
+    import sys
+    pkg = tmp_path / "site" / "nodejs_wheel"
+    (pkg / "bin").mkdir(parents=True)
+    (pkg / "__init__.py").write_text("")
+    node = pkg / "bin" / "node"
+    node.write_text("#!/bin/sh\necho v20.0.0\n")
+    node.chmod(0o755)
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setitem(ci.provision_node.__globals__, "run", lambda cmd, cwd, env=None: (0, ""))
+    sys.modules.pop("nodejs_wheel", None)
+    assert ci.provision_node() is True
+    assert os.environ["PATH"].startswith(str(pkg / "bin"))
