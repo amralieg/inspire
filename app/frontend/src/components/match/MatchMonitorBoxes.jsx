@@ -7,6 +7,7 @@ import { readMatch } from '../../lib/matchClient';
 import { Piece } from './MatchResultsPanel';
 
 const POLL_MS = 15000;
+const NONE_POLLS = 20; // state 'none' also polls (the agent writes the inputs after the run starts), bounded so a non-Match run stops asking
 const TONE = { matched: 'border-success text-success-fg', 'partly matched': 'border-info text-info-fg', 'not matched': 'border-db-red text-db-red-fg',
   matching: 'border-warning text-warning-fg', waiting: 'border-warning text-warning-fg' };
 const RANK = { matched: 0, 'partly matched': 1, matching: 2, waiting: 2, 'not matched': 3 };
@@ -45,6 +46,7 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
     let stop = false;
     let timer = null;
     let first = true;
+    let nones = 0;
     const load = async () => {
       if (!first && document.hidden) { timer = setTimeout(load, POLL_MS); return; }
       first = false;
@@ -52,7 +54,8 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
       try { next = await readMatch(fetchRef.current, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), run_id: runId }); } catch { next = null; }
       if (stop) return;
       if (next) setMatch(next);
-      if (!next || next.state === 'running') timer = setTimeout(load, POLL_MS);
+      if (next && next.state === 'none') nones += 1;
+      if (!next || next.state === 'running' || (next.state === 'none' && nones < NONE_POLLS)) timer = setTimeout(load, POLL_MS);
     };
     load();
     return () => { stop = true; if (timer) clearTimeout(timer); };

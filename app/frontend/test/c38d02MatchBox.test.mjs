@@ -30,3 +30,8 @@ test('C36-W2-04 / T-WIZ-14: the box expands and collapses', () => {
 test('C36-W2-04: Piece shows no keep/drop choices without onChoose (Monitor is read-only)', () => {
   assert.match(panel, /onChoose && piece\.status !== 'matched'|piece\.status !== 'matched' && onChoose/);
 });
+
+test('REQ-579: a first answer of state none keeps polling (bounded), so boxes appear once the agent writes the inputs', () => {
+  assert.match(box, /NONE_POLLS/);
+  assert.match(box, /next\.state === 'none' && nones < NONE_POLLS/);
+});
