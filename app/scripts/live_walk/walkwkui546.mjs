@@ -5,6 +5,7 @@ import { checks, main } from './rowwalk.mjs';
 const notes = () => (globalThis.__wkui546 ||= {});
 export const spec = {
   id: 'REQ-546', title: 'Access request dialog: similar items merged under a parent, scrollable', needs: [],
+  expectedBad: ['403 POST /api/run/check'], // the partly readable catalog is refused on purpose: that 403 is what raises the dialog
   route: () => '/#/home',
   async steps(page, a) {
     const n = notes();
