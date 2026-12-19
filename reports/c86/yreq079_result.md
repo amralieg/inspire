@@ -1,0 +1,7 @@
+# yreq079 REQ-079 result
+REQ-079 NOT-WALKABLE scratch/c98_yreq079 3814bbfd0 Already satisfied on origin/dev: tag commit ddb1691bf (rc.11 2a, build job gets App, Genie, dashboard and alert tags after publish, plus query tags) is an ancestor of origin/dev 3814bbfd0; usage report query is app/docs/inspire_usage_report.sql. Same finding as q079 (scratch/c98_q079 8764cb719). No code change, so no new test and 0 lines added or removed (src, tests).
+Evidence: pytest agent/tests/unit/v192_job_asset_tags_test.py v263_usage_report_tags_test.py rc7_fix_tags_test.py = 209 passed (local, 7.6s).
+Live read (no run, no install, nothing created): my-gcp MVP job 316648535771402 (v1.6.2) carries dbx_inspire_ai_business, _session, _session_id, _spec_version, _version, _launcher_source. It has NO app, dashboard, Genie or alert tag keys, so it either predates the post-publish tagging or was never published; that does not prove or disprove the fix.
+NOT proven: the acceptance check (asset tags on a published MVP-build job's runs, and the per-account counts and DBUs query). The query reads main.centralized_system_tables.* and main.certified.workspaces_latest, which are in the internal usage workspace and not on my-aws, my-uae or my-gcp. A full Discover + MVP build on a scratch install would also exceed this brief's budget (REQ-1088). The ledger row stays PARTIAL.
+Created assets: none (nothing to delete under D-33).
+DONE 3814bbfd0
