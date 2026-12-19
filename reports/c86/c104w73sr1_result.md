@@ -1,6 +1,0 @@
-REQ-610 BLOCKED not walked yet: code on origin/dev (Overview table, Excel, avg score; walk610.mjs on this branch); dry-run release v1.6.2-rc.7 of 216d46e still building (Arclet load ~110), no App installed yet
-REQ-611 BLOCKED not walked yet: label "Discovery effort saved" on dev (67e6dc8fe); Expected ROI part superseded by REQ-780 note (Amr 2026-12-04: remove it); build/install pending
-REQ-612 BLOCKED not walked yet: G1-G9' on dev (21db30d4f, 54828f95d, 769516f28, 48cfc835c); walk612.mjs on this branch; build/install pending
-FIXTURE schema amrali_wwi.c98_c104w73sr1_src (customers, products, orders, events; 50-200 rows, column comments) on my-gcp; release v1.6.2-rc.8-dry from 9c94f56 built (leak scan 0 hits); at ~/c98w/c104w73sr1 on inspire-w12 (lost if that Arclet stops: rebuild per ~/inspire_kit/README.txt); rcset ~/rcset_c104w73sr1.json (assets_cache setting, --assets must be the extracted tar folder, --work rel-dry)
-CLEANUP PENDING (D-33): App inspire-c98-c104w73sr1, schema amrali_wwi.c98_c104w73sr1_src, workspace folder c98c104w73sr1
-WAITING 1029842878155697 my-gcp when the installer run ends SUCCESS: check wizard skipped on App inspire-c98-c104w73sr1, start one Discover run on schema c98_c104w73sr1_src and WAIT on it, then walk rows 610-612 (walk610.mjs, walk612.mjs) at 1440x900 and 1280x800, then D-33 cleanup

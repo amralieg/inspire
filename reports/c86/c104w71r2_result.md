@@ -1,7 +1,0 @@
-# c104w71r1 result (REQ-790, REQ-784)
-Premise: both rows are already on origin/dev (REQ-790: ValueEditPanel.jsx shows the run currency as a label only, no selector in the value wizard; REQ-784: ValueBulkBar.jsx and BulkCalculateDialog.jsx, "Calculate value for N"). No code change needed; lines added/removed src 0/0, tests 0/0.
-Fixture: schema c98_c104w71_src in the existing catalog on my-gcp with customers, products, orders, events (small neutral Delta tables).
-Install: dry-run release v1.6.2-rc.8 of this branch, installing on scratch App inspire-c98-c104w71 (my-gcp).
-Continuation: installer run 216755069323924 (v1.6.2-rc.8, my-gcp) is still RUNNING after about 6 min; not a failure. Fixture schema and scratch App inspire-c98-c104w71 are the D-33 cleanup targets.
-Continuation c104w71r2: installer run 216755069323924 TERMINATED:SUCCESS (my-gcp); App inspire-c98-c104w71 RUNNING, fixture schema has 4 tables. Submitted the Discover start walk (journey.mjs --phase start, 4 tables) as run 758137286130095 on my-gcp; results folder /Workspace/Users/amr.ali@databricks.com/walks/c104w71r2_20261219T001049Z. REQ-790 and REQ-784 are not yet walked (no PASS/FAIL row).
-WAITING 758137286130095 my-gcp when it ends: export the results folder, read the Discover session id from results.json, then walk REQ-790 (value wizard shows run currency label only, no selector) and REQ-784 (Calculate value for N bulk bar) at 1440x900 and 1280x800 on App inspire-c98-c104w71; then D-33 cleanup of the App and schema amrali_wwi.c98_c104w71_src
