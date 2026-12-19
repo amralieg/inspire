@@ -1,0 +1,4 @@
+REQ-229 install: origin/dev 56d14ea0e dry-run release v1.6.2-rc.9 built; installer job submitted to scratch App inspire-c98-v229 on my-gcp (catalog c98_wk8_inst), uploads and sha256 joins checked. Walk (Copy button clipboard text, scrollable statement box, 1440x900 and 1280x800) not yet run.
+Created for D-33 cleanup: App inspire-c98-v229, workspace folder c98v229, installer job runs.
+v229r1: installer run 421914568711199 SUCCESS, App inspire-c98-v229 RUNNING (build v1.6.2-rc.9 from origin/dev 56d14ea0e). Fixture schema amrali_cat_02.c98_v229_fx (veg, fruit, grain; App SP granted USE SCHEMA, SELECT, READ METADATA; schema owner account users so the walk can revoke). Walk walk300_408.mjs submitted on my-gcp, results folder /Workspace/Users/amr.ali@databricks.com/c98v229/v229r1_20261219T142348Z.
+Created for D-33 cleanup: App inspire-c98-v229, workspace folder c98v229 (incl. walk results), schema amrali_cat_02.c98_v229_fx, installer job runs.
