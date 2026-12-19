@@ -4,4 +4,4 @@ REQ-AUD-01 DUPLICATE scratch/c98_haud01 85941850f REQ-AUD-01 is an umbrella pare
 Not worked: benchmark "new agent same or higher quality than old" (R2/R16) has no row of its own; discover_redesign_requirements.md is not in the repo, so no acceptance test can be written. Recommend the coordinator open a child row if Amr still wants it.
 Live walk: none (umbrella, nothing to install). NOT-WALKABLE. No Apps, jobs, alerts, dashboards or Genie spaces created, so no D-33 cleanup. No code changed, no CI or live run.
 
-DONE ddf4863aa
+DONE d1ad91d68
