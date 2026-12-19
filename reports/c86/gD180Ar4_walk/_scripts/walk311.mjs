@@ -1,0 +1,42 @@
+// REQ-311: Permission Required offers "Request access" (Databricks Request for Access, as the signed-in person) when the API says a destination exists, else the copy-paste GRANT block.
+// Usage: --app-sp <App service principal client id> --schema <catalog.schema the App cannot read>. The dialog is opened with the product's own raisePermissions (found in the served entry chunk) for one real GRANT;
+// the live /api/access-request/check answers. The walk never presses the send button: it files a request to the data owner, which is a message to another person.
+import { checks, main } from './rowwalk.mjs';
+
+// Runs in the page: imports the served entry chunk (the same module instance the App uses) and calls the export that is raisePermissions.
+export async function raiseInPage(sql) {
+  const entry = [...document.querySelectorAll('script[type=module]')].map((s) => s.src).find((s) => /\/assets\/index-[^/]+\.js$/.test(s));
+  if (!entry) return 'no entry chunk';
+  const mod = await import(entry);
+  const fn = Object.values(mod).find((f) => typeof f === 'function' && /explicit/.test(String(f)) && /isArray/.test(String(f)) && f.length <= 3);
+  if (!fn) return 'raisePermissions not found in the entry chunk';
+  fn([{ principal: 'walk', statements: [sql], why: 'REQ-311 walk' }], {}, { explicit: true });
+  return 'raised';
+}
+
+export const spec = {
+  id: 'REQ-311', title: 'Permission Required: Request access when offered, else the copy-paste block', needs: ['app-sp', 'schema'],
+  route: () => '/#/home',
+  async steps(page, a) {
+    const [cat, sch] = String(a.schema).split('.');
+    const sql = `GRANT USE SCHEMA ON SCHEMA \`${cat}\`.\`${sch}\` TO \`${a['app-sp']}\``;
+    a.raised = await page.evaluate(raiseInPage, sql);
+    await page.waitForTimeout(6000);
+  },
+  async expect(page, a) {
+    const c = checks();
+    c.ok(a.raised === 'raised', `the dialog could not be raised: ${a.raised}`);
+    const dlg = page.getByRole('dialog');
+    await c.visible(dlg, 'the Permission Required dialog did not open');
+    const text = await dlg.first().innerText().catch(() => '');
+    c.ok(/Permission required/i.test(text), 'the dialog is not titled Permission Required');
+    const offered = await page.locator('[data-request-access]').count() > 0;
+    const copy = await dlg.getByRole('button', { name: /copy/i }).count() > 0;
+    c.ok(offered || copy, 'neither Request access nor a Copy of the GRANT block is offered');
+    c.ok(text.includes('GRANT USE SCHEMA') || offered, 'the GRANT text is not reachable (open Advanced) and no Request access is offered');
+    a.mode = offered ? 'request-access-offered' : 'copy-paste-fallback';
+    console.log(`REQ-311 mode=${a.mode}`);
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);

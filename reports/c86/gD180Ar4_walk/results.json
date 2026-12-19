@@ -1,0 +1,75 @@
+{
+ "walk": "walkd180a",
+ "title": "D-180A",
+ "app": "https://inspire-c98-gd180ar3-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-19T14:05:54.826Z",
+ "rows": [
+  {
+   "id": "D-180A_desktop",
+   "title": "Data step lists plain tables, hides metric views",
+   "viewport": "desktop",
+   "clicks": [
+    "Get Started",
+    "Start New Discovery",
+    "Next",
+    "Discover use cases from data",
+    "Next",
+    "Let me choose",
+    "Expand amr_ali_cat_02",
+    "Expand c98gd180ar3"
+   ],
+   "assets": [
+    "index-DCl4bUAC.js",
+    "index-BHxzpTyg.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "rows": [
+    "amr_ali_cat_02.c98gd180ar3: c98gd180ar3 Accessible",
+    "amr_ali_cat_02.c98gd180ar3.plain_orders: plain_orders Accessible",
+    "amr_ali_cat_02.c98gd180ar3.plain_orders2: plain_orders2 Accessible"
+   ],
+   "failures": [],
+   "shot": "shots/D-180A_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "D-180A_laptop",
+   "title": "Data step lists plain tables, hides metric views",
+   "viewport": "laptop",
+   "clicks": [
+    "Get Started",
+    "Start New Discovery",
+    "Next",
+    "Discover use cases from data",
+    "Next",
+    "Let me choose",
+    "Expand amr_ali_cat_02",
+    "Expand c98gd180ar3"
+   ],
+   "assets": [
+    "index-DCl4bUAC.js",
+    "index-BHxzpTyg.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "rows": [
+    "amr_ali_cat_02.c98gd180ar3: c98gd180ar3 Accessible",
+    "amr_ali_cat_02.c98gd180ar3.plain_orders: plain_orders Accessible",
+    "amr_ali_cat_02.c98gd180ar3.plain_orders2: plain_orders2 Accessible"
+   ],
+   "failures": [],
+   "shot": "shots/D-180A_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T14:07:25.549Z"
+}
