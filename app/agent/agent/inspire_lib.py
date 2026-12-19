@@ -12069,7 +12069,8 @@ GENIE_NOT_APPLICABLE_RULE = ("A criterion that is undefined when its denominator
                               "count the criterion divides by: `positives` for min_auc, min_auc_gain and min_pr_auc_lift, "
                               "`comparable_pairs` for min_c_index, `popular_hits` for min_precision_lift, `segments` for "
                               "min_silhouette, min_bootstrap_ari and min_segment_share, `naive_error` for max_mase, `ai_rows` for "
-                              "max_ai_error_rate and `candidate_alerts` for min_topk_stability; a criterion whose count meets its "
+                              "max_ai_error_rate and `candidate_alerts` for min_topk_stability, passing None when the run did not measure the count, "
+                              "which records it as unknown, never a made-up number; a criterion whose count meets its "
                               "minimum applies and is measured, never listed. Pass the two values `inspire_accepted` returned "
                               "unchanged as `accepted=` and `missed=`, never `missed=[]` or `missed=` with accepted=True.")
 GENIE_PREDICTED_ACCEPTED_RULE = ("This use case acts on a prediction, so no record is actionable until a model passes acceptance: pass "
@@ -12634,7 +12635,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c52577cd2773984414367f7ac0f0d4926bce983b6b9469e2c4d2048851d224c3", "size": 2051888}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "7118d6c45b6c86e52c354af9602ddd75541f0860a91a9e3af10c5e4c237003b8", "size": 306158}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c52577cd2773984414367f7ac0f0d4926bce983b6b9469e2c4d2048851d224c3", "size": 2051888}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "ced6da4ea09ee7b558d6ebbd5832bfe3ea20d44000fc8e9f3abd290f04c9f64c", "size": 306748}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -22635,6 +22636,22 @@ def implement_boolean_sum_problems(cells) -> list:
                                 "F.when(condition, 1).otherwise(0)")
     return problems
 
+def implement_dataframe_schema_problems(cells) -> list:
+    # REQ-1485: spark.createDataFrame(rows) infers each column's type from its values, so a column that is all None or an empty list
+    # stops with PySparkValueError CANNOT_DETERMINE_TYPE. Every DataFrame built from Python rows is given an explicit schema.
+    problems = []
+    for label, source in cells:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and _implement_called_name(node) == "createDataFrame"
+                    and len(node.args) < 2 and not any(k.arg == "schema" or k.arg is None for k in node.keywords)):
+                problems.append(f"{label} line {node.lineno} calls createDataFrame without a schema, so Spark infers the types and stops with "
+                                "CANNOT_DETERMINE_TYPE when a column is all None: pass an explicit schema, "
+                                "createDataFrame(rows, schema), a StructType or a DDL string of every column")
+    return problems
+
 def implement_denial_catch_problems(cells) -> list:
     problems = []
     for label, source in cells:
@@ -23261,7 +23278,85 @@ def implement_value_formula_problems(cells) -> list:
     if isinstance(value, ast.Constant) and not (isinstance(value.value, str) and re.search(r"\{[^{}]+\}", value.value)):
         return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} is "
                 f"{ast.unparse(value)[:60]}, not a text with a {{name:format}} amount, so the run stops with InspireOutcomeMissing: {rule}"]
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        # g1469d: every {name} a top-level constant leaves no column of the rows, so every record would show the same numbers.
+        constants = {part.id for _l, tree in parsed for node in tree.body
+                     if isinstance(node, (ast.Assign, ast.AnnAssign)) for part in ast.walk(node)
+                     if isinstance(part, ast.Name) and isinstance(part.ctx, ast.Store)}
+        names = [match.group(1).strip() for match in re.finditer(r"\{([^{}:]*)(?::[^{}]*)?\}", value.value)]
+        if names and all(name in constants for name in names):
+            return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names no column of the rows "
+                    f"({', '.join(names)} are all constants), so every record would show the same numbers and the run stops with "
+                    f"InspireOutcomeMissing: {rule}"]
     return []
+
+IMPLEMENT_CATEGORIES_CHECK = "AI categories"
+INSPIRE_AI_CATEGORIES_NAME = "AI_CATEGORIES"
+IMPLEMENT_UNRUNNABLE_CHECKS = (IMPLEMENT_FORMULA_CHECK, IMPLEMENT_CATEGORIES_CHECK)
+
+def _implement_writes_ai_facts(tree) -> bool:
+    return any((isinstance(node, ast.Constant) and node.value == INSPIRE_AI_FACTS)
+               or (isinstance(node, ast.Name) and node.id == INSPIRE_AI_FACTS) for node in ast.walk(tree))
+
+def implement_ai_categories_problems(cells) -> list:
+    """REQ-1481: a notebook whose rows carry ai_facts defines AI_CATEGORIES at top level (a dict of 1 to 3 ai_cat_<name> keys, each with a
+    meaning and 2 to 8 distinct values), or inspire_write_result stops with InspireOutcomeMissing; this is the check before any run."""
+    parsed = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None]
+    if not any(_implement_writes_ai_facts(tree) for _label, tree in parsed):
+        return []
+    found = None
+    for label, tree in parsed:
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+            if any(isinstance(t, ast.Name) and t.id == INSPIRE_AI_CATEGORIES_NAME for t in targets):
+                found = (label, node.value)
+    rule = (f"define {INSPIRE_AI_CATEGORIES_NAME} at top level, after the Parameters cell, as a dict of 1 to 3 categories, each keyed "
+            "ai_cat_<lowercase letters, digits or _> and holding a 'meaning' and 2 to 8 distinct 'values' that name a cause, such as "
+            "{'ai_cat_driver': {'meaning': 'what moved the record', 'values': ['Price', 'Volume', 'Mix']}}")
+    if found is None:
+        return [f"{IMPLEMENT_CATEGORIES_CHECK}: no cell defines {INSPIRE_AI_CATEGORIES_NAME} at its top level, so the run stops with "
+                f"InspireOutcomeMissing when it writes {INSPIRE_AI_FACTS}: {rule}"]
+    label, value = found
+    try:
+        categories = ast.literal_eval(value)
+    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+        return []  # a computed dict is left to the run's own check
+    problems = inspire_ai_category_problems(categories)
+    return [f"{IMPLEMENT_CATEGORIES_CHECK}: {INSPIRE_AI_CATEGORIES_NAME} in {label} line {value.lineno} fails the run's check, so the run "
+            f"stops with InspireOutcomeMissing: {'; '.join(problems)}; {rule}"] if problems else []
+
+IMPLEMENT_PARAMETER_CHECK = "group_by check"
+
+def implement_group_by_rejection_problems(cells) -> list:
+    """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
+    group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
+    found = []
+    for label, source in cells or []:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
+                continue
+            guards = []
+            for part in ast.walk(function):
+                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Assert):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
+                    guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
+            for guard in guards:
+                for part in ast.walk(guard):
+                    if isinstance(part, ast.Compare) and any(
+                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
+                        found.append(f"{label} line {part.lineno} (in {function.name})")
+    if not found:
+        return []
+    return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
+            "function that raises, so a Grouping the person chose on the Run page stops the run with a ValueError: the person's explicit "
+            f"Grouping wins, so validate no {INSPIRE_GROUP_BY} value; read the widget into {INSPIRE_GROUP_BY} and pass it to "
+            f"{IMPLEMENT_GROUP_FUNCTION}"]
 
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
@@ -34865,10 +34960,15 @@ def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
         problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
     if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
         problems.append("order must be an integer of 1 or more")
-    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
-        problems.append("domain must be one word")
+    # REQ-1484: a Match run has no tables and carries the business name the user typed (any words), as the backend validator allows.
+    match_run = plan.get("run_type") == "Match"
+    if "domain" in plan:
+        domain_ok = (isinstance(plan["domain"], str) and bool(plan["domain"].strip())) if match_run else (
+            isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"]))
+        if not domain_ok:
+            problems.append("domain must be one word")
     fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
-    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
+    for key, minimum in (("core_tables", 0 if match_run else 1), ("context_tables", 0)):
         if key in plan:
             tables = plan[key]
             if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)
@@ -63655,7 +63755,7 @@ class JobLauncher:
                     self._implement_emit(uc_id, "Genie build", fill.get("summary") or "built", "ended_success",
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
-            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_FORMULA_CHECK)] if refill else []
+            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_UNRUNNABLE_CHECKS)] if refill else []
             if unrunnable:
                 error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
                 self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
@@ -64196,8 +64296,10 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
-                + implement_value_formula_problems(cells)
+                + implement_value_formula_problems(cells) + implement_ai_categories_problems(cells)
+                + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
+                + implement_dataframe_schema_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
                 + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
@@ -64370,6 +64472,13 @@ class JobLauncher:
             self.logger.warning(f"[PREVIEW REPEAT STOP] {uc_id}: {error[:600]}")
             self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
             return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
+        # REQ-1485: a notebook with a cell that does not parse as Python is never submitted: the run would stop on the SyntaxError.
+        unparsed = implement_unparseable_cell_problems(self._implement_genie_cells(notebook_path, "to check that every cell parses before the run") or [])
+        if unparsed:
+            error = ("go/inspire did not run this notebook: " + "; ".join(unparsed))[:1500]
+            self.logger.warning(f"[PREVIEW SYNTAX STOP] {uc_id}: {error[:600]}")
+            self._implement_emit(uc_id, "Preview run", error, "ended_error", {"spec_version": key[2]})
+            return {"status": "failed", "launched": False, "syntax_blocked": True, "error": error}, None, None
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
         tags = self._implement_tags(spec_nb, key, notebook_path)
         scheduled = implement_job_parameters(widget_names, spec, "full", key[0])

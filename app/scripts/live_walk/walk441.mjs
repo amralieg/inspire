@@ -1,4 +1,4 @@
-// REQ-441 (and REQ-441a): Results page, tick several use cases, one "Calculate value for N" computes value for all of them from the defaults,
+// REQ-441 (and REQ-441a): Review page, tick several use cases, one "Calculate value for N" computes value for all of them from the defaults,
 // with live progress ("A value run is going: x of y") and an amount (or a failed row with Retry) per use case when it ends.
 // Usage: --session <run id> [--count 3]. Needs a run whose use cases hold no value yet (or answer "Only the ones with no value" in the dialog).
 import { checks, main } from './rowwalk.mjs';
