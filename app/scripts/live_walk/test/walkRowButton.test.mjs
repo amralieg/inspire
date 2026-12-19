@@ -6,3 +6,8 @@ test('no walk clicks the first page-wide Calculate value / Edit value button', (
   const bad = readdirSync(dir).filter((f) => f.endsWith('.mjs')).filter((f) => /page\.getByRole\('button', \{ name: \/\^\(Calculate value\|Edit value\)\/ \}\)\.first\(\)\.click/.test(readFileSync(new URL(f, dir), 'utf8')));
   assert.deepEqual(bad, []);
 });
+test('REQ-594c: walk594c opens the wizard through Recalculate when the row is already valued (Edit value choice dialog has no Next)', () => {
+  const src = readFileSync(new URL('walk594c.mjs', dir), 'utf8');
+  assert.match(src, /name: \/\^Recalculate\$\//);
+  assert.ok(src.indexOf('Recalculate$') < src.indexOf('Include '), 'Recalculate is clicked before the Kinds page is read');
+});

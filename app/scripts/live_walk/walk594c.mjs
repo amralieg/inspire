@@ -12,6 +12,10 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await dlg.first().waitFor({ state: 'visible', timeout: 20000 });
+    // An already valued row opens the Edit value choice dialog first (no Next button); Recalculate opens the wizard (run 191475307824599: kinds [] pages []).
+    const recalc = dlg.getByRole('button', { name: /^Recalculate$/ });
+    if (await recalc.count()) await recalc.click();
+    await dlg.first().locator('ol[aria-label="Steps"]').waitFor({ timeout: 60000 });
     const shot = async (tag) => { await page.screenshot({ path: `${out}/shots/REQ-594c_${vp}_${tag}.png` }).catch(() => {}); };
     const heading = async () => (await dlg.first().locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => null)) || '';
     const next = dlg.getByRole('button', { name: /^Next/ });
