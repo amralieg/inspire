@@ -7,3 +7,5 @@ Next: when run is TERMINATED:SUCCESS, confirm no job of the App SP is running, g
 WAITING 301661127766215 my-gcp when the installer run is SUCCESS, grant SELECT on fixture, run journey start walk, then MVP rows
 Resume (g1156sr1): g1156s installer run 301661127766215 (my-gcp) FAILED: "Failed to create app inspire-c98-g1156s. Workspace 8259555029405006 has reached the maximum limit of 100 apps." (infrastructure, not product). my-aws also at 100 apps; my-uae at 98.
 Resubmitting once on my-uae: dry-run v1.6.2-rc.8 of origin/dev cbd61fded, catalog inspire_walk_uae2, scratch App inspire-c98-g1156sr1, installer folder c98g1156sr1. Local files ~/c98w/g1156sr1 (settings ~/rcset_g1156sr1.json). D-33 owed: App inspire-c98-g1156sr1, installer folder c98g1156sr1, installer job/run, schema/fixture.
+Install: installer run 145359665743541 (my-uae) submitted 13:29:51Z for App inspire-c98-g1156sr1.
+WAITING 145359665743541 my-uae when the installer run is TERMINATED:SUCCESS, confirm no App SP job running, grant App SP SELECT on a fixture schema in inspire_walk_uae2, run journey start walk via submit_walk.py, then MVP rows B01-B06 at both viewports, then D-33 cleanup
