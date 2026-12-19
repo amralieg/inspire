@@ -186,6 +186,11 @@ await c1.context.close();
 for (const [viewport, theme] of [['laptop', 'light'], ['laptop', 'dark'], ['phone', 'light'], ['phone', 'dark']]) {
   const ctx = await newCtx(viewport, theme);
   await row(ctx, 'M01_docs', 'Documents view (read only)', async () => { await openOverview(ctx); });
+  await row(ctx, 'M01_infog', 'REQ-1179 infographic is listed in the Documents panel', async () => {
+    const files = await ctx.page.locator('[data-doc-file]').evaluateAll((l) => l.map((x) => x.dataset.docFile));
+    const hit = files.filter((f) => /infograph/i.test(f));
+    return { files, rag: hit.length ? 'PASS' : 'FAIL', error: hit.length ? undefined : 'no infographic file in the Documents list' };
+  });
   await viewExt(ctx, 'M02');
   await ctx.context.close();
 }
