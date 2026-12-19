@@ -1,2 +1,2 @@
 REQ-1121 DUPLICATE scratch/c98_g1121 origin/dev 8233d896f. The row (ledger.md line 1433) is a coordinator status line, "walk593e BLOCKED ... dispatched walk593f to diagnose", with evidence "duplicate per builder". It records no product defect of its own. The follow-up is REQ-1123 (ledger.md line 1435): walk593f found the fixture was revoked after start, no unreadable table was recorded, and walk593g revokes before start. The denied-table walk it tracks is covered by REQ-593e (DONE) and REQ-037. No earlier commit names REQ-1121 (git log origin/dev --grep REQ-1121 is empty). No code change, no live run, nothing created, so nothing to delete (D-33).
-DONE 1c6534a81
+DONE f1cedcb29
