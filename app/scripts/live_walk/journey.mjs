@@ -1,4 +1,4 @@
-// Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
+// Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | --phase review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
