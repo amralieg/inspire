@@ -1,0 +1,5 @@
+REQ-071 FIXED scratch/c98_h071r1 38de70d1e earlier scrubs (b979361a3) left 1 hit in CI run 50476721751 (README line 18, a serverless profile name); scrubbed to P, FLAGGED extended in dist_leak_shape_test.py (FAIL before, PASS after, run locally); no assertion changed.
+REQ-071 NOT-WALKABLE CI step, no App behaviour; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+REQ-071 FIXED scratch/c98_h071r2 (sha below) CI run 50489388174 failed only its leak scan: 1 hit was the h071r1 result line itself quoting a profile name; reworded it, and dist_leak_shape_test.py now fails (FAIL before, PASS after, local) if an h071 result report quotes the name; no assertion changed.
+REQ-071 NOT-WALKABLE CI step, no App behaviour; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+REQ-071 FIXED scratch/c98_h071r3 h071r2 left no GitHub CI run (the ci workflow starts only by workflow_dispatch on scratch branches, none was dispatched); dispatching it on this branch now, no code change.
