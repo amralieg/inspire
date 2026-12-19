@@ -19,6 +19,13 @@ export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
   return { rag: 'PASS' };
 }
 
+// Each asset tile's label and state on the open Build page, once no tile says "Checking" (up to 90 s); scrolls the tile row into view first.
+export async function readAssetTiles(page) {
+  await page.locator('[data-asset-tiles]').first().scrollIntoViewIfNeeded({ timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => ![...document.querySelectorAll('[data-tile-state]')].some((e) => /^Checking/.test(e.innerText.trim())), null, { timeout: 90000 }).catch(() => {});
+  return page.locator('[data-asset-tile]').evaluateAll((els) => els.map((e) => ({ label: e.querySelector('[data-tile-label]')?.innerText.trim() || '', state: e.querySelector('[data-tile-state]')?.innerText.trim() || '' })));
+}
+
 // The assets the Build page header lists as delivered, as a Set of the labels below, or null when the page has no such line (then all four are asked).
 export function deliveredAssets(text) {
   const line = /((?:\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)(?:, | and )?)+) delivered/i.exec(text);
@@ -28,8 +35,9 @@ export function deliveredAssets(text) {
 }
 
 // E2E-01 spec (app/docs/requirements/ledger.md): "run MVP -> App/dashboard/Genie/alert green". Green = App Running, Dashboard Published, Genie Agent Live, an Alert present and OK, Triggered or Not checked yet, no asset in an error state.
-export function mvpAssetsGreen({ body = '' }) {
-  const text = body.replace(/\s+/g, ' ');
+// `tiles` is each asset tile's own label and state ([data-asset-tile]), read after the tiles stop saying "Checking"; they sit in the use-case card below the fold, so the page body alone may not carry them.
+export function mvpAssetsGreen({ body = '', tiles = [] }) {
+  const text = [body, ...tiles.map((t) => `${t.label} / ${t.state}`)].join(' / ').replace(/\s+/g, ' ');
   const bad = ASSET_BAD.exec(text);
   // The cause carries the page text around the match, so a prose hit is told from an asset tile state without a rerun.
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}" in "...${text.slice(Math.max(0, bad.index - 120), bad.index + bad[0].length + 160)}..."` };

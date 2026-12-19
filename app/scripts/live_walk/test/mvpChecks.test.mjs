@@ -156,3 +156,12 @@ test('B06 reads the plural Alerts tile label as the alert state', () => {
   assert.match(mvpAssetsGreen({ body: `${base} / Alerts / Check failed` }).cause, /Check failed/);
   assert.match(mvpAssetsGreen({ body: `${base} / Alerts / 0` }).cause, /not green: Alert$/);
 });
+
+// REQ-E2E-01: the asset tiles sit in the use-case card below the fold; B06 reads each tile's own label and state, so a body without them still verdicts on the tiles.
+test('B06 reads the asset tile states passed beside the page body', () => {
+  const body = 'Build / 1 alert delivered / Show use cases with / Alert 1';
+  const tiles = [['App', 'Running'], ['Dashboard', 'Published'], ['Genie Agent', 'Live'], ['Alerts', 'Not checked yet']].map(([label, state]) => ({ label, state }));
+  assert.equal(mvpAssetsGreen({ body, tiles }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body, tiles: tiles.map((t) => (t.label === 'Alerts' ? { ...t, state: 'Checking 4 of 6' } : t)) }).cause, /not green: Alert$/);
+  assert.match(mvpAssetsGreen({ body, tiles: tiles.map((t) => (t.label === 'Alerts' ? { ...t, state: 'Check failed' } : t)) }).cause, /Check failed/);
+});
