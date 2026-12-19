@@ -2,4 +2,4 @@ REQ-326 FIXED-ON-DEV origin/dev cbd61fded: busy retry landed in d366d3128 (Imple
 REQ-326 unit-evidence PASS origin/dev cbd61fded: app/agent tests/unit/rc2_busy_retry_test.py + w68b_req326_sql_deploy_busy_test.py = 23 passed (pytest venv via internal pypi proxy); backend/test/noCompanyNames.test.js 11 pass; agent notebook cmp ok; bundle-agent-notebook leaves no diff. Covers a refusal/denial/quota never retried as busy, bounded retries, last-round busy answer.
 REQ-326 NOT-WALKABLE: a Databricks 429/503 cannot be induced from the UI, so no App was installed and no screenshot exists; nothing created, nothing to delete (D-33).
 Ledger row still reads OPEN: the coordinator should mark it DONE citing d366d3128 and 8409a66a4 (same finding as scratch/c98_q326 feb9e7a59 and scratch/c98_q326n 92e5fa267).
-DONE aa97e3c49
+DONE 358da75e1378b27ef9c6c600f86f73a559680266
