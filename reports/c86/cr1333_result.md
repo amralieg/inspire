@@ -3,4 +3,4 @@ REQ-1333 ALREADY-ON-DEV 8d2a3e097 (REQ-408b) and 40a5530ba (REQ-822): REQ-1333 i
 - app/installer/test/test_c46_grant_readback_browse.py: 1 test, OK (BROWSE is read back from raw effective-permissions JSON, not reported missing).
 - The only open part of fix408 (dialog half: schema-level lines in Permission Required) is superseded by decided SEC-01 W3 / REQ-518 (docs commit 7ffcced90 dropped the REQ-408 coarsening pins); changing it would alter decided test expected values, so it is not touched.
 - No code changed: no notebook regeneration, no UI build, no live walk (NOT-WALKED). No Apps, jobs, alerts, dashboards or Genie spaces created.
-DONE c7f3a7617
+DONE b9e007e6d
