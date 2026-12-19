@@ -1,0 +1,4 @@
+# h431 result (REQ-431)
+
+REQ-431 NOT-WALKABLE scratch/c98_h431 85941850f (base origin/dev 85941850f, no code change) Umbrella acceptance gate, not one behaviour: every user-visible feature in e2e_matrix.md passes a live walk on one installed rc on Azure, AWS and GCP, and all 4 suites are green on that SHA. Re-verified on current origin/dev: no e2e_matrix file in the tree (git ls-tree count 0) and none ever added in any ref (git log --all --diff-filter=A count 0); ledger row 710 says "not in RC2 scope". Not a duplicate: no other row carries the 107-feature matrix. 14 earlier commits under REQ-431 are already on dev. Same conclusion as wb24r2-r4 and yreq431 (NOT-WALKABLE 3814bbfd0). No single-site fix, so no fail-first test applies. Nothing created (no App, job, folder, install), so D-33 cleanup is empty. Open decision for the coordinator: either define the matrix file or close the row as superseded by REQ-E2E-01 / REQ-515.
+DONE 85941850f
