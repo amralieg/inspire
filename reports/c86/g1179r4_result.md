@@ -18,3 +18,4 @@ M01_docs/M0201..M0204 PASS phone light and dark (extra, not required)
 Totals: 41 result rows, 41 PASS, 0 FAIL; every row has consoleErrors, pageErrors, badResponses, failedRequests, badBodies all empty. Screenshots (one per row, shots/<id>_<viewport>_<theme>.png) were in the walk folder, deleted per D-33 after the rows were read.
 REQ-1179 PASS <this branch>: fix is on dev (ed6ed52b4; test app/frontend/test/c75UseCaseDocFiles.test.mjs), live proof above.
 Deleted (D-33): App inspire-c98-g1179 (my-aws, state DELETING), schema g1179_fx (verified gone), workspace folder c98g1179r1 (verified gone). Not deleted: none refused. The inspire_output/live_walk folder written by the App service principal went with the App.
+DONE 8db679c4a
