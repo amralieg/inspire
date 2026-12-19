@@ -2,7 +2,7 @@
 // The parts are the wizard's Kinds (one "Include <part>" tick each, REQ-544); the old single-dialog "Value that is not in your data" section no longer exists.
 // Usage: --session <run id> --uc <use case title>. Steps: open Calculate value, read the Kinds, tick Time saved and Cost cut, fill their pages, Accept and save; then Edit value, add a number by hand, save.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT, rowOfUc } from './walkpick.mjs';
+import { UC_SELECT, rowOfUc, listedUc } from './walkpick.mjs';
 export const PARTS = ['Time saved', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided'];
 // REQ-435 (q435fr6): the App tailors a kind's label to the use case (e.g. "Analyst time saved answering routine order questions"), so a part is found by its name inside the label, not by the whole label.
 export const KIND_RE = { 'Time saved': /time saved/i, 'People productivity': /productivity/i, 'Revenue uplift': /revenue uplift/i, 'Cost cut': /cost cut/i, 'Risk avoided': /risk avoided/i };
@@ -24,7 +24,7 @@ export const spec = {
   async steps(page, a) {
     const s = a.state || (a.state = {});
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    const row = rowOfUc(page, a.uc);
+    const row = rowOfUc(page, await listedUc(page, a.uc));
     await row.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
     const recalc = d.getByRole('button', { name: /^Recalculate$/ });
