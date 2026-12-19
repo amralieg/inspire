@@ -2,7 +2,7 @@
 """REQ-822: print the read grants a walk identity needs on scale-fixture catalogs, so no grant is ever made by hand.
 
 Usage: python3 scripts/grant_walk_identity.py [--app] PRINCIPAL CATALOG [CATALOG...]
---app prints the plan for the App's service principal (REQ-1116): its source check also needs USE CATALOG and READ METADATA; REQ-1151: plus MANAGE, so it can give the Apps it builds read access.
+--app prints the plan for the App's service principal (REQ-1116): its source check also needs USE CATALOG and READ METADATA; REQ-1151: a SCHEMA argument (catalog.schema) also prints the `account users` read grant that lets the Apps it builds read that schema, because the App must hold NO write privilege on a source (SEC-01, so never MANAGE).
 Prints one GRANT statement per line (run them in a SQL editor as a catalog owner). Offline; touches nothing.
 """
 import sys
@@ -21,11 +21,16 @@ def app_grant_plan(principal, catalogs):
     return [f"GRANT {', '.join(APP_READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
 
-def app_manage_plan(principal, catalogs):
-    """REQ-1151: go/inspire gives the App it builds read access to each source table, and can only do that holding MANAGE or ownership
-    there (inspire_lib implement_grants); with SELECT alone the lifecycle walk's Build ends 'App not published: the App could not be
-    given read access to 1 source table'. MANAGE is inherited by every schema and table of the catalog."""
-    return [f"GRANT MANAGE ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
+def app_shared_read_plan(principal, schemas):
+    """REQ-1151: the Apps go/inspire builds need read access to each source table. go/inspire can grant it only holding MANAGE or
+    ownership (inspire_lib implement_grants), but the run guard refuses an App holding any write privilege on a source (SEC-01), so MANAGE is
+    never the answer. Access held by `account users` counts as held (implement_grants), so the fixture owner grants the read set there."""
+    out = []
+    for sch in schemas:
+        cat = sch.split(".")[0]
+        out += [f"GRANT USE CATALOG ON CATALOG `{cat}` TO `account users`",
+                f"GRANT USE SCHEMA, SELECT, READ METADATA ON SCHEMA `{cat}`.`{sch.split('.', 1)[1]}` TO `account users`"]
+    return out
 
 
 def main(argv):
@@ -34,7 +39,10 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
-    print("\n".join((app_grant_plan(argv[0], argv[1:]) + app_manage_plan(argv[0], argv[1:]) if app else grant_plan(argv[0], argv[1:]))))
+    cats = [a for a in argv[1:] if "." not in a]
+    schemas = [a for a in argv[1:] if "." in a]
+    lines = (app_grant_plan(argv[0], cats) if cats else []) + app_shared_read_plan(argv[0], schemas) if app else grant_plan(argv[0], argv[1:])
+    print("\n".join(lines))
     return 0
 
 
