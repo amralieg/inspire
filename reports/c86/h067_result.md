@@ -1,4 +1,4 @@
 REQ-067 FIXED scratch/c98_h067 85941850f already on dev: Genie money total and count KPIs follow the App's rule (commits f151ab47f, 53f468dad, 603057533, d37f2fab8, 0cbee9dd8, all ancestors of origin/dev); no new code needed. Test: app/agent/tests/unit/v296_genie_money_parity_test.py 10 passed, run locally from app/agent on dev 85941850f (python 3.12, pytest, sqlglot).
 REQ-067 note: the "keep currencies apart" half is superseded by REQ-103 (DONE, one user-chosen currency); the surviving check is "Genie total equals KPI total for the same filters", covered by the test above.
 REQ-067-live-walk BLOCKED not run: the check needs an installed build plus a full discovery and MVP build that produces a Genie Agent (the rc.8 attempt failed in the App build step); that is hours of serverless pipeline, not possible in the 3600s budget. Nothing created on any workspace, so no D-33 cleanup. Walk is still owed by the coordinator.
-DONE c3052937b
+DONE 256550de4
