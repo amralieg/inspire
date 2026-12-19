@@ -1,0 +1,10 @@
+REQ-1397 FIXED scratch/c98_q1397g7 (from origin/dev 0c118ff2a). origin/dev already delivers the row: 7c11b860d "test: merge fixdevgreen1, CI waits for settled UI before the unchanged asserts (REQ-1397, D-C90-02)", an ancestor of origin/dev (8 test files, 30 added / 6 removed, no assertion changed). Only commit naming REQ-1397; the same finding as the earlier attempt on scratch/c98_q1397 (result e847c5997). No new fix needed, so no new code or test from me (0 src, 0 tests added/removed).
+Row is a coordinator sweep note, no UI screen: NOT-WALKABLE, no App installed.
+Serverless proof NOT possible now: the changed tests are node UI/backend suites; REQ-1471 (b27a6ed39, on dev) makes serverless CI refuse npm suites, and the SERVERLESS CI HOLD forbids submitting them. I submitted no serverless run. Not proven green yet.
+Substitute proof: GitHub CI on dev, run 50443944877 (head 0c118ff2a, pending at 04:34Z); the earlier dev run 50438524472 is queued. No completed green dev run exists in the last 60 runs. Next step: read the conclusion of run 50443944877 and record it.
+Created: no Apps, jobs, alerts, dashboards or Genie spaces (nothing to delete under D-33).
+q1397g7r1 continuation: run 50443944877 (github-ci, dev head 0c118ff2a) ended status=completed conclusion=cancelled with 0 jobs: infrastructure (superseded by a newer dev push / runner queue; 14 of the last 15 ci runs sit queued or pending), not a product failure. No code change needed.
+Newest dev run containing 7c11b860d: 50446781404 (head 18c9caed5, pending at 05:04Z). Not resubmitted (the SERVERLESS CI HOLD forbids serverless node suites; GitHub CI is the proof path and already queued).
+REQ-1397 FIXED (no new code) NOT-WALKABLE; DEV-PROVEN pending the conclusion of 50446781404.
+Created: no Apps, jobs, alerts, dashboards or Genie spaces (nothing to delete under D-33).
+WAITING 50446781404 github-ci read its conclusion; success on the node UI suites closes REQ-1397 as DEV-PROVEN (cancelled or queued again: re-read the newest dev ci run)
