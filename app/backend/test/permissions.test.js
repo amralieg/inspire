@@ -145,3 +145,16 @@ test('A9: a permission for the App principal carries the App name, so the dialog
     if (was[1] === undefined) delete process.env.DATABRICKS_APP_NAME;
   }
 });
+
+// REQ-546: the reason line of the dialog names a few tables and counts the rest; the merged, scrollable list holds every table once.
+test('REQ-546: a reason line over many tables counts them instead of listing every name, and a few tables stay named', () => {
+  const many = Array.from({ length: 30 }, (_v, i) => `main.sales.orders_${i}`);
+  assert.equal(PM.tablesText(['main.s.a']), 'main.s.a');
+  assert.equal(PM.tablesText(['main.s.a', 'main.s.b']), 'main.s.a, main.s.b');
+  assert.equal(PM.tablesText(many), '30 tables');
+  const found = { missing: many.map((table) => ({ table, reason: 'no SELECT' })) };
+  const { permissions } = PM.appReadPermissions(found, APP);
+  assert.equal(permissions.length, 1);
+  assert.doesNotMatch(permissions[0].why, /orders_1\b/);
+  assert.match(permissions[0].why, /^Discover reads 30 tables as the go\/inspire App, which cannot read them yet\.$/);
+});
