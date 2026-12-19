@@ -1,0 +1,5 @@
+Step 1: origin/dev (f039e503e) already satisfies REQ-629. Fix commits on dev: a8dd316e3 (fail-first test), 7156950ad, a7e439de3, 7ef44fd8b (merge), 97c11c01c (value save refresh), e25bc9319 (guards). Code: app/backend/lib/runValueTags.js (tags dbx_inspire_ai_discovery_cost_saved_thousands and provisional value at stake thousands, refreshed after each terminal run and each value save). The ledger row still reads OPEN; the coordinator can mark it done.
+Local proof (3 files, node --test): runValueTags.test.js, req629PollRefresh.test.js, inspireJobParams.test.js: 31 tests, 31 pass, 0 fail, on f039e503e.
+Step 3: the tags live on the Databricks run job (Jobs API), not on any App screen, so there is no UI row to walk at 1440x900 or 1280x800. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No serverless run submitted (CI hold).
+REQ-629 NOT-WALKABLE scratch/c98_q629 f039e503e tags are job metadata not UI; passing tests on dev are the proof; fix already on dev (commits above)
+DONE f039e503e
