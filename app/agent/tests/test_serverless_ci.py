@@ -210,6 +210,24 @@ def test_node_suites_get_node_and_npm_provisioned_when_the_image_has_none(tmp_pa
     assert env["PATH"].split(os.pathsep)[0] == str(bindir)
 
 
+def test_provisioned_npm_runs_the_real_npm_cli_not_the_wheel_shim(tmp_path, monkeypatch):
+    """REQ-1471: the wheel's bin/npm does require('../lib/cli.js'), a path the wheel does not ship (MODULE_NOT_FOUND, npm ci rc=1); PATH must lead with an npm that runs lib/node_modules/npm/bin/npm-cli.js."""
+    runner = _load_runner()
+    bindir = tmp_path / "bin"
+    cli = tmp_path / "lib" / "node_modules" / "npm" / "bin" / "npm-cli.js"
+    cli.parent.mkdir(parents=True)
+    bindir.mkdir()
+    cli.write_text("")
+    for tool in ("node", "npm"):
+        (bindir / tool).write_text("#!/bin/sh\n")
+    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, str(bindir) + "\n"))
+    env = runner.ensure_node({"PATH": "/usr/bin"})
+    npm = os.path.join(env["PATH"].split(os.pathsep)[0], "npm")
+    body = open(npm).read()
+    assert os.access(npm, os.X_OK) and str(cli) in body and "../lib/cli.js" not in body
+
+
 def test_node_already_on_the_image_is_left_alone(monkeypatch):
     runner = _load_runner()
     monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: "/usr/bin/" + name)

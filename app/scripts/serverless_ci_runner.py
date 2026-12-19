@@ -122,6 +122,17 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def fix_npm_shim(bindir):
+    """REQ-1471: the wheel's bin/npm is `require('../lib/cli.js')`, a file the wheel does not ship (npm ci rc=1, MODULE_NOT_FOUND);
+    npm lives at lib/node_modules/npm/bin/npm-cli.js. Replace the shim with a wrapper that runs it."""
+    cli = os.path.join(os.path.dirname(bindir), "lib", "node_modules", "npm", "bin", "npm-cli.js")
+    if os.path.isfile(cli):
+        path = os.path.join(bindir, "npm")
+        with open(path, "w") as f:
+            f.write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (os.path.join(bindir, "node"), cli))
+        os.chmod(path, 0o755)
+
+
 def ensure_node(env=None):
     """REQ-1471: the serverless image has no npm (FileNotFoundError npm). When node or npm is missing, pip-install the
     nodejs-wheel-binaries wheel (node, npm, npx) through the package proxy and return an env with its bin dir first on PATH."""
@@ -135,6 +146,7 @@ def ensure_node(env=None):
     code, out = run([sys.executable, "-c", "import nodejs_wheel,os;print(os.path.join(os.path.dirname(nodejs_wheel.__file__),'bin'))"], None)
     bindir = out.strip().splitlines()[-1] if code == 0 and out.strip() else ""
     if bindir and os.path.isdir(bindir):
+        fix_npm_shim(bindir)
         env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
         print("node toolchain provisioned: " + bindir)
     return env
