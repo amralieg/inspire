@@ -49,7 +49,7 @@ export const spec = {
     await page.waitForTimeout(6000);
     const dlg = page.getByRole('dialog');
     const adv = page.locator('[data-permission-advanced]');
-    if (await adv.count() && !(await adv.first().evaluate((e) => e.open))) await adv.first().locator('summary').click();
+    if (await adv.count() && !(await adv.first().evaluate((e) => e.open))) await adv.first().locator(':scope > summary').click();
     await page.waitForTimeout(500);
     a.metrics = await page.evaluate(boxMetrics);
     await page.evaluate(recordClipboard);
