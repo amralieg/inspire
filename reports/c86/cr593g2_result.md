@@ -6,3 +6,4 @@ Fail-first check: with agentPdf.js restored to 8661905cd~1, test g7 FAILS (pass 
 Live walk (c104w95r12, my-gcp run 133486516930142, 1440x900 and 1280x800): REQ-593g-2 PASS, evidence on dev at commit f5c3c4f4c (reports/c86/evidence_c104w95r12/pdf_text_out.txt); the PPTX part PASS in c104w95r6 (8661905cd). Ledger row on dev still reads OPEN, to be flipped by the coordinator.
 noCompanyNames.test.js: run from app/, 11 pass, 0 fail. No code change, so no notebook regeneration and no frontend build. No Apps, jobs or other assets created by this builder (D-33: nothing to clean). Lines added/removed: src 0/0, tests 0/0.
 NOT being worked on: nothing else.
+DONE 9bc75e50b
