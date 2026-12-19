@@ -39,7 +39,9 @@ export const spec = {
     c.ok(after > before, 'box does not scroll');
     await box.evaluate((e) => { e.scrollTop = 0; });
     await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
-    c.ok((await dlg.getByRole('button', { name: 'Copied', exact: true }).count()) === 1, 'Copy button did not turn to Copied');
+    // the dialog sets 'Copied' only after the clipboard write resolves, so wait for it (count() does not wait)
+    const copiedOk = await dlg.getByRole('button', { name: 'Copied', exact: true }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+    c.ok(copiedOk, 'Copy button did not turn to Copied');
     const clip = await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message));
     const lines = clip.split('\n').filter(Boolean);
     console.log('FACTS clipboard lines', lines.length, JSON.stringify(clip.slice(0, 160)));
