@@ -30,4 +30,4 @@ REQ-762 PASS-by-evidence (closed earlier as a time-boxed directive, not walkable
 SETUP-SKIP PASS (see line above, run 182013881058028).
 D-33 cleanup done and re-checked on my-gcp: schema amrali_wwi.c98_c104w68s_src dropped (CASCADE), App inspire-c98-c104w68s deleted (apps list shows none), workspace folders c98c104w68s and walks_c104w68sr1..sr4 deleted (workspace list shows none), no walk jobs remain. No refused deletes. No GRANT run, no catalog created.
 Lines changed: src +0/-0, tests +0/-0 (no code change; this result file only).
-DONE 7ad71dd15
+BLOCKED W03_data red: the walk identity cannot read the fixture schema (table not pickable, state=person) and the brief forbids GRANT; REQ-766/768/769/770 not walkable; D-33 cleanup done
