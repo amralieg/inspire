@@ -11,3 +11,8 @@ dryRunSuite(test, assert, spec, page(), [
   ['the Docs head is missing', '<p>no list</p>'], ['the click does not sort', page('none')], ['the second click does not reverse', page('same')],
   ['no row has docs made', page('good', [0, 0, 0])], ['every row has docs made', page('good', [1, 1])],
 ], { session: '1' });
+test('journey_docs.mjs can skip the Overall docs so only one use case has docs (precondition of the REQ-512f walk)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../journey_docs.mjs', import.meta.url), 'utf8');
+  assert.match(src, /!a\['read-only'\] && !a\['skip-overall'\]\) await generate\(c1, 'D02_overall'/);
+});
