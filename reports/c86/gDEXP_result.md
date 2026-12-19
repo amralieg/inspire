@@ -1,0 +1,3 @@
+# gDEXP result (D-EXP)
+D-EXP DUPLICATE scratch/c98_gDEXP cbd61fded superseded by REQ-391 (Amr 11-16: agentic is not the default; Classic UI default, tests in app/backend/test/implementExperience.test.js) and by D-NOAGENT (Amr 11-16 02:27: Agentic App work stops, so Phase 2 of REQ-207 is frozen). The part that still holds, a spec without the experience key stays "ui" and a rebuild keeps the App's experience, is already on origin/dev cbd61fded (IMPLEMENT_APP_EXPERIENCE_DEFAULT='ui' in app/backend/lib/inspireImplement.js, covered by implementExperience.test.js). No code change; no App, job or other asset created, so nothing to delete (D-33). Not walked: nothing new to prove.
+DONE cbd61fded
