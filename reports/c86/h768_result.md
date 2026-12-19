@@ -1,0 +1,6 @@
+# h768 result (REQ-768)
+Prior attempts read: wkc2 BLOCKED (time), wk768b FAIL (build 752d4c198, before fix), wk768 FAIL (hours input, fixed on dev 5d61d783c), fix768csr6 PASS (my-adp, before q768m), q768m DONE (fix 7e27c4988, zero unbased revenue/spend total only when its why gives own figures; value tests 66 pass).
+Step 1: origin/dev dc1836acb contains 7e27c4988 (git branch -r --contains checked) and 5d61d783c; no further code fix attempted. The only failing live walk (wk768b) was built before 7e27c4988, so a live re-walk of current dev is the open proof.
+Step 3 INSTALL: origin/dev dc1836acb built via ~/inspire_kit (dry-run release v1.6.2-rc.9, leak scan 0 hits); installer run 823025659112834 on my-uae for scratch App inspire-c98-h768 (catalog amrali_semunity, workspace folder c98h768). No App of that name existed before, so no SP job was running.
+Not worked: Medium and below; discovery session and walk not started yet.
+WAITING 823025659112834 my-uae when SUCCESS: confirm served asset hash, run journey.mjs --phase start via submit_walk.py (base /Workspace/Users/amr.ali@databricks.com/walks_h768), then discovery, then review phase with walkwk768.mjs at 1440x900 and 1280x800; then D-33 cleanup of App inspire-c98-h768, folders c98h768 and walks_h768, and schemas it created
