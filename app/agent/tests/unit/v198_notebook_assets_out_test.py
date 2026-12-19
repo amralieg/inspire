@@ -259,3 +259,15 @@ def test_on_databricks_the_curated_translations_come_only_from_the_installed_cop
     monkeypatch.setattr(fresh_ns["InspireAssets"], "shared", classmethod(lambda cls, root="": unlisted))
     with pytest.raises(fresh_ns["InspireAssetError"], match="lists no notebook/translations.json"):
         fresh_ns["InspireTranslationFallbacks"]()["Arabic"]
+
+
+def test_technique_guidance_text_lives_in_the_kinds_asset_not_the_notebook(agent_ns):
+    # D-SIZE3 (REQ-298): the 24 KB of technique guidance is the kinds.json technique_guidance asset; the notebook source holds none of it.
+    with open(NOTEBOOK, encoding="utf-8") as handle:
+        source = "".join("".join(cell["source"]) for cell in json.load(handle)["cells"])
+    assert "TECHNIQUE_IMPLEMENTATION_GUIDANCE = {}" in source
+    assert "FAMILY_F_SHORTFALL_GUIDANCE" not in source
+    with open(os.path.join(ROOT, "agent", "app_shell", "kinds.json"), encoding="utf-8") as handle:
+        asset = json.load(handle)["technique_guidance"]
+    assert dict(agent_ns["TECHNIQUE_IMPLEMENTATION_GUIDANCE"]) == asset
+    assert set(asset) == set(agent_ns["TECHNIQUE_EXECUTION_FAMILY"])

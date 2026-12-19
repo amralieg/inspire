@@ -86,3 +86,20 @@ test('the empty-read error names the picked table, both causes and the swap, and
     + 'Swap it in Edit > Data step for the table you mean.');
   assert.equal(permanentPickProblem(named.message), 'missing', 'the backend text and the frontend classifier agree');
 });
+
+test('the describe-focus column read names the picked table when its catalog is missing (REQ-180 sweep)', async () => {
+  const made = makeApp({ useCase: USE_CASE, history: [BUILT], sqlErrors: { 'information_schema.columns': MISSING_CATALOG } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/describe-focus?${Q}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
+      body: JSON.stringify({ description: 'only recent orders', tables: [PICKED] }) });
+    const data = await resp.json();
+    assert.equal(resp.status, 400, JSON.stringify(data));
+    assert.match(data.error, /amr_ali\.sales\.orders|`amr_ali`\.`sales`\.`orders`/, 'the picked table is named');
+    assert.doesNotMatch(data.error, /information_schema/, 'the view is not named');
+  } finally {
+    srv.close?.();
+  }
+});

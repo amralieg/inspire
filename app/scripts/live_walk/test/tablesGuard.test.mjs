@@ -44,3 +44,7 @@ test('C93-INSTALL-NOREADGRANT review4: only the walk\'s own CAT.SCH and TABLES r
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.match(src, /scopedGridText\(await gridRows\(pg\), CAT, SCH, TABLES\)/);
 });
+test('--tables with short names (a.b.c,orders,events) is refused by name, not a 20 s click timeout (c104w72r3)', () => {
+  assert.match(tablesProblem(['c.s.customers', 'orders', 'events']), /full catalog\.schema\.table names; not full: orders, events/);
+  assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
+});

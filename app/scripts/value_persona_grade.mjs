@@ -40,6 +40,9 @@ export async function call(host, token, path, init) {
   return res.json();
 }
 
+// A reasoning model answers with a list of blocks (reasoning first, then text): only the text parts are the reply (same reader as the App's chat calls).
+export const answerText = (out) => createRequire(import.meta.url)('../backend/lib/appFeedback.js').replyContent(out);
+
 // Q5 A: the workspace's strongest served model (the roster's first), through the serving API.
 async function grade(fixture, host, token) {
   const { rosterOrder } = createRequire(import.meta.url)('../backend/lib/modelRoster.js');
@@ -47,7 +50,7 @@ async function grade(fixture, host, token) {
   const [model] = rosterOrder(endpoints);
   if (!model) throw new Error('no chat endpoint is served in this workspace');
   const out = await call(host, token, `/serving-endpoints/${model}/invocations`, { method: 'POST', body: JSON.stringify(gradeBody(fixture)) });
-  const text = out.choices?.[0]?.message?.content || '';
+  const text = answerText(out);
   const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   return { model, ...verdictOf(parsed.scores), notes: parsed.notes || {} };
 }

@@ -18,12 +18,24 @@ export function axisTicks(plot, width, gap = 40) {
   return out.length >= 2 ? out : [0, 0.5, 1].map((f) => Math.round(at(f) * 10) / 10);
 }
 
+// REQ-806: a grid of boxes so a label tests only the boxes in its own cells, not every earlier label and bubble (600 bubbles took seconds). Same answer as scanning them all.
+const CELL = 48;
+const cellsOf = (b) => { const out = []; for (let i = Math.floor(b[0] / CELL); i <= Math.floor(b[2] / CELL); i++) for (let j = Math.floor(b[1] / CELL); j <= Math.floor(b[3] / CELL); j++) out.push(`${i},${j}`); return out; };
+function boxGrid() {
+  const cells = new Map();
+  return {
+    add(b) { for (const k of cellsOf(b)) { const l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); } },
+    hits(b) { for (const k of cellsOf(b)) { const l = cells.get(k); if (l && l.some((o) => hit(b, o))) return true; } return false; },
+  };
+}
+
 /** circles: [{ no, t, cx, cy, r }]; returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
 // REQ-1123: `measure(text)` is the label's width in the font it is drawn in (canvas measureText); without it the width is a 7.5 px per character estimate.
 export const estimateWidth = (t) => t.length * 7.5;
 export function placeTags(circles, W, H, { leaders = false, measure = estimateWidth } = {}) {
   const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
-  const taken = [];
+  const grid = boxGrid();
+  for (const b of bubbles) grid.add(b);
   return circles.map((c) => {
     const w = measure(c.t) + 4;
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
@@ -35,9 +47,9 @@ export function placeTags(circles, W, H, { leaders = false, measure = estimateWi
         far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true });
       }
     }
-    const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !taken.some((o) => hit(b, o)) && !bubbles.some((o) => hit(b, o));
+    const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !grid.hits(b);
     const pick = (leaders ? far.find(free) : near.find(free) || far.find(free)) || (leaders ? far[0] : near[0]); // leaders: every label stands off its bubble on a line
-    taken.push(pick.b);
+    grid.add(pick.b);
     const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - 2;
     let line = null;
     if (pick.far || leaders) {
