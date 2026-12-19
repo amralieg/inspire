@@ -70,3 +70,6 @@ REQ-300_laptop PASS 1280x800 same facts; shot reports/c86/shots/REQ-300_laptop.p
 REQ-408_desktop PASS 1440x900 clicked Request access: POST access-request sent:true to amr.ali, 2 unique per-table GRANT SELECT statements (REQ-518 decided one line per table; schemaRequest false is the decided shape); shot reports/c86/shots/REQ-408_desktop.png
 REQ-408_laptop PASS 1280x800 same facts; shot reports/c86/shots/REQ-408_laptop.png
 REQ-199 (dialog gap) PASS via REQ-300 rows above (Copy clipboard text and scrollable box).
+D-33 cleanup done on my-aws: deleted App inspire-c98-v199r10, workspace folders c98v199r10, c98v199r11walk, c98v199r12walk, schema amr_ali_cat_02.c98_v199r3 (amr_ali_cat.c98_v199r10_inst was already gone); walk runs were submit-runs, no persistent jobs, alerts, dashboards or Genie spaces. Nothing refused.
+Not being worked on: node suites (REQ-1471 hold), vibe-grouping MVP rebuild, Preview/Readiness/Validate/Repair/MVP (L-gen).
+DONE c33a3b4ce
