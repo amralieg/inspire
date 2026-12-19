@@ -1385,6 +1385,52 @@ class DeployedSettingsTest(unittest.TestCase):
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
 
+    def test_reinstall_into_an_existing_app_at_the_workspace_app_limit_updates_it(self):
+        def api(method, path, body=None):
+            if method == "POST" and path == "/api/2.0/apps":
+                return Resp(400, {}, "Failed to create app inspire-ai. Workspace has reached the maximum limit of 100 apps.")
+            return Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                return {"url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": setup.app_description("v1.4.0"),
+                        "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+            return {"Resources": []}
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("App exists: inspire-ai", out.getvalue())
+
+    def test_a_missing_app_refused_at_the_limit_still_fails_with_the_limit_message(self):
+        def api(method, path, body=None):
+            return Resp(400, {}, "reached the maximum limit of 100 apps") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                raise RuntimeError("404")
+            return {"Resources": []}
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/x", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh",
+               "NOTEBOOK_PATH": "/n", "SP_NAME": "sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        try:
+            with self.assertRaises(RuntimeError) as caught, contextlib.redirect_stdout(io.StringIO()):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("maximum limit", str(caught.exception))
+
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
             asked = []

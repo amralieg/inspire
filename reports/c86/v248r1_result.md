@@ -1,0 +1,5 @@
+REQ-248 build v1.6.2-rc.9 (dry-run release of origin/dev 56d14ea0e; assets via pypi-proxy, leak scan 0 hits, nothing published) installed into existing scratch App inspire-c98-c104w82c1 on my-gcp: installer run 700702521907638.
+Ledger note: the REQ-248 row is a test-suite row; the gap named in the brief (Copy clipboard text, scrollable statement box in the permission dialog) is walked by new app/scripts/live_walk/walk248.mjs.
+Next: when the installer run is SUCCESS, confirm App RUNNING, submit walk248.mjs (submit_walk.py, --base /Workspace/Users/<me>/walks), shots to reports/c86/shots/REQ-248_<viewport>.png, then D-33 cleanup (workspace folder c98v248; the reused App is not deleted).
+Run 700702521907638 FAILED: installer step_create_app_and_find_sp POST /apps refused with 'maximum limit of 100 apps' (workspace at limit) before the name check, although the App exists. Root cause fixed in app/installer/inspire_setup.py (_app_exists), test_setup.py extended (fails before, passes after; 142 installer tests OK).
+WAITING none my-gcp rebuild release with the fix, reinstall, walk248.mjs
