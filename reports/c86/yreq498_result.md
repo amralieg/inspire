@@ -1,0 +1,3 @@
+# yreq498 result (REQ-498)
+REQ-498 DUPLICATE scratch/c98_yreq498 01670758d superseded by Amr's own instruction recorded in the ledger row (app/docs/requirements/ledger.md line 817, Amr 23 Nov: "ignore this, keep whatever there is now"; DROPPED, release layout unchanged at 4 assets). No earlier fix in git log origin/dev --grep REQ-498 (only docs rows). Earlier briefs agree: q498 ended DUPLICATE (92c9a45ed); c104w37r1sr1 recorded PASS for the 4-asset release layout (2fd5300cd). No code or test change; NOT-WALKABLE, nothing was built, installed or created (no Apps, jobs, alerts, dashboards or Genie spaces to delete). Lines added/removed: src 0/0, tests 0/0.
+DONE 01670758d
