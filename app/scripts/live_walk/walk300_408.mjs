@@ -18,7 +18,13 @@ async function sql(statement) {
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
 // USE CATALOG only at catalog level: a catalog-level SELECT or USE SCHEMA is inherited and makes the later schema/table REVOKE a no-op (v331r2 walk: every table stayed Accessible, no dialog).
-async function regrant() { const c = await sql(`GRANT USE CATALOG ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${c.state} ${c.error} | ${r.state} ${r.error}`.trim(); }
+async function regrant() {
+  const me = (await sql('SELECT current_user()')).rows?.[0]?.[0] || '';
+  const c = await sql(`GRANT USE CATALOG ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``);
+  // The walk identity is the person in the picker: it needs SELECT itself, or every table is 'No access' to the person and nothing can be ticked.
+  const m = me ? await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${me}\``) : { state: 'no identity', error: '' };
+  return `${c.state} ${c.error} | ${r.state} ${r.error} | self ${me ? 'set' : 'unknown'} ${m.state} ${m.error}`.trim();
+}
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
@@ -36,8 +42,8 @@ async function revokeHook(facts) {
 
 const browser = await launch();
 const sleep = (p, ms) => p.waitForTimeout(ms);
-// A readable table is a row button titled with its short name (LaunchPage picker); only a table the person cannot read gets a 'Request access to' checkbox.
-const tableRow = (page, full) => page.locator(`button[title="${full.split('.').pop()}"]`).first();
+// The Data step is the CatalogGrid tree: a table the person can read has a checkbox named by its full path; an unreadable one only has a Request button.
+const tableRow = (page, full) => page.getByRole('checkbox', { name: full, exact: true });
 const PICK = TABLES.slice(0, 2); // two of three tables: more than half of the schema
 const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
 let red = 0;
