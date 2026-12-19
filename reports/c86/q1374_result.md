@@ -1,0 +1,3 @@
+REQ-1374 FIXED scratch/c98_q1374 fb6fad74e already on origin/dev: fix 299c7e63a (C66-DOCS-EXPORT404, _discover_clean_output keeps docs_<session id> folders) with fail-first test test_discover_keeps_the_documents_the_app_saved_for_other_runs_in_its_folder in app/agent/tests/unit/v154_mvp_folder_test.py; local run of that file 56 passed. No new code on this branch.
+Live proof NOT re-walked: the trigger needs two full Discover runs on an installed App (far over the 5 min wait rule, REQ-1088). The ledger row records a prior walk PASS at both viewports (6d130865f), but that SHA is not in the local mirror or any fetched branch, so I could not verify it. Created nothing (no App, job, alert, dashboard, Genie space).
+DONE fb6fad74e
