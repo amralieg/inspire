@@ -32,3 +32,6 @@ REQ-1482 BLOCKED same
 REQ-1483 BLOCKED same
 REQ-1484 BLOCKED same
 REQ-1485 BLOCKED same
+Smoke walk (served hash, 1440x900 and 1280x800, console and 4xx/5xx) submitted on the installed build: run 432410469637260, results /Workspace/Users/amr.ali@databricks.com/c98walks/p1481r1/smoke_20261219T170838Z
+Not done in this session: step 3 (per-class Discover-to-Preview and join runs) and per-REQ screenshots; no code found failing, no code changed.
+WAITING 432410469637260 my-gcp when terminal: export-dir the results folder, check served hash equals build and both viewports clean, then run step 3 class runs (Discover to Preview per class plus one Generate assets join) on inspire-c98-g1457 and record each REQ row
