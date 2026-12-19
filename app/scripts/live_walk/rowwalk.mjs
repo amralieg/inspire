@@ -74,6 +74,8 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     row.rag = !row.failures.length && !seen.consoleErrors.length && !seen.pageErrors.length && !seen.badResponses.length ? 'PASS' : 'FAIL';
     if (row.rag !== 'PASS') red++;
     console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${seen.consoleErrors.length} page=${seen.pageErrors.length} bad=${seen.badResponses.join(',')}`);
+    // the refusal's own words are the diagnosis: one line per distinct body
+    for (const b of [...new Set(log.badBodies || [])].slice(0, 5)) console.log(`  bad-body ${id} ${b}`);
     res.rows.push(row);
     await context.close();
   }
