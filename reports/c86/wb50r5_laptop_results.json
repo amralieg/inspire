@@ -1,0 +1,384 @@
+{
+ "walk": "wb50-laptop",
+ "tables": 24,
+ "app": "https://inspire-c98-wb50-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T09:16:42.991Z",
+ "rows": [
+  {
+   "id": "J01_home_laptop",
+   "req": "J01_home",
+   "title": "Home and served assets",
+   "viewport": "laptop",
+   "failures": [],
+   "evidence": [
+    "index-6Gvroceo.js",
+    "index-BHxzpTyg.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "shot": "shots/J01_home_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 11
+  },
+  {
+   "id": "REQ-636_laptop",
+   "req": "REQ-636",
+   "title": "Classify groups schemas and tables under their catalog on both lists",
+   "viewport": "laptop",
+   "failures": [],
+   "evidence": {
+    "totals": "24 in, 0 out, 0 changed by you",
+    "inGroups": [
+     "amrali_acme"
+    ],
+    "outGroups": [],
+    "included": [
+     {
+      "fqn": "amrali_acme",
+      "level": "catalog",
+      "state": "24 tables",
+      "reason": "unsure, kept",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1",
+      "level": "schema",
+      "state": "24 tables",
+      "reason": "unsure, kept",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.inventory",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.catalog_page",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.household_demographics",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.reason",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.promotion",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.catalog_returns",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.date_dim",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.store_returns",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.store",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.customer_demographics",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.item",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.web_returns",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.call_center",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.customer_address",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.store_sales",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.catalog_sales",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.web_page",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.customer",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.income_band",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.ship_mode",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.time_dim",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (reference)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.warehouse",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.web_sales",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (transactional)",
+      "group": "amrali_acme"
+     },
+     {
+      "fqn": "amrali_acme.tpcds_sf1.web_site",
+      "level": "table",
+      "state": "",
+      "reason": "Business table (master)",
+      "group": "amrali_acme"
+     }
+    ]
+   },
+   "shot": "shots/REQ-636_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 2
+  },
+  {
+   "id": "REQ-637_laptop",
+   "req": "REQ-637",
+   "title": "Two side-by-side lists Included and Excluded, move both ways, select all / deselect all per list",
+   "viewport": "laptop",
+   "failures": [],
+   "evidence": {
+    "before": "24 in, 0 out, 0 changed by you",
+    "afterExclude": "0 in, 24 out, 1 changed by you",
+    "afterBack": "24 in, 0 out, 0 changed by you",
+    "inCount": 26,
+    "outCount": 0
+   },
+   "shot": "shots/REQ-637_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 3
+  },
+  {
+   "id": "REQ-638_laptop",
+   "req": "REQ-638",
+   "title": "Every excluded item shows its reason; one left-out schema moves only itself; empty Excluded says why",
+   "viewport": "laptop",
+   "failures": [],
+   "evidence": {
+    "reasons": [],
+    "excludedCount": 0,
+    "clickedLeftOut": "none (fewer than two left-out schemas)",
+    "emptyMessage": "Nothing is left out because every catalog, schema and table looked like business data. Select items in Included to leave them out.",
+    "schemaExcludedReason": "Switched out by you"
+   },
+   "shot": "shots/REQ-638_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 3
+  },
+  {
+   "id": "REQ-644_laptop",
+   "req": "REQ-644",
+   "title": "Catalog list read once per wizard session (Back and Next never re-fetch it)",
+   "viewport": "laptop",
+   "failures": [],
+   "evidence": {
+    "catalogReadsTotal": 1,
+    "readsBeforeBackNext": 1,
+    "catalogsShownOnDataStep": 45
+   },
+   "shot": "shots/REQ-644_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 9
+  },
+  {
+   "id": "REQ-640_laptop",
+   "req": "REQ-640",
+   "title": "Domains arrive per chunk with n of N, then a visible dedupe line",
+   "viewport": "laptop",
+   "failures": [],
+   "evidence": {
+    "summary": "3 domains, 17 subdomains, 24 tables",
+    "dedupe": "9 found, merged to 3.",
+    "tableCountOnPage": 24,
+    "tilesWhileLoading": 3,
+    "chunks": 3,
+    "samples": [
+     "0.0s tiles=0 idle ",
+     "2.0s tiles=0 loading chunk 1 of 3",
+     "4.0s tiles=0 loading chunk 1 of 3",
+     "6.1s tiles=3 loading chunk 2 of 3",
+     "8.1s tiles=3 loading chunk 2 of 3",
+     "10.1s tiles=3 loading chunk 3 of 3"
+    ]
+   },
+   "shot": "shots/REQ-640_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 34
+  }
+ ],
+ "meta": {
+  "assets": [
+   "index-6Gvroceo.js",
+   "index-BHxzpTyg.css",
+   "ImplementWizard-DhFHSPka.css"
+  ],
+  "catalogsShown": 45,
+  "selectionBar": "",
+  "catalogCallsAtData": 1,
+  "classify0": {
+   "totals": "24 in, 0 out, 0 changed by you",
+   "inItems": [
+    {
+     "fqn": "amrali_acme",
+     "level": "catalog",
+     "state": "24 tables",
+     "reason": "unsure, kept",
+     "group": "amrali_acme"
+    },
+    {
+     "fqn": "amrali_acme.tpcds_sf1",
+     "level": "schema",
+     "state": "24 tables",
+     "reason": "unsure, kept",
+     "group": "amrali_acme"
+    }
+   ],
+   "outItems": [],
+   "inGroups": [
+    "amrali_acme"
+   ],
+   "outGroups": []
+  },
+  "afterExclude": {
+   "totals": "0 in, 24 out, 1 changed by you",
+   "out": 25,
+   "in": 1
+  },
+  "noSecondLeftOutSchema": true,
+  "domains": {
+   "summary": "3 domains, 17 subdomains, 24 tables",
+   "dedupe": "9 found, merged to 3.",
+   "sumTables": 24,
+   "tiles": 3,
+   "chunksSeen": [
+    "1",
+    "2",
+    "3"
+   ],
+   "maxChunks": 3,
+   "sawTilesWhileLoading": 3,
+   "merging": false
+  },
+  "runRows": 3
+ },
+ "finished": "2026-12-19T09:18:32.558Z"
+}
