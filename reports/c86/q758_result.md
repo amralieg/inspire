@@ -1,0 +1,5 @@
+REQ-758 FIXED scratch/c98_q758 33350ccf5 app/scripts/create_walk_personas.sh creates walk-installer, walk-runner, walk-creator, walk-viewer (least privilege: UC USE/SELECT/MODIFY on one schema, warehouse CAN_USE, no admin, no ALL PRIVILEGES); dry run by default, --apply runs it. Test app/backend/test/req758WalkPersonas.test.js: 0 pass 3 fail before the script, 3 pass after; noCompanyNames 11 pass; notebook bundle no diff.
+REQ-758 NOT-WALKABLE no UI surface; the passing test is the proof. Live check on my-gcp: service-principals create succeeded (SP creation is permitted), probe SP c98-q758-probe deleted (D-33). Persona privileges are my reading of REQ-597 (installer, runner, creator, viewer); the repo has no persona list, so the coordinator should confirm them.
+Command for Amr: bash app/scripts/create_walk_personas.sh --profile my-gcp --catalog <cat> --schema <schema> --warehouse <id> --apply
+Created assets: none left. Not worked on: applying the script on a real catalog, since no catalog or warehouse was named.
+DONE 33350ccf5
