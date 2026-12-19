@@ -21,7 +21,8 @@ export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
 
 // The assets the Build page header lists as delivered, as a Set of the labels below, or null when the page has no such line (then all four are asked).
 export function deliveredAssets(text) {
-  const line = /((?:\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)(?:, | and )?)+) delivered/i.exec(text);
+  // The header reads either "2 Apps delivered" or, in the current UI, "Delivered so far 1 Genie Agent 1 App".
+  const line = /((?:\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)(?:, | and )?)+) delivered/i.exec(text) || /delivered so far\W*((?:\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)\W*)+)/i.exec(text);
   if (!line) return null;
   const names = { genie: 'Genie Agent', app: 'App', dashboard: 'Dashboard', alert: 'Alert' };
   return new Set([...line[1].matchAll(/(\d+) (genie|app|dashboard|alert)/gi)].filter((m) => Number(m[1])).map((m) => names[m[2].toLowerCase()]));

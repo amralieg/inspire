@@ -131,4 +131,8 @@ test('B06 asks only for the assets the build header lists as delivered (REQ-1197
   assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
   assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
   assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
+  // REQ-288 hw17br19: the live header reads "Delivered so far  1 Genie Agent  1 App" (counts after the label), not "... delivered".
+  const live = 'Build / DELIVERED SO FAR 1 Genie Agent 1 App Notebook 1 App 1 Dashboard 0 Genie Agent 1 Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: live }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: live.replace('Genie Agent Live', 'x') }).cause, /not green: Genie Agent/);
 });
