@@ -18,4 +18,4 @@ REQ-476 PASS 5be29f6d3 live walk walkvalueinputs.mjs: 19 rows per viewport, all 
 VI99_hours_saved_once PASS desktop and laptop (ex-FAIL in q476nr6, which walked a use case with no time_saved driver). No code change needed; fix is on dev (a0e5dc002, d9df6bc36).
 D-33 cleanup (my-uae): App inspire-c98-q476f1 deleted (get returns "does not exist"); Discover job 565634504068090 gone; workspace folders c98q476f1 and walks_q476f1 deleted (results.json kept in this report); the App SP was removed with the App, but the grants on inspire_walk_uae2 are still listed for the deleted principal; revoke failed: 'Could not find principal with name 930d307e-0ab3-4f90-886f-658ee1ebc186' (orphaned, harmless, listed not retried). No install schema named q476 found under the scratch catalog. Installer job of run 614680969430687: not found in a name search, nothing left to delete.
 Not worked on: Medium-or-lower issues; the c27 "orphan,amber/red" reopen reason.
-DONE 74512cbb7
+DONE 9bad82477
