@@ -55,12 +55,14 @@ const handlers = {
   async 'L03-goals'() {
     const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.length ? list : null; }, 300000);
     ctx.session = ctx.session || String((s[0] || {}).session_id || '');
-    const sess = await api('GET', `/api/inspire/session?${dbq()}`);
+    const isDone = (se) => Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status));
+    // The launcher run ends before the discovery child run it starts; wait for the session to finish before counting use cases.
+    const sess = { json: { session: await until('discovery session finished', async () => { const r = await api('GET', `/api/inspire/session?${dbq()}`); const x = r.json.session || {}; return isDone(x) ? x : null; }, 45 * 60000).catch(async () => ((await api('GET', `/api/inspire/session?${dbq()}`)).json.session || {})) } };
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
     const f = [];
     const se = sess.json.session || {};
-    if (!(Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status)))) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);
+    if (!isDone(se)) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);
     if (!n) f.push(`session ${ctx.session} has no use cases`);
     return { failures: f, asserted: ['sessionFinished', 'useCasesFound'], detail: `session ${ctx.session}, ${n} use cases` };
   },
