@@ -171,6 +171,17 @@ def test_a_pytest_signal_death_drops_the_files_that_mention_the_module_even_when
     assert kept == ["test_other.py"] and dropped == ["test_pg.py"]
 
 
+def test_a_test_file_that_only_names_the_module_in_a_string_is_kept(tmp_path):
+    """REQ-1475: v140_implement_test.py holds 'psycopg[binary]==3.2.1' in a string; the name-based drop must not discard files that never import the module."""
+    (tmp_path / "test_str.py").write_text('REQS = "psycopg[binary]==3.2.1\\nfastapi"\n')
+    (tmp_path / "test_imp.py").write_text("def test_a():\n    import psycopg\n")
+    (tmp_path / "test_from.py").write_text("from psycopg import errors\n")
+    (tmp_path / "test_skip.py").write_text("import pytest\npsycopg = pytest.importorskip('psycopg')\n")
+    files = ["test_str.py", "test_imp.py", "test_from.py", "test_skip.py"]
+    kept, dropped = ci.drop_mentioning(str(tmp_path), files, "psycopg")
+    assert kept == ["test_str.py"] and dropped == ["test_imp.py", "test_from.py", "test_skip.py"]
+
+
 def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
     # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
     names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}
