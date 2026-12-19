@@ -46,7 +46,8 @@ Created no App, job, alert, dashboard or Genie space. Local only: venv and node_
 
 
 ## mtrGr1 continuation
-- Run 123612077960624 (my-aws, py): TERMINATED SUCCESS, but it collected only app/agent/tests/test_serverless_ci.py: 30 passed (not the 37 expected; test_submit_walk.py's 7 were not in that run). A follow-up run for test_submit_walk.py is listed below.
+- Run 123612077960624 (my-aws, py): TERMINATED SUCCESS, but it collected only app/agent/tests/test_serverless_ci.py: 30 passed (not the 37 expected; test_submit_walk.py's 7 were not in that run). A follow-up serverless run was attempted and refused: serverless_ci.py --suite py looks only under app/agent/tests, so test_submit_walk.py (7 passed locally, see above) cannot run serverless. Serverless proof is therefore 30 passed for test_serverless_ci.py; the 37 expected was not reachable.
 - D-33: mtrGr1 created no App, job, alert, dashboard or Genie space.
 
-WAITING pending-submit my-aws submit test_submit_walk.py run and read it
+
+DONE 696a69b309ef0481d6e1b63e755900190156395d
