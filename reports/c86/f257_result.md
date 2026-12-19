@@ -7,3 +7,4 @@ REQ-257 (Important, HANDOFF) decision (a): already fixed on origin/dev f8b593a78
 Local run: 49 tests pass across unmergeUndo, workReopen, ops; 2 pass in the new file; noCompanyNames 11 pass; notebook copies identical; bundle leaves no diff.
 Not done: no live walk (no App reserved). walks/walk_f257.mjs is written but unrun, so its selectors are unproven.
 REQ-257 FIXED test app/agent/agent/app_shell/web/test/req257_accept_vs_merge.test.mjs READY-TO-WALK (already on dev; walk script walks/walk_f257.mjs, shots go to walks/f257/)
+DONE f094663e5
