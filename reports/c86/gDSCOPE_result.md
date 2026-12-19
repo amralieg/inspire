@@ -1,2 +1,2 @@
 D-SCOPE DUPLICATE scratch/c98_gDSCOPE cbd61fded superseded by D-SCOPE2 (ledger.md line 434, "(D-AUTO, replaces D-SCOPE)"): D-SCOPE's open-work rule ("rows the rule did not flag", Genie counts on the Work scope) is restated with a precise definition (current, not held back, data_quality_flag 'ok') in D-SCOPE2; no commit on origin/dev names D-SCOPE; nothing to fix or walk under this id. Created no Apps, jobs, alerts, dashboards or Genie spaces.
-DONE cbd61fded
+DONE ccb95427e
