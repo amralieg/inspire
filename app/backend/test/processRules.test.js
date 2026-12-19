@@ -29,6 +29,18 @@ test('REQ-AUD-20: roles, background tabs, 5-minute default, slots, heartbeat row
   }
 });
 
+test('REQ-0802: granted permission means run it yourself, only destructive steps go to the owner', () => {
+  const s = section('REQ-0802');
+  for (const re of [/full permission/, /never asks the owner to run a command/, /Only destructive steps go to the owner/, /`rm` outside the agent's own folder/, /force-push/, /dropping a catalog/, /including those already running/]) {
+    assert.match(s, re);
+  }
+});
+
+test('must-fail: REQ-0802 matchers reject text that asks the owner to run it', () => {
+  const planted = '## 11. Rules (REQ-0802)\n- ask the owner to run it\n';
+  assert.doesNotMatch(planted, /never asks the owner to run a command/);
+});
+
 test('must-fail: a file without the rules is caught by the same matchers', () => {
   const planted = '## 10. Commits\n- nothing here\n';
   assert.doesNotMatch(planted, /work Chrome profile/);
