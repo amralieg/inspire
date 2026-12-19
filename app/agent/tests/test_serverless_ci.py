@@ -295,3 +295,22 @@ def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
 def test_gate_rejects_an_unknown_suite():
     with pytest.raises(ValueError):
         ci.gate_jobs(["py", "installer"])
+
+
+def test_archive_from_a_subdirectory_still_snapshots_the_whole_tree(tmp_path):
+    """REQ-1474: `--repo .` run from app/scripts archived only that subtree, so shards found no test files."""
+    import subprocess
+    import tarfile
+    repo = tmp_path / "r"
+    (repo / "app" / "scripts").mkdir(parents=True)
+    (repo / "app" / "agent" / "tests").mkdir(parents=True)
+    (repo / "app" / "scripts" / "x.py").write_text("x")
+    (repo / "app" / "agent" / "tests" / "test_a.py").write_text("x")
+    for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "m"]):
+        subprocess.run(["git", "-C", str(repo)] + cmd, check=True)
+    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    dest = tmp_path / "s.tgz"
+    ci.archive(str(repo / "app" / "scripts"), sha, str(dest))
+    with tarfile.open(dest) as tf:
+        names = tf.getnames()
+    assert "app/agent/tests/test_a.py" in names
