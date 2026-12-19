@@ -3,4 +3,4 @@ REQ-1388 FIXED scratch/c98_q1388g7 f039e503e origin/dev already satisfies the ro
 REQ-1388 PASS q1388r4 live walk on v1.6.2-rc.8 (from 710b1eb29, my-uae, runs 904218482630507 and 327994752234629): VALUE-01Start, CHANGE-01Start, CHANGE-Theme, CHANGE-Change all PASS at 1440x900 and 1280x800, console 0, 4xx/5xx 0.
 REQ-1388 NOT-WALKABLE ABOUT-01Start, ABOUT-Theme, ABOUT-Heading, ABOUT-Change (both viewports) on a fresh scratch App: ValueInfo renders only when value totals exist (ValueTotalsPanel.jsx totals.length>0), a precondition missing, not a defect. Per REQ-AUD-16 the walk is the last step on the final build; the ValueInfo UI tests are the proof now. Serverless node suites are on hold (D-G13-14), so no serverless run was submitted; GitHub CI on this pushed branch is the node-suite proof (no code diff vs dev beyond this file).
 D-33: no App, job, alert, dashboard or Genie space created in this session; local clone only.
-DONE 045a765690d559e7c1be1eba0194c369b300dcf8
+DONE 6629c2e0d55c1b4f497417269e8c5ee5ce903514
