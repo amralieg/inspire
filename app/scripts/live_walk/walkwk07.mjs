@@ -26,7 +26,8 @@ export const spec = {
         const pick = (part) => seen.filter((u) => u.includes(part)).pop();
         const get = async (u) => (u ? (await fetch(u)).json().catch(() => null) : null);
         const [hist, port] = await Promise.all([get(pick('/implement/history')), get(pick('/api/inspire/portfolio'))]);
-        const mine = (port?.sessions || port?.runs || []).filter((s) => String(s.session_id) === String(sid)).map((s) => ({ mvps_failed: s.mvps_failed, mvps_started: s.mvps_started, mvps_live: s.mvps_live }));
+        const list = [port?.sessions, port?.runs, port?.portfolio, port?.rows, port].find(Array.isArray) || [];
+        const mine = list.filter((s) => String(s.session_id) === String(sid)).map((s) => ({ mvps_failed: s.mvps_failed, mvps_started: s.mvps_started, mvps_live: s.mvps_live }));
         return {
           history: (hist?.latest || []).map((r) => [r.use_case_id, r.status, r.spec_version]),
           portfolioRun: mine, portfolioKeys: port ? Object.keys(port) : null, historyUrl: pick('/implement/history') || null,
