@@ -11,3 +11,4 @@ REQ-602 BLOCKED same run, wait samples not captured
 REQ-595d BLOCKED builder marked NOT-WALKABLE (needs a finished discovery run with built use cases), not attempted
 REQ-595e BLOCKED same as REQ-595d
 REQ-605 BLOCKED same as REQ-595d
+WAITING 343142654630513 my-uae read probe.json from /Workspace/Users/amr.ali@databricks.com/wb46walks/wb46r1_20261219T090902Z (databricks workspace export, that file only), name why the Data step lists no tables, fix the walk or record FAIL with the first failing file and line for REQ-600/601/602, then D-33 cleanup (App inspire-c98-wb46, installer job, folders, grants)
