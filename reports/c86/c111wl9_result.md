@@ -10,3 +10,4 @@ Next for the coordinator: run the four node/python tests above on GitHub CI for 
 Mistake noted: one pkill by pattern killed my own shell only (my build.sh was already finished); nothing else touched.
 D-33 cleanup: no App, job object, alert, dashboard or Genie space created (walk was a one-time submit run); workspace folders created by me removed below.
 Code changes: none (0 lines added/removed in src/tests).
+DONE 78cd63564b7a430a66fc2222f521e6077bd74e05
