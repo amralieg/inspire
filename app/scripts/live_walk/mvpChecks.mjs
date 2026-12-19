@@ -21,7 +21,8 @@ export function mvpPageData({ summary = '', alerts = [] }) {
 export function mvpAssetsGreen({ body = '' }) {
   const text = body.replace(/\s+/g, ' ');
   const bad = ASSET_BAD.exec(text);
-  if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}"` };
+  // The cause carries the page text around the match, so a prose hit is told from an asset tile state without a rerun.
+  if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}" in "...${text.slice(Math.max(0, bad.index - 120), bad.index + bad[0].length + 160)}..."` };
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
   // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
   const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
