@@ -103,7 +103,10 @@ function makeApp(overrides = {}, { mount } = {}) {
   app.use('/api/inspire/implement', async (req, _res, next) => { await (state.hold || {})[req.path]; next(); });
   // REQ-311: Request for Access. state.accessCheck is the offer the check reads; state.accessSend is the answer to the send, and
   // state.accessSent records the statements the dialog sent.
-  app.post('/api/access-request/check', (req, res) => res.json(state.accessCheck || { offered: false, destinations: [], reason: 'no one has set up where access requests for these go yet' }));
+  app.post('/api/access-request/check', async (req, res) => {
+    if (state.accessCheckDelayMs) await new Promise((r) => setTimeout(r, state.accessCheckDelayMs));
+    res.json(state.accessCheck || { offered: false, destinations: [], reason: 'no one has set up where access requests for these go yet' });
+  });
   app.post('/api/access-request', (req, res) => {
     if (Array.isArray(req.body?.objects)) {
       state.accessSentObjects = req.body.objects;

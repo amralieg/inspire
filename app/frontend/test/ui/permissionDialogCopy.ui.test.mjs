@@ -120,3 +120,20 @@ test('Copy steps copies the folder Share step and CLI line, and Copy still copie
     await ui.close();
   }
 });
+
+// REQ-421: the access check can come back after the person clicked Copy; the Advanced section must not fold away under that click.
+test('Copy stays visible and says Copied when the access check returns after the click', async () => {
+  const permission = { statements: GRANTS, principal: APP, why: 'Discover reads main.s.orders as the App.' };
+  const { ui, page } = await openLaunch([permission]);
+  try {
+    ui.made.state.accessCheckDelayMs = 2000;
+    ui.made.state.accessCheck = { offered: true, destinations: ['owner@example.com'], reason: '' };
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Copy' }).click();
+    await dialog.getByRole('button', { name: 'Request access' }).waitFor({ timeout: 15000 });
+    assert.equal(await dialog.getByRole('button', { name: 'Copied' }).count(), 1, 'the Copied label survives the late access check');
+  } finally {
+    await ui.close();
+  }
+});
