@@ -34,4 +34,4 @@ Pre-push: noCompanyNames 11 pass; app/dbx_inspire_ai_agent.ipynb equals app/agen
 - person reads of tables: `[missing, orders, returns]` -> `[missing, missing, orders, returns]` (4g: the missing table is now read twice across the two launches in that test)
 - Only one personReads test failed on dev. req826RequestAccessCopy (3), sec02_at2_session_routes (41), c33Fail1ReviewLaunch (3), c98PersonScope403 (26), accessRequest (20) all pass on dev unchanged, so no other test needed editing. The other failing test in the c104fx03b report (tab names) is that branch's, not changed here.
 
-Lines: src +25/-8 (inspire_setup.py, artifactFiles.js, ResultsOverview.jsx); tests +40/-24.
+Lines: src +26/-15 (inspire_setup.py, artifactFiles.js, ResultsOverview.jsx); tests +33/-18.
