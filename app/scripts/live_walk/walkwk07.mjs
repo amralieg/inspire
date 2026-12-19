@@ -9,7 +9,9 @@ export const spec = {
   async steps(page, a) {
     a.trace = [];
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 });
-    const failed = page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]') }).first();
+    const failed = page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]', { hasText: /^\s*[1-9]/ }) }).first();
+    // The failed chip is drawn on every run card, with a 0 when nothing failed (reviewFigures.js), so only a card whose chip counts 1 or more has a failed build.
+    if (!(await failed.count())) a.trace.push('no run card has a failed-builds chip above 0');
     const sid = await failed.getAttribute('data-run');
     await failed.click(); a.trace.push(`clicked the run card with a failed-builds chip (run ${sid})`);
     if (sid && !page.url().includes(sid)) { await page.goto(new URL(`/#/review/${sid}`, page.url()).href); a.trace.push(`card click landed elsewhere, opened run ${sid} directly`); }
@@ -24,11 +26,14 @@ export const spec = {
       a.trace.push('DIAG ' + JSON.stringify(await page.evaluate(async (sid) => {
         const seen = performance.getEntriesByType('resource').map((e) => e.name);
         const pick = (part) => seen.filter((u) => u.includes(part)).pop();
-        const get = async (u) => (u ? (await fetch(u)).json().catch(() => null) : null);
+        const get = async (u) => { if (!u) return null; const r = await fetch(u, { credentials: 'include' }); const j = await r.json().catch(() => null); return j && typeof j === 'object' ? Object.assign(j, { __status: r.status }) : { __status: r.status }; };
         const [hist, port] = await Promise.all([get(pick('/implement/history')), get(pick('/api/inspire/portfolio'))]);
-        const list = [port?.sessions, port?.runs, port?.portfolio, port?.rows, port].find(Array.isArray) || [];
-        const mine = list.filter((s) => String(s.session_id) === String(sid)).map((s) => ({ mvps_failed: s.mvps_failed, mvps_started: s.mvps_started, mvps_live: s.mvps_live }));
+        // The portfolio keeps its runs in a map keyed by session id (backend portfolioView), not an array.
+        const mapped = port?.sessions && !Array.isArray(port.sessions) ? port.sessions[sid] : null;
+        const list = Array.isArray(port?.sessions) ? port.sessions.filter((s) => String(s.session_id) === String(sid)) : (mapped ? [mapped] : []);
+        const mine = list.map((s) => ({ mvps_failed: s.mvps_failed, mvps_started: s.mvps_started, mvps_live: s.mvps_live }));
         return {
+          histStatus: hist?.__status, histKeys: hist ? Object.keys(hist) : null, portStatus: port?.__status, portSessionIds: port?.sessions && !Array.isArray(port.sessions) ? Object.keys(port.sessions).slice(0, 5) : null,
           history: (hist?.latest || []).map((r) => [r.use_case_id, r.status, r.spec_version]),
           portfolioRun: mine, portfolioKeys: port ? Object.keys(port) : null, historyUrl: pick('/implement/history') || null,
           rowKeys: [...document.querySelectorAll('[data-use-case-row]')].map((r) => r.getAttribute('data-row-key')),
