@@ -1,0 +1,5 @@
+# g328r2 result (REQ-328)
+
+REQ-328 NOT-WALKABLE cbd61fded The row is a historical record of suite failures on an old integration head (frontend 21, shell 11), not a UI behaviour; it also says "frontend + shell suites green on the final head". No code change made. Evidence: the last completed dev CI run on GitHub (run 50483148894, head 484920d7a) holds none of the failures the row names (grep of its failed-job log for one-decision, Where lives, implementCannotGrant, implementWizardStick, implementBuildHeader: 0 hits). Its remaining red tests are different tests (installer, liveWalkDryRun, backend JSON/leak checks, REQ-806, T-592-UI-01, GR-5, C47-B12) and belong to their own rows. Several test files the row names no longer exist (implementCannotGrant, implementWizardStick, wizardJourney). No serverless node run submitted (D-G13-14 hold). Caveat: that run is one head behind origin/dev cbd61fded, and later dev runs were cancelled, so no CI run covers the current head; the coordinator can close the row as stale or re-open it when a green dev run lands.
+Created assets (D-33): none (no App, job, alert, dashboard or Genie space).
+DONE cbd61fded
