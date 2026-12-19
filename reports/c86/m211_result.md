@@ -1,3 +1,3 @@
 REQ-211 FIXED scratch/c98_m211 8e6c7589c already on origin/dev: fix landed in e80ada8d6 (v1.5.3-rc.2 squash; _implement_app_audience_unread records only grants the audience still lacks after the grant step). Test app/agent/tests/unit/rc2_fix_read_access_card_test.py: 5 passed on origin/dev 8e6c7589c (pytest, this session). No code change needed.
 REQ-211 NOT-WALKABLE the state needs a built MVP whose audience holds or lacks read grants on the App-owned view; the unit test above is the proof (pre-fix 5 fail per ledger, post-fix 5 pass). No App, job or other asset created, so D-33 has nothing to delete.
-DONE 2ec379042
+DONE e2b75bd76
