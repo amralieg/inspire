@@ -1,2 +1,2 @@
 REQ-593b DUPLICATE scratch/c98_yreq593b 3814bbfd0 superseded by REQ-593d: its ledger row on origin/dev (app/docs/requirements/ledger.md) states "Supersedes REQ-593b" (Amr 2026-11-29). REQ-593d is satisfied on dev by 1618cf5a1, 246f1e650, 76700f898, bb6452e44 (see 1f47cb151). The earlier attempt q593bf1 (origin/scratch/c98_q593bf1) reached the same verdict. No code change; no App, job or other asset created, nothing to delete. Lines: src +0/-0, tests +0/-0.
-DONE 1dcccd5c7
+DONE 099ed4caf
