@@ -10,4 +10,4 @@ FIXED tabNames (walk427, walk441, walk529 test) comments named the removed Resul
 FIXED showcaseRoutes probe104 and walk433 called routes the App does not serve (removed by REQ-523); probe trimmed, walk433 now asserts the banner is gone
 FIXED launchStalled catalog list: a stalled App grant read now labels the answer partial (server.js /api/catalogs); fetchWithin timer unref'd so a stalled-call file no longer holds the process 300 s+ (new test in answerWithin.test.js, fails before, passes after)
 OPEN repoRoot + committed root tree (2 tests): origin/dev tracks reports/ (mtr148 result files merged to dev); fix is git rm of those files on dev and never merging reports/ (a deletion for the coordinator); this branch also carries reports/c86/cibe_result.md as the brief requires
-WAITING gh-run-NEW github-ci read job 'backend node suite' of the new run on scratch/c98_cibe; OPEN inspireSetup REQ-1476 expected list needs approval
+WAITING gh-run-50517940955 github-ci read job 'backend node suite' of run 50517940955 (gh run view 50517940955 --json jobs); if red, root-cause from gh run view --log-failed; OPEN inspireSetup REQ-1476 and 2 root-tree tests need decisions
