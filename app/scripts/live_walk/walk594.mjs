@@ -10,7 +10,7 @@ export const spec = {
   async steps(page) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ state: 'visible', timeout: 90000 });
     // REQ-594i: the portfolio total as shown on the page before any dialog opens
-    const tot = page.locator('[data-value-total] [data-total-amount]').first();
+    const tot = page.locator('[data-run-value-total]').first();
     await tot.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     page.__totalShown = (await tot.innerText({ timeout: 5000 }).catch(() => '')).trim();
     const btn = page.getByRole('button', { name: /^(Edit value|Calculate value)/ }).first();

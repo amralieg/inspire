@@ -30,3 +30,8 @@ test('walk594 reads the saved number from the Edit value panel and waits for the
   assert.match(src, /tot\.waitFor\(/);
   assert.equal(sameShown('$24.5M', 24500000).ok, true);
 });
+test('walk594 reads the Review run total from [data-run-value-total] (wk594ir7: [data-value-total] [data-total-amount] is the cross-run Overview and read "")', () => {
+  const src = readFileSync(new URL('../walk594.mjs', import.meta.url), 'utf8');
+  assert.match(src, /\[data-run-value-total\]/);
+  assert.doesNotMatch(src, /\[data-value-total\] \[data-total-amount\]/);
+});
