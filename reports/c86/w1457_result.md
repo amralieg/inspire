@@ -1,0 +1,4 @@
+Build: v1.6.2-rc.9 dry-run release of dev bcadfff59 (contains 9e66a153d), installed on scratch App inspire-c98-w1457 (my-aws), installer run 111306167656893 SUCCESS. Served asset index-Djp13P87.js; defaults endpoint: agentVersion v1.6.2-rc.9, setup wizard skipped.
+REQ-1457 pending: first walk (run 488875052652751) found the only session in the shared go/inspire database already Building another builder's MVP (not touched), so no use case was free; the fixture is a new discovery session (journey run 665660281984888, tables c98_wkx5_fx.orders and support_cases).
+Created so far (D-33 cleanup pending): App inspire-c98-w1457, workspace folder c98w1457, grants USE SCHEMA and SELECT on c98_wkx5_fx to the App SP, discovery session from run 665660281984888.
+WAITING 665660281984888 my-aws read session id from j/results.json, then submit walk1457.mjs (--session ID --bad-email <example.com address> --good-email <workspace user>), then D-33 cleanup
