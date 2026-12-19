@@ -8,3 +8,6 @@ test('a real refusal is still caught', () => {
   assert.equal(isRefusal('go/inspire cannot work out a value per year: no date column.'), true);
   assert.equal(isRefusal('This table has no date column.'), true);
 });
+test('an "assuming one year" wording is not a refusal either', () => {
+  assert.equal(isRefusal('No date column found, assuming one year.'), false);
+});
