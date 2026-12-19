@@ -26,3 +26,4 @@ REQ-421 PASS (r15 re-read of walk run 855623180454246, my-aws, results v421r13_2
 REQ-421 node suites: GitHub CI run 50517847022 (sha f324934e2) cited; failures there are listed above and none touch the permission dialog.
 REQ-408 FAIL (carried from r14, not worked here): first file walk300_408.mjs line 116 (schemaRequest heuristic); schemaRequest=false on both viewports in results.json.
 NOT deleted (HARD STOP D-G19-3): App inspire-c98-v421r4, workspace folders c98v421r4 and c98v421r4walks, schemas <scratch catalog A>.c98_v421r5_fx and <scratch catalog B>.c98_v421r7_fx.
+DONE 5d52658a7
