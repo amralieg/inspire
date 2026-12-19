@@ -1,0 +1,2 @@
+REQ-1179 FIXED-ON-DEV cbd61fded: the code fix is already on dev (ed6ed52b4 merge of fixinfogmb, 7bec11f13, 19c4e288f; C72-INFOGRAPHIC-NOT-IN-DOCLIST); test app/frontend/test/c75UseCaseDocFiles.test.mjs passes 2/2 on dev. No new code change needed. Remaining: the Documents walk at 1440x900 and 1280x800 (build of dev in progress as scratch App inspire-c98-g1179 on my-gcp).
+WAITING build+install inspire-c98-g1179 my-gcp then submit journey_docs.mjs walk
