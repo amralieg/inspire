@@ -1,1 +1,2 @@
 REQ-1209 DUPLICATE dc1836acb ledger row (origin/dev) is "duplicate, superseded by REQ-1217"; REQ-1217 is DONE (walkstartsync C67-START-SYNC-ROUTES 1440x900 and 1280x800, console 0); earlier journey-start walk of REQ-1209 PASS on both viewports in reports/c86/c104w22sr3_result.md (commit 851deea5c, 12/12 rows, 0 console, 0 4xx/5xx). No code change, no App or job created, nothing to delete. Earlier briefs wb10, wb10r1, wb10r2 have no result file on origin.
+DONE f33c852f6
