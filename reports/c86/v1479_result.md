@@ -1,0 +1,3 @@
+NOTE REQ-1479 in app/docs/requirements/ledger.md on origin/dev is the "maximum limit of apps" issue (already satisfied per g1479r2); the brief's gap (Copy button clipboard text and scrollable statement box in the permission dialog) is REQ-300. Walking that gap with app/scripts/live_walk/walk300_408.mjs.
+BUILD dry-run v1.6.2-rc.9 from origin/dev 56d14ea0e, scratch App inspire-c98-v1479 on my-gcp, catalog c98_wk8_inst, installer run 25340410097424.
+WAITING 25340410097424 my-gcp when the installer run succeeds, grant fixture tables and submit walk300_408.mjs via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks), then fetch results, write rows, delete the App
