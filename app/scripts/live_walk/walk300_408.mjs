@@ -78,6 +78,9 @@ for (const viewport of ['desktop', 'laptop']) {
     await settle(page, 1500);
     if (facts.dialogOpen) {
       facts.title = await page.locator('#permission-required-title').first().innerText().catch(() => '');
+      // The grant SQL folds once the access check offers Request access (REQ-1454), which hides the Copied label (a hidden button is not in the role tree): let the check settle first, then open Advanced, then Copy.
+      for (let i = 0; i < 30 && !seen.some((x) => x.url === 'access-request/check'); i++) await sleep(page, 500);
+      await sleep(page, 1500);
       const adv = dlg.locator('[data-permission-advanced]');
       if (await adv.count()) { const open = await adv.first().evaluate((e) => e.open); if (!open) await adv.first().locator('summary').first().click(); await sleep(page, 800); }
       const text = await dlg.first().innerText();

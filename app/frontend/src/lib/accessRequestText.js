@@ -17,8 +17,9 @@ export function accessRequestResultText(result) {
 }
 
 // The grant statements the dialog shows, in their dialog order, for the check and the send.
+// A statement that appears in two permission entries is asked once (the Copy text and the sent request agree).
 export function statementsOf(permissions) {
-  return (permissions || []).flatMap((p) => (Array.isArray(p?.statements) ? p.statements : []));
+  return [...new Set((permissions || []).flatMap((p) => (Array.isArray(p?.statements) ? p.statements : [])))];
 }
 
 // REQ-406: Request access always opens the Databricks request form when the in-App send does not go through. The form is the Catalog

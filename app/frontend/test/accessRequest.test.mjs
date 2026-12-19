@@ -90,3 +90,7 @@ test('requestFormLink ends the URL with activeTab=permissions, joined with ? or 
   assert.equal(requestFormLink([{ full_name: 'main.s', url: 'https://h/explore/data/main/s?o=1' }]).url, 'https://h/explore/data/main/s?o=1&activeTab=permissions');
   assert.equal(requestFormLink([{ full_name: 'main.s', url: 'https://h/explore/data/main/s?activeTab=permissions' }]).url, 'https://h/explore/data/main/s?activeTab=permissions');
 });
+
+test('a statement repeated across permission entries is asked once', () => {
+  assert.deepEqual(statementsOf([{ statements: ['a;', 'b;'] }, { statements: ['b;', 'c;', 'a;'] }]), ['a;', 'b;', 'c;']);
+});
