@@ -96,7 +96,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [now, setNow] = useState(() => Date.now());
   const lastPollRef = useRef(null);
   const trackedSessionRef = useRef(null);
-  const sessionOpen = Boolean(session);
+  // REQ-1392 keeps the run routes unread for a session this person was refused; a session still absent after the first read (REQ-592 T-592-UI-01) is not a refusal and keeps its cache line.
+  const sessionOpen = loaded && !sessionRefusal;
   useEffect(() => {
     if (!sessionId || !sessionOpen || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
     let alive = true;
