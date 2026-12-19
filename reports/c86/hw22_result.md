@@ -1,6 +1,6 @@
 # hw22 result (branch scratch/c98_hw22, base origin/dev febd13410)
 
-Build state: dry-run release v1.6.2-rc.8-dry built from febd13410 (leak scan 0 hits; wheels via the proxy). Install onto App inspire-c98-yreq092g (my-gcp) refused by the install guard: the App's own service principal has a RUNNING job, run 335288932493028 ("MVP - AI055UC001 ... - v1", started about 16:31Z-ish, 77 min old at 16:48Z). I did not narrow the guard or cancel the run (not mine). No App or job created.
+Build state: dry-run release v1.6.2-rc.8-dry built from febd13410 (leak scan 0 hits; wheels via the proxy). Install onto App inspire-c98-yreq092g (my-gcp) refused by the install guard: the App's own service principal has a RUNNING job, run 335288932493028 ("MVP - AI055UC001 ... - v1", started about 15:31Z, 77 min old at 16:48Z). I did not narrow the guard or cancel the run (not mine). No App or job created.
 
 REQ-649 BLOCKED not walked yet: waiting for the install (surface: start wizard, both table-choice paths; test req649SameSteps.ui.test.mjs)
 REQ-762 BLOCKED not walked yet: waiting for the install (surface: discovery wizard and Match Use Cases route)
