@@ -1,1 +1,2 @@
 REQ-593b DUPLICATE 85941850f superseded by REQ-593d: the ledger row of REQ-593d (Amr's later AskUserQuestion after the feasibility check: no jobs OBO scope, SP create needs admin) states "Supersedes REQ-593b"; its Discovery and Build-SP choices replace 593b's. Dev satisfies 593d per q593d (9ecb99a66, 1618cf5a1, 0a4a43a06, 246f1e650, 76700f898, bb6452e44); 593d's live walk is tracked under w593d. No code change; no App, job or other asset created (D-33 nothing to delete).
+DONE 3571464e9
