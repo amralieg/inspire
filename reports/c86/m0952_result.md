@@ -1,0 +1,2 @@
+REQ-0952 DUPLICATE 80ffe7d91 Row is a coordinator deadline reminder ("REQ-425 due 13:00Z, REQ-608 R03 due 13:15Z, no further slips", 2026-12-14), not a product behaviour: it has no evidence, no acceptance check and no code site. Both subjects are already DONE on origin/dev at 80ffe7d91 (REQ-425 DONE, walked live PASS rc.7; REQ-608 DONE), and sibling rows REQ-0951 and REQ-0953 from the same message are DONE. Superseded by REQ-425 and REQ-608; no code change, no App, nothing created to delete. Recommend the coordinator close the row.
+DONE e1cc94acf
