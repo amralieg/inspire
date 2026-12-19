@@ -4,4 +4,4 @@ REQ-AUD-16 NOT-WALKABLE scratch/c98_yreqaud16 327664c63 already satisfied on ori
 Note for coordinator: ledger row REQ-AUD-16 (app/docs/requirements/ledger.md line 976) still reads OPEN; flip it to DONE citing 2210383e2. I did not edit the ledger.
 Lines added/removed: src 0/0, tests 0/0 (no code change). Created assets: none (nothing to delete under D-33).
 
-DONE 3b6cc62e4
+DONE b296cbe81
