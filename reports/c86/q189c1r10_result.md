@@ -45,3 +45,4 @@ Root cause (product, Genie build output, not walker or setup): the generated App
 Walker note (not fixed): task A's immediate throw on a stale failed v1 row while a newer v2 build is starting is a walker race; the platform also runs the walk task twice, so two tasks share one session.
 No resubmit: the walk has been rerun 9 times and this failure is a product outcome, not infra.
 D-33 cleanup done and verified (get/status calls return not-found): App inspire-c98-q189c1, schemas amr_ali_cat.c98_q189c1_inst and amr_ali_cat_02.c98_q189c1r1_fx (with the fixture tables), workspace folders /Users/amr.ali@databricks.com/c98q189c1, /Users/amr.ali@databricks.com/c98q189c1r1walks and /Workspace/Shared/inspire-c98-q189c1, MVP jobs 451667942242318 and 207758439481250. Left alone (not mine): jobs named dbx_inspire_ai_lifecycle_check* from other builders.
+DONE 7ac1ad39f
