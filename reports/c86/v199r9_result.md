@@ -49,3 +49,11 @@ v199r9: walk run 847199935720423 (my-aws, App inspire-c98-v199r8, served entry a
 REQ-300_desktop PASS 1440x900: Permission Required dialog opened after revoke, Copy clicked: clipboard = 4 GRANT lines once each (copiedLines 4, onlyGrants, noProse), copyDone 1, scrollable box (overflow-y auto, scrollH 404 > clientH 224), 0 page errors; shot reports/c86/shots/REQ-300_desktop.png
 REQ-300_laptop PASS 1280x800: same facts; shot reports/c86/shots/REQ-300_laptop.png
 REQ-408 not yet PASS: Request access sent:true to the owner and the POST body carries t1 and t2 once each (product dedupe works); walker judged FAIL because it searched the body for explore/data URLs, which the server builds (response links []). Walker fixed to count GRANT SELECT ON TABLE statements per table; re-walk submitted.
+Re-walk run 74579072330296 (my-aws, App inspire-c98-v199r8, assets index-BRPLYOuG.js, results /Workspace/Users/amr.ali@databricks.com/c98v199r9walk/v199r9b_20261219T173515Z), walker fix dfe5c4cbb, 0 console errors, 0 bad responses besides the expected 403 on /api/run/check; no Preview/Readiness/Validate/Repair/MVP/Generate click:
+REQ-300_desktop PASS 1440x900 dialog Permission Required, Copy clicked, 4 GRANT lines once each, copyDone 1, scroll box; shot reports/c86/shots/REQ-300_desktop.png
+REQ-300_laptop PASS 1280x800 same; shot reports/c86/shots/REQ-300_laptop.png
+REQ-408_desktop PASS Request access clicked, sent to owner, POST body one GRANT SELECT per table (2 of 2 unique); shot reports/c86/shots/REQ-408_desktop.png
+REQ-408_laptop PASS same at 1280x800; shot reports/c86/shots/REQ-408_laptop.png
+REQ-199 PASS (dialog gap: Copy clipboard text and scrollable statement box, both viewports; shots REQ-199_desktop.png, REQ-199_laptop.png). Ledger REQ-199 is the vibe-grouping row: its ~1 h MVP rebuild live proof is NOT done and not covered.
+D-33 cleaned on my-aws: Apps inspire-c98-v199r2, r6, r8 (apps list shows none); workspace folders c98v199r1, r2, r3walk, r4walk, r5walk, r6, r7walk, r8, r9walk and /Shared/inspire-ai/apps/inspire-c98-v199r{2,6,8}; schemas amr_ali_cat_02.c98_v199r3, amr_ali_cat.c98_v199r6_inst, amr_ali_cat.c98_v199r8_inst dropped. Walk jobs were one-off submit runs (no job objects). Nothing refused.
+Not being worked on: node suites (REQ-1471 hold), vibe-grouping MVP rebuild, Preview/Readiness/Validate/Repair/MVP (L-gen).
