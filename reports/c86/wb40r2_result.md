@@ -1,13 +1,11 @@
-
-echo "# wb40r2 result (continues wb40r1; no new run: wb40r1 had already fetched smoke run 911390302716971 and recorded REQ-548)"
-
-grep -E '^(REQ-|D-33)' reports/c86/wb40r1_result.md
-
-sed 's/^D-33:/D-33 (wb40r1):/'
-
-echo "D-33 recheck (wb40r2, my-uae): App inspire-c98-wb40 does not exist (apps get: does not exist or is deleted); no workspace folder matching wb40 under the user folder. Still SKIPPED: the installer schema in an existing my-uae catalog (name not recoverable, drop is destructive); listed for Amr."
-
-echo "Not worked: REQ-540/541/542/543/551 stay BLOCKED (need a generated MVP App or have no UI); REQ-548 asset-hash-vs-build compare and pixel measurement vs Omnigent not done."
-
-echo "DONE placeholder"
-DONE 512555a98
+# wb40r2 result (continues wb40r1; no new run needed: wb40r1 already fetched smoke run 911390302716971 and recorded REQ-548)
+REQ-540 BLOCKED d3e8b1a94 no walk: focus_spec is written by the notebook focus-designer step inside an agent-built MVP App page; the installed installer build has no UI that shows it. Builder yreq540 NOT-WALKABLE; unit proof req540_focus_designer_test.py + req542_public_focus_spec_test.py 13 passed (not a live walk, so not counted DONE).
+REQ-541 BLOCKED d3e8b1a94 no walk: the 14 viz blocks and 10 motions render only inside a generated MVP App; building one is a long discovery+MVP run outside this brief. Prior proof (yreq541): walk527 runs 805223158379567 and 959822415108163 on my-gcp, row REQ-527-543 PASS, build 4b2b4e177-era, not this build.
+REQ-542 BLOCKED d3e8b1a94 no walk: the One-by-One wizard renders only inside an AI-generated MVP App page with a focus_spec; no installer-level fixture exposes it. Unit proof: focus.test.mjs + focusSpec.test.mjs 18 pass (yreq542).
+REQ-543 BLOCKED d3e8b1a94 no walk: walk527.mjs needs --genapp (a generated App URL) and none exists on this install. Prior proof: walk527 runs 805223158379567 / 959822415108163 on my-gcp (REQ-527-543 PASS both viewports), not this build.
+REQ-551 BLOCKED d3e8b1a94 not walkable: audit ask (report, gaps recorded as REQ-552..557, ledger state REPORTED); no UI. Builder yreq551 DUPLICATE/superseded by REQ-552..557.
+REQ-548 PASS d3e8b1a94 (dry-run v1.6.2-rc.9 build) HOME_desktop_dark 1440x900, smoke walk run 911390302716971 my-uae: html class dark, status 200, 0 console errors, 0 page errors, 0 4xx/5xx; screenshot reports/c86/wb40r1_shots/HOME_desktop_dark.png viewed: neutral dark grey surfaces, readable text, not near-black
+REQ-548 PASS d3e8b1a94 HOME_laptop_dark 1280x800, same run 911390302716971: html class dark, 200, 0 console errors, 0 4xx/5xx; screenshot reports/c86/wb40r1_shots/HOME_laptop_dark.png viewed. Gap: served asset hash vs build not compared, and no pixel value was measured against Omnigent (visual check only).
+D-33 (wb40r1): deleted App inspire-c98-wb40 (DELETING confirmed), workspace folders inspire-ai/apps/inspire-c98-wb40, c98wb40, c98wb40walks, walks_wb40r1. SKIPPED: the installer's schema in an existing my-uae catalog (name not recoverable from this Arclet, dropping a guessed schema is destructive); no job or dashboard created by the walk remains (serverless submit runs only).
+D-33 recheck (wb40r2, my-uae): App inspire-c98-wb40 does not exist (apps get: does not exist or is deleted); no workspace folder matching wb40 under the user folder. Still SKIPPED: the installer schema in an existing my-uae catalog (name not recoverable, drop is destructive); listed for Amr.
+Not worked: REQ-540/541/542/543/551 stay BLOCKED (need a generated MVP App or have no UI); REQ-548 asset-hash-vs-build compare and pixel measurement vs Omnigent not done.
