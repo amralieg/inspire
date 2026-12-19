@@ -4,4 +4,4 @@ REQ-285 FIXED scratch/c98_kreq285 3814bbfd0 origin/dev already satisfies the row
 REQ-285 PASS live walk already on a build containing the fix (ca84c3d24 is an ancestor of 338d5bad3): run 947230206482201 on my-aws, MVP App, desktop 1440x900 and laptop 1280x800, selected 2 rows, bulk Resolve + confirm, Merge tab stayed 0, 0 console errors, 0 4xx/5xx, shots REQ285_desktop.png and REQ285_laptop.png (reports/c86/c104w04r10_result.md). I did not re-walk: no new code.
 Local re-run of c47_i46_reopen, undoLabel, unmergeUndo not possible here: ERR_MODULE_NOT_FOUND 'playwright' (no node_modules in this clone; serverless node suites are on hold, D-G13-14). Not a product failure; proof is the walk above plus GitHub CI on dev.
 D-33: nothing created by this session (no App, job, schema).
-DONE a53f8e760
+DONE 9260370c3
