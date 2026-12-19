@@ -9,3 +9,5 @@ REQ-1419 PASS NOT-WALKABLE f039e503e: both follow-ups of the fix1410 review are 
 - NOT-WALKABLE: needs a database with no __inspire_session table plus a second non-manager caller; the passing test is the proof.
 - Ledger: the row text says "Low, not in RC scope" but its severity column says High; the coordinator should reconcile it.
 - No code change, so no new test. D-33: no App, job, alert, dashboard or Genie space created; nothing to delete.
+
+DONE 2533cf272
