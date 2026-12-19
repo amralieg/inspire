@@ -1,0 +1,5 @@
+# h599 result (REQ-599)
+Step 1: origin/dev 85941850f already satisfies the row. app 2e9804aca sets APP_ACCESS_DEFAULT='user' (app/frontend/src/lib/implementWizard.js:224) and per-user is listed first and recommended (recommended.js); 'sp' stays opt-in; saved specs keep their value. Earlier fail-first test: app/frontend/test/identityStep.test.mjs line 12 asserts APP_ACCESS_DEFAULT === 'user'. Re-ran now on this branch: 5 of 5 pass. No code change, no new test needed.
+REQ-599 NOT-WALKABLE 85941850f the MVP wizard is mounted only on a real (non-demo) run: ResultsPage.jsx (bulkOn, canImplement need !showcase) and ImplementPage.jsx (wizard needs !readOnly). Prior walks q599nr1 and q599nr2 (runs 848960138567138, 777255523915394 on my-gcp) FAILED because they targeted the demo. The T-599-01 second-viewer check (Request access) needs a second identity, unavailable with one admin. Proof is the passing test on dev. No new walk submitted (it would repeat the same blind retry).
+Created: nothing (no App, job, folder). Ledger row still reads BUILDING; the coordinator can mark it FIXED, evidence 2e9804aca.
+DONE 091b6456b
