@@ -105,6 +105,8 @@ test('REQ-E2E-01 / D-C90-03: an App another go/inspire install created is never 
   assert.equal(I.mergeTarget('app', entry, app(mine), '', null, mine).id, 'inspire-acme-sales', 'created by this install: offered');
   assert.equal(I.mergeTarget('app', entry, app('person@example.com'), '', null, mine).id, 'inspire-acme-sales', 'built by a person: offered');
   assert.equal(I.mergeTarget('app', entry, app(other), '', null, '').id, 'inspire-acme-sales', 'install principal unknown: nothing is hidden');
+  assert.equal(I.mergeTarget('app', entry, app('unknown'), '', null, mine), null, 'creator is a deleted principal (reads "unknown"), so another install built it and its source may be gone: not offered');
+  assert.equal(I.mergeTarget('app', entry, app('unknown'), '', null, '').id, 'inspire-acme-sales', 'install principal unknown: nothing is hidden');
 });
 
 test('a decision list with nobody to act on shows as a note under Done, for this version only', async () => {

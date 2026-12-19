@@ -1557,7 +1557,8 @@ const IMPLEMENT_PRINCIPAL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 function appOfOtherInstall(app, installId) {
   const creator = str(app && app.creator).toLowerCase();
   const mine = str(installId).toLowerCase();
-  return !!mine && IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine;
+  // A creator the workspace reports as "unknown" is a deleted principal: another install's App whose source folder may be gone too.
+  return !!mine && (creator === 'unknown' || (IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine));
 }
 
 function mergeTarget(name, entry, got, host = '', settings = null, installId = '') {
