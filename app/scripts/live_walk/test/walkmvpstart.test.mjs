@@ -43,3 +43,7 @@ test('p1481r10: the walk keeps taking the wizard-offered free App name until non
   assert.match(src, /for \(let f = 0; f < 10 && \(await freeName\.count\(\)\); f\+\+\) \{ await freeName\.click\(\)/);
   assert.doesNotMatch(src, /if \(await freeName\.count\(\)\) \{ await freeName\.click/);
 });
+// p1481r12: the next free name is offered only after the page's async name check (seconds); the loop must wait for the offered link after each click, or it stops at one click (r10 run: B03 timed out on '-2' taken, '-7' offered).
+test('p1481r12: after taking an offered App name the walk waits for the next offered name before deciding none is offered', () => {
+  assert.match(src, /meta\.usedFreeAppName = \(meta\.usedFreeAppName \|\| 0\) \+ 1; await page\.waitForTimeout\(2500\); await freeName\.waitFor\(\{ state: 'visible'/);
+});

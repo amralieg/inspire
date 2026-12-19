@@ -105,7 +105,7 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
   // p1481r10: the suggested name can itself be taken (the page then offers the next one), so keep taking the offered free name until none is offered.
-  for (let f = 0; f < 10 && (await freeName.count()); f++) { await freeName.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1; await page.waitForTimeout(2500); }
+  for (let f = 0; f < 10 && (await freeName.count()); f++) { await freeName.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1; await page.waitForTimeout(2500); await freeName.waitFor({ state: 'visible', timeout: 12000 }).catch(() => {}); }
 
   // REQ-1481..1485 (p1481r8): the last step runs an access check ("Checking access...", seconds) before the final button appears; wait for it like a person, never fail on the first look.
   await start.first().waitFor({ state: 'visible', timeout: 120000 }).catch(() => {});
