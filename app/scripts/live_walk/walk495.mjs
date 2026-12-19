@@ -11,20 +11,24 @@ export const spec = {
     const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${a.uc}`, exact: true }) })
       .filter({ has: page.getByRole('button', { name: /^(Calculate value|Edit value)/ }) }).last();
     await row.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-    const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
-    // a valued row opens the value summary; Recalculate there opens the wizard (never Accept and save)
-    const rc = d.getByRole('button', { name: /^Recalculate$/ });
-    if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
+    // the wizard is the dialog that holds the wizard footer; another dialog (value summary, detail drawer) must not be picked
+    const any = page.locator('[role=dialog]'); await any.first().waitFor({ timeout: 20000 });
+    const rc = any.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.first().click(); }
+    const d = page.locator('[role=dialog]').filter({ has: page.locator('[data-wizard-footer]') }).first();
+    await d.waitFor({ timeout: 30000 });
     for (let i = 0; i < 12; i++) {
       if (await d.locator('[data-confidence-visual]').count()) break;
-      const next = d.getByRole('button', { name: /^Next/ }).first();
-      await next.waitFor({ state: 'visible', timeout: 60000 });
-      for (let k = 0; k < 60 && !(await next.isEnabled()); k++) await page.waitForTimeout(1000);
+      const step = (await d.locator('[aria-current=step]').first().innerText().catch(() => '?')).replace(/\s+/g, ' ');
+      const next = d.getByRole('button', { name: /^Next$/ });
+      try { await next.waitFor({ state: 'visible', timeout: 30000 }); } catch (e) { throw new Error(`no Next button on wizard step "${step}" (iteration ${i})`); }
+      for (let k = 0; k < 90 && !(await next.isEnabled()); k++) await page.waitForTimeout(1000);
+      if (!(await next.isEnabled())) throw new Error(`Next stays disabled on wizard step "${step}"`);
       await next.click(); await page.waitForTimeout(1500);
     }
   },
   async expect(page) {
-    const c = checks(); const d = page.locator('[role=dialog]');
+    const c = checks(); const d = page.locator('[role=dialog]').filter({ has: page.locator('[data-wizard-footer]') }).first();
     if (!(await c.visible(d.locator('[data-confidence-visual]'), 'confidence meter [data-confidence-visual] not shown on the review step', 30000))) return c.failures;
     const m = d.locator('[data-confidence-visual]').first();
     const level = await m.getAttribute('data-confidence-level');

@@ -1,0 +1,1 @@
+REQ-495 satisfied in code on origin/dev by dd178a754 (ConfidenceMeter on the value wizard review step; test V2b in fx96ValueVisuals.ui.test.mjs). Earlier live walks (q495..q495r5, my-aws) FAILED in the walker, not the product. This branch carries the walker (5ce6d37ce, 964b8c68d) plus a fix that picks the wizard dialog by its footer and names the step on failure.
