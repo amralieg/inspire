@@ -18,3 +18,7 @@ dryRunSuite(test, assert, spec, page(), [
 ], a);
 test('REQ-543: a tour of exactly 5 stops passes', async () => { assert.deepEqual(await expectOn(spec, page({ stops: 5 }), a), []); });
 test('REQ-543: the walk URL lets the tour open in an automated browser', () => { const u = new URL(withOnboard('https://x/app/#/home')); assert.equal(u.searchParams.get('onboard'), '1'); assert.equal(u.searchParams.get('tour'), 'auto'); });
+test('REQ-543: a tour wrapper with only fixed children (zero box, as in the generated App) still counts as started', async () => {
+  const fixed = page({ stops: 3 }).replace('<div data-tour-on=s id=tour hidden><button', '<div data-tour-on=s id=tour hidden><button style="position:fixed;top:0;left:0"');
+  assert.deepEqual(await expectOn(spec, fixed.replace('id=tour hidden>', 'id=tour hidden style="width:0;height:0">'), a), []);
+});

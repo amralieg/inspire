@@ -55,7 +55,14 @@ for (const vp of viewports) {
     await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     const asset = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.src.split('/').pop()).join(' '));
     meta.asset = asset; note(`asset ${asset}`);
-    await page.getByRole('button', { name: START }).first().waitFor({ state: 'visible', timeout: 60000 });
+    const startBtn = page.getByRole('button', { name: START }).first();
+    await startBtn.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    if (!(await startBtn.isVisible().catch(() => false))) {
+      const labels = (await page.getByRole('button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+      const existing = labels.find((t) => /^(Building…|Open MVP)$/.test(t));
+      fails.push(existing ? `BLOCKED-by-existing-build: the use case row reads "${existing}", not a Build MVP button` : 'the Build MVP button is not on the page');
+      throw new Error('no-start-button');
+    }
     await page.getByRole('button', { name: START }).first().click();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     const where = await toFinal(`${bad}, ${good}`);

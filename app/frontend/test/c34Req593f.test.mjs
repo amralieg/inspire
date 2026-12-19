@@ -166,3 +166,28 @@ test('RC2-W4-10: the At a glance Value box reads "N of M use cases", not a bare 
   const [, n, tot] = /(\d+) of (\d+)/.exec(box[0]);
   assert.ok(!flat(ig.svg).includes(`${n} / ${tot}`), `no bare "${n} / ${tot}" text`);
 });
+
+// REQ-593g-2 (Amr 30 Nov: "add projection to the same page too"): a crowded use case page keeps its projection and still fits the page (a live walk found it dropped). Fails before the fix.
+test('(g7) a use case page crowded with long texts still has the 3-year projection and nothing runs off the page', { timeout: 300000 }, async () => {
+  const L = (n) => 'Customers who signed up in earlier cohorts may have become inactive and the business cannot tell. '.repeat(n);
+  const r0 = { ...ROWS[0], Statement: L(4), Solution: L(4), 'Business Value': L(4), 'Measures of Success': [L(4), L(3)], 'Financial Benefits': [L(3), L(3)], 'Non-Financial Benefits': [L(3), L(3)],
+    'Expected Key Results': [{ statement: 'Decrease the dormant customer count within two quarters.' }], KPIs: [{ name: 'Dormant Cohort Customer Count', direction: 'down', unit: 'count' }] };
+  const pages = agentPdfPages({ ...ARGS, useCases: [r0], values: { [r0.No]: values[ROWS[0].No] } }).filter((p) => p.kind === 'cards');
+  assert.equal(pages.length, 1, 'one page for the use case');
+  const t = flat(pages[0].svg);
+  assert.ok(/class="pcard"/.test(pages[0].svg), 'the projection card is on the page');
+  for (const w of ['Year 1', 'Year 2', 'Year 3', 'Low', 'Likely', 'High']) assert.ok(t.includes(w), `projection shows ${w}`);
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    await page.setContent(`<html><body style="margin:0">${pages[0].svg}</body></html>`);
+    await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+    const out = await page.evaluate(() => {
+      let n = 0; const ct = document.querySelector('.content'); if (ct.scrollHeight > ct.clientHeight + 2) n += 1;
+      for (const e of document.querySelectorAll('.content *:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (b.width && (b.right > 795 || b.bottom > 1124 || b.left < -1 || b.top < -1)) n += 1; }
+      return n;
+    });
+    assert.equal(out, 0, `${out} elements outside the page`);
+  } finally { await browser.close(); }
+});

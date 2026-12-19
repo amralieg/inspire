@@ -145,6 +145,12 @@ def test_prep_points_the_installer_at_its_stamped_release_not_at_a_dry_run_key(r
     assert json.loads(data)["release"].endswith("/releases/download/v0.0.1-rc.1")
 
 
+def test_release_base_of_a_dry_run_tag_is_the_installers_own_release_tag(release_tool):
+    install = release_tool.load("rc_install")
+    assert install.release_base("v1.6.2-rc.9-dry").endswith("/releases/download/v1.6.2-rc.9")
+    assert install.release_base("v1.6.2-rc.9").endswith("/releases/download/v1.6.2-rc.9")
+
+
 def test_a_scratch_app_listed_as_protected_is_still_refused(release_tool):
     release_tool.settings["protected_apps"].append("scratch-app")
     install = release_tool.load("rc_install")
