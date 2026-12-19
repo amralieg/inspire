@@ -1,6 +1,7 @@
 // REQ-046: a vibe build with an unmet ask publishes what was met and lists each unmet ask (no whole-build hold).
 // Needs a finished discovery session. Usage (through submit_walk.py): walk046.mjs walk046 -- --session ID --uc N01-U01 --database cat.schema --warehouse ID [--max-min 45]
 // Rows: V01 first build publishes, V02 a vibe with one answerable ask and one ask no table can answer still builds a new version, V03 the status text says it is published with the unmet ask and names it, V04 the page shows that text (1440x900 and 1280x800, 0 console errors, 0 4xx/5xx).
+import { submitOrJoin } from './submitJoin.mjs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 
 const a = args();
@@ -25,12 +26,10 @@ const res = results(out, { walk: 'walk046', session: a.session, uc: a.uc });
 const row = (id, failures, detail) => { res.rows.push({ id, rag: failures.length ? 'FAIL' : 'PASS', failures, detail }); console.log(id, failures.length ? 'FAIL' : 'PASS', failures.join(' | '), detail || ''); res.save(); };
 let v2 = null;
 try {
-  const r1 = await api('POST', `/api/inspire/implement/submit?${db()}`, { spec: specOf('Show the top accounts by value') });
-  if (!r1.ok) throw new Error(`submit v1 ${r1.status} ${r1.text}`);
+  await submitOrJoin(api, `/api/inspire/implement/submit?${db()}`, { spec: specOf('Show the top accounts by value') });
   const s1 = await waitVer(1);
   row('V01', [], `version ${s1.ver} ${s1.st}`);
-  const r2 = await api('POST', `/api/inspire/implement/submit?${db()}`, { spec: specOf(`Add a count column to the table. ${UNMET}.`) });
-  if (!r2.ok) throw new Error(`submit v2 ${r2.status} ${r2.text}`);
+  await submitOrJoin(api, `/api/inspire/implement/submit?${db()}`, { spec: specOf(`Add a count column to the table. ${UNMET}.`) });
   v2 = await waitVer(s1.ver + 1);
   row('V02', v2.ver > s1.ver ? [] : [`version did not advance (${s1.ver} -> ${v2.ver})`], `version ${v2.ver} ${v2.st}`);
   const published = /is published with \d+ unmet asks?|published with 1 unmet ask/i.test(v2.text);
