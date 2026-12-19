@@ -59,3 +59,4 @@ Not recorded: results of walks q607r18hash and q607r18hash2 (served-hash checks 
 Dropped own scope tables c98_data1410g_fx_orders__ai008uc004_s1797668859573933776__implement_scope and c98_data1410g_fx_payments__ai008uc004_s1797668859573933776__implement_scope in c98_wk8_inst._inspire (SUCCEEDED).
 REFUSED (listed, not retried, no self-grant): DELETE of this App's session rows (session 1797668859573933776) from c98_wk8_inst._inspire.__inspire_* installer tables (step_ledger 92, table_labels 12, control_log 1, value_answers 8, scan_cache 4, run_plans 3, candidates 15, step 221, session 1, run_seq 1, implement 1, candidate_ledger 17, launch 4, usecases 7 rows) failed on every table with: "PERMISSION_DENIED: Principal 'Amr Ali' does not have MODIFY on Table 'c98_wk8_inst._inspire.__inspire_session'." (same text for each table name). The rows remain in the shared scratch ledger; they are inert now the App is gone.
 
+DONE 9d86002ec
