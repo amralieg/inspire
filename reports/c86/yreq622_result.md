@@ -2,3 +2,4 @@ REQ-622 PASS-BY-TEST (already on dev) 327664c63: Excel export has styled header,
 REQ-622 NOT-WALKABLE the export is a file download checked at file level (xlsx XML) by that test; no App, job or schema created, nothing to delete (D-33)
 REQ-622 NOTE the "more columns" part is superseded by REQ-656 (15-20 columns); ledger row can be marked DONE
 Lines added/removed: src 0/0, tests 0/0
+DONE f9f0dc628
