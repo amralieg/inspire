@@ -1,0 +1,3 @@
+# rwB re-walk (REQ-574, 589, 592, 609, 629) on inspire-c98-q1124 my-aws, dev build eab04e5e7
+Install: installer run 883861858311389 SUCCESS, App RUNNING, defaults agentVersion v1.6.2-rc.9, envSkipsSetupWizard true (probe run 766965137457345). Served index-DCl4bUAC.js, built index-DCl4bUAC.js (same dev SHA eab04e5e7): MATCH.
+REQ-589 PASS live walk 1440x900+1280x800 on inspire-c98-q1124 my-aws build eab04e5e7, served index-DCl4bUAC.js built index-DCl4bUAC.js, console errors 0, 4xx/5xx 0, walk577 S01-S05 clicked Start New Discovery and the Discover path to the Data step (runs 865400184773282, 192022167362297), screenshots reports/c86/rwB_shots/{desktop,laptop}_REQ-589_S0*.png
