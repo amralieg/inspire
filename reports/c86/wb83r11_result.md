@@ -27,3 +27,4 @@ wb83r11: MVP build run 661108296991899 (my-aws) FAILED INTERNAL_ERROR, task insp
 REQ-397 FAIL 484920d7a run 661108296991899 - Open MVP record panel not walkable: no MVP App built, Genie 429 request id c80e46a5-8feb-4f8c-b6d2-6d785e3a9a9e (not a product verdict; builder q397 test req397RecordPanel.test.mjs 2/2 only)
 REQ-398 FAIL 484920d7a run 661108296991899 - same, Genie 429 request id c80e46a5-8feb-4f8c-b6d2-6d785e3a9a9e (builder q398 test/work.test.mjs REQ-398 1/1 only)
 D-33 cleanup done on my-aws (verified gone): App inspire-c98-wb83, jobs 1122209343290456 and 517766233432186 (MVP v2, v1 AI130UC001), schemas amr_ali_cat.c98_wb83r1_fx and amr_ali_cat._inspire_live_walk_ai130uc001, folders /Workspace/Shared/inspire-c98-wb83 and /Workspace/Users/amr.ali@databricks.com/walks_wb83r1. No MVP App existed. Nothing refused. REQ-1481 hard-stop use cases not touched.
+DONE a526bc1e6
