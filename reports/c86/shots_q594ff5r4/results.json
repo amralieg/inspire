@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-594f",
+ "title": "Value dialog projection: Y1-Y3 with CAPEX and OPEX",
+ "app": "https://inspire-c98-q594ff5-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-19T02:55:04.256Z",
+ "rows": [
+  {
+   "id": "REQ-594f_desktop",
+   "viewport": "desktop",
+   "title": "Value dialog projection: Y1-Y3 with CAPEX and OPEX",
+   "failures": [],
+   "shot": "shots/REQ-594f_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-594f_laptop",
+   "viewport": "laptop",
+   "title": "Value dialog projection: Y1-Y3 with CAPEX and OPEX",
+   "failures": [],
+   "shot": "shots/REQ-594f_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T02:56:26.791Z"
+}
