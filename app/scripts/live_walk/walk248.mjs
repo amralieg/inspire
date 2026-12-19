@@ -23,7 +23,10 @@ export const spec = {
       const name = ((await box.getAttribute('title').catch(() => '')) || '').trim();
       if (a.catalog && name !== a.catalog) continue;
       await box.click({ force: true }).catch(() => {}); await settle(1500);
-      if (await page.locator('[data-inspire-access-help],[data-catalog-partial]').count()) { console.log('FLAGGED', name); flagged++; if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
+      // the access check answers slowly at the laptop viewport: poll up to 10 s for the flag before unticking
+      const flag = page.locator('[data-inspire-access-help],[data-catalog-partial]');
+      await flag.first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+      if (await flag.count()) { console.log('FLAGGED', name); flagged++; if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
     }
     const partial = page.getByRole('button', { name: 'Show the missing grant' }).first();
     if (await partial.count()) { await partial.click(); await settle(2500); }
