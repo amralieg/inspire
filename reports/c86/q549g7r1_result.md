@@ -6,4 +6,5 @@ Run 142952002157186 (my-aws) FAILED with no test executed: runner refused suite 
 Local targeted run (one file, builder allowed): node --test app/frontend/test/c65Wk3Docs.test.mjs at b27a6ed39: 6 tests, 6 pass, 0 fail, including both REQ-549 tests (PDF bytes full catalog; PPTX bytes one slide per use case). No code change; no fix needed.
 Created no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete).
 REQ-549 PASS b27a6ed39 dev already delivers it (fix 8a386a189, test 9de1a2f6f); live docs walk run 663293701736101 my-aws PASS; byte tests 6/6 pass locally; serverless frontend suite refused by REQ-1471 policy (run 142952002157186)
-DONE b27a6ed39
+Governor 17 (D-C105-11): serverless node suites on hold; proof moved to GitHub CI. Draft PR #22 (amralieg/inspire, scratch/c98_q549g7r1 to dev, do not merge) triggered ci run 50440890018.
+WAITING 50440890018 github read the ci run (gh run view 50440890018 -R amralieg/inspire); if the frontend job passes c65Wk3Docs, write DONE with the run id, then close PR #22
