@@ -1,0 +1,1 @@
+REQ-593g-2 FIXED-ON-DEV (no change needed) origin/dev 7a5a087ae: PDF projection card agentPdf.js:685-701 (REQ-593g-2 comment); PPTX slide draws Year 1-3 projection chart + bar labels agentPptx.js:390-418 (not only speaker notes); tests c34Req593f.test.mjs, c34Req593fPptx.test.mjs:264 exist. Local test run pending npm ci (slow proxy).
