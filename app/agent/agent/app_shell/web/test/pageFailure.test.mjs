@@ -136,7 +136,7 @@ test('a page that cannot load at all says so once, and no card keeps loading bes
 test('a line the App fixed shows once at the top, its card shows the chart with no failure note, and a card that was not fixed still shows Try again', async () => {
   const line = 'A column was renamed, so this chart now reads its new name.';
   const { page, seen, context } = await openApp(browser, served.base, appInfo(), { fixed: { 'chart:loss_trend': line, 'chart:channel_mix': line }, errors: { 'chart:pareto': OTHER },
-    hash: '#/n01_u05/dashboard', ready: '[data-fixed-note]' });
+    hash: '#/n01_u05/dashboard', ready: '[data-card="loss_trend"] canvas' }); // the echarts chunk loads after the note shows, so a slow runner read the canvas count too early
   const notes = await page.locator('[data-fixed-note]').evaluateAll((all) => all.map((n) => n.innerText));
   assert.deepEqual(notes, [line], 'the same line shows once');
   assert.equal(await page.locator('[data-card="loss_trend"] canvas').count(), 1, 'the fixed card shows its chart');
