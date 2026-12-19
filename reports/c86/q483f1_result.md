@@ -2,3 +2,4 @@ REQ-483 PASS-PENDING 357905845 origin/dev already satisfies the row: grantee fix
 Fail-first test: backend/test/appReadsUser.test.js "REQ-483: the workspace groups admins and users ..." Local on dev 357905845: 13 pass, 0 fail.
 Earlier live walk (q483nsr7, my-uae): B01-B05 PASS at 1440x900 and 1280x800, B06 FAIL only on walker expecting Dashboard/Alert.
 Live proof on my-aws: scratch release v1.6.2-rc.9 (dry-run, built from dev 357905845) installing as App inspire-c98-q483f1; walk pending.
+WAITING 1066817396194773 my-aws installer run for scratch App inspire-c98-q483f1 (release v1.6.2-rc.9 dry-run from dev 357905845); when SUCCESS: confirm no SP job running, walk REQ-483 acceptance check at 1440x900 and 1280x800 via submit_walk.py (--base /Workspace/...), delete App and jobs (D-33), then DONE
