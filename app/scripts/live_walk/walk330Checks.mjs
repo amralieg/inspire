@@ -4,3 +4,11 @@ export function checkHash(html, want) {
   if (!want) return { served, failures: ['no --hash given: the served asset cannot be compared with the build'] };
   return { served, failures: served.includes(want) ? [] : [`served ${served.join(',') || '(none)'} want ${want}`] };
 }
+
+// REQ-330 (REQ-506): Genie is the Genie mode of the Screen | Genie switch; the "Ask Genie about ..." buttons are per-item popovers, not the panel.
+export async function openGeniePanel(page, settle) {
+  const panel = page.locator('aside[aria-label="Ask Genie"]');
+  if (!(await panel.count())) await page.locator('[data-mode-switch] [data-mode="genie"]').click();
+  await panel.first().waitFor({ timeout: 30000 });
+  if (settle) await settle(page, 1500);
+}

@@ -3,7 +3,7 @@
 // Own file; the walk token reaches the built App the same way it reaches the Inspire App.
 import { args, launch, openContext, settle, results, mark, since } from './walklib.mjs';
 
-import { checkHash } from './walk330Checks.mjs';
+import { checkHash, openGeniePanel } from './walk330Checks.mjs';
 export const SCREENS = ['desktop', 'laptop'];
 
 // Pure check over what the page shows (a node test can drive it): the answer region's text, header texts, row cell counts, table count.
@@ -49,8 +49,7 @@ export async function run(argv = process.argv.slice(2)) {
     try {
       await page.goto(a['mvp-url'], { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
       const h = checkHash(await page.content(), a.hash); row.served = h.served; hashFailures = h.failures;
-      const open = page.getByRole('button', { name: /Ask Genie/ }).first();
-      if (await open.count()) { await open.click(); await settle(page, 2000); }
+      await openGeniePanel(page, settle);
       const pick = page.locator('[aria-label="Use cases with a Genie Agent"] button').first();
       if (await pick.count()) { await pick.click(); await settle(page, 1500); }
       const input = page.locator('aside[aria-label="Ask Genie"] input').first();
