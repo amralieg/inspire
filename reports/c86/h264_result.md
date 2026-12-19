@@ -6,3 +6,4 @@
 - D-33: nothing created on any workspace (no App, job, schema, folder); only a local scratch venv in /tmp. Nothing to delete.
 - Source change: none (src 0/0, tests 0/0).
 REQ-264 PASS 32288d39c dev carries the fix, 21 unit tests pass, and live segmentation App published without the unwritten-companion error (c104w72r10 runs 469513789677060 and 202629249292991, 1440x900 and 1280x800); no fresh my-uae walk (N06-U01 not producible in a fresh install)
+DONE 61c758b14
