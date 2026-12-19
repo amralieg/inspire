@@ -62,6 +62,11 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
     stepsSeen.push({ radios: await dlg.locator('[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.closest('label')?.innerText || e.parentElement?.innerText || '').map((t) => t.replace(/\s+/g, ' ').trim())), text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
+    // REQ-091 (--no-app): untick the App output card so this build has no App asset.
+    if (a['no-app']) {
+      const card = dlg.locator('[data-output-card="app"]').first();
+      if (await card.count() && (await card.getAttribute('aria-checked')) === 'true') { await card.click(); meta.appUnticked = true; await page.waitForTimeout(1500); }
+    }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
@@ -69,6 +74,8 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   }
   if (!(await start.count())) { meta.wizardText = (await dlg.innerText().catch(() => 'no dialog')).replace(/\n+/g, ' / ').slice(0, 1200); meta.stepsSeen = stepsSeen.map((s) => s.text.slice(0, 300)); throw new Error('never reached the final Build it Now button'); }
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
+  // REQ-091/REQ-514: the App card is locked on (always built), so --no-app can never untick it; say so instead of building a second build WITH an App.
+  if (a['no-app'] && !meta.appUnticked) throw new Error('--no-app: the wizard offers no App checkbox (REQ-514: an MVP always builds its App); this build will have an App');
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
 if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice, and the wizard says which storage Inspire decided (REQ-528b)', async () => {
