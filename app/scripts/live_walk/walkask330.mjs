@@ -1,7 +1,8 @@
 // REQ-330 (Ask Genie answer: headers match columns, one table, no "Asked Genie:" text) on a built Agentic App.
 // Usage: --mvp-url <built App URL> [--question "..."] ; runs both viewports (1440x900, 1280x800), one shot per viewport named REQ-330_<vp>.png.
 // Own file; the walk token reaches the built App the same way it reaches the Inspire App.
-import { args, launch, openContext, settle, results, mark, since } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { checkServed } from './servedAssets.mjs';
 
 export const SCREENS = ['desktop', 'laptop'];
 
@@ -46,6 +47,11 @@ export async function run(argv = process.argv.slice(2)) {
     const row = { id: `REQ-330_${viewport}`, viewport, title: 'Ask answer: headers match columns, one table, no Asked Genie text' };
     const m = mark(log);
     try {
+      if (APP) {
+        await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
+        row.served = [...new Set((await page.content()).match(/index-[\w-]+\.js/g) || [])];
+        row.servedFailures = checkServed(row.served, a.hash);
+      }
       await page.goto(a['mvp-url'], { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
       // The panel opens from the Genie mode button; /Ask Genie/ would match the inline "Ask Genie about ..." popover buttons instead.
       const open = page.locator('button[data-mode="genie"]').first();
@@ -65,7 +71,7 @@ export async function run(argv = process.argv.slice(2)) {
       for (let k = 0; k < 40; k++) { await page.waitForTimeout(3000); const r = await readAnswer(page); if (r.tables >= 1 || /could not|error/i.test(r.last)) break; }
       const ans = await readAnswer(page);
       row.answer = { headers: ans.headers, rowCells: ans.rowCells, tables: ans.tables, last: ans.last };
-      row.failures = checkAnswer(ans);
+      row.failures = [...checkAnswer(ans), ...(row.servedFailures || [])];
     } catch (e) { if (!row.failures?.length) row.failures = [`harness:${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     row.shot = `shots/REQ-330_${viewport}.png`;
     await page.screenshot({ path: `${a.out}/${row.shot}` }).catch(() => {});
