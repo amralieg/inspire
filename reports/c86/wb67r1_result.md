@@ -1,0 +1,8 @@
+Build: dry-run v1.6.2-rc.9 of origin/dev 484920d7a, installer run 229288996961833 SUCCESS on my-uae, scratch App inspire-c98-wb67 (https://inspire-c98-wb67-3642885996758754.14.azure.databricksapps.com). Fixture: amrali_acme.acme (policy, claim, premium); App SP granted read on that catalog.
+REQ-1254 NOT-WALKABLE 484920d7a - - row is the coordinator helper amr-asks.sh, which is outside the repo (git grep on origin/dev finds it only in ledger.md); no UI, no code; q1254 result c433ec946 on dev
+REQ-1257 NOT-WALKABLE 484920d7a - - change is PDF layout speed with byte-identical output; proof is test/ui/w86Pdf600 (fail-first, 3/3 on 7d8791396, on dev via d23632f8a); serverless node suites are on hold (D-G13-14), so GitHub CI run still to cite; no UI step shows a ms number
+REQ-133 NOT-WALKABLE 484920d7a - - trigger is a model-written page question over 240 chars in the last Genie round, which the UI cannot force; proof is c52_i43_untested_bugs_test.py + v232_text_limit_fit_test.py 26 passed (q133 result)
+REQ-1260 PENDING 484920d7a - - G21 preflight walk needs a finished discovery run; discovery start walk run 824220012986491 submitted
+REQ-1376 PENDING 484920d7a - - B04 needs a built MVP (discovery, then MVP build) on this App
+Walk 824220012986491 (journey start, my-uae) SUCCESS: J01-W09 and M01 PASS at 1440x900, 0 console errors; discovery launched as session 1797681931421168286, run 98004767273450 (RUNNING at 12:3x Z).
+WAITING 98004767273450 my-uae when the discovery run is TERMINATED:SUCCESS, run walk1260.mjs (G21) with --session 1797681931421168286 and a use case id from the session, then start an MVP build for B04 on App inspire-c98-wb67 and walk REQ-1376
