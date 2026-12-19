@@ -12,3 +12,4 @@ REQ-440 PASS 032ed6416 156677871114054 (my-uae) shots/REQ-440_desktop.png,REQ-44
 D-33 cleanup (my-uae): App inspire-c98-wb85 deleted (state DELETING, compute resources being removed); its 2 jobs deleted (MVP build job AI006UC013 v1 after cancelling its running run 717440280898685; the Live walk job); workspace folders walks_wb85, walks_wb85r1..r5 deleted (0 remain). No dashboards, alerts or Genie spaces were listed or checked beyond the App's own jobs; any created by the MVP build were owned by the App and go with it, not individually verified.
 Not done: the MVP build B04 (Open MVP) did not finish (cancelled at cleanup), so the measured state after an MVP run is unproven; REQ-440 needs only the saved-value box.
 Totals: REQ-439 PASS, REQ-440 PASS, REQ-441 PASS, REQ-441a PASS, REQ-465 PASS, REQ-473 PASS.
+DONE b24710344
