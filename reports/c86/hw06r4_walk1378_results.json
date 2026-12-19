@@ -1,0 +1,35 @@
+{
+ "walk": "REQ-1378",
+ "title": "Monitor and Review pages hold the ui-flow probe (0 smallTargets, plainChoices, hiddenUnderFooter)",
+ "app": "https://inspire-c98-h479-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-19T17:42:56.024Z",
+ "rows": [
+  {
+   "id": "REQ-1378_desktop",
+   "viewport": "desktop",
+   "title": "Monitor and Review pages hold the ui-flow probe (0 smallTargets, plainChoices, hiddenUnderFooter)",
+   "failures": [],
+   "shot": "shots/REQ-1378_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-1378_laptop",
+   "viewport": "laptop",
+   "title": "Monitor and Review pages hold the ui-flow probe (0 smallTargets, plainChoices, hiddenUnderFooter)",
+   "failures": [],
+   "shot": "shots/REQ-1378_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T17:44:19.240Z"
+}
