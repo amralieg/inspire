@@ -20,7 +20,9 @@ async function openReview(page, a) {
     for (let i = 0; i < n && !opened; i++) {
       const txt = (await rows.nth(i).innerText()).toLowerCase();
       if (/running|queued|planned|deferred|failed/.test(txt)) continue;
-      await rows.nth(i).click(); opened = true;
+      await rows.nth(i).click();
+      // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
+      await page.getByRole('button', { name: 'Open', exact: true }).last().click(); opened = true;
     }
     if (!opened) throw new Error(`no finished run on the Runs page (${n} rows)`);
   }
