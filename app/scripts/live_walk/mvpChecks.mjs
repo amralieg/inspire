@@ -7,11 +7,13 @@ const ALERT_BAD = /Build failed|The request failed/i;
 // Asset state labels the Build page shows in error tone (frontend/src/lib/implementControl.js).
 const ASSET_BAD = /Compute failed|Cannot read|In the trash|Check failed|Runs unknown|App (?:crashed|error|failed)/i;
 
-export function mvpPageData({ summary = '', alerts = [] }) {
+export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
   if (!summary.trim()) return { rag: 'FAIL', cause: 'empty shell: no Build summary on the page' };
   const bad = ALERT_BAD.exec(alerts.join(' / '));
   if (bad) return { rag: 'FAIL', cause: `page alert shows "${bad[0]}"` };
   const ready = SUMMARY_READY.exec(summary);
+  // REQ-1170: the Build summary is session-wide; a banner naming only OTHER use cases building does not make the opened, built use case an empty shell.
+  if (uc && !ready && /building now/i.test(summary) && !summary.toLowerCase().includes(uc.toLowerCase()) && body.includes(uc) && /Open App/.test(body)) return { rag: 'PASS' };
   if (SUMMARY_EMPTY.test(summary) || !ready) return { rag: 'FAIL', cause: `empty shell: Build summary reads "${summary.replace(/\s+/g, ' ').slice(0, 80)}"` };
   if (!Number(ready[1])) return { rag: 'FAIL', cause: `no MVP ready: "${ready[0]}"` };
   return { rag: 'PASS' };
@@ -44,4 +46,38 @@ export function mvpStorageStep({ steps = [] }) {
   const line = steps.map((s) => STORAGE_DECIDED.exec(s.text)).find(Boolean);
   if (!line) return { rag: 'FAIL', cause: 'no line says which storage Inspire decided' };
   return { rag: 'PASS', decided: line[0] };
+}
+
+// M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
+export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
+
+// REQ-179/197/210 read-only verdicts on a built MVP (walkreq_mvp.mjs).
+const WAITING_FOR_DATA = /waiting for access to its data|numbers and records stay empty/i;
+export const reqMvpVerdict = {
+  ready: (s) => { const r = /(\d+) of \d+ MVPs? ready/i.exec(s.body || ''); return r && Number(r[1]) && s.href ? { rag: 'PASS' } : { rag: 'FAIL', cause: `Build page: ready="${r ? r[0] : 'absent'}", Open App link ${s.href ? 'present' : 'absent'}` }; },
+  served: (body = '') => {
+    const w = WAITING_FOR_DATA.exec(body);
+    if (w) return { rag: 'FAIL', cause: `App shows "${w[0]}"` };
+    if (!/\d/.test(body) || body.replace(/\s+/g, ' ').trim().length < 80) return { rag: 'FAIL', cause: `App shows no data (${body.length} chars)` };
+    return { rag: 'PASS' };
+  },
+  names: (page = '', href = '', app = '') => {
+    if (/-v\d\b/.test(href)) return { rag: 'FAIL', cause: `App URL carries a version suffix: ${href.replace(/-\d{10,}.*/, '')}` };
+    const c = /__candidate\b/.exec(`${page} ${app}`);
+    return c ? { rag: 'FAIL', cause: 'page names a __candidate view' } : { rag: 'PASS' };
+  },
+};
+// REQ-192: a published MVP reaches the wizard through "Add or change features", then the drawer's "Open all settings" (the "Change choices" button only exists on a failed build).
+export const REBUILD_ENTRY = { features: /Add or change features/, settings: /Open all settings/ };
+
+// REQ-214: the vibe scoreboard tells the truth both ways. The vibe asked for a bar chart and a filter; each ask must be listed, and listed done exactly when the published App serves it.
+export function vibeScoreboardVerdict({ checks = [], served = {} }) {
+  const parts = [['chart', /chart/i], ['filter', /filter/i]];
+  const bad = [];
+  for (const [key, re] of parts) {
+    const hit = checks.filter((c) => re.test(c.ask));
+    if (hit.length !== 1) { bad.push(`${key} ask listed ${hit.length} times (want 1)`); continue; }
+    if (Boolean(hit[0].done) !== Boolean(served[key])) bad.push(`${key} listed ${hit[0].done ? 'done' : 'unmet'} but the App ${served[key] ? 'serves' : 'does not serve'} it`);
+  }
+  return bad.length ? { rag: 'FAIL', cause: bad.join('; ') } : { rag: 'PASS' };
 }

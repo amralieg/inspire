@@ -50,6 +50,17 @@ def drop_unimportable(root, files, module, python=None):
     return drop_mentioning(root, files, module)
 
 
+def node_refusal(suite, which=shutil.which):
+    """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
+    (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
+    if suite in ("shell", "frontend"):
+        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
+                "use the GitHub CI job of this commit as its proof" % suite)
+    if suite == "backend" and not which("node"):
+        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
+    return None
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -63,16 +74,50 @@ def shard_files(files, i, n):
     return sorted(files)[i - 1::n]
 
 
-def collect(root, suite, files_globs=""):
+def glob_matches(path, base, glob_text):
+    """REQ-1471: callers pass `backend/test/req593*` (relative to app/), a suite-relative path, a basename, or a bare name like
+    `rowGroups` (no extension). Match the repo path, the path under app/, the path under the suite folder, the basename, or the
+    name before its first dot, so none of those selects zero files."""
+    name = os.path.basename(path)
+    under_app = path[len("app/"):] if path.startswith("app/") else path
+    under_base = path[len(base) + 1:] if path.startswith(base + "/") else path
+    return any(fnmatch.fnmatch(c, glob_text) for c in (path, under_app, under_base, name, name.split(".")[0]))
+
+
+def select_paths(paths, suite, files_globs=""):
+    """REQ-1471: the one selection rule, shared by the submitter (paths from `git ls-tree` of the SHA) and the runner (paths on disk)."""
     base, patterns = SUITE_ROOT[suite]
-    found = set()
-    for pat in patterns:
-        found.update(glob.glob(os.path.join(root, base, "**", pat), recursive=True))
-    found = {os.path.relpath(p, root) for p in found if "node_modules" not in p}
-    if files_globs:
-        wanted = [g for g in files_globs.split(",") if g]
-        found = {p for p in found if any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(os.path.basename(p), g) for g in wanted)}
+    found = {p for p in paths if p.startswith(base + "/") and "node_modules" not in p
+             and any(fnmatch.fnmatch(os.path.basename(p), pat) for pat in patterns)}
+    wanted = [g for g in (files_globs or "").split(",") if g]
+    if wanted:
+        found = {p for p in found if any(glob_matches(p, base, g) for g in wanted)}
     return sorted(found)
+
+
+def collect(root, suite, files_globs=""):
+    base, _ = SUITE_ROOT[suite]
+    found = [os.path.relpath(p, root) for p in glob.glob(os.path.join(root, base, "**", "*"), recursive=True) if os.path.isfile(p)]
+    return select_paths(found, suite, files_globs)
+
+
+def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
+    """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
+    message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
+    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
+    if refusal:
+        raise ValueError("REFUSED " + refusal)
+    if paths is None:
+        return []
+    i, n = parse_shard(shard)
+    matched = select_paths(paths, suite, files_globs)
+    if not matched:
+        raise ValueError("no test files match suite %s%s on this commit (looked under %s)" % (
+            suite, " with --files %r" % files_globs if files_globs else "", SUITE_ROOT[suite][0]))
+    mine = shard_files(matched, i, n)
+    if not mine:
+        raise ValueError("shard %d/%d of suite %s is empty: only %d files match, use at most %d shards" % (i, n, suite, len(matched), len(matched)))
+    return mine
 
 
 def counts_from(output):
@@ -89,6 +134,17 @@ def counts_from(output):
 
 
 TAIL_LINES = 200
+TEST_TIMEOUT = 600  # pytest --timeout per test; the job timeout must leave room above it (REQ-1471)
+
+
+def first_failing_line(out, junit_bad=()):
+    """REQ-1471: the one line that says why a run failed: the first failing test id, else the first error-looking output line."""
+    if junit_bad:
+        return "FAILING " + junit_bad[0]
+    for line in out.splitlines():
+        if re.search(r"\b(FAILED|ERROR|Error|Traceback|not ok|MODULE_NOT_FOUND)\b", line):
+            return line.strip()[:300]
+    return (out.strip().splitlines() or ["no output"])[-1][:300]
 
 
 def junit_failures(path):
@@ -122,34 +178,6 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
-def node_usable(env=None):
-    """REQ-1470: `shutil.which` only finds a file. The serverless image ships a `node` that dies with Exec format error and no `npm`, so run both."""
-    for tool in ("node", "npm"):
-        try:
-            code, _ = run([tool, "--version"], os.getcwd(), env)
-        except OSError:
-            return False
-        if code:
-            return False
-    return True
-
-
-def ensure_node(install=None):
-    """Return True when node and npm run. When they do not, install the nodejs-wheel-binaries wheel (pypi-proxy, like PIP_DEPS) and put its bin first on PATH."""
-    if node_usable():
-        return True
-    code, out = (install or (lambda: run([sys.executable, "-m", "pip", "install", "-q", "nodejs-wheel-binaries"], os.getcwd())))()
-    if code:
-        print("node wheel install failed: " + out[-500:])
-        return False
-    try:
-        import nodejs_wheel
-        os.environ["PATH"] = os.path.join(os.path.dirname(nodejs_wheel.__file__), "bin") + os.pathsep + os.environ.get("PATH", "")
-    except ImportError:
-        return False
-    return node_usable()
-
-
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -158,14 +186,6 @@ def init_git(root):
             print("git setup failed: " + out[-500:])
             return False
     return True
-
-
-def no_files_message(root, use, files_globs, suite):
-    """The run error must say why nothing was selected: the suite actually used, the globs, how many files the suite has unfiltered, what the snapshot holds."""
-    base = SUITE_ROOT[use][0]
-    top = sorted(os.listdir(root))[:20] if os.path.isdir(root) else []
-    return "no test files selected: suite=%s used=%s globs=%r unfiltered=%d base=%s base_exists=%s root_entries=%s" % (
-        suite, use, files_globs, len(collect(root, use)), base, os.path.isdir(os.path.join(root, base)), top)
 
 
 def main(sha, suite, shard, files_globs, snapshot):
@@ -179,14 +199,14 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
+    refusal = node_refusal(suite)
+    if refusal:
+        raise RuntimeError("REFUSED " + refusal)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not ensure_node():
-        print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
-        use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
-        raise RuntimeError(no_files_message(root, use, files_globs, suite))
+        raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
@@ -198,7 +218,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         junit = os.path.join(work, "junit.xml")
         env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
         for attempt in (1, 2):
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
@@ -208,20 +228,16 @@ def main(sha, suite, shard, files_globs, snapshot):
                 break
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
     else:
-        cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
-        cwd = os.path.join(root, cwd)
-        if use != "backend":
-            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd)
-            print("npm ci rc=%d" % code)
+        cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
-        code, out = run(["node", "--test"] + extra + rel, cwd)
+        code, out = run(["node", "--test"] + rel, cwd)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        raise RuntimeError("suite %s shard %d/%d failed (rc=%d)\n%s" % (use, i, n, code, text[-8000:]))
+        bad = junit_failures(junit)[1] if use in ("py", "installer") else []
+        raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
 
@@ -229,4 +245,7 @@ if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
     dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
-    dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
+    try:
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
+    except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
+        raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821

@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, CLASSIC_MAX_WORKERS
+from submit_walk import job_spec, grant_body, CLASSIC_MAX_WORKERS
 
 
 class JobSpec(unittest.TestCase):
@@ -37,6 +37,24 @@ class JobSpec(unittest.TestCase):
         with self.assertRaises(ValueError):
             job_spec("n", "/Workspace/x", "inspire-c98-q435", "s.mjs", [])
         self.assertIn("https://app", job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])["tasks"][0]["spark_python_task"]["parameters"])
+
+    # REQ-1437: walk1437.mjs reads routes1437.txt beside it; walk_task.sh copied only *.mjs, so the walk died with ENOENT before any request.
+    # Every non-.mjs file a walker reads from its own folder must be copied into the walk dir.
+    def test_walk_task_copies_every_data_file_a_walker_reads(self):
+        import glob, re
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        task = open(os.path.join(here, "walk_task.sh")).read()
+        cp = re.search(r'^cp (.*) \$W/pw/\s*$', task, re.M).group(1)
+        for f in glob.glob(os.path.join(here, "*.mjs")):
+            for name in re.findall(r"new URL\('\./([^']+)', import\.meta\.url\)", open(f).read()):
+                if name.endswith(".mjs"):
+                    continue
+                ext = "*" + os.path.splitext(name)[1]
+                self.assertTrue(ext in cp or name in cp, f"{os.path.basename(f)} reads {name}; walk_task.sh cp is: {cp}")
+
+    # REQ-1394 (lifecycle walk run 754266005338011): the walk principal got HTTP 403 changing permissions on the submitter's results folder; the submitter grants the App SP CAN MANAGE.
+    def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
+        self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
 
 
 if __name__ == "__main__":

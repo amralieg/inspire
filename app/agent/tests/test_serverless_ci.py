@@ -188,36 +188,106 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert out.returncode == 0 and "a.txt" in out.stdout
 
 
-def test_a_node_that_dies_with_exec_format_error_is_not_usable(tmp_path, monkeypatch):
-    """REQ-1470: runs 872642716268823 / 322097870808117 died with `Exec format error: 'node'` and `No such file: 'npm'` because the runner only checked `which node`."""
-    bad = tmp_path / "node"
-    bad.write_bytes(b"\x00\x01notanexecutable")
-    bad.chmod(0o755)
-    monkeypatch.setenv("PATH", str(tmp_path))
-    assert ci.node_usable() is False
+def test_classic_payload_is_one_capped_ephemeral_cluster_and_default_stays_serverless():
+    """REQ-761-c27: --classic-node-type runs the suite on one new_cluster capped at the stated workers; no flag stays serverless."""
+    assert _args().classic_node_type is None
+    a = _args("--classic-node-type", "n2-standard-4")
+    assert a.classic_node_type == "n2-standard-4"
+    c = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version}
+    p = ci.check_payload(ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap", classic=c), True)
+    task = p["tasks"][0]
+    assert task["new_cluster"]["autoscale"] == {"min_workers": 1, "max_workers": ci.CLASSIC_MAX_WORKERS}
+    assert "environment_key" not in task and "environments" not in p and SHA[:8] in p["run_name"]
+    with pytest.raises(ValueError, match="serverless only"):
+        ci.check_payload(p)
+    task["new_cluster"]["autoscale"]["max_workers"] = ci.CLASSIC_MAX_WORKERS + 1
+    with pytest.raises(ValueError, match="at most"):
+        ci.check_payload(p, True)
 
 
-def test_ensure_node_installs_the_node_wheel_when_node_is_unusable(monkeypatch):
-    calls = []
-    import types, sys as _s
-    runner = _s.modules["serverless_ci_runner"]
-    monkeypatch.setattr(runner, "node_usable", lambda env=None: len(calls) > 0)
-    monkeypatch.setitem(_s.modules, "nodejs_wheel", types.SimpleNamespace(__file__="/x/nodejs_wheel/__init__.py"))
-    assert runner.ensure_node(install=lambda: (calls.append(1), (0, ""))[1]) is True
-    assert calls == [1]
+def test_submit_posts_the_classic_cluster_when_asked():
+    api = FakeApi()
+    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
+    assert "new_cluster" in api.posts[0][1]["tasks"][0]
 
 
-def test_empty_selection_error_names_the_suite_globs_and_snapshot_contents(tmp_path, monkeypatch):
-    """REQ-1470: runs 971229597755346 / 871995844622989 only said 'no test files selected'; the cause must be in the run error."""
-    import tarfile, sys as _s
-    runner = _s.modules["serverless_ci_runner"]
-    (tmp_path / "x").mkdir()
-    (tmp_path / "x" / "readme.txt").write_text("hi")
+def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
+    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    for suite in ("shell", "frontend"):
+        assert "GitHub-CI-only" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
+    assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
+    assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
+    assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+def _runner():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TREE = ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js", "app/backend/test/support/helper.js",
+        "app/agent/tests/test_a.py", "app/agent/tests/test_b.py"]
+
+
+def test_a_missing_test_path_is_refused_before_any_run_is_created():
+    """REQ-1471 class (a): 11 runs died with 'no test files selected' after the submit; now the submit refuses first."""
+    api = FakeApi()
+    with pytest.raises(ValueError, match="no test files match"):
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--files", "nope*"]), api,
+                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+    assert api.posts == [] and api.calls == []
+
+
+def test_files_globs_in_the_forms_callers_use_select_the_file():
+    """REQ-1471: 'backend/test/req593*' and bare 'rowGroups' selected zero files in real runs."""
+    r = _runner()
+    assert r.select_paths(TREE, "backend", "backend/test/req593*") == ["app/backend/test/req593Foo.test.js"]
+    assert r.select_paths(TREE, "backend", "rowGroups,req593*") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+    assert r.select_paths(TREE, "backend") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+
+
+def test_a_refused_suite_is_refused_before_submit():
+    """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
+    for suite in ("shell", "frontend"):
+        api = FakeApi()
+        with pytest.raises(ValueError, match="GitHub-CI-only"):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+        assert api.posts == [] and api.calls == []
+    assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "shell", "--no-wait"], api=FakeApi()) == 2
+
+
+def test_an_empty_shard_is_refused_before_submit():
+    with pytest.raises(ValueError, match="shard 3/3.*empty"):
+        _runner().preflight("py", "3/3", TREE[3:], "")
+
+
+def test_a_failing_shard_exit_message_names_the_suite_and_the_first_failing_line(tmp_path):
+    """REQ-1471 class (b): 'SystemExit: 1' carried no detail; the error text now leads with suite, shard and the first failing line."""
+    import io
+    import tarfile
+    r = _runner()
+    (tmp_path / "src" / "app" / "agent" / "tests").mkdir(parents=True)
+    (tmp_path / "src" / "app" / "agent" / "tests" / "test_bad.py").write_text("def test_boom():\n    assert 1 == 2\n")
     snap = tmp_path / "snap.tgz"
     with tarfile.open(snap, "w:gz") as tf:
-        tf.add(tmp_path / "x", arcname="x")
-    monkeypatch.setattr(runner, "ensure_node", lambda install=None: True)
+        tf.add(tmp_path / "src" / "app", arcname="app")
     with pytest.raises(RuntimeError) as e:
-        runner.main("abc", "backend", "1/1", "", str(snap))
-    msg = str(e.value)
-    assert "suite=backend" in msg and "unfiltered=0" in msg and "base_exists=False" in msg and "'x'" in msg
+        r.main(SHA, "py", "1/1", "", str(snap))
+    first = str(e.value).splitlines()[0]
+    assert first.startswith("suite py shard 1/1 failed (rc=1): ") and "test_bad" in first and "test_boom" in first
+    assert r.first_failing_line("a\nb\nTraceback (most recent call last):\nx") == "Traceback (most recent call last):"
+    del io
+
+
+def test_job_timeout_must_exceed_the_per_test_timeout():
+    with pytest.raises(ValueError, match="per-test timeout"):
+        ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", timeout=600)
+    assert ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["timeout_seconds"] > 600
