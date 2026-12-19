@@ -22,6 +22,8 @@ from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, drop_mentioning, 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
+CLASSIC_MAX_WORKERS = 8  # REQ-761-c27: the stated cap. A classic CI run is one runs/submit job cluster (ends with its run), autoscaled 1..this.
+CLASSIC_SPARK_VERSION = "15.4.x-scala2.12"
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
 
@@ -35,6 +37,8 @@ def parse_args(argv=None):
     ap.add_argument("--repo", default=".", help="git checkout that holds the SHA")
     ap.add_argument("--timeout", type=int, default=3000, help="run timeout in seconds")
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
+    ap.add_argument("--classic-node-type", default="", help="loopback/walk suites that cannot run on serverless: run on an ephemeral job cluster of this node type (autoscale 1..%d workers)" % CLASSIC_MAX_WORKERS)
+    ap.add_argument("--classic-max-workers", type=int, default=CLASSIC_MAX_WORKERS, help="workers cap, never above %d" % CLASSIC_MAX_WORKERS)
     args = ap.parse_args(argv)
     if not re.fullmatch(r"[0-9a-f]{40}", args.sha):
         ap.error("--sha must be a full 40-hex commit id")
@@ -45,35 +49,46 @@ def parse_args(argv=None):
     return args
 
 
-def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=3000):
-    """The runs/submit body: serverless (environment spec, no cluster), SHA pinned in name and parameters."""
+def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=3000, classic=None):
+    """The runs/submit body: serverless (environment spec, no cluster) unless classic={node_type_id, max_workers}, which gives one ephemeral job cluster capped at CLASSIC_MAX_WORKERS. SHA pinned in name and parameters."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
         raise ValueError("payload needs the full SHA")
     i, n = parse_shard(shard)
-    return {
-        "run_name": "inspire-ci %s %d/%d %s" % (suite, i, n, sha[:8]),
-        "timeout_seconds": timeout,
-        "tasks": [{
-            "task_key": "ci",
-            "environment_key": "ci",
-            "notebook_task": {
-                "notebook_path": notebook_path,
-                "source": "WORKSPACE",
-                "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path},
-            },
-        }],
-        "environments": [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": list(PIP_DEPS)}}],
+    task = {
+        "task_key": "ci",
+        "notebook_task": {
+            "notebook_path": notebook_path,
+            "source": "WORKSPACE",
+            "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path},
+        },
     }
+    payload = {"run_name": "inspire-ci %s %d/%d %s" % (suite, i, n, sha[:8]), "timeout_seconds": timeout, "tasks": [task]}
+    if classic:
+        task["new_cluster"] = {"spark_version": CLASSIC_SPARK_VERSION, "node_type_id": classic["node_type_id"],
+                               "autoscale": {"min_workers": 1, "max_workers": min(int(classic.get("max_workers", CLASSIC_MAX_WORKERS)), CLASSIC_MAX_WORKERS)}}
+        task["libraries"] = [{"pypi": {"package": d}} for d in PIP_DEPS]
+    else:
+        task["environment_key"] = "ci"
+        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": list(PIP_DEPS)}}]
+    return payload
 
 
-def check_payload(p):
-    """Reject a payload that is not serverless or does not pin a SHA."""
+def check_payload(p, classic=False):
+    """Reject a payload that is not serverless (or, with classic=True, not exactly one capped ephemeral job cluster) or does not pin a SHA."""
     task = (p.get("tasks") or [{}])[0]
-    for key in CLUSTER_KEYS:
-        if key in p or key in task:
-            raise ValueError("payload carries a cluster spec (%s); CI runs are serverless only" % key)
-    if not p.get("environments") or not task.get("environment_key"):
-        raise ValueError("payload has no serverless environment spec")
+    if classic:
+        for key in CLUSTER_KEYS:
+            if key != "new_cluster" and (key in p or key in task):
+                raise ValueError("payload carries a cluster spec (%s); a classic CI run is one new_cluster" % key)
+        top = (task.get("new_cluster") or {}).get("autoscale") or {}
+        if "new_cluster" in p or not task.get("new_cluster") or not 1 <= top.get("max_workers", 0) <= CLASSIC_MAX_WORKERS:
+            raise ValueError("payload needs one task new_cluster autoscaled to at most %d workers" % CLASSIC_MAX_WORKERS)
+    else:
+        for key in CLUSTER_KEYS:
+            if key in p or key in task:
+                raise ValueError("payload carries a cluster spec (%s); CI runs are serverless only" % key)
+        if not p.get("environments") or not task.get("environment_key"):
+            raise ValueError("payload has no serverless environment spec")
     sha = (task.get("notebook_task", {}).get("base_parameters") or {}).get("sha", "")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("payload does not pin a full SHA")
@@ -137,7 +152,8 @@ def submit(args, api, archiver=archive):
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
     api.import_notebook(nb, RUNNER_FILE)
-    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout))
+    classic = {"node_type_id": args.classic_node_type, "max_workers": args.classic_max_workers} if args.classic_node_type else None
+    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))
     return api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
 
 

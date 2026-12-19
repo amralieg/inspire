@@ -95,6 +95,31 @@ def test_shards_partition_the_files_exactly_once():
     assert ci.shard_files(files, 1, 1) == sorted(files)
 
 
+def test_classic_payload_is_one_ephemeral_capped_job_cluster():
+    p = ci.check_payload(ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", classic={"node_type_id": "i3.xlarge", "max_workers": 50}), True)
+    task = p["tasks"][0]
+    assert task["new_cluster"]["autoscale"] == {"min_workers": 1, "max_workers": ci.CLASSIC_MAX_WORKERS}
+    assert "environments" not in p and "environment_key" not in task and task["libraries"]
+    for bad in ({"existing_cluster_id": "x"}, {"job_cluster_key": "k"}):
+        q = ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", classic={"node_type_id": "n"})
+        q["tasks"][0].update(bad)
+        with pytest.raises(ValueError, match="cluster"):
+            ci.check_payload(q, True)
+    q = ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", classic={"node_type_id": "n"})
+    q["tasks"][0]["new_cluster"]["autoscale"]["max_workers"] = ci.CLASSIC_MAX_WORKERS + 1
+    with pytest.raises(ValueError, match="at most"):
+        ci.check_payload(q, True)
+
+
+def test_classic_node_type_flag_submits_a_classic_run_and_default_stays_serverless():
+    api = FakeApi()
+    ci.submit(_args("--classic-node-type", "i3.xlarge"), api, archiver=lambda repo, sha, dest: open(dest, "wb").close())
+    assert api.posts[0][1]["tasks"][0]["new_cluster"]["node_type_id"] == "i3.xlarge"
+    api = FakeApi()
+    ci.submit(_args(), api, archiver=lambda repo, sha, dest: open(dest, "wb").close())
+    assert "new_cluster" not in api.posts[0][1]["tasks"][0]
+
+
 def test_submit_uploads_once_then_posts_one_serverless_run():
     api, uploads = FakeApi(), []
     run_id = ci.submit(_args("--shard", "3/4"), api, archiver=lambda repo, sha, dest: uploads.append(sha) or open(dest, "wb").close())
