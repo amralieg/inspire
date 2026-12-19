@@ -1,0 +1,2 @@
+REQ-0867 DUPLICATE scratch/c98_m0867 80ffe7d91 Duplicate of REQ-0864 (ledger row says "Same as REQ-0864"): both are the coordinator process rule "send lookups to a Haiku scout", which has no app code to fix and is already the standing rule REQ-0120 (batches of 3+ lookups go to one scout subagent call), restated by REQ-0886 and REQ-1021. git log origin/dev --grep REQ-0867 finds no commits. Not walkable in the UI, no App, job or run created, nothing to delete.
+DONE 80ffe7d91
