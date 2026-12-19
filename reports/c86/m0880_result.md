@@ -1,2 +1,2 @@
 REQ-0880 NOT-WALKABLE scratch/c98_m0880 80ffe7d91 Row is a Governor relay (2026-12-13, 17:30Z) asking for an M1 compare result and a cls5k2 merge-or-HOLD verdict by a 18:00Z hard cutoff, plus a rerun-on-INTERNAL_ERROR rule and an Opus spend target. It is a coordination deadline, not a product defect: no code path, no UI acceptance check, and no earlier commit in git log origin/dev mentions REQ-0880. The deadline is past; the cls5k2 outcome is tracked in REQ-0875 and the spend target in the cost rules. No code change, no App installed, nothing to delete. Recommend closing the row as expired/superseded (ledger edit is the coordinator's).
-DONE 80ffe7d91
+DONE 78cdc420f
