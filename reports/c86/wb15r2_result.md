@@ -10,3 +10,5 @@ REQ-1416 BLOCKED not walked: needs an MVP build then walk445 R03/R04. xreq1416 r
 REQ-1441 BLOCKED not walked: walk634.mjs --dash/--genie/--alert is on dev (206dc643b) but opening the dashboard UI needs a signed-in browser, tracked by REQ-1231 (Medium, open).
 NOT WORKED ON: 1414, 1416, 1441 live walks (MVP build not submitted: no completed discovery session exists on the scratch App and a discovery plus build exceeds this session's 2400 s budget and the 5 min wait rule); served asset hash check.
 D-33 cleaned: App inspire-c98-wb15, folder /Users/amr.ali@databricks.com/c98wb15, schema inspire_walk_uae2.wb15r1_empty, walk folders wb15r1_* under /Workspace/Users/amr.ali@databricks.com/walks (see cleanup line below).
+Cleanup verified: App inspire-c98-wb15 state DELETING, folder c98wb15 and the four wb15r1_* walk folders gone, schema wb15r1_empty gone. No refused deletes.
+DONE fa373a59f
