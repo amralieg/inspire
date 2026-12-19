@@ -1,0 +1,5 @@
+# g1116 result (REQ-1116)
+REQ-1116 FIXED scratch/c98_g1116 cbd61fded origin/dev already satisfies the row: fix 0f84dce40 (merged 603d20ceb) makes the App principal walk grant plan carry USE CATALOG, USE SCHEMA, SELECT, READ METADATA (app/scripts/grant_walk_identity.py app_grant_plan). Not a product-code bug: the walk setup lacked READ METADATA (duplicates REQ-1117, REQ-1200, REQ-1201 point here).
+FAIL-FIRST: test_app_principal_plan_carries_every_privilege_of_the_source_check (app/agent/tests/unit/grant_walk_identity_test.py) run by direct call: on d14ecfeea script AttributeError no attribute app_grant_plan (fails); on origin/dev PASS. Closing grep: git grep "READ METADATA" app/scripts shows the single APP_READ list; no other walk grant site.
+LIVE: no new install or walk by this session (nothing created, no D-33 cleanup). Prior live evidence on dev: REQ-1200 and REQ-1201 ledger rows, walk PASS on d3e8b1a94 (ancestor of origin/dev): wizard Data > Classify > Links > Filters > Domains > Review with READ METADATA granted, no source refusal; 1440x900 only, 1280x800 not re-walked.
+DONE cbd61fded
