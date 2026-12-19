@@ -186,3 +186,16 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
+    # REQ-1471: run 720123999468037 died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    for suite in ("shell", "frontend"):
+        assert "GitHub-CI-only" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
+    assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
+    assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
+    assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
