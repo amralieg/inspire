@@ -1,3 +1,3 @@
 REQ-1378 NOT-WALKABLE c873f7c8a The ledger row (app/docs/requirements/ledger.md line 1693) is a relay of two walk statuses (walkc65005b BLOCKED because the REQ-C65-005 change was not on dev; walk445i WAITING on post walks after an MVP build). It has no product ask and no acceptance check, so there is nothing to fix or walk. The blocker it names is cleared: commit c5f8fcc29 (the REQ-C65-005 change) is an ancestor of origin/dev c873f7c8a. Earlier briefs wb13r1, wb13r2 and wb13r3 reached the same verdict (NOT-WALKABLE) and wb13r3 ended DONE 8b9afa7c3 with its App and assets deleted. The row is a stale relay; the coordinator can close it as such. No code changed, so no new test applies.
 D-33: this session created no App, job, alert, dashboard, Genie space, schema or run; nothing to delete.
-DONE_PLACEHOLDER
+DONE 8e647cb03
