@@ -1,0 +1,2 @@
+REQ-0845 NOT-WALKABLE 80ffe7d91 Row is a process ask ("merge datastep as soon as c69_cmp_ds3 reports new=0"), not a UI behaviour. Already satisfied on origin/dev by 303454e6f ("app: merge data step fix", names REQ-0845 and REQ-0853; verified ancestor of origin/dev). Sibling row REQ-0853 (same ask, strike 3) is DONE in the ledger at that SHA. No code change, no App installed, nothing to delete (D-33). Ledger row 1156 still reads BUILDING: coordinator should set it to DONE with 303454e6f.
+DONE 80ffe7d91
