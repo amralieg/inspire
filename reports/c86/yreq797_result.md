@@ -1,0 +1,4 @@
+REQ-797 PASS 01670758d already satisfied on origin/dev: fix landed in 11efd99c6 (confirmed ancestor of origin/dev) and 226627faf; code app/frontend/src/components/RequestSteps.jsx; test app/agent/agent/app_shell/web/test/permissionDialog.test.mjs line 144 "REQ-797/798". No new code (0 lines added/removed, src and tests). Prior attempt q797g6r1 ran that file on inspire-w6: 6 pass, 0 fail. Row is NOT-WALKABLE live (needs Databricks to refuse an access request); a fresh local run here fails only on missing playwright (no node_modules), and serverless node suites are on hold (D-G13-14), so GitHub CI on the coordinator merge is the proof.
+No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+Not worked: serverless/GitHub CI run of the shell suite (hold in force).
+DONE 01670758d
