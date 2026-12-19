@@ -5,6 +5,6 @@ REQ-625 WALK PASS T-DOC-02 desktop 1440x900 + laptop 1280x800: Style page lists 
 REQ-625 WALK PASS T-DOC-03 desktop + laptop: infographic layout step offers 12 styles (journey, cycle, isometric, pictogram, beforeafter, timeline, funnel, hub, map, network, waterfall, balance), click "journey" selects it, 12 thumbs; 0 console errors, 0 4xx/5xx; shots/T-DOC-03_{desktop,laptop}_light.png; same run
 REQ-625 WALK PASS T-DOC-04 desktop + laptop: "Generate 2 files" saved Live_walk_deck.pptx and Live_walk_catalog.pdf ("2 files ready"); 0 console errors, 0 4xx/5xx; shots/T-DOC-04_{desktop,laptop}_light.png; same run
 REQ-625 NOT-VERIFIED the served asset hash was not recorded by walk526 (results.json has no hash field); build identity rests on the installer run 519571814199040 from f039e503e
-REQ-625 CLEANUP D-33 App inspire-c98-q625 delete issued on my-aws (state DELETING at write time); schema amr_ali_cat.c98_q625r1_fx deleted and confirmed gone; install schema not located (no q625-named schema exists in amr_ali_cat; q625 and q625r1 work folders are on other Arclets), so none deleted; no jobs, alerts, dashboards or Genie spaces created by this builder
+REQ-625 CLEANUP D-33 App inspire-c98-q625 delete issued on my-aws (re-checked below); schema amr_ali_cat.c98_q625r1_fx deleted and confirmed gone; install schema not located (no q625-named schema exists in amr_ali_cat; q625 and q625r1 work folders are on other Arclets), so none deleted; no jobs, alerts, dashboards or Genie spaces created by this builder
 REQ-625 FINAL ON-DEV f039e503e, no code change on this branch; evidence files copied from walk results: ~/c98w/q625r3/it/res (not committed)
-DONE 667fa8c06
+DONE 382131220f34f7dcdf053397f6c882a9db7e4ce4
