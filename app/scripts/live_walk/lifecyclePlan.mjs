@@ -74,6 +74,16 @@ export function mvpAppName(wanted = '', now = Date.now()) {
   return String(wanted || '').trim() || `lifecycle-${now.toString(36)}`;
 }
 
+// REQ-1151: the job runs of a build are in the implement/status body as runs.runs[].state (SUCCESS, FAILED, ...), not in implement/live (which lists only active runs under assets.job).
+// Reading live.runs always gave [] so L04 could never pass. bad = a run ended red or the list is unreadable; seen = a run reports SUCCESS.
+export function gradeJobRuns(body) {
+  const r = (body && body.runs) || null;
+  if (!r || r.ok === false) return { bad: true, seen: false, why: `job runs unreadable: ${(r && r.error) || 'no runs in the status body'}` };
+  const states = (Array.isArray(r.runs) ? r.runs : []).map((x) => String((x && x.state) || '').toUpperCase());
+  const red = states.filter((x) => /^(FAILED|TIMEDOUT|CANCELED|INTERNAL_ERROR)$/.test(x));
+  return { bad: red.length > 0, seen: states.includes('SUCCESS'), why: red.length ? `job runs ${red.join(',')}` : `${states.length} job runs, none SUCCESS` };
+}
+
 // REQ-1151: a build wait that times out says what it last saw (HTTP status, build status, spec version, first 200 chars of the status message), so a timeout is never a blank.
 export function describeBuildStatus(r) {
   if (!r) return 'no status read';

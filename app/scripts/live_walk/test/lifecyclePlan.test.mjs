@@ -130,3 +130,12 @@ test('REQ-1151: a failed build reports its reason, not the first 300 characters 
   assert.ok(!src.includes('JSON.stringify(s.body).slice'), 'no raw body dump in the failure');
   assert.ok(src.includes('failed: ${describeBuildStatus(s)}'));
 });
+
+test('REQ-1151 must fail before the fix: L04 reads job runs from the status body (runs.runs[].state), not from implement/live', async () => {
+  const { gradeJobRuns } = await import('../lifecyclePlan.mjs');
+  assert.deepEqual(gradeJobRuns({ runs: { ok: true, runs: [{ run_id: 1, state: 'SUCCESS' }] } }).seen, true);
+  assert.equal(gradeJobRuns({ runs: { ok: true, runs: [{ state: 'SUCCESS' }, { state: 'FAILED' }] } }).bad, true);
+  assert.equal(gradeJobRuns({ runs: { ok: true, runs: [] } }).seen, false);
+  assert.equal(gradeJobRuns({ runs: { ok: false, error: 'x', runs: [] } }).bad, true);
+  assert.equal(gradeJobRuns({}).bad, true);
+});

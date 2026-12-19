@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, followLaunch, pickUseCaseId, pickWalkSession, mvpAppName, describeBuildStatus, currentToken } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, followLaunch, pickUseCaseId, pickWalkSession, mvpAppName, describeBuildStatus, currentToken, gradeJobRuns } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -31,7 +31,7 @@ const statusOf = async () => { const r = await api('GET', `/api/inspire/implemen
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s; return stepBuilt(what, minVer, s); }); } catch (e) { if (/^timed out/.test(e.message)) throw new Error(`${e.message}; last read: ${describeBuildStatus(last)}`); throw e; } };
 const stepBuilt = (what, minVer, s) => { if (s.st === 'failed') throw new Error(`${what} failed: ${describeBuildStatus(s)}`); return built(s.st) && s.ver >= minVer ? s : null; };
-const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/live?${dbq()}`); const runs = JSON.stringify(r.json.runs || r.json.job_runs || []); return { r, bad: /"result_state":"(FAILED|TIMEDOUT|CANCELED)"/.test(runs) || !r.ok, seen: /"result_state":"SUCCESS"/.test(runs) }; };
+const jobsOk = async () => gradeJobRuns((await statusOf()).body);
 
 const handlers = {
   async 'L01-install'() {
@@ -69,7 +69,7 @@ const handlers = {
     if (!r.ok) return fail(`implement/submit ${r.status} ${r.text}`);
     const s = await waitBuilt('first build', 1); ctx.version = s.ver;
     const j = await jobsOk();
-    return { failures: [...(j.bad ? [`a job run failed or live unreadable ${j.r.status}`] : []), ...(j.seen ? [] : ['no job run reports SUCCESS'])], asserted: ['buildBuilt', 'jobsSucceeded'], detail: `version ${s.ver} ${s.st}` };
+    return { failures: [...(j.bad ? [j.why] : []), ...(j.seen ? [] : [`no job run reports SUCCESS (${j.why})`])], asserted: ['buildBuilt', 'jobsSucceeded'], detail: `version ${s.ver} ${s.st}` };
   },
   async 'L05-vibe'() {
     const vibe = `Add a Risk score column and a Risk filter dropdown to the page (lifecycle ${ctx.appName})`;
@@ -78,7 +78,7 @@ const handlers = {
     const s = await waitBuilt('vibe build', ctx.version + 1);
     const j = await jobsOk();
     const asked = JSON.stringify(s.body).includes('Risk');
-    const f = [...(s.ver > ctx.version ? [] : [`version did not advance (${ctx.version} -> ${s.ver})`]), ...(j.bad ? ['a job run failed'] : []), ...(asked ? [] : ['the vibe is not on the built version'])];
+    const f = [...(s.ver > ctx.version ? [] : [`version did not advance (${ctx.version} -> ${s.ver})`]), ...(j.bad ? [j.why] : []), ...(asked ? [] : ['the vibe is not on the built version'])];
     ctx.version = s.ver;
     return { failures: f, asserted: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'], detail: `version ${s.ver}` };
   },
