@@ -12,3 +12,4 @@ REQ-037 Data-step PASS desktop 1440x900 R01_593a_refusal_desktop: denied_t shown
 REQ-037 Data-step PASS laptop 1280x800 R01_593a_refusal_laptop: same row and text, console 0, bad 0; screenshot shots/R01_593a_refusal_laptop.png.
 REQ-037 Review-step refusal (denied_t ticked, last step) PARTIAL: walk593refusal.mjs covers the Data step only and no walk covers the Review step; not proven live. First file to look at for a new walk: app/frontend/src/pages/ImplementWizard.jsx (accessVerdict, SourceRefusal). No code change on this branch.
 D-33 cleanup done: BROWSE grant on c98_proofoutcome1 revoked from the walk SP (verified absent), schema c98_proofoutcome1.q037r2 dropped (verified gone), both walk results folders deleted, App inspire-c98-q037c1 delete accepted (state DELETING at 07:10Z). Nothing else created (no jobs, alerts, dashboards, Genie spaces).
+DONE 7880ec72a
