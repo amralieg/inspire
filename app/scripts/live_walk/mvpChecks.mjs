@@ -21,10 +21,13 @@ export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
 
 // The assets the Build page header lists as delivered, as a Set of the labels below, or null when the page has no such line (then all four are asked).
 export function deliveredAssets(text) {
-  const line = /((?:\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)(?:, | and )?)+) delivered/i.exec(text);
+  // Two header forms: "2 Genie Agents, 2 Apps delivered" and the chip row "Delivered so far 1 Genie Agent 1 App" (REQ-1473 walk: the chip form made B06 ask for assets never built).
+  const ITEMS = '(?:\\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)(?:, | and |[ /]+)?)+';
+  const line = new RegExp(`(${ITEMS}) delivered|delivered so far[ /:]*(${ITEMS})`, 'i').exec(text);
   if (!line) return null;
+  const listed = line[1] || line[2];
   const names = { genie: 'Genie Agent', app: 'App', dashboard: 'Dashboard', alert: 'Alert' };
-  return new Set([...line[1].matchAll(/(\d+) (genie|app|dashboard|alert)/gi)].filter((m) => Number(m[1])).map((m) => names[m[2].toLowerCase()]));
+  return new Set([...listed.matchAll(/(\d+) (genie|app|dashboard|alert)/gi)].filter((m) => Number(m[1])).map((m) => names[m[2].toLowerCase()]));
 }
 
 // E2E-01 spec (app/docs/requirements/ledger.md): "run MVP -> App/dashboard/Genie/alert green". Green = App Running, Dashboard Published, Genie Agent Live, an Alert present and OK, Triggered or Not checked yet, no asset in an error state.

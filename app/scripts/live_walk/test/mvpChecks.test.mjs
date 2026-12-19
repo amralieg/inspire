@@ -132,3 +132,9 @@ test('B06 asks only for the assets the build header lists as delivered (REQ-1197
   assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
   assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
 });
+
+test('B06 reads the "Delivered so far" chip row as the delivered assets (REQ-1473)', () => {
+  const page = 'Build / 1 of 1 MVP ready / Delivered so far 1 Genie Agent 1 App Estimated value / Show use cases with / Dashboard 0 / Genie Agent 1 / Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: page.replace('Genie Agent Live', '') }).cause, /not green: Genie Agent/);
+});
