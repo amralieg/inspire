@@ -1,0 +1,4 @@
+# wb76 result (dev 484920d7a)
+REQ-431 NOT-WALKABLE 484920d7a - - umbrella gate ("every feature of e2e_matrix.md passes a live walk on Azure, AWS and GCP and 4 suites green"); git ls-tree origin/dev finds 0 e2e_matrix files, so there is no matrix to walk; builder q431 result (origin/scratch/c98_q431, DONE 92c9a45ed) records the same. Row stays OPEN: needs the matrix written and the published pre-release.
+REQ-468 NOT-WALKABLE 484920d7a - - go-live timeline ask (pre-release 23:00 UTC 22 Nov); a schedule, not a product behaviour, nothing to click; builder q468 result (origin/scratch/c98_q468, DONE 6c551d1f1) finds no code site.
+REQ-506 NOT-WALKABLE 484920d7a - - acceptance is "Amr picks a design from wireframes/req506_*.html"; git ls-tree origin/dev finds 0 req506 files, so no pick can be made; builder h506 (origin/scratch/c98_h506, DONE 6b07b045c) walked the parts under REQ-092/543/110/111/168.
