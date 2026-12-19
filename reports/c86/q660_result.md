@@ -2,3 +2,4 @@ REQ-660 NOT-WALKABLE scratch/c98_q660 9510676c2: already fixed on origin/dev by 
 Live walk: not done. The Overview needs a finished run launched through the App; the earlier walk c104w62r5 (reports/c86) FAILed on that precondition on two profiles, and the READINESS rule says record and move on. Proof is the dev tests above (not re-run here: node suites are on serverless CI hold, GitHub CI for dev is the citation).
 D-33: nothing created (no App, job, alert, dashboard, Genie space). Lines added/removed: src +0 -0, tests +0 -0.
 DONE 9510676c2
+DONE f2b035f22
