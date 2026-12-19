@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-524', title: 'Side panel: value box filled, score box plain, pill inside the box', needs: [],
-  route: () => '/#/',
+  route: () => '/',
   async steps(page, a) {
     const list = await page.evaluate(() => fetch('/api/showcase').then((r) => r.json()).catch(() => ({})));
     const items = Array.isArray(list) ? list : (list.showcases || list.items || Object.values(list));
