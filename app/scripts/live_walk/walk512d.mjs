@@ -5,8 +5,13 @@ export const spec = {
   route: (a) => (a.session ? `/#/review/${a.session}` : '/'),
   async steps(page, a) {
     if (!a.session) {
+      const start = page.getByRole('button', { name: 'Get Started', exact: true }).first();
+      if (await start.isVisible({ timeout: 15000 }).catch(() => false)) await start.click();
       await page.getByRole('button', { name: /Open the demo/ }).first().click({ timeout: 60000 });
-      await page.getByRole('tab', { name: /^Review/ }).or(page.getByRole('button', { name: /^Review/ })).or(page.getByRole('link', { name: /^Review/ })).first().click({ timeout: 30000 });
+      const onReview = await page.locator('[data-run-box]').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+      if (!onReview) {
+        await page.getByRole('tab', { name: /^Review/ }).or(page.getByRole('button', { name: /^Review/ })).or(page.getByRole('link', { name: /^Review/ })).first().click({ timeout: 30000 });
+      }
     }
     await page.locator('[data-run-box]').first().waitFor({ timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(3000);
