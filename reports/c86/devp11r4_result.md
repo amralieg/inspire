@@ -26,3 +26,9 @@ REQ-593a PARTIAL py part PASS (run 100551675929470, 22 passed); backend part pen
 No App, job or schema created (D-33 nothing to delete).
 devp11r4: runs 387620037275751 (backend) and 946857613320846 (frontend) on my-aws ended TIMEDOUT after ~3070s (task runs 913462363074166, 911110321326209; job timeout 3000s, no output returned). They got past "no test files selected" (881c5c682 diagnostic fixed that path), so the empty-selection bug is gone; the cause is a whole-suite single shard (599 backend / 587 frontend files) exceeding the 3000s run timeout. Infra, not a product failure.
 REQ-1471 is on dev (b27a6ed39): serverless CI now refuses npm suites, and the CI hold forbids new node-suite serverless runs, so resubmitting was not allowed. Proof of the node suites goes to GitHub CI (workflow_dispatch of ci.yml on this branch).
+REQ-546 PENDING GitHub CI run 50444896965 (ci.yml, workflow_dispatch on scratch/c98_devp11r4, frontend shards 1-4; walk at final build)
+REQ-572 PENDING GitHub CI run 50444896965 backend + frontend jobs (walk at final build)
+REQ-574 PENDING GitHub CI run 50444896965 backend job
+REQ-593a PARTIAL py part PASS (run 100551675929470, 22 passed); backend part pending GitHub CI run 50444896965
+No App, job or schema created (D-33 nothing to delete).
+WAITING 50444896965 github-actions read the backend and frontend job logs (gh run view 50444896965 --repo amralieg/inspire --log-failed); write final lines for REQ-546, REQ-572, REQ-574, REQ-593a, fix any FAIL with a fail-first test, push
