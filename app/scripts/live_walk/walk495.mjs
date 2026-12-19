@@ -2,6 +2,13 @@
 // Usage: --session <finished run id> --uc <use case title>. Clicks Next to the review step; never presses Accept and save.
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
+// The meter draws the confidence the user CHOSE, so the walk must choose one: on the step that asks it, tick Medium when none is ticked.
+export async function pickConfidence(d) {
+  const group = d.getByRole('radiogroup', { name: /How confident are you/ });
+  if (!(await group.count()) || !(await group.first().isVisible())) return false;
+  if (await group.first().getByRole('radio', { checked: true }).count()) return false;
+  await group.first().getByRole('radio', { name: 'Medium' }).check(); return true;
+}
 export const spec = {
   id: 'REQ-495', title: 'Value wizard review step: confidence meter', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
@@ -20,6 +27,7 @@ export const spec = {
     for (let i = 0; i < 12; i++) {
       if (await d.locator('[data-confidence-visual]').count()) break;
       const step = (await d.locator('[aria-current=step]').first().innerText().catch(() => '?')).replace(/\s+/g, ' ');
+      await pickConfidence(d);
       const next = d.getByRole('button', { name: /^Next$/ });
       try { await next.waitFor({ state: 'visible', timeout: 30000 }); } catch (e) { throw new Error(`no Next button on wizard step "${step}" (iteration ${i})`); }
       for (let k = 0; k < 90 && !(await next.isEnabled()); k++) await page.waitForTimeout(1000);
