@@ -1,0 +1,4 @@
+# v629: REQ-629 live walk (branch scratch/c98_v629 from origin/dev 56d14ea0e)
+Scope note: the ledger row and the earlier g629r6 result cover the run value tags (already PASS on my-uae). The gap named in the brief is the permission dialog's Copy button clipboard text and its scrollable statement box; this walk (app/scripts/live_walk/walkv629.mjs) covers that gap.
+Build: dry-run v1.6.2-rc.9 from 56d14ea0e (release built on inspire-w18, never published). Installer run 387579985771867 on my-gcp into existing scratch App inspire-c98-wk8 (https://inspire-c98-wk8-8259555029405006.gcp.databricksapps.com).
+WAITING 387579985771867 my-gcp when the installer run is TERMINATED:SUCCESS, check the served asset hash equals the build, submit walkv629.mjs at 1440x900 and 1280x800 with submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks/v629), record the rows, then D-33 cleanup
