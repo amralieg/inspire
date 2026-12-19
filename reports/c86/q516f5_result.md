@@ -2,3 +2,4 @@ REQ-516 FIXED scratch/c98_q516f5: origin/dev already satisfies the row (compact 
 Change: app/scripts/live_walk/walk516.mjs bound now 60-240px plus a check that every statement clamps to 2 lines. No decided test touched. Merged scratch/c98_q516r6rb (installer dry-tag fix, already tested there: 84 passed).
 Checks: noCompanyNames test run, notebook cmp ok, bundle leaves no diff, node --check walk516.mjs ok.
 NOT done: a fresh live re-walk with the new bound (needs a new install plus a Discover run); the recorded heights 160-216 all satisfy the new bound. App inspire-c98-q516 and its folder were already deleted by q516r6 (D-33); I created nothing.
+DONE 70643d12d68b3cdc0ffd42e8d853f3f04133458d
