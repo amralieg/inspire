@@ -5,3 +5,4 @@ Fresh evidence on dev 3814bbfd0 (local, node 24.22.1): c50LaunchRouting + c50Tag
 NOT-WALKABLE: refactor (notebook split, one value engine, tag preservation) with no UI acceptance check of its own; the passing tests are the proof. No App, job or asset created (D-33), nothing to delete.
 Not done: ledger row on dev still reads OPEN; the coordinator may flip it. Lines added/removed: src 0/0, tests 0/0.
 
+DONE 4136bfd0c
