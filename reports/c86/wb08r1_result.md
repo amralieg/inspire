@@ -6,4 +6,4 @@ REQ-118 BLOCKED d3e8b1a94 - - needs a Discover proposal whose key measure matche
 REQ-1180 BLOCKED d3e8b1a94 - - duplicate of REQ-634 R03/R04: the dashboard UI cannot open with the walk service principal bearer; a signed-in browser is needed, and no step of mine provides one.
 REQ-1177 pending - - needs a finished Discover session on the new App (R515_value_totals in walk_o.mjs); prior PASS was q1177r10 on rc.7, not current dev.
 REQ-1179 pending - - needs a finished run with an infographic in the Documents list at 1440x900 and 1280x800.
-WAITING install my-gcp read it/install.log for the installer run id, then start a Discover session (journey.mjs --phase start), then walk_o.mjs and the Documents walk
+WAITING 872854374606102 my-gcp installer run of v1.6.2-rc.9 into App inspire-c98-wb08r1 (folder c98wb08r1): when SUCCESS, get the App URL, run journey.mjs --phase start via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks), then walk_o.mjs (REQ-1177) and the Documents walk (REQ-1179) on the finished session; then delete App, jobs, folder (D-33)
