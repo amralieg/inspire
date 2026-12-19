@@ -1,0 +1,4 @@
+REQ-755-c27 ON-DEV 3dd7508b5 test app/agent/tests/test_req755_c27_candidate_contract.py PASS (1 passed on origin/dev f45dcc13f): agent candidate table and columns equal the App candidates route SELECT. Added on its own, no code change, so no pre-fix red commit.
+REQ-755-c27 BLOCKED live walk (discover agent writes __inspire_candidates, App shows provisional cards, skipped steps, pending artifacts from one run) needs an installed build on an existing App; D-C109-1 forbids creating an App, my-adp and my-uae are banned, and the brief names no app_reuse App. Earlier evidence: walk run 47228291104331 (my-aws, v1.6.2-rc.7) passed candidate card and use-case count at both viewports; walk script gap for the Skipped badge is on origin/scratch/c98_nb87 (614d342c6), not on dev.
+Nothing changed in src, tests, ledger or notebooks; no Apps, jobs, alerts, dashboards or Genie spaces created (D-33).
+BLOCKED no existing App to install onto (D-C109-1: never create an App)
