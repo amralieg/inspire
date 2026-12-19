@@ -5,3 +5,4 @@ REQ-1197 FIXED scratch/c98_g1197r2 cbd61fded no code change; fixes are on dev (S
 REQ-004 NOT-WALKABLE no walk row opens the Measure editor on a built MVP; adding one needs a fresh my-gcp install, Discover and a full MVP build (hours of runs). Product proof: req004MoneyFieldsVisible.ui.test.mjs on dev.
 REQ-022 NOT-WALKABLE no walk row reads the MVP scope on a built MVP; same prerequisite. Product proof: 2b91683c7 and its gate test.
 NOT worked on: new walk rows for REQ-004/REQ-022, any install or run. D-33: created no App, job, alert, dashboard or Genie space; nothing to delete.
+DONE 3796e6c8a
