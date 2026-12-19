@@ -1,0 +1,6 @@
+# q0843 result (REQ-0843)
+REQ-0843 FIXED-ON-DEV scratch/c98_q0843 9510676c2 fix commit 98d95cac5 (ancestor of origin/dev, merged in fb6fad74e): expanding a schema answers within one picker budget and cancels the SHOW SCHEMAS it stopped waiting for. Local test backend/test/launchStalled.test.js: "expanding a schema on a cold warehouse answers within one budget and cancels the SHOW SCHEMAS it stopped waiting for" passes on dev (9510676c2). Same file, unrelated test "the catalog list answers inside its budget with a labelled partial result when the grant reads stall (RC11K3-K01-01)" FAILS locally (not REQ-0843; for the coordinator).
+REQ-0843 PASS (earlier live walk, not repeated by this session) build 98d95cac5 rc.9, my-gcp, walk run 702547632438977: catalog expand 849 ms (1440x900) and 845 ms (1280x800), 0 console errors, 0 4xx/5xx; shots reports/c86/shots/c104w53r1/REQ-0843_desktop.png, REQ-0843_laptop.png. Diff of server.js from 98d95cac5 to dev touches no SHOW SCHEMAS line.
+Ledger row app/docs/requirements/ledger.md:1155 still says OPEN; coordinator should mark it done.
+NOT done: a fresh my-aws install and walk (the earlier PASS covers identical code); no App, job or alert created, so D-33 has nothing to delete. Lines added/removed: 0/0 src, 0/0 tests.
+DONE 9510676c2
