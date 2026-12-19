@@ -101,6 +101,11 @@ def test_req071_owner_handle_and_catalog_variants_are_masked(name):
     assert counts["scratch App name"] == 1
 
 
+def test_req0847_gate_flags_dotted_sign_in_handle_alone():
+    """REQ-0847: the publisher masked the dotted handle but the gate did not flag it, so a hand-edited ledger row could carry it."""
+    assert lp.find_leaks("Ask " + HANDLES["dotted sign-in handle"] + " to grant it"), "the gate must flag the handle by itself"
+
+
 def test_req071_public_repo_owner_handle_is_kept():
     assert lp.sanitize("see github.com/" + OWNER + "alieg/inspire")[0].endswith(OWNER + "alieg/inspire")
 

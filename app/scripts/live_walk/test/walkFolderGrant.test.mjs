@@ -2,7 +2,7 @@
 // business folder (the output write check). A fresh scratch App walking an older run's folder held only CAN EDIT, so every save
 // was refused ("does not have Manage permissions"). The walk fixture now gives the App CAN MANAGE first, and stops red if it cannot.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { grantAppFolder, DOCS_BUTTON, OVERALL_NAMES, DOCS_WAIT_MS } from '../fixture.mjs';
+import { ownRunFolder, grantAppFolder, DOCS_BUTTON, OVERALL_NAMES, DOCS_WAIT_MS } from '../fixture.mjs';
 import { readFileSync } from 'node:fs';
 
 const SP = '00000000-0000-4000-8000-000000000001';
@@ -62,4 +62,27 @@ test('walk620 matches the saved file names the App really makes and waits long e
   const src = readFileSync(new URL('../walk620.mjs', import.meta.url), 'utf8');
   assert.match(src, /OVERALL_NAMES/);
   assert.doesNotMatch(src, /deck\\\.pptx\$/);
+});
+
+test('must fail before the fix: the lifecycle walk makes its own run folder under the walk SP home and gives the App CAN MANAGE on it', async () => {
+  const levels = {}; const calls = [];
+  const reply = (status, body) => ({ ok: status < 300, status, text: async () => JSON.stringify(body) });
+  const fetchImpl = async (url, opts = {}) => {
+    const path = new URL(url).pathname; const method = opts.method || 'GET'; calls.push(`${method} ${path}`);
+    if (path === '/api/2.0/preview/scim/v2/Me') return reply(200, { userName: 'walk-sp-id' });
+    if (path === '/api/2.0/workspace/mkdirs') return reply(200, {});
+    if (path === '/api/2.0/workspace/get-status') return reply(200, { object_id: 7 });
+    if (path === '/api/2.0/permissions/directories/7' && method === 'PATCH') { for (const a of JSON.parse(opts.body).access_control_list) levels[a.service_principal_name] = a.permission_level; }
+    return reply(200, { access_control_list: Object.entries(levels).map(([n, l]) => ({ service_principal_name: n, all_permissions: [{ permission_level: l }] })) });
+  };
+  const folder = await ownRunFolder({ host: 'https://ws.example', token: 't', appSp: SP, stamp: 'abc', fetchImpl });
+  assert.equal(folder, '/Workspace/Users/walk-sp-id/c98_lifecycle_abc');
+  assert.equal(levels[SP], 'CAN_MANAGE');
+  assert.ok(calls.includes('POST /api/2.0/workspace/mkdirs'));
+  await assert.rejects(ownRunFolder({ host: 'https://ws.example', token: 't', appSp: SP, stamp: 'x', fetchImpl: async () => reply(403, { message: 'no' }) }), /could not make its own run folder.*403/);
+});
+test('lifecycle.mjs asks the walk SP own folder for discovery output (no default output folder)', () => {
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /ownRunFolder\(/);
+  assert.doesNotMatch(src, /out: a\.out/);
 });

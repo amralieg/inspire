@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
+import { ownRunFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,7 +46,8 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: a.out, warehouse: ctx.wh })), (p) => api('GET', p));
+    ctx.outFolder = ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) });
+    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: ctx.outFolder, warehouse: ctx.wh })), (p) => api('GET', p));
     if (!l.ok || !l.json.run_id) {
       const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${TOKEN}` } }).then((r) => r.text()).catch(() => '');
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));

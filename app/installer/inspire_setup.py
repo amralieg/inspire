@@ -1369,13 +1369,27 @@ def step_schema_and_notebooks(ctx):
     ctx["GENERATE_DEMO_DEST"] = generate_demo_dest
 
 
+DEPLOY_WAIT_MINUTES, COMPUTE_WAIT_MINUTES, WAIT_POLL_SECONDS, WAIT_PROGRESS_SECONDS = 20, 30, 10, 120
+
+
+def _wait_polls(minutes):
+    return minutes * 60 // WAIT_POLL_SECONDS
+
+
+def _wait_progress(what, poll, state):
+    """One line every 2 minutes while an install wait runs (poll is 0-based)."""
+    elapsed = (poll + 1) * WAIT_POLL_SECONDS
+    if elapsed % WAIT_PROGRESS_SECONDS == 0:
+        print(f"  Still waiting for {what} ({elapsed // 60} min, {state})")
+
+
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
         raise RuntimeError(f"Deploy failed: {_api_message(resp)}")
     deploy_id = resp.json().get("deployment_id", "")
     said = ""
-    for _ in range(30):
+    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
         data = api_get(f"/api/2.0/apps/{app_name}")
         pending, active = data.get("pending_deployment", {}), data.get("active_deployment", {})
         deployment = (
@@ -1392,8 +1406,9 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             return deploy_id, app_url
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
-        time.sleep(10)
-    raise RuntimeError(f"The App {app_name} was still deploying after 5 minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+        _wait_progress("the deployment", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
+    raise RuntimeError(f"The App {app_name} was still deploying after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
 def step_create_app_and_find_sp(ctx):
@@ -1468,7 +1483,7 @@ def step_create_app_and_find_sp(ctx):
     compute_ready = False
     start_requested = False
     said = ""
-    for _ in range(30):
+    for poll in range(_wait_polls(COMPUTE_WAIT_MINUTES)):
         info = api_get(f"/api/2.0/apps/{app_name}")
         app_url = _noted_app_url(app_url, info)
         state = info.get("compute_status", {}).get("state", "?")
@@ -1484,11 +1499,12 @@ def step_create_app_and_find_sp(ctx):
         if state != said:
             print(f"  Compute: {state}")
             said = state
-        time.sleep(10)
+        _wait_progress("the App compute", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
 
     if not compute_ready:
         raise RuntimeError(
-            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+            f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
             f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
         )
 

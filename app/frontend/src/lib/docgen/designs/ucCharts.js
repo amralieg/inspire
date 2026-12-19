@@ -358,18 +358,29 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const hit = (a, b) => a[0] < b[0] + b[2] + 2 && b[0] < a[0] + a[2] + 2 && a[1] < b[1] + b[3] + 2 && b[1] < a[1] + a[3] + 2;
     // REQ-813: each tier name sits on the left axis inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
     const near = (rc, c) => c.x + c.r + 1 > rc[0] && c.x - c.r - 1 < rc[0] + rc[2] && c.y + c.r + 1 > rc[1] && c.y - c.r - 1 < rc[1] + rc[3] && Math.hypot(Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)) - c.x, Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)) - c.y) < c.r + 1;
-    const rects = [[p.x, p.y - 4, txtW(yTitle) + 12, 18]];
+    // Perf (REQ-806): the labels placed so far and the bubbles sit in a grid of 32 px cells, so a candidate is tested only against what shares a cell with
+    // it: the same count as a scan of every label and bubble (a hit or a near touch overlaps the candidate's box, so they share a cell), with 600 bubbles.
+    const G = 32; const cells = new Map(); const items = []; const seen = []; let stamp = 0;
+    const cellsOf = (x0, y0, x1, y1, f) => { for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i += 1) for (let j = Math.floor(y0 / G); j <= Math.floor(y1 / G); j += 1) f((i + 4096) * 8192 + j + 4096); };
+    const put = (item, x0, y0, x1, y1) => { const at = items.push(item) - 1; cellsOf(x0, y0, x1, y1, (k) => { const l = cells.get(k); if (l) l.push(at); else cells.set(k, [at]); }); };
+    const place = (rc) => put({ rc }, rc[0] - 2, rc[1] - 2, rc[0] + rc[2] + 2, rc[1] + rc[3] + 2);
+    circ.forEach((c) => put({ c }, c.x - c.r - 1, c.y - c.r - 1, c.x + c.r + 1, c.y + c.r + 1));
+    // the cost of a label box: 2 for each label it hits, 1 for each bubble it touches. Perf (W86): a candidate stops counting once it can no longer beat the
+    // best one (the pick is the first strictly lower cost, so the result is the same).
+    const cost = (rc, limit = Infinity) => { let n = 0; stamp += 1; let over = false;
+      cellsOf(rc[0], rc[1], rc[0] + rc[2], rc[1] + rc[3], (k) => { if (over) return; for (const at of cells.get(k) || []) { if (seen[at] === stamp) continue; seen[at] = stamp; const it = items[at];
+        if (it.rc ? hit(rc, it.rc) && (n += 2) >= limit : near(rc, it.c) && (n += 1) >= limit) { over = true; return; } } });
+      return n; };
+    place([p.x, p.y - 4, txtW(yTitle) + 12, 18]);
     const names = TN.map((n, i) => { const lo = MB - (i < 3 ? RS[i] : 1) * (MB - T) + 12; const hi = MB - (i ? RS[i - 1] : 0) * (MB - T) - 4; const mid = (lo + hi) / 2; let best = null;
       for (let j = 0; j < 8 && !(best && best[1] === 0); j += 1) for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3 + j * 26, y - 14, txtW(n) + 20, 18];
-        const co = rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length; if (!best || co < best[1]) best = [rc, co, y]; }
-      const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; rects.push(rc);
+        const co = cost(rc); if (!best || co < best[1]) best = [rc, co, y]; }
+      const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; place(rc);
       return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
-    // Perf (W86): a candidate stops counting once it can no longer beat the best one (the pick is the first strictly lower cost, so the result is the same).
-    const cost = (rc, limit = Infinity) => { let n = 0; for (const o of rects) if (hit(rc, o) && (n += 2) >= limit) return n; for (const c of circ) if (near(rc, c) && (n += 1) >= limit) return n; return n; };
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
-      const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; rects.push(rc);
+      const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; place(rc);
       const ex = Math.min(rc[0] + LW, Math.max(rc[0], c.x)); const ey = Math.min(rc[1] + LH, Math.max(rc[1], c.y)); const dd = Math.hypot(ex - c.x, ey - c.y) || 1;
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
     const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');

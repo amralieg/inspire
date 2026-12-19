@@ -11455,227 +11455,8 @@ GENIE_REFERENCE_WINDOW_RULE = ("- the reference window is every row dated before
                                "date of the `min_reference_rows`-th oldest row, so the reference holds at least `min_reference_rows` rows "
                                "whenever the data does; read the reference rows with `inspire_read_source(..., purpose='training')`, the whole table, and take the window dates from that whole read, never from the First run records, which are a sample spread across the table; when it still fails, the stop reason adds the first and last date the data holds, "
                                "such as \"; the data spans <first date> to <last date>\"")
-FAMILY_F_SHORTFALL_GUIDANCE = ("If data is insufficient: {units} below the minimum rows are left out of the findings and counted{kept}; "
-                               "fewer reportable {units} than `min_reportable_groups`, or fewer periods than `min_periods`, stop the run at "
-                               "the readiness gate.")
-TECHNIQUE_IMPLEMENTATION_GUIDANCE = {
-    "Anomaly Detection": (
-        "Method: Isolation Forest, or Local Outlier Factor with novelty=True, from scikit-learn on numeric signals, fitted on the reference window, every row dated before the scored window.\n"
-        "Baseline: a robust z-score rule (median and MAD) on the same signals.\n"
-        "Accept: the alerts fit the review budget, the top alerts of two fits with different seeds agree at the stability threshold, and precision on any known cases is not below the baseline.\n"
-        "If data is insufficient: too few reference rows or mostly missing key signals stop the run at the readiness gate; never score with a detector trained on a thin window."
-    ),
-    "Forecasting": (
-        "Method: refit on the full history every run (statsmodels exponential smoothing or SARIMAX per series, or one gradient-boosted model with calendar and lag features across series); never register per-series models. ai_forecast() runs only through a SQL warehouse, not in this notebook.\n"
-        "Baseline: the seasonal naive forecast (the value one season earlier).\n"
-        "Accept: a rolling-origin backtest with at least three folds gives MASE below 1 against the seasonal naive forecast; otherwise the notebook publishes the seasonal naive forecast, flagged. Count the folds with inspire_backtest_origins(periods, horizon, season_length) over the period grid of each series and pass len(origins) as min_backtest_folds in missed of inspire_write_result; when fewer than three fit, pass inspire_backtest_shortfall(origins, 3, periods, horizon, season_length) as why, so the run says why it cannot be trusted.\n"
-        "If data is insufficient: fewer than two seasonal cycles or many missing periods stop the run at the readiness gate; an as_of_date past the newest data flags every row and never stops it, and as_of_date = latest runs as of the newest data."
-    ),
-    "Classification": (
-        "Method: a scikit-learn HistGradientBoostingClassifier or a regularised logistic regression on as-of features, with class weights for imbalance; frame the outcome as an event per the outcome definition.\n"
-        "Baseline: the class rate plus a balanced logistic regression on the strongest signals.\n"
-        "Accept: out-of-time AUC and PR-AUC meet the thresholds and AUC beats the baseline by the minimum gain, measured on the most recent closed outcome window (time-aware split, never a random split across time).\n"
-        "If data is insufficient: too few positives, an extreme class rate or fewer than two closed outcome windows stop the run at the readiness gate."
-    ),
-    "Predictive Modeling": (
-        "Method: a scikit-learn HistGradientBoostingClassifier on as-of features predicting the outcome event in the outcome definition (a continuous target becomes the event of crossing its business threshold within the window), with class weights for imbalance.\n"
-        "Baseline: the class rate plus a balanced logistic regression on the strongest signals.\n"
-        "Accept: out-of-time AUC and PR-AUC meet the thresholds and AUC beats the baseline by the minimum gain on the most recent closed outcome window (time-aware split).\n"
-        "If data is insufficient: too few positives, an extreme class rate or fewer than two closed outcome windows stop the run at the readiness gate."
-    ),
-    "Clustering": (
-        "Method: K-Means or a Gaussian mixture inside a scikit-learn Pipeline with imputation and scaling, choosing the number of segments by silhouette. Use only models that can assign new entities, so segment IDs stay stable between runs.\n"
-        "Baseline: quantile tiers on the most variable feature.\n"
-        "Accept: silhouette, the smallest segment share and bootstrap stability (adjusted Rand index) meet the thresholds.\n"
-        "If data is insufficient: too few entities for the number of segments or fewer than three usable numeric features: use the Baseline instead and say in the run's summary that the data had too few numeric features for the method."
-    ),
-    "Segmentation": (
-        "Method: K-Means or a Gaussian mixture inside a scikit-learn Pipeline with imputation and scaling, on behaviour measures such as recency, frequency and value per entity; choose the number of segments by silhouette. Use only models that can assign new entities, so segment IDs stay stable between runs.\n"
-        "Baseline: quantile tiers on the most variable feature.\n"
-        "Accept: silhouette, the smallest segment share and bootstrap stability (adjusted Rand index) meet the thresholds.\n"
-        "If data is insufficient: too few entities for the number of segments or fewer than three usable numeric features: use the Baseline instead and say in the run's summary that the data had too few numeric features for the method."
-    ),
-    "Regression Analysis": (
-        "Method: driver analysis with a regularised linear or generalised linear model (statsmodels) of the KPI on candidate drivers; report each driver's effect size with a confidence interval and p-value, and check multicollinearity (VIF) before interpreting coefficients.\n"
-        "Baseline: the KPI's prior-period or overall level (a model with no drivers).\n"
-        "Accept: every reported driver carries an effect size and a Benjamini-Hochberg corrected significance; non-significant drivers are reported as Monitor only.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept="")
-    ),
-    "Cohort Analysis": (
-        "Method: cohorts by first-event period, leaving out the cohort of the data's first period (its members may predate the data); retention or conversion per cohort and period; compare each cohort with the prior cohorts that started in the same season (the same quarter or month of the year) at the same period offset, on the offsets that are closed for every cohort compared, using a two-proportion test.\n"
-        "Baseline: the prior same-season cohorts' rate for the same period offset; with no earlier same-season cohort, all prior cohorts, with the row flagged 'no same-season baseline'.\n"
-        "Accept: every reported difference carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="cohorts", kept="")
-    ),
-    "Trend Analysis": (
-        "Method: per series, statsmodels OLS of the observed values on time plus season (month or week of year) indicators over the full history, with HAC standard errors when there are at least 30 points; the time coefficient is the trend. Never test an STL component or the observed values minus one, never apply a smoother before the test, and never write a test statistic by hand; flag level shifts where the trend changes.\n"
-        "Baseline: the prior period's level.\n"
-        "Accept: every reported trend or shift carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="series", kept="")
-    ),
-    "Correlation Analysis": (
-        "Method: Spearman or Pearson correlation with p-values, plus partial correlation controlling for the obvious shared drivers; state that correlation is not causation.\n"
-        "Baseline: no relationship (zero correlation).\n"
-        "Accept: every reported relationship carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="pairs", kept="")
-    ),
-    "Pareto Analysis": (
-        "Method: cumulative share of the KPI by contributor with the Gini coefficient, and a bootstrap confidence interval for the top contributors' share.\n"
-        "Baseline: an even split across contributors and the prior period's concentration.\n"
-        "Accept: every tested finding is a contributor's own, such as its change in share against the prior period, and carries an effect size and a Benjamini-Hochberg corrected significance; that finding is the contributor's value and decision test, and a group's concentration, its Gini or its change is reported in the summary, never as the value or the test of its contributors' rows.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept=", and every contributor of a reported group keeps its place in that group's share")
-    ),
-    "Funnel Analysis": (
-        "Method: stage-to-stage conversion from stage or status columns with confidence intervals, counting only the entrants whose conversion window is closed; compare segments with a two-proportion test.\n"
-        "Baseline: the overall conversion rate and the prior period's rate.\n"
-        "Accept: every reported bottleneck carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="segments", kept=", and every stage of a reported segment keeps its conversion")
-    ),
-    "Sentiment Analysis": (
-        "Method: Databricks ai_analyze_sentiment, or ai_query with a JSON response format and failOnError => false, as the core method.\n"
-        "Baseline: a keyword rule checked on a 50-row spot sample.\n"
-        "Accept: the AI function error rate is at or below the threshold.\n"
-        "If data is insufficient: too little text coverage or very short texts stop the run at the readiness gate."
-    ),
-    "Document Processing": (
-        "Method: Databricks ai_parse_document, ai_classify, ai_extract, ai_summarize or ai_query with a JSON response format and failOnError => false as the core method; validate the returned labels or fields against each other.\n"
-        "Baseline: a code or pattern rule checked on a 50-row spot sample.\n"
-        "Accept: the AI function error rate is at or below the threshold.\n"
-        "If data is insufficient: too little text coverage or very short texts stop the run at the readiness gate."
-    ),
-    "Extraction": (
-        "Method: Databricks ai_extract or ai_query with a JSON response format and failOnError => false as the core method, then normalise and deduplicate the extracted entities.\n"
-        "Baseline: a pattern rule checked on a 50-row spot sample.\n"
-        "Accept: the AI function error rate is at or below the threshold.\n"
-        "If data is insufficient: too little text coverage or very short texts stop the run at the readiness gate."
-    ),
-    "AI Analysis": (
-        "Method: the simplest analysis that answers the decision: an aggregate comparison with significance, a scikit-learn model, or a Databricks AI function when meaning in text is the signal.\n"
-        "Baseline: the prior period or the overall rate.\n"
-        "Accept: every reported finding carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept="")
-    ),
-    "Simulation": (
-        "Method: Monte Carlo with numpy default_rng and a fixed seed, at least the minimum number of draws, sampling inputs from distributions estimated on history; report P10, P50 and P90 per entity.\n"
-        "Baseline: the current plan or status quo evaluated under the same draws.\n"
-        "Accept: the seed is fixed and the draw count meets the threshold, so the same seed gives identical results.\n"
-        "If data is insufficient: inputs whose distributions cannot be estimated from the data stop the run at the readiness gate."
-    ),
-    "Geospatial Analysis": (
-        "Method: aggregate to cells with the Databricks h3_* SQL functions or to the existing region columns, compute rates per cell and compare cells with a rate test; use haversine distances where proximity matters.\n"
-        "Baseline: the overall rate and the prior period's rate per cell.\n"
-        "Accept: every reported hotspot carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="cells", kept="")
-    ),
-    "Survival Analysis": (
-        "Method: time-to-event with censoring: a risk score from a scikit-learn classifier of the event within the window, or a Cox model if the user approves installing a pinned survival library; describe groups with Kaplan-Meier curves.\n"
-        "Baseline: a balanced logistic regression on the strongest signals.\n"
-        "Accept: the concordance index on the most recent closed window meets the threshold and beats the baseline by the minimum gain (time-aware split).\n"
-        "If data is insufficient: too few events or fewer than two closed windows stop the run at the readiness gate."
-    ),
-    "Recommendation": (
-        "Method: item-item cosine similarity on the interaction matrix, or truncated SVD, with scikit-learn and scipy sparse matrices; exclude items the entity already has, which in a holdout case are the items the case gives the model, never the held-out item it must find. Keep the work sparse: keep only the top neighbors of each item, score users in batches keeping each user's top items with numpy (np.argpartition on each batch's score rows, converted to a dense array with .toarray() first, because np.argpartition does not take a sparse matrix), never a Python loop that builds or sorts a pandas frame per user, measure precision@K on a seeded sample of at most 5,000 holdout users, and never build a dense items-by-items or users-by-items matrix. Never use Spark ML ALS: serverless compute rejects it (UC_COMMAND_NOT_SUPPORTED, because Unity Catalog does not support the higher-order functions it runs).\n"
-        "Baseline: the most popular items.\n"
-        "Accept: out-of-time precision@K is at least the minimum lift over popularity.\n"
-        "If data is insufficient: too few interactions, users or items stop the run at the readiness gate."
-    ),
-    "Network Analysis": (
-        "Method: build the graph from the relationship columns as one scipy.sparse adjacency matrix, then compute degree, connected components (scipy.sparse.csgraph) and a power-iteration PageRank on that matrix with a dense numpy rank vector, spreading the rank of nodes without out-links evenly; JAR-based graph libraries cannot load on serverless notebooks.\n"
-        "Baseline: degree alone.\n"
-        "Accept: every reported influence or community finding carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept=", while every node is still scored and a node's own influence test needs only its per-unit minimum")
-    ),
-    "Optimization": (
-        "Method: scipy.optimize.milp for discrete decisions or linprog for continuous ones, with the objective and constraints taken from cost and capacity columns; check feasibility first.\n"
-        "Baseline: the current plan evaluated with the same objective.\n"
-        "Accept: the problem is feasible and the plan is better than the current plan.\n"
-        "If data is insufficient: costs or capacities that cannot be derived from the data stop the run at the readiness gate."
-    ),
-    "Threshold Optimization": (
-        "Method: on closed past outcomes, score every candidate cutoff with numpy by its expected cost (the cost of each missed case plus the cost of each false alarm, both from cost columns or named settings), and pick the cutoff with the lowest cost that keeps the review load within the capacity setting.\n"
-        "Baseline: the current cutoff or policy, evaluated on the same outcomes.\n"
-        "Accept: the chosen cutoff costs less than the current one on the most recent closed window.\n"
-        "If data is insufficient: no closed outcomes, or costs that are neither columns nor named settings, stop the run at the readiness gate."
-    ),
-    "Decomposition": (
-        "Method: split the KPI change against plan, budget or the prior period into price, volume, mix and named driver effects with an additive bridge in pandas, so the effects sum exactly to the change; test each driver's effect with a bootstrap confidence interval (numpy).\n"
-        "Baseline: the plan, budget or prior-period value of the KPI.\n"
-        "Accept: the effects sum to the total change, and every reported driver carries an effect size and a Benjamini-Hochberg corrected significance; a gap is acted on only beyond the tolerance setting.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept="")
-    ),
-    "Peer Benchmarking": (
-        "Method: form peer groups of comparable size from size or volume columns (quantile bins or K-Means from scikit-learn), then compare each unit's KPI with its peer median, adjusted for size with a statsmodels regression; the gap to the peer median is the value to close.\n"
-        "Baseline: the unit's own prior-period level.\n"
-        "Accept: every reported gap carries an effect size and a Benjamini-Hochberg corrected significance within its peer group.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="peer groups", kept="")
-    ),
-    "Lifetime Value": (
-        "Method: per entity, forecast value per period over the horizon with one scikit-learn HistGradientBoostingRegressor on as-of features (recency, frequency, monetary value, tenure) trained on closed windows; lifetime value is the sum over the horizon.\n"
-        "Baseline: the seasonal naive forecast of each entity's value per period, summed over the horizon.\n"
-        "Accept: a rolling-origin backtest gives MASE below 1 against the seasonal naive forecast; otherwise the seasonal naive values are published, flagged.\n"
-        "If data is insufficient: fewer than two closed windows per entity or too few repeat entities stop the run at the readiness gate."
-    ),
-    "Causal Impact": (
-        "Method: difference-in-differences with statsmodels OLS (treated x after, with unit and period effects and clustered errors) when a control group exists; otherwise an interrupted time series on the periods before and after, or a synthetic control fitted with scipy.optimize.nnls on control units.\n"
-        "Baseline: the control group or the pre-period trend.\n"
-        "Accept: every reported effect carries its confidence interval and a Benjamini-Hochberg corrected significance, and the pre-period trends of treated and control units do not differ significantly.\n"
-        "If data is insufficient: no control group and too few periods before the change, or too few treated rows, stop the run at the readiness gate."
-    ),
-    "Uplift Modeling": (
-        "Method: a two-model learner with scikit-learn HistGradientBoostingClassifier, one fitted on treated and one on control history; uplift is the difference of their predicted outcome rates per entity, refitted every run.\n"
-        "Baseline: treating everyone, or the current targeting rule, at the same budget.\n"
-        "Accept: on the most recent closed window the top uplift decile shows a higher treated-minus-control outcome rate than the overall difference, with its confidence interval.\n"
-        "If data is insufficient: too few treated or control rows, or no closed outcome window, stop the run at the readiness gate."
-    ),
-    "Marketing Mix Modeling": (
-        "Method: statsmodels OLS or a ridge regression from scikit-learn of the outcome per period on spend per channel after a geometric carry-over and a saturation curve, with trend and season terms; each channel's contribution and its marginal return come from the fitted model.\n"
-        "Baseline: a model with trend and season only.\n"
-        "Accept: the model beats the trend and season baseline on held-out periods, and every reported channel effect carries its confidence interval and a Benjamini-Hochberg corrected significance.\n"
-        "If data is insufficient: fewer periods than channels times four, or channels whose spend never varies, stop the run at the readiness gate."
-    ),
-    "Process Mining": (
-        "Method: order each case's events by time in pandas, count path variants, rework loops and the wait between steps, and compare each step's wait and each variant's share with the prior period using a Mann-Whitney test from scipy.\n"
-        "Baseline: the prior period's waits and variant shares.\n"
-        "Accept: every reported bottleneck or variant carries an effect size and a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="steps", kept="")
-    ),
-    "Sequence Analysis": (
-        "Method: order each entity's events by time, build the first-order transition matrix of event types with pandas, and score each entity's likely next event and its time from that matrix; compare transition rates with the prior period using a two-proportion test.\n"
-        "Baseline: the overall frequency of each next event.\n"
-        "Accept: next-event accuracy on the most recent closed window beats the frequency baseline, and every reported path change carries a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="paths", kept="")
-    ),
-    "Queueing": (
-        "Method: per period, estimate arrivals and average handling time from the data, then compute the Erlang C wait probability in plain python (math.factorial, no extra library) for each staff level and pick the smallest staff level that meets the service-level setting.\n"
-        "Baseline: the staff level actually rostered, or the current capacity.\n"
-        "Accept: the plan meets the service-level setting in every period at no more staff hours than the baseline.\n"
-        "If data is insufficient: arrival or handling times that cannot be derived per period stop the run at the readiness gate."
-    ),
-    "Controls Testing": (
-        "Method: run each control as a test on the transactions: exact and near duplicates in pandas, Benford's law first-digit test with scipy.stats.chisquare, segregation of duties where creator equals approver, and matches across tables that should agree.\n"
-        "Baseline: the exception rate of the prior period.\n"
-        "Accept: every exception names the rule it breaks, and every statistical test carries a Benjamini-Hochberg corrected significance.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="tested groups", kept="")
-    ),
-    "Statistical Process Control": (
-        "Method: per process measure, set Shewhart individuals or EWMA control limits with numpy from a stable reference window, then flag points beyond the limits and runs of points on one side of the centre line.\n"
-        "Baseline: the measure's specification limits or its reference mean.\n"
-        "Accept: the reference window is stable (no points beyond its own limits), and every flagged point names the rule it breaks.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="measures", kept="")
-    ),
-    "Entity Matching": (
-        "Method: normalize names, addresses and codes, block candidate pairs on a shared key, score pairs with scikit-learn TfidfVectorizer character n-grams and cosine similarity, and link pairs above the match setting into one entity with scipy.sparse.csgraph connected components.\n"
-        "Baseline: exact matches on the normalised key.\n"
-        "Accept: on a 50-pair spot sample the matched pairs agree with the exact key where it exists, and every new match beyond the exact key carries its similarity score.\n"
-        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="blocks", kept="")
-    ),
-    "Data Agent": (
-        "Method: curate the measures and joins the owners ask about into one Genie room over the business tables, with Databricks ai_query only to word the answers; each sample question carries SQL that runs on the real tables.\n"
-        "Baseline: the questions owners answer today from reports.\n"
-        "Accept: every sample question's SQL returns rows on the real tables.\n"
-        "If data is insufficient: tables that cannot be joined along a verified path, or no sample question that returns rows, stop the run at the readiness gate."
-    ),
-}
+# D-SIZE3 (REQ-298): the technique guidance text is the kinds.json technique_guidance asset, filled in below once the asset loader exists.
+TECHNIQUE_IMPLEMENTATION_GUIDANCE = {}
 
 GENIE_READINESS_THRESHOLDS = {
     "A": {"min_rows": 200, "min_join_coverage": 0.8, "min_positives": 200, "min_class_rate": 0.005, "max_class_rate": 0.95, "min_outcome_windows": 2, "min_auc": 0.6, "min_pr_auc_lift": 1.5, "min_auc_gain": 0.02, "min_c_index": 0.6},
@@ -12851,7 +12632,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "727bdc713603bf4cdd82ad30d9ad9461d36ebd6989334ace09a188e7c9d3b7b1", "size": 304175}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "727bdc713603bf4cdd82ad30d9ad9461d36ebd6989334ace09a188e7c9d3b7b1", "size": 304175}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -22583,38 +22364,6 @@ def _implement_group_by_substitutes(tree) -> list:
             found.append(node.lineno)
     return found
 
-def _implement_widget_read(node) -> bool:
-    # REQ-329: the only value the group_by variable may hold is the widget's own: dbutils.widgets.get("group_by") or inspire_widget("group_by"),
-    # inside str() or .strip(), so the Grouping the person asked for is the Grouping the run uses.
-    if not isinstance(node, ast.Call):
-        return False
-    first = node.args[0] if node.args else None
-    if isinstance(first, ast.Constant) and first.value == INSPIRE_GROUP_BY and _implement_called_name(node) in ("get", "inspire_widget"):
-        return True
-    if isinstance(node.func, ast.Attribute) and node.func.attr == "strip":
-        return _implement_widget_read(node.func.value)
-    if isinstance(node.func, ast.Name) and node.func.id == "str" and len(node.args) == 1:
-        return _implement_widget_read(node.args[0])
-    return False
-
-
-def _implement_group_by_substitutes(tree) -> list:
-    found = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
-        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
-            targets, value = [node.target], node.value
-        elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor)):
-            targets, value = [node.target], None
-        else:
-            continue
-        names = [part for target in targets for part in ast.walk(target) if isinstance(part, ast.Name) and part.id == INSPIRE_GROUP_BY]
-        if names and not _implement_widget_read(value):
-            found.append(node.lineno)
-    return found
-
-
 def implement_grouping_problems(cells, grouping) -> list:
     if not (grouping or {}).get("applies"):
         return []
@@ -23468,6 +23217,42 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
         problems.append(f"{where} can reach its end without a return, so that path gives no outcome: end every path with a return "
                         f"of {IMPLEMENT_OUTCOME_SHAPE}")
     return problems
+
+IMPLEMENT_FORMULA_CHECK = "value formula"
+IMPLEMENT_OUTCOME_MISSING_MARK = "InspireOutcomeMissing"
+
+def _implement_writes_stake(tree) -> bool:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and (
+                INSPIRE_VALUE_AT_STAKE in node.value.lower() or node.value.strip().lower() == "currency"):
+            return True
+        if isinstance(node, (ast.Name, ast.keyword)) and (getattr(node, "id", None) or getattr(node, "arg", None)) == INSPIRE_VALUE_AT_STAKE:
+            return True
+    return False
+
+def implement_value_formula_problems(cells) -> list:
+    """REQ-1470: a notebook whose rows carry value_at_stake (or a currency) defines VALUE_AT_STAKE_FORMULA at top level, or its run stops
+    with InspireOutcomeMissing; this is the check of that, before any run, so a notebook without it goes back to Genie."""
+    parsed = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None]
+    if not any(_implement_writes_stake(tree) for _label, tree in parsed):
+        return []
+    found = None
+    for label, tree in parsed:
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+            if any(isinstance(t, ast.Name) and t.id == INSPIRE_VALUE_FORMULA_NAME for t in targets):
+                found = (label, node.value)
+    rule = (f"define {INSPIRE_VALUE_FORMULA_NAME} at top level, after the Parameters cell, as the {INSPIRE_VALUE_AT_STAKE} formula in plain "
+            "words, each amount a {name} that names a numeric column of the rows or a named assumption constant, followed by :money, "
+            f":number or :percent, such as {INSPIRE_VALUE_FORMULA_EXAMPLE!r}")
+    if found is None:
+        return [f"{IMPLEMENT_FORMULA_CHECK}: no cell defines {INSPIRE_VALUE_FORMULA_NAME} at its top level, so the run stops with "
+                f"InspireOutcomeMissing when it writes {INSPIRE_VALUE_AT_STAKE}: {rule}"]
+    label, value = found
+    if isinstance(value, ast.Constant) and not (isinstance(value.value, str) and re.search(r"\{[^{}]+\}", value.value)):
+        return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} is "
+                f"{ast.unparse(value)[:60]}, not a text with a {{name:format}} amount, so the run stops with InspireOutcomeMissing: {rule}"]
+    return []
 
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
@@ -32019,7 +31804,7 @@ def implement_is_not_found(error) -> bool:
     if str(getattr(error, "error_code", "") or "") in ("RESOURCE_DOES_NOT_EXIST", "NOT_FOUND"):
         return True
     text = str(error).lower()
-    return any(needle in text for needle in ("does not exist", "not found", "resource_does_not_exist", "not_found"))
+    return any(needle in text for needle in ("does not exist", "doesn't exist", "not found", "resource_does_not_exist", "not_found"))
 
 def implement_alert_gone(alert) -> bool:
     return str((alert or {}).get("lifecycle_state") or "ACTIVE").upper() in IMPLEMENT_ALERT_GONE
@@ -63860,6 +63645,11 @@ class JobLauncher:
                     self._implement_emit(uc_id, "Genie build", fill.get("summary") or "built", "ended_success",
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
+            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_FORMULA_CHECK)] if refill else []
+            if unrunnable:
+                error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
+                self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
+                return ended(({"status": "failed", "launched": False, "error": error}, job_id, fill))
             self._implement_update(key, status="previewing")
             outcome, job_id, run_id = self._implement_preview(uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names)
             self._implement_update(key, job_id=job_id, last_preview_run_id=run_id,
@@ -64396,6 +64186,7 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
+                + implement_value_formula_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
@@ -64551,7 +64342,23 @@ class JobLauncher:
     def _implement_run_known(self, use_case: dict, spec) -> str:
         return f"{(use_case or {}).get('result_table') or ''}\n{json.dumps(spec, ensure_ascii=False, default=str)}"
 
+    def _implement_notebook_digest(self, path: str) -> str:
+        try:
+            return hashlib.sha256(self._implement_export_text(path).encode("utf-8")).hexdigest()
+        except Exception:
+            return ""
+
     def _implement_preview(self, uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names, overrides=None) -> tuple:
+        # REQ-1470: a notebook whose run stopped with InspireOutcomeMissing is never launched again unchanged: the same check fails the same way.
+        missing = self.__dict__.setdefault("_implement_outcome_missing", {})
+        digest = self._implement_notebook_digest(notebook_path) if (uc_id, notebook_path) in {k[:2] for k in missing} else ""
+        if digest and (uc_id, notebook_path, digest) in missing:
+            said, job_id, run_id = missing[(uc_id, notebook_path, digest)]
+            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {IMPLEMENT_OUTCOME_MISSING_MARK} and the "
+                     f"notebook has not changed since, so it would stop the same way. The failing check: {said}")
+            self.logger.warning(f"[OUTCOME-MISSING REPEAT STOP] {uc_id}: {error[:600]}")
+            self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
+            return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
         tags = self._implement_tags(spec_nb, key, notebook_path)
         scheduled = implement_job_parameters(widget_names, spec, "full", key[0])
@@ -64584,6 +64391,10 @@ class JobLauncher:
                                                       record=lambda text: self._implement_update(key, status="failed", status_message=text[:4000]))
         else:
             outcome = {"status": "failed", "error": waited.get("error") or waited.get("status")}
+            if IMPLEMENT_OUTCOME_MISSING_MARK in str(outcome["error"]):
+                digest = self._implement_notebook_digest(notebook_path)
+                if digest:
+                    missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"])
         known = self._implement_run_known(use_case, spec)
         outcome.update({name: inspire_redact_text(outcome[name], set(), known)
                         for name in ("error", "stop_reason", "text") if outcome.get(name)})
