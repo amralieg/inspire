@@ -1,0 +1,4 @@
+REQ-1179 BLOCKED-PARTIAL not walked: build v1.6.2-rc.9 (dry-run, 0 leak hits, origin/dev 56d14ea0e) installed on my-gcp run 1118681494332006 FAILED: "Failed to create app inspire-c98-v1179. Workspace 8259555029405006 has reached the maximum limit of 100 apps." No App, job or other asset was created, so D-33 has nothing to delete.
+Note: the brief's gap text (Copy button clipboard text, scrollable statement box in the permission dialog; code in frontend/src/components/PermissionRequired.jsx) differs from the ledger row of REQ-1179 (infographic in Documents). The walk should cover both.
+Reuse: build is in ~/c98w/v1179/work/v1.6.2-rc.9-dry/release (Arclet inspire-w14, not persisted); settings ~/rcset_v1179.json; use venv ~/c98w/v1414/it/venv/bin/python for drive_install.py.
+WAITING none my-aws set profile in rcset_v1179.json to my-aws with an existing writable catalog and warehouse, re-run drive_install.py, then walk at 1440x900 and 1280x800
