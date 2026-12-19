@@ -233,7 +233,7 @@ function registerImplementRoutes(app, deps) {
     Object.defineProperty(req, 'query', { value: { ...(req.query || {}), ...pinned }, writable: true, configurable: true, enumerable: true });
     if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) Object.assign(req.body, pinned);
   }
-  const requireToken = (req, res, next) => requireIdentity(req, res, async (err) => {
+  const requireToken = (req, res, next) => (req.arrivedAt = req.arrivedAt || Date.now(), requireIdentity(req, res, async (err) => {
     if (err) return next(err);
     try {
       await pinTarget(req);
@@ -250,7 +250,7 @@ function registerImplementRoutes(app, deps) {
     }
     if (!hidden) return next();
     return PM_ERROR.sendFailure(res, 403, PM_ERROR.sessionRefusalText(hidden), { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
-  });
+  }));
   const liveCache = C.createLiveCache();
   const missingControlLogs = new Map();
   const fetchJsonFor = (req) => (path) => jsonOf(dbFetch, req.dbHost, req.dbToken, path);
@@ -1358,6 +1358,9 @@ function registerImplementRoutes(app, deps) {
   async function preflightOf(req, res) {
     try {
       const { probe, unknown, timings } = createPreflightProbes(preflightBudgetMs);
+      // REQ-1260: the time the sign-in, target pin and session checks took before this handler ran, so a walk shows whether the gap to the client's time is theirs.
+      const handlerStart = Date.now();
+      timings.before_handler = req.arrivedAt ? handlerStart - req.arrivedAt : 0;
       const sid = sessionIdOf(req);
       const warehouseId = warehouseOf(req);
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
@@ -1487,7 +1490,7 @@ function registerImplementRoutes(app, deps) {
         features,
         ...(capabilities === null ? {} : { capabilities: seen(capabilities, { unknown: true, why: 'the capability check did not answer in time' }) }),
         ...(unknown.length ? { unknown } : {}),
-        probe_ms: { ...timings },
+        probe_ms: { ...timings, handler: Date.now() - handlerStart },
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
         sample_copies: verdict.sample_copies.length ? { tables: verdict.sample_copies, schema: I.sampleCopyTarget(checkSpec.config.result_table, verdict.sample_copies[0]).split('.').slice(0, 2).join('.') } : null,

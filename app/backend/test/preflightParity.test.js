@@ -287,6 +287,7 @@ test('REQ-1260: the preflight answer carries each probe duration', async () => {
     for (const name of ['use_case', 'build_history', 'output', 'sources']) {
       assert.equal(typeof data.probe_ms[name], 'number', `probe_ms.${name}`);
     }
+    for (const name of ['before_handler', 'handler']) assert.equal(typeof data.probe_ms[name], 'number', `probe_ms.${name}`);
     assert.ok(data.probe_ms.output >= 50, `output took ${data.probe_ms.output} ms at 50 ms per statement`);
   } finally {
     await srv.close();
