@@ -53,3 +53,10 @@ test('REQ-353: the Data groups walker picks the Advanced build on the How step; 
   assert.match(src, /data-build-choice="advanced"/);
   assert.ok(src.indexOf('data-build-choice="advanced"') < src.indexOf('data-scope-part=grouping'), 'Advanced must be chosen before the step is looked for');
 });
+test('REQ-485: no walker opens #/results/<session>; the app resolves a run on #/review/<session> and #/results lands on #/home with no rows', async () => {
+  const { hashLink: link } = await import('../../../frontend/src/lib/runPages.js');
+  assert.equal(link('#/results/123'), null);
+  assert.equal(link('#/review/123')?.sessionId, '123');
+  const bad = readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n)).filter((n) => /goto\([^)]*#\/results\/\$\{/.test(readFileSync(new URL(`../${n}`, import.meta.url), 'utf8')));
+  assert.deepEqual(bad, []);
+});
