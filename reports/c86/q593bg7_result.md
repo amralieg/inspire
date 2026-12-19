@@ -1,0 +1,2 @@
+REQ-593b DUPLICATE scratch/c98_q593bg7 origin/dev@b27a6ed39 superseded by REQ-593d: the REQ-593d ledger row says "Supersedes REQ-593b" (same 2026-11-29 decision, refined). Matches earlier builders scratch/c98_q593b (db332793a), scratch/c98_q593bf5 (fc6f4e8dc), scratch/c98_q593bg6 (b9efa7bbb). REQ-593d work is on dev (1618cf5a1, 246f1e650, 76700f898, bb6452e44, d202936dc, 6debf32d3). No fix, no App, no run created, nothing to delete (D-33). Not walked: REQ-593d carries the live walk.
+DONE b27a6ed39
