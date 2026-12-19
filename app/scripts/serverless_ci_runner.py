@@ -45,18 +45,16 @@ def drop_mentioning(root, files, module):
     for f in files:
         sources.setdefault(f, text(os.path.join(root, f)))
     bad = {f for f, t in sources.items() if re.search(r"\b" + re.escape(module) + r"\b", t)}
+    # one pass per file: the sibling modules it imports (a per-pair regex over ~900 files takes minutes)
+    imports = {f: set(re.findall(r"^\s*(?:from|import)\s+(\w+)", t, re.M)) for f, t in sources.items()}
     grew = True
     while grew:
         grew = False
-        stems = {os.path.basename(f)[:-3]: os.path.dirname(f) for f in bad if f.endswith(".py")}
-        for f, t in sources.items():
-            if f in bad:
-                continue
-            for stem, d in stems.items():
-                if d == os.path.dirname(f) and re.search(r"^\s*(?:from|import)\s+" + re.escape(stem) + r"\b", t, re.M):
-                    bad.add(f)
-                    grew = True
-                    break
+        stems = {(os.path.dirname(f), os.path.basename(f)[:-3]) for f in bad if f.endswith(".py")}
+        for f, mods in imports.items():
+            if f not in bad and any((os.path.dirname(f), m) in stems for m in mods):
+                bad.add(f)
+                grew = True
     dropped = [f for f in files if f in bad]
     return [f for f in files if f not in bad], dropped
 
@@ -183,6 +181,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
         mine, dropped = drop_unimportable(root, mine, "psycopg")
+        print("psycopg probe dropped %d files, %d remain" % (len(dropped), len(mine)))
         if dropped:
             print("SKIPPED %d files: psycopg does not import on this image: %s" % (len(dropped), ", ".join(dropped)))
         if not mine:
@@ -196,6 +195,7 @@ def main(sha, suite, shard, files_globs, snapshot):
             if code >= 0 or attempt == 2 or dropped:
                 break
             mine, dropped = drop_mentioning(root, mine, "psycopg")
+            print("retry after signal %d: dropped %d files, %d remain" % (code, len(dropped), len(mine)))
             if not dropped or not mine:
                 break
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))

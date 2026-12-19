@@ -209,3 +209,16 @@ def test_a_signal_death_also_drops_files_that_import_a_sibling_test_module_that_
     sel = ["v197_a_test.py", "v198_b_test.py", "v199_c_test.py"]
     kept, dropped = ci.drop_mentioning(str(tmp_path), sel, "psycopg")
     assert kept == ["v199_c_test.py"] and dropped == ["v197_a_test.py", "v198_b_test.py"]
+
+
+def test_dropping_files_that_mention_a_module_stays_fast_on_a_large_test_folder(tmp_path):
+    """REQ-1460, REQ-229: run 847021714287339 never reached the drop on the real 900-file folder (per-pair regexes took minutes)."""
+    import time
+    for k in range(600):
+        (tmp_path / ("t%03d_test.py" % k)).write_text("import os\nfrom t%03d_test import x\n" % (k - 1 if k else 0))
+    (tmp_path / "t000_test.py").write_text("import psycopg\n")
+    sel = ["t%03d_test.py" % k for k in range(600)]
+    start = time.time()
+    kept, dropped = ci.drop_mentioning(str(tmp_path), sel, "psycopg")
+    assert not kept and len(dropped) == 600
+    assert time.time() - start < 10
