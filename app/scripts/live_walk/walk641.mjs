@@ -1,26 +1,14 @@
-// REQ-641 / T-641: Next stays disabled from the first paint of Classify, Links and Domains until the step is done.
+// REQ-641 / T-641: Next stays disabled from the first paint of Classify and Domains, and on Links whenever its read is still loading, until the step is done.
 // Usage: --tables catalog.schema.t1,catalog.schema.t2 [--business NAME]. Walks the Start wizard to the Domains step and cancels; it never starts a run.
 // An in-page MutationObserver reads Next the moment each step shows (before the step's own code reports); the walk then waits for Next and records when it came on.
 import { writeFileSync } from 'node:fs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { WATCHED, firstPaintFailures, watchNext } from './walk641Verdict.mjs';
 import { expandSchemaName, expansions, tickTables, waitNextEnabled } from './walkpick.mjs';
 
-export const WATCHED = ['tree', 'links', 'domains'];
-// Pure verdict: every watched step must have been seen with Next disabled at its first paint.
-export function firstPaintFailures(first) {
-  return WATCHED.filter((s) => first?.[s] !== true).map((s) => `T-641: Next was ${first?.[s] === false ? 'enabled' : 'never seen'} at the first paint of ${s}`);
-}
-export const watchNext = () => {
-  window.__firstNext = {};
-  const read = () => {
-    const step = document.querySelector('[data-wiz-step]')?.getAttribute('data-wiz-step');
-    const next = [...document.querySelectorAll('button')].find((b) => /^Next$/.test(b.textContent.trim()));
-    if (step && next && !(step in window.__firstNext)) window.__firstNext[step] = next.disabled;
-  };
-  new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
-};
+export { WATCHED, firstPaintFailures, watchNext };
 
 async function walkOne(browser, a, viewport, res, out) {
   const ctx = await openContext(browser, { viewport, theme: 'light' });
@@ -55,8 +43,8 @@ async function walkOne(browser, a, viewport, res, out) {
     const nextBtn = page.getByRole('button', { name: 'Next', exact: true });
     r.nextDisabledOnDomainsEntry = await nextBtn.isDisabled();
     await waitNextEnabled(page, nextBtn, 'domains grouping'); r.clicks.push('Next enabled when domains done');
-    r.firstNext = await page.evaluate(() => window.__firstNext);
-    r.failures = firstPaintFailures(r.firstNext);
+    r.firstNext = await page.evaluate(() => window.__firstNext); r.enabledWhileBusy = await page.evaluate(() => window.__nextBusy);
+    r.failures = firstPaintFailures(r.firstNext, r.enabledWhileBusy);
     r.shot = `shots/T-641_${viewport}.png`; await page.screenshot({ path: `${out}/${r.shot}` });
     await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {});
   } catch (e) {
