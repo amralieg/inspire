@@ -15,7 +15,7 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks(); const pages = page.locator('[data-pdf-page]'); const n = await pages.count();
-    c.ok(n >= 2, `PDF viewer drew ${n} of the 2 pages expected: a cover and a use case page`);
+    c.ok(n >= 2, `PDF viewer drew ${n}, expected a cover and a use case page (2 pages)`);
     const vp = page.viewportSize()?.width >= 1400 ? 'desktop' : 'laptop';
     for (let i = 0; i < n; i++) {
       const el = pages.nth(i);
