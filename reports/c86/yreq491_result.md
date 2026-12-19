@@ -1,2 +1,2 @@
 REQ-491 DUPLICATE scratch/c98_yreq491 3814bbfd0 REQ-491 is a read-only audit of REQ-440..490 ("what else did you forget"). The audit is done and every finding is already its own row on origin/dev (3814bbfd0): REQ-464, REQ-465, REQ-467 (BUILDING), REQ-466, REQ-478 (OPEN), REQ-480 (DONE). Nothing is left to build under REQ-491 itself, so there is no fix and no fail-first test. NOT-WALKABLE: audit row with no UI or run behaviour. Same conclusion as scratch/c98_q491 (c077575ef). No Apps, jobs, alerts, dashboards or Genie spaces created (D-33 n/a). Lines added/removed: src 0/0, tests 0/0.
-DONE 4b4b99b18
+DONE 75ca5f03c
