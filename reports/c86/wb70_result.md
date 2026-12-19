@@ -4,3 +4,5 @@ REQ-1471 NOT-WALKABLE 484920d7a none none CI tooling, no App screen. Proof: serv
 REQ-179 NOT-WALKABLE 484920d7a none none One-time integration recovery of the agent notebook, no UI surface. Proof: h179 result (c312a5985): noCompanyNames 11/11, notebook cmp identical, bundle clean; its Python behavioural suite (86 failures fixed) was NOT run, so the row stays unproven until a serverless Python run of dev.
 REQ-197 NOT-WALKABLE 484920d7a none none No UI path forces a rebuild that fails before publish. Proof: q197n result (5a6529852): rc2_fix_failed_rebuild_test.py + rc2_fix_candidate_leak_test.py 12 passed; not re-run here.
 REQ-210 NOT-WALKABLE 484920d7a none none Symptom needs a vibe rebuild that publishes a side App (install, discovery, MVP build, rebuild: hours). Proof: q210n result (86ad7a2fa): three rc2_fix_* tests 35 passed; not re-run here. Closes with the REQ-238 lifecycle.mjs vibe-change walk.
+Cleanup (D-33): App inspire-c98-wb70 deleted; workspace folder c98wb70 (release files, walk results) deleted; no schemas, jobs, Genie spaces or dashboards were created by this task (no c98_wb70 schema exists in the install catalog).
+DONE 2c15d960b
