@@ -6,3 +6,4 @@ Dev already satisfies the row; no code change needed (earlier brief m249 reached
 - Live walk: the dump comes from Genie-generated code in a real discovery run; no UI click reproduces it on demand. NOT-WALKABLE: the passing guard test is the proof.
 - Created nothing on any workspace (no App, job, alert, dashboard, Genie space); D-33 has nothing to delete.
 REQ-249 NOT-WALKABLE 85941850f dev already has the write-time guard and jargon term; 24 tests pass
+DONE b19777abb
