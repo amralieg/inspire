@@ -1,0 +1,2 @@
+REQ-AUD-04 FIXED origin/dev aa1381c5c already satisfies the row: c58277a7f (access check on every wizard step Data to Review, 2026-12-07), 6235f43ca and 8536a68cc (Data step access note, 2026-12-04). The ledger row is stale (recorded 2026-12-02). Local run on branch scratch/c98_qaud04 (= origin/dev aa1381c5c): w71dAud04Late.ui.test.mjs (2 tests) and c33WizA1Start.ui.test.mjs REQ-AUD-04 tests (2 tests): 4 of 4 REQ-AUD-04 tests pass; exit 0.
+Live walk: build of v1.6.2-rc.8 dry-run from aa1381c5c in progress on my-adp (my-aws paused for walks per D-C104-3); not yet installed.
