@@ -65,3 +65,5 @@ export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.
     await page.waitForTimeout(Math.min(5000, Math.max(50, ms / 10)));
   }
 }
+// REQ-440 walk fix: the Build MVP wizard shows "Loading the steps..." with no Next button for a while; a walk that stops at the first missing Next reads that as the end of the wizard. True while the dialog text still says it is loading.
+export const stillLoading = (text) => /\bLoading\b/i.test(String(text || ''));
