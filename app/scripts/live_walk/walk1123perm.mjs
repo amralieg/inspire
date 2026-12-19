@@ -29,7 +29,12 @@ export const spec = {
     });
   },
   async steps(page) {
-    await page.waitForSelector('[data-permission-dialog]', { timeout: 30000 }).catch(() => {});
+    // The start page treats its refused reads as an empty list; opening the start wizard makes further reads, each refused once with the grants.
+    const opened = await page.waitForSelector('[data-permission-dialog]', { timeout: 6000 }).then(() => true, () => false);
+    if (!opened) {
+      await page.getByRole('button', { name: /Start New Discovery/ }).first().click({ timeout: 10000 }).catch(() => {});
+      await page.waitForSelector('[data-permission-dialog]', { timeout: 30000 }).catch(() => {});
+    }
     const adv = page.locator('[data-permission-advanced] > summary');
     if (await adv.count()) { const open = await page.locator('[data-permission-advanced]').evaluate((e) => e.open); if (!open) await adv.click(); }
     await page.locator('[data-permission-statements]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
