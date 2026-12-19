@@ -1,0 +1,8 @@
+# v1470 result (REQ-1470)
+Note: the ledger row REQ-1470 (anomaly notebook VALUE_AT_STAKE_FORMULA guard) is not walkable in a fresh App (g1470). The gap named in the brief (Copy clipboard text, scrollable statement box in the permission dialog) is REQ-300 behaviour; walked with walk300_408.mjs.
+Build: dry-run v1.6.2-rc.9 from origin/dev 56d14ea0e, scratch App inspire-c98-v1470 on my-gcp, installer run 196765405284005.
+Fixture (to delete, D-33): schema c98_wk8_inst.c98_v1470_fx (tables t1,t2,t3); workspace folder /Users/<me>/c98v1470; App inspire-c98-v1470.
+v1470r1: install run 196765405284005 on my-gcp FAILED (infrastructure): RuntimeError Create failed: Failed to create app inspire-c98-v1470. Workspace 8259555029405006 has reached the maximum limit of 100 apps (step_create_app_and_find_sp). Not deleted other Apps to make room.
+v1470r1: resubmitted once on my-aws (installer run 926250318486797, submitted 14:10Z by v1470, RUNNING at 14:12Z); settings ~/rcset_v1470.json (catalog amr_ali_cat, warehouse 7c313dcbcd3119c1, App inspire-c98-v1470, workspace folder c98v1470).
+Cleanup due (D-33) on my-aws: App inspire-c98-v1470, workspace folder /Users/<me>/c98v1470, fixture schema amr_ali_cat.c98_v1470_fx; nothing created yet on my-gcp beyond uploaded release folder c98v1470 (delete it).
+WAITING 926250318486797 my-aws when installer SUCCESS: create fixture amr_ali_cat.c98_v1470_fx (t1,t2,t3), grant walk identity and App SP, submit walk300_408.mjs via submit_walk.py (--base /Workspace/..., -- before walk args; --tables amr_ali_cat.c98_v1470_fx.t1,t2,t3 --revoke-app-sp <SP> --warehouse 7c313dcbcd3119c1), record REQ-1470 rows, delete App/fixture/folders
