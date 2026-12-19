@@ -45,3 +45,4 @@ REQ-652_step08 PASS laptop run 602340885664219 my-aws, App https://inspire-c98-q
 REQ-652_step09 PASS laptop run 602340885664219 my-aws, App https://inspire-c98-q652-7474654331476930.aws.databricksapps.com, shot REQ-652_step09_laptop.png, 0 console/page/4xx-5xx errors, walker commit 8a6075b89
 REQ-652 PASS 20/20 rows (open + wizard pages 1-9, desktop 1440x900 and laptop 1280x800), each page shows question, explainer and example; run 602340885664219 results in /Workspace/Users/amr.ali@databricks.com/walks/q652r11_20261219T094213Z (read by q652r12).
 Cleanup D-33 (q652r12): deleted App inspire-c98-q652 on my-aws (state DELETING, delete accepted) and schema amr_ali_cat.c98_q652r8_fx (confirmed gone). Journey and walk job runs are finished SUBMIT_RUNs, nothing live. Not deleted: nothing refused.
+DONE 374b990ba
