@@ -34888,10 +34888,12 @@ def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
         problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
     if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
         problems.append("order must be an integer of 1 or more")
-    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
+    # REQ-579: a Match run has a typed business name for its domain and no tables of its own; the Node plan check (runPlans.js validatePlan) exempts the same two rules.
+    is_match = plan.get("run_type") == "Match"
+    if "domain" in plan and not is_match and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
         problems.append("domain must be one word")
     fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
-    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
+    for key, minimum in (("core_tables", 0 if is_match else 1), ("context_tables", 0)):
         if key in plan:
             tables = plan[key]
             if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)

@@ -97,6 +97,15 @@ def test_the_launch_params_of_a_match_plan_are_read_as_match_mode_with_the_typed
     assert plan["user_use_cases"][0]["text"] == "Customer lifetime value"
 
 
+def test_the_plan_match_start_writes_is_usable_with_a_typed_business_name_and_no_tables(agent_ns):
+    """REQ-579 (wb42r7s): POST /api/inspire/match/start records a Match plan with the typed business name as its domain and no core tables
+    (the Node plan check exempts Match from both); the notebook check must agree or every Match run fails "cannot be used"."""
+    plan = {"plan_version": 1, "plan_id": "match-9", "session_id": "9", "run_type": "Match", "domain": "Walk Retail", "core_tables": [], "planned_at": "2026-12-19T00:00:00Z"}
+    assert agent_ns["inspire_run_plan_problems"](plan, "match-9", 9) == []
+    discover = dict(plan, run_type="Discover")
+    assert len(agent_ns["inspire_run_plan_problems"](discover, "match-9", 9)) == 2, "a Discover plan still needs a one-word domain and a core table"
+
+
 def test_a_match_run_never_ends_with_the_discover_good_bar_wording(agent_ns):
     """RC7W-W2-10: the Good bar is a Discover filter; a Match run keeps the typed use cases, so its exit is not "no use case was found"."""
     inst = _planned_inst(agent_ns)
