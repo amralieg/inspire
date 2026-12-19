@@ -29,7 +29,11 @@ export const spec = {
     await page.getByRole('button', { name: new RegExp(`^Calculate value for ${n}$`) }).first().click();
     // when some already have a value the dialog asks which ones: take the one that includes all
     const dlg = page.getByRole('dialog', { name: 'Calculate value' });
-    if (await dlg.isVisible().catch(() => false)) await dlg.getByRole('button', { name: /all|calculate/i }).last().click().catch(() => {});
+    // REQ-784: the default is "Only the N with no value" (button "Calculate 0" when all have one), so pick "All N" first
+    if (await dlg.isVisible().catch(() => false)) {
+      await dlg.getByRole('radio', { name: /^All \d+/ }).check();
+      await dlg.getByRole('button', { name: new RegExp(`^Calculate ${n}$`) }).click();
+    }
     await page.locator('[data-value-run-progress]').waitFor({ timeout: 30000 });
     for (let i = 0; i < 100 && peakInflight(events) < POOL; i += 1) await page.waitForTimeout(100);
     await page.waitForTimeout(1500);

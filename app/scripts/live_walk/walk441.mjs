@@ -15,7 +15,8 @@ export const spec = {
     const bar = page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
     await bar.getByRole('button', { name: new RegExp(`^Calculate value for ${n}$`) }).click();
     const dlg = page.locator('[role=dialog]');
-    if (await dlg.count()) await dlg.getByRole('button', { name: /^Calculate \d+/ }).click(); // some already hold a value: keep the safe default
+    // REQ-784: when some already hold a value the default is "Only the N with no value" (button "Calculate 0" if all have one): pick "All N"
+    if (await dlg.count()) { await dlg.getByRole('radio', { name: /^All \d+/ }).check(); await dlg.getByRole('button', { name: new RegExp(`^Calculate ${n}$`) }).click(); }
     a.sawRunning = await page.getByText(RUNNING).first().waitFor({ timeout: 30000 }).then(() => true, () => false);
     // the run ends when the bar offers Calculate again
     await bar.getByRole('button', { name: /^Calculate value for \d+$/ }).waitFor({ timeout: 600000 });
