@@ -9,5 +9,5 @@ After: v166_names_bound_once_test + r47_req396_threshold_pin_test + req353_statu
 Lines: src 0 added, 128 removed across 4 files (2 sources, 2 bundled copies; 32 per source copy); tests 0/0.
 No App, job, alert, dashboard or Genie space created. Only local pytest; no serverless run (node CI hold respected; GitHub CI for the node suites is the coordinator's).
 
-REQ-225 FIXED scratch/c98_xreq225 COMMIT_SHA NOT-WALKABLE (no UI): test evidence above
-DONE COMMIT_SHA
+REQ-225 FIXED scratch/c98_xreq225 effa76385 NOT-WALKABLE (no UI): test evidence above
+DONE effa76385
