@@ -1,4 +1,5 @@
 import { EMPTY, ageBars, alarmBars, backlogChart, flowChart, trendTiles } from './trends.js';
+import { moneyKindOf } from './impact.js';
 import { Icon } from './icons.jsx';
 import { Tiles } from './Kpis.jsx';
 import ChartCard, { BarsCard } from './ChartCard.jsx';
@@ -14,7 +15,7 @@ export default function TrendCards({ trends, impact, error, latest, page, app, t
   );
   return (
     <section className="trends" aria-label="Trends" data-trends>
-      <Tiles tiles={trendTiles(trends, { impact, latest, onFix, onRuns, onFeedback })} label="Trends" fold="trends" />
+      <Tiles tiles={trendTiles(trends, { impact, latest, moneyKind: moneyKindOf(page), onFix, onRuns, onFeedback })} label="Trends" fold="trends" />
       <section className="charts">
         {card(backlogChart(trends))}
         {card(flowChart(trends))}
