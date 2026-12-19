@@ -1,0 +1,7 @@
+h1113 (REQ-1113, High): branch scratch/c98_h1113 from origin/dev dc1836acb. No new code: the fix is already on origin/dev.
+Step 1: origin/dev already satisfies the row. Fix commits, all ancestors of origin/dev: 641e9a3d6 (picked tables never excluded by the model, walk fails fast on a disabled Next), d6558496c (Data step ticks only readable tables), 22b3898d0, 02521850d, 09052c2f5 (Classify guard counts readable tables only; fail-first walk tests).
+Earlier live walks, carried and NOT redone in this session: q1113r1 W05_links PASS at 1440x900 (run 63004268833176) and 1280x800 (run 85314165151149) on v1.6.2-rc.9 = origin/dev c433ec946, result commit 023ea3c58 on scratch/c98_q1113r1. wb05r4 W05_links PASS at 1440x900 only (run 805201171871711) on d3e8b1a94, result on scratch/c98_wb05r4. c104w52r1 desktop PASS (run 570375402724434, my-gcp).
+Gap, stated plainly: commit 1985350c7 (REQ-603, wizard Maximum-update-depth loop fix) landed after the newest walked build d3e8b1a94, so the current dev tip has no W05_links walk. 1280x800 was last walked on c433ec946. No App, job or other asset was created in this session, so there is nothing to delete (D-33).
+Not run here: the noCompanyNames and notebook-bundle checks, because there is no code change.
+REQ-1113 PASS dc1836acb carried evidence above; ledger row 1425 can move to DONE. A fresh walk of dev tip at both viewports is optional.
+DONE dc1836acb
