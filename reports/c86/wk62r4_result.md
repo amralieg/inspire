@@ -13,3 +13,4 @@ Served asset hash = built index-LnQVPQbl.js: MATCH (probe run 1069192378372144 m
 D-33 cleanup done: deleted workspace folders c98wk62r1, walks/wk62r2_20261219T205203Z, walks/wk62r3_20261219T211355Z, walks/wk62r4_20261219T211914Z (get-status: not found). No App, job, schema or catalog was created.
 Not worked on: any other REQ; the switch that removes the infographic page in the live UI.
 Not worked on: any other REQ; the switch that removes the infographic page in the live UI.
+DONE e8c6741a0
