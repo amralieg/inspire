@@ -4,3 +4,4 @@ Closing grep: the only non-schema createDataFrame call sites in inspire_lib.py a
 Checks: noCompanyNames.test.js 11/11 pass; both agent notebook copies cmp-identical; bundle-agent-notebook.mjs leaves no diff. No code change in this branch, so no APP commit.
 NOT-WALKED: the 1 h sweep needs a live run; no live walk done (fits only on my-aws, not requested for an on-dev row).
 Created nothing (no App, job, alert, dashboard, Genie space).
+DONE 740121ee0
