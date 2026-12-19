@@ -83,6 +83,33 @@ def test_must_keep_public_text_passes(text):
     assert lp.find_leaks(text) == [], f"must keep {text!r}"
 
 
+OWNER = "am" + "r"  # pieces: this file adds no real handle to the diff it guards
+HANDLES = {
+    "dotted sign-in handle": OWNER + "." + "ali",
+    "underscored catalog with suffix": OWNER + "_" + "ali_cat_02",
+    "joined catalog with project suffix": OWNER + "ali_project",
+}
+
+
+@pytest.mark.parametrize("name", sorted(HANDLES))
+def test_req071_owner_handle_and_catalog_variants_are_masked(name):
+    """REQ-071: the publisher masked only one spelling, so dotted handles, suffixed catalogs and App ids reached the public ledger."""
+    planted = f"Ask {HANDLES[name]} to grant it; the App (app-zq9x4k) reads {HANDLES[name]}.sales.orders"
+    assert lp.find_leaks(planted), "the gate must see the planted names"
+    clean, counts = lp.sanitize(planted)
+    assert lp.find_leaks(clean) == [] and HANDLES[name] not in clean and "app-zq9x4k" not in clean, clean
+    assert counts["scratch App name"] == 1
+
+
+def test_req0847_gate_flags_dotted_sign_in_handle_alone():
+    """REQ-0847: the publisher masked the dotted handle but the gate did not flag it, so a hand-edited ledger row could carry it."""
+    assert lp.find_leaks("Ask " + HANDLES["dotted sign-in handle"] + " to grant it"), "the gate must flag the handle by itself"
+
+
+def test_req071_public_repo_owner_handle_is_kept():
+    assert lp.sanitize("see github.com/" + OWNER + "alieg/inspire")[0].endswith(OWNER + "alieg/inspire")
+
+
 def test_sanitizer_removes_every_planted_leak():
     raw = (
         'REQ-9 | 11-13 | run 40478529397665 by someone@example.com at /Users/someone/x, '

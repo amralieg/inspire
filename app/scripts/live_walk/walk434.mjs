@@ -3,9 +3,11 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
+const STEP_LIMIT = 20;
 const SHORT = 'Estimated, not promised';
 const out = () => { const i = process.argv.indexOf('--out'); return (i > 0 && process.argv[i + 1]) || process.env.WALK_OUT || '.'; };
 const shot = (page, id) => { mkdirSync(`${out()}/shots`, { recursive: true }); return page.screenshot({ path: `${out()}/shots/${id}_${page.viewportSize().width}.png` }).catch(() => {}); };
+const expect_enabled = async (btn) => { for (let t = 0; t < 24; t++) { if (await btn.isEnabled().catch(() => false)) return true; await new Promise((r) => setTimeout(r, 5000)); } return false; };
 export const spec = {
   id: 'REQ-434', title: 'Value disclaimer on card, drawer, Calculate dialog and exports', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -31,22 +33,24 @@ export const spec = {
     if (!dr) fail('REQ-434-DRAWER', 'no disclaimer note, info icon or titled value box inside the opened use case drawer');
     await shot(page, 'REQ-434-DRAWER');
     // DIALOG: Calculate value / Edit value opens the value dialog; step through to the save step, which shows the disclaimer.
-    const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first();
-    if (!(await btn.count())) await page.locator('[data-value-calculate], [data-value-edit]').first().click({ timeout: 20000 }).catch(() => {});
-    else await btn.click({ timeout: 20000 }).catch(() => {});
+    // The list card behind the drawer has its own Edit button; click only the one inside the open drawer (REQ-434 walker defect, q434r2sr4).
+    const inDrawer = scope.locator('[data-value-edit], [data-value-calculate], button[aria-label="Edit value"], button:has-text("Calculate value")').first();
+    await inDrawer.click({ timeout: 20000 }).catch((e) => fail('REQ-434-DIALOG', `no Edit or Calculate button inside the drawer: ${String(e.message).split('\n')[0]}`));
     // An already-calculated value box opens a small edit panel first; its Recalculate button opens the Calculate dialog.
-    const recalc = page.getByRole('button', { name: /^Recalculate/ }).first();
+    const recalc = page.locator('[role=dialog]:visible').getByRole('button', { name: /^Recalculate/ }).first(); // the edit panel is its own dialog, outside the drawer (q434nr5)
     if (await recalc.waitFor({ timeout: 5000 }).then(() => true, () => false)) await recalc.click({ timeout: 20000 }).catch(() => {});
     const dlg = page.locator('[role=dialog]').last();
     let seen = 0;
     try {
       await dlg.waitFor({ timeout: 30000 });
-      for (let i = 0; i < 8 && !seen; i++) {
+      for (let i = 0; i < STEP_LIMIT && !seen; i++) {
         seen = await dlg.locator('[data-value-disclaimer]').count();
         if (seen) break;
         const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();
-        if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
-        await next.click().catch(() => {}); await page.waitForTimeout(6000);
+        // The data step reads the metastore first and keeps Next disabled meanwhile: wait for it instead of giving up.
+        if (!(await next.count()) || !(await next.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false))) break;
+        if (!(await expect_enabled(next))) break;
+        await next.click().catch(() => {}); await page.waitForTimeout(3000);
       }
     } catch (e) { fail('REQ-434-DIALOG', `value dialog did not open: ${String(e.message).split('\n')[0]}`); }
     this.dialog = seen;
