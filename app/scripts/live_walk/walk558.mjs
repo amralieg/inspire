@@ -2,7 +2,9 @@
 // Read only: presses Next through every page, never Accept and save. Usage: --session <run id> [--uc <use case title>].
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
-export const REFUSAL = /no date column|cannot work out a value per year|work out a value per year/i;
+const REFUSAL = /no date column|cannot work out a value per year|work out a value per year/i;
+// The shipped fix shows the notice "This table has no date column, so go/inspire assumed its records cover one year": that is the PASS state, not a refusal.
+export const isRefusal = (text) => REFUSAL.test(text) && !/assumed/i.test(text);
 export const REQUIRED = ['Data', 'Kinds', 'Value story'];
 const current = (d) => d.locator('ol[aria-label="Steps"] li[aria-current="step"]').first().innerText().then((t) => t.replace(/^[✓\d\s]+/, '').trim()).catch(() => '');
 export const spec = {
@@ -20,7 +22,7 @@ export const spec = {
     for (let i = 0; i < 16; i++) {
       await d.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
       const name = await current(d); const text = await d.innerText();
-      seen.push({ name, refusal: REFUSAL.test(text), alerts: await d.locator('[role=alert]').count(), retry: await d.getByRole('button', { name: /^Retry/ }).count(), text: text.replace(/\n+/g, ' / ').slice(0, 300) });
+      seen.push({ name, refusal: isRefusal(text), alerts: await d.locator('[role=alert]').count(), retry: await d.getByRole('button', { name: /^Retry/ }).count(), text: text.replace(/\n+/g, ' / ').slice(0, 300) });
       if (name === 'Kinds' && a.out && !a.shotKinds) { a.shotKinds = true; await page.screenshot({ path: `${a.out}/shots/REQ-558_kinds_${page.viewportSize().width}.png` }).catch(() => {}); }
       const next = d.getByRole('button', { name: /^Next$/ });
       if (!(await next.count())) break;
@@ -39,4 +41,4 @@ export const spec = {
     return c.failures;
   },
 };
-main(spec, import.meta.url);
+if (process.argv[1] === new URL(import.meta.url).pathname) main(spec, import.meta.url);

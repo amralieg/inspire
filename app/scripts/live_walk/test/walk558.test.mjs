@@ -1,0 +1,10 @@
+// REQ-558: the walker must not call the shipped "assumed one year" notice a refusal (live run 179079248766973 failed on exactly that).
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { isRefusal } from '../walk558.mjs';
+test('the assumed-one-year notice is not a refusal', () => {
+  assert.equal(isRefusal('This table has no date column, so go/inspire assumed its records cover one year. Treat the value as an estimate.'), false);
+});
+test('a real refusal is still caught', () => {
+  assert.equal(isRefusal('go/inspire cannot work out a value per year: no date column.'), true);
+  assert.equal(isRefusal('This table has no date column.'), true);
+});
