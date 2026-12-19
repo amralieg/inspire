@@ -7,3 +7,4 @@ Fail-first: test_serverless_ci.py on origin/dev's serverless_ci.py: 9 failed, 33
 Pre-push: noCompanyNames 11/11, notebook copies identical, bundle script leaves no diff. Lines: src +100 -4ish (serverless_ci.py), tests +~110.
 D-33: created no App, job, alert, dashboard or Genie space; no new serverless run (CI hold, no new runs needed: earlier live py gate runs are in q1474r3 result).
 REQ-1474 NOT-WALKABLE scratch/c98_h1474 79d30df2a CI tooling, no UI; proof is the passing test on the branch plus the earlier live py gate runs. Node suites on serverless stay with REQ-1471.
+DONE b14ffb5440bbbd95726eead4ec3165a3a21047c1
