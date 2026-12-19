@@ -1,4 +1,4 @@
 REQ-605 PASS-ON-DEV scratch/c98_q605 f039e503e: already fixed on origin/dev by 51c7dad3c (Score/Value boxes centred under headers, ROI own column), merge 6e2895102, test de-flake 0659721bf. Fail-first test T-605-01 (app/frontend/test/ui/results.ui.test.mjs): run locally with the pre-fix UseCaseRow.jsx and ResultsPage.jsx it FAILS; on origin/dev f039e503e it PASSES (1440 and 1280, first 3 rows, tolerance 8px, 0 page errors). No new code needed.
 REQ-605 NOT-WALKABLE the Results list needs a finished discovery run with scored use cases, which a scratch install cannot produce inside this budget; the passing UI test on dev is the proof. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
 Not done: live my-aws walk, serverless CI, GitHub CI citation (no code change on this branch).
-DONE 03ea2f550
+DONE 355a907cd
