@@ -21,3 +21,4 @@ REQ-1317_desktop PASS 1440x900, build 5f7fced53, App inspire-c98-q1317 (https://
 REQ-1317_laptop PASS 1280x800, same build and App, same clicks: "REQ-1317 box label="Records counted" text="300"", console=0 page=0 bad responses none, screenshot shots/REQ-1317_laptop.png.
 Note: the live use case already had a record count (300), so this walk proves the label is a real count, never 0 and never blank. The "Not set before the plan exists" branch is proven by test C86-VALUE-RECORDS0 (fail-first on a757eab20^, pass on dev), not by this walk.
 Cleanup D-33 done on my-adp: App inspire-c98-q1317 deleted (owned_cleanup.py), installer job 130138642486 deleted, workspace folders c98q1317 and c98q1317r1 deleted (c98q1317r2 was already absent). The discovery session and runs 967968251009449 / 779100708786615 are finished runs with no standing asset to delete. Skipped: nothing.
+DONE 194fe0f1a
