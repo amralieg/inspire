@@ -60,3 +60,18 @@ test('REQ-080 must fail before: L02 gives the App SP CAN MANAGE on the results f
   assert.match(l02, /a\['app-sp'\]/);
   assert.ok(l02.indexOf('grantAppFolder(') > 0 && l02.indexOf('grantAppFolder(') < l02.indexOf("'/api/run'"), 'grant must come before /api/run');
 });
+test('REQ-080 must fail before: a 202 launch_pending answer is followed by its launch id until the run id arrives', async () => {
+  const { followLaunch } = await import('../lifecyclePlan.mjs');
+  const seen = [];
+  const answers = [{ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } }, { status: 200, ok: true, json: { run_id: 77 } }];
+  const get = async (p) => { seen.push(p); return answers.shift(); };
+  const first = { status: 202, ok: true, json: { state: 'starting', launch_id: 'L1', launch_pending: true, pending_id: 'L1' } };
+  const done = await followLaunch(first, get, async () => {}, 10);
+  assert.equal(done.json.run_id, 77);
+  assert.deepEqual(seen, ['/api/run/launch/L1', '/api/run/launch/L1']);
+  const same = await followLaunch({ status: 200, ok: true, json: { run_id: 5 } }, get, async () => {}, 10);
+  assert.equal(same.json.run_id, 5);
+  await assert.rejects(() => followLaunch(first, async () => ({ status: 202, ok: true, json: { launch_id: 'L1' } }), async () => {}, 3), /still starting/);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /followLaunch\(/);
+});

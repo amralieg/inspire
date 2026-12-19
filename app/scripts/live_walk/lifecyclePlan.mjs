@@ -54,3 +54,16 @@ export function discoveryBody({ business, tables, database, warehouse, out }) {
     params: { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '15_operation': 'Discover Use Cases', '11_generation_path': out },
   };
 }
+
+// REQ-080: /api/run answers 202 {state:'starting', launch_id} when the workspace is slow; GET /api/run/launch/:id resolves to the same status and body the start would have had.
+export async function followLaunch(first, get, sleep, tries = 40) {
+  let r = first;
+  for (let i = 0; r.status === 202 && i < tries; i++) {
+    const id = r.json.launch_id || r.json.pending_id;
+    if (!id) break;
+    await sleep(3000);
+    r = await get(`/api/run/launch/${id}`);
+  }
+  if (r.status === 202) throw new Error(`launch still starting after ${tries} checks: ${r.text || JSON.stringify(r.json).slice(0, 200)}`);
+  return r;
+}

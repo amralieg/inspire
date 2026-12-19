@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryBody } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryBody, followLaunch } from './lifecyclePlan.mjs';
 import { grantAppFolder } from './fixture.mjs';
 
 const a = args();
@@ -48,7 +48,7 @@ const handlers = {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
     // REQ-080: /api/run saves its files under the results folder with the App's own token, so the App SP needs CAN MANAGE there first (403 "can't write to" otherwise).
     if (a['app-sp']) { try { await grantAppFolder({ host: process.env.WALK_HOST, token: TOKEN, appSp: a['app-sp'], folder: out }); } catch (e) { return fail(String(e.message || e)); } }
-    const l = await api('POST', '/api/run', discoveryBody({ business: a.business, tables: ctx.tables, database: ctx.db, warehouse: ctx.wh, out: a.out }));
+    let l; try { l = await followLaunch(await api('POST', '/api/run', discoveryBody({ business: a.business, tables: ctx.tables, database: ctx.db, warehouse: ctx.wh, out: a.out })), (p) => api('GET', p), sleep); } catch (e) { return fail(String(e.message || e)); }
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
     ctx.runId = l.json.run_id;
