@@ -25,3 +25,16 @@ B01 laptop PASS Review list shows Build MVP (19 buttons); walk run 3697414454762
 B04 laptop PASS Open MVP offered on 'Grow Revenue from Dormant Customers' (session 179762426048193897); run 36974144547621, 0 console errors, 0 4xx/5xx, shot B04_open_mvp_laptop_light.png
 B05 laptop FAIL same as desktop (run 36974144547621): page reads '0 of 1 MVP ready / 1 published, with results not trusted yet' (PR-AUC lift 1.36 < 1.5 on fixture); first file app/scripts/live_walk/mvpChecks.mjs mvpPageData; shot B05_mvp_page_data_laptop_light.png
 B06 laptop FAIL same as desktop (run 36974144547621): 'not green: Dashboard, Alert' (delivery record is genie_space+app only, walk expects all); first file mvpChecks.mjs mvpAssetsGreen; shot B06_mvp_assets_green_laptop_light.png
+REQ-043 FAIL-partial in-space check only: Genie space of the built MVP answered 1 question ("How many customers... top 5 by revenue") COMPLETED with a text answer and SQL, 500 customers and a top-5 list, via the Genie conversation API on my-gcp (conversation 01f1fb50cee61e9fa118f26a4a34063c). Not proven: 3 questions through the in-App Ask Genie on a fresh build (no walk script exists)
+REQ-028 FAIL that same answer is about 6 lines (a count sentence plus a 5-item list plus a closing sentence), not 1 sentence plus a table; this was the space, not the App Genie panel, so it is evidence of a likely miss, not proof. First file shell_agent.py:46-48
+REQ-053 BLOCKED header check needs a table rendered in the App Genie panel; the space answer used a bulleted list, no table headers to judge; no panel walk script on this branch
+REQ-029 BLOCKED no walk script for the "fix this" option buttons in the App Genie panel; not run
+REQ-030 BLOCKED no walk script for next-step chips changing the page; not run
+REQ-044 BLOCKED no walk script; needs Genie forced off on a build; not run
+REQ-045 BLOCKED vibe add-column needs a new version build of the MVP (long run) and no walk script; not run
+REQ-046 BLOCKED vibe build with an unmet ask needs a built version spec and a rebuild; not run
+REQ-047 BLOCKED remove-section vibe needs a rebuild; not run
+REQ-1128 BLOCKED (not PASS) the B-row walk reached B04 PASS at both viewports; B05 and B06 FAIL at both on walk expectations (rows above); REQ-045/046/047 not run
+REQ-1129 BLOCKED REQ-043 partial, REQ-028 likely miss, 029/030/044/053 not run (rows above)
+D-33 cleanup (owned_cleanup.py --execute, my-gcp): deleted Apps inspire-c98-c104w17 and inspire-live-walk-order-3, Genie space 01f1fb3f9618135f925600fdfec52bd4. SKIPPED (destructive, not retried): schema c98_wk8_inst._inspire_live_walk_ai007uc002 refused delete, "not empty, 18 tables"; a force drop is left for Amr. Also kept: install schema c98_wk8_inst._inspire, install and walk job runs, grants on c98_wk8_data
+BLOCKED REQ-045/046/047 and REQ-029/030/044/053 have no walk scripts and need a rebuild of the MVP; REQ-028 likely miss, REQ-043 partial; non-empty schema c98_wk8_inst._inspire_live_walk_ai007uc002 left
