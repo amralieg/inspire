@@ -19,3 +19,5 @@ hw21br2 run 368505217591133 FAIL (both attempts 403 on every /api/inspire/*) roo
 Fix: walk session 179769334069126068 (discovery, launched by the walk SP, 11 use cases in __inspire_usecases).
 REQ-580 NOT-WALKABLE here: needs a full All Tables discovery run (hours); evidence dev 6e18ce464, app/agent/tests/unit/c34_alltables_test.py 9 passed locally (python venv, one file). Live walk still owed by the coordinator.
 REQ-599 WALK SUBMITTED run 873571214294602 (my-gcp, walk599.mjs --session 179769334069126068, results /Workspace/Users/amr.ali@databricks.com/walks/hw21br3_20261219T175810Z)
+REQ-563 REQ-564 REQ-566 DOCS WALK SUBMITTED run 1103354621296101 (my-gcp, journey_docs.mjs --session 179769334069126068, results /Workspace/Users/amr.ali@databricks.com/walks/hw21br3docs_20261219T180016Z)
+WAITING 873571214294602 my-gcp read the REQ-599 walk results (and docs run 1103354621296101 for REQ-563/564/566); a red walk is read with a Haiku subagent, root-caused, and its rows written PASS/FAIL with shots
