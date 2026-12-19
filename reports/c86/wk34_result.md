@@ -1,0 +1,4 @@
+# wk34 result (REQ-668), branch scratch/c98_wk34 from dev f45dcc13f
+BUILD dry-run v1.6.2-rc.9 of f45dcc13f (leak scan 0 hits, nothing published). Installed in place on the existing App inspire-c98-wk8 (my-gcp), installer run 925176548468999 TERMINATED SUCCESS; App RUNNING, deployment SUCCEEDED, ACTIVE; no App created.
+HASH probe run 932170321752469 (my-gcp, viewports 1440x900 and 1280x800, console 0, page errors 0, 4xx/5xx 0): served index-Cvo2vtHT.js = built index-Cvo2vtHT.js (frontend/dist/index.html of inspire-app.zip); defaults report agentVersion v1.6.2-rc.9 and envSkipsSetupWizard true. Shots reports/c86/shots/REQ-668_hash_1440x900.png, REQ-668_hash_1280x800.png.
+DOCS walk run 811406046280470 FAILED before any row: the walk identity got 403 reading permissions on the run folder (the App SP already had CAN_MANAGE there). Resubmitted without the grant flags.
