@@ -47,3 +47,28 @@ test('GET /api/catalogs/:catalog/schemas hides use case result schemas from REST
     await workspace.close();
   }
 });
+
+// REQ-0844: a SHOW SCHEMAS still running when the picker budget ends is cancelled on the warehouse, not left running.
+test('GET /api/catalogs/:catalog/schemas cancels a SHOW SCHEMAS that outlives the picker budget (REQ-0844)', async () => {
+  const slow = (call) => {
+    const url = new URL(`http://x${call.path}`);
+    if (url.pathname === '/api/2.0/sql/statements' && call.method === 'POST' && /^SHOW SCHEMAS IN/.test(String(call.body && call.body.statement))) return [200, { statement_id: 'stmt-slow', status: { state: 'RUNNING' } }];
+    if (url.pathname === '/api/2.0/sql/statements/stmt-slow' && call.method === 'GET') return [200, { statement_id: 'stmt-slow', status: { state: 'RUNNING' } }];
+    if (url.pathname === '/api/2.0/sql/statements/stmt-slow/cancel') return [200, {}];
+    return answer(call);
+  };
+  const workspace = await fakeWorkspace(slow);
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', INSPIRE_PICKER_BUDGET_MS: '600', ...APP_ENV });
+    const resp = await fetch(`${inspire.url}/api/catalogs/main/schemas?warehouse_id=wh`,
+      { headers: { 'x-forwarded-access-token': PERSON, 'x-forwarded-email': PERSON_EMAIL } });
+    assert.equal(resp.status, 200);
+    const until = Date.now() + 5000;
+    while (Date.now() < until && !workspace.calls.some((c) => c.method === 'POST' && c.path === '/api/2.0/sql/statements/stmt-slow/cancel')) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(workspace.calls.some((c) => c.method === 'POST' && c.path === '/api/2.0/sql/statements/stmt-slow/cancel'), 'the timed-out SHOW SCHEMAS statement is cancelled');
+  } finally {
+    if (inspire) await inspire.stop();
+    await workspace.close();
+  }
+});

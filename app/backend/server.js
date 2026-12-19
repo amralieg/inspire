@@ -402,10 +402,10 @@ async function dbFetch(host, token, apiPath, options = {}) {
 }
 
 /** SQL warehouse fallback when REST catalog list is empty (SP often sees catalogs here first). */
-async function listCatalogNamesSql(host, token, warehouseId) {
+async function listCatalogNamesSql(host, token, warehouseId, signal = null) {
   if (!warehouseId) return [];
   try {
-    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS');
+    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS', null, { signal });
     const rows = sqlResultToObjects(result);
     const names = [];
     for (const row of rows) {
@@ -424,11 +424,11 @@ async function listCatalogNamesSql(host, token, warehouseId) {
   }
 }
 
-async function listSchemasSql(host, token, warehouseId, catalog) {
+async function listSchemasSql(host, token, warehouseId, catalog, signal = null) {
   if (!warehouseId || !catalog) return [];
   try {
     const stmt = `SHOW SCHEMAS IN ${quotedIdent(catalog)}`;
-    const result = await executeSql(host, token, warehouseId, stmt);
+    const result = await executeSql(host, token, warehouseId, stmt, null, { signal });
     const rows = sqlResultToObjects(result);
     const out = [];
     for (const row of rows) {
@@ -1937,7 +1937,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     }
     const countAfterRest = byName.size;
     if (warehouseId && (restErr || restCut || !raw.length)) {
-      const sqlNames = await answeredWithin(listCatalogNamesSql(req.dbHost, token, warehouseId), Math.max(deadline - Date.now(), 0), []);
+      const sqlNames = await answeredWithinOrCancel((signal) => listCatalogNamesSql(req.dbHost, token, warehouseId, signal), Math.max(deadline - Date.now(), 0), []);
       for (const name of sqlNames) {
         if (!byName.has(name) && !String(name).startsWith('__')) {
           byName.set(name, { name, comment: '', owner: '', ...(showUnreadable ? { readable: true } : {}) });
@@ -2013,7 +2013,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     const countAfterRest = byKey.size;
     // REQ-387 / C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS is always merged when a warehouse is set, but never holds the answer past the picker budget (a cold warehouse takes minutes).
     if (warehouseId) {
-      const sqlRows = await answeredWithin(listSchemasSql(req.dbHost, token, warehouseId, catalog), pickerBudgetMs(), []);
+      const sqlRows = await answeredWithinOrCancel((signal) => listSchemasSql(req.dbHost, token, warehouseId, catalog, signal), pickerBudgetMs(), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
@@ -3116,6 +3116,11 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
 }
 
 const PROFILE_LINK_WAIT_MS = 3000;
+// REQ-0844: as answeredWithin, but a statement still running when the budget ends is cancelled on the warehouse (executeSql stops it on the abort signal), not left running.
+function answeredWithinOrCancel(start, ms, late) {
+  const abort = new AbortController();
+  return answeredWithin(start(abort.signal), ms, late).finally(() => abort.abort());
+}
 // The value of `work` if it settles within `ms`, else `late` (the work goes on; `work` must handle its own failures).
 function answeredWithin(work, ms, late) {
   let timer;
