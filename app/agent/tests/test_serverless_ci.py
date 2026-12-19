@@ -312,3 +312,18 @@ def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
     code, out, sig = ci.import_probe(str(tmp_path), "okmod", sys.executable)
     assert (code, sig) == (0, "")
     assert ci.dropped_error([], "okmod", out, True) is None
+
+
+def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
+    # REQ-582: a run with files="backend/test/a.test.js" died "no test files selected" (the repo-relative path starts with app/)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    d = tmp_path / "app" / "backend" / "test"
+    d.mkdir(parents=True)
+    (d / "a.test.js").write_text("")
+    (d / "b.test.js").write_text("")
+    assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == ["app/backend/test/a.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "b.test.js") == ["app/backend/test/b.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "") != []
