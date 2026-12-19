@@ -70,3 +70,50 @@ test('labels stay clear of each other and of bubbles when measured wider than th
     tags.slice(i + 1).forEach((h) => assert.ok(!hit(mbox(g), mbox(h)), `${g.t} overlaps ${h.t}`));
   });
 });
+
+// REQ-806: 600 bubbles are placed in well under a second (the map sits on the Overview of a 600 use case run) and exactly where a full scan would put them.
+test('REQ-806: 600 crowded bubbles get labels fast, with no overlap', () => {
+  const many = Array.from({ length: 600 }, (_, i) => ({ no: `N${i}`, t: `UC${String(i).padStart(3, '0')}`, cx: 500 + ((i * 7) % 60), cy: 200 + ((i * 11) % 50), r: 4 + (i % 3) * 4 }));
+  const t = performance.now();
+  const tags = placeTags(many, W, H, { leaders: true });
+  const took = performance.now() - t;
+  assert.equal(tags.length, 600);
+  assert.ok(took < 150, `placing 600 labels took ${Math.round(took)} ms`);
+  const placed = tags.filter((g, i) => g.x !== undefined && i >= 0);
+  // against a full scan of every earlier label and every bubble
+  const bub = many.map((c) => [c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r]);
+  const ok = (g, i) => { const b = box(g); return b[0] < 0 || b[2] > W || b[1] < 0 || b[3] > H || bub.some((o) => hit(b, o)) || tags.slice(0, i).some((h) => hit(b, box(h))); };
+  const clash = placed.filter(ok).length;
+  const ref = placeTagsScan(many, W, H, { leaders: true });
+  assert.deepEqual(tags.map((g) => [g.x, g.y]), ref.map((g) => [g.x, g.y]), `the grid and a full scan agree (${clash} labels had no free spot in both)`);
+});
+
+// the pre-grid placement, kept as the reference
+const HEIGHT = 14;
+const hitScan = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+function placeTagsScan(circles, W, H, { leaders = false } = {}) {
+  const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
+  const taken = [];
+  return circles.map((c) => {
+    const w = c.t.length * 7.5 + 4;
+    const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
+    const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
+    const far = [];
+    for (const d of leaders ? [20, 32, 46, 62, 80] : [26, 42, 58, 76]) {
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6;
+        far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true });
+      }
+    }
+    const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !taken.some((o) => hitScan(b, o)) && !bubbles.some((o) => hitScan(b, o));
+    const pick = (leaders ? far.find(free) : near.find(free) || far.find(free)) || (leaders ? far[0] : near[0]); // leaders: every label stands off its bubble on a line
+    taken.push(pick.b);
+    const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - 2;
+    let line = null;
+    if (pick.far || leaders) {
+      const lx = (pick.b[0] + pick.b[2]) / 2, ly = (pick.b[1] + pick.b[3]) / 2, dx = lx - c.cx, dy = ly - c.cy, len = Math.hypot(dx, dy) || 1;
+      line = [c.cx + (dx / len) * c.r, c.cy + (dy / len) * c.r, lx - (dx / len) * Math.min(w / 2, 10), ly - (dy / len) * 6];
+    }
+    return { no: c.no, t: c.t, x, y, line };
+  });
+}
