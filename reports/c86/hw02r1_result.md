@@ -1,0 +1,10 @@
+# hw02 result (REQ-1105, REQ-1146)
+Branch scratch/c98_hw02 from origin/dev febd13410. Dry-run release v1.6.2-rc.9-dry built (leak scan 0 hits), installed onto existing App inspire-c98-g549 on my-gcp via installer run 90447510148335.
+REQ-1146 pre-check: node --test app/scripts/live_walk/test/walk634.test.mjs 24/24 pass locally (includes T-DASH-01 MULTI/RANGE binding). Live dashboard datasets walk pending install.
+REQ-1105 pending (ledger row: superseded walk/install tooling issue; install of this build is the evidence).
+Next: when run 90447510148335 succeeds, databricks apps get inspire-c98-g549 RUNNING, compare served asset hash to build hash, then walk634 --dash on existing dashboards with MULTI params (submit_walk.py, --base /Workspace/..., '--' before walk args), screenshots at 1440x900 and 1280x800.
+WAITING 90447510148335 my-gcp check installer run result, then verify served asset hash and run the REQ-1146 dashboard walk
+hw02r1 install check: run 90447510148335 TERMINATED:SUCCESS my-gcp; App inspire-c98-g549 RUNNING (deployment 01f1fbcca7f214308990705e6a91ab39); served asset index-DCl4bUAC.js = local build of febd13410 (index-DCl4bUAC.js), css index-BHxzpTyg.css matches.
+REQ-1105 NOT-WALKABLE ledger row is superseded walk/install tooling; evidence: installer run 90447510148335 SUCCESS on my-gcp for build febd13410 (v1.6.2-rc.9-dry).
+REQ-1146 walks submitted on my-gcp (walk634 --dash, warehouse 2023d0a3a188bd24): MULTI+RANGE dashboard 01f1f6dcabb41493b33948bbe38ea49d run 295209077386992 (results /Workspace/Users/amr.ali@databricks.com/walks/hw02r1_20261219T170129Z); dashboard 01f1f8ab77be1c8d91093a5860bef525 run 823472437787943 (results /Workspace/Users/amr.ali@databricks.com/walks/hw02r1_20261219T170326Z). Created no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete).
+WAITING 295209077386992,823472437787943 my-gcp read results.json and shots in the two result folders, record REQ-1146 PASS/FAIL per dashboard with shots at reports/c86/shots/REQ-1146_<viewport>.png (export-dir), fix any T-DASH-01 failure with a fail-first test, then DONE
