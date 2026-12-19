@@ -16,13 +16,15 @@ let red = 0;
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
   let sessions = a.session ? [a.session] : [];
-  const pages = [];
+  const pages = []; let servedIndex = '';
   try {
     if (!sessions.length) {
       await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
       await page.locator('[data-run]').first().waitFor({ timeout: 30000 });
       sessions = (await page.locator('[data-run]').evaluateAll((els) => els.map((e) => e.getAttribute('data-run')))).filter(Boolean).slice(0, Number(a.max) || 3);
     }
+    servedIndex = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((x) => x.getAttribute('src')).find((x) => /assets\/index-/.test(x)) || 'none');
+    console.log(`served ${viewport} ${servedIndex}`); res.servedIndex = servedIndex;
     for (const kind of ['monitor', 'review']) {
       for (const s of sessions) {
         const id = `REQ-1223_${kind}_${s}_${viewport}`;
