@@ -2,4 +2,4 @@ REQ-441a ON-DEV: BUILT e7219e651 is an ancestor of origin/dev 43b998d47. app/fro
 REQ-441a NOT-RUN: app/frontend/test/ui/c65wk1_REQ-441a-443.ui.test.mjs needs backend deps (express) and a browser, absent on this builder; no new live walk (not needed, the row is already walked).
 APP none (no code change needed; no new test needed, the pin test covers it).
 Created assets (D-33): none.
-DONE_PLACEHOLDER
+DONE 680ed4bc1
