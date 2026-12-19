@@ -3,3 +3,4 @@ REQ-1146 FIXED-ON-DEV origin/dev 0c118ff2a: prior builder fix e9ef235e3 (boundSq
 REQ-1146 NOT-WALKABLE the fix is in the walk script, not the App. c104w18r5 found no dashboard to walk (MVP build page says Dashboard "Not in this MVP"), so a live walk is not possible on any build. No serverless run submitted: the node-suite hold (D-G13-14) applies. GitHub CI on dev is not green evidence: run 50443944877 pending, 50438524472 queued, earlier runs failed or cancelled (REQ-1471); so no CI run is cited as proof.
 D-33: created no Apps, jobs, alerts, dashboards or Genie spaces; nothing to delete.
 Not worked: live re-run of walk634 against a real dashboard; ledger row status edit (coordinator).
+DONE b279d251b
