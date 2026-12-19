@@ -26,3 +26,4 @@ REQ-661 FAIL desktop+laptop (walker precondition; on dev a7f14c736, not live-pro
 REQ-662 FAIL desktop+laptop (walker precondition; on dev ae94a6907, not live-proven). Shots REQ-662_desktop.png, REQ-662_laptop.png
 NOT DONE: no second walk resubmitted; a third walker fix would repeat the same failure class (the App has no run it launched) and READINESS rule says record FAIL and move on. Needs a run launched through the App on a scratch catalog, which is a coordinator decision.
 D-33 CLEANUP: deleted App inspire-c98-c104w62 (my-gcp, confirmed gone); deleted App inspire-c98-c104w62r1 (my-uae, state DELETING); deleted workspace folders c98c104w62 (my-gcp) and c98c104w62r1 (my-uae), not in the folder listing. No jobs, alerts, dashboards or Genie spaces were created. Lines added/removed this session: src +0 -0, tests +0 -0.
+DONE f97a8c2a6
