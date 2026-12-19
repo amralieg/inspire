@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { tickTables, expansions } from './walkpick.mjs';
+import { LIVE_SECTION, runFinishedFailure } from './walk591Verdict.mjs';
 
 const a = args();
 const out = a.out;
@@ -150,7 +151,7 @@ async function launchRun(page, waitS) {
       r.cardsMax = Math.max(r.cardsMax, n);
       if (n > 0 && r.firstCardSeconds === null) {
         r.firstCardSeconds = (Date.now() - t0) / 1000;
-        const t = await body(page); r.runStillRunningAtFirstCard = !/\b(Completed|Run complete|Finished)\b/i.test(t);
+        r.runStillRunningAtFirstCard = !runFinishedFailure(await page.locator(LIVE_SECTION).count().catch(() => 0));
         await shot(page, 'REQ-591_desktop'); break;
       }
       if (k % 20 === 0) r.snaps.push(`${Math.round((Date.now() - t0) / 1000)}s cards=${n} :: ${(await body(page)).replace(/\s+/g, ' ').slice(0, 200)}`);
