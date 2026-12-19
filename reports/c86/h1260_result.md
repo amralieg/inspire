@@ -1,0 +1,1 @@
+REQ-1260 FIXED-ON-DEV scratch/c98_h1260 85941850f fix ea2e63f33 (preflight stages overlap, fail-first test preflightParity "stages overlap": 1370 ms before, 771 ms after) is an ancestor of origin/dev; no new code needed. Open step: live G21 cold-time walk (bar 3000 ms, 1440x900 and 1280x800) on a scratch App.
