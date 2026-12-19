@@ -55,6 +55,11 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
+    // wb01r8: the wizard's default App name is taken by an older App ("used by another App ... fix it on Look"): type a unique name into the App name field, the same edit a person makes.
+    { const nm = dlg.getByLabel('App name').first();
+      if (!(await nm.count()) && (await dlg.locator('[role=alert]').allInnerTexts().catch(() => [])).join(' ').match(/used by another App/)) { await dlg.getByRole('button', { name: /^Change/ }).or(dlg.getByText(/^Change$/)).first().click().catch(() => {}); await page.waitForTimeout(1500); }
+      const nm2 = dlg.getByLabel('App name').first();
+      if (await nm2.count()) { meta.mvpAppName = meta.mvpAppName || `inspire-c98-mvp-${Math.floor(Date.now() / 1000)}`; if ((await nm2.inputValue().catch(() => '')) !== meta.mvpAppName) { await nm2.fill(meta.mvpAppName); await page.waitForTimeout(1500); } } }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
