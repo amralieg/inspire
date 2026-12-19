@@ -35,3 +35,13 @@ No hunk dropped for editing an existing assertion, threshold or expected value (
 - v215_outcome_contract_test.py: the same 5 tests fail on origin/dev d3e8b1a94 (identical failing set, compared by test id): the_same_failure_twice_after_a_notebook_rebuild..., a_retry_the_model_picks_never_promises..., the_same_check_failing_the_same_way_after_a_retry..., a_passing_platform_failure_still_offers_a_plain_retry, and one more in that file. Not caused by this train.
 
 ## Serverless runs
+- py suite, my-aws, tip 7919588786535b121593f0200ce1f2609ab49abb, files req593e_readable_tables_test, v215_outcome_contract_test, p73_placeholder_default_test, test_serverless_ci: run 471294421825617 (submitted --no-wait, result not read yet). Expect the same 5 v215 failures that are red on dev.
+- backend suite: NOT submitted. The brief names it, but the standing hold D-G13-14 (REQ-1471 node fix not on dev; about 68% fail on setup) forbids a new serverless node-suite run on any profile. Node proof for this branch is the local runs above; GitHub CI for the pushed branch is for the coordinator to cite.
+
+## Created and cleaned (D-33)
+No App, job, alert, dashboard or Genie space created. Local only: temporary dev worktree and venv under /tmp, removed or disposable.
+
+## Not worked
+Walks (no UI change in this train; walker scripts only); row severities were not checked; frontend dist not rebuilt (no UI source changed).
+
+WAITING 471294421825617 my-aws read the py run result with `databricks jobs get-run-output --profile my-aws` (expect only the 5 v215 failures that are also red on dev), record the counts here, then write DONE with the merge tip sha
