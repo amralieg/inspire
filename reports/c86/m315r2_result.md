@@ -1,3 +1,3 @@
 REQ-315 FIXED-ON-DEV 85941850f code: app/backend/lib/accessRequest.js (table -> schema -> catalog fallback, id and special-owner destinations; commit e80ada8d6); fail-first tests: app/backend/test/accessRequest.test.js REQ-315 x3 (commit 8409a66a4); both are ancestors of origin/dev 85941850f. Re-run on this branch (no code change): node --test backend/test/accessRequest.test.js = 20 pass, 0 fail.
 REQ-315 NOT-WALKABLE 85941850f a live walk needs a second principal refused on an id-owned table; a scratch App cannot arrange that (same finding as m315r1). Proof is the passing fail-first tests above. No App, job, alert, dashboard or Genie space was created (D-33: nothing to delete). No code change, so no new GitHub CI run needed.
-DONE cfcc561d7
+DONE faafc4964
