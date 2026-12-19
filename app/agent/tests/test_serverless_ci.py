@@ -329,6 +329,8 @@ def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_gr
     err = ci.dropped_error(dropped, "abortmod", "rc=%d signal=%s %s" % (code, sig, out), True)
     assert err and "REQUIRED files dropped" in err and "abortmod" in err and "test_bad.py" in err and "SIGABRT" in err
     assert "incomplete" in ci.dropped_error(dropped, "abortmod", "x", False)
+    long_dump = ci.dropped_error(dropped, "abortmod", "rc=-6 signal=SIGABRT " + "frame\n" * 2000, True)
+    assert "signal=SIGABRT" in long_dump, "a long crash dump (Python 3.14) must not push the signal out of the error"
 
 
 def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
