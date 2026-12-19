@@ -51,7 +51,8 @@ FLAGGED = {
 }
 FLAGGED_IDS = ["590062|201736328", "754538|198558677", "300637|917377341", "754266|005338011", "344760|841143242", "969756|274503951",
                "950265|128475032", "112004|7901570000", "852763|610027885", "532463|493962154", "102264|2980583102", "179079|248766973",
-               "109423|8890086210"]
+               "109423|8890086210", "925386|907610936", "422521|926918661"]
+PROFILE_FILES = ["agent/tests/test_serverless_ci.py", "scripts/serverless_ci.py"]  # REQ-071: profile names in added lines are leak hits too
 ID_FILES = ["agent/tests/test_serverless_ci.py", "scripts/live_walk/fixture.mjs", "scripts/live_walk/submit_walk.py",
             "scripts/live_walk/test/tablesGuard.test.mjs", "scripts/live_walk/test/test_submit_walk.py",
             "scripts/live_walk/test/walk091.test.mjs", "scripts/live_walk/test/walk435.test.mjs", "scripts/live_walk/test/walk558.test.mjs"]
@@ -60,6 +61,7 @@ ID_FILES = ["agent/tests/test_serverless_ci.py", "scripts/live_walk/fixture.mjs"
 def test_lines_the_ci_leak_scan_flagged_no_longer_hold_the_flagged_literal():
     found = [f"{name}: {lit}" for name, lits in FLAGGED.items() for lit in lits if lit.replace("|", "") in (APP / name).read_text(encoding="utf-8")]
     found += [f"{name}: {rid}" for name in ID_FILES for rid in FLAGGED_IDS if rid.replace("|", "") in (APP / name).read_text(encoding="utf-8")]
+    found += [f"{name}: {p}" for name in PROFILE_FILES for p in ("my-" + n for n in ("aws", "uae", "gcp", "adp")) if p in (APP / name).read_text(encoding="utf-8")]
     assert found == []
 
 

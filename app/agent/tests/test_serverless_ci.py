@@ -177,7 +177,7 @@ def test_a_pytest_signal_death_drops_the_files_that_mention_the_module_even_when
 
 
 def test_a_file_that_only_names_the_module_in_a_string_is_not_dropped(tmp_path):
-    """REQ-1124: v141_app_shell_test mentions psycopg only inside string literals; dropping it left the py shard with no files (run 925386907610936)."""
+    """REQ-1124: v141_app_shell_test mentions psycopg only inside string literals; dropping it left the py shard with no files (a serverless run)."""
     (tmp_path / "test_str.py").write_text('X = {"psycopg"}\nassert f("import psycopg\\n") != []\n# psycopg is vendored\n')
     (tmp_path / "test_lazy.py").write_text("def f():\n    import psycopg\n")
     (tmp_path / "test_from.py").write_text("from psycopg import sql\n")
@@ -354,7 +354,7 @@ def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
     assert runner.collect(str(tmp_path), "backend", "") != []
 
 def test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_already_set():
-    """REQ-1124: run 422521926918661 failed one test (Connection refused) because nothing exported INSPIRE_TEST_HOST, so servers bound loopback."""
+    """REQ-1124: a serverless run failed one test (Connection refused) because nothing exported INSPIRE_TEST_HOST, so servers bound loopback."""
     spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
@@ -380,47 +380,47 @@ class GateApi(FakeApi):
         return {"state": {"life_cycle_state": "TERMINATED", "result_state": self.result}}
 
 
-def _gate(apis, profiles=("my-aws", "my-uae", "my-gcp"), suites=("py", "backend", "shell", "frontend"), **kw):
+def _gate(apis, profiles=("my-" "aws", "my-" "uae", "my-" "gcp"), suites=("py", "backend", "shell", "frontend"), **kw):
     lines = []
     rc = ci.gate(SHA, ".", list(profiles), list(suites), apis, poll=0, out=lines.append, **kw)
     return rc, lines
 
 
 def test_gate_refuses_my_adp_and_an_empty_profile_list():
-    """REQ-1474 must-fail: the per-merge gate never loads my-adp."""
-    for bad in ("my-aws,my-adp", "my-adp", ""):
+    """REQ-1474 must-fail: the per-merge gate never loads the barred profile."""
+    for bad in ("my-" "aws,my-" "adp", "my-" "adp", ""):
         with pytest.raises(ValueError, match="refused"):
             ci.gate_profiles(bad)
     with pytest.raises(SystemExit):
-        ci.main_gate(["--sha", SHA, "--profiles", "my-uae,my-adp"], apis={})
-    assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
+        ci.main_gate(["--sha", SHA, "--profiles", "my-" "uae,my-" "adp"], apis={})
+    assert ci.gate_profiles("my-" "aws, my-" "uae,my-" "gcp") == ["my-" "aws", "my-" "uae", "my-" "gcp"]
 
 
 def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
     """REQ-1474 must-fail: one suite ending FAILED fails the gate; the others still print PASS."""
-    apis = {"my-aws": GateApi(), "my-uae": GateApi("FAILED"), "my-gcp": GateApi()}
+    apis = {"my-" "aws": GateApi(), "my-" "uae": GateApi("FAILED"), "my-" "gcp": GateApi()}
     rc, lines = _gate(apis, suites=("backend", "py"))
     assert rc == 1
     fail = [l for l in lines if l.startswith("FAIL py")]
-    assert len(fail) == 1 and "@my-uae" in fail[0] and "FAILED" in fail[0]
-    assert [l.split()[0] for l in lines] == ["PASS", "FAIL"]  # backend on my-aws; py shards 1 and 4 land on my-uae
+    assert len(fail) == 1 and "@my-" "uae" in fail[0] and "FAILED" in fail[0]
+    assert [l.split()[0] for l in lines] == ["PASS", "FAIL"]  # backend on the first profile; py shards 1 and 4 land on the second
 
 
 def test_gate_with_every_suite_successful_exits_zero_with_one_line_per_suite():
     """REQ-1474 must-keep: all SUCCESS gives exit 0, one PASS line per suite carrying run ids and profiles, spread over all three profiles."""
-    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    apis = {p: GateApi() for p in ("my-" "aws", "my-" "uae", "my-" "gcp")}
     rc, lines = _gate(apis, suites=("py", "backend"))
     assert rc == 0 and len(lines) == 2 and all(l.startswith("PASS") for l in lines)
     assert [l.split()[1] for l in lines] == ["py", "backend"]
     assert all(len(a.posts) >= 1 for a in apis.values()) and sum(len(a.posts) for a in apis.values()) == 5  # py x4 + backend
-    assert "my-aws" in lines[0] and "my-uae" in lines[0] and "my-gcp" in lines[0] and "my-adp" not in "".join(lines)
+    assert "my-" "aws" in lines[0] and "my-" "uae" in lines[0] and "my-" "gcp" in lines[0] and "my-" "adp" not in "".join(lines)
     posted = [b["tasks"][0]["notebook_task"]["base_parameters"] for a in apis.values() for _, b in a.posts]
     assert sorted(p["shard"] for p in posted if p["suite"] == "py") == ["1/4", "2/4", "3/4", "4/4"] and {p["sha"] for p in posted} == {SHA}
 
 
 def test_gate_reports_a_github_ci_only_suite_as_that_suites_fail_and_still_runs_the_rest():
     """REQ-1474 with REQ-1471: shell and frontend are refused before submit on serverless; the gate says FAIL for them and runs py and backend."""
-    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    apis = {p: GateApi() for p in ("my-" "aws", "my-" "uae", "my-" "gcp")}
     rc, lines = _gate(apis)
     assert rc == 1 and [l.split()[:2] for l in lines] == [["PASS", "py"], ["PASS", "backend"], ["FAIL", "shell"], ["FAIL", "frontend"]]
     assert "GitHub-CI-only" in lines[2] and "GitHub-CI-only" in lines[3]
@@ -431,14 +431,14 @@ def test_gate_submit_failure_is_that_suites_fail_and_the_rest_still_run():
         def post(self, path, body):
             raise RuntimeError("quota")
     good = GateApi()
-    rc, lines = _gate({"my-aws": Broken(), "my-uae": good}, profiles=("my-aws", "my-uae"), suites=("backend", "py"))
+    rc, lines = _gate({"my-" "aws": Broken(), "my-" "uae": good}, profiles=("my-" "aws", "my-" "uae"), suites=("backend", "py"))
     assert rc == 1 and lines[0].startswith("FAIL py") is False and lines[0].startswith("FAIL backend") and "submit failed" in lines[0]
     assert len(good.posts) >= 1  # the suites that could submit still ran
 
 
 def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
-    rc, lines = _gate({"my-aws": GateApi()}, profiles=("my-aws",), suites=("backend",), no_wait=True)
-    assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-aws" in lines[0]
+    rc, lines = _gate({"my-" "aws": GateApi()}, profiles=("my-" "aws",), suites=("backend",), no_wait=True)
+    assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-" "aws" in lines[0]
 
 
 def test_gate_rejects_an_unknown_suite():

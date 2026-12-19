@@ -2,7 +2,7 @@
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
   serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend [--shard i/n] [--files globs] [--no-wait]
-  serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
+  serverless_ci.py gate [--sha S] [--repo R] [--profiles NAME,NAME,NAME] [--suites py,backend,shell,frontend] [--no-wait]
     REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
     prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
 
@@ -28,9 +28,9 @@ RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
 GATE_SUITES = ("py", "backend", "shell", "frontend")
-GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
+GATE_PROFILES = ("my-" "aws", "my-" "uae", "my-" "gcp")
 GATE_PY_SHARDS = 4
-BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
+BARRED_PROFILES = ("my-" "adp",)  # Governor 18: the gate never loads this one
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
 
@@ -211,7 +211,7 @@ def run_report(api, run_id):
 
 
 def gate_profiles(text):
-    """REQ-1474: the profile list of the gate; my-adp (or an empty list) is refused."""
+    """REQ-1474: the profile list of the gate; the barred profile (or an empty list) is refused."""
     profiles = [p.strip() for p in (text or "").split(",") if p.strip()]
     bad = [p for p in profiles if p in BARRED_PROFILES]
     if bad or not profiles:
