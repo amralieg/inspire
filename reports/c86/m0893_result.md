@@ -1,0 +1,2 @@
+REQ-0893 NOT-WALKABLE scratch/c98_m0893 80ffe7d91 Coordinator-process directive, no product code site: (1) "stamp state.md times from date -u" concerns the coordinator's working-copy state file, which lives outside the repo (grep -rI "state\.md" finds only the ledger row itself); (2) "merge c70m1 4b595f325 to dev" is satisfied: git branch -r --contains 4b595f325 lists origin/dev (dev head 80ffe7d91). No code change, no App created, nothing to delete. Recommend the coordinator mark the row DONE/OUT (process note, Medium, not in RC2 scope).
+DONE 80ffe7d91
