@@ -55,6 +55,11 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
+    // REQ-634 (--new-app): the wizard's default placement joins an older go/inspire App of the workspace whose page tables another principal owns, so the build is refused at the end (q634r14 run 544676792653201). Pick Create a new App on the App step, the click a person makes.
+    if (a['new-app'] && !meta.createdNewApp) {
+      const fresh = dlg.locator('input[name="app-place"][value="new"]').first();
+      if (await fresh.count() && !(await fresh.isChecked().catch(() => true))) { await fresh.check().catch(() => fresh.click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
+    }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
