@@ -1,0 +1,7 @@
+# cr333d result (REQ-333, branch scratch/c98_cr333 from origin/dev 6e18ce464)
+REQ-333 ALREADY-ON-DEV 6e18ce464 v166_names_bound_once_test, p73_placeholder_default_test, rc3_build_warnings_test: 17 passed; v230_app_publish_honesty_test, v198_notebook_assets_out_test: 25 passed (local, temp venv outside repo, pytest + sqlglot).
+Root causes from earlier attempts, all on dev: v198 notebook size margin fixed by the REQ-277 size cut (both notebook copies 5,859,328 B, under 6,000,000 B); duplicate _implement_widget_read / _implement_group_by_substitutes left by a merge removed (closing grep: 1 def each in app/agent/agent/inspire_lib.py and app/inspire_lib.py, plus the two notebooks).
+Existing test v166_names_bound_once_test covers the duplicate class (red before the dedupe, green now); no new test needed, no code change, so no APP commit.
+NOT proven: "Python full suite green on the final head". No full serverless python-suite run was submitted this session (python allowed on my-aws only; brief names my-gcp and CI hold bars python there). Known sandbox-only failures from q333g7r2 (loopback Errno 111 in v229/v230 relay, v220; no Python 3.13 for v295; duckdb version in v144) are environment, not product, and still need a sandbox fix or skip decision. The rc3 vs p73 conflict recorded by q333g7r2 now passes (17 passed above).
+Not worked: full-suite shard runs, sandbox fixes. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE 6e18ce464
