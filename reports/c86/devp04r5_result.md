@@ -60,3 +60,8 @@ Not being worked on: live walks for REQ-210 and REQ-214 (final build), psycopg-c
 
 Runs 632823781765037, 35923529748370, 278181737663709 (my-aws, e1b2390d0): all INTERNAL_ERROR:FAILED in 20-28 s per task, every task "RuntimeError: no test files selected". Root cause (infrastructure submit bug, product tooling): the snapshot tarball held only the app/ subtree (top level agent/, backend/, ...), because `git archive` run from inside app/ packs only that subtree, so the runner found no app/agent/tests. Verified by listing the uploaded repo.tgz. Fix: app/scripts/serverless_ci.py archive() resolves the repo top level first; test_serverless_ci.py::test_archive_from_a_subdirectory_still_holds_the_whole_repo fails before, passes after (26 passed). Closing grep: the only `git archive` call site is serverless_ci.py archive().
 Not being worked on: live walks for REQ-210 and REQ-214 (final build), the rc3/v230 vs p73 ruling, node suites (REQ-1471 hold).
+Resubmitted once at e9bb5490d (fixed archive) on my-aws: py 1/3 1028482964330560, 2/3 9554606227377, 3/3 720050547510277.
+REQ-213 PENDING those runs
+REQ-225 PENDING those runs
+D-33: no App, job or schema created (the three runs are one-off submits).
+WAITING 1028482964330560,9554606227377,720050547510277 my-aws read each task output (databricks jobs get-run-output --profile my-aws), count passed/failed vs the known env reds above, score REQ-213 and REQ-225 PASS/FAIL, then DONE
