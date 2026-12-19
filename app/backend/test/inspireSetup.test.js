@@ -213,6 +213,11 @@ data_manage = [p for p in patched if "/unity-catalog/permissions/" in p[1]]
 assert data_manage == [], data_manage
 assert "MANAGE for Inspire's App, so it can share your data" not in said, said
 patched = [p for p in patched if p not in data_manage]
+# REQ-1476 (own output folder grant: mkdirs, get-status, PATCH on the person's inspire_output) has its own test, test_req1476_own_output_grant.py;
+# this probe keeps the list of every other grant exactly as it was
+own_output = [i for i, p in enumerate(patched) if "/inspire_output" in p[1] and p[0] == "GET"]
+assert len(own_output) == 1, patched
+patched = patched[:own_output[0] - 1] + patched[own_output[0] + 2:]
 assert patched == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]}),
                    ("PATCH", "/api/2.0/permissions/sql/warehouses/wh", manage),
                    ("PATCH", "/api/2.0/permissions/database-projects/inspire-apps", manage),
