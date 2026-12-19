@@ -1,0 +1,3 @@
+REQ-460 FIXED b89ceae12 test app/backend/test/implementUninstallShared.test.js (already on dev; 12/12 green with implementUninstall + implementUninstallMany at f8b593a78; noCompanyNames green) READY-TO-WALK
+Walk not yet done: dry-run build v1.6.2-rc.9 from f8b593a78 is being built by the builder's chain script, then installs onto the existing App inspire-c98-fix768csr1 (my-gcp). Next: walk at 1440x900 and 1280x800 (shared-App uninstall dialog names the other use cases), served hash = build, shots under walks/f460/. Needs two built MVPs sharing one App (earlier hz05 runs were blocked on that).
+WAITING build-install-chain my-gcp check the install log for INSTALL_RC=0, then walk inspire-c98-fix768csr1 at both viewports
