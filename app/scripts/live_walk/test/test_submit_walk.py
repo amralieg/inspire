@@ -27,6 +27,20 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(spec["environments"][0]["spec"]["client"], "4")
         self.assertNotIn("new_cluster", spec["tasks"][0])
 
+    # REQ-1437: walk1437.mjs reads routes1437.txt beside it; walk_task.sh copied only *.mjs, so the walk died with ENOENT before any request.
+    # Every non-.mjs file a walker reads from its own folder must be copied into the walk dir.
+    def test_walk_task_copies_every_data_file_a_walker_reads(self):
+        import glob, re
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        task = open(os.path.join(here, "walk_task.sh")).read()
+        cp = re.search(r'^cp (.*) \$W/pw/\s*$', task, re.M).group(1)
+        for f in glob.glob(os.path.join(here, "*.mjs")):
+            for name in re.findall(r"new URL\('\./([^']+)', import\.meta\.url\)", open(f).read()):
+                if name.endswith(".mjs"):
+                    continue
+                ext = "*" + os.path.splitext(name)[1]
+                self.assertTrue(ext in cp or name in cp, f"{os.path.basename(f)} reads {name}; walk_task.sh cp is: {cp}")
+
 
 if __name__ == "__main__":
     unittest.main()
