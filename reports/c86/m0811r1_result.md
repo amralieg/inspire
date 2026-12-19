@@ -1,0 +1,2 @@
+REQ-0811 DUPLICATE 85941850f Row is a coordinator/Governor process directive (close walk rows, ETA from measured rate, report disk and burn in each beat), not an app defect. No app code site exists (git ls-files has no beat script; git log origin/dev --grep REQ-0811 is empty). Same ask already DONE as REQ-0807 (ETA from measured rate, sessions in beats) and D-ETA2 / REQ-163 (ETA in heartbeat). Not walkable in the UI; no App, job or dashboard created, nothing to delete (D-33).
+DONE d49a9ad77
