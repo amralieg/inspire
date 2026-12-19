@@ -66,3 +66,4 @@ REQ-329 BLOCKED no walk script on dev beyond the mvp.mjs --grouping option, whic
 REQ-331 BLOCKED no dedicated walk script on dev; needs a payment_method-grouping MVP build
 REQ-336 BLOCKED as above (origin/rc2/int missing; customer-name part unproven)
 D-33 SKIPPED (the auto-mode classifier denied the delete commands: "Destructive or Unwanted Actions"; not retried). Still to delete: Apps inspire-c98-wb01 and inspire-c98-mvp-1797679216 (plus its dashboard, alert, Genie space), schemas amrali_wwi.c98_wb01r1_src and slim4._inspire_live_walk_ai003uc002, workspace folders walks_wb01r1 .. r10, walks_wb01r9sr6 .. r9sr10, job run 967871942260646 (still RUNNING after results were written; cancel), grants to App SP e02e9294-5393-4c50-9981-495d2b920535 (schema grant, slim4 CREATE_SCHEMA).
+DONE b4342dc54
