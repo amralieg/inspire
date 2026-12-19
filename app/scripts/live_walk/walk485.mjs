@@ -17,7 +17,7 @@ export const spec = {
     this.seen.runs = sids.length;
     const base = page.url().split('#')[0];
     for (const sid of sids.slice(0, 8)) {
-      await page.goto(`${base}#/results/${sid}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${base}#/review/${sid}`, { waitUntil: 'domcontentloaded' });
       // The rows load after the run's results call: wait for them (a fixed 4 s read rows=0 on a slow App).
       await page.locator('[data-use-case-row]').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
       await page.waitForTimeout(1500);
