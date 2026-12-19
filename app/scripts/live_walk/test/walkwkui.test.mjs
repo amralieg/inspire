@@ -28,5 +28,5 @@ test('REQ-546 and REQ-824 walkers: a missing page element is a failure, never a 
 });
 
 test('REQ-618 walker opens the build page route the app parses (#/build/<session>/<use case>), not the landing page', () => {
-  assert.equal(s618.route({ session: '1797565759268861947', uc: 'AI001UC003' }), '/#/build/1797565759268861947/AI001UC003');
+  assert.equal(s618.route({ session: '1234567890100000004', uc: 'AI001UC003' }), '/#/build/1234567890100000004/AI001UC003');
 });
