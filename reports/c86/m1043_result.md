@@ -4,4 +4,4 @@ REQ-1043 NOT-WALKABLE scratch/c98_m1043 80ffe7d91 The row is a time-boxed coordi
 
 Lines added/removed: src 0/0, tests 0/0 (this report only).
 
-DONE 26e19867f
+DONE 017558693
