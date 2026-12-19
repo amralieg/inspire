@@ -86,3 +86,11 @@ test('RC6-BLD-05: viewerRows and tableRows give one row per viewer and shown nam
       'admins|amr_cat._inspire.uc_out_reasons', 'users|amr_cat._inspire.uc_out_reasons']);
   assert.equal(tableRows(reads).filter((r) => appReadsName(r.table).startsWith('this use case')).length, 1);
 });
+
+// REQ-300 (REQ-421 walk): two entries that ask the same statement copy it once.
+test('a statement asked by two entries is copied once, in first-seen order', () => {
+  const a = 'GRANT SELECT ON TABLE `c`.`s`.`t1` TO `p`';
+  const b = 'GRANT SELECT ON TABLE `c`.`s`.`t2` TO `p`';
+  const permissions = [{ statements: [a, b], principal: 'p' }, { statements: [b, a], principal: 'p' }];
+  assert.equal(copyText(permissions), `${a};\n${b};`);
+});
