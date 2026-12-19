@@ -15,3 +15,4 @@ wk01r3 read run 655515944305067 (my-aws, TERMINATED:SUCCESS) results.json from /
 REQ-067 NOT-WALKABLE (unchanged, no PASS claimed): every walked number is one currency (USD); the row's two-currency split and Genie parity need a published MVP App and Genie space that do not exist on this App. Shots: reports/c86/shots/REQ-067_1440x900.png, REQ-067_1280x800.png. Coordinator decision needed: close REQ-067 as superseded by REQ-103 (ledger line 285)?
 No code changed: no fix, fail-first test or bundle check applies. Not worked on: two-currency walk, Genie parity, local node suites (no node_modules; GitHub CI is the proof).
 D-33: this session created no App, job, alert, dashboard or Genie space. Left for the coordinator (rm outside my folder skipped): /Workspace/Shared/inspire-ai/c98wk01-walks/ result folders and the /Users/<me>/c98wk01 install folder on my-aws.
+DONE d6cf0013f
