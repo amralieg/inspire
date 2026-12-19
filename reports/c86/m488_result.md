@@ -1,0 +1,2 @@
+REQ-488 DUPLICATE 8e6c7589c superseded by REQ-505 (ledger row 828: "re-ask of REQ-488 (RED gcp D-gcp-04)", DONE, live walk PASS at 1440x900 and 1280x800 on my-aws scratch App, scratch/c98_q505r1 reports/c86/q505r1_result.md, walk run 40533754127512). Its merge 7bcb6c357 is an ancestor of origin/dev 8e6c7589c (git merge-base --is-ancestor). Earlier REQ-488 code commits (e.g. 62787e1e1, 4c080b0ce, d4ad9db40) are also on dev; RunValueLine is used on RunsPage, ResultsPage and RunPane. No code change, no App or job created, nothing to clean up (D-33).
+DONE 8e6c7589c
