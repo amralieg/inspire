@@ -196,6 +196,8 @@ class _EngineSpark:
         self.db.execute("CREATE OR REPLACE MACRO timestamp_micros(x) AS make_timestamp(x)")
         self.db.execute("ATTACH ':memory:' AS m")
         self.db.execute("CREATE SCHEMA m.inspire")
+        # Spark SQL timestamp_micros(us): DuckDB has no such function and sqlglot passes it through, so serve it here (REQ-348).
+        self.db.execute("CREATE MACRO timestamp_micros(us) AS make_timestamp(us) AT TIME ZONE 'UTC'")
         self.props = {}
 
     def rows(self, sql, params=None):
@@ -214,6 +216,12 @@ class _EngineSpark:
                 raise RuntimeError("[TABLE_OR_VIEW_NOT_FOUND] the table cannot be found")
             return _Frame([{"col_name": r["column_name"], "data_type": self.KINDS.get(r["column_type"], r["column_type"].lower())}
                            for r in found])
+        setp = re.match(r"ALTER TABLE (\S+) SET TBLPROPERTIES \((.*)\)$", text)
+        if setp:
+            self.props.update(re.findall(r"'([^']*)' = '([^']*)'", setp.group(2)))
+            return _Frame([])
+        if text.startswith("DESCRIBE HISTORY "):
+            return _Frame([{"version": 1}])
         if text.startswith("SHOW TBLPROPERTIES"):
             return _Frame([{"key": k, "value": v} for k, v in self.props.items()])
         if text.startswith("DESCRIBE HISTORY "):  # Delta-only: one version row, enough for a version probe
