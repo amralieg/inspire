@@ -36,6 +36,8 @@ async function revokeHook(facts) {
 
 const browser = await launch();
 const sleep = (p, ms) => p.waitForTimeout(ms);
+// A readable table is a row button titled with its short name (LaunchPage picker); only a table the person cannot read gets a 'Request access to' checkbox.
+const tableRow = (page, full) => page.locator(`button[title="${full.split('.').pop()}"]`).first();
 const PICK = TABLES.slice(0, 2); // two of three tables: more than half of the schema
 const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
 let red = 0;
@@ -64,12 +66,12 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     facts.pickableBefore = [];
-    for (const t of TABLES) facts.pickableBefore.push(await page.getByRole('checkbox', { name: t, exact: true }).isEnabled({ timeout: 20000 }).catch(() => false));
+    for (const t of TABLES) facts.pickableBefore.push(await tableRow(page, t).isEnabled({ timeout: 20000 }).catch(() => false));
     await revokeHook(facts);
     for (const t of PICK) {
-      const cb = page.getByRole('checkbox', { name: t, exact: true });
-      await cb.scrollIntoViewIfNeeded().catch(() => {});
-      await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await sleep(page, 500); });
+      const row = tableRow(page, t);
+      await row.scrollIntoViewIfNeeded().catch(() => {});
+      await row.click({ timeout: 10000 }); await sleep(page, 500);
     }
     const dlg = page.locator('[data-permission-dialog]');
     facts.dialogOpen = await dlg.first().waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false);
