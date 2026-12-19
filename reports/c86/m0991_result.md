@@ -1,2 +1,2 @@
 REQ-0991 DUPLICATE 80ffe7d91 Process instruction (14 Dec 15:15Z: if walk800b not DONE by 15:45Z, record why and hand REQ-800 to an Opus builder). Superseded by REQ-1000 (15:45Z, same ask with the later deadline, Opus builder owns REQ-800 + REQ-608 R03) and the walk800b outcome is tracked in REQ-1260. No code or test change applies; not walkable. Row id to carry: REQ-1000. Nothing created, nothing to delete (D-33).
-DONE 80ffe7d91
+DONE d4ace930c
