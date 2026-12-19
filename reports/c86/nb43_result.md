@@ -1,0 +1,2 @@
+REQ-1018 BLOCKED coordination-only row: ledger asks "opus800 pushes per-row evidence and reports DONE or BLOCKED by 17:30Z" (a lapsed coordinator directive, no product behaviour); closing grep for REQ-1018 over the tree (excluding .git, node_modules) finds only app/docs/requirements/ledger.md, so no test, acceptance check or code surface exists; dev 4ca26f988; prior findings in reports/c86/g1018_result.md and hw01 result agree
+BLOCKED REQ-1018 is coordination only (brief step 5), nothing to fix or test
