@@ -1,2 +1,3 @@
 REQ-286 NOT-WALKABLE scratch/c98_m286r2 85941850f already satisfied on origin/dev 85941850f (no new code): prompt line naming kpi caption in inspire_lib.py and Kpis.jsx kpi-note under each KPI; app/agent/tests/unit/p85_kpi_note_test.py 3 passed here (scratch venv, pytest + sqlglot); web/test/kpi-compare.test.mjs not run (serverless node CI hold).
 Not walkable: the live check is a vibe run by Genie on an already built MVP (LLM output), REQ-1088 forbids waiting on it. Proof is the passing P85 test plus the UI note test. Ledger row can move HANDOFF to the coordinator's decision. Nothing created, nothing to delete (D-33).
+DONE 79e5f731a
