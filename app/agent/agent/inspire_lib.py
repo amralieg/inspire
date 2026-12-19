@@ -34863,10 +34863,15 @@ def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
         problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
     if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
         problems.append("order must be an integer of 1 or more")
-    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
-        problems.append("domain must be one word")
+    # REQ-1484: a Match run has no tables and carries the business name the user typed (any words), as the backend validator allows.
+    match_run = plan.get("run_type") == "Match"
+    if "domain" in plan:
+        domain_ok = (isinstance(plan["domain"], str) and bool(plan["domain"].strip())) if match_run else (
+            isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"]))
+        if not domain_ok:
+            problems.append("domain must be one word")
     fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
-    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
+    for key, minimum in (("core_tables", 0 if match_run else 1), ("context_tables", 0)):
         if key in plan:
             tables = plan[key]
             if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)
