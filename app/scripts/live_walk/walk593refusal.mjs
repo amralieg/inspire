@@ -25,6 +25,8 @@ export const spec = {
   async expect(page, a) {
     const c = checks();
     const row = page.locator(`[data-grid-row="${a.unreadable}"]`);
+    // The grid keeps locked rows behind one toggle (marked, not hidden): open it before looking for the row.
+    if (!(await row.count())) { const t = page.locator('[data-grid-locked-toggle]').first(); if (await t.count()) { await t.click(); await page.waitForTimeout(1500); } }
     c.ok(await row.count() === 1, `the unreadable table ${a.unreadable} is not listed (it must be marked, never hidden)`);
     if (await row.count()) {
       const text = await row.innerText();
