@@ -22,7 +22,7 @@ export const spec = {
     const withValue = page.locator('[data-run]:has([data-run-value-box])');
     const sid = this.seen.runs ? await (this.seen.runBoxes ? withValue : page.locator('[data-run]')).first().getAttribute('data-run') : null;
     if (sid) {
-      await page.goto(`${page.url().split('#')[0]}#/results/${sid}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${page.url().split('#')[0]}#/review/${sid}`, { waitUntil: 'domcontentloaded' });
       await page.locator('[data-run-value-box]').first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
       this.seen.results = { sid, header: await page.locator('[data-run-value-box]').count(), body: await page.locator('body').innerText(), disc: await this.disclaimers(page) };
     }

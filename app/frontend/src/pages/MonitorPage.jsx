@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ConsultantSavedBox } from '../components/ValueTotalsPanel';
+import ValueDisclaimer from '../components/ValueDisclaimer';
 import { consultantSaved, consultantPrefs, consultantCounts } from '../lib/consultantSaved';
 import { usePortfolio } from '../components/PortfolioCards';
 import {
@@ -381,6 +382,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || '' }); // a session the person may not open is never read: its answers route would answer 403
   const { portfolio } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
   const savedCounts = consultantCounts({ useCases: liveUseCases.length, mvpsLive: portfolio?.sessions?.[String(session?.session_id || sessionId)]?.mvps_live, docs: liveRaw.filter((uc) => uc.docs_generated_at).length }); // F18: the same counts as Results and Start
+  const monitorSaved = consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides); // REQ-481: the discovery cost is a dollar figure, so its disclaimer shows with it
   useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, mayEdit: session?.mayEdit === true, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
 
   // Group steps by stage, applying filters
@@ -658,7 +660,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete && figures !== undefined ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
             empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
-            <ConsultantSavedBox className="w-full" counts={savedCounts} got={consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides)} />
+            {monitorSaved.amount > 0 && consultantPrefs().enabled && <ValueDisclaimer />}
+            <ConsultantSavedBox className="w-full" counts={savedCounts} got={monitorSaved} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
               <button data-variant="secondary" type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"

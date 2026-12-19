@@ -60,3 +60,10 @@ test('REQ-263: walk263 finds the MVP wizard by the mixed-case title the DOM hold
   const re = new RegExp(m[1].slice(1, -1), m[2]);
   assert.ok(re.test('Start Use Case MVP with Genie: Spot Regional Customer Concentration'), 'dialog locator must match the DOM title case');
 });
+test('REQ-485: no walker opens #/results/<session>; the app resolves a run on #/review/<session> and #/results lands on #/home with no rows', async () => {
+  const { hashLink: link } = await import('../../../frontend/src/lib/runPages.js');
+  assert.equal(link('#/results/123'), null);
+  assert.equal(link('#/review/123')?.sessionId, '123');
+  const bad = readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n)).filter((n) => /goto\([^)]*#\/results\/\$\{/.test(readFileSync(new URL(`../${n}`, import.meta.url), 'utf8')));
+  assert.deepEqual(bad, []);
+});

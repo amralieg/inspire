@@ -19,7 +19,7 @@ export const spec = {
     const c = checks(); const g = page.__g21; const bar = Number(a['bar-ms']) || BAR_MS;
     c.ok(g.cold.status === 200, `cold preflight status ${g.cold.status}`);
     c.ok(g.cold.ms < bar, `cold preflight ${g.cold.ms} ms is not under ${bar} ms (${g.uc})`);
-    console.log(`G21 ${g.uc} cold=${g.cold.ms}ms repeat=${g.repeat.ms}ms status=${g.cold.status} ok=${g.cold.body.ok} unknown=${JSON.stringify(g.cold.body.unknown || [])} sources=${JSON.stringify((g.cold.body.checks || {}).sources || {}).slice(0, 200)}`);
+    console.log(`G21 ${g.uc} cold=${g.cold.ms}ms repeat=${g.repeat.ms}ms status=${g.cold.status} ok=${g.cold.body.ok} unknown=${JSON.stringify(g.cold.body.unknown || [])} timings=${JSON.stringify(g.cold.body.timings || {})} sources=${JSON.stringify((g.cold.body.checks || {}).sources || {}).slice(0, 200)}`);
     return c.failures;
   },
 };
