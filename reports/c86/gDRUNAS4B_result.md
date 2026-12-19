@@ -1,0 +1,3 @@
+# gDRUNAS4B result (D-RUNAS-4B)
+D-RUNAS-4B DUPLICATE scratch/c98_gDRUNAS4B cbd61fded superseded by REQ-418 (run everything as the App service principal; per-user only when row filters or column masks are detected). Its source row REQ-409 (schema mode turns on run-as-me, installer/inspire_setup.py: run_as = bool(schema_pair)) is SUPERSEDED as a duplicate of REQ-418 in ledger.md. Closing grep on origin/dev cbd61fded: no "run_as = bool(schema_pair)" or run-as-me switch remains in app/installer or app/backend/server.js. REQ-418 live walk PASS, 4 rows, run 687449181072945 (my-aws), recorded in reports/c86/q418f1r4_result.md at eb9cda301. No code change, no App, job or run created, so nothing to clean up (D-33).
+DONE cbd61fded
