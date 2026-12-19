@@ -17,7 +17,8 @@ async function sql(statement) {
   return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+// USE CATALOG only at catalog level: a catalog-level SELECT or USE SCHEMA is inherited and makes the later schema/table REVOKE a no-op (v331r2 walk: every table stayed Accessible, no dialog).
+async function regrant() { const c = await sql(`GRANT USE CATALOG ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${c.state} ${c.error} | ${r.state} ${r.error}`.trim(); }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
