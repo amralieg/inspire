@@ -42,7 +42,7 @@ export const spec = {
     await c.visible(page.getByText('Name the use cases for'), 'REQ-612: Advanced row "Name the use cases for" missing');
     const ta = page.locator('#describe-focus-text');
     if (await ta.count()) {
-      await ta.fill('only the first brand');
+      await ta.fill('only the Wholesale segment');
       const find = page.getByRole('button', { name: /Find filters/ });
       if (await find.count() && await find.first().isEnabled()) { await find.first().click(); await settle(page, 8000); }
       c.ok(await page.getByRole('button', { name: 'Edit by hand' }).first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false), 'REQ-612: "Edit by hand" did not appear after Find filters');
