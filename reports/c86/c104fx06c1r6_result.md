@@ -13,3 +13,4 @@ Continuation c104fx06c1r6 (my-aws): walkaud03 run 702688766543798 SUCCESS; resul
 REQ-1392 PASS the run page and Monitor name the unreadable table with Request Access, no silent empty, no 403 console errors; walkaud03 1440x900 and 1280x800, run 702688766543798, fix d3fbdb872, App above
 REQ-1400 PASS Monitor no longer shows "Waiting, no saved progress" after the job ended SUCCESS; same walkaud03 run 702688766543798 both viewports, 0 console errors, 0 4xx/5xx, fix d3fbdb872
 D-33 cleanup: deleted (App shows "Deleting resources" at 07:2xZ) App inspire-c98-c104fx06c1, Discover jobs 188538923099828 and 232874324047092, schemas amr_ali_cat_02.c98_c104fx06c1_data, amr_ali_cat_02.c98_c104fx06c1_locked and the install schema c98_c104fx06c1_inst; the walk and installer runs were one-time submits (no job left). Not done: workspace walk-result folders left in place as evidence.
+DONE 89046dad1
