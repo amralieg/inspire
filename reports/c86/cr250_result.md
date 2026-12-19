@@ -7,4 +7,4 @@ Checks: noCompanyNames 11 pass 0 fail; both notebook copies cmp-identical; bundl
 Created assets (D-33): none.
 Open: the ledger row still says "waiting merge to dev and live walk"; the merge is done (3814bbfd0). The live walk of the segment explorer is NOT-WALKED here.
 
-DONE_PLACEHOLDER
+DONE 4a7ff3fe5
