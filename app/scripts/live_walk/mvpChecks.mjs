@@ -54,6 +54,9 @@ export function mvpStorageStep({ steps = [] }) {
 }
 
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
+// the Monitor shows no 'Databricks job:' line (e.g. a run that already finished): after this many polls in a row stop waiting and go to Review
+export const MONITOR_NO_JOB_POLLS = 5;
+export function monitorJobLineMissing(polls = []) { return polls.length >= MONITOR_NO_JOB_POLLS && polls.slice(-MONITOR_NO_JOB_POLLS).every((x) => x === '?'); }
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
 
 // REQ-179/197/210 read-only verdicts on a built MVP (walkreq_mvp.mjs).

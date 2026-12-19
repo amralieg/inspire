@@ -2,7 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { discoverEndedWell } from './mvpChecks.mjs';
+import { discoverEndedWell, monitorJobLineMissing } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
@@ -265,13 +265,14 @@ if (phase === 'review') {
       // wait for the Discover run: poll the Monitor until the job line leaves Running/Queued/Pending
       const { page } = ctx0;
       await page.goto(`${APP}/#/monitor/${session}${a.run ? '/' + a.run : ''}`, { waitUntil: 'domcontentloaded' });
-      const t0 = Date.now(); let last = '';
+      const t0 = Date.now(); let last = ''; const polls = [];
       while (Date.now() - t0 < 95 * 60000) {
         await page.waitForTimeout(60000);
         const t = await text(page);
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
         if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
-        last = jl;
+        last = jl; polls.push(jl);
+        if (monitorJobLineMissing(polls)) { meta.discoverEnd = 'no job line on the Monitor; continuing to Review'; break; }
         if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
       }
       await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));

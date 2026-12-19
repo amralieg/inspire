@@ -130,3 +130,10 @@ test('B01 must-fail: no button at all, or Open MVP when a build must start, is c
   assert.match(mvpListRow({ labels: ['Open MVP'] }).cause, /no Build MVP button/);
   assert.match(mvpListRow({ labels: ['Open MVP'], named: true, noStart: false }).cause, /no Build MVP button/);
 });
+
+import { monitorJobLineMissing } from '../mvpChecks.mjs';
+test('monitorJobLineMissing stops the wait after 5 polls without a job line', () => {
+  assert.equal(monitorJobLineMissing(['?', '?', '?', '?']), false);
+  assert.equal(monitorJobLineMissing(['?', '?', '?', '?', '?']), true);
+  assert.equal(monitorJobLineMissing(['Running', '?', '?', '?', '?']), false);
+});
