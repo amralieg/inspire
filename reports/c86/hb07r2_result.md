@@ -8,4 +8,4 @@ Served hash: walk569 run 964080527922356 on App inspire-c98-wk1 served /assets/i
 REQ-527 PASS build index-DCl4bUAC (dry-run v1.6.2-rc.9 from febd13410) App https://inspire-c98-wk1-8259555029405006.gcp.databricksapps.com (installed build); walk run 891949121162087 (walk527 REQ-527+543) on existing generated App inspire-live-walk-customer-6 (read-only, not created by this session): new design renders, Make it yours questions open and store, tour has <=5 stops, Settings opens via avatar menu; viewports 1440x900,1280x800 each console=0 page=0 bad=0; shots reports/c86/shots/REQ-527_1440x900.png, REQ-527_1280x800.png. Caveat: the generated App was produced earlier, so its design reflects the build that generated it; the served-hash check applies to the installer App wk1.
 REQ-419 NOT-WALKABLE no product surface (carried from hb07r1; dev febd13410 contains the fix; req419_build_elite_evidence_test.py 3 passed).
 No App, job, alert, dashboard or Genie space was created by this session (D-33: nothing to delete). No code change was needed, so no fail-first test was added.
-DONE 56b8ba719
+DONE 2387dfadb
