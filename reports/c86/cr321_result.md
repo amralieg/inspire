@@ -2,3 +2,4 @@ REQ-321 ON-DEV: the 8 backend failures of the ledger row are fixed on dev except
 APP a272a7828: git rm of the five re-landed files, directly on top of origin/dev 6e18ce464. Closing grep: git ls-files | grep -c '^reports' = 0. repoRoot + themeContrast + noCompanyNames: 25 tests, 25 pass, 0 fail (red on origin/dev for repoRoot). cmp of the two agent notebooks identical, bundle leaves no diff; agent and UI untouched so no regeneration or build.
 REQ-321 NOT-WALKED: a test-suite failure row, no UI behaviour; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
 NOTE: this file lives under reports/ and fails repoRoot.test.js if merged into dev; merge only a272a7828 (the app commit), not the docs commit after it. Root cause of the recurrence: merge trains carry builder report folders; the test is the guard.
+DONE 2bb9eb801
