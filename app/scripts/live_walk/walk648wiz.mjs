@@ -10,6 +10,8 @@ const res = results(out, { walk: 'walk648wiz', tables: TABLES });
 const browser = await launch();
 let red = 0;
 const stepOf = (page) => page.locator('[data-wiz-step]').first().getAttribute('data-wiz-step').catch(() => null);
+// the last step's start button ("Run all N selected"); the walk reads its state and never clicks it
+const go = (page) => page.getByRole('button', { name: /^Run all \d+ selected$/ });
 const next = (page) => page.getByRole('button', { name: 'Next', exact: true });
 
 for (const viewport of ['desktop', 'laptop']) {
@@ -55,11 +57,11 @@ for (const viewport of ['desktop', 'laptop']) {
     r.signal = await page.locator('[data-run-info]').evaluateAll((l) => l.filter((e) => /Signal:/.test(e.innerText)).length);
     await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); click('Deselect all'); await settle(page, 800);
     if (await checked() !== 0) fail(`Deselect all left ${await checked()} ticked`);
-    if (await next(page).isEnabled()) fail('Next is enabled with no run selected (at least one is required)');
+    if (await go(page).isEnabled()) fail('the Run button is enabled with no run selected (at least one is required)');
     await page.screenshot({ path: `${out}/shots/REQ-648-deselect_${viewport}.png` }).catch(() => {});
     await page.getByRole('button', { name: 'Select all', exact: true }).click(); click('Select all'); await settle(page, 800);
     if (await checked() !== n) fail(`Select all ticked ${await checked()} of ${n}`);
-    if (!(await next(page).isEnabled())) fail('Next is disabled with every run selected');
+    if (!(await go(page).isEnabled())) fail('the Run button is disabled with every run selected');
     await page.getByRole('button', { name: 'Select recommended', exact: true }).click(); click('Select recommended'); await settle(page, 800);
     r.recommended = await checked();
     if (r.recommended !== Math.min(3, n)) fail(`Select recommended ticked ${r.recommended}, expected ${Math.min(3, n)}`);
