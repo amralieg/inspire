@@ -1,0 +1,6 @@
+REQ-255 FIXED scratch/c98_m255r2@85941850f already on origin/dev: c8d04aa54 + 831c53802 (wizard refuses up front below the data minimum by distinct periods, Build blocked, refusal text never says "you can still go on"); tests 932c28b8a, 86642c8bb, df87fddfe; earlier brief m255 ran 31 tests pass (dataMinimumRefusal, dataMinimumPeriods, implementScopeRows). No code change needed.
+CHECK build: v1.6.2-rc.9 dry-run release built from 85941850f via kit on my-uae (leak scan 0 hits, nothing published); files in ~/c98w/m255r2/work/v1.6.2-rc.9/release; settings ~/rcset_m255r2.json; python venv ~/c98w/m255r2/venv (databricks-sdk)
+CHECK install: installer job run 690662992781939 on my-uae, scratch App inspire-c98-m255r2, catalog vibe_airline_v509
+CREATED (to delete before DONE, D-33): App inspire-c98-m255r2, installer job run 690662992781939, schema made by the installer in vibe_airline_v509
+m255r3: installer run 690662992781939 TERMINATED SUCCESS on my-uae; App inspire-c98-m255r2 RUNNING. The fresh App has no session, so the walk needs a Discover run on a 17-date fixture first.
+CREATED (delete before DONE, D-33): fixture schema inspire_walk_uae2.c98_m255r3_src (table daily_demand, 17 distinct dates, 3400 rows; grants to the walk identity and the App SP), plus the App, installer run and installer schema from m255r2.
