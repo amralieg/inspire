@@ -42,13 +42,15 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     extraHTTPHeaders: { Authorization: `Bearer ${currentToken()}` },
   });
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
-  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [], servedAssets: [] };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(scrub(m.text()).slice(0, 400)); });
   page.on('pageerror', (e) => log.pageErrors.push(scrub(e.message).slice(0, 400)));
   page.on('response', (r) => {
     const u = new URL(r.url());
+    // the asset names the browser was served (the bundle hash), so a row can be tied to the build
+    if (u.host === appHost && /\/assets\/[^/]+\.js$/.test(u.pathname) && !log.servedAssets.includes(u.pathname)) log.servedAssets.push(u.pathname);
     if (u.host === appHost && r.status() >= 400) {
       const entry = `${r.status()} ${r.request().method()} ${u.pathname}`;
       log.badResponses.push(entry);
