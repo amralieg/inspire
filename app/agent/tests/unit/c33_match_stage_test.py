@@ -97,6 +97,15 @@ def test_the_launch_params_of_a_match_plan_are_read_as_match_mode_with_the_typed
     assert plan["user_use_cases"][0]["text"] == "Customer lifetime value"
 
 
+def test_the_plan_the_match_start_route_writes_is_usable_with_a_typed_business_name_and_no_tables(agent_ns):
+    """REQ-579: matchRoutes.js writes domain = the typed business name (words and spaces) and core_tables [] for a Match run (the JS validator exempts both)."""
+    plan = dict(plan_with(), plan_id="match-9", session_id="9", domain="Walk Retail", core_tables=[])
+    assert agent_ns["inspire_run_plan_problems"](plan, "match-9", 9) == []
+    assert agent_ns["inspire_run_plan_problems"](dict(plan, run_type="Discover"), "match-9", 9) == [
+        "domain must be one word", "core_tables must be a list of unique catalog.schema.table names (at least one)"]
+    assert agent_ns["inspire_run_plan_problems"](dict(plan, core_tables=["a.b", "a.b"]), "match-9", 9), "a Match plan's table list keeps its shape"
+
+
 def test_a_match_run_never_ends_with_the_discover_good_bar_wording(agent_ns):
     """RC7W-W2-10: the Good bar is a Discover filter; a Match run keeps the typed use cases, so its exit is not "no use case was found"."""
     inst = _planned_inst(agent_ns)
