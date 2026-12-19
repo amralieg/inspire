@@ -70,22 +70,26 @@ function combine({ drivers = {}, attribution_pct: attribution = DEF.attribution.
 
 // REQ-436: a driver priced per group. `fixed` are the typed (estimate) inputs; `dataAsks` are [{id, metric}] read from each group
 // (metric "records" is the group's records_per_year). The amount is the sum over `groups`; a driver with no data ask is priced once.
-function groupValue(group, metric) {
+// REQ-067: a money figure of a group counted in its own currency (group.fx, set when the grouping is a currency column) is
+// converted into the answer currency before groups are added; a count is never converted.
+function groupValue(group, metric, money = false) {
   const v = metric === 'records' ? group.records_per_year : group.metrics && group.metrics[metric];
-  return Number.isFinite(Number(v)) ? Number(v) : 0;
+  const n = Number.isFinite(Number(v)) ? Number(v) : 0;
+  return money && Number.isFinite(group.fx) && group.fx > 0 ? n * group.fx : n;
 }
 
 function amountOverGroups(id, fixed, dataAsks, groups) {
   if (!dataAsks.length) return amountOf(id, fixed);
-  return groups.reduce((sum, g) => sum + amountOf(id, { ...fixed, ...Object.fromEntries(dataAsks.map((a) => [a.id, groupValue(g, a.metric)])) }), 0);
+  return groups.reduce((sum, g) => sum + amountOf(id, { ...fixed, ...Object.fromEntries(dataAsks.map((a) => [a.id, groupValue(g, a.metric, a.kind === 'money')])) }), 0);
 }
 
 // The one figure a data ask shows for the included groups: the records or a sum-per-year metric summed, else a metric averaged with the records as weights.
 function dataFigure(ask, groups, agg) {
-  if (ask.metric === 'records' || agg === 'sum_per_year') return groups.reduce((s, g) => s + groupValue(g, ask.metric), 0);
+  const money = ask.kind === 'money';
+  if (ask.metric === 'records' || agg === 'sum_per_year') return groups.reduce((s, g) => s + groupValue(g, ask.metric, money), 0);
   const total = groups.reduce((s, g) => s + groupValue(g, 'records'), 0);
   if (!total) return 0;
-  return groups.reduce((s, g) => s + groupValue(g, ask.metric) * groupValue(g, 'records'), 0) / total;
+  return groups.reduce((s, g) => s + groupValue(g, ask.metric, money) * groupValue(g, 'records'), 0) / total;
 }
 
 module.exports = { amountOf, validate, attributionOf, combine, amountOverGroups, dataFigure, DEFINITION: DEF };
