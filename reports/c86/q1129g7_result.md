@@ -1,0 +1,2 @@
+REQ-1129 DUPLICATE scratch/c98_q1129g7 Status-relay row (walkmvp2 BLOCKED/WAITING on a Discover run); its only defect claim, POST /api/run/check 403, is ledger row REQ-1142 (High, walk-fixture grant gap: persona lacked SELECT, not a code defect; origin/dev has later walk rows for REQ-1142: 9eb33491f, 5515cbb90). Earlier branch scratch/c98_q1129 reached the same verdict (dec669a21). Checked against origin/dev 0c118ff2a. No code change, no live walk, nothing created (D-33 n/a). Not verified: fix SHA e6515a47e cited in REQ-1142 is not in the mirror.
+DONE
