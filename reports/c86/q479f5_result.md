@@ -1,0 +1,3 @@
+q479f5 step 1: REQ-479 product code is on dev (fix 11e34dd62, ledger evidence at dev 5f7fced53): installer grants MANAGE up front, Build auto-grants with the person's rights, message only when nobody can, recipients deduped. Earlier walks (q479r12, q479n, q479nr2) failed on walker faults only; their last finding: the q479nr2 walk (run 979430244612867) PASSED R479-install and then timed out after 60 min waiting for a first build (no status), no product error recorded.
+q479f5: this branch = origin/dev + the two walker fixes stranded on scratch/c98_q479nr2 (36c5d8020 own 14_session_id, e2e063d36 App read grant after failed publish); walk479.test.mjs 11/11.
+q479f5: building dry-run release and installing scratch App inspire-c98-q479f5 on my-gcp (catalog c98_wk8_inst).
