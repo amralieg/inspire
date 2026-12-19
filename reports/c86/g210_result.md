@@ -1,0 +1,6 @@
+# g210 result (REQ-210, High)
+Step 1: origin/dev cbd61fded already satisfies the row in code. REQ-210 bundles three symptoms: candidate-name leak in published Genie artefacts = REQ-202 (DONE); side App "-v2" = REQ-235 keep-previous design (DONE); side-App Genie check "outside this use case" = REQ-238 (implement_use_case_root / implement_use_case_table in inspire_lib.py). Code landed in 9e9873b69 / 0eae0eda7 (train A). Closing grep: git grep -l "__candidate" origin/dev lists inspire_lib.py plus rc2_fix_candidate_leak/candidate_views/use_case_views/versioned_views tests.
+Tests on origin/dev cbd61fded (python3.12 venv, pytest + sqlglot): rc2_fix_candidate_leak_test.py + rc2_fix_use_case_views_test.py + rc2_fix_versioned_views_test.py = 35 passed. No new code, so no fail-first test added (no defect found).
+REQ-210 NOT-WALKABLE cbd61fded the symptom only appears on a vibe rebuild of a built MVP that publishes a side App (install, discovery, MVP build ~93 min, then rebuild); a fresh App shows none, no built MVP exists on my-gcp, and REQ-1088 forbids waiting. Live re-walk is owed under REQ-238 (lifecycle.mjs vibe-change step) and the wkA1r4 chain's walkreq_rebuild; close REQ-210 with it.
+Created: no App, job, Genie space or dashboard (D-33: nothing to delete). Skipped: nothing destructive. Not worked on: live rebuild walk.
+DONE cbd61fded
