@@ -1385,6 +1385,33 @@ class DeployedSettingsTest(unittest.TestCase):
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
 
+    def test_an_existing_app_is_reused_when_the_workspace_is_at_its_app_limit(self):
+        # REQ-772: at the 100-App cap the create call answers with the limit, not "already exists"; an App that is there is reused.
+        def api(method, path, body=None):
+            if path == "/api/2.0/apps":
+                return Resp(400, {}, "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps.")
+            return Resp(200, {})
+
+        def api_get(path):
+            return {"name": "inspire-ai", "compute_status": {"state": "ACTIVE"}, "description": setup.app_description("v1.4.0"),
+                    "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)} if path == "/api/2.0/apps/inspire-ai" else {"Resources": []}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main",
+               "RELEASE_VERSION": "v1.4.0"}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        except RuntimeError as exc:
+            self.assertNotIn("maximum limit", str(exc))
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        self.assertIn("App exists: inspire-ai", out.getvalue())
+
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
             asked = []
