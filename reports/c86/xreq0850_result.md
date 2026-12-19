@@ -1,0 +1,2 @@
+REQ-0850 DUPLICATE scratch/c98_xreq0850 e13bab823 Row is a Governor dispatch instruction ("give the 6th slot the next High issue"), not a product defect: no code, test or UI acceptance check exists. Its only recorded blocker, REQ-0851 (dev install fails), is DONE on dev (22e2b692a, fix b47e9f603), so the real work is carried by that row. Earlier attempt q0850 reached the same verdict (c433ec946). No code change (0 lines src, 0 lines tests), no App, job, alert, dashboard or Genie space created, nothing to delete.
+DONE e13bab823
