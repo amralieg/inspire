@@ -1,1 +1,2 @@
 REQ-1228 ON-DEV 0b784f894 test app/agent/tests/unit/v141_app_shell_test.py::test_app_info_strips_sql_and_reports_options (with rc7_value_strip_test.py, v152_agent_without_space_test.py) PASS, 31 passed. Cause was a stale deployed shell; dev's shell_core app_info returns 200. No code change. Live walk left to the coordinator (a generated-App walk needs an App install, which is out of scope).
+DONE 0fab99d1a
