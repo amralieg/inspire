@@ -198,7 +198,12 @@ const ucTitles = async (page) => (await page.getByRole('checkbox', { name: UC_SE
 // the use case for value: the first row that still offers Calculate value (the run values some rows itself), else the first row
 async function openReview(ctx) {
   await ctx.page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(ctx.page, 4000);
-  await visible(ctx.page.getByRole('checkbox', { name: UC_SELECT }), 60000);
+  try { await visible(ctx.page.getByRole('checkbox', { name: UC_SELECT }), 60000); } catch (e) {
+    // the Review page listed no use case: keep what it showed (shot + text) so the cause is read, not guessed
+    await ctx.page.screenshot({ path: `${out}/review_open_fail.png` }).catch(() => {});
+    writeFileSync(`${out}/review_open_fail.txt`, `${ctx.page.url()}\n${(await text(ctx.page).catch(() => '')).slice(0, 3000)}`);
+    throw e;
+  }
 }
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');
