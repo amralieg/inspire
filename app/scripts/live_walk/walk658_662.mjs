@@ -99,7 +99,7 @@ async function row662(page) {
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  await dialog.locator('[data-doc-scope="each"]').click();
+  const eachScope = dialog.locator('[data-doc-scope="each"]'); if (await eachScope.count()) await eachScope.click(); // a single selected use case hides the scope radios (single mode)
   for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
