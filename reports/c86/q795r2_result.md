@@ -3,3 +3,4 @@ REQ-795 PASS desktop 1440x900 (REQ-795_desktop): walk795.mjs on my-aws, run 6724
 REQ-795 PASS laptop 1280x800 (REQ-795_laptop): same run, console=0 page=0 bad=none; screenshot shots/REQ-795_laptop.png
 Earlier run 622276971197166 FAIL was a walk-setup gap, not a product defect: the scratch table had no request-for-access destination, so the product correctly answered offered:false with its no-destination reason. Fixed by setting an EMAIL destination on a scratch schema (PATCH /api/3.0/rfa/destinations?update_mask=destinations) and walking a scratch table in it. No source change.
 D-33 cleaned: App inspire-c98-q795 (state DELETING), workspace folder c98q795, schema amr_ali_cat.c98q795 with table t1 (all deleted). No refused deletes.
+DONE afc334fe2
