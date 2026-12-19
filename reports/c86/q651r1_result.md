@@ -5,4 +5,4 @@ REQ-651 PASS 1280x800 same build and run: same Edit control (icon + word Edit, c
 NOT CHECKED: served asset hash vs build hash (no token-free way to read it); the App was freshly installed from this build's installer, run 123081482237291.
 D-33 cleanup: deleted App inspire-c98-q651 (owned_cleanup.py, my-aws). Installer and walk were one-off job runs (no job objects). Left (not deleted, outside owned-cleanup rule): workspace folders /Users/<owner>/c98q651 (installer files) and /Workspace/Users/<owner>/c98q651walks (walk results).
 REQ-651 ledger row is still OPEN on dev: coordinator to close with this evidence.
-DONE 5852ffd1d
+DONE bd31a00e2
