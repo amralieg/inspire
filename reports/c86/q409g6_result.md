@@ -4,3 +4,4 @@ Replacement coverage on dev: backend/test/spIdentity.test.js and installer Servi
 Serverless test run: NOT done here; the only submit tool in the repo (submit_walk.py) runs App walks, not unit tests, and the mode REQ-409 describes no longer exists. The identity behaviour is proved by the REQ-418 live walk (REQ-418 still BUILDING on the ledger).
 Live walk: NOT-WALKABLE. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
 Ledger note for the coordinator: close REQ-409 as superseded by REQ-418; I did not edit the ledger.
+DONE 845405a68
