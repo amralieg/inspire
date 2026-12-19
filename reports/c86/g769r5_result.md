@@ -22,3 +22,4 @@ REQ-769 B02_open PASS 1280x800: clicked Open; 1 card opened. Run 938457866842542
 REQ-769 B03_end PASS 1280x800: "20 of 20 calculated", Dismiss cleared the bar. Run 938457866842542, shot B03_end_laptop_light.png
 REQ-769 PASS (no code change on this branch; dev already satisfies the row via 17c99c875 and 3871f7d04, walked on build 032ed6416).
 D-33 cleanup done on my-gcp: App inspire-c98-g769 delete issued (compute status "Deleting resources", state UNAVAILABLE at last read); workspace folder c98g769 and walk folders walks/g769r1_20261219T130501Z, walks/g769r3, walks/g769r4_desktop, walks/g769r4_laptop deleted (listing shows none left). Installer, walk and discovery job runs are finished run records, not deleted. Scratch catalog c98_wk8_inst left in place (shared scratch catalog, not created only for this row).
+DONE e4ca4512c
