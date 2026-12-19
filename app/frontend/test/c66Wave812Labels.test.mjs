@@ -59,3 +59,14 @@ test('x-axis ticks of a narrow score range do not stack or sit under 40px apart'
   ticks.slice(1).forEach((t, i) => assert.ok(Math.abs(plot.nx(t) - plot.nx(ticks[i])) * 792 >= 39, `ticks ${ticks[i]} and ${t} are too close`));
   ticks.forEach((t) => assert.ok(plot.nx(t) >= -0.001 && plot.nx(t) <= 1.001));
 });
+
+// REQ-1123: the tag width is the measured width of the label in its real font, so a font wider than the 7.5 px estimate still leaves labels clear.
+test('labels stay clear of each other and of bubbles when measured wider than the estimate', () => {
+  const measure = (t) => t.length * 11;
+  const tags = placeTags(cluster, W, H, { leaders: true, measure });
+  const mbox = (g) => [g.x - (measure(g.t) + 4) / 2, g.y - 12, g.x + (measure(g.t) + 4) / 2, g.y + 2];
+  tags.forEach((g, i) => {
+    cluster.forEach((c) => assert.ok(!hit(mbox(g), [c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r]), `${g.t} covers a bubble`));
+    tags.slice(i + 1).forEach((h) => assert.ok(!hit(mbox(g), mbox(h)), `${g.t} overlaps ${h.t}`));
+  });
+});
