@@ -6,4 +6,5 @@ REQ-067 TESTS-PASS 439431544475439 (462 passed, 0 failed; money_currency_split, 
 REQ-071 PASS 439431544475439 + 908268558318121 (py 462 passed 0 failed; installer 35 passed 0 failed; leak_scan_ci, dist_leak_shape, ledger_leak_gate, test_release.py)
 REQ-076 PASS 439431544475439 (462 passed 0 failed; rc14_documents, rc7_catalog_json, rc7_fix_docs, v211)
 REQ-079 PASS 439431544475439 (462 passed 0 failed; v192_job_asset_tags)
-REQ-048 pending 439431544475439 (py part, 0 failed) + backend rerun 387990932303677 on my-adp at fix commit e7d8ed643
+REQ-048 pending: run 387990932303677 FAILED on my-adp, FileNotFoundError npm (node present, npm absent; task runs 1077005257546793, 621856522880848); root cause ensure_node only checked node; fix b88e03e5e (ensure_node installs nodejs-wheel-binaries), fail-first test_node_without_npm_installs_the_node_wheel_and_never_runs_a_missing_npm (1 failed 22 passed before, 23 passed after), closing grep: the one npm ci site in serverless_ci_runner.py is now behind ensure_node; rerun 902155922228474 my-adp
+WAITING 902155922228474 my-adp read its output with a Haiku subagent; w68bAccessSweepLakebase.test.js pass count decides REQ-048 PASS or FAIL (if npm ci itself fails, record FAIL with the error line, no repeat), append the row, push, report DONE
