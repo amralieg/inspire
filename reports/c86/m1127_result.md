@@ -1,0 +1,2 @@
+REQ-1127 NOT-WALKABLE 80ffe7d91 Row (ledger.md line 1440, Medium issue, OPEN) is a coordinator STALLCHECK status note (walkwiz1/fix616lit/walk445h run states, 4 CI INTERNAL_ERRORs resubmitted), not a product defect: it names no failing behaviour, no code site and no acceptance check. No earlier REQ-1127 commit exists on origin/dev (git log --grep). No code change made; nothing to fix, nothing to walk, no App/job created. Recommend the coordinator close the row as SUPERSEDED/OUT (status log, not an issue).
+DONE 80ffe7d91
