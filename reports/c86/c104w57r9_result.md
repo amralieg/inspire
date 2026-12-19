@@ -32,3 +32,4 @@ REQ-1170 B06_mvp_assets_green FAIL desktop and laptop: "not green: Dashboard, Al
 REQ-1170 overall: B01-B05 PASS, B06 FAIL at both viewports.
 D-33 cleanup done: deleted Apps inspire-c98-c104w57r1 and inspire-live-walk-order (my-uae), App inspire-c98-c104w57 (my-gcp), MVP build job for this use case (my-uae). Not deleted: Genie space "Customer Buying Behavior Segment Explorer" on my-uae, since trash-space returned no confirmation and I could not verify ownership; listed for the coordinator. No installer jobs or dashboards/alerts existed to delete.
 Lines added/removed: src 0/0, tests 0/0 (report only).
+DONE 147d2aec5
