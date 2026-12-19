@@ -1410,7 +1410,7 @@ class DeployedSettingsTest(unittest.TestCase):
             finally:
                 setup.write_app_yaml_deploy, setup.time = saved, clock
             message = str(caught.exception)
-            self.assertIn(f"did not reach ACTIVE after 5 minutes (still {stays}", message, stays)
+            self.assertIn(f"did not reach ACTIVE after 30 minutes (still {stays}", message, stays)
             self.assertEqual("after the installer asked it to start" in message, started, stays)
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
@@ -1483,9 +1483,11 @@ class DeployedSettingsTest(unittest.TestCase):
         self.assertIn("the App says it has no warehouse or database", error)
 
     def test_a_deployment_that_never_finishes_fails_instead_of_saying_deployed(self):
-        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=99)
+        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=999)
         self.assertEqual(deployed, ["d1"])
-        self.assertIn("The App inspire-ai was still deploying after 5 minutes", error)
+        self.assertIn("The App inspire-ai was still deploying after 20 minutes", error)
+        self.assertIn("Still waiting for the deploy (", said)
+        self.assertIn("2 of 20 minutes", said)
         self.assertNotIn("Deployed ✅", said)
 
     def test_a_refused_app_yaml_save_stops_before_any_deploy(self):
