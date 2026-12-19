@@ -14,7 +14,8 @@ REQ-070 root causes fixed (all sites grepped):
 - c47ValueMapPhoneLabels (page 23px wide at 390px): ValueTotalsPanel bar columns (run and all-runs, both sites) were flex-1 min-w-0 beside the total box and shrank to 7px; now min-w-[12rem], so they wrap below the box. Fails before (23px), passes after; 18 value-panel UI tests pass.
 - d16CacheView T-592-UI-01: fixture mocked session null; REQ-1392/REQ-1400 read no ledger for a session the Monitor cannot open; fixture now returns an open session. 6/6 pass.
 - test_serverless_ci (python 7/10): dropped_error kept only the last 1500 characters, so Python 3.14's long crash dump pushed "rc=-6 signal=SIGABRT" out; head is kept now. New assertion fails before (False), passes after (True).
-- liveWalkDryRun / walkRoutes: walk095 route /#/ -> /#/start; walk350 (a removed-section deep link on purpose) carries removedDeepLink and walkRoutes skips it. 229/229 pass.
+- liveWalkDryRun (frontend unit 3/6, red after 260 s): walklib.mjs imported playwright at top level, which cannot resolve from app/scripts (walk529 test, ERR_MODULE_NOT_FOUND); now loaded inside launch(). walkRoutes also skips script-style walks without a spec export. Whole file: 568 pass, 0 fail locally (was 158 pass, 1 file-level fail).
+- walkRoutes: walk095 route /#/ -> /#/start; walk350 (a removed-section deep link on purpose) carries removedDeepLink and walkRoutes skips it. 229/229 pass.
 
 Decided-test edits (no assertion, threshold or expected value changed except the REQ-1476 list), Opus reviewed: D-70-1 (inspireSetup, tableRelationships, inspireOwnIdentity, test_serverless_ci) APPROVE; D-70-2 (d16CacheView) APPROVE; D-70-3 (walkRoutes opt-out, only walk350 sets it) APPROVE.
 
@@ -25,3 +26,8 @@ NOT fixed (named, not worked):
 - walk529 test needs the playwright package at app/ (not installed in this clone).
 
 D-33: no App, job, alert, dashboard or Genie space created. Two files deleted by git rm (listed above).
+
+REQ-070 FIXED 628595af3 dev reds reproduced and fixed above; NOT yet green end to end: leak scan against main stays red (named above), CI proof pending.
+WALK (later walk, 1440x900 and 1280x800): open Review with a scored run, switch to Overview, confirm the Business value block (run and all-runs) shows its bar and legend below the total box with no horizontal scroll at 390px; open Value > Edit value (manual) with empty fields and confirm Save is disabled with the reason "Enter the number."; open a Review row and confirm the quality reason line is 12px.
+CI proof: GitHub CI run 50503093849 on 628595af3 (branch scratch/c98_g070c). No serverless run submitted (node hold).
+WAITING 50503093849 github-ci read the run's failed jobs; every job except the leak scan must be green, then write DONE 628595af3
