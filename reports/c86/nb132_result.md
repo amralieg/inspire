@@ -7,3 +7,4 @@ REQ-600 ON-DEV f45dcc13f test app/frontend/test/ui/d4Domains.ui.test.mjs PASS (p
 No code change. Run locally on dev tip f45dcc13f, 12 pass 0 fail in the 4 files above (d4Domains + req608S7 run together: 20 pass 0 fail).
 NOT-WALKED: no live walk in this row (not requested; coordinator flips the ledger).
 Created assets (D-33): none. Skipped: none.
+DONE 5970f49de
