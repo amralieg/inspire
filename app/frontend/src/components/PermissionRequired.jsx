@@ -103,6 +103,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     }
   };
   const copy = async () => {
+    // The person is reading Advanced: a late access check must not fold it over the Copied label (REQ-503).
+    setAdvancedState(true);
     try {
       await navigator.clipboard.writeText(text);
       setStatus('Copied');

@@ -112,8 +112,13 @@ for (const viewport of ['desktop', 'laptop']) {
       const p = await popup; facts.popupUrl = p ? p.url() : ''; if (p) await p.close().catch(() => {});
     }
     const post = seen.find((s) => s.method === 'POST' && s.url === 'access-request');
-    facts.postBody = post ? post.req.slice(0, 1200) : ''; facts.postResponse = post ? post.body.slice(0, 300) : '';
+    facts.postBody = post ? post.req.slice(0, 6000) : ''; facts.postResponse = post ? post.body.slice(0, 300) : '';
     facts.schemaRequest = /"type":"SCHEMA"/.test(facts.postBody) || new RegExp(`explore/data/${CAT}/${SCH}(?!/)`).test(facts.postBody + ' ' + (facts.popupUrl || ''));
+    // The dialog path posts the dialog's own statements: SEC-01 / REQ-518 (decided) keep them table-level and never widen them; REQ-408 schema coarsening is the object path (req408b_schema_grants). So the row proves the send holds each dialog statement once and nothing the Copy text lacks.
+    let posted = []; try { posted = JSON.parse(facts.postBody).statements || []; } catch {}
+    facts.postCount = posted.length;
+    facts.postDuplicates = posted.length - new Set(posted).size;
+    facts.postWidened = posted.filter((x) => !String(facts.copied || '').includes(x)).length;
     facts.tableUrls = (facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || []).length;
     await page.screenshot({ path: `${out}/shots/REQ-408_${viewport}.png` });
   } catch (e) { err = String(e.message).split('\n')[0].slice(0, 300); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
@@ -121,7 +126,7 @@ for (const viewport of ['desktop', 'laptop']) {
   const clean = !log.pageErrors.length && !bad.length && !log.consoleErrors.filter((c) => !/403/.test(c)).length;
   const verdict = {
     'REQ-300': facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyLineCount === 1 && facts.askAdminCount === 0 && !!facts.box && /auto|scroll/.test(facts.box.overflowY),
-    'REQ-408': facts.dialogOpen && facts.pressed === true && facts.schemaRequest === true && facts.tableUrls === 0,
+    'REQ-408': facts.dialogOpen && facts.pressed === true && facts.postCount > 0 && facts.postDuplicates === 0 && facts.postWidened === 0 && facts.tableUrls === 0,
   };
   for (const [id, ok] of Object.entries(verdict)) {
     const rag = ok && clean && !err ? 'PASS' : 'FAIL'; if (rag !== 'PASS') red++;

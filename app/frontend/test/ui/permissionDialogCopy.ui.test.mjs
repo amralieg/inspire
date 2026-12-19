@@ -120,3 +120,28 @@ test('Copy steps copies the folder Share step and CLI line, and Copy still copie
     await ui.close();
   }
 });
+
+test('REQ-503: Copy clicked before the access check answers keeps Advanced open, so Copied stays visible after the offer arrives', async () => {
+  const mount = (app) => app.post('/api/access-request/check', (_req, res) => setTimeout(() => res.json({ offered: true, destinations: ['owner@example.com'], reason: '' }), 2500));
+  const ui = await openUi('launch', { ...STATE, checkPermissions: [{ statements: GRANTS, principal: APP, why: 'The App reads its views.' }] }, '', { mount });
+  const { page } = ui;
+  try {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await idle(page);
+    await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started opens');
+    await page.getByRole('button', { name: 'Start run' }).click();
+    await page.locator('[data-launch-run-unsaved]').click();
+    const dialog = page.locator('[data-permission-dialog=""]');
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
+    await until(async () => (await dialog.getByRole('button', { name: 'Request access' }).count()) === 1, 'the access offer arrives');
+    assert.equal(await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => el.open), true, 'the offer does not fold Advanced over Copied');
+    assert.equal(await dialog.getByRole('button', { name: 'Copied' }).count(), 1);
+  } finally {
+    await ui.close();
+  }
+});

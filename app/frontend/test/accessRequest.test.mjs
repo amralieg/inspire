@@ -39,6 +39,12 @@ test('the dialog statements are flattened in their order, and a permission with 
   assert.deepEqual(statementsOf(undefined), []);
 });
 
+test('a statement two entries both name is asked once (REQ-300, REQ-503: the Request access body matches the Copy text)', () => {
+  const sel = 'GRANT SELECT ON TABLE `m`.`s`.`t` TO `p`';
+  assert.deepEqual(statementsOf([{ statements: ['GRANT USE CATALOG ON CATALOG `m` TO `p`', sel] }, { statements: [sel, 'GRANT READ METADATA ON TABLE `m`.`s`.`t` TO `p`'] }]),
+    ['GRANT USE CATALOG ON CATALOG `m` TO `p`', sel, 'GRANT READ METADATA ON TABLE `m`.`s`.`t` TO `p`']);
+});
+
 test('the check posts the dialog statements to the App route and reads the offer back', async () => {
   await withFetch(() => new Response(JSON.stringify({ offered: true, destinations: ['owner@example.com'], reason: '' }), { status: 200, headers: { 'Content-Type': 'application/json' } }), async (calls) => {
     const got = await checkAccessRequest(STATEMENTS);
