@@ -1,1 +1,2 @@
 REQ-1269 DUPLICATE scratch/c98_q1269g7 0c118ff2a Process row, no code: "re-queue walkdevA2" after walkdevA BLOCKED (needed a generated MVP App). Ledger row on origin/dev (0c118ff2a) already reads "duplicate of REQ-1404 and REQ-1217"; both are DONE on dev (REQ-1404: domains/propose 502 fixed dev 2f36f696a, 2b39ae85e, journey W01..W09 + M01 12 PASS at both viewports; REQ-1217 DONE). Earlier builder branch origin/scratch/c98_q1269 (0ff89ebb9, DONE 4a73daa52) reached the same verdict. No code change, no live walk, nothing created (D-33: none to delete).
+DONE 46a5eb285
