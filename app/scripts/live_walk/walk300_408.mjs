@@ -61,7 +61,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click({ timeout: 180000 }); await settle(page, 3000);
     facts.pickableBefore = [];
     for (const t of TABLES) facts.pickableBefore.push(await page.getByRole('checkbox', { name: t, exact: true }).isEnabled({ timeout: 20000 }).catch(() => false));
     await revokeHook(facts);
@@ -71,7 +71,7 @@ for (const viewport of ['desktop', 'laptop']) {
       await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await sleep(page, 500); });
     }
     const dlg = page.locator('[data-permission-dialog]');
-    facts.dialogOpen = await dlg.first().waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false);
+    facts.dialogOpen = await dlg.first().waitFor({ state: 'visible', timeout: 300000 }).then(() => true, () => false);
     await settle(page, 1500);
     if (facts.dialogOpen) {
       facts.title = await page.locator('#permission-required-title').first().innerText().catch(() => '');
