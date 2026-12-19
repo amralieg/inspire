@@ -3,6 +3,8 @@
 // Usage: --session <run id> --uc <SQL use case count> [--mvps N] [--docs N].
 import { checks, main } from './rowwalk.mjs';
 const num = (s) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
+// A money figure may be compact ($25.5K, $1.2M): scale by the suffix.
+export const money = (s) => { const m = String(s).match(/^\s*([\d,]+(?:\.\d+)?)\s*([KkMm]?)/); return m ? num(m[1]) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1) : 0; };
 export const spec = {
   id: 'REQ-AUD-12', title: 'Results: discovery effort saved opens to hours that match SQL', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
@@ -29,8 +31,8 @@ export const spec = {
     c.ok(total && num(total[1]) === sum, `Total ${total && total[1]} != sum ${sum}`);
     const m = boxText.match(/([\d,]+(?:\.\d+)?) hours at \D*([\d,]+(?:\.\d+)?) an hour/);
     c.ok(m && num(m[1]) === sum, `box hours "${m && m[1]}" != table total ${sum}`);
-    const amount = boxText.match(/(?:USD|\$|US\$)\s?([\d,]+(?:\.\d+)?)/);
-    c.ok(m && amount && num(amount[1]) === sum * num(m[2]), `box amount ${amount && amount[1]} != ${sum} x ${m && m[2]}`);
+    const amount = boxText.match(/(?:USD|\$|US\$)\s?([\d,]+(?:\.\d+)?\s?[KkMm]?)/);
+    c.ok(m && amount && money(amount[1]) === sum * num(m[2]), `box amount ${amount && amount[1]} != ${sum} x ${m && m[2]}`);
     console.log(`PAGE-VALUES uc=${uc.count} mvps=${mv.count} docs=${dc.count} hours=${sum} box="${boxText.slice(0, 160)}"`);
     return c.failures;
   },

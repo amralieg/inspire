@@ -10,3 +10,10 @@ test('walkaud12 opens a real Results route', () => {
   assert.equal(link.sessionId, '6669818193324296965');
   assert.equal(link.valid, true);
 });
+
+test('walkaud12 reads a compact money figure ($25.5K is 25500)', async () => {
+  const { money } = await import('../walkaud12.mjs');
+  assert.equal(money('25.5K'), 25500);
+  assert.equal(money('1.2M'), 1200000);
+  assert.equal(money('25,500'), 25500);
+});
