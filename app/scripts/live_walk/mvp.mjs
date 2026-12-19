@@ -43,6 +43,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
+  meta.allUcs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/^Select /, '')));
 });
 const storageOnly = !!a['storage-only'];
 const noStart = !!a['no-start'] || storageOnly;
@@ -117,7 +118,11 @@ if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice
 });
 if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(0); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
-  await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
+  const fin = dlg.getByRole('button', { name: FINAL_BUTTON }).first();
+  // The last step checks the App's access first and keeps the button disabled until it ends; wait for it, and say why if it never enables.
+  for (let w = 0; w < 50 && (await fin.isDisabled().catch(() => true)); w++) await page.waitForTimeout(3000);
+  meta.finalState = { count: await dlg.getByRole('button', { name: FINAL_BUTTON }).count(), disabled: await fin.isDisabled().catch(() => null), tail: (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(-700) };
+  await fin.click({ timeout: 20000 });
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
