@@ -1,0 +1,5 @@
+REQ-759 NOT-ON-DEV: origin/dev 4490d0130 has no commit fixing it; `git log origin/dev --grep REQ-759` returns only docs/walk-spec commits (c104w50r5 already recorded "BLOCKED not code").
+REQ-759 FAIL-NOT-CODE: the row is a coordinator/auditor process ask (a met/not-met verdict per typed comment of Amr, re-checked as a catalog check in the rc walk). The inspire repo has no auditor, comment ledger or rc-walk catalog to extend (grep of CLAUDE.md and tracked files for auditor, not met, amr_comment: no product code path). No screen or API to walk, so NOT-WALKED. Any fix belongs to the coordinator skills and hooks (amralieg/claude), not this repo. No app commit, no test added: a test here would assert nothing about the behaviour.
+Needs coordinator decision: mark OUT (belongs in the claude rules repo) or SUPERSEDED, or re-assign it to a builder on amralieg/claude.
+Created assets (D-33): none. Lines added/removed: 0 src, 0 tests.
+BLOCKED REQ-759 is a process row with no code path in inspire; needs coordinator decision (OUT, SUPERSEDED, or re-home to the claude rules repo)
