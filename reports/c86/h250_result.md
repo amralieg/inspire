@@ -4,4 +4,4 @@ REQ-250 PASS-BY-TEST 32288d39c: fx71_segment_companions_test, c46_left_out_compa
 REQ-250 NOT-WALKABLE: acceptance "N06-U01 App publishes" needs a full discovery and MVP build on a scratch install; no walk script covers it and a run exceeds the 5 min REQ-1088 limit. Not verified live; the row stays HANDOFF for a coordinator-scheduled N06-U01 publish run.
 Not worked on: live N06-U01 publish proof; Medium/Low rows.
 D-33: nothing created on any workspace (no App, job, alert, dashboard or Genie space).
-DONE 16271b4df6b9f15638d67b78d1a18ec3e91fba3e
+DONE 215c27b82974dc6e3a6c45202d9d20676a86b6d9
