@@ -1,2 +1,2 @@
 REQ-1019 DUPLICATE scratch/c98_m1019 80ffe7d91 The ask (2026-12-14, "add the REQ-812 DONE row to the ledger by 17:15Z") is already met by row REQ-1372 on origin/dev (state DONE: "walk812n DONE 1851ee9b4: REQ-812 value map wave chart PASS 1440x900 and 1280x800 on hybrid build"), with REQ-812 code on dev at 4e7b891d8 and 4a951f4b3. The ledger is published from the coordinator working copy by app/scripts/ledger_publish.py and must not be hand-edited, so no repo change is made. Not walkable (a ledger row, no UI). No Apps, jobs or other assets created.
-DONE 80ffe7d91
+DONE 527612c82
