@@ -1,3 +1,3 @@
 # q666 result (REQ-666, PDF is vector, not page images)
 REQ-666 NOT-WALKABLE 9510676c2 Already satisfied on origin/dev 9510676c2: fix 3fb72638b (infographic and strategy chart PDF pages are vector text and shapes via svgOps.js; merged e0dcebf71), fail-first test 9aa1240ab (c32PdfVector.test.mjs), base-check test 4a95e7923 (c47Req666PdfVector.test.mjs), earlier c27 3935fa5b0. On this branch (no code change) `node --test test/c32PdfVector.test.mjs test/c47Req666PdfVector.test.mjs` from app/frontend: tests 3, pass 3, fail 0. Not walkable live: the check needs a completed use-case run with generated infographic and strategy content, which a fresh scratch install does not have; no App, job, alert, dashboard or Genie space was created (D-33: nothing to delete). Ledger row still shows OPEN: coordinator may mark it done on this evidence.
-DONE ee4ff7fe9
+DONE 9510676c2
