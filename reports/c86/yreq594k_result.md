@@ -5,4 +5,4 @@ Ledger row 950 still reads BUILDING; the coordinator should close it from this e
 Lines added/removed: src 0/0, tests 0/0.
 D-33: no Apps, jobs, alerts, dashboards or Genie spaces created, nothing to delete.
 
-DONE PLACEHOLDER
+DONE 85be370bb
