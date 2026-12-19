@@ -250,3 +250,30 @@ test('REQ-1260: the SQL reads start with the first REST wave, not after it (must
   assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
   assert.ok(slow.elapsed < 3.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per call; it must stay under ${3.5 * LATENCY} ms`);
 });
+
+// REQ-1260: a result table that already exists is checked by its columns and by the rows of other use cases; the two reads need nothing from each other, so they are one wave.
+const EXISTING = [
+  { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'amr@x' },
+  { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' },
+  { level: 'schema', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' },
+  { level: 'table', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' },
+];
+test('REQ-1260: the columns read and the other-rows count of an existing result table run together, not one after the other (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const run = async (extra) => {
+    const { app, state } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: EXISTING, columns: ['use_case_id', 'run_id', 'as_of_date', 'churn'].map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 })), ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`);
+      return { data: await resp.json(), elapsed: Date.now() - started, state };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await run({ sqlLatencyMs: LATENCY });
+  const fast = await run({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  assert.match(slow.data.checks.output.detail, /holds only this use case's rows/, 'the result table exists, so the column and count reads run');
+  assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
+});

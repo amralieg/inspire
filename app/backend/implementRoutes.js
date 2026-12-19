@@ -590,11 +590,15 @@ function registerImplementRoutes(app, deps) {
     const held = I.resultTableHolderProblem(table, holder, sid, useCaseId);
     if (held) safety = { ok: false, detail: held };
     else if (access.exists && access.write.ok) {
+      // REQ-1260: the other-rows count does not depend on the column read (it only decides whether its answer is used), so both are one wave.
+      // A count that fails stays silent unless the columns read says the table has columns, as before (the columns read alone throws first).
+      const countRead = sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId)).then((rows) => ({ rows }), (error) => ({ error }));
       const columns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
       let problem = I.resultTableProblem(access.table, columns, 0);
       if (!problem && columns.length) {
-        const counted = await sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId));
-        problem = I.resultTableProblem(access.table, columns, counted[0] && counted[0].others);
+        const counted = await countRead;
+        if (counted.error) throw counted.error;
+        problem = I.resultTableProblem(access.table, columns, counted.rows[0] && counted.rows[0].others);
       }
       if (problem) safety = { ok: false, detail: problem };
       else if (!columns.length) {
