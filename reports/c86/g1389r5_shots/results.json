@@ -1,0 +1,88 @@
+{
+ "walk": "walk1389",
+ "session": "1797685067918612753",
+ "bar_ms": 3000,
+ "app": "https://inspire-c98-g1389-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T13:20:07.345Z",
+ "rows": [
+  {
+   "id": "R01_list",
+   "viewport": "desktop",
+   "runs_ms": [
+    6631,
+    4183,
+    3590
+   ],
+   "median_ms": 4183,
+   "max_ms": 6631,
+   "bar_ms": 3000,
+   "rag": "FAIL",
+   "shot": "shots/R01_list_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "cause": "max 6631 ms over the 3000 ms bar"
+  },
+  {
+   "id": "R03_value",
+   "viewport": "desktop",
+   "runs_ms": [
+    102,
+    96,
+    123
+   ],
+   "median_ms": 102,
+   "max_ms": 123,
+   "bar_ms": 3000,
+   "rag": "PASS",
+   "shot": "shots/R03_value_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "R01_list",
+   "viewport": "laptop",
+   "runs_ms": [
+    3194,
+    3596,
+    4620
+   ],
+   "median_ms": 3596,
+   "max_ms": 4620,
+   "bar_ms": 3000,
+   "rag": "FAIL",
+   "shot": "shots/R01_list_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "cause": "max 4620 ms over the 3000 ms bar"
+  },
+  {
+   "id": "R03_value",
+   "viewport": "laptop",
+   "runs_ms": [
+    123,
+    102,
+    85
+   ],
+   "median_ms": 102,
+   "max_ms": 123,
+   "bar_ms": 3000,
+   "rag": "PASS",
+   "shot": "shots/R03_value_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  }
+ ],
+ "finished": "2026-12-19T13:23:36.425Z"
+}
