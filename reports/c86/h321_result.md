@@ -1,0 +1,4 @@
+REQ-321 PASS scratch/c98_h321 85941850f origin/dev already satisfies the row: fix 606961a44 (+ 010eae5f7, 6b988c382) removed reports/ from the root tree. Closing grep on origin/dev: git ls-files | grep -c '^reports' = 0. Local run from app/: node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js = 15 pass, 0 fail (incl. "committed root tree holds only the allowed root entries"). No code change on this branch.
+REQ-321 NOT-WALKABLE test-suite failure with no UI behaviour; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete). Node suites on GitHub CI for dev head not cited (serverless node hold D-G13-14).
+NOTE: this result file sits under reports/ on the scratch branch only; do not merge the branch (it would re-break repoRoot.test.js), cherry-pick nothing, there is no fix commit.
+DONE 85941850f
