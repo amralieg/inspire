@@ -1,0 +1,2 @@
+REQ-760-c27 NOT-WALKABLE scratch/c98_g760c27 032ed6416 process rule for the coordinator (before an rc is handed to Amr, show one table of every Amr ask: inbox line, REQ id, SHA on dev, walk verdict with screenshot; a row without a SHA and a GREEN verdict blocks the hand-over). The App has no code path for it, so there is nothing to fix, test or install. Same triage as builder q760c27 (3503ffc94) and c104w103 (b2406039e). Ledger row says "not in RC2 scope". Nothing created, so nothing to delete (D-33).
+DONE 032ed6416
