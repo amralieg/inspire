@@ -313,7 +313,11 @@ function registerImplementRoutes(app, deps) {
     const got = await lookupWithRetry(() => sqlRows(req.dbHost, tokenOf(), warehouseId, I.tableTypeStatement(table)));
     if (got.error) return { type: null, transient: got.transient, denied: PM_ERROR.accessDenied(got.error) ? got.error : null };
     const rows = got.value;
-    return { type: rows.length ? String(rows[0].table_type || '') || null : null, transient: false };
+    if (rows.length) return { type: String(rows[0].table_type || '') || null, transient: false };
+    // REQ-314: information_schema lists only what the person can see, so a table they may not read comes back as no row, not as an error.
+    // Make the read the person would make: a refusal is their answer (the Permission Required payload), anything else stays "type unknown".
+    const probed = await lookupWithRetry(() => sqlRows(req.dbHost, tokenOf(), warehouseId, I.tableProbeStatement(table)));
+    return { type: null, transient: false, denied: probed.error && PM_ERROR.accessDenied(probed.error) ? probed.error : null };
   }
 
 
