@@ -19,4 +19,5 @@ wb62r5: run 579451291911122 (Build MVP walk --new-app, my-aws) TERMINATED:SUCCES
 MVP build job 123663711212308 "go/inspire - MVP - AI129UC002 Segment Customers by Region - v1" (my-aws) RUNNING at 13:17Z (started 13:09Z; the previous build took 32 min, so expect about 13:42Z).
 Not being worked on: per-row walks for REQ-199/214/329/330 (need the built MVP App); REQ-336 history grep (private name list; GitHub CI leak scan is the proof).
 D-33 pending delete after walks: App inspire-c98-wb62, folder c98wb62, schema amr_ali_cat._inspire, the new MVP App/job the build creates.
+Observation (not one of the 5 rows, not retried per REQ-1427): AI129UC002 readiness runs 1008363666655054 and 159968904351842 INTERNAL_ERROR:FAILED with "RuntimeError: Settings: no step of this notebook reads act_now_amount, review_amount, flag_segments, min_rows, ... read each one, by its own name, inside the step it controls" (notebook line 4872); first place to look: the readiness settings-read check.
 WAITING 123663711212308 my-aws when TERMINATED:SUCCESS re-run mvp.mjs B04-B06 (--no-start) and the per-row walks for REQ-199/214/329/330 on session 1797682212338247201, then D-33 delete
