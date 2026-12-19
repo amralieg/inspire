@@ -83,9 +83,14 @@ for (const viewport of ['desktop', 'laptop']) {
       const box = dlg.locator('[data-permission-box]').first();
       facts.box = await box.evaluate((e) => { const s = getComputedStyle(e); return { overflowY: s.overflowY, maxHeight: s.maxHeight, scrollH: e.scrollHeight, clientH: e.clientHeight }; }).catch(() => null);
       await page.screenshot({ path: `${out}/shots/REQ-230_${viewport}.png` });
+      // v230r10: the page must hold focus for navigator.clipboard.writeText (the laptop context lost it, copyDone 0 at v230r9), and the clipboard is emptied first so a text left by the desktop context is never read as this viewport's copy.
+      await page.bringToFront();
+      await page.evaluate(() => navigator.clipboard.writeText('').catch(() => {}));
+      await dlg.getByRole('button', { name: 'Copy', exact: true }).focus();
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
-      await sleep(page, 800);
+      await sleep(page, 1500);
       facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      facts.copyStatusNote = await dlg.locator('[role=status]').allInnerTexts().catch(() => []);
       facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
       const lines = facts.copied.split('\n').filter(Boolean);
       facts.copiedLines = lines.length;
