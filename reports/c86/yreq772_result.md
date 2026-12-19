@@ -1,0 +1,5 @@
+REQ-772 PASS 327664c63 (step 1: already satisfied on origin/dev, no code change). Redesign landed in 50303ee88 (v4 wizard steps, formula bar, adjustments) and b5cdbffbd (every step fits 1440x900 and 1280x800); test app/frontend/test/ui/c33Wz7WizardSteps.ui.test.mjs. Formula placement was later superseded by D-C52-28 (top, REQ-773).
+Live proof (step 3), from q772r3 (origin/scratch/c98_q772r3, DONE 80cb72a86): v1.6.2-rc.9 built from origin/dev 9510676c2, scratch App on my-aws, run 635721973629661, 1440x900 and 1280x800 both PASS (all wizard steps fit, console 0, page errors 0, bad responses 0), screenshots reports/c86/q772r3_shots/REQ-772_desktop.png and REQ-772_laptop.png. Caveat: dev has moved since (tip 327664c63, later frontend commits are PDF and results-overview changes); I did not re-walk, and served asset hash vs build was not verified in that walk. The wireframe-shown-to-Amr clause of the ledger row is a coordinator/Amr matter; the ledger row is still OPEN and its status needs a coordinator update.
+D-33: I created no Apps, jobs, alerts or dashboards this session; q772r3 already deleted its own.
+Lines: 0 src, 0 tests added/removed.
+DONE 327664c63
