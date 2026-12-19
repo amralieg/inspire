@@ -1,0 +1,5 @@
+REQ-1470 ALREADY-ON-DEV 974c21edc (merged via 676828d8e) app/agent/tests/unit/v215_outcome_contract_test.py: the 4 REQ-1470 tests (VALUE_AT_STAKE_FORMULA refused before any run, cell check names the missing formula, InspireOutcomeMissing and unread-settings stops are not relaunched unchanged) pass on dev 43b998d47 (4 passed). Red on the commit before the fix with the notebooks and inspire_lib reverted (4 failed). No new test needed, no code change.
+REQ-1470 ON-DEV: whole file on dev: 22 passed, 5 failed. The same 5 fail on 974c21edc~1 and 974c21edc (older retry and repeat-failure tests, locked_targets/prompts empty), so they are not caused by this fix. They were not investigated here: local run only, the coordinator's serverless py run is the reference (mtrJr1: 63 passed).
+Checks: noCompanyNames 11 pass 0 fail; both agent notebook copies cmp-identical; bundle-agent-notebook leaves no diff.
+Not walked: NOT-WALKED (no live proof needed for a lib-level guard; the brief's live proof is optional). No App, job, alert, dashboard or Genie space created.
+DONE 9213e3202
