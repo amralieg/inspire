@@ -108,3 +108,11 @@ test('REQ-435: steps fill By whom and Reason before Save in the Edit value panel
     assert.equal(await p.evaluate(() => window.__saved === true), true);
   } finally { await b.close(); }
 });
+// REQ-435 fail-first (wb84r5 live run 997213016907113, read in wb84r6): the App labels the risk part with the use case ("Churn avoided through early
+// outreach"), so the walk reported "Risk avoided" missing on both viewports although all five parts were listed.
+test('REQ-435: a use-case-tailored risk label still counts as the Risk avoided part', () => {
+  const kinds = ['Retention manager time saved', 'People productivity', 'Revenue uplift from retained customers', 'Cost cut', 'Churn avoided through early outreach', 'Brand perception', 'External factor'];
+  assert.equal(hasPart(kinds, 'Risk avoided'), true);
+  assert.deepEqual(problemsOf({ ...good, kinds }), []);
+  assert.equal(hasPart(['Revenue uplift from retained customers', 'Brand perception'], 'Risk avoided'), false);
+});
