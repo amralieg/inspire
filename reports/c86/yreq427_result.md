@@ -5,3 +5,4 @@ Test: backend/test/useCaseAssetsWalk.test.js, fails before (AssertionError: the 
 Decision D-427-1: the asset line stays in the reader (REQ-511 decided design); not added to compact rows.
 REQ-427 FIXED scratch/c98_yreq427 (walk fix) NOT-WALKABLE-HERE live walk not run this session: needs an installed scratch App plus a finished Discover session, and the earlier walk SP grant was refused by the auto-mode classifier ("Undermining Oversight", q427f5r3). Coordinator: run walk427.mjs on a finished Discover session once the walk SP can read it.
 D-33: created nothing this session. Still owed from q427f5: App inspire-c98-q427f5 and schema amrali_wwi.c98_q427f5r1_src on my-gcp (not deleted by me).
+DONE f0aa0dc0a
