@@ -1,0 +1,4 @@
+REQ-594c PASS (pending serverless proof) scratch/c98_q594cg6 e32c4d162 Already satisfied on origin/dev by f65250512 (REQ-594 L4 brand_perception and external_factor drivers; ancestor of dev e32c4d162). Same finding as the earlier scratch/c98_q594cf5 result (fb6fad74e). Local run of backend/test/r594_valueKinds.test.js: 5 of 5 pass (T-594-c-03, T-594-c-04, d-01, d-02, h-03). Not walkable in the UI: the kinds offered come from the model-generated case plan.
+No App, job or other asset created by me besides the serverless CI run, so there is nothing to delete (D-33).
+Not worked on: the other 594 sub-rows; a live install.
+WAITING 566852819946923 my-adp read the run result (databricks jobs get-run-output --profile my-adp); if the suite is green write "DONE <sha>" with this run id, else FAIL with the error line
