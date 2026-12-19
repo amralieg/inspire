@@ -10,7 +10,7 @@ const { page, log, viewport, theme } = await openContext(browser, { viewport: a.
 const dlg = page.locator('[role=dialog]');
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, viewport, theme };
-  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); r.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 600); r.buttons = await page.getByRole('button').allInnerTexts().catch(() => []); }
   await settle(page, 1500);
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${a.out}/${r.shot}` }).catch(() => {});
