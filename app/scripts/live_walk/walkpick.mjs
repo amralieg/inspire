@@ -75,7 +75,7 @@ export async function rowOfferingCalculate(page) {
     for (const b of boxes) {
       let e = b.parentElement;
       while (e && e.querySelectorAll('input[type=checkbox]').length < 2) {
-        if ([...e.querySelectorAll('button')].some((x) => /^Calculate value/.test(x.textContent.trim()))) return b.getAttribute('aria-label').replace(/^Select /, '');
+        if ([...e.querySelectorAll('button')].some((x) => /Calculate value/.test(x.textContent))) return b.getAttribute('aria-label').replace(/^Select /, '');
         e = e.parentElement;
       }
     }

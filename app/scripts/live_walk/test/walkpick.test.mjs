@@ -93,3 +93,9 @@ test('REQ-1170 must-keep: expandSchemaName picks exactly the named schema', asyn
   assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').count()), schemaGrid), 1);
   assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').getAttribute('aria-label')), schemaGrid), 'Expand cat.fx');
 });
+
+// REQ-554 walk: the row's own button renders as "+ Calculate value at stake" (ValueBox state none), so the pick must not anchor the name at "Calculate value".
+test('REQ-554 walk: a row whose button reads "+ Calculate value at stake" is picked and flagged', async () => {
+  const html = '<div><button>Calculate value</button><div><input type="checkbox" aria-label="Select all"><div><input type="checkbox" aria-label="Select Churn model"><button><span>+</span><span>Calculate value</span><span>at stake</span></button></div></div></div>';
+  assert.deepEqual(await expectOn(spec((p) => pickReviewRow(p, ['Churn model'])), html), { uc: 'Churn model', offersCalculate: true });
+});
