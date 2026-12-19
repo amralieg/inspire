@@ -31,3 +31,12 @@ export async function expandIfCollapsed(page, name, { settle = async () => {}, t
   }
   if (await pick(expand).count()) { await pick(expand).click(); await settle(); }
 }
+
+// REQ-338 (v338r2 run 494998856296019): a REVOKE on a table or schema cannot remove a SELECT the principal holds on the CATALOG, so SHOW GRANTS keeps it and the hook can never prove the revoke.
+// `shown` is [{ on, rows }] with rows [principal, privilege, objectType, object]. Returns '' or the fixture fix.
+export function inheritedGrantProblem(shown) {
+  for (const s of shown || []) for (const r of s.rows || []) {
+    if (/SELECT|ALL PRIVILEGES/.test(r[1]) && r[2] === 'CATALOG') return `the App SP's ${r[1]} is inherited from CATALOG ${r[3]}, so no table or schema REVOKE can remove it: put the fixture in a fresh catalog where the App SP holds no catalog-level SELECT (node scripts/live_walk/fixture338.mjs --mode setup)`;
+  }
+  return '';
+}

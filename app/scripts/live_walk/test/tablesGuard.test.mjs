@@ -48,3 +48,11 @@ test('--tables with short names (a.b.c,orders,events) is refused by name, not a 
   assert.match(tablesProblem(['c.s.customers', 'orders', 'events']), /full catalog\.schema\.table names; not full: orders, events/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
 });
+test('REQ-338 v338r2 run 494998856296019: a SELECT the App SP keeps from the CATALOG makes a table revoke impossible; the walk names that fixture cause', async () => {
+  const { inheritedGrantProblem } = await import('../tablesGuard.mjs');
+  const shown = [{ on: 'TABLE c.s.t', rows: [['sp', 'READ METADATA', 'CATALOG', 'c'], ['sp', 'SELECT', 'CATALOG', 'c']] }, { on: 'SCHEMA c.s', rows: [['sp', 'USE SCHEMA', 'SCHEMA', 'c.s']] }];
+  assert.match(inheritedGrantProblem(shown), /SELECT is inherited from CATALOG c.*fresh catalog/);
+  assert.equal(inheritedGrantProblem([{ on: 'TABLE c.s.t', rows: [] }]), '');
+  const src = readFileSync(new URL('../walk338.mjs', import.meta.url), 'utf8');
+  assert.match(src, /inheritedGrantProblem\(shown\)/);
+});

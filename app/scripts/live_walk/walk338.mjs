@@ -2,6 +2,7 @@
 // Usage: --tables cat.schema.t1,cat.schema.t2 (tables the walk identity cannot read). The expected 403 on /api/run/check is not counted as a bad response.
 // Hook mode (ISS-C85-02, access lost after the picker loaded): add --revoke-app-sp <App SP client id> --warehouse <sql warehouse id>. The tables are then readable by both identities,
 // the walk SP must own the fixture catalog. After the picker shows each table pickable, the hook revokes SELECT from the App SP by SQL (REVOKE, then SHOW GRANTS as proof) and only then ticks the table.
+import { inheritedGrantProblem } from './tablesGuard.mjs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 const a = args(); const out = a.out;
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
@@ -30,6 +31,7 @@ async function revokeHook(facts) {
     const r = await sql(`SHOW GRANTS ON ${on}`); shown.push({ on, state: r.state, error: r.error, rows: r.rows.filter((x) => x.join(' ').includes(REVOKE_SP)) });
   }
   facts.showGrantsAppSp = shown;
+  facts.fixtureProblem = inheritedGrantProblem(shown);
   facts.revokeProven = shown.every((x) => x.state === 'SUCCEEDED' && !x.rows.some((row) => /SELECT|ALL PRIVILEGES/.test(row.join(' '))));
 }
 
