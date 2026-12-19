@@ -70,6 +70,8 @@ Run on a scratch App on an installed build, never a local server. Check: served 
 
 Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand a build to the owner. Finish every feature and bug first, merge, install the final build, then walk; never hand over a build whose features or bugs are still open, and re-walk after any later change.
 
+ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. An ETA that cannot be computed from the open rows is written as unknown with the missing input, then worked until it is known.
+
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
 ## 4. Release flow
@@ -117,3 +119,10 @@ See skill `inspire-uc-audit`. Minimum: live log, portfolio shape, at least five 
 - Commit messages start with `agent:`, `app:`, `docs:`, `test:`, `infra:`, `rules:`, `hotfix:` or `chore:` and name the REQ ids they own.
 - After a commit that claims delivered work: push, then `git branch --contains <sha>` and `git ls-remote` on the branch.
 - Never `git reset --hard` against a remote when local has unpushed commits. Never commit secrets, tokens, local paths or stale generated files.
+
+## 11. Working rules for walks, wireframes and roles (REQ-AUD-18, REQ-AUD-19, REQ-AUD-20)
+
+1. **Walks sign in with the work browser profile (REQ-AUD-18).** A live walk that needs a workspace or App sign-in uses the organisation-managed work Chrome profile, never an unmanaged or throwaway profile (an unmanaged profile cannot sign in). If the managed profile is unavailable, record BLOCKED with the sign-in error.
+2. **Wireframes first (REQ-AUD-19).** Before building a new screen or a changed flow, show the wireframe as interactive HTML in the browser and wait for the owner's reaction (default after 5 minutes: build the recommended option). A UI brief links the wireframe file.
+3. **Roles are separate (REQ-AUD-20).** The builder, the test designer and the test runner are three different sessions; a builder never writes or edits the acceptance tests of its own row. Walks run in background browser tabs and never take focus. A question to the owner defaults to the recommended option after 5 minutes. The number of builders and CI slots is capped by the coordinator. Work continues while the owner is away. Every heartbeat has an Escalation row and a Diff row.
+

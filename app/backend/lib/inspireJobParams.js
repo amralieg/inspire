@@ -297,6 +297,10 @@ function sanitizeInspireNotebookJobParams(params, { scopePicks } = {}) {
   validateBestOfBestCountParams(params);
   validateTableScopeParams(params, scopePicks ?? params['01_uc_metadata']);
   validateRelationshipParams(params, scopePicks ?? params['01_uc_metadata']);
+  // REQ-1478: the agent notebook refuses a run with no business name, so no job starts without one (a typed name always wins).
+  const businessName = String(params['00_business_name'] ?? '').trim();
+  if (!businessName) throw paramError('Business Name is required to start a run; enter the business name and start again.');
+  params['00_business_name'] = businessName;
   const out = {};
   for (const k of [...INSPIRE_NOTEBOOK_WIDGET_KEYS, ...INSPIRE_JOB_ONLY_PARAM_KEYS]) {
     if (!Object.prototype.hasOwnProperty.call(params, k)) continue;

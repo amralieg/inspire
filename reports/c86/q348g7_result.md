@@ -1,3 +1,0 @@
-REQ-348 NOT-WALKABLE scratch/c98_q348g7 0c118ff2a origin/dev already satisfies the row: no code change. Earlier builders (scratch/c98_q348 744cdc83a, scratch/c98_q348n 78de1c8db) ran v140/v144/v146/v150/v157/v162/v164 locally on dev with 0 failures; test-suite row, no UI, no screenshot. No App, job or other asset created by me besides the CI run below.
-Serverless proof submitted: run 228472393335384 on my-aws, suite py, files v140/v144/v146/v150/v157/v162/v164 *_test.py, sha 0c118ff2ace99510603f7b2ce829a4500a86e9fb (origin/dev). Result not read yet.
-WAITING 228472393335384 my-aws read the run result; if 0 failed write "REQ-348 PASS <sha> run 228472393335384" and DONE, else record FAIL with the failing test ids

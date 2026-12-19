@@ -74,7 +74,7 @@ const ESTIMATES = Object.fromEntries(['N01-U01', 'N01-U02', 'N01-U03', 'N01-U04'
 
 export const withEstimates = (answers = {}) => ({ ...ESTIMATES, ...answers });
 
-export function mountWizard({ plans = [], previews = [], puts = [], posts = [], saved = null, history = [], planReply = null, previewDelay = 0, putReply = null } = {}) {
+export function mountWizard({ plans = [], previews = [], puts = [], posts = [], saved = null, history = [], planReply = null, previewDelay = 0, putReply = null, putDelay = 0 } = {}) {
   return (app) => {
     mountScopeRoutes(app);
     app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
@@ -95,8 +95,9 @@ export function mountWizard({ plans = [], previews = [], puts = [], posts = [], 
     });
     app.put('/api/inspire/value/answers', (req, res) => {
       puts.push(req.body);
-      if (putReply?.status) return res.status(putReply.status).json(putReply.body);
-      return res.json({ version: 3, yearly: fakeYearly({ plan: req.body.answers.plan, answers: req.body.answers }, { calculated: true }), disclaimer: 'x' });
+      const reply = () => (putReply?.status ? res.status(putReply.status).json(putReply.body)
+        : res.json({ version: 3, yearly: fakeYearly({ plan: req.body.answers.plan, answers: req.body.answers }, { calculated: true }), disclaimer: 'x' }));
+      return putDelay ? setTimeout(reply, putDelay) : reply();
     });
     app.post('/api/inspire/value/answers/undo', (req, res) => {
       posts.push(req.body);

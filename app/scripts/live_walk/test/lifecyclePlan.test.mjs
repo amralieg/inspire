@@ -137,8 +137,27 @@ test('REQ-800: L03 takes the walk\'s own discovery session by its business name 
   assert.equal(sessionFinished({ processing_status: 'done', completed_percent: 100 }), true);
   assert.equal(sessionFinished({ processing_status: 'running', completed_percent: 1 }), false);
   assert.equal(sessionFinished({ processing_status: 'failed', completed_percent: 40 }), true);
+  // REQ-1469: the notebook writes status 'ready' on every progress flush, so 'ready' below 100% is mid-run, not finished (the walk read 0 use cases 14 min early).
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 12 }), false);
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 100 }), true);
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.match(src, /ownSession\(/);
   assert.doesNotMatch(src, /s\[0\] \|\| \{\}\)\.session_id/);
+});
+
+test('REQ-1479: a walk that created an App deletes it even when an earlier step failed (the uninstall is not left BLOCKED with the App alive)', async () => {
+  const calls = [];
+  const cleanup = async () => { calls.push('cleanup'); };
+  const red = { ...handlers, 'L04-build': async () => ({ failures: ['build failed'] }) };
+  const rows = await runPlan(STEPS, red, { appSubmitted: true }, { cleanup });
+  assert.deepEqual(calls, ['cleanup']);
+  assert.equal(rows.at(-1).cleanup, 'deleted');
+  // a failed cleanup is reported on the row, never swallowed
+  const bad = await runPlan(STEPS, red, { appSubmitted: true }, { cleanup: async () => { throw new Error('refused'); } });
+  assert.match(bad.at(-1).cleanup, /failed: refused/);
+  // nothing was created: no cleanup; a passing uninstall: no second cleanup
+  await runPlan(STEPS, red, { appSubmitted: false }, { cleanup });
+  await runPlan(STEPS, handlers, { appSubmitted: true }, { cleanup });
+  assert.deepEqual(calls, ['cleanup']);
 });

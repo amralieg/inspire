@@ -2823,6 +2823,8 @@ _NOTEBOOK_WIDGET_NAMES = [
     "inspire_implement_use_case",
     "inspire_implement_spec_version",
 ]
+# REQ-1469: params the App sets on the job run only (no widget is created for them); the launcher forwards them to the child run it starts.
+_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot"]
 
 # COMMAND ----------
 
@@ -21830,7 +21832,9 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
             # REQ-251: "at least 1 or auto" is a numeric range plus a non-number choice; it is read as the range, or as any value when the
             # default is that non-number choice, so the repair does not loop on it.
             alt = _GENIE_ALLOWED_ALT_RE.fullmatch(str(widget.get("allowed") or "").strip())
-            if alt and genie_allowed_rule(alt.group(1)) is not None:
+            # Only a one-sided range ("at least 1") takes the alternative; a closed "0 to 1, or empty" stays unreadable and is sent back.
+            alt_rule = genie_allowed_rule(alt.group(1)) if alt else None
+            if alt_rule is not None and (genie_rule_parts(alt_rule)[0] is None) != (genie_rule_parts(alt_rule)[1] is None):
                 kept = alt.group(1) if _GENIE_WIDGET_NUMBER_RE.fullmatch(str(widget.get("default") or "").strip()) else ""
                 print(f"[RANGE-ALT FIRED] widget {name}: '{widget.get('allowed')}' read as '{kept or 'any value'}'", flush=True)
                 widget["allowed"] = kept
@@ -22363,38 +22367,6 @@ def _implement_group_by_substitutes(tree) -> list:
         if names and not _implement_widget_read(value):
             found.append(node.lineno)
     return found
-
-def _implement_widget_read(node) -> bool:
-    # REQ-329: the only value the group_by variable may hold is the widget's own: dbutils.widgets.get("group_by") or inspire_widget("group_by"),
-    # inside str() or .strip(), so the Grouping the person asked for is the Grouping the run uses.
-    if not isinstance(node, ast.Call):
-        return False
-    first = node.args[0] if node.args else None
-    if isinstance(first, ast.Constant) and first.value == INSPIRE_GROUP_BY and _implement_called_name(node) in ("get", "inspire_widget"):
-        return True
-    if isinstance(node.func, ast.Attribute) and node.func.attr == "strip":
-        return _implement_widget_read(node.func.value)
-    if isinstance(node.func, ast.Name) and node.func.id == "str" and len(node.args) == 1:
-        return _implement_widget_read(node.args[0])
-    return False
-
-
-def _implement_group_by_substitutes(tree) -> list:
-    found = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
-        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
-            targets, value = [node.target], node.value
-        elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor)):
-            targets, value = [node.target], None
-        else:
-            continue
-        names = [part for target in targets for part in ast.walk(target) if isinstance(part, ast.Name) and part.id == INSPIRE_GROUP_BY]
-        if names and not _implement_widget_read(value):
-            found.append(node.lineno)
-    return found
-
 
 def implement_grouping_problems(cells, grouping) -> list:
     if not (grouping or {}).get("applies"):
@@ -23252,6 +23224,9 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
 
 IMPLEMENT_FORMULA_CHECK = "value formula"
 IMPLEMENT_OUTCOME_MISSING_MARK = "InspireOutcomeMissing"
+# REQ-1477: the settings guard (inspire_check_settings_read) names the settings no step reads; that failure is as deterministic as a missing outcome.
+IMPLEMENT_SETTINGS_UNREAD_MARK = "no step of this notebook reads"
+IMPLEMENT_REPEAT_STOP_MARKS = (IMPLEMENT_OUTCOME_MISSING_MARK, IMPLEMENT_SETTINGS_UNREAD_MARK)
 
 def _implement_writes_stake(tree) -> bool:
     for node in ast.walk(tree):
@@ -64381,14 +64356,15 @@ class JobLauncher:
             return ""
 
     def _implement_preview(self, uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names, overrides=None) -> tuple:
-        # REQ-1470: a notebook whose run stopped with InspireOutcomeMissing is never launched again unchanged: the same check fails the same way.
+        # REQ-1470, REQ-1477: a notebook whose run stopped with InspireOutcomeMissing or on the unread-settings guard is never launched
+        # again unchanged: the same check fails the same way.
         missing = self.__dict__.setdefault("_implement_outcome_missing", {})
         digest = self._implement_notebook_digest(notebook_path) if (uc_id, notebook_path) in {k[:2] for k in missing} else ""
         if digest and (uc_id, notebook_path, digest) in missing:
-            said, job_id, run_id = missing[(uc_id, notebook_path, digest)]
-            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {IMPLEMENT_OUTCOME_MISSING_MARK} and the "
+            said, job_id, run_id, mark = missing[(uc_id, notebook_path, digest)]
+            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {mark} and the "
                      f"notebook has not changed since, so it would stop the same way. The failing check: {said}")
-            self.logger.warning(f"[OUTCOME-MISSING REPEAT STOP] {uc_id}: {error[:600]}")
+            self.logger.warning(f"[PREVIEW REPEAT STOP] {uc_id}: {error[:600]}")
             self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
             return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
@@ -64423,10 +64399,10 @@ class JobLauncher:
                                                       record=lambda text: self._implement_update(key, status="failed", status_message=text[:4000]))
         else:
             outcome = {"status": "failed", "error": waited.get("error") or waited.get("status")}
-            if IMPLEMENT_OUTCOME_MISSING_MARK in str(outcome["error"]):
-                digest = self._implement_notebook_digest(notebook_path)
-                if digest:
-                    missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"])
+            mark = next((m for m in IMPLEMENT_REPEAT_STOP_MARKS if m in str(outcome["error"])), "")
+            digest = self._implement_notebook_digest(notebook_path) if mark else ""
+            if digest:
+                missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"], mark)
         known = self._implement_run_known(use_case, spec)
         outcome.update({name: inspire_redact_text(outcome[name], set(), known)
                         for name in ("error", "stop_reason", "text") if outcome.get(name)})
@@ -74045,7 +74021,7 @@ def main():
             import uuid as _jl_uuid
             _generated_sid = str((_jl_uuid.uuid4().int >> 64) & 9223372036854775807)
             _job_widgets = {}
-            for _wn in _NOTEBOOK_WIDGET_NAMES:
+            for _wn in _NOTEBOOK_WIDGET_NAMES + _JOB_ONLY_PARAM_NAMES:
                 try:
                     _job_widgets[_wn] = dbutils.widgets.get(_wn)
                 except Exception:

@@ -67,3 +67,9 @@ def test_an_or_auto_alternative_on_a_numeric_range_is_read_not_repaired(agent_ns
     fill = _fill([{"name": "lookback_days", "type": "text", "default": "30", "allowed": "at least 1 or auto", "label": "Lookback"}])
     assert agent_ns["normalize_genie_fill_widgets"](fill, []) == []
     assert fill["widgets"][0]["allowed"] == "at least 1"
+
+
+def test_a_closed_range_with_an_or_empty_alternative_is_still_sent_back_not_read(agent_ns):
+    """REQ-271: only a one-sided range ('at least 1 or auto') takes its alternative; '0 to 1, or empty' stays unreadable (rc3 and v230 honesty tests)."""
+    fill = _fill([{"name": "max_supplier_shift", "type": "text", "default": "0.25", "allowed": "0 to 1, or empty", "label": "Shift"}])
+    assert [p for p in agent_ns["normalize_genie_fill_widgets"](fill, []) if "widget max_supplier_shift has an allowed range" in p]
