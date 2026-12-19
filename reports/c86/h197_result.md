@@ -5,4 +5,4 @@ Earlier live walk (c104w01r12sr10, my-gcp): REQ-197 PASS. The wkA1r4 follow-up r
 Live walk not repeated: the failing state (a rebuild that fails to publish) cannot be produced on demand in the UI; the passing test is the proof.
 Created for D-33: nothing (no App, job, schema or folder created).
 REQ-197 NOT-WALKABLE 32288d39c satisfied on dev by e80ada8d6, 6/6 tests pass, earlier walk PASS
-DONE 2cd535230
+DONE 57bf6ceb8
