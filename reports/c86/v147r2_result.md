@@ -1,0 +1,12 @@
+# v147: REQ-147 live walk
+Note: the brief's gap (Copy button clipboard text, scrollable statement box in the permission dialog) is code in app/frontend/src/components/PermissionRequired.jsx (Copy at line ~198, max-h-56 overflow-y-auto box at ~180); the ledger row REQ-147 itself is the zero-result publish. Both are walked.
+Build: dry-run release v1.6.2-rc.9 from origin/dev 56d14ea0e, assets sha256 c07d3a2a0082, 0 leak hits. Scratch App inspire-c98-v147, my-gcp, catalog amrali_wwi, workspace folder c98v147.
+Installer run 835986285343785 submitted 14:17:42Z on my-gcp.
+Owed under D-33: App inspire-c98-v147, installer job and workspace folder /Users/<me>/c98v147, schema created by install, ~/rcset_v147.json.
+r1: run 835986285343785 (my-gcp) FAILED at app create: 'Workspace 8259555029405006 has reached the maximum limit of 100 apps' (infrastructure quota, inspire_setup.py:1473). my-aws and my-uae also at 100 apps, my-adp barred; my-gcp had 99, so resubmitting there (one resubmit).
+Build: dry-run release v1.6.2-rc.9 from origin/dev 56d14ea0e (assets sha256 1165374c84c0, 0 leak hits); rebuilt on this Arclet because v147's build folder was not here. Needed: extract inspire-assets.tar into a folder and pass that folder to rc_release.py --assets (the tar itself fails with "does not match its size and sha256").
+Installer run 739388575697200 submitted 14:35:34Z on my-gcp (job run, scratch App inspire-c98-v147, catalog amrali_wwi, workspace folder c98v147/v1.6.2-rc.9).
+Owed under D-33: App inspire-c98-v147, installer job and workspace folder c98v147, schema created by install, local ~/rcset_v147r1.json.
+REQ-147 FAIL (infrastructure, not walked) run 739388575697200 (my-gcp, task run 717339263605545): RuntimeError: Create failed: Failed to create app inspire-c98-v147. Workspace 8259555029405006 has reached the maximum limit of 100 apps. (inspire_setup.py:1473). Build v1.6.2-rc.9 from origin/dev 56d14ea0e. my-aws and my-uae were also at 100 apps (v147r1), my-adp barred; per the brief, stopped after the second quota failure. No product defect found; no clipboard/statement-box walk done. Next: rerun when a my-* profile has app headroom; files to walk: app/frontend/src/components/PermissionRequired.jsx.
+D-33 cleanup: App never created (apps get: does not exist); workspace folder /Users/<me>/c98v147 deleted on my-gcp; local ~/rcset_v147*.json absent; shared schema _inspire not mine, left. Nothing else owed.
+BLOCKED app quota: my-gcp workspace at 100 apps (inspire_setup.py:1473), second failure, no profile with headroom
