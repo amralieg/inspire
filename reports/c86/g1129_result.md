@@ -1,0 +1,2 @@
+REQ-1129 DUPLICATE 8233d896f superseded by REQ-1142 (DONE): the run/check 403 seen in the walkmvp2 Discover step was a walk fixture grant (persona had no SELECT), not a code defect; REQ-1142 closed it by a live walk PASS on build v1.6.2-rc.9 (dev d3e8b1a94), 12 rows PASS at 1440x900, 0 console errors. Related 403 UX fix: REQ-1285 DONE. No earlier REQ-1129 commits on origin/dev (git log --grep REQ-1129 empty). No code change, no App/job created, nothing to delete.
+DONE 8233d896f
