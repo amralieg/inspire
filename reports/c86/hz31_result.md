@@ -1,0 +1,4 @@
+INFO build 77dfb9587 (origin/dev) dry-run v1.6.2-rc.9 (leak scan 0 hits) installed on existing App inspire-c98-wkx5 (my-aws), installer run 439674968028450 SUCCESS, App RUNNING, deployment 01f1fbdb3c5d1174a83e4ff03a1b805a; served asset index-DCl4bUAC.js = built index-DCl4bUAC.js (walk run 496692344130083 evidence). No App, job, alert, dashboard or Genie space created.
+REQ-AUD-18 NOT-WALKABLE process rule (walks sign in with the work browser profile), no product surface; proven by node --test backend/test/processRules.test.js on dev 77dfb9587: 4 of 4 pass
+REQ-AUD-19 NOT-WALKABLE process rule (wireframes as interactive HTML before building), no product surface; same test, 4 of 4 pass
+REQ-AUD-20 NOT-WALKABLE process rule (roles, background tabs, 5-minute default, slots, heartbeat rows), no product surface; same test, 4 of 4 pass

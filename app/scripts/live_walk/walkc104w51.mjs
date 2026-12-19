@@ -55,7 +55,10 @@ async function pass(ctx, vp, kind) {
     new MutationObserver(scan).observe(document, { subtree: true, childList: true, attributes: true });
     setInterval(scan, 100);
   });
-  const push = async () => { const s = await stepOf(page); if (s && ev.steps[ev.steps.length - 1] !== s) ev.steps.push(s); return s; };
+  const push = async () => { const s = await stepOf(page); if (s && ev.steps[ev.steps.length - 1] !== s) ev.steps.push(s);
+    // REQ-600: the text of the wizard step itself (not the page behind it); Advanced instructions and AI Enhanced belong to no step before Review
+    if (s) { ev.stepText ||= {}; const t = await page.locator('[data-wiz-step]').first().innerText().catch(() => ''); ev.stepText[s] = t.replace(/\s+/g, ' ').slice(0, 1500); }
+    return s; };
   await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
   const assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
   ev.assets = assets; if (kind === 'choose') writeFileSync(`${out}/served_assets_${vp}.txt`, assets.join('\n'));
@@ -66,7 +69,7 @@ async function pass(ctx, vp, kind) {
   await page.getByRole('button', { name: 'Next', exact: true }).click(); await settle(page, 2000); await push();
   if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await page.getByRole('button', { name: 'Next', exact: true }).click(); await settle(page, 2000); await push(); }
   // REQ-600: the happy path never shows Advanced instructions or AI Enhanced before the Review step
-  const t = await body(page); ev.dataStepText = t.slice(0, 600);
+  const t = await page.locator('[data-wiz-step]').first().innerText().catch(() => ''); ev.dataStepText = t.slice(0, 600);
   ev.advancedInHappyPath = /advanced instruction|AI Enhanced/i.test(t);
   await page.locator(`[data-wiz-kind=${kind}]`).click(); await settle(page, 3000);
   if (kind === 'choose') {
@@ -129,6 +132,8 @@ async function pass(ctx, vp, kind) {
   await push();
   ev.observedBars = await page.evaluate(() => window.__bars).catch(() => null);
   ev.reviewText = (await body(page)).replace(/\s+/g, ' ').slice(0, 500);
+  ev.advancedInAnyPreReviewStep = Object.entries(ev.stepText || {}).filter(([k]) => k !== 'review').filter(([, v]) => /advanced instruction|AI Enhanced/i.test(v)).map(([k]) => k);
+  ev.reviewStepText = (ev.stepText || {}).review || '';
   ev.standardDefault = /Standard Discovery/i.test(await body(page)) || !/AI Enhanced.*(selected|on)\b/i.test(ev.reviewText);
   ev.moreSettingsPresent = (await page.locator('[data-wiz-more-settings]').count()) > 0;
   if (kind === 'choose') { await shot(page, `REQ-600_${vp}`); }
