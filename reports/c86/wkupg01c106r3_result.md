@@ -26,4 +26,4 @@ Run 541776339776314 (my-gcp) FAILED again in the walker, not the feature: sessio
 Fix of the fixture: new saved-value session 1797552005235955896 (0 built MVPs in c98_wk8_inst._inspire.__inspire_implement; sources c98_wk8_data.fixture.orders and order_items, App SP already granted), use case "Predict Repeat Customer Orders" (AI001UC004, saved version 1).
 Walk run 290435765105534 (my-gcp, walkupg01.mjs, both viewports).
 To delete before DONE (D-33): App inspire-c98-wkupg01c106, schema c98_wkupg01c106_inst, workspace folder c98wkupg01c106.
-WAITING 290435765105534 my-gcp export the results folder (/Workspace/Users/amr.ali@databricks.com/c98wkupg01c106/walks/wkupg01c106r3_<stamp>), record REQ-UPG-01 PASS/FAIL per viewport with screenshots REQ-UPG-01_<viewport>.png (copy shots/REQ-UPG-01-settings_<w>_rows.png), then D-33 cleanup and DONE
+WAITING 290435765105534 my-gcp export the results folder (/Workspace/Users/amr.ali@databricks.com/c98wkupg01c106/walks/wkupg01c106r3_20261219T060054Z), record REQ-UPG-01 PASS/FAIL per viewport with screenshots REQ-UPG-01_<viewport>.png (copy shots/REQ-UPG-01-settings_<w>_rows.png), then D-33 cleanup and DONE
