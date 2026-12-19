@@ -1416,6 +1416,50 @@ class DeployedSettingsTest(unittest.TestCase):
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
 
+    def test_an_existing_app_is_reused_when_the_workspace_is_at_its_app_limit(self):
+        asked = []
+
+        def api(method, path, body=None):
+            asked.append((method, path))
+            if method == "POST" and path == "/api/2.0/apps":
+                return Resp(400, {"message": "Failed to create app inspire-ai. Workspace has reached the maximum limit of 100 apps."}, "maximum limit of 100 apps")
+            return Resp(200, {})
+
+        def api_get(path):
+            return {"compute_status": {"state": "ACTIVE"}, "url": APP_URL, "description": setup.app_description("v1.4.0"),
+                    "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)} if path == "/api/2.0/apps/inspire-ai" else {"Resources": []}
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("App exists: inspire-ai", out.getvalue())
+
+    def test_an_app_that_cannot_be_created_and_does_not_exist_still_fails_with_the_create_error(self):
+        def api(method, path, body=None):
+            if method == "POST" and path == "/api/2.0/apps":
+                return Resp(400, {"message": "maximum limit of 100 apps"}, "maximum limit of 100 apps")
+            return Resp(404, {}, "not found") if path == "/api/2.0/apps/inspire-ai" else Resp(200, {})
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": lambda p: {"Resources": []}, "SOURCE_FOLDER": "/Workspace/x", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh",
+               "NOTEBOOK_PATH": "/n", "SP_NAME": "sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/x",
+               "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        try:
+            with self.assertRaises(RuntimeError) as caught, contextlib.redirect_stdout(io.StringIO()):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("Create failed", str(caught.exception))
+
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
         self.assertIsNone(error)
