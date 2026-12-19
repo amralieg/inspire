@@ -32,3 +32,4 @@ REQ-534 BLOCKED REQ-534 renders only in a generated App; session 179770700560293
 REQ-535 BLOCKED same cause as REQ-534 (generated App needed, creating one forbidden).
 REQ-543 BLOCKED same cause; walk527.mjs --genapp needs a generated App URL built from fixed dev and none exists. Unit-level check of the spec only: not a PASS.
 CLEANUP D-33: dropped scratch schema amr_ali_cat.c98_hz31_fx (customers table) on my-aws; created assets left: none (no App, job, alert, dashboard or Genie space created by this session).
+BLOCKED REQ-534/535/543 need a generated App for session 1797707005602931208: Build MVP would create an App (POST /api/2.0/apps), forbidden by the HARD STOP never create an App; coordinator must allow one App creation or name an existing deployed generated App built from dev >= febd13410
