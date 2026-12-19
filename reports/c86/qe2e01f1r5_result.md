@@ -74,3 +74,12 @@ B04_open_mvp FAIL desktop, same run: MVP cell still "Building..." after 1562 s (
 B05_mvp_page_data FAIL desktop, same run: Open MVP not reached (MVP not built yet); B06 not read yet
 D-33: App inspire-c98-qe2e01f1r3c is live and owned by the r3 lineage, not yet deleted (needed for the B04-B06 re-walk); I made no job, alert, dashboard or Genie space. Not worked on: laptop B01-B06, B04-B06 desktop proof, REQ-1481 code.
 WAITING 831760053862370 my-aws when MVP job TERMINATED (about 60 min): submit mvp.mjs qe2e01f1r3 -- --session 1797713209395675434 --no-start (desktop, then laptop) via submit_walk.py (base /Workspace/Users/amr.ali@databricks.com/walks, --profile my-aws, --grant-app-sp b6b5f256-3882-4d3a-9f4b-c5c579613f5a), record B04-B06, then D-33 delete App inspire-c98-qe2e01f1r3c and walk jobs
+r5l (21:52Z): read run 162518902720048 (TERMINATED:SUCCESS, my-aws, walks/qe2e01f1r3_20261219T210733Z, desktop, session 1797713209395675434, App https://inspire-c98-qe2e01f1r3c-7474654331476930.aws.databricksapps.com):
+B01_list_build_mvp PASS desktop (66 s, 0 console errors, no 4xx/5xx)
+B02_wizard PASS desktop (59 s, same)
+B03_start PASS desktop (Start Use Case MVP clicked, 7 s)
+B04_open_mvp FAIL desktop: MVP cell ended as "Building..." after 1562 s; the build was still queued/running, not an error text
+B05_mvp_page_data FAIL desktop: "Open MVP did not reach a build page" (consequence of B04)
+B06_mvp_assets_green FAIL desktop: same cascade of B04
+Laptop viewport not yet walked. A live walk "live walk qe2e01f1r3" (run 132027862626812, my-aws) is already RUNNING on this App and session; I submitted no second MVP walk (one App, one session). D-33: no App, job, alert, dashboard or Genie space of mine; App inspire-c98-qe2e01f1r3c is owned by the r3 lineage and still to delete after the final B04-B06 read. Not worked on: other REQ rows.
+WAITING 132027862626812 my-aws when TERMINATED: read its results.json (newest walks/qe2e01f1r3_*), then submit mvp.mjs qe2e01f1r3 -- --session 1797713209395675434 --no-start (desktop and laptop) via submit_walk.py (base /Workspace/Users/amr.ali@databricks.com/walks, --profile my-aws, --grant-app-sp b6b5f256-3882-4d3a-9f4b-c5c579613f5a) once the MVP build job is finished, record B04-B06, then D-33 delete App inspire-c98-qe2e01f1r3c
