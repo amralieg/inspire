@@ -17,3 +17,10 @@ test('REQ-579: a start answered inline (200) is used as is (must-keep)', async (
   const got = await settleStart(async () => ({ status: 200, json: { session_id: '5', run_id: '6' } }), CASES, defaults, 3, 1);
   assert.equal(got.session_id, '5');
 });
+import { GRANTS, copyExpected } from '../walk579.mjs';
+test('REQ-579: the permission dialog walk expects GRANT lines only, each ending with a semicolon, and enough of them to need a scroll', () => {
+  const t = copyExpected(GRANTS).split('\n');
+  assert.equal(t.length, GRANTS.length); assert.ok(t.length >= 12);
+  assert.ok(t.every((l) => /^GRANT .*;$/.test(l)));
+  assert.equal(copyExpected(['GRANT A;']), 'GRANT A;');
+});

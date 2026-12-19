@@ -9,6 +9,35 @@ export const CASES = [
   { name: 'Spot unusual returns', description: 'Flag returns that look unusual compared with similar orders.' },
 ];
 let started = null;
+// The permission dialog half of the row: the grants a refused request carries (generic names), enough statements that the statement box must scroll.
+export const GRANTS = ['GRANT USE CATALOG ON CATALOG `walk_cat` TO `walk_principal`', 'GRANT USE SCHEMA, SELECT ON SCHEMA `walk_cat`.`walk_schema` TO `walk_principal`',
+  ...Array.from({ length: 12 }, (_, i) => `GRANT SELECT ON TABLE \`walk_cat\`.\`walk_schema\`.\`table_${String(i + 1).padStart(2, '0')}\` TO \`walk_principal\``)];
+// What Copy must put on the clipboard: the GRANT statements only, one per line, each ending with a semicolon.
+export const copyExpected = (statements) => statements.map((x) => (x.endsWith(';') ? x : `${x};`)).join('\n');
+// Refuse the next App read with 403 + grants, so the real Permission Required dialog opens on the installed build; then read the statement box and press Copy.
+export async function permissionDialog(page, c) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin }).catch(() => {});
+  let refused = '';
+  await page.route('**/api/**', async (route) => {
+    const req = route.request(); const path = new URL(req.url()).pathname;
+    if (refused || req.method() !== 'GET' || /\/api\/(defaults|health)/.test(path)) return route.continue();
+    refused = path; spec.expectedBad = [`403 GET ${path}`];
+    return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Permission required', permissions: [{ principal: 'walk_principal', statements: GRANTS, why: 'walk' }] }) });
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const dlg = page.locator('[data-permission-dialog]');
+  if (!(await c.visible(dlg, `no Permission Required dialog after a refused read (${refused || 'no read was refused'})`, 60000))) return;
+  const adv = dlg.locator('[data-permission-advanced]');
+  if (!(await adv.evaluate((e) => e.open))) await adv.locator('summary').first().click();
+  const box = await dlg.locator('[data-permission-box]').first().evaluate((e) => { const s = getComputedStyle(e); return { overflowY: s.overflowY, scrollH: e.scrollHeight, clientH: e.clientHeight }; }).catch(() => null);
+  c.ok(!!box && /auto|scroll/.test(box.overflowY) && box.scrollH > box.clientH, `statement box does not scroll: ${JSON.stringify(box)}`);
+  await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
+  await page.waitForTimeout(800);
+  c.ok((await dlg.getByRole('button', { name: 'Copied' }).count()) === 1, 'Copy did not turn to Copied');
+  const copied = await page.evaluate(() => navigator.clipboard.readText().catch((e) => `ERR ${e.message}`));
+  c.ok(copied === copyExpected(GRANTS), `clipboard text differs from the GRANT statements: ${JSON.stringify(copied).slice(0, 300)}`);
+  console.log(`PERMISSION_DIALOG refused=${refused} box=${JSON.stringify(box)} copiedLines=${copied.split('\n').length}`);
+}
 // match/start answers 202 {launch_id} while the run starts (C67); the session and run come from GET /api/run/launch/<id> (200 when done).
 export async function settleStart(call, cases, defaults, tries = 120, waitMs = 2000) {
   const d = await defaults();
@@ -22,6 +51,7 @@ export async function settleStart(call, cases, defaults, tries = 120, waitMs = 2
   return { status: r.status, ...r.json };
 }
 export const spec = {
+  expectedBad: [],
   id: 'REQ-579', title: 'Match run Monitor: one box per input use case with a match status', needs: [],
   route: () => '/#/home',
   async steps(page, a) {
@@ -47,6 +77,7 @@ export const spec = {
     const names = await page.locator('[data-match-box]').allInnerTexts();
     for (const u of CASES) c.ok(names.some((t) => t.includes(u.name)), `use case "${u.name}" not in a box`);
     console.log(`BOX_STATUSES ${JSON.stringify(st)}`);
+    await permissionDialog(page, c);
     return c.failures;
   },
 };
