@@ -17,3 +17,5 @@ REQ-531 pending walk
 REQ-532 pending walk
 REQ-599 pending walk
 REQ-619 pending walk
+wb77r4: REQ-531/532/619 need a built MVP App from a completed discovery on the installed build; no walk script exists for them (only walk599.mjs, admin-only). Started discovery via journey.mjs --phase start on App inspire-c98-wb77 (3 tables of one fixture schema), run 754311950423414. Next session: read its session id from results.json, wait for discovery, Build MVP (journey review / mvp.mjs), then write and run walks for REQ-531 (drawer 'Compared to the rest'), REQ-532 (Gain/Loss labels, Dashboard 'Could save' tile), REQ-619 (600-use-case seed). REQ-599 needs a second identity without SELECT: the walk SP (not granted on the MVP's tables) can supply it once the MVP is built with app_access user; BLOCKED only if that cannot be arranged.
+WAITING 754311950423414 my-aws read results.json (session id) from /Workspace/Users/amr.ali@databricks.com/c98wb77/wb77r4_20261219T131336Z/wb77r4_20261219T131336Z, then journey --phase review --session <id> --wait, build MVP, walk REQ-531 REQ-532 REQ-599 REQ-619 on App inspire-c98-wb77 and clean up per D-33
