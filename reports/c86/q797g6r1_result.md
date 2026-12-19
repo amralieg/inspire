@@ -3,4 +3,4 @@ No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
 REQ-797 NOT-WALKABLE e32c4d162 serverless proof unavailable: runs 311327434859172 (my-adp) and 697427715908137 (my-gcp, resubmitted once) both FAILED with "FileNotFoundError: [Errno 2] No such file or directory: 'npm'" (serverless_ci_runner.py main(): guard checks only shutil.which("node"), then runs "npm ci"; the shell suite also needs playwright, so no serverless fallback exists). Supporting proof on Arclet inspire-w6 (one targeted file, allowed to builders): node --test test/permissionDialog.test.mjs -> 6 pass, 0 fail, including "REQ-797/798: a request Databricks would not take shows the steps and opens the Permissions tab only on click". No code change for REQ-797.
 Open tooling issue (not worked, Medium): the serverless shell/frontend suites cannot run browser tests (npm absent on both my-adp and my-gcp images); first file to look at: app/scripts/serverless_ci_runner.py line ~147.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
-DONE 6907bd2a350062b7aeafb77442984912bb7e4f98
+DONE 3f0ea26f5
