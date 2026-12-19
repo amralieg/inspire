@@ -5,4 +5,4 @@ REQ-1122 NOT-WALKED: the other half of the row (walkmvp1b walk user lacking read
 APP n/a (no code commit). Nothing created, so nothing to delete under D-33.
 Lines added and removed: src 0/0, tests 0/0.
 
-DONE c8385ae3b
+DONE 431b0abe8
