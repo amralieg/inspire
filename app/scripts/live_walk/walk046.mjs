@@ -8,7 +8,7 @@ const VIBE = 'Add a satellite imagery map of every customer street address with 
 const a = args();
 const res = results(a.out, { walk: 'req-046', session: a.session, phase: a.phase });
 const browser = await launch();
-const viewports = a.vp ? [a.vp] : ['desktop', 'laptop'];
+const viewports = a.vp ? [a.vp] : a.phase === 'start' ? ['desktop'] : ['desktop', 'laptop']; // start queues the rebuild once; a second start at laptop hits the open rebuild dialog
 for (const viewport of viewports) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
   const m = mark(log); const r = { id: `REQ-046-${a.phase}`, viewport };
