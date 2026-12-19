@@ -7,3 +7,4 @@ REQ-426 FIXED-ON-DEV (already; no new commit needed) test app/agent/agent/app_sh
 NOT being worked on: any other row; the unrelated uncheckedWork.test.mjs red noted in hw19r9.
 f426r2: GitHub CI run 50538450534 was CANCELLED (superseded by a newer dev push, no jobs ran; infrastructure, not product), and the GitHub queue is backed up. Proof run locally instead on this Arclet at ccbad5683 + result commit: npm ci in app/agent/agent/app_shell/web, then node --test test/sections.test.mjs test/modes.test.mjs test/bidi.test.mjs: tests 65, pass 65, fail 0 (headless Chromium, 1280 and 1440 proofs included). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). Not being worked on: any other row; uncheckedWork.test.mjs.
 REQ-426 PASS build ccbad5683 (dev) tests sections+modes+bidi 65/65 local headless run; no code change, NOT-WALKABLE (test-only surface)
+DONE c0b25b472
