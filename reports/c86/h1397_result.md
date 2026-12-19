@@ -1,0 +1,4 @@
+# h1397 result (REQ-1397)
+REQ-1397 NOT-WALKABLE scratch/c98_h1397 85941850f. The ledger row is a coordinator sweep note whose fix already landed on dev as 7c11b860d (merge fixdevgreen1: CI waits for settled UI before the unchanged asserts; 8 files, all under test/, no assertion changed). 7c11b860d is an ancestor of origin/dev 85941850f. A prior attempt (c104w26sr3, f418e1870) reached the same finding: no installed-build surface, so no UI walk exists. No code change made, so no new fix or fail-first test. Proof is the settle-aware CI tests (busy, c65wk1_REQ-003, fx94BuildBareRoute, navHistory, qualityBar, r593DataWire, w55Concurrency, req593a_identity) passing in CI. Serverless node suites are on hold (D-G13-14), so no new serverless run was submitted; the coordinator cites the GitHub CI run on this branch. No App, job or other asset created, nothing to clean (D-33).
+Not worked: a passing-CI citation (coordinator reads the run on this branch).
+DONE 85941850f
