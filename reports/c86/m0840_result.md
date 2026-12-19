@@ -1,0 +1,2 @@
+REQ-0840 DUPLICATE scratch/c98_m0840 80ffe7d91 Duplicate of REQ-0839 (ledger.md lines 1150-1151): both rows record the same ask ("Check inspire, arca guard might have shut it down, revive it all and make sure it is delivering"), one from the Governor relay and one from the Coordinator 68 rollover relay. It is an operational request, not a code defect. No code change, no earlier REQ-0840 commits on origin/dev, nothing created (no App, job or dashboard), so nothing to delete (D-33). Not walkable, no live proof needed.
+DONE 80ffe7d91
