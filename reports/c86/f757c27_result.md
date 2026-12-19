@@ -3,3 +3,4 @@ Evidence: the existing tests only grepped the SQL text. The new test RUNS statem
 Same-class grep: the only $DBUs-by-use-case statement is statement 6; the tags it reads (dbx_inspire_ai_usecase_name on jobs via inspire_lib.py, on warehouse queries via shell_db.py use_case_query_tags) are already asserted by existing tests.
 NOT PROVEN (open, quoted): the real table name main.centralized_system_tables.list_prices in the internal usage workspace ("list_prices table name unverified" in the ledger); no my-* profile can read that catalog. The SQL header says to swap in system.billing.list_prices where it differs. Created assets: none.
 Checks: noCompanyNames 11/11 pass; both notebook copies identical (cmp); bundle-agent-notebook leaves no diff (no notebook change).
+DONE 5dc28cb30
