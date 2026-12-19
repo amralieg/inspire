@@ -1,0 +1,6 @@
+REQ-441 PASS (carried, not re-walked by this session): earlier builder q441r3, App walk at 1440x900 and 1280x800 on dev 92c9a45ed, result commit 49d61cc23. Feature on dev: 510aadcf9, d366d3128.
+REQ-441a PASS (carried, not re-walked): q441ar6 walk, peak of 4 parallel case-plan calls at both viewports, result commit 48199d993.
+REQ-442 PASS (carried, not re-walked): q442r5 walk at both viewports on dev 92c9a45ed, result commit 9cd85cefa. Feature on dev: 44bae8e3d, e60bb8d69.
+REQ-443 PASS (carried, not re-walked): q443r5 walk B01-B03 at both viewports on dev 92c9a45ed, result commit ab7ccdd90. Feature on dev: 51f8dd3c2, 000e8f08c.
+REQ-445 BLOCKED not worked by this session. Last results (walk445u/v/w branches): R04 value-vs-SQL FAIL (no Target KPI card, MVP results not trusted), R05 uninstall from Build page unconfirmed (walk run 711069989745525 on my-adp was WAITING). Not checked whether dev has fixed either.
+SETUP (c104w82c1): dry-run release v1.6.2-rc.1 of branch head 2d733de8e (= dev f3d5c064c + docs) built on the worker; installed ONCE on my-uae by installer run 1093031006331968 TERMINATED SUCCESS. App inspire-c98-c104w82c1, database amrali_wwi._inspire. Fixture schema amrali_wwi.c98_c104w82c1_src (customers, products, orders, events; 150/60/200/200 rows, column comments).
