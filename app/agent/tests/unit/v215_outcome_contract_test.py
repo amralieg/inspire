@@ -215,6 +215,15 @@ def test_a_notebook_that_writes_value_at_stake_without_the_formula_is_refused_be
     assert _formula_problems(agent_ns, f"{FORMULA_NAME} = build_formula()\n" + STAKE_RUN) == [], "a computed text is left to the run's own check"
 
 
+def test_a_formula_that_names_value_at_stake_itself_is_refused_before_any_run(agent_ns):
+    # REQ-1469: the run stops with InspireOutcomeMissing ("VALUE_AT_STAKE_FORMULA names value_at_stake itself"); catch it before the run.
+    for bad in ("'{value_at_stake:money} at stake'", "'{ Value_At_Stake :money} lost'", "'{margin_lost_week:money} x {value_at_stake:number}'"):
+        [problem] = _formula_problems(agent_ns, f"{FORMULA_NAME} = {bad}\n" + STAKE_RUN)
+        assert problem.startswith("value formula: VALUE_AT_STAKE_FORMULA in cell 3 line 1 names value_at_stake itself"), problem
+        assert "InspireOutcomeMissing" in problem and "{margin_lost_week:money}" in problem, problem
+    assert _formula_problems(agent_ns, FORMULA_LINE + STAKE_RUN) == []
+
+
 def test_the_cell_check_hands_genie_the_missing_formula(agent_ns, sdk_stub):
     notebook = {"cells": [_cell(None, STAKE_RUN)]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))

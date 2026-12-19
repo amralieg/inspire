@@ -23259,6 +23259,10 @@ def implement_value_formula_problems(cells) -> list:
     if isinstance(value, ast.Constant) and not (isinstance(value.value, str) and re.search(r"\{[^{}]+\}", value.value)):
         return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} is "
                 f"{ast.unparse(value)[:60]}, not a text with a {{name:format}} amount, so the run stops with InspireOutcomeMissing: {rule}"]
+    if isinstance(value, ast.Constant) and isinstance(value.value, str) and any(
+            m.strip().lower() == INSPIRE_VALUE_AT_STAKE for m in re.findall(r"\{([^{}:]*)(?::[^{}]*)?\}", value.value)):
+        return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names {INSPIRE_VALUE_AT_STAKE} itself, "
+                f"so the run stops with InspireOutcomeMissing; name the amounts it is worked out from, since go/inspire adds the result: {rule}"]
     return []
 
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
