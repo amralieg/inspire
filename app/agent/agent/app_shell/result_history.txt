@@ -1,6 +1,7 @@
 
 import hashlib as _inspire_hashlib
 import types as _inspire_types
+import dis as _inspire_dis
 import json as _inspire_json
 INSPIRE_TABLE_SCOPES = {}
 def inspire_normalize_identifier(identifier: str) -> str:
@@ -2796,6 +2797,45 @@ def inspire_apply_assumptions(spark, table, use_case_id, scope=None, out=print, 
     return applied
 
 
+def inspire_widget_reads(code):
+    """REQ-1477: the widget names a step reads with dbutils.widgets.get("<name>"); during a run that call returns the App's value."""
+    names, steps = set(), list(_inspire_dis.get_instructions(code))
+    for before, at, after in zip(steps, steps[1:], steps[2:]):
+        if (at.opname in ("LOAD_ATTR", "LOAD_METHOD") and at.argval == "get" and before.opname in ("LOAD_ATTR", "LOAD_METHOD")
+                and before.argval == "widgets" and after.opname == "LOAD_CONST" and isinstance(after.argval, str)):
+            names.add(after.argval)
+    return names
+
+
+class InspireSettingWidgets:
+    def __init__(self, widgets, values):
+        self._inspire_widgets, self._inspire_values = widgets, values
+
+    def get(self, name, *args, **kwargs):
+        if name in self._inspire_values:
+            return str(self._inspire_values[name])
+        return self._inspire_widgets.get(name, *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._inspire_widgets, name)
+
+
+class InspireSettingDbutils:
+    """REQ-1477: the notebook's dbutils for one run, whose widgets.get returns the value an owner saved in the App."""
+    def __init__(self, dbu, values):
+        self._inspire_dbutils = dbu
+        self.widgets = InspireSettingWidgets(dbu.widgets, values)
+
+    def __getattr__(self, name):
+        return getattr(self._inspire_dbutils, name)
+
+
+def inspire_setting_dbutils(dbu, applied):
+    """applied is INSPIRE_SETTINGS_APPLIED, the one map of App values (as text) inspire_widget reads too."""
+    dbu = getattr(dbu, "_inspire_dbutils", dbu)
+    return InspireSettingDbutils(dbu, applied) if applied and dbu is not None and hasattr(dbu, "widgets") else dbu
+
+
 def inspire_read_names(scope):
     module, todo, seen = scope.get("__name__"), [], set()
     for value in list(scope.values()):
@@ -2804,6 +2844,7 @@ def inspire_read_names(scope):
     while todo:
         code = todo.pop()
         seen.update(code.co_names)
+        seen.update(inspire_widget_reads(code))
         if "inspire_accepted" in code.co_names:
             seen.update(name for item in code.co_consts for name in ((item,) if isinstance(item, str) else item if isinstance(item, tuple) else ())
                         if isinstance(name, str) and name in INSPIRE_DENOMINATOR_RULES)
@@ -2829,7 +2870,8 @@ def inspire_check_settings_read(run, trigger, scope=None, out=print):
         return []
     text = (f"Settings: no step of this notebook reads {', '.join(unread)}, so a value an owner saves for "
             f"{'it' if len(unread) == 1 else 'them'} in the App would change nothing; read each one, by its own name, inside the "
-            "step it controls, when that step runs")
+            "step it controls, when that step runs (its variable, or dbutils.widgets.get of its name inside the step); a run of "
+            "this notebook with no change to its steps stops the same way, so change the steps before the next run")
     if trigger == INSPIRE_RUN_TRIGGERS[2]:
         raise RuntimeError(text)
     out(f"{text}. This run goes on with the notebook's values.")
