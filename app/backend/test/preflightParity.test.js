@@ -186,3 +186,11 @@ test('REQ-1260: the preflight stages overlap, so its wall time stays within the 
   assert.equal(got.data.checks.sources.ok, true);
   assert.ok(ms < LAT * 6, `preflight took ${ms} ms with ${LAT} ms per call`);
 });
+
+// REQ-1260: the answer names how long each stage took, so a cold call over the bar shows which stage is on the critical path.
+test('REQ-1260: the preflight answer reports a duration for every stage it ran (must fail before the fix)', async () => {
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] } }));
+  for (const stage of ['use_case', 'build_history', 'identity', 'warehouse', 'output', 'sources']) {
+    assert.equal(typeof got.data.timings[stage], 'number', `no timing for ${stage}`);
+  }
+});
