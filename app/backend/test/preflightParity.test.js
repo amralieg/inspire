@@ -277,3 +277,18 @@ test('REQ-1260: the columns read and the other-rows count of an existing result 
   assert.match(slow.data.checks.output.detail, /holds only this use case's rows/, 'the result table exists, so the column and count reads run');
   assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
 });
+
+// REQ-1260: the answer names how long each probe took, so a walk over the bar shows the slowest stage (must fail before the change).
+test('REQ-1260: the preflight answer carries each probe duration', async () => {
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: 50 }));
+  const srv = await listen(app);
+  try {
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`)).json();
+    for (const name of ['use_case', 'build_history', 'output', 'sources']) {
+      assert.equal(typeof data.probe_ms[name], 'number', `probe_ms.${name}`);
+    }
+    assert.ok(data.probe_ms.output >= 50, `output took ${data.probe_ms.output} ms at 50 ms per statement`);
+  } finally {
+    await srv.close();
+  }
+});

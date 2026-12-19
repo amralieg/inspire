@@ -1357,7 +1357,7 @@ function registerImplementRoutes(app, deps) {
 
   async function preflightOf(req, res) {
     try {
-      const { probe, unknown } = createPreflightProbes(preflightBudgetMs);
+      const { probe, unknown, timings } = createPreflightProbes(preflightBudgetMs);
       const sid = sessionIdOf(req);
       const warehouseId = warehouseOf(req);
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
@@ -1487,6 +1487,7 @@ function registerImplementRoutes(app, deps) {
         features,
         ...(capabilities === null ? {} : { capabilities: seen(capabilities, { unknown: true, why: 'the capability check did not answer in time' }) }),
         ...(unknown.length ? { unknown } : {}),
+        probe_ms: { ...timings },
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
         sample_copies: verdict.sample_copies.length ? { tables: verdict.sample_copies, schema: I.sampleCopyTarget(checkSpec.config.result_table, verdict.sample_copies[0]).split('.').slice(0, 2).join('.') } : null,
