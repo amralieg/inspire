@@ -1,0 +1,3 @@
+# xreq1201 result (REQ-1201)
+REQ-1201 DUPLICATE scratch/c98_xreq1201 e13bab823 duplicate of REQ-1116 (and REQ-1200, itself a recorded duplicate). Fix 0f84dce40 is on origin/dev: app/scripts/grant_walk_identity.py APP_READ grants USE CATALOG, USE SCHEMA, SELECT, READ METADATA, pinned by app/agent/tests/unit/grant_walk_identity_test.py. Live proof already on dev (94f4c43a2, c104w21r1s): Data step "Let me choose" picks 4 tables with READ METADATA and Review loads at both viewports, runs 490444346310048 and 907686941980854, build v1.6.2-rc.8. Earlier attempt origin/scratch/c98_q1201 reached the same verdict (DONE 0ff89ebb9). No code change: 0 lines added/removed (src, tests). Nothing created, so nothing to delete (D-33).
+DONE e13bab823
