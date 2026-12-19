@@ -54,3 +54,4 @@ Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie spa
 - GR-5 1 c29RunCard (browser 4/6) FAIL, unchanged: c29RunCard.ui.test.mjs:292 expects /deferred/ but REQ-096 renders 'Not calculated'; needs an assertion change, not allowed. D-3 (recommended): expect /Not calculated/ at that line.
 - Leak scan FAIL, not clearable: scanner is a repository secret; hits are in history already on the branch (no force-push).
 Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie space created.
+WAITING 50519025355 github read the run (gh api repos/amralieg/inspire/actions/runs/50519025355); all jobs success except the named GR-5, repoRoot and leak scan rows (and REQ-608 dark if it flakes again), then write DONE with the pushed tip SHA, or red then fix on scratch/c98_mtrXr5 and re-dispatch ci.yml
