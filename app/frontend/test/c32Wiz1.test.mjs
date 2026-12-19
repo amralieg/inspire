@@ -43,6 +43,19 @@ test('RC7W-W1a-04: the small-domain line is advisory ("You can merge"), never an
   assert.equal(smallDomainsHint(['Crypto'], 8), 'Crypto has fewer than 8 tables. You can merge it into the closest domain, or continue as it is.');
 });
 
+// REQ-788 (Amr): the first page asks the business first. Source order of the wizard's Start step: Business Name, then currency, then the optional profile.
+const firstPageOrder = (src) => ['aria-label="Business Name"', 'id="run-currency"', "'Load a saved profile (optional)'"].map((k) => src.indexOf(k));
+test('REQ-788: step 1 puts Business Name first, then currency, then the optional profile', () => {
+  const src = fs.readFileSync(new URL('../src/pages/LaunchPage.jsx', import.meta.url), 'utf8');
+  const [biz, cur, prof] = firstPageOrder(src);
+  assert.ok(biz > 0 && cur > biz && prof > cur, `order ${biz} ${cur} ${prof}`);
+  assert.match(src, /autoFocus=\{wizMode\}/);
+  assert.equal(stepsOf(PATH_DISCOVER)[0].id, 'start');
+  assert.equal(stepsOf(PATH_DISCOVER)[0].heading, 'Your business');
+  const [b, , p] = firstPageOrder("'Load a saved profile (optional)' aria-label=\"Business Name\" id=\"run-currency\"");
+  assert.ok(p < b, 'a page listing the profile before the business must be seen as wrong order');
+});
+
 test('REQ-642: the step pills are the eight steps (REQ-789: Path is its own step; Filters has its own pill; Match adds its use cases)', () => {
   assert.equal(wizard.pillsOf, undefined);
   assert.deepEqual(stepsOf(PATH_DISCOVER).map((s) => s.label), ['Start', 'Path', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']);
