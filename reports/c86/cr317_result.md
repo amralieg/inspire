@@ -5,3 +5,4 @@ Existing tests cover the row; no new test added (no code changed, nothing red on
 REQ-317 1440x900 NOT-WALKED (test-only row, no UI surface)
 REQ-317 1280x800 NOT-WALKED (same)
 Created and left behind: no App, job, alert, dashboard, Genie space or schema. Local venv and clone only.
+DONE 7032b2847
