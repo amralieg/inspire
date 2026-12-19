@@ -239,10 +239,18 @@ function inScope(fullName, scope) {
 // (the statements came from the person's own dialog); a listing that answers drops every catalog it does not hold.
 async function personLinks(call, links) {
   if (!links.length) return links;
-  let listed;
+  let listed = null;
   try {
-    const got = await call('/api/2.1/unity-catalog/catalogs?max_results=1000');
-    listed = got && got.ok && Array.isArray(got.data?.catalogs) ? new Set(got.data.catalogs.map((c) => c.name)) : null;
+    // The listing is paged (a page holds far fewer than max_results): every page is read, or a visible catalog past page one would be dropped.
+    const names = new Set();
+    let token = '';
+    for (let page = 0; page < 40; page++) {
+      const got = await call(`/api/2.1/unity-catalog/catalogs?max_results=1000${token ? `&page_token=${encodeURIComponent(token)}` : ''}`);
+      if (!got || !got.ok || !Array.isArray(got.data?.catalogs)) break;
+      got.data.catalogs.forEach((c) => names.add(c.name));
+      token = got.data.next_page_token || '';
+      if (!token) { listed = names; break; }
+    }
   } catch {
     listed = null;
   }
