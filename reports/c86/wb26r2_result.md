@@ -12,3 +12,6 @@ Rows REQ-589, REQ-593, REQ-593b: umbrella/superseded (builders ended DUPLICATE, 
 
 
 wb26r2 notes: run 558110460089393 (my-aws) FAILED with INTERNAL_ERROR; root cause (task 412731715148300 output): RuntimeError 'Failed to create app inspire-c98-wb26r1. Workspace has reached the maximum limit of 100 apps.' (same infrastructure quota as the my-gcp run; my-gcp has 100 apps, my-aws 98). Not a product failure. Rebuilding dry-run v1.6.2-rc.9 and installing once on my-uae (80 apps), scratch App inspire-c98-wb26r2.
+wb26r2: installer resubmitted once on my-uae (my-gcp 100 apps, my-aws 98 apps; dry-run v1.6.2-rc.9 of d3e8b1a, scratch App inspire-c98-wb26r2, catalog inspire_walk_uae2, folder /Users/amr.ali@databricks.com/c98wb26r2). Serverless CI hold respected: no node suite submitted. D-33 cleanup pending: App inspire-c98-wb26r2, workspace folder c98wb26r2, schema from the install, job runs.
+
+WAITING 328320746413069 my-uae when the installer run is SUCCESS, read the App URL from the run output, check no job of the App service principal runs, then walk REQ-593d (discover as person, build run-as), REQ-594i and REQ-595b (needs a finished discovery and an MVP build) at 1440x900 and 1280x800; delete App inspire-c98-wb26r2, folder c98wb26r2 and schema after (D-33); settings ~/rcset_wb26r2.json (work dir may be gone: rebuild per ~/inspire_kit/README.txt if needed)
