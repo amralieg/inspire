@@ -1,0 +1,6 @@
+REQ-653 FIXED-ON-DEV 6d2cf723a origin/dev already satisfies the row: e679c4fde (merged e85041ee5) sets wizard body text-sm (14 px) and StepQuestion question text-base (16 px); the only text-xs left in the wizard is the aria-hidden chart axis ticks (MacroChart.jsx:28-29). Live proof pending.
+Build: origin/dev 9510676c2 as dry-run v1.6.2-rc.7, installer run 143474254451256 SUCCESS on my-aws, scratch App inspire-c98-q653 (ACTIVE).
+Live walk: app/scripts/live_walk/walk653.mjs (commit 6d2cf723a) measures the computed font size of every visible dialog text node at 1440x900 and 1280x800; needs --session <discovery run id> --uc <use case title>.
+Step 1 (running): journey.mjs --phase start on a two-table scratch fixture schema c98_q653_src (customers, orders) on my-aws, serverless run 657867319015890.
+Next: when the run ends, export its results folder, take the session id; after discovery finishes (journey --phase review --session ID --wait) submit walk653.mjs q653 -- --session ID --uc <title>; record PASS/FAIL per viewport; then D-33 cleanup: delete App inspire-c98-q653, the walk jobs, the fixture schema, the installed workspace folder c98q653 and the schema the installer made.
+WAITING 657867319015890 my-aws export results of the journey start run, read the session id, then run discovery review and walk653.mjs
