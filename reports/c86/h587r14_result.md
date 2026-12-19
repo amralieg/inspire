@@ -18,3 +18,4 @@ D-33 cleanup SKIPPED (not done, not retried): the delete commands were refused i
 - my-uae: App inspire-c98-h587r12 (also frees one of the 100 App slots); schema amrali_wwi.c98_h587r5_src; workspace folders /Users/amr.ali@databricks.com/c98h587r5, c98h587r7, c98h587r12; installer objects in amrali_wwi; the installer job and the Match run job of the walk (no job named h587/c98 found by name on my-uae, not located).
 - my-gcp: folder /Users/amr.ali@databricks.com/c98h587r6; schema amrali_wwi.c98_h587r6_src.
 - my-aws: folder /Users/amr.ali@databricks.com/c98h587r11; schema amr_ali_cat.c98_h587r11_src.
+DONE 5895e3e4f
