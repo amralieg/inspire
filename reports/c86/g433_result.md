@@ -1,2 +1,3 @@
 # g433 (REQ-433)
 REQ-433 DUPLICATE scratch/c98_g433 d28e84d1d superseded by REQ-523 (DONE, Amr: "Remove this, no longer needed"; removed in 4564a0253, walked v1.6.2-rc.7 per ledger). Score refine banner and /api/inspire/score-refine routes no longer exist on origin/dev d28e84d1d; closing grep for score-refine|useScoreRefine|scoreRefine over app/ (excl. docs) hits only absence tests (app/backend/test/req523_noScoreRefine.test.js, app/frontend/test/ui/req523_524.ui.test.mjs, uaeAmberCopy.ui.test.mjs) and walk scripts. No code change, no install, no App/job created (D-33: nothing to delete). Ledger row 712 should be closed as SUPERSEDED by REQ-523.
+DONE 39c1d20c58f34ed3f7d2810558e9d1057846c662
