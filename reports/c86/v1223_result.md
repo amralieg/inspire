@@ -1,0 +1,9 @@
+# v1223 result (REQ-1223, branch scratch/c98_v1223 from origin/dev 56d14ea0e)
+
+Build: dry-run release v1.6.2-rc.9 of origin/dev 56d14ea0e (nothing published). my-gcp refused the install: workspace at its 100-app limit ("Failed to create app", installer run 480927006551304 FAILED), so the fallback my-aws was used.
+Install: my-aws, installer run 321896168575824 TERMINATED SUCCESS, scratch App inspire-c98-v1223 https://inspire-c98-v1223-7474654331476930.aws.databricksapps.com (RUNNING), workspace folder c98v1223.
+Fixture: schema amr_ali_cat.c98_v1223_fx (3 tables: orders, customers, payments). App SP holds USE SCHEMA, SELECT, READ METADATA on the schema only; note `account users` holds catalog-level SELECT/USE SCHEMA on that catalog, which may keep the App readable after the revoke hook.
+Walk: app/scripts/live_walk/walk300_408.mjs (Permission Required dialog: Copy clipboard text, scrollable statement box) with the revoke hook, run 442706584032566 on my-aws, results folder /Workspace/Users/amr.ali@databricks.com/c98v1223walks/v1223_20261219T142434Z. Still RUNNING after 5 min.
+D-33 to delete before DONE: App inspire-c98-v1223 (my-aws); schema amr_ali_cat.c98_v1223_fx (drop with its 3 tables); workspace folders c98v1223 and c98v1223walks (user folder, my-aws) and /Shared/inspire-c98-v1223; leftovers of the failed my-gcp install: workspace folder c98v1223 and /Shared/inspire-c98-v1223 on my-gcp; installer job(s) the App created.
+Not worked: REQ-1223 verdict (clipboard text and scroll box rows), screenshots reports/c86/shots/REQ-1223_<viewport>.png, D-33 cleanup.
+WAITING 442706584032566 my-aws fetch the results folder with databricks workspace export-dir, read results.json, write the REQ-1223 PASS|FAIL line, copy shots to reports/c86/shots/REQ-1223_1440x900.png and _1280x800.png, then D-33 cleanup
