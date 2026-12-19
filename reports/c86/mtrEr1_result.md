@@ -45,3 +45,6 @@ None observed.
 - Root cause: the train merged dev's REQ-229 harness line (CREATE OR REPLACE MACRO timestamp_micros) and q348g7r3's REQ-348 line (plain CREATE MACRO) into the same __init__. Fix: the REQ-348 line is now CREATE OR REPLACE (same file, one site; closing grep: 2 lines match MACRO timestamp_micros, both OR REPLACE). The two failing tests are the fail-first proof (red on c1852faae/3eec1df24, green now); no assertion changed.
 - Local after fix: v144 + v198 + v215 together: 135 passed, 0 failed; noCompanyNames: 11 pass 0 fail; both notebook copies cmp-identical; bundle-agent-notebook.mjs leaves no diff.
 - Created no App, job, alert, dashboard or Genie space (D-33).
+- Serverless py proof of the fix: run 33742335736715 on my-aws, tip 1ccb5f925038bfa9be82b9f122ef2afe6b3c6b09 (files v144, v198, v215). Backend/node suite NOT submitted: serverless node-suite hold (D-G13-14) applies; GitHub CI for the branch is the node proof, local backend counts are above.
+
+WAITING 33742335736715 my-aws poll the py run; if SUCCESS write DONE <merge tip sha 1ccb5f925038bfa9be82b9f122ef2afe6b3c6b09 or the latest pushed sha> (the coordinator reviews the train diff and merges to dev)
