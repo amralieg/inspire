@@ -21,3 +21,7 @@ WAITING installer-resubmit my-gcp read ~/c98w/c104w67r1/it/install2.log for the 
 
 Continuation c104w67r2: earlier installer run failed on App compute timeout (infrastructure, 5 min STARTING); the resubmit on my-gcp (run 287322279510821) SUCCEEDED. App inspire-c98-c104w67 RUNNING, compute ACTIVE, https://inspire-c98-c104w67-8259555029405006.gcp.databricksapps.com.
 Probe walk run 33251605833541 (my-gcp) SUCCESS: agentVersion v1.6.2-rc.9, envSkipsSetupWizard true (setup wizard skipped), served asset index-BWby2VSo.js, /api/defaults 200.
+Rows 796-800: all five already on dev (see audit above); NOT yet walked (no PASS/FAIL claimed). No dedicated walker exists for 796-799; the continuation walks them from the Data step of the journey session.
+Created so far (D-33 cleanup owed): App inspire-c98-c104w67, schema amrali_wwi.c98_c104w67_src, workspace folder c98c104w67/v1.6.2-rc.9-dry, walk folders under /Workspace/Users/<me>/walks named c104w67r2_*.
+Journey walk (start phase: wizard to Discover launch on the fixture schema) submitted: run 1039692919807389 on my-gcp, results folder /Workspace/Users/amr.ali@databricks.com/walks/c104w67r2_20261219T004111Z.
+WAITING 1039692919807389 my-gcp when it ends: export the results folder, read results.json/walk.log with a Haiku subagent, take the Discover session id, walk rows 796-800 at 1440x900 and 1280x800 (commit each row line and push), then D-33 cleanup (App, schema, folders) and DONE
