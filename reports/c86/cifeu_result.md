@@ -1,0 +1,1 @@
+OPEN frontend unit suite 1/6 old run ci_50340361322 log shows 104 passing tests and no failing assertion; local shard 1/6 on febd13410 passes 254/254 (node 24); dispatching ci on the branch to see the CI result
