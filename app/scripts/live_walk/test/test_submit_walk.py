@@ -46,7 +46,10 @@ class JobSpec(unittest.TestCase):
         task = open(os.path.join(here, "walk_task.sh")).read()
         cp = re.search(r'^cp (.*) \$W/pw/\s*$', task, re.M).group(1)
         for f in glob.glob(os.path.join(here, "*.mjs")):
-            for name in re.findall(r"new URL\('\./([^']+)', import\.meta\.url\)", open(f).read()):
+            src = open(f).read()
+            # REQ-1223: walkc65005.mjs reads uiFlowProbe.js through join(dirname(fileURLToPath(import.meta.url)), 'name'); copy covers that form too.
+            names = re.findall(r"new URL\('\./([^']+)', import\.meta\.url\)", src) + re.findall(r"dirname\(fileURLToPath\(import\.meta\.url\)\), '([^']+)'", src)
+            for name in names:
                 if name.endswith(".mjs"):
                     continue
                 ext = "*" + os.path.splitext(name)[1]

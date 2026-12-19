@@ -1,0 +1,3 @@
+REQ-1175 NOT-WALKABLE coordination row (Governor 06 session-count directive), no product surface; dev tip febd13410; not claimed PASS
+REQ-1223 not yet walked: dry-run release v1.6.2-rc.9 built from febd13410 (leak scan 0 hits), installed on inspire-c98-c104w20r2 (my-gcp) by installer run 1010438368310826; walk script app/scripts/live_walk/walkc65005.mjs pushed (8050a1750)
+REQ-1223 walker fix: runs 1101669187185094 and 162329266173468 (my-gcp) failed ENOENT on uiFlowProbe.js: walk_task.sh copied only *.mjs and *.txt into the walk folder. Fixed (cp adds *.js), test_walk_task_copies_every_data_file_a_walker_reads extended (fails before, passes after); closing grep shows the two walker file reads are covered.
