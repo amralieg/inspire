@@ -4,4 +4,4 @@ REQ-595d ALREADY-ON-DEV febd13410 (origin/dev tip). Fix commits: c66ba0250 (one 
 Closing grep: grep -rIn "Copy diagnostics\|copyDiagnostics" app/frontend/src app/backend returns no hit.
 Not run in this session: the Playwright UI suite (no node_modules in the clone; serverless node suites are on hold, D-G13-14), so no pass counts are claimed. Dev CI run 50509848195 was pending at 16:15Z; the earlier merge train M py run 598385387464636 was green. Live walk NOT-WALKED: the earlier walk found Report issue only renders on a built use case, none exists on a fresh App (probe run 32763015348327). No App, job, alert, dashboard or Genie space created; nothing to clean up. No code change, no new test.
 
-DONE c366b344a
+DONE 24ac33f1e
