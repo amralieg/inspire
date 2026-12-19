@@ -1,0 +1,2 @@
+REQ-1045 NOT-WALKABLE scratch/c98_m1045 80ffe7d91 Row is a time-boxed Governor 05 directive (2026-12-14 19:00Z milestone: at least 1 feature DONE, REQ-608 counts), not a product defect. origin/dev ledger already records REQ-608 as DONE (ledger.md line 993), so the condition is met. No earlier REQ-1045 commits on origin/dev. No code change, no App installed, nothing to delete. Suggest the coordinator close the row as satisfied/superseded by REQ-608 DONE.
+DONE 80ffe7d91
