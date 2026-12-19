@@ -11,4 +11,4 @@ REQ-594f_desktop PASS 1440x900 live walk run 1093075595807935 on my-gcp, scratch
 REQ-594f_laptop PASS 1280x800 same run: Y1 $146K, Y2 $293K, Y3 $366K, each with a CAPEX/OPEX strip and Net; 0 console errors, no 4xx/5xx. Screenshot reports/c86/shots_q594ff5r4/REQ-594f_laptop.png.
 REQ-594f OVERALL PASS: no code change needed (satisfied on dev per q594ff5), confirmed live. Not covered: a walk with non-zero build/run cost (unit pins c47pin_REQ-594f and r594_valueModel cover the values).
 Cleanup (D-33): deleted App inspire-c98-q594ff5 and workspace folders c98q594ff5, c98q594ff5r2, c98q594ff5r3 on my-gcp. Discover session 1797647526311371197 output and schema in c98_wk8_inst were not removed (no cleanup path run for them); left listed here.
-DONE de439f185
+DONE 33b40471c
