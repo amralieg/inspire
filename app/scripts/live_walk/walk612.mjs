@@ -34,6 +34,10 @@ export const spec = {
   async expect(page) {
     const c = checks();
     c.ok(this.reached === 'filters', `the wizard never reached the Filters step (step=${this.reached})`);
+    // The Focus card is collapsed by design: open it and pick the Describe card before looking for the textarea.
+    const focusCard = page.getByRole('button', { name: /Focus on part of your data/ }).first();
+    if (await focusCard.count() && (await focusCard.getAttribute('aria-expanded')) !== 'true') { await focusCard.click(); await settle(page, 1500); }
+    await page.getByText('Describe what to keep', { exact: true }).first().click().catch(() => {}); await settle(page, 1500);
     await c.visible(page.getByText('Describe the rows to keep'), 'REQ-612: Describe focus ("Describe the rows to keep") missing');
     await c.visible(page.getByText('Name the use cases for'), 'REQ-612: Advanced row "Name the use cases for" missing');
     const ta = page.locator('#describe-focus-text');
