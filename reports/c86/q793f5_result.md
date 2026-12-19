@@ -5,4 +5,4 @@ Not re-walked on e32c4d162: dev moved 769 commits since that build (a02fed1a7); 
 Ledger row 1108 still says OPEN; the coordinator may close it.
 Lines: src +0 -0; tests +0 -0. Created nothing to delete (D-33).
 Local re-run on e32c4d162 (backend/test/c37bRunCheck.test.js, one file): 7 pass, 2 fail. The 2 failures are timing bounds only: C65-CLS5K answered in 22.2 s (bound 20 s) and C65-CLS5K2 settled after 51.5 s (bound 45 s), measured at Arclet load average 110 on 8 cores, so unproven either way; the 7 REQ-793 and C36-W2-01 tests pass. The serverless CI run is the real check for these two.
-DONE 
+DONE d5b5dd86d
