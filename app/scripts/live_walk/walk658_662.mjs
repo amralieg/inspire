@@ -101,6 +101,7 @@ async function row662(page) {
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
   const eachScope = dialog.locator('[data-doc-scope="each"]'); if (await eachScope.count()) await eachScope.click(); // a single selected use case hides the scope radios (single mode)
   for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  const info = dialog.locator('[data-doc-kind="infographic"]'); if ((await info.getAttribute('aria-checked')) !== 'true') await info.click(); // defaults are Excel, PDF, PowerPoint: Infographic is ticked by the walker
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
   let clicks = 0;
