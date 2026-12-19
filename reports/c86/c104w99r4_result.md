@@ -16,3 +16,4 @@ REQ-595a PASS same App and run: list opens aria-sort descending on Value a year,
 Earlier walk run 563567548179171 FAILED on two walker bugs (inverted sort sign, uppercase card text), fixed in walkc104w99.mjs and rerun once.
 Lines added/removed: src 3/1, tests 9/0, walk script 95/0.
 D-33 cleanup: App inspire-c98-c104w99 deleted (state DELETING at write time); schema amrali_wwi.c98_c104w99_src dropped (verified gone). No jobs, alerts, dashboards or Genie spaces created. Workspace walk folders under /Workspace/Users/.../walks/c104w99r4* left (scratch files, not deleted).
+DONE 669cdbcb8
