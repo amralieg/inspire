@@ -1,0 +1,2 @@
+REQ-298 PASS (satisfied on origin/dev b27a6ed39; NOT-WALKABLE, size guard is a build-time byte count with no UI row): agent notebook is 5,872,672 B, 127,328 B under the 6,000,000 cap (guard margin 100,000 B); app/ and app/agent copies identical (cmp). Earlier fixes: scratch/c98_q298 d69d8c8f3, scratch/c98_q298n b52d4d58f. No code changed. No App, job, alert, dashboard or Genie space created.
+WAITING 857063591363627 my-aws read the run result (v198_notebook_assets_out_test.py on b27a6ed39), write PASS/FAIL and DONE
