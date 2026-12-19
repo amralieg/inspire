@@ -1454,10 +1454,17 @@ def step_create_app_and_find_sp(ctx):
     scopes = _merged_scopes(ctx.get("APP_USER_SCOPES"), INSPIRE_APP_OWN_SCOPES)
     description = app_description(ctx["RELEASE_VERSION"])
     resp, note = _create_app(api, app_name, description, scopes)
+    at_app_limit_but_exists = False
+    if resp.status_code not in (200, 201) and "maximum limit" in resp.text.lower():
+        # REQ-530: a workspace at its App cap answers a create with the cap error even when the App exists; look it up so a reinstall reuses it.
+        try:
+            at_app_limit_but_exists = bool(api_get(f"/api/2.0/apps/{app_name}").get("name"))
+        except Exception:
+            pass
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower():
+    elif "already exists" in resp.text.lower() or at_app_limit_but_exists:
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)

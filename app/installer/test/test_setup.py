@@ -1416,6 +1416,39 @@ class DeployedSettingsTest(unittest.TestCase):
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
 
+    def test_an_existing_app_is_reused_when_the_workspace_is_at_its_app_limit(self):
+        """REQ-530: the create answers the cap error for an App that exists; the installer reuses it, and still fails for an App that does not exist."""
+        for exists, reused in ((True, True), (False, False)):
+            limit = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+
+            def api(method, path, body=None):
+                return Resp(400, {}, limit) if path == "/api/2.0/apps" else Resp(200, {})
+
+            def api_get(path):
+                if path == "/api/2.0/apps/inspire-ai":
+                    if not exists:
+                        raise RuntimeError("404")
+                    return {"name": "inspire-ai", "compute_status": {"state": "ACTIVE"}, "url": "https://app", "description": setup.app_description("v1.4.0"),
+                            "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES), "service_principal_client_id": "SP", "service_principal_name": "sp"}
+                return {"Resources": [{"id": "1"}]}
+
+            saved, clock = setup.write_app_yaml_deploy, setup.time
+            setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+            setup.time = types.SimpleNamespace(sleep=lambda s: None)
+            ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+                   "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+                   "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    if reused:
+                        setup.step_create_app_and_find_sp(ctx)
+                    else:
+                        with self.assertRaises(RuntimeError) as caught:
+                            setup.step_create_app_and_find_sp(ctx)
+                        self.assertIn("maximum limit", str(caught.exception))
+            finally:
+                setup.write_app_yaml_deploy, setup.time = saved, clock
+
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
         self.assertIsNone(error)
