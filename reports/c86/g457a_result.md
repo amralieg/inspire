@@ -2,4 +2,4 @@ REQ-457a PASS (already on dev, no code change; carried forward, not redone) orig
 Live proof (carried forward): walk run 923891580355713 (my-gcp), App inspire-c98-c104w90, build v1.6.2-rc.9 dry-run, served asset index-BWby2VSo.js; 1440x900 and 1280x800 open_build, first_step (Standard checked, Advanced unchecked, steps How to build/What/Look/Build), step_What, step_Look, step_Build all PASS, 0 console errors, no 4xx/5xx; result scratch/c98_c104w90r9 commit 3bc1c8b97 (reports/c86/c104w90r9_result.md), shots reports/c86/c104w90r8_shots/REQ-457a_<check>_{desktop,laptop}.png. App, fixture schema and folders deleted there (D-33).
 This session created nothing: no App, job, schema or folder to delete. Lines added/removed: src 0/0, tests 0/0.
 Ledger row 740 still says OPEN: the coordinator should flip it to DONE citing the walk above.
-DONE
+DONE 707d9f8fc
