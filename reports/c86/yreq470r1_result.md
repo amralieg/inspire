@@ -11,3 +11,4 @@ W06_filters PASS laptop 1280x800 run 715550942971140 my-uae App inspire-c98-q470
 W08b_strategy PASS laptop 1280x800 run 715550942971140 my-uae App inspire-c98-q470f1 assets index-DI01s6Qu.js; 0 console/page errors, 0 4xx/5xx; shot shots/W08b_strategy_laptop_light.png in results folder yreq470_20261219T073219Z
 CLEANUP D-33: scratch App inspire-c98-q470f1 delete accepted (state "Deleting resources", my-uae); schema wgen2_scratch.c98_q470f1_fx deleted (get returns does-not-exist); W09 Discover run 322580420368053 cancel-run submitted, still RUNNING at last check (cancel in flight, not confirmed terminated).
 Code lines added/removed this branch: src 0/0, tests 0/0.
+DONE 70a83b732
