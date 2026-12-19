@@ -1,2 +1,2 @@
 REQ-1136 NOT-WALKABLE scratch/c98_m1136 80ffe7d91 Row is a time-bound Governor 06 directive ("no new builders until the 01:00Z check", 2026-12-15), not a product defect: the hold expired at that check, no code path or UI behaviour exists to fix or walk, and no earlier REQ-1136 commit exists on origin/dev (git log --grep). Superseded by later spend guards (REQ rows for Governor 13-18 directives); recommend closing the row as expired. No App, job, alert, dashboard or Genie space was created (D-33: nothing to delete).
-DONE 30466b524
+DONE 80ffe7d91
