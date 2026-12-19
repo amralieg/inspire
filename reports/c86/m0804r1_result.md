@@ -1,0 +1,2 @@
+REQ-0804 DUPLICATE scratch/c98_m0804r1 (origin/dev 85941850f) Superseded by REQ-1081 (ledger line 1388, OPEN): same ask, shard CI/gates/walks across all my-* profiles on serverless (D-23). REQ-0804 is a CI-infrastructure directive, not app code: ci/ci4.sh is not in the repo (git ls-files, git grep "ci4" find no script), and git log origin/dev --grep REQ-0804 has no commits. Not walkable in the UI, no code change, no test. No Apps, jobs, alerts, dashboards or Genie spaces created (D-33: nothing to delete).
+DONE
