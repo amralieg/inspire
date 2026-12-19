@@ -36,7 +36,8 @@ async function row663(page) {
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  await dialog.locator('[data-doc-scope="each"]').click();
+  // the scope choice exists only when several use cases are selected; with one selected there is nothing to pick
+  if (await dialog.locator('[data-doc-scope="each"]').count()) await dialog.locator('[data-doc-scope="each"]').click();
   for (let i = 0; i < 9 && (await cur(dialog)) !== 'style'; i++) { await dialog.getByRole('button', { name: /^Next/ }).click(); await page.waitForTimeout(500); }
   if (!fail(f, (await cur(dialog)) === 'style', 'the Style step was not reached')) return f;
   const thumbs = dialog.locator('[data-doc-style-thumb]');
