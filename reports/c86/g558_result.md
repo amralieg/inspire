@@ -4,3 +4,4 @@ Live proof: not re-run on my-gcp. Existing live walk by builder yreq558r1 (my-ua
 Ledger row still reads BUILDING; the coordinator should mark it DONE citing that run.
 D-33: I created no App, job, schema or folder; nothing to delete.
 REQ-558 FIXED 8233d896f already on dev; prior live walk PASS at both viewports (run 270528291723811)
+DONE da4da5cc4
