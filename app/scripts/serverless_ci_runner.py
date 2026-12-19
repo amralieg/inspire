@@ -4,6 +4,7 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
+import importlib.util
 import os
 import re
 import shutil
@@ -124,6 +125,18 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def ensure_node(have=shutil.which, install=None):
+    """REQ-048: serverless can ship node without npm (FileNotFoundError 'npm'). Install the node wheel (node + npm) and put its bin on PATH; False if unavailable."""
+    if have("node") and have("npm"):
+        return True
+    code, _ = (install or (lambda: run([sys.executable, "-m", "pip", "install", "-q", "nodejs-wheel-binaries"], ".")))()
+    spec = importlib.util.find_spec("nodejs_wheel") if code == 0 else None
+    if not spec or not spec.submodule_search_locations:
+        return False
+    os.environ["PATH"] = os.path.join(list(spec.submodule_search_locations)[0], "bin") + os.pathsep + os.environ["PATH"]
+    return bool(shutil.which("node") and shutil.which("npm"))
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -146,7 +159,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
+    if suite in ("backend", "shell", "frontend") and not ensure_node():
         print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
         use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)

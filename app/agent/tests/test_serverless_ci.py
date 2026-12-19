@@ -193,3 +193,17 @@ def test_backend_suite_installs_the_dependencies_its_tests_require():
     assert "backend" in ci.NODE_INSTALL_DIRS["backend"]
     for suite, subs in ci.NODE_INSTALL_DIRS.items():
         assert subs, suite
+
+
+def test_node_without_npm_installs_the_node_wheel_and_never_runs_a_missing_npm(monkeypatch):
+    # REQ-048: run 387990932303677 died with FileNotFoundError 'npm': serverless had node but no npm, and only node was checked
+    monkeypatch.setenv("PATH", os.environ.get("PATH", ""))
+    asked = []
+
+    def install():
+        asked.append(1)
+        return 1, "no wheel"
+
+    only_node = lambda name: "/x/node" if name == "node" else None  # noqa: E731
+    assert ci.ensure_node(only_node, install) is False and asked == [1]
+    assert ci.ensure_node(lambda name: "/x/" + name, install) is True and asked == [1]
