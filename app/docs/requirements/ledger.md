@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (155)
+### Other (154)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -119,7 +119,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-225 | RC2 | BUILDING | Important
 - REQ-227 | HANDOFF | BUILDING | Important
 - REQ-228 | RC2 | BUILDING | Important
-- REQ-229 | RC2 | BUILDING | Important
 - REQ-230 | RC2 | BUILDING | Important
 - REQ-231 | HANDOFF | OPEN | Important
 - REQ-232 | RC2 | BUILDING | Important
@@ -173,9 +172,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | DONE | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 155 rows (66 HANDOFF, 89 RC2 not DONE).
+Hand-off totals: 154 rows (66 HANDOFF, 88 RC2 not DONE).
 
-Ledger totals: features 274/505 done, issues 465/1014 done, open issues by severity: Critical 9, High 93, Medium 317, Low 64, Very Low 66, unlabelled 93.
+Ledger totals: features 274/505 done, issues 466/1014 done, open issues by severity: Critical 9, High 92, Medium 317, Low 64, Very Low 66, unlabelled 93.
 
 ## Ledger
 
@@ -436,7 +435,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-227 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 02:04 / (BW5 rebuild run <id>, N03-U04 status) remove-KPI vibe status says "because it asks for a chart"; notebook line shows internal names to the person: "Genie used Do not write __constraints; retain the price-test plan companion instead of Write the __constraints dashboard companion: The customer explicitly requested its removal." / DEV bfc297625 (P51: route reason names the ask kind; plain change text, no __ names or "companion"; REQ-059 gate extended) / coordinator 27 (was: coordinator) / plain words; the reason names the actual ask kind; reopened c27 20261202T2301Z orphan |  | HANDOFF |  | issue | Low |
 | REQ-228 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 02:30 / (full frontend suite on d36d0ec03) wheelRegions.ui:82 Monitor stages wheel fails under suite load (region above the viewport when the wheel is aimed), passes alone / DEV (P53 b901612ae: helper re-aims before each wheel step, waits for overflow; 6/6 helper tests incl. 2 must-exclude; gate failure itself not reproduced) / coordinator 27 (was: coordinator) / a gate that fails only under load is a false red; fix without weakening the assertion; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Medium |
 | D-EARLYWALK | 11-15 03:01 | (D-AUTO) install the gated-by-stepA final candidate on the two scratch Apps and start FW1-FW5 while its full suites run; the pre-release is published only after the suites are green and the walk passes | OPEN |  | State as recorded: DECIDED; coordinator | saves ~45 min | not in RC2 scope |  | issue | Very Low |
-| REQ-229 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 03:47 / (full Python suite on f80540dd9) 7 App shell list-query contract failures (v166, v197, v144 ×3, v147, v149): tonight's shell_sql.py changes (P49/P50/P52/P52b) join/decorate the full list instead of the page and change the money count shape / DEV 2cdbf3f1c (R7 27bb4b453: snooze date joined onto the page of rows; 7/7 + P49/P50/P52 suites) EVIDENCE [BLOCKED: decided test v144 test_a_run_never_adds_the_action_columns contradicts test_a_table_from_before_the_action_columns_gets_them_on_a_sql_engine; needs Amr's decision (amr-asks Step 12); test-shim fixes at 96f34183b] EVIDENCE [on dev, not walkable] EVIDENCE [builder q229n DONE on scratch 117546333, 18 Dec; waiting merge to dev and live walk] / coordinator 27 (was: coordinator) / reopened c27 20261202T2301Z orphan / |  | RC2 |  | issue | High |
+| REQ-229 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 03:47 / (full Python suite on f80540dd9) 7 App shell list-query contract failures (v166, v197, v144 ×3, v147, v149): tonight's shell_sql.py changes (P49/P50/P52/P52b) join/decorate the full list instead of the page and change the money count shape / DONE [live walk PASS 1440x900+1280x800 on inspire-c98-v229 the scratch workspace build origin/dev 56d14ea0e (frontend 3c657dd9a), served index-DCl4bUAC.js and index-BHxzpTyg.css match the build dist, 0 console errors, no 4xx/5xx; walk run <id>; result scratch/c98_v229r4 d08ce2289] (was DEV 2cdbf3f1c (R7 27bb4b453: snooze date joined onto the pag) / coordinator 27 (was: coordinator) / reopened c27 20261202T2301Z orphan / |  | RC2 |  | issue | High |
 | REQ-230 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 03:47 / (full Python suite on f80540dd9) 6 failures (v203 ×3, v200, v230 ×2): P51's plain-text pass rewrites exact table names in messages that go back to Genie (e.g. demand_out__series → series) / DEV 2cdbf3f1c (R8 48b68d5e6 + 3025b98d4, D-NAMES) EVIDENCE [q230 satisfied on dev e80ada8d6; 32/32 tests; NOT-WALKABLE] EVIDENCE [builder q230n DONE on scratch 5760c9095, 18 Dec; waiting merge to dev and live walk] / coordinator 27 (was: coordinator) / person-facing lines plain, Genie-facing lines exact; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | High |
 | REQ-231 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 03:56 / (FW2 on rc7 f80540dd9) build run <id> (N06-U01, session <id>) was cancelled "by user" at 03:51:15 under the Inspire identity with no person named; status shows "failed: Run cancelled by user" with no owner or audit trail / OPEN (was: INT2 (P69 37bc62d7f exact-path R226 + App-launched runs never cancelled). Canceller attribution dropped per Amr REQ-280; acceptance = no build cancelled in the final walk) / coordinator 27 (was: coordinator) / asking FW3/FW5; cancel paths: server.js:976 recordLaunchOrStop, server.js:2625 /api/run cancel, implementControl.js:97-98, notebook _implement_preview_overran; reopened c27 20261202T2301Z orphan,amber/red |  | HANDOFF |  | issue | Medium |
 | D-NAMES | 11-15 03:57 | (D-AUTO) person-facing copy never shortens a fully qualified table name; only bare internal tokens used as concepts are rewritten to plain words; Genie-facing verdicts keep exact names and wording | OPEN |  | State as recorded: DECIDED; coordinator | REQ-227, REQ-230 | not in RC2 scope |  | issue | Low |
