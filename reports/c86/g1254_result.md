@@ -5,4 +5,4 @@ Checked: origin/dev cbd61fded. `git log origin/dev --grep REQ-1254` lists only t
 Nothing to fix, so no test written. Nothing installed, so no App, job or schema to clean up (D-33: nothing created).
 
 REQ-1254 NOT-WALKABLE scratch/c98_g1254 cbd61fded no product surface: the row is about the amr-asks.sh coordinator script, which is outside the repo; no code path to fix or test. Suggest the coordinator close the row as not a repo item.
-DONE cbd61fded
+DONE a3f547ae6
