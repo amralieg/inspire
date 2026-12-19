@@ -7,4 +7,4 @@ Step 3: no App, job, alert, dashboard or Genie space created, so no D-33 cleanup
 Recommendation for the coordinator: close the row as a schedule commitment (superseded by the RC process), not a build item.
 
 REQ-468 NOT-WALKABLE scratch/c98_q468g7 b27a6ed39 dated schedule commitment, no code or UI behaviour; evidence ledger.md:771, git grep clean, prior attempts q468 and q468n agree
-DONE faa4daf33
+DONE 244339a8b
