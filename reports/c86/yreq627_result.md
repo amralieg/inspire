@@ -1,0 +1,4 @@
+REQ-627 PASS 1b5feaf54 origin/dev already satisfies the row: brand.js (aa2f30f1b) and the merge 66ec521a2 give one go/inspire Nova mark used by favicon.svg, Header, Landing, Settings, RunStatus and the pptx/pdf/xlsx/infographic exports; live-screen proof test f871b6557.
+Live proof inherited from q627r2 (branch scratch/c98_q627r2, result commit 75d08b683, no re-walk: the brand code is unchanged on dev since): installer run 64461187257051 (my-aws, SUCCESS, v1.6.2-rc.8 from 387c7958c), walk run 405680919700108 (my-aws), 1440x900 and 1280x800, 0 console errors, no 4xx/5xx, shots reports/c86/q627r2_shots/REQ-627_desktop.png and REQ-627_laptop.png. FAVICON, LANDING, HEADER PASS. SETTINGS and RUNSTATUS NOT-WALKABLE (components not mounted; unit test frontend/test/req646UcIcon.test.mjs). Served asset hash vs build NOT-CHECKED.
+No code change: lines added 0 / removed 0 (src, tests). Created nothing in this session, so nothing to delete under D-33.
+DONE 1b5feaf54
