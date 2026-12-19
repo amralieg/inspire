@@ -1,0 +1,2 @@
+REQ-1107 DUPLICATE dc1836acb Ledger row is a walk-status note ("walk879d BLOCKED", GRANT denied, walk879.mjs --unreadable), not product behaviour with its own acceptance check; superseded by REQ-0879 (ledger row, same walk879 script). Walker premise was fixed on dev (fdf28c2e3 walk879 declares the provoked 403 as expected, merged c7de343d1 q879fr7) and q879fr7 eighth walk run 321620493668311 PASSED both viewports (f91e656a4). No code change, no App installed, nothing to clean up (D-33: none created). Remaining REQ-0879 live status belongs to that row.
+DONE dc1836acb
