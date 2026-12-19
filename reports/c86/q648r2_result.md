@@ -8,3 +8,4 @@ REQ-648/next-best-line FAIL f039e503e run 472524315732356 R648_runs: nextBest=nu
 REQ-648/live-hash-viewports NOT-PROVEN: the walk ran at desktop/light only; the 1280x800 pass, the served asset hash and the screenshots were not captured because the workspace folder c98q648 (with shots and results.json) and the App inspire-c98-q648 no longer exist on my-gcp when q648r2 started (deleted by someone else). Only the job log survives. The fixed build has not been walked live; node suites to be proven on GitHub CI for this branch (serverless node hold).
 Cleanup (D-33): App inspire-c98-q648, folder c98q648: already absent on my-gcp (verified by apps list and workspace list); I created nothing new. Local npm ci in my clone only.
 Not worked on: re-install and re-walk of the fix (needs a new build and installer run).
+WAITING none my-gcp coordinator: merge to dev, then rc install and re-walk R648_runs at 1440x900 and 1280x800 (GitHub CI proves node suites)
