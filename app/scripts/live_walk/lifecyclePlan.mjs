@@ -110,3 +110,9 @@ export function ownSession(list, business) {
 export function sessionFinished(se) {
   return Number((se || {}).completed_percent) >= 100 || /^(done|ready|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
 }
+
+// REQ-189: the OAuth token lives about an hour but a build walk runs for hours. walk_job.py rewrites WALK_TOKEN_FILE before it expires; every call reads the file.
+export function walkToken(env, read) {
+  if (env.WALK_TOKEN_FILE) { try { const t = String(read(env.WALK_TOKEN_FILE)).trim(); if (t) return t; } catch { /* file not readable: use the start token */ } }
+  return env.WALK_TOKEN || '';
+}

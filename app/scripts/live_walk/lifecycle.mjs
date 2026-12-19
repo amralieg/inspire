@@ -2,20 +2,20 @@
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
 // Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, walkToken, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
-const TOKEN = process.env.WALK_TOKEN || '';
+const token = () => walkToken(process.env, readFileSync);
 const MAX_MS = (Number(a['max-min']) || 90) * 60000;
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const q = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')).toString();
 
 async function api(method, path, body) {
-  const r = await fetch(APP + path, { method, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(APP + path, { method, headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, ok: r.ok, json: json || {}, text: text.slice(0, 300) };
@@ -36,7 +36,7 @@ const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/
 const handlers = {
   async 'L01-install'() {
     const h = await api('GET', '/api/health'); const d = await api('GET', '/api/defaults');
-    const hashes = (await (await fetch(APP + '/', { headers: { Authorization: `Bearer ${TOKEN}` } })).text()).match(/assets\/[\w.-]+\.(?:js|css)/g) || [];
+    const hashes = (await (await fetch(APP + '/', { headers: { Authorization: `Bearer ${token()}` } })).text()).match(/assets\/[\w.-]+\.(?:js|css)/g) || [];
     const f = [];
     if (h.status !== 200) f.push(`/api/health ${h.status}`);
     if (d.json.envSkipsSetupWizard !== true) f.push(`setup wizard not skipped (envSkipsSetupWizard=${d.json.envSkipsSetupWizard})`);
@@ -47,7 +47,7 @@ const handlers = {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
     const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: a.out, warehouse: ctx.wh })), (p) => api('GET', p));
     if (!l.ok || !l.json.run_id) {
-      const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${TOKEN}` } }).then((r) => r.text()).catch(() => '');
+      const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${token()}` } }).then((r) => r.text()).catch(() => '');
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));
     }
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
