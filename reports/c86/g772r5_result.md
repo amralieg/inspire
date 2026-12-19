@@ -16,4 +16,4 @@ REQ-772 PASS desktop 1440x900 (shots/REQ-772_desktop.png, 8 wizard steps listed 
 REQ-772 PASS laptop 1280x800 (shots/REQ-772_laptop.png, same 8 steps, height 768, 0 console errors) build v1.6.2-rc.9 on dev 032ed6416, run 461382476992705
 Note: the walker listed 8 steps, the row text says 9; the walker's own check passed, so the row is recorded PASS and the count is flagged for the coordinator.
 D-33 deleted: App inspire-c98-g772 (my-gcp), its schema and catalog grants (c98_data1410g.fx, c98_data1410g), workspace folders c98g772, c98g772r4walks, c98g772r1. Nothing else created; no refused deletes. No code changed on this branch.
-DONE_PLACEHOLDER
+DONE ed7c0ac82
