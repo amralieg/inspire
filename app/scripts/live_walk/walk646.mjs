@@ -17,13 +17,12 @@ export const spec = {
     await page.waitForTimeout(3000);
     const pick = a.catalog ? page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }) : page.getByRole('button', { name: /^Expand / }).first();
     await pick.click(); await page.waitForTimeout(4000);
-    // open the first schema row under the catalog, then wait for its table rows
-    const sch = page.locator('[data-grid-row] button[aria-label^="Expand "]').filter({ hasNot: page.locator('x') });
-    for (let i = 0; i < 3; i++) {
-      const n = await page.locator('[data-grid-row] [data-uc-icon=schema]').count();
-      const btns = page.locator('[data-grid-row]:has([data-uc-icon=schema]) button[aria-label^="Expand "]');
-      if (n && await btns.count()) { await btns.first().click(); await page.waitForTimeout(4000); break; }
-      await page.waitForTimeout(3000);
+    // expand schemas one by one until a table or view row appears (an empty schema shows none)
+    const btns = page.locator('[data-grid-row]:has([data-uc-icon=schema]) button[aria-label^="Expand "]');
+    const total = Math.min(await btns.count(), 12);
+    for (let i = 0; i < total; i++) {
+      await btns.nth(i).click(); await page.waitForTimeout(3500);
+      if (await page.locator('[data-grid-row] svg[data-uc-icon=table], [data-grid-row] svg[data-uc-icon=view]').count()) break;
     }
   },
   async expect(page, a) {
