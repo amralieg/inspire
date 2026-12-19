@@ -17,11 +17,17 @@ for (const [id, label] of [['ABOUT-01Start', 'About this value'], ['CHANGE-01Sta
   const box = await nav.boundingBox().catch(() => null);
   const topHit = box ? await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.closest('button')?.innerText || e.tagName) : ''; }, [box.x + box.width / 2, box.y + box.height / 2]) : '';
   // Navigate away with the panel open (02 Monitor), then click 01 Start: it must bring #/start back. Clicking 01 Start while already on #/start is a current-page marker (NOOP by design).
-  await page.getByRole('button', { name: /02\s*Monitor/ }).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 2000);
+  // 02 Monitor is disabled until a run is open, so leave #/start through an enabled control (try each until the hash moves).
+  let awayVia = '';
+  for (const [nm, ex] of [[/Start New Discovery/, false], [/View all runs/, false], [/Value across all runs/, false]]) {
+    if (!(await page.getByRole('button', { name: nm }).filter({ visible: true }).count())) continue;
+    await page.getByRole('button', { name: nm }).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 2000);
+    if ((await state()).hash !== '#/start') { awayVia = String(nm); break; }
+  }
   const sAway = await state();
   const clicked = box ? await nav.click({ timeout: 8000 }).then(() => true).catch(() => false) : false; await settle(page, 2000);
   const s1 = await state(); await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` });
   const changed = sAway.hash !== '#/start' && s1.hash === '#/start';
-  res.rows.push({ id: `${VP}_${id}`, matches: n, opened, navHit: topHit, clicked, s0, sAway, s1, changed, verdict: opened && clicked && /01\s*Start/.test(topHit) ? (changed ? 'EFFECT' : 'NOOP-CURRENT-PAGE-OR-DEFECT') : 'FAIL-UNREACHABLE', ...since(log, m) }); res.save();
+  res.rows.push({ id: `${VP}_${id}`, awayVia, matches: n, opened, navHit: topHit, clicked, s0, sAway, s1, changed, verdict: opened && clicked && /01\s*Start/.test(topHit) ? (changed ? 'EFFECT' : 'NOOP-CURRENT-PAGE-OR-DEFECT') : 'FAIL-UNREACHABLE', ...since(log, m) }); res.save();
 }
 await browser.close();
