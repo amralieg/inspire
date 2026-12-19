@@ -43,3 +43,14 @@ test('CLAUDE.md live-walk section states what an ETA means', () => {
   assert.match(s3, /REQ-AUD-17[^\n]*deployed live, every scenario tested and all green/);
   assert.match(s3, /unknown with the missing input/);
 });
+
+// REQ-0961: the installer missed-grant recurrence is logged as an issue with an honest severity (not a feature row).
+test('REQ-0961 is published as an issue row with a severity', () => {
+  const ledger = fs.readFileSync(path.join(root, 'app', 'docs', 'requirements', 'ledger.md'), 'utf8');
+  const rows = ledger.split('\n').filter((l) => l.startsWith('| REQ-0961 |'));
+  assert.equal(rows.length, 1);
+  const cells = rows[0].split('|').map((c) => c.trim());
+  assert.match(cells[3], /missed-grant/);
+  assert.equal(cells[cells.length - 3], 'issue');
+  assert.match(cells[cells.length - 2], /^(Critical|High|Medium|Low|Very Low)$/);
+});
