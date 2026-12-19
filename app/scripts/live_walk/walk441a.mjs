@@ -11,6 +11,13 @@ export function peakInflight(events) {
   return peak;
 }
 export const verdict = (peak, picked) => (picked < POOL + 1 ? `ticked ${picked} use cases; need ${POOL + 1} or more to show the pool` : peak === POOL ? null : `peak of ${peak} value requests in flight, expected exactly ${POOL}`);
+// The dialog (some ticked use cases already have a value) defaults to only those with no value, which can be fewer than the pool: pick "All N", then confirm.
+export async function confirmAll(dlg) {
+  if (!(await dlg.isVisible().catch(() => false))) return false;
+  await dlg.getByRole('radio', { name: /^All \d+/ }).check({ timeout: 5000 });
+  await dlg.getByRole('button', { name: /^Calculate \d+$/ }).click();
+  return true;
+}
 const PLAN = /\/api\/inspire\/value\/case-plan/;
 export const spec = {
   id: 'REQ-441a', title: 'Bulk value run starts four workers at once', needs: ['session'],
@@ -27,9 +34,8 @@ export const spec = {
     for (let i = 0; i < n; i += 1) await boxes.nth(i).check({ timeout: 5000 }).catch(async () => { await boxes.nth(i).evaluate((e) => e.click()); });
     page.__q441.picked = n;
     await page.getByRole('button', { name: new RegExp(`^Calculate value for ${n}$`) }).first().click();
-    // when some already have a value the dialog asks which ones: take the one that includes all
-    const dlg = page.getByRole('dialog', { name: 'Calculate value' });
-    if (await dlg.isVisible().catch(() => false)) await dlg.getByRole('button', { name: /all|calculate/i }).last().click().catch(() => {});
+    // when some already have a value the dialog asks which ones: the default is only those with no value (fewer than the pool); choose "All N", then confirm
+    await confirmAll(page.getByRole('dialog', { name: 'Calculate value' }));
     await page.locator('[data-value-run-progress]').waitFor({ timeout: 30000 });
     for (let i = 0; i < 100 && peakInflight(events) < POOL; i += 1) await page.waitForTimeout(100);
     await page.waitForTimeout(1500);
