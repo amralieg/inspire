@@ -10,6 +10,7 @@ export const spec = {
   async steps(page, a) {
     await page.route('**/api/inspire/value/case-plan', async (route) => { await new Promise((r) => setTimeout(r, 12000)); await route.continue().catch(() => {}); });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    const all = page.getByText(/^Show all \d+/).first(); if (await all.isVisible().catch(() => false)) await all.click();
     await page.getByText(a.uc, { exact: true }).first().click();
     await page.locator('[data-value-calculate-again]').or(page.getByRole('button', { name: /^Calculate value/ })).first().click();
     const d = page.locator('[role=dialog]');
