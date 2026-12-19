@@ -396,3 +396,22 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
       + txt(p.x + p.w, y + 16 + bh, fmt(f.score), { size: 12, fill: P.ink, weight: 800, anchor: 'end' }); }).join('');
   return frame('top', { w, h, P, title: 'Top opportunities by go/inspire Score', note }, body);
 }
+
+// REQ-751: the architecture diagram of one use case, its data journey drawn as a top-to-bottom flow: one box per step (number, step,
+// Databricks feature, the use case's own tables) joined by arrows, from where the data is emitted to the decision. Returns '' with no steps.
+export function journeyDiagramSvg(u, { w = 560, palette } = {}) {
+  const P = palette || UC_PALETTE;
+  const steps = (u && Array.isArray(u.journey) ? u.journey : []).filter((j) => j && j.step);
+  if (!steps.length) return '';
+  const cut = (t, n) => { const s = String(t || ''); return s.length > n ? `${s.slice(0, n - 1)}\u2026` : s; };
+  const BH = 50; const GAP = 16; const h = steps.length * (BH + GAP) - GAP + 20;
+  const rows = steps.map((j, i) => {
+    const y = 10 + i * (BH + GAP); const c = P.cats[i % P.cats.length];
+    const tables = (j.tables || []).join(', ');
+    const arrow = i < steps.length - 1 ? `<path d="M${w / 2} ${y + BH} V${y + BH + GAP - 4}" stroke="${P.muted}" stroke-width="2" fill="none"/><path d="M${w / 2 - 5} ${y + BH + GAP - 9} L${w / 2} ${y + BH + GAP - 2} L${w / 2 + 5} ${y + BH + GAP - 9} Z" fill="${P.muted}"/>` : '';
+    return `<g data-step="${i + 1}"><rect x="10" y="${y}" width="${w - 20}" height="${BH}" rx="8" fill="${P.soft}" stroke="${c}" stroke-width="1.5"/><circle cx="34" cy="${y + BH / 2}" r="13" fill="${c}"/><text x="34" y="${y + BH / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${i + 1}</text>`
+      + `<text x="58" y="${y + 21}" font-size="13" font-weight="600" fill="${P.ink}">${esc(cut(j.step, 62))}</text>`
+      + `<text x="58" y="${y + 39}" font-size="11" fill="${P.muted}">${esc(cut([j.feature, tables].filter(Boolean).join('  |  '), 78))}</text></g>${arrow}`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}" data-chart="journey"${u.id ? ` data-uc="${esc(u.id)}"` : ''} role="img" aria-label="${esc(LB('Technical architecture and data journey'))}">${rows}</svg>`;
+}

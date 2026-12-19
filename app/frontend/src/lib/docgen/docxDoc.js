@@ -8,7 +8,7 @@ import { LB, withLabels } from './docLabels.js';
 import { VALUE_BRIEF } from '../valueLabels.js';
 import { extraParts, partLines } from './docModel.js';
 import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView, LOCALES } from './agentModel.js';
-import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
+import { chartTypesFor, ucChartSvg, portfolioChartSvg, journeyDiagramSvg } from './designs/ucCharts.js';
 import { execSummaryParas, purposeParas, domainsListOf, storyPick, fitExecSummary, EXEC_LABEL } from './storyParts.js';
 import { linesOf as wrapLines } from './agentPdf.js';
 
@@ -79,6 +79,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
   for (const u of m.useCases) {
     const types = (chartTypesFor(u) || []).slice(0, 2); ucTypes.set(u.id, types);
     for (const [i, t] of types.entries()) await addChart(`${u.id}|${i}`, ucChartSvg(t, u, { w: 560, h: chartH(u, i) }), { w: 560, h: chartH(u, i) }, UC_CHART_IN);
+    if (u.journey && u.journey.length) await addChart(`${u.id}|journey`, journeyDiagramSvg(u, { w: 560 }), { w: 560, h: 200 }, UC_CHART_IN); // REQ-751: the architecture diagram
   }
 
   const body = [];
@@ -211,6 +212,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
         }
         if (has(m, 'use_case_story') && u.journey.length) { // REQ-751 (T-751-01): the technical section, the data journey from source tables to the decision
           para(LB('Technical architecture and data journey'), { style: 'Heading2' });
+          picture(`${u.id}|journey`, `${u.name}: ${LB('Technical architecture and data journey')}`);
           table([[LB('Step'), LB('Databricks'), LB('Tables')], ...u.journey.map((j, i) => [`${i + 1}. ${j.step}`, j.feature, j.tables.join(', ')])], [4200, 2200, W - 6400], { band: true, headFill: fill });
         }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {

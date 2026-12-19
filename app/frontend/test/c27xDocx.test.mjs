@@ -60,3 +60,18 @@ test('T-751-01: the Word use case has a technical architecture and data journey 
   assert.match(t, /Technical architecture and data journey/); assert.match(t, /Auto Loader/); assert.match(t, /main\.s\.sales/); assert.match(t, /approves the reorder/);
   assert.equal(t.split('Technical architecture and data journey').length - 1, 1, 'only the use case that has a journey');
 });
+
+// T-751-02 (REQ-751): the technical section carries a drawn architecture diagram (one picture, one box per journey step), not only the table.
+test('T-751-02: a use case with a data journey draws an architecture diagram picture', async () => {
+  const journey = [{ step: 'Point of sale emits sales events', databricks_feature: 'Auto Loader', tables: ['main.s.sales'] }, { step: 'Planner approves the reorder in the App', databricks_feature: 'Databricks Apps', tables: [] }];
+  const useCases = ARGS.useCases.map((u, i) => (i === 0 ? { ...u, 'Data Journey': journey } : u));
+  const mj = buildDocModel({ ...ARGS, useCases, options: defaultDocOptions('English') });
+  const before = seen.length;
+  const z = await JSZip.loadAsync(await buildDocx(mj, resolveTheme('original', 'databricks', '', 'light'), { chartPng }));
+  const drawn = seen.slice(before).filter((s) => /data-chart="journey"/.test(s));
+  assert.equal(drawn.length, 1, 'one diagram, only for the use case that has a journey');
+  assert.equal((drawn[0].match(/data-step="/g) || []).length, 2); assert.match(drawn[0], /Auto Loader/); assert.match(drawn[0], /main\.s\.sales/);
+  const x = await z.file('word/document.xml').async('string');
+  const at = x.indexOf('Technical architecture and data journey');
+  assert.ok(at >= 0 && /descr="[^"]*Technical architecture and data journey"/.test(x.slice(at)), 'the diagram picture sits right after the technical heading');
+});
