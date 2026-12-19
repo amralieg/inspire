@@ -10,4 +10,8 @@ D-33 cleanup: not done on purpose. Nothing was created by this session. The fail
 
 Next step for whoever continues: read the Build-page step error of inspire-c98-wk330c106, fix it as its own row, then rerun mvp.mjs with --uc set to an orders use case and walk mvpapp_reqs.mjs --rows 330 at desktop then laptop (WALK_APP = the MVP App URL, SQL = 3000).
 
-BLOCKED live walk needs an MVP build that fails in Implement Use Cases (inspire_lib.py:62123) for the only offered use case; the unit-level fix is on origin/dev e885ca4e7
+
+Continuation (kreq330, session 3): origin/dev still contains the fix e885ca4e7 (git branch -r --contains). No code change: lines added/removed src 0/0, tests 0/0. Inherited run 226772729324709 (my-aws, wk330c106r7 read-only mvp.mjs --no-start of the Build page for AI064UC001) is still RUNNING at about 6 min; nothing new submitted. No Python or node suite run (serverless CI hold).
+REQ-330 FIXED origin/dev e885ca4e7; live walk not yet PASS/FAIL (B01-B03 PASS, B04 FAIL on AI064UC001 product-side build error).
+D-33: nothing created by this session; cleanup list unchanged (App inspire-c98-wk330c106, schemas amr_ali_cat.c98_wk330c106_inst and amr_ali_cat_02.c98_wk330c106_data, MVP App/jobs/Genie space, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106).
+WAITING 226772729324709 my-aws read results.json under /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2/wk330c106r7_20261219T085346Z (Build-page step error for AI064UC001); if infrastructure resubmit the build once, if product record FAIL with the repro; if Open MVP run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop (SQL = 3000), then D-33 cleanup
