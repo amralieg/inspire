@@ -29,7 +29,13 @@ export const spec = {
     a.obs.rowFound = await row.count();
     a.obs.rowState = a.obs.rowFound ? await row.first().getAttribute('data-grid-state') : null;
     if (a.obs.rowFound) {
-      await row.first().getByRole('button', { name: /Request Access|Let go\/inspire read/ }).click({ timeout: 20000 });
+      const ask = row.first().getByRole('button', { name: /Request Access|Let go\/inspire read/ });
+      try { await ask.click({ timeout: 20000 }); } catch (e) {
+        // the row's own text and buttons say why there is nothing to click (Checking access, Could not check access, ...)
+        const t = (await row.first().innerText()).replace(/\s+/g, ' ').slice(0, 300);
+        const bs = await row.first().getByRole('button').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label') || b.textContent));
+        throw new Error(`no clickable Request button; state=${a.obs.rowState} row="${t}" buttons=${JSON.stringify(bs)}`);
+      }
       await page.waitForTimeout(8000);
       a.obs.rowText = (await row.first().innerText()).replace(/\s+/g, ' ').slice(0, 400);
     }
