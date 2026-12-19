@@ -136,3 +136,18 @@ export function appServedVerdict(statusBody, version) {
   if (Number(a.spec_version) !== Number(version)) f.push(`the App serves version ${a.spec_version}, not the vibe's ${version}`);
   return f;
 }
+
+/** REQ-189: the reason a build failed, from the status body's own messages (status_message, error, run state_message) and never its spec_json. */
+export function buildFailureDetail(body) {
+  const found = [];
+  const walk = (v, key) => {
+    if (!v || typeof v !== 'object' || key === 'spec_json') return;
+    for (const [k, x] of Object.entries(v)) {
+      if (typeof x === 'string' && x && /^(status_message|error|state_message|message|reason)$/.test(k)) found.push(`${k}: ${x.slice(0, 300)}`);
+      else walk(x, k);
+    }
+  };
+  walk(body || {}, '');
+  const st = String((body || {}).status || ((body || {}).latest || {}).status || '');
+  return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
+}

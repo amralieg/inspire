@@ -177,3 +177,14 @@ test('must fix: appServedVerdict needs a running App whose deployment succeeded 
   assert.equal(appServedVerdict({ app_status: { ok: false, error: 'the App no longer exists' } }, 2).length, 1);
   assert.equal(appServedVerdict({}, 2).length, 1);
 });
+
+// REQ-189: a failed build was reported as the first 300 characters of the status body, which is the spec, so the cause (q189r21, L04 on two runs) was never visible.
+import { buildFailureDetail } from '../lifecyclePlan.mjs';
+test('must fix: buildFailureDetail names the failure messages, never the spec', () => {
+  const body = { latest: { status: 'failed', status_message: 'job 7 failed: TABLE_OR_VIEW_NOT_FOUND', spec_json: { config: { ai_endpoint: '' } } }, runs: { runs: [{ state: 'FAILED', state_message: 'cluster quota' }] } };
+  const d = buildFailureDetail(body);
+  assert.match(d, /TABLE_OR_VIEW_NOT_FOUND/);
+  assert.match(d, /cluster quota/);
+  assert.doesNotMatch(d, /ai_endpoint/);
+  assert.equal(buildFailureDetail({ status: 'failed' }), 'no failure message in the status body (status failed)');
+});
