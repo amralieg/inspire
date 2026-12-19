@@ -7,9 +7,10 @@ Install not done: the installer guard refused (no narrowing of the guard). App i
 Installing now would replace the App under a live MVP build. Creating another App is forbidden (100/100), my-adp and my-uae are closed.
 Rebuild notes for the next session: build_via_proxy.py writes inspire-assets.tar; extract it into a directory and pass that directory as --assets to rc_release.py (passing the out folder with the tar fails: "databricks-cli-aarch64.zip does not match"). Settings file: ~/rcset_wk48.json (copy of rcset_c104w56 with workspace_folder c98wk48). Build takes about 2 min.
 Rows (none walked yet):
-REQ-210 BLOCKED not walked, install refused by the busy-run guard (runs above)
-REQ-232 BLOCKED not walked, same cause
-REQ-238 BLOCKED not walked, same cause
-REQ-241 BLOCKED not walked, same cause
-REQ-247 BLOCKED not walked, same cause
-WAITING 656580745334823 my-gcp when it and run 229147004288878 end (active_only list_runs shows 0 by the App's service principal): rebuild with the notes above, python3 ~/inspire_kit/drive_install.py <repo> v1.6.2-rc.7-dry inspire-c98-c104w56, confirm databricks apps get RUNNING and served hash = built hash, then walk the five rows at 1440x900 and 1280x800
+REQ-210 PENDING not walked yet, install in flight
+REQ-232 PENDING not walked yet, install in flight
+REQ-238 PENDING not walked yet, install in flight
+REQ-241 PENDING not walked yet, install in flight
+REQ-247 PENDING not walked yet, install in flight
+wk48r1 notes: runs 229147004288878 (SUCCESS) and 656580745334823 (INTERNAL_ERROR, another session's MVP build, not this row's) no longer active; install guard passed. Release v1.6.2-rc.7-dry built from branch tip 66e09ec (dev f8b593a78 + febd13410 fixes), 0 leak hits, assets sha256 0508a6da398f, app zip sha256 2ff1e1f978e5. Rebuild needs: venv with databricks-sdk (pip), settings ~/rcset_wk48r1.json (catalog c98_wk8_inst, extra_leak_pattern, assets_cache), rc_release.py args are the repo root twice, tag v1.6.2-rc.7 with --dry-run (work key gets -dry).
+WAITING 325615782149367 my-gcp installer job for inspire-c98-c104w56 (workdir ~/c98w/wk48r1, venv, release in work/v1.6.2-rc.7-dry): when it ends SUCCESS run databricks apps get inspire-c98-c104w56 --profile my-gcp (RUNNING), compare served asset hash with the built hash, then walk REQ-210, REQ-232, REQ-238, REQ-241, REQ-247 at 1440x900 and 1280x800
