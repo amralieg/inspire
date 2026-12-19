@@ -2,4 +2,4 @@ REQ-1375 PASS d3e8b1a94 already satisfied on origin/dev: no code change needed. 
 Not re-walked: the wb13r3 scratch App was deleted under D-33, and the row's PASS rests on that walk of d3e8b1a94, not on a fresh install of c873f7c8a. Not worked: REQ-1376 (wb13r3 FAIL, related to open REQ-1470), REQ-1378, REQ-1388 ABOUT rows.
 D-33: this session created no App, job, alert, dashboard or Genie space; nothing to delete.
 Coordinator: ledger row 1690 can move to DONE citing wb13r3 and this file.
-DONE d7dd62700
+DONE c20aa708e
