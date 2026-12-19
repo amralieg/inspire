@@ -4,4 +4,5 @@ Fail-first: e80ada8d6^ has no implement_choice_changes (git grep count 0 in that
 Closing grep (origin/dev): git grep -n "implement_choice_changes(" -- app/agent/agent/inspire_lib.py gives the definition (line 19234) and one call site (line 63666), the only place a fill is read.
 No code changed: no notebook regen, no UI build. noCompanyNames test run from app/. NOT-WALKED: the row needs a Genie failure mid-repair, which a scratch App cannot force. No Apps, jobs, alerts, dashboards or Genie spaces created.
 Not done: no new test added, existing tests cover it. The ledger row text is left to the coordinator.
-DONE 5728ab0a7567b2e67ecc313ffc62def3147c1465
+Mutation proof (red without the guard): with implement_choice_changes returning [] in the agent notebook, 6 of the 20 tests fail (group_by, scope, measure, method+grouping refused; scope swap; picked grouping stops repair); restored, 20 pass. Checks: noCompanyNames 11 pass, notebook copies cmp-identical, bundle leaves no diff.
+DONE PENDING
