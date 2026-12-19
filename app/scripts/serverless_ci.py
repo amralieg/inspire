@@ -27,6 +27,15 @@ ENV_VERSION = "3"
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
 
+# D-GATES: the full Python suite measured 72 min on serverless; a 40-50 min budget killed it at 41% (exit 143). One budget per suite.
+DEFAULT_TIMEOUT_S = 3000
+SUITE_TIMEOUT_S = {"py": 5400}  # 72 min measured + 25% headroom
+
+
+def suite_timeout(suite):
+    return SUITE_TIMEOUT_S.get(suite, DEFAULT_TIMEOUT_S)
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", required=True, help="Databricks CLI profile")
@@ -35,11 +44,13 @@ def parse_args(argv=None):
     ap.add_argument("--shard", default="1/1", help="i/n, 1-based")
     ap.add_argument("--files", default="", help="comma-separated globs narrowing the suite's files")
     ap.add_argument("--repo", default=".", help="git checkout that holds the SHA")
-    ap.add_argument("--timeout", type=int, default=3000, help="run timeout in seconds")
+    ap.add_argument("--timeout", type=int, default=None, help="run timeout in seconds (default: suite_timeout(suite), D-GATES)")
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     args = ap.parse_args(argv)
+    if args.timeout is None:
+        args.timeout = suite_timeout(args.suite)
     if not re.fullmatch(r"[0-9a-f]{40}", args.sha):
         ap.error("--sha must be a full 40-hex commit id")
     try:
@@ -49,7 +60,7 @@ def parse_args(argv=None):
     return args
 
 
-def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=3000, classic=None):
+def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None):
     """The runs/submit body: serverless (environment spec, no cluster) unless `classic` (node_type_id, spark_version) asks for an
     ephemeral job cluster capped at CLASSIC_MAX_WORKERS (REQ-761-c27); SHA pinned in name and parameters."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
