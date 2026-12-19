@@ -6,13 +6,19 @@
 import { checks } from './rowwalk.mjs';
 const LOCKED = 'zz_walk_locked';
 export async function openLockedRow(page, a) {
-  a.obs = { opened: [], checkCalls: 0, sendCalls: 0 };
+  a.obs = { opened: [], checkCalls: 0, offerCalls: 0, sendCalls: 0 };
   await page.route('**/api/catalogs?*', async (route) => {
     const res = await route.fetch(); const body = await res.json().catch(() => ({ catalogs: [] }));
     body.catalogs = [...(body.catalogs || []), { name: LOCKED, readable: false, inspire_readable: false }];
     await route.fulfill({ response: res, json: body });
   });
-  await page.route('**/api/access-request/check', (route) => { a.obs.checkCalls++; route.fulfill({ json: { results: [{ full_name: LOCKED, readable: false }] } }); });
+  // The check route answers both shapes the product sends: {objects} is Try again (readable now?), {statements} is the dialog's offer.
+  await page.route('**/api/access-request/check', (route) => {
+    let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* an empty body */ }
+    if (body.objects !== undefined) { a.obs.checkCalls++; return route.fulfill({ json: { results: [{ full_name: LOCKED, readable: false }] } }); }
+    a.obs.offerCalls++;
+    return route.fulfill({ json: { offered: false, reason: 'No destination for this walk', links: [{ type: 'CATALOG', full_name: LOCKED, url: `${new URL(page.url()).origin}/explore/data/${LOCKED}` }] } });
+  });
   await page.route('**/api/access-request', (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     a.obs.sendCalls++;
@@ -36,13 +42,22 @@ export async function openLockedRow(page, a) {
   a.obs.rowState = await row.getAttribute('data-grid-state');
   await row.getByRole('button', { name: 'Request Access', exact: true }).click();
   await page.waitForTimeout(3000);
+  // Request on the row raises the Permission Required dialog (the product's own flow); the person clicks Request access in it and the steps appear.
+  const dlg = page.locator('[data-permission-dialog]');
+  await dlg.waitFor({ timeout: 20000 });
+  if (a.useDialog) {
+    await dlg.locator('[data-request-access]').click({ timeout: 20000 });
+    await page.locator('[data-request-steps]').first().waitFor({ timeout: 20000 });
+    a.obs.steps = (await page.locator('[data-request-steps]').first().innerText()).replace(/\s+/g, ' ');
+    await dlg.getByRole('button', { name: 'Open the Permissions page' }).click({ timeout: 20000 });
+    await page.waitForTimeout(800);
+    a.obs.opened = await page.evaluate(() => window.__opened);
+  }
+  await page.keyboard.press('Escape'); // closes the dialog; the row is clickable again
+  await dlg.waitFor({ state: 'detached', timeout: 20000 });
   a.obs.afterRow = (await row.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
   a.obs.tryAgain = await row.getByRole('button', { name: 'Try again', exact: true }).count();
-  a.obs.steps = (await page.locator('[data-request-steps]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
-  const open = page.getByRole('button', { name: 'Open the Permissions page' }).first();
-  if (await open.count()) { await open.click(); await page.waitForTimeout(800); }
-  a.obs.opened = await page.evaluate(() => window.__opened);
-  if (a.obs.tryAgain) { await row.getByRole('button', { name: 'Try again', exact: true }).click(); await page.waitForTimeout(2500); a.obs.afterTry = (await row.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300); }
+  if (!a.useDialog && a.obs.tryAgain) { await row.getByRole('button', { name: 'Try again', exact: true }).click({ timeout: 20000 }); await page.waitForTimeout(2500); a.obs.afterTry = (await row.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300); }
   return row;
 }
 export const common = (o, c) => { console.log('obs', JSON.stringify(o)); c.ok(o.rowState === 'person', `synthetic no-access row not shown as No access (state ${o.rowState})`); };
