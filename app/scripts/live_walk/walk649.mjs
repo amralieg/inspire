@@ -45,10 +45,12 @@ async function pathSteps(browser, name, ctx, page, log, m, steps) {
     await tickTables(page, TABLES); await settle(page, 2000);
     await next('data');
   } else {
-    await page.locator('[data-wiz-kind=find]').click(); await settle(page, 3000);
-    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
-    await page.getByRole('checkbox', { name: new RegExp(a.catalog.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first().check({ force: true }).catch(() => {});
-    await page.getByRole('button', { name: /Find suitable for me/ }).click(); await settle(page, 4000);
+    // The find path is the default kind (clicking its card again un-selects it); its scope is the whole catalog or "Choose catalogs" (ScopeStep): tick the one catalog, then Next.
+    const kind = page.locator('[data-wiz-kind=find]'); if ((await kind.getAttribute('aria-pressed')) !== 'true') await kind.click(); await settle(page, 3000);
+    await page.getByText('Choose catalogs', { exact: true }).first().click(); await settle(page, 3000);
+    const row = page.locator(`[data-wiz-scope-catalog="${a.catalog}"]`); await row.waitFor({ state: 'visible', timeout: 300000 });
+    await page.getByRole('button', { name: 'Clear all' }).click(); await row.locator('input[type=checkbox]').check();
+    await next('data');
   }
   for (const s of STEPS) {
     await page.locator(`[data-wiz-step=${s}]`).first().waitFor({ state: 'visible', timeout: 300000 });
