@@ -1,0 +1,2 @@
+REQ-477 NOT-WALKABLE d28e84d1d process ask (builder/CI-slot priority plus "confirm you received all requirements"); no UI surface and no code to fix. Confirmation check: REQ-469..476 all present in app/docs/requirements/ledger.md on origin/dev d28e84d1d (REQ-472 has 2 rows). Earlier attempt c104w37r1sr1 (2fd5300cd) recorded the same. Nothing created, so no D-33 cleanup. Not worked on: slot allocation, which is a coordinator matter.
+DONE d28e84d1d
