@@ -44,4 +44,4 @@ B04_open_mvp FAIL desktop+laptop: MVP build run 819561644240029 FAILED, TypeErro
 B05_mvp_page_data BLOCKED on REQ-1481 (no MVP page; the fix merge febd13410 is now on origin/dev, so a fresh install of dev plus a new build is needed to walk it; not done here, a 25+ min build)
 B06_mvp_assets_green BLOCKED on REQ-1481 (same)
 D-33: App inspire-c98-qe2e01f1 and App inspire-c98-qe2e01f1r3 both checked on my-aws: "does not exist or is deleted". I made no App, job, alert, dashboard or Genie space. Not worked on: fresh install of dev with the REQ-1481 fix and an MVP re-walk, other REQ rows.
-DONE PENDING
+DONE 6ddfd18bd
