@@ -1,3 +1,0 @@
-REQ-271 FIXED-ON-DEV f8b593a78 test app/agent/tests/unit/v163_no_legacy_tracking_test.py (drives _tracking_replace_session through the FakeSpark schema.fields path), v190_progress_and_recovery_test.py, v195_live_round2_test.py: 36 passed on origin/dev f8b593a78 (local pytest, one run of 3 files). Covers the 8 named failures (replace_session x5, v163 App re-point + title, v190 progress, v195 step rows). No code change, no new test, no UI surface so no walk script (not walkable). Not proven here: "full Python suite 0 failures on the final head" needs the coordinator's serverless Python CI on my-aws or my-gcp.
-Created: no Apps, jobs, alerts, dashboards or Genie spaces. Notebook copies identical (cmp ok); no source changed so the bundle is unchanged.
-DONE c2c53276d
