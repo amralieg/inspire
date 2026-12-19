@@ -87,3 +87,10 @@ export async function pickReviewRow(page, titles) {
   const label = await rowOfferingCalculate(page);
   return { uc: label || titles[0], offersCalculate: Boolean(label) };
 }
+// REQ-357: when the review phase --wait ends. The Monitor shows "Databricks job: <state>" only when its URL carries a run id; for a session opened without one
+// (the Discover walk's session id alone) no job line ever appears, so the finished session itself (the session API the Monitor polls) ends the wait.
+export const discoverEnd = (jobLine, session) => {
+  if (jobLine && jobLine !== '?') return /Running|Queued|Pending|Waiting|Starting/i.test(jobLine) ? '' : jobLine;
+  if (!session || !(session.completed_on || Number(session.completed_percent) >= 100)) return '';
+  return String(session.processing_status || '').toLowerCase() === 'failed' ? 'Failed (session finished as failed)' : 'Succeeded (session finished)';
+};
