@@ -32,3 +32,4 @@ backend, my-aws: run 676904706718892 SUBMITTED BY MISTAKE against the brief's no
 
 D-33: created no App, job, alert, dashboard or Genie space (the cancelled run is a CI run only).
 SKIPPED steps: none.
+WAITING 1027119341552194 my-aws read run result (py, 3 files) then GitHub CI for scratch/c98_mtrP backend, then write DONE
