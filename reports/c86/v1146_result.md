@@ -1,0 +1,4 @@
+v1146 notes: build = dry-run v1.6.2-rc.9 of origin/dev 56d14ea0e, tag dir v1.6.2-rc.9, settings ~/rcset_v1146.json (my-gcp, catalog c98_wk8_inst, scratch App inspire-c98-v1146, folder c98v1146).
+Mismatch to resolve: the ledger row REQ-1146 is the dashboard MULTI-parameter report (walk634), while the brief names the Copy button and scrollable statement box of the permission dialog (app/frontend/src/components/PermissionRequired.jsx, data-permission-box, Copy button). Plan: walk the dialog gap as briefed and also run walk634 widget-bound if the App allows.
+Installer run 438158248725302 submitted on my-gcp at 14:11Z.
+WAITING 438158248725302 my-gcp when the installer run is SUCCESS, read inspire-c98-v1146 URL from installer_out.txt in work/v1.6.2-rc.9, confirm served asset hash, then walk the permission dialog at 1440x900 and 1280x800 (Copy clipboard text, scrollable statement box), shots to reports/c86/shots/REQ-1146_<viewport>.png
