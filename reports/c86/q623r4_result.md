@@ -30,3 +30,4 @@ REQ-623_laptop PASS 1280x800, same App/run, same workbook check (4 HYPERLINK for
 Note: the walker's rels-target count is 0 because the links are HYPERLINK() cell formulas (counted as formulas=4), not relationship targets; PDF, PPTX and infographic links are not covered by this walk (Excel only).
 D-33 cleanup (my-aws): deleted App inspire-c98-q623 (state DELETING, delete accepted), 3 walk jobs created by the App SP (498824267693004, 202024401310738, 663732612441210), folders c98q623, c98q623walks, /Workspace/Shared/inspire-c98-q623 (re-list shows none). Installer job and schema c98_q623_inst: none found (jobs list by name/creator, system.information_schema.schemata query returned no rows), nothing to delete. Nothing refused.
 Lines added/removed: src 0/0, tests 0/0.
+DONE 42076807a
