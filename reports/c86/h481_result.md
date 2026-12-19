@@ -1,0 +1,5 @@
+Prior attempts read: newest origin/scratch/c98_q481g7 (DONE dcd103bf3, never merged to dev; its tree is based on an older dev with 208 files of drift, so only its code commits are taken). Earlier walk f5r1 run 289329815569045 on v1.6.2-rc.9 PASSED start, build, monitor, review at 1440x900 and 1280x800.
+Root cause: Monitor "Discovery effort saved" box (ConsultantSavedBox) was the only dollar box without the estimated-value disclaimer; Start, Build, Choose, Runs, Implement, Review already carry it on dev. Closing grep: ConsultantSavedBox is used in MonitorPage.jsx and ValueTotalsPanel.jsx; MonitorPage.jsx now renders ValueDisclaimer beside it.
+Fix: cherry-picked 3ffcfe778 (MonitorPage.jsx + app/frontend/test/req481MonitorDisclaimer.test.mjs) and walker change 807fae992 onto origin/dev c873f7c8a, no conflicts.
+Fail-first: req481MonitorDisclaimer.test.mjs on dev MonitorPage: pass 0 fail 1; with the fix: pass 1 fail 0. noCompanyNames pass 11 fail 0; notebook copies cmp-identical; bundle-agent-notebook.mjs leaves no diff.
+npm run build: not run, vite not installed in this clone (no node_modules); node suites are proven on GitHub CI per hold D-G13-14.
