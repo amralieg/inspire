@@ -1,0 +1,35 @@
+{
+ "walk": "REQ-1229",
+ "title": "Installed build serves the viewer-gate fix; served assets match the build",
+ "app": "https://inspire-c98-h1388-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-19T21:35:30.620Z",
+ "rows": [
+  {
+   "id": "REQ-1229_desktop",
+   "viewport": "desktop",
+   "title": "Installed build serves the viewer-gate fix; served assets match the build",
+   "failures": [],
+   "shot": "shots/REQ-1229_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-1229_laptop",
+   "viewport": "laptop",
+   "title": "Installed build serves the viewer-gate fix; served assets match the build",
+   "failures": [],
+   "shot": "shots/REQ-1229_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T21:35:42.396Z"
+}
