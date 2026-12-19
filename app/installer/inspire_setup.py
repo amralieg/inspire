@@ -1881,6 +1881,22 @@ def _shared_output_access(api, notebook_path, sp):
                    f"A workspace admin can give {sp} Can Manage on it")
 
 
+OWN_OUTPUT_FOLDER_NAME = "inspire_output"  # the backend's default output folder under a person's home (FALLBACK_FOLDER in ucReads.js)
+
+
+def _own_inspire_output_access(api, person, sp):
+    """REQ-1476: Generate docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
+    for the installing person and gives the principal CAN_MANAGE on it (the same grant helper as every other folder), instead of a 404 on save."""
+    if not person or "/" in person or person in (".", ".."):
+        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Generate docs may not save until {sp} has Can Manage on that folder"
+    folder = f"/Users/{person}/{OWN_OUTPUT_FOLDER_NAME}"
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Generate docs may not save there. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
+
+
 def _shown(names, limit=SCAN_SHOWN):
     names = list(names)
     head = ", ".join(f"`{n}`" for n in names[:limit])
@@ -2340,6 +2356,7 @@ def step_grant_permissions(ctx):
             print(line)
         shared_ok, shared_said = _shared_output_access(api, ctx["NOTEBOOK_PATH"], sp)
         print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
+        print(f"  {_own_inspire_output_access(api, ctx.get('USER_EMAIL'), sp)}")
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)
