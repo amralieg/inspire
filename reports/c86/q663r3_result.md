@@ -13,3 +13,4 @@ REQ-663_desktop PASS build v1.6.2-rc.9-dry, App https://inspire-c98-q663-8259555
 REQ-663_laptop PASS build v1.6.2-rc.9-dry, same App, 1280x800, same clicks, 4 previews, 0 console errors, 0 4xx/5xx; shot shots/REQ-663_laptop.png; run 89614000631025
 Not checked: served asset hash against the build was not compared in this session (walk script does not record it).
 D-33 cleanup done: App inspire-c98-q663 deleted (state DELETING), schema c98_wk8_inst.c98_q663_inst deleted, workspace folders c98q663 and c98q663walks deleted. Nothing refused. No code change on this branch.
+DONE 38e6d376b
