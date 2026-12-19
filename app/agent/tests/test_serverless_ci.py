@@ -222,3 +222,108 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+def _runner():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TREE = ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js", "app/backend/test/support/helper.js",
+        "app/agent/tests/test_a.py", "app/agent/tests/test_b.py"]
+
+
+def test_a_missing_test_path_is_refused_before_any_run_is_created():
+    """REQ-1471 class (a): 11 runs died with 'no test files selected' after the submit; now the submit refuses first."""
+    api = FakeApi()
+    with pytest.raises(ValueError, match="no test files match"):
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--files", "nope*"]), api,
+                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+    assert api.posts == [] and api.calls == []
+
+
+def test_files_globs_in_the_forms_callers_use_select_the_file():
+    """REQ-1471: 'backend/test/req593*' and bare 'rowGroups' selected zero files in real runs."""
+    r = _runner()
+    assert r.select_paths(TREE, "backend", "backend/test/req593*") == ["app/backend/test/req593Foo.test.js"]
+    assert r.select_paths(TREE, "backend", "rowGroups,req593*") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+    assert r.select_paths(TREE, "backend") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+
+
+def test_a_refused_suite_is_refused_before_submit():
+    """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
+    for suite in ("shell", "frontend"):
+        api = FakeApi()
+        with pytest.raises(ValueError, match="GitHub-CI-only"):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+        assert api.posts == [] and api.calls == []
+    assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "shell", "--no-wait"], api=FakeApi()) == 2
+
+
+def test_an_empty_shard_is_refused_before_submit():
+    with pytest.raises(ValueError, match="shard 3/3.*empty"):
+        _runner().preflight("py", "3/3", TREE[3:], "")
+
+
+def test_a_failing_shard_exit_message_names_the_suite_and_the_first_failing_line(tmp_path):
+    """REQ-1471 class (b): 'SystemExit: 1' carried no detail; the error text now leads with suite, shard and the first failing line."""
+    import io
+    import tarfile
+    r = _runner()
+    (tmp_path / "src" / "app" / "agent" / "tests").mkdir(parents=True)
+    (tmp_path / "src" / "app" / "agent" / "tests" / "test_bad.py").write_text("def test_boom():\n    assert 1 == 2\n")
+    snap = tmp_path / "snap.tgz"
+    with tarfile.open(snap, "w:gz") as tf:
+        tf.add(tmp_path / "src" / "app", arcname="app")
+    with pytest.raises(RuntimeError) as e:
+        r.main(SHA, "py", "1/1", "", str(snap))
+    first = str(e.value).splitlines()[0]
+    assert first.startswith("suite py shard 1/1 failed (rc=1): ") and "test_bad" in first and "test_boom" in first
+    assert r.first_failing_line("a\nb\nTraceback (most recent call last):\nx") == "Traceback (most recent call last):"
+    del io
+
+
+def test_job_timeout_must_exceed_the_per_test_timeout():
+    with pytest.raises(ValueError, match="per-test timeout"):
+        ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", timeout=600)
+    assert ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["timeout_seconds"] > 600
+
+
+def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_green_run(tmp_path):
+    """REQ-1475: run 754538198558677 dropped the one file named by --files and still looked like a pass-shaped skip; the drop must now raise."""
+    import sys
+    (tmp_path / "abortmod.py").write_text("import os\nos.abort()\n")
+    (tmp_path / "test_bad.py").write_text("import abortmod\n")
+    code, out, sig = ci.import_probe(str(tmp_path), "abortmod", sys.executable)
+    assert code != 0 and sig == "SIGABRT"
+    kept, dropped = ci.drop_mentioning(str(tmp_path), ["test_bad.py"], "abortmod")
+    err = ci.dropped_error(dropped, "abortmod", "rc=%d signal=%s %s" % (code, sig, out), True)
+    assert err and "REQUIRED files dropped" in err and "abortmod" in err and "test_bad.py" in err and "SIGABRT" in err
+    assert "incomplete" in ci.dropped_error(dropped, "abortmod", "x", False)
+
+
+def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
+    import sys
+    (tmp_path / "okmod.py").write_text("X = 1\n")
+    code, out, sig = ci.import_probe(str(tmp_path), "okmod", sys.executable)
+    assert (code, sig) == (0, "")
+    assert ci.dropped_error([], "okmod", out, True) is None
+
+
+def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
+    # REQ-582: a run with files="backend/test/a.test.js" died "no test files selected" (the repo-relative path starts with app/)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    d = tmp_path / "app" / "backend" / "test"
+    d.mkdir(parents=True)
+    (d / "a.test.js").write_text("")
+    (d / "b.test.js").write_text("")
+    assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == ["app/backend/test/a.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "b.test.js") == ["app/backend/test/b.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "") != []

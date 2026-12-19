@@ -12,3 +12,9 @@ test('expectedBad removes only named 4xx and their console lines', async () => {
   assert.deepStrictEqual(out.consoleErrors, ['TypeError: boom']);
   assert.deepStrictEqual(applyExpectedBad(log, undefined).badResponses, log.badResponses);
 });
+
+// REQ-546: the access-request-dialog walk provokes the run/check refusal on purpose, so it must declare it (else the row fails on the 403 and its console line).
+test('walkwkui546 declares the run/check 403 it provokes', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scripts/live_walk/walkwkui546.mjs'), 'utf8');
+  assert.match(src, /expectedBad:\s*\[\s*'403 POST \/api\/run\/check'\s*\]/);
+});

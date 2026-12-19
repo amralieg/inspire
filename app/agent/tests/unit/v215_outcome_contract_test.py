@@ -189,3 +189,69 @@ def test_a_passing_platform_failure_still_offers_a_plain_retry(agent_ns, monkeyp
     whys = [r.get("why") for r in _repairs(inst)]
     assert whys and all("helps only when" not in str(w) and agent_ns["IMPLEMENT_REPEAT_RETRY_STOP"] not in str(w) for w in whys), whys
     assert "do not say a rerun will fix it" in agent_ns["IMPLEMENT_REPAIR_PROMPT"].lower()
+
+
+# REQ-1470: a notebook that writes value_at_stake without VALUE_AT_STAKE_FORMULA is caught before any run, and one whose run stopped
+# with InspireOutcomeMissing is never launched again unchanged.
+FORMULA_NAME = "VALUE_AT_STAKE_FORMULA"
+STAKE_RUN = GOOD.replace("    rows = step_one()", "    rows = step_one()\n    frame = {'entity_id': ['a'], 'value_at_stake': [3.0]}")
+FORMULA_LINE = FORMULA_NAME + " = '{margin_lost_week:money} margin lost a week x {WEEKS_LEFT_IN_SEASON} weeks left'\n"
+
+
+def _formula_problems(ns, source):
+    return ns["implement_value_formula_problems"]([("cell 3", source)])
+
+
+def test_a_notebook_that_writes_value_at_stake_without_the_formula_is_refused_before_any_run(agent_ns):
+    [missing] = _formula_problems(agent_ns, STAKE_RUN)
+    assert missing.startswith("value formula: no cell defines VALUE_AT_STAKE_FORMULA at its top level")
+    assert "InspireOutcomeMissing" in missing and "{margin_lost_week:money}" in missing
+    assert _formula_problems(agent_ns, FORMULA_LINE + STAKE_RUN) == []
+    assert _formula_problems(agent_ns, STAKE_RUN + "\n" + FORMULA_LINE) == []
+    assert _formula_problems(agent_ns, GOOD) == [], "a notebook that writes no value_at_stake needs no formula"
+    for empty in ("''", "None", "'no amounts named here'"):
+        [bad] = _formula_problems(agent_ns, f"{FORMULA_NAME} = {empty}\n" + STAKE_RUN)
+        assert bad.startswith("value formula: VALUE_AT_STAKE_FORMULA in cell 3 line 1 is"), bad
+    assert _formula_problems(agent_ns, f"{FORMULA_NAME} = build_formula()\n" + STAKE_RUN) == [], "a computed text is left to the run's own check"
+
+
+def test_the_cell_check_hands_genie_the_missing_formula(agent_ns, sdk_stub):
+    notebook = {"cells": [_cell(None, STAKE_RUN)]}
+    inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
+    [problem] = [p for p in inst._implement_cell_problems("/W/nb") if p.startswith("value formula")]
+    assert problem.startswith("value formula: no cell defines VALUE_AT_STAKE_FORMULA")
+
+
+def test_a_notebook_whose_run_stopped_with_outcome_missing_is_not_launched_again_unchanged(agent_ns, sdk_stub):
+    from v140_implement_test import CHURN_UC, _spec
+    launched = []
+    error = ("InspireOutcomeMissing: stopped without writing: go/inspire did not write the business output: the notebook has no "
+             "VALUE_AT_STAKE_FORMULA")
+
+    class Launcher(agent_ns["JobLauncher"]):
+        def launch(self, **kwargs):
+            launched.append(kwargs)
+            return {"success": True, "job_id": 77, "run_id": 100 + len(launched), "job_url": "u"}
+
+        def wait_for_run(self, run_id, timeout_s=0, poll_s=0, out=None):
+            return {"status": "FAILED", "error": error}
+
+    workspace = _NotebookWorkspace({"cells": [_cell(None, STAKE_RUN)]}, modified_at=5)
+    inst = _notebook_inspire(agent_ns, workspace)
+    inst.updates = []
+    inst._implement_update = lambda key, **f: inst.updates.append(f)
+    inst._job_launcher_cls = Launcher
+    call = lambda: inst._implement_preview("N01-U01", (5150, "N01-U01", 1), dict(CHURN_UC), _spec(agent_ns)[0],
+                                           {"job_tags": {}, "job_slug": "churn", "schedule_cron": None}, "/W/nb",
+                                           ["result_table", "run_profile"])
+    first, job_id, run_id = call()
+    assert first["status"] == "failed" and "InspireOutcomeMissing" in first["error"] and len(launched) == 1
+    again, job_id, run_id = call()
+    assert len(launched) == 1, "the same notebook is not launched again after the same InspireOutcomeMissing"
+    assert again["launched"] is False and again["repeat_blocked"] is True and (job_id, run_id) == (77, 101)
+    assert "stopped with InspireOutcomeMissing" in again["error"] and "no VALUE_AT_STAKE_FORMULA" in again["error"], again["error"]
+    assert any(e["step_name"] == "Preview run" and e["status"] == "ended_error" and "did not run this notebook again" in e["message"]
+               for e in inst.emitted), "the failing check is shown to the user"
+    workspace.notebook = {"cells": [_cell(None, FORMULA_LINE + STAKE_RUN)]}
+    third, _job, _run = call()
+    assert len(launched) == 2 and "repeat_blocked" not in third, "an edited notebook runs again"
