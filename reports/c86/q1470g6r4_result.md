@@ -20,3 +20,5 @@ HOME_desktop_light_1440x900 PASS home page loaded (navigated to App root, no cli
 HOME_laptop_light_1280x800 PASS home page loaded (navigated to App root, no clicks); status 200, 0 console errors, 0 page errors, no 4xx/5xx; screenshot reports/c86/q1470g6r4_shots/HOME_laptop_light.png; run 662440660253173
 (the same walk also passed dark theme at both sizes plus wide and phone viewports: 8 of 8 PASS in walk.log)
 REQ-1470 anomaly-preview click: NOT-WALKABLE in a fresh App (no discovered anomaly use case); value_at_stake guard is proven by the 3 fail-first unit tests above.
+D-33 cleanup verified (my-adp): App inspire-c98-q1470g6r2 deleted; workspace folders c98q1470g6r2, walks_q1470g6r3 and the App bundle folder deleted; installer job 291678118879440 already gone; no q1470 schemas, jobs or Apps remain. Not run: frontend build (no UI change); full CI (coordinator; node suites on GitHub CI per the hold).
+Pre-push checks: noCompanyNames.test.js exit 0; cmp of the two agent notebooks identical; bundle-agent-notebook.mjs leaves no diff.
