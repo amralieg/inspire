@@ -1416,6 +1416,38 @@ class DeployedSettingsTest(unittest.TestCase):
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
 
+    def test_an_existing_app_is_updated_in_place_when_the_workspace_app_cap_refuses_the_create(self):
+        for readable, expect_error in ((True, False), (False, True)):
+            def api(method, path, body=None):
+                return Resp(400, {}, "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps.") if path == "/api/2.0/apps" else Resp(200, {})
+
+            def api_get(path):
+                if path == "/api/2.0/apps/inspire-ai":
+                    return {"name": "inspire-ai", "compute_status": {"state": "ACTIVE"}, "description": setup.app_description("v1.4.0"),
+                            "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)} if readable else {}
+                return {"Resources": []}
+
+            saved = setup.write_app_yaml_deploy
+            setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+            ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+                   "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main",
+                   "RELEASE_VERSION": "v1.4.0"}
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    try:
+                        setup.step_create_app_and_find_sp(ctx)
+                        error = ""
+                    except RuntimeError as exc:
+                        error = str(exc)
+            finally:
+                setup.write_app_yaml_deploy = saved
+            if expect_error:
+                self.assertIn("maximum limit of 100 apps", error)
+            else:
+                self.assertNotIn("Create failed", error)
+                self.assertIn("App exists: inspire-ai", out.getvalue())
+
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
         self.assertIsNone(error)
