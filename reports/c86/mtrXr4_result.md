@@ -46,3 +46,4 @@ mtrXr4 continuation: GitHub CI run 50502767009 (tip f79575bbc) was red. Read fro
 - GR-5 1 c29RunCard (browser 4/6) FAIL, unchanged: test c29RunCard.ui.test.mjs:292 expects /deferred/ in the value box while REQ-096 shows 'Not calculated' and keeps the state in the status chip; needs an assertion change, which this lane may not make. D-3 (recommended): expect /Not calculated/ at that line.
 - Leak scan FAIL, not clearable here: scanner is a repository secret; hits are in files and commit messages already on the branch history (no force-push).
 Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie space created.
+WAITING 50511952757 github read the run (gh api repos/amralieg/inspire/actions/runs/50511952757); all jobs success except the named GR-5, repoRoot and leak scan rows, then write DONE with the pushed tip SHA, or red then fix on scratch/c98_mtrXr4 and re-dispatch ci.yml
