@@ -63,4 +63,4 @@ REQ-214 FAIL build v1.6.2-rc.9, App inspire-c98-wka1, desktop, run 1115018579109
 D-33 cleanup (my-uae): App inspire-c98-wka1 deleted (state DELETING); schema amrali_semunity.c98_wka1r1_fx dropped; CREATE_SCHEMA grant to the App's service principal on vibe_airline_v509 revoked (BROWSE and USE_CATALOG from the App resource remain until the SP is removed with the App); workspace folder c98wka1walks deleted.
 SKIPPED: schemas vibe_airline_v509._inspire_live_walk_ai001uc003, _ai002uc003, _ai002uc006 are owned and created by another principal (7332c15d-...), not this App's service principal, in a catalog Amr owns: not dropped. Installer job: no job named for this App found in the my-uae job list (installer run 329587200701630 was a one-off run), nothing to delete.
 Summary: REQ-179 PASS, REQ-197 PASS, REQ-210 PASS, REQ-214 FAIL.
-DONE 8d24d1ae8 PASS REQ-179 REQ-197 REQ-210 FAIL REQ-214
+DONE c0cf3b866 PASS REQ-179 REQ-197 REQ-210 FAIL REQ-214
