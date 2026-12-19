@@ -1,0 +1,3 @@
+Note: the brief's gap (Copy button clipboard text, scrollable statement box in the permission dialog) is the REQ-300 behaviour; the REQ-773 ledger row is the formula bar. The walk covers both.
+Build: dry-run v1.6.2-rc.7-dry from origin/dev 56d14ea0e, installed into existing scratch App inspire-c98-c104w17r2sr4c1 on my-aws; installer run 794250225320305.
+WAITING 794250225320305 my-aws when the run succeeds: confirm the served asset hash equals the build, walk REQ-773 (formula bar) and the permission dialog gap (Copy clipboard text, scrollable statements) at 1440x900 and 1280x800, shots in reports/c86/shots/REQ-773_<viewport>.png, then write PASS/FAIL lines, D-33 (nothing created besides the workspace folder c98v773), DONE.
