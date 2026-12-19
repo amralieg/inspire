@@ -1,3 +1,3 @@
 REQ-0885 NOT-WALKABLE scratch/c98_g0885 cbd61fded ledger row (app/docs/requirements/ledger.md:1195, issue High, status BUILDING) is Amr's 13 Dec resume-RC coordination order (6 Sonnet builders, burn cap, refresh rc_milestones.json, post a beat); it names no product behaviour, so there is no code root cause, no fix site and no installed-build check. No earlier fix exists: the only dev commits naming REQ-0885 (70e0331ad, 7473359db) are walk-result docs that recorded it BLOCKED for the same reason. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete); no run submitted.
 Recommendation: the coordinator closes the row as a coordination instruction fulfilled by the RC plan, not as a build item.
-DONE 942e5b026
+DONE cf2fcbb56
