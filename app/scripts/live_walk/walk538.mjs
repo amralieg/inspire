@@ -56,7 +56,7 @@ for (const viewport of ['desktop', 'laptop']) {
         const cnt = Number((await o.innerText()).trim().split(/\s+/).pop());
         if (cnt >= 1 && cnt < last) { await o.click(); hit = true; counts.push({ label, optionCount: cnt }); break; }
       }
-      if (!hit) { const skip = page.locator('[data-help-skip]'); if (await skip.isEnabled().catch(() => false)) { await skip.click(); await page.waitForTimeout(400); continue; } break; }
+      if (!hit) { counts.push({ noNarrowingOption: (await opts.evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()))), disabledOptions: await page.locator('[data-help-option][disabled]').count(), title: await page.locator('legend').first().innerText() }); const skip = page.locator('[data-help-skip]'); if (await skip.isEnabled().catch(() => false)) { await skip.click(); await page.waitForTimeout(400); continue; } break; }
       await page.waitForTimeout(1500);
       const c = await counter(page); counts.push({ counter: c });
       if (!(c < last)) throw new Error(`counter did not fall: ${last} -> ${c}`);
