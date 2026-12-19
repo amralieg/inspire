@@ -1,0 +1,3 @@
+# h1199 result (REQ-1199)
+REQ-1199 DUPLICATE scratch/c98_h1199 dc1836acb duplicate of REQ-1231 (ledger row 1511 says "duplicate of REQ-1231"; REQ-1231 row 1543 is the same symptom: walk harness cannot open the dashboard workspace UI with the SP bearer, GET /workspaces 401 then Google sign-in, APIs return 200, product only links out). It is a walk-harness limitation, not a product defect; no product code change applies. Earlier attempts: c104w21r1sr1 (104c73a30) BLOCKED for the same reason; wb09r3/r4/r5 result files have no REQ-1199 line. No App, job or dashboard created, so D-33 has nothing to delete.
+DONE dc1836acb
