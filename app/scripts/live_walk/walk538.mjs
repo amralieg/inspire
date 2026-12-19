@@ -4,7 +4,11 @@ import { checks, main } from './rowwalk.mjs';
 const rows = (page) => page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]');
 const dialog = (page) => page.getByRole('dialog', { name: 'Help me choose' });
 // The list mounts rows as the page scrolls: scroll to the end until the count stops growing.
+// REQ-AUD-01: the list opens on the value shortlist (20 rows) with a "Show all N" button; the walk presses it so the row count is the whole list, as the SQL count is.
 async function allRows(page) {
+  const showAll = page.getByRole('button', { name: /^Show all \d+$/ });
+  if (await showAll.count()) await showAll.first().click().catch(() => {});
+  await page.waitForTimeout(500);
   let prev = -1, n = await rows(page).count();
   for (let i = 0; i < 12 && n !== prev; i++) { prev = n; await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(700); n = await rows(page).count(); }
   await page.evaluate(() => window.scrollTo(0, 0));
