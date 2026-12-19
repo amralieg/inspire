@@ -16,7 +16,7 @@ async function flow(page, a, files, rows) {
   await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
   const boxes = page.getByRole('checkbox', { name: UC_SELECT });
   for (let i = 0; i < 2; i += 1) await boxes.nth(i).check();
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /generate docs/i }).click();
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor();
 
@@ -71,6 +71,7 @@ async function flow(page, a, files, rows) {
   rows.push({ req: 'REQ-665', vp: a.vpName, c: c[665], note: `${names.length} files downloaded: ${names.join(', ')}` });
 
   // REQ-664: a read problem shows inside the dialog, above it, once.
+  const mockFrom = a.log.consoleErrors.length;
   await page.route('**/api/workspace/export*', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Path (x) doesn\'t exist.' }) }));
   const view = dialog.getByRole('button', { name: /^View / }).first();
   if (await view.count()) {
@@ -87,6 +88,9 @@ async function flow(page, a, files, rows) {
   await page.screenshot({ path: `${a.out}/shots/REQ-664_${a.vpName}.png` });
   rows.push({ req: 'REQ-664', vp: a.vpName, c: c[664], note: 'save folder has user segment; in-dialog problem on a 404 read' });
   await page.unroute('**/api/workspace/export*');
+  // The 404 above is this walk's own mock: drop it from the bad-response log so only real failures count.
+  a.log.badResponses = a.log.badResponses.filter((b) => !/\/api\/workspace\/export/.test(b));
+  a.log.consoleErrors = a.log.consoleErrors.filter((m, i) => i < mockFrom || !/404|Failed to load resource/.test(String(m.text || m)));
   await page.screenshot({ path: `${a.out}/shots/REQ-666_${a.vpName}.png` });
   rows.push({ req: 'REQ-666', vp: a.vpName, c: c[666], note: 'PDF vector check is offline on files/' });
   await page.screenshot({ path: `${a.out}/shots/REQ-667_${a.vpName}.png` });
@@ -102,7 +106,7 @@ let red = 0;
 for (const viewport of SCREENS) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
   const rows = [];
-  const ctx = { ...a, vpName: viewport };
+  const ctx = { ...a, vpName: viewport, log };
   let failure = '';
   try {
     await page.goto(lib.APP + (a.route || '/#/demo/kinds-retail/review'), { waitUntil: 'domcontentloaded', timeout: 60000 });
