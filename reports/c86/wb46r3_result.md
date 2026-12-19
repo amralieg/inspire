@@ -19,4 +19,4 @@ REQ-605 BLOCKED same as REQ-595d
 D-33 cleanup (my-uae unless named): App inspire-c98-wb46 deleted (get says does not exist); installer job 372275415438908 deleted (get: does not exist); folder /Users/amr.ali@databricks.com/c98wb46 deleted on my-uae, my-gcp, my-aws (get-status: not found); /Workspace/Users/amr.ali@databricks.com/wb46walks deleted; schema grants SELECT/READ_METADATA/USE_SCHEMA on adb_fe_uae_01.c98_wb05_fx revoked for 481e9747 and 7332c15d (grants get confirms).
 Not cleaned: the same three schema privileges and a USE_CATALOG grant on adb_fe_uae_01 for d3234e2f (the deleted App's service principal) remain; revoke failed once, quoted in full: "Error: Could not find principal with name d3234e2f-6b46-4e36-8574-14c02f2e172e." The principal no longer exists, so the entry is dangling and harmless; not retried. A catalog-level grant to 481e9747 also remains (not made by this session, not touched).
 Not worked: REQ-595d, REQ-595e, REQ-605 (NOT-WALKABLE); REQ-600 find-path and REQ-602 Links/Domains bar need a walk rerun (find path must Include two tables; a scope big enough to keep Links/Domains busy), not submitted here.
-DONE PLACEHOLDER
+DONE a819ec758
