@@ -1,0 +1,9 @@
+# g595cr2 result (continues g595cr1)
+Code status (no new code needed; lines added/removed: src 0/0, tests 0/0):
+REQ-595c ON-DEV 725e2e8cf + merge f4e4dcde3 (stopped build offers one choice set: ImplementPage.jsx "The build stopped", implementWizard.js), test d1381ac55; earlier live PASS on my-uae (walk run 5592750001743, both viewports, one "Build failed" banner, one choice "Try again", console=0 bad=0) recorded in c104w100r2c1r2 on dev b3003d5d9.
+g595cr1 installer run 984329012215303 (my-gcp) FAILED, task run 402575704016519: step_create_app_and_find_sp: "RuntimeError: Create failed: Failed to create app inspire-c98-g595c. Workspace 8259555029405006 has reached the maximum limit of 100 apps." Infrastructure (app quota), not a product failure.
+Resubmit on another profile is not possible: databricks apps list shows 100 apps on my-gcp (58 inspire-c98-*), my-uae (100; 42 inspire-c98-*) and my-aws (100; 47 inspire-c98-*); my-adp is barred (Governor 18). Every c98 app belongs to another builder or coordinator, so deleting them is a destructive step for the creators (skipped, listed in amr-asks below).
+REQ-595c live-my-gcp BLOCKED no app slot on my-gcp, my-uae or my-aws (100/100 apps each); the passing test d1381ac55 on dev and the earlier my-uae live PASS stand as proof
+Created by this session (D-33): nothing (App, schema amrali_wwi.c98_g595c_src and folder c98g595c were never created; the installer failed at app creation). Nothing to delete.
+Skipped (destructive, other sessions' assets): freeing app slots by deleting finished inspire-c98-* scratch apps on my-gcp/my-uae/my-aws; creators or the coordinator should delete theirs.
+BLOCKED all three allowed profiles are at the 100-app workspace limit (Failed to create app inspire-c98-g595c ... maximum limit of 100 apps); free slots (creators delete finished c98 scratch apps), then rerun installer for inspire-c98-g595c with ~/rcset_g595c.json
