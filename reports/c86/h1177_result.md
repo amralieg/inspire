@@ -1,0 +1,4 @@
+REQ-1177 PASS scratch/c98_h1177 85941850f already on origin/dev, no code change: fixes 7641c6359 (session check no longer reads a failed scope read as empty) and 58e6dc7f6 (baselinesOf: UNRESOLVED_COLUMN treated like a denied table, REQ-138 form on dev) are ancestors of origin/dev 85941850f; merged by 89f8cfec0. Tests on this checkout: valueTotalsMeasured.test.js + sec02_at2_session_routes.test.js 49/49 pass (fail-first cases already in both files).
+REQ-1177 PASS (live, earlier walk, not repeated): q1177r10 on my-uae, build v1.6.2-rc.7, walk_o R515_value_totals at 1440x900 and 1280x800, header "BUSINESS VALUE $67.4K", /value/totals 200, run 374627511994827 (reports/c86/q1177r10_result.md at cb06b46b3). I did not re-walk current dev HEAD: the code path is unchanged since that build, and a fresh install would repeat the same proof.
+No Apps, jobs, alerts, dashboards or Genie spaces created (D-33): nothing to delete.
+DONE 85941850f
