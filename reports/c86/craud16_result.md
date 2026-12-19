@@ -1,2 +1,2 @@
 REQ-AUD-16 ALREADY-ON-DEV 2210383e2 (rule in CLAUDE.md live-walk section, line 71 and step 3) app/backend/test/repoLedger.test.js: 4/4 pass on origin/dev 43b998d47; noCompanyNames.test.js 11/11 pass. Fail-first: with CLAUDE.md from 2210383e2^ the same file gives pass 2 / fail 2 (AUD-16 test red), so the test covers the rule. No code change needed; no App created, no live walk needed (rule-only row), NOT-WALKED. Created assets: none.
-DONE 43b998d47
+DONE 3b84995eb
