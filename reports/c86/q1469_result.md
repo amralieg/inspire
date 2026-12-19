@@ -8,5 +8,5 @@ Base: origin/dev 11d51e68a. dev did not yet carry the product fix. Dev already c
 - Not worked on: readiness/preview first-build generator classes (29 'no step reads params', UNRESOLVED_COLUMN, TABLE_OR_VIEW_NOT_FOUND). The earlier attempt found the failing first builds were already repaired, so no failing source was available; no code change for them.
 - Live proof NOT done in this session: the walk of this fix on App inspire-c98-q1469ns (build rc.8) is run 813568777489772 on my-aws, owned by the q1469nsr10 chain; its App, schema, fixture grants and folder are that chain's D-33 cleanup. This session created no App, job, schema or folder.
 
-REQ-1469 FIXED scratch/c98_q1469 (sha below) unit test fail-first/pass; live walk pending on run 813568777489772
+REQ-1469 FIXED scratch/c98_q1469 77bd37ab8 unit test fail-first/pass; live walk pending on run 813568777489772
 WAITING 813568777489772 my-aws read results.json and walk.log in /Workspace/Users/amr.ali@databricks.com/walks/q1469ns_base/q1469nsr10_20261219T001108Z; if L03 passes, list readiness and preview runs of App SP 308d90a8, then clean up per D-33
