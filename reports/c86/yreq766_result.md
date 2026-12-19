@@ -1,0 +1,6 @@
+REQ-766 PASS origin/dev 327664c63 already satisfies the row: the root-cause fix d93cd8dec (One by one wizard asks for the Work list window "all", so held back records the server refuses are never queued; fail-first focusJourney test) is an ancestor of origin/dev, merged via 4bd4d849b (m766r14). No Focus.jsx or focusJourney change since d93cd8dec (git log d93cd8dec..origin/dev on those paths is empty), so no new code change from this branch.
+REQ-766 PASS live proof inherited from m766r14, run 615788091573621 on my-uae, build v1.6.2-rc.8 with d93cd8dec, App inspire-live-walk-commerce-2: 1440x900 and 1280x800, One by one, Mark done advanced to the next item, 0 console errors, 0 page errors, 0 4xx/5xx; shots in m766r14 shots/REQ-766_desktop.png and REQ-766_laptop.png. m766r12 FAIL (stuck advance) was on an App deployed from an older shell.
+REQ-766 NOTE the ledger row still reads BUILDING (app/docs/requirements/ledger.md:1080); status change is the coordinator's. Not re-walked here: a fresh MVP build does not fit REQ-1088, and nothing it exercises changed since the PASS.
+D-33: this builder created no App, job, alert, dashboard or Genie space. Lines added/removed: src 0/0, tests 0/0.
+Not worked: every other REQ.
+DONE
