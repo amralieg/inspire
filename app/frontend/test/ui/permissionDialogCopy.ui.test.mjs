@@ -55,6 +55,21 @@ test('Copy puts only the GRANT statements on the clipboard, never the reason or 
   }
 });
 
+test('Copy lists a grant asked of two grantees once (REQ-1175)', async () => {
+  const { ui, page } = await openLaunch([{ statements: GRANTS, principal: APP, why: 'The App reads its views.' },
+    { statements: [GRANTS[2], GRANTS[1]], principal: 'admins', why: 'Admins open the App.' }]);
+  try {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
+    await until(async () => (await dialog.getByRole('button', { name: 'Copied' }).count()) === 1, 'the button says Copied');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copied, GRANTS.map((s) => `${s};`).join('\n'), 'each GRANT line appears once');
+  } finally {
+    await ui.close();
+  }
+});
+
 test('the copy line reads once, and no grantee paragraph says Ask your admin', async () => {
   const { ui, page } = await openLaunch([{ statements: GRANTS, principal: APP, why: 'The App reads its views.' },
     { statements: [GRANTS[2]], principal: 'admins', why: 'Admins open the App.' }]);
