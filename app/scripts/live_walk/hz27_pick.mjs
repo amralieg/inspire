@@ -25,5 +25,6 @@ for (let i = 0; i < max; i++) {
     return { edit: btn(/^Edit value/), calc: btn(/^\+?\s*Calculate value/), money: (t.match(/\$\d[\d,.]*\s*[KMB]?/g) || []).length, title: t.slice(0, 0) };
   });
   const line = `${i} ${sid} ${JSON.stringify(info)}`; console.log('PICK', line); res.rows.push({ id: `PICK_${i}`, sid, ...info }); res.save();
+  if (info.calc > 0 && info.money >= 3) { console.log('PICKED', sid); break; } // hz27r4: first run with an enabled Calculate value and three or more $ values ends the scan
 }
 await browser.close();
