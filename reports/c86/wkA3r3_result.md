@@ -13,3 +13,4 @@ M765_score PASS run 557015868855286 (my-gcp) on build v1.6.2-rc.9 of dev 3579058
 D-33 cleanup: App inspire-c98-wka3 deleted on my-gcp (databricks apps get: does not exist). Walk runs were SUBMIT_RUN (no persistent jobs; job list has no wkA3 entries). Created no alerts, dashboards or Genie spaces.
 D-33 skipped: schemas in catalog c98_proofoutcome1 (_inspire, default, out, src) were NOT dropped: they pre-date this install (created 2026-12-18 and earlier), the catalog is shared, and dropping them is destructive for assets this builder cannot show it alone created.
 Net: REQ-764 M764_start PASS, M764_launch PASS, M764_score(M765) PASS, M764_tiles FAIL (not proven, run unfinished at capture). REQ-597/756/758 BLOCKED as above. No product code changed.
+DONE 7a54efc12
