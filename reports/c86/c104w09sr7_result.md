@@ -34,3 +34,4 @@ REQ-468 BLOCKED no UI surface, ledger says needs rebrief (unchanged). SETUP-SKIP
 No code change in this continuation (no root cause proven; no fail-first test written).
 D-33 cleanup DONE: deleted App inspire-c98-c104w09s; schemas amr_ali_cat.c98_c104w09sr1_fx (2 tables) and amr_ali_cat.c98_c104w09sr1_db (--force); workspace folders /Workspace/Users/amr.ali@databricks.com/c98c104w09s and /Workspace/Shared/inspire-ai/apps/inspire-c98-c104w09s. Left alone (not mine): c98c104w09 and inspire-c98-c104w09 folders of the original builder. Walk SP home c98_lifecycle_* folders not checked (not listed by my profile).
 DONE c0e3300fc
+Pre-push check: backend/test/noCompanyNames.test.js did not finish on this worker (170 s timeout, 'promise still pending'); this change adds only this report, no code. Coordinator CI on serverless is the proof.
