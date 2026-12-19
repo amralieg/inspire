@@ -30,7 +30,7 @@ export const spec = {
     const dlg = page.getByRole('dialog');
     await c.visible(dlg, 'the Permission Required dialog did not open');
     const adv = dlg.locator('[data-permission-advanced]');
-    if (await adv.count() && !(await adv.evaluate((d) => d.open))) await adv.locator('summary').click();
+    if (await adv.count() && !(await adv.evaluate((d) => d.open))) await adv.locator(':scope > summary').click();
     const box = dlg.locator('[data-permission-box]');
     await c.visible(box, 'the statement box is not shown under Advanced');
     const m = await box.evaluate((el) => { const s = getComputedStyle(el); const before = el.scrollTop; el.scrollTop = el.scrollHeight; const after = el.scrollTop; el.scrollTop = 0;
