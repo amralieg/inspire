@@ -26,3 +26,5 @@ REQ-AUD-02 PASS both viewports: Review runs plan shows 4 run rows ([data-run-row
 REQ-AUD-03 BLOCKED: no unreadable table in the fixture, so the access-cell walk cannot run on it; earlier PASS on another build stays (REQ-1407, REQ-1442). Not re-walked here.
 REQ-AUD-04 BLOCKED (partial): Data-step access note count 0 on both viewports (meta.aud04DataNote 0), proves only the no-note case with all tables readable; the note-shown case needs an unreadable table.
 Code change: none in r7 (r5 added +3 lines walk probe in journey.mjs); lines added/removed src 0/0, tests 0/0.
+D-33 cleanup done and re-checked on my-gcp: Discover run 67893502045074 cancelled; Apps inspire-c98-c104w104, inspire-c98-c104w104r1, inspire-c98-c104w104r4 deleted (apps list shows 0); schema c98_c104w104_src dropped (get returns does not exist); folders c98c104w104, c98c104w104r1, c98c104w104r4 and all c98walks/c104w104r* deleted (0 left). No refused deletes.
+DONE 72827321c
