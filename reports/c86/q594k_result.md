@@ -3,4 +3,4 @@ REQ-594k NOT-WALKABLE scratch/c98_q594k@f039e503e Already satisfied on origin/de
 NOT-WALKABLE reason: the saved-vs-consultant figure only shows on a finished run's Results, Start and Monitor surfaces. A fresh scratch App has no completed run, and producing one needs a full discovery and MVP run, which the 5-minute run rule and the serverless hold do not allow here. I did not install an App or submit a run. NOT proven: a live screenshot at 1440x900 and 1280x800 on a real run; the row stays unwalked until the coordinator provides a completed run.
 No Apps, jobs, alerts, dashboards or Genie spaces created (D-33: nothing to delete).
 
-DONE 6723e4d69
+DONE b62a87a38
