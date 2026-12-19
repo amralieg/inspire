@@ -1,0 +1,86 @@
+{
+ "walk": "walk578-review",
+ "phase": "review",
+ "session": "1797710827259875053",
+ "app": "https://inspire-c98-c104w46-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-19T20:17:48.963Z",
+ "rows": [
+  {
+   "id": "M578_12_monitor_final",
+   "title": "Monitor: every use case box reaches matched / partly matched / not matched",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "partly matched, partly matched, not matched",
+   "shot": "shots/M578_12_monitor_final_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_13_review_pieces",
+   "title": "Review: per-piece breakdown with status, confidence and a keep / drop choice",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "{\"reports\":3,\"pieces\":11,\"decisions\":26,\"verdicts\":[\"partial\",\"partial\",\"none\"],\"confidenceShown\":true,\"statusWords\":true}",
+   "shot": "shots/M578_13_review_pieces_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_12_monitor_final",
+   "title": "Monitor: every use case box reaches matched / partly matched / not matched",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "partly matched, partly matched, not matched",
+   "shot": "shots/M578_12_monitor_final_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "M578_13_review_pieces",
+   "title": "Review: per-piece breakdown with status, confidence and a keep / drop choice",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "PASS",
+   "detail": "{\"reports\":3,\"pieces\":11,\"decisions\":26,\"verdicts\":[\"partial\",\"partial\",\"none\"],\"confidenceShown\":true,\"statusWords\":true}",
+   "shot": "shots/M578_13_review_pieces_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  }
+ ],
+ "meta": {
+  "session": "1797710827259875053",
+  "finalStatus": [
+   "partly matched",
+   "partly matched",
+   "not matched"
+  ],
+  "review": {
+   "reports": 3,
+   "pieces": 11,
+   "decisions": 26,
+   "verdicts": [
+    "partial",
+    "partial",
+    "none"
+   ],
+   "confidenceShown": true,
+   "statusWords": true
+  }
+ },
+ "finished": "2026-12-19T20:18:22.054Z"
+}
