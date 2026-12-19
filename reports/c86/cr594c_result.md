@@ -1,4 +1,4 @@
 # cr594c result
 REQ-594c ALREADY-ON-DEV f65250512 app/backend/test/r594_valueKinds.test.js: 5 pass, 0 fail on origin/dev 43b998d47 (T-594-c-03 brand_perception, T-594-c-04 external_factor, d-01, d-02, h-03); same file fails on f65250512^ (0 pass, 1 fail); noCompanyNames.test.js 11 pass, 0 fail.
 REQ-594c ON-DEV: drivers brand_perception (customers reached x value per customer x retention uplift) and external_factor (base revenue x uplift x months active) exist in valueDrivers.json, priced by valueDriversCalc, used by valueCasePlan and the frontend formula; economic impact is covered by the existing revenue_uplift, cost_cut and risk_avoided kinds. No app change needed, no new test needed (existing fail-first test covers it). Not walked: no live proof needed for this row (NOT-WALKED).
-DONE 346f26bd6
+DONE 43b998d47
