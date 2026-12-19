@@ -11,6 +11,7 @@ export const spec = {
   route: () => '/#/home',
   async steps(page, a) {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin }).catch(() => {});
+    a.served = await page.evaluate(() => [...document.querySelectorAll('script[type=module]')].map((x) => x.src.split('/').pop()).join(','));
     a.want = statements(a['app-sp']).map((s) => `${s};`).join('\n');
     a.raised = await page.evaluate(async (list) => {
       const entry = [...document.querySelectorAll('script[type=module]')].map((s) => s.src).find((s) => /\/assets\/index-[^/]+\.js$/.test(s));
@@ -50,6 +51,7 @@ export const spec = {
     c.ok(a.clip === a.want, `clipboard text differs from the statements (got ${String(a.clip).slice(0, 120)}...)`);
     c.ok(a.pre.trim() === a.want, 'the SQL shown in the dialog differs from the statements asked for');
     c.ok(a.label > 0, 'the Copy button did not read Copied after the click');
+    console.log(`REQ-1419 served=${a.served}`);
     console.log(`REQ-1419 box=${JSON.stringify(a.boxInfo)} clipLines=${String(a.clip).split('\n').length} copied=${a.label}`);
     return c.failures;
   },
