@@ -11,4 +11,4 @@ SMOKE PASS 85941850f smoke 191260870627297 (my-gcp, build v1.6.2-rc.9-dry) 8/8 p
 Cleanup (D-33) done on my-gcp: App inspire-c98-wb81 (delete accepted, state DELETING), installer job 606356610042866 (gone), workspace folders c98wb81, walks_wb81r1 and Shared/inspire-ai/apps/inspire-c98-wb81 (gone).
 Cleanup skipped: schema in c98_wk8_inst. No schema named for wb81 exists; only the shared c98_wk8_inst._inspire, which other builds may use, so it was not dropped (destructive, not clearly owned). Needs Amr to confirm if it is wb81's.
 Not worked: the five rows have no live walk; each stays NOT-WALKABLE with the proofs above.
-DONE dd9b570a0-pending
+DONE 0d84fcd76
