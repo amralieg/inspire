@@ -5,3 +5,4 @@ T-641_desktop PASS 1440x900, walk run 52772379560442 (my-gcp), App inspire-c98-q
 T-641_laptop PASS 1280x800, same run and clicks and results; 0 console errors, 0 4xx/5xx; shot reports/c86/shots/T-641_laptop.png
 REQ-641 PASS (already on origin/dev, code change none; walker verdict fix walk641Verdict.mjs + test walk641.test.js on this branch)
 D-33 cleanup via owned_cleanup.py --record/--execute (ledger ~/c98w/q641r1/work/owned_cleanup_ledger.txt): deleted App inspire-c98-q641 (my-gcp, status DELETING at check), deleted walk job 314026890564908 (my-gcp, confirmed not found). Nothing refused. Scratch-catalog grants on c98_wk8_data left (scratch catalog, not an asset I created).
+DONE b84e0522a
