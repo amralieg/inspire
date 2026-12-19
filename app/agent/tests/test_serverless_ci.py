@@ -198,3 +198,14 @@ def test_a_node_suite_falls_back_to_py_when_node_or_npm_is_missing():
     assert suite_to_use("backend", {"node"}.__contains__) == "backend"
     assert suite_to_use("backend", (lambda b: False)) == "py"
     assert suite_to_use("py", (lambda b: False)) == "py"
+
+
+def test_a_signal_death_also_drops_files_that_import_a_sibling_test_module_that_mentions_the_module(tmp_path):
+    """REQ-1460, REQ-229: run 249786083838534 aborted collecting v197, which imports v145_lakebase_test (a sibling not in the run) that imports psycopg."""
+    (tmp_path / "v145_pg_test.py").write_text("import psycopg\n")
+    (tmp_path / "v197_a_test.py").write_text("import os\nfrom v145_pg_test import postgres\n")
+    (tmp_path / "v198_b_test.py").write_text("from v197_a_test import x\n")
+    (tmp_path / "v199_c_test.py").write_text("import os\n")
+    sel = ["v197_a_test.py", "v198_b_test.py", "v199_c_test.py"]
+    kept, dropped = ci.drop_mentioning(str(tmp_path), sel, "psycopg")
+    assert kept == ["v199_c_test.py"] and dropped == ["v197_a_test.py", "v198_b_test.py"]

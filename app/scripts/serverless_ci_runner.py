@@ -29,16 +29,36 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 
 def drop_mentioning(root, files, module):
-    """Split files into (kept, dropped): dropped are the test files that mention the module."""
-    dropped = []
-    for f in files:
+    """Split files into (kept, dropped): dropped are the test files that mention the module, or import (transitively) a sibling
+    module in their folder that does (a test file may `from other_test import x`; the sibling need not be in the run)."""
+    def text(path):
         try:
-            with open(os.path.join(root, f), errors="replace") as fh:
-                if re.search(r"\b" + re.escape(module) + r"\b", fh.read()):
-                    dropped.append(f)
+            with open(path, errors="replace") as fh:
+                return fh.read()
         except OSError:
-            pass
-    return [f for f in files if f not in dropped], dropped
+            return ""
+    dirs = {os.path.dirname(f) for f in files}
+    sources = {}
+    for d in dirs:
+        for g in glob.glob(os.path.join(root, d, "*.py")):
+            sources[os.path.relpath(g, root)] = text(g)
+    for f in files:
+        sources.setdefault(f, text(os.path.join(root, f)))
+    bad = {f for f, t in sources.items() if re.search(r"\b" + re.escape(module) + r"\b", t)}
+    grew = True
+    while grew:
+        grew = False
+        stems = {os.path.basename(f)[:-3]: os.path.dirname(f) for f in bad if f.endswith(".py")}
+        for f, t in sources.items():
+            if f in bad:
+                continue
+            for stem, d in stems.items():
+                if d == os.path.dirname(f) and re.search(r"^\s*(?:from|import)\s+" + re.escape(stem) + r"\b", t, re.M):
+                    bad.add(f)
+                    grew = True
+                    break
+    dropped = [f for f in files if f in bad]
+    return [f for f in files if f not in bad], dropped
 
 
 def drop_unimportable(root, files, module, python=None):
