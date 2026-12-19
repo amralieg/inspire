@@ -1,0 +1,39 @@
+{
+ "walk": "WB82_314_315",
+ "title": "REQ-314 group-counts denial is 403 with permissions; REQ-315 id-owned table still offers Request access",
+ "app": "https://inspire-c98-wb82-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T12:10:01.393Z",
+ "rows": [
+  {
+   "id": "WB82_314_315_desktop",
+   "viewport": "desktop",
+   "title": "REQ-314 group-counts denial is 403 with permissions; REQ-315 id-owned table still offers Request access",
+   "failures": [],
+   "shot": "shots/WB82_314_315_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [
+    "403 POST /api/inspire/implement/group-counts :: {\"error\":\"[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\\nPrincipal 'inspire_test_nonadmin' does not have SELECT on Table 'amrali_semunity.wb82_fx.denied_t'. SQLSTATE: 42501\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amrali_semunity` TO `7332c15d-aa7c-4a22-b18f-86b3d7e1f16f`\""
+   ],
+   "rag": "PASS"
+  },
+  {
+   "id": "WB82_314_315_laptop",
+   "viewport": "laptop",
+   "title": "REQ-314 group-counts denial is 403 with permissions; REQ-315 id-owned table still offers Request access",
+   "failures": [],
+   "shot": "shots/WB82_314_315_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [
+    "403 POST /api/inspire/implement/group-counts :: {\"error\":\"[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\\nPrincipal 'inspire_test_nonadmin' does not have SELECT on Table 'amrali_semunity.wb82_fx.denied_t'. SQLSTATE: 42501\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amrali_semunity` TO `7332c15d-aa7c-4a22-b18f-86b3d7e1f16f`\""
+   ],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T12:10:27.236Z"
+}
