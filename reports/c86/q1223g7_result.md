@@ -6,3 +6,4 @@ Live walk: not run (row needs a screen; REQ-AUD-16, the walk is the last step on
 D-33: nothing created (no App, job, alert, dashboard, Genie space). Skipped: none refused. Not worked: live walk at 1440x900 and 1280x800; other REQ-608 rows.
 
 REQ-1223 FIXED scratch/c98_q1223g7 c5f8fcc29 fix is on dev; req65005MonitorReview 3 of 3 pass on dev 0c118ff2a; live walk deferred to final build
+DONE f2d42d4f3
