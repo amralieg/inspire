@@ -3,3 +3,4 @@ REQ-471 FIXED-HARNESS runs 430239068594137, 407186594184575 (my-aws) FAILED "Run
 Local proof of REQ-471 node tests (b27a6ed39 code; c66CatalogListAhead, spCatalogs, installerDataCatalogs): tests 7, pass 7, fail 0. Node suites are not run serverless (D-G13-14); GitHub CI of the branch is the node proof (no GitHub run found for this branch yet).
 REQ-471 already on dev b27a6ed39; earlier PASS walks q471sr2, q471f5r2, q471nr1. No App or job created (D-33).
 REQ-471 PASS 7c4ddbba4 run 407347985909603 (harness fix; node tests local 7/7). my-aws serverless py run TERMINATED:SUCCESS, 26 passed in test_serverless_ci.py, 0 failed. No App, job, alert, dashboard or Genie space created (D-33).
+DONE 2158ae8e8
