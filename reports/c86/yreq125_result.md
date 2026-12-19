@@ -1,4 +1,4 @@
 REQ-125 PASS-BY-TEST 01670758d origin/dev already satisfies the row (Open to List Tables removed, Row Groups with Load groups reusing groupingRule/groupingProfile, picks narrow other columns, label reads Row Groups only: 15352cfd3, 09b700455, 5d007154a; the resizable split was removed on purpose, REQ-588). No code change; lines added/removed src 0/0, tests 0/0. Tests on 01670758d: backend rowGroups, rc13DataFilters, groupingPreviewScope 29/29 pass; frontend c24PaneSplit.ui 3/3 pass.
 REQ-125 PASS (prior live walk, not repeated) build 503414f90, my-aws, scratch App inspire-c98-q125, run 831892935632552, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, screenshots reports/c86/q125r2_shots/REQ-125_{desktop,laptop}_light.png (branch scratch/c98_q125r2). DataFilters.jsx, groupingRule.js and groupingProfile.js are byte-identical between 503414f90 and 01670758d (git diff --stat empty), so that walk still describes dev. No new install: nothing walkable changed.
 CLEANUP D-33: created no App, job, alert, dashboard or Genie space in this task.
-DONE 01670758d
+DONE 8be9b18c9
