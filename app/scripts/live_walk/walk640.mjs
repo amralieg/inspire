@@ -23,6 +23,12 @@ export const spec = {
       }
     })();
     const next = () => d.getByRole('button', { name: 'Next', exact: true });
+    // A scope of 9 or more tables runs in more than one chunk: bring the Excluded tables back in (Select all, Include selected) so the proposal has several chunks.
+    a.tablesBefore = await page.locator('[data-tree-list="in"] [data-tree-item]').count();
+    await d.locator('[data-tree-list="out"]').getByRole('button', { name: 'Select all', exact: true }).click();
+    await d.getByRole('button', { name: 'Include selected' }).click();
+    await page.waitForTimeout(600);
+    a.totalsLine = (await d.locator('[data-tree-totals]').innerText()).trim();
     await until(page, async () => !(await next().isDisabled()), 'Classify ready');
     await next().click();
     for (let i = 0; i < 6 && !(await d.locator('[data-wiz-step="domains"]').count()); i++) {
@@ -46,7 +52,7 @@ export const spec = {
     const chunkTexts = [...new Set(S.map((s) => s.text).filter((t) => /chunk \d+ of \d+/.test(t)))];
     const tilesWhileBar = S.filter((s) => s.bar && s.tiles > 0);
     const m = /^(\d+) found, merged to (\d+)\.$/.exec(a.dedupe || '');
-    console.log('R640', JSON.stringify({ served: a.served, samples: S.length, chunkTexts, tilesWhileBar: tilesWhileBar.length, firstTiles: tilesWhileBar[0] && tilesWhileBar[0].tiles, maxTiles: Math.max(0, ...S.map((s) => s.tiles)), dedupe: a.dedupe, skipped: a.skipped, finalTiles: a.finalTiles }));
+    console.log('R640', JSON.stringify({ served: a.served, totals: a.totalsLine, samples: S.length, chunkTexts, tilesWhileBar: tilesWhileBar.length, firstTiles: tilesWhileBar[0] && tilesWhileBar[0].tiles, maxTiles: Math.max(0, ...S.map((s) => s.tiles)), dedupe: a.dedupe, skipped: a.skipped, finalTiles: a.finalTiles }));
     c.ok(chunkTexts.length >= 2, `progress did not move over chunks: ${JSON.stringify(chunkTexts)} (needs a multi-chunk scope)`);
     c.ok(tilesWhileBar.length > 0, 'no domain tile showed while the progress bar was still running');
     c.ok(S.some((s) => /Merging duplicate domains/.test(s.text)) || !!m, 'no visible merge pass');
