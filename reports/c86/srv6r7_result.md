@@ -1,0 +1,11 @@
+# srv6r7 result (continues srv6r6; row lines copied)
+Profile: my-aws (python only). Dev 6e18ce464db62cb4fe9cdb0b2a4e1c4f8f5fd4f3. No App, job, alert, dashboard or Genie space created (D-33 nothing to delete). No new serverless run submitted by srv6r3.
+REQ-317 PASS 13827170594901 my-aws 12 named files plus v161/v172/v198 globs 843/844 (843 passed, 1 skipped, 0 failed, 0 errors) dev 6e18ce464
+REQ-333 PASS 818955274519428 my-aws 5 files 42/42 (0 failed, 0 errors) dev 6e18ce464
+REQ-346 PASS 898925667112882 my-aws rc2_choice_guard_test.py 9/9 (0 failed, 0 errors) dev 6e18ce464
+REQ-348 PASS 500585837015217 my-aws 9 files 957/957 (0 failed, 0 errors, 1 warning) dev 6e18ce464
+REQ-374 PASS 11769434101239 my-aws v154_req357_value_facts_test.py 25/25 (0 failed, 0 errors) dev 6e18ce464
+REQ-338 WAITING partial: old GitHub CI run 50531306365 (scratch/c98_srv6r4) per file: implementWizard 94/95 titles passed 0 failed (1 title dynamic, not matched), permissionWhyText 2/2, implementTrustNow 5/5, buildStart 1/1, drawerFocus 3/3, implementFeedback 4/4, implementTower 45/45, userAppReads 2/2, wizardFold 2/2, app_shell words PASS (app_shell web suite 1-4/4 success); none of the 16 failing tests of that run belong to these files (they are in inspireSetup, inspireOwnIdentity, req593ReadableTables, tableRelationships, tabNames, showcaseRoutes, d2ScopeClassify, pluralText, repoRoot, d16CacheView, c59_ft06a). Frontend shard 1/4 timed out at 30m with no log, so access, catalogPicker, grantThenCheckAgain have no result there. Re-run narrowed to the 13 files: GitHub CI run 50542379900 on scratch/c98_srv6r6 (ci.yml temporarily narrowed in commit "REQ-338 temporary CI narrowing"; must be reverted with: git checkout origin/scratch/c98_srv6r5 -- .github/workflows/ci.yml).
+No App, job, alert, dashboard or Genie space created (D-33 nothing to delete).
+srv6r7: run 50531306365 failed only in 16 tests outside the 13 REQ-338 files (per srv6r6 per-file read); narrowed rerun 50542379900 on scratch/c98_srv6r6 was still queued at push, nothing new submitted. D-33: nothing created.
+WAITING 50542379900 github-ci gh run view 50542379900 -R amralieg/inspire: read backend node suite and frontend browser suite 1-4 (all 13 files: access, catalogPicker, grantThenCheckAgain must pass), write REQ-338 PASS|FAIL, revert .github/workflows/ci.yml to the srv6r5 copy, push, then DONE
