@@ -8,4 +8,4 @@ REQ-537 BLOCKED serverless shell focus tests need REQ-1471 (runs 425438622465074
 REQ-538 BLOCKED serverless frontend helpMeChoose needs REQ-1471 (533677425696236, 94410784385420); local only: helpMeChoose.test.mjs 11/11 pass, browser helpMeChoose.ui.test.mjs not run; walk at final build
 REQ-539 TESTS-PASS py serverless 308918943658707 (test_req539_focus_spec.py 7 passed); shell focusSpec local pass, serverless shell BLOCKED by REQ-1471; walk at final build
 Created nothing to delete (no App, job, schema or folder beyond the CI runs' own snapshots). Not worked on: the serverless node runner fix (REQ-1471, fix brief c104fx08); no product FAIL found, so no code change.
-DONE
+DONE 529729248
