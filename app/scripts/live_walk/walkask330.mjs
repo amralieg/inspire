@@ -46,7 +46,8 @@ export async function run(argv = process.argv.slice(2)) {
     const m = mark(log);
     try {
       await page.goto(a['mvp-url'], { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
-      const open = page.getByRole('button', { name: /Ask Genie/ }).first();
+      // The panel opens from the Genie mode button; /Ask Genie/ would match the inline "Ask Genie about ..." popover buttons instead.
+      const open = page.locator('button[data-mode="genie"]').first();
       if (await open.count()) { await open.click(); await settle(page, 2000); }
       const pick = page.locator('[aria-label="Use cases with a Genie Agent"] button').first();
       if (await pick.count()) { await pick.click(); await settle(page, 1500); }
