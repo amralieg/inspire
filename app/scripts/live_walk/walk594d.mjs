@@ -14,11 +14,23 @@ export const spec = {
   route: (a) => (a.session ? `/#/review/${a.session}` : '/'),
   async steps(page, a) {
     a.api = {};
-    for (const [k, f] of [['fit', a.factor || 'consumer spending'], ['none', 'zzqxv unmatched factor']]) a.api[k] = await ask(page, f);
+    for (const [k, f] of [['fit', a.factor || 'consumer spending'], ['none', 'zzqxv qqjwk']]) a.api[k] = await ask(page, f);
     const html = await (await page.request.get((await import('./walklib.mjs')).APP + '/')).text();
     const js = [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+\.js)"/g)].map((m) => m[1]);
     a.bundleHit = false; a.assets = js;
-    for (const u of js) { const t = await (await page.request.get(new URL(u, (await import('./walklib.mjs')).APP + '/').href)).text(); if (t.includes('No Marketplace listing fits this value factor')) { a.bundleHit = true; a.hash = u; } }
+    // The step text lives in a lazy chunk (ImplementWizard-*.js): follow the chunk names the entry bundle names, one level deep.
+    const base = (await import('./walklib.mjs')).APP + '/';
+    const seen = new Set();
+    for (const u of js) {
+      const entry = await (await page.request.get(new URL(u, base).href)).text();
+      const chunks = [u, ...[...entry.matchAll(/["'`](?:\.?\/?assets\/|\.\/)?([A-Za-z0-9_.-]+\.js)["'`]/g)].map((m) => '/assets/' + m[1])];
+      for (const c of chunks) {
+        if (seen.has(c)) continue; seen.add(c);
+        const r = await page.request.get(new URL(c, base).href); if (!r.ok()) continue;
+        if ((await r.text()).includes('No Marketplace listing fits this value factor')) { a.bundleHit = true; a.hash = c; }
+      }
+    }
+    a.assets = [...seen];
     if (!a.session) return;
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
