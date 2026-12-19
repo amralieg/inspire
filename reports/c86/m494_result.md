@@ -1,0 +1,4 @@
+REQ-494 FIXED e1b38a163 already on origin/dev (8e6c7589c): anchor asks 4 to 6 factors and tops up once below 4 (test 0908f4987). Not re-fixed here. Live walk NOT done: time budget exhausted.
+Install proof: dry-run v1.6.2-rc.4 from dev. my-aws refused (workspace at the 100-app limit, installer run 645818939909168 FAILED); installed on my-uae instead, installer run 1074687564196268 TERMINATED SUCCESS. No 1440x900 / 1280x800 walk, no screenshots, no console check.
+D-33: scratch App inspire-c98-m494 on my-uae deleted (see command output in session); uploaded files under /Users/amr.ali@databricks.com/c98m494 on my-uae and my-aws were not removed (rm outside owned cleanup skipped).
+BLOCKED time budget exhausted before the live walk; a fresh session must install v1.6.2-rc.4 (or dev) on my-uae and walk the value step for more than 3 factors
