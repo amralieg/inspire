@@ -13,3 +13,7 @@ test('walkask330 opens the panel from the Genie mode button', () => {
 test('walkask330 does not click a button by the loose /Ask Genie/ name', () => {
   assert.doesNotMatch(src, /getByRole\('button', \{ name: \/Ask Genie\/ \}\)/);
 });
+
+test('walkask330 reads the answer text outside the tables (table cells are tab-separated in innerText)', () => {
+  assert.match(src, /cloneNode\(true\)[\s\S]*querySelectorAll\('table'\)\.forEach\(\(el\) => el\.remove\(\)\)/);
+});
