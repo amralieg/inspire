@@ -1,2 +1,2 @@
 REQ-515 DUPLICATE scratch/c98_q515f1 Duplicate of REQ-E2E-01 (ledger line 1073, BUILDING; same whole-app journey: discover, value, docs, build MVP, run, vibe, uninstall; also tracked as REQ-AUD-09, line 969). Row 845 has no code defect and no S1-S10 definition in the repo; origin/dev only carries gate-red test fixes for it (312f6344f, 6c1de029b, 082c1f114). Same conclusion as scratch/c98_q515f5 (b470b06d1), scratch/c98_q515 (db332793a), scratch/c98_q515n (b51fa74ad). Closing REQ-515 depends on the REQ-E2E-01 chain walks at both viewports, owned by the qe2e01 builders. No code change, no install, no App/job/alert created (D-33: nothing to delete). Not worked on: the E2E chain walk itself, other rows.
-DONE
+DONE 7df36d957
