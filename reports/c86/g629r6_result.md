@@ -17,4 +17,4 @@ R02_detail PASS 1280x800 opened use case Plan Customer Onboarding Capacity, 0 er
 R03_value PASS 1280x800 Calculate value, accept and save; PUT /api/inspire/value/answers 200, valueSaved=true, shots/R03_value_laptop_light.png
 REQ-629 PASS tags-after-value-save: jobs/get on job 619458908249436 (my-uae) after the 1280x800 value save still shows dbx_inspire_ai_discovery_cost_saved_thousands=3 and dbx_inspire_ai_provisional_value_at_stake_thousands=219 (both present, non-zero; the saved value matched the $219K shown, so no change expected). Both tags proven at launch (0), after run end (3/219) and after a value save (3/219).
 D-33 cleanup done on my-uae: job 619458908249436 deleted; App inspire-c98-g629r1 delete accepted (compute state DELETING); walk folder /Workspace/Users/amr.ali@databricks.com/walks/g629r2 deleted; schema amrali_wwi.c98_g629r2_src deleted. Nothing refused. Screenshots were exported to the local it/ folder before delete (not committed). No code change on this branch; REQ-629 already on dev.
-DONE a2ca5c913
+DONE b04a499de
