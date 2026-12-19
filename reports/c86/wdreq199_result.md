@@ -1,0 +1,4 @@
+REQ-199 BLOCKED-ON-RUN 327664c63 no walk run yet: dry-run build v1.6.2-rc.9 of origin/dev built (leak scan 0 hits), installer run 227165710514491 on my-gcp submitted into scratch App inspire-c98-wdreq199 (catalog c98_inst1410g, folder c98wdreq199). The row's check (N06-U02 rebuild with "Use Global grouping" keeps the user's grouping) needs install, discovery, MVP build, then a vibe rebuild: multi-hour, no screenshots yet.
+Not being worked on: node suites (REQ-1471 hold), product code.
+D-33 pending cleanup (not yet done): App inspire-c98-wdreq199, installer job and folder c98wdreq199, schema in c98_inst1410g.
+WAITING 227165710514491 my-gcp when the installer run is SUCCESS, confirm the App serves the build and no other SP run is active, then submit a discovery run (journey.mjs --phase start via submit_walk.py --base /Workspace/... wdreq199 -- ...), then build an MVP and walk the vibe rebuild at 1440x900 and 1280x800
