@@ -311,7 +311,7 @@ if (phase === 'start') {
         const deferredRows = await page.locator('[data-run-row]').count(); await page.screenshot({ path: `${out}/shots/R648_runs_deferred_${ctx.viewport}.png` }).catch(() => {});
         await page.locator('[data-runs-tab=active]').click(); await settle(page, 1500); const activeRows = await page.locator('[data-run-row]').count();
         const r648 = { tabs, nextBest, deferredRows, activeRows, expectDeferred: (meta.req648 || {}).waits }; meta.runsPage648 = r648; note(`REQ-648 runs ${JSON.stringify(r648)}`);
-        const good = tabs.length === 2 && /^active:Active/.test(tabs[0]) && /^deferred:Deferred/.test(tabs[1]) && deferredRows === r648.expectDeferred && activeRows >= 1;
+        const good = tabs.length === 2 && /^active:Active/.test(tabs[0]) && /^deferred:Deferred/.test(tabs[1]) && deferredRows === r648.expectDeferred && activeRows >= 1 && /^Next best run:/.test(nextBest || '');
         return { runsPage648: r648, rag: good ? 'PASS' : 'FAIL', error: good ? undefined : `REQ-648 runs page checks failed: ${JSON.stringify(r648)}` };
       });
       await row(ctx, 'M01_monitor', 'Monitor of the launched run', async () => {
