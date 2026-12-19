@@ -19,3 +19,4 @@ REQ-629 NOT-VERIFIED (from wb49r2): tags present on 90 of 90 sampled jobs; no re
 D-33 cleanup done on my-aws: App inspire-c98-wb49 deleted (get returns does not exist), workspace folder c98wb49 deleted, walks folders wb49r1, wb49r2_*, wb49r3_* deleted. No job named wb49 or c98 remains; installer run job and walk runs were one-off runs, nothing to delete. No schemas created by this task.
 Not worked on: product code; REQ-629 SQL comparison; 625 rerun.
 Lines added/removed: test result and shots only, 0 src.
+DONE e8bc85add
