@@ -197,7 +197,7 @@ class _EngineSpark:
         self.db.execute("ATTACH ':memory:' AS m")
         self.db.execute("CREATE SCHEMA m.inspire")
         # Spark SQL timestamp_micros(us): DuckDB has no such function and sqlglot passes it through, so serve it here (REQ-348).
-        self.db.execute("CREATE MACRO timestamp_micros(us) AS make_timestamp(us) AT TIME ZONE 'UTC'")
+        self.db.execute("CREATE OR REPLACE MACRO timestamp_micros(us) AS make_timestamp(us) AT TIME ZONE 'UTC'")
         self.props = {}
 
     def rows(self, sql, params=None):
