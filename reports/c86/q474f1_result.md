@@ -1,0 +1,3 @@
+REQ-474 step 1: origin/dev already satisfies the row (code feb9e7a59, FIXED-ON-DEV 5f7fced53); earlier live PASS q474r8 run 103011964488771 (my-aws) and q474f5r9 walk run 676283389611429 (my-aws, 1440x900 and 1280x800, 0 console errors). The Economic trend step (StepMacro) changed after that build (REQ-774, 6cb9111d8), so a fresh my-gcp walk on current dev is in progress.
+Continuation q474f1: building dry-run release from origin/dev for scratch App inspire-c98-q474f1 on my-gcp (catalog c98_wk8_inst, folder c98q474f1).
+To delete at the end (D-33): my-gcp App inspire-c98-q474f1, workspace folder c98q474f1, installer folder /Workspace/Shared/inspire-ai/apps/inspire-c98-q474f1, installer schema, any fixture schema, journey results.
