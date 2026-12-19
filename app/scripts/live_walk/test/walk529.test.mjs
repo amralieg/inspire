@@ -1,4 +1,4 @@
-// REQ-529 walker: "Databricks AI" renders on the Results page (its instruction filter), so the walk must visit Results; "Genie Code" anywhere fails.
+// REQ-529 walker: "Databricks AI" renders in the Review page's Advanced filter, so the walk must open it; the retired product name anywhere fails.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { spec } = await import('../walk529.mjs');
