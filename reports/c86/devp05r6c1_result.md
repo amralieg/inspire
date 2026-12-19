@@ -52,3 +52,11 @@ Remaining v144 failure test_a_table_from_before_the_action_columns_gets_them_on_
 D-devp05r6c1-1: shim-only change to v144_contract_test.py _EngineSpark (timestamp_micros, SET TBLPROPERTIES, DESCRIBE HISTORY); no assertion, threshold or expected value altered; Opus reviewer APPROVE after one REJECT round (TZ and escape fixes); v144_contract 96 passed 1 failed under TZ=UTC and America/Los_Angeles. Revert if Amr picks another.
 v230_app_publish_honesty_test.py:171 expects '0 to 1, or empty' refused; REQ-251 (inspire_lib.py:22016 _GENIE_ALLOWED_ALT_RE includes 'empty') reads it as '0 to 1': BLOCKED-DECIDED, no assertion edited.
 Local (venv: pytest, duckdb 2.0.1, sqlglot 30.40.0): v230_genie_output_cap + v230_genie_relay_live_log + v230_app_publish_honesty = 36 passed, 1 failed (the REQ-251 one); the 16 serverless relay failures do not reproduce (loopback sandbox). rc2_fix_app_fit_companions + rc2_fix_use_case_views (REQ-238) = 27 passed.
+REQ-229 BLOCKED-DECIDED build 504ec099b: shim fixed, v144_contract 96 passed 1 failed; the 1 is test_a_table_from_before_the_action_columns (v144:303) contradicting kept v144:105 (D-G17-6 4d); no assertion edited
+REQ-230 BLOCKED-DECIDED build 504ec099b: v230 relay/output-cap 36 passed locally (serverless loopback failures do not reproduce); 1 failure v230_app_publish_honesty_test.py:171 expects '0 to 1, or empty' refused vs REQ-251 (inspire_lib.py:22016); no assertion edited
+REQ-238 PASS local, py: rc2_fix_app_fit_companions + rc2_fix_use_case_views 27 passed, 0 failed (build 504ec099b); not a serverless run
+REQ-232 WAITING GitHub CI run 50456666830 (ci.yml, branch scratch/c98_devp05r6c1, node backend suite); no serverless node run (hold D-C105-11)
+REQ-241 WAITING GitHub CI run 50456666830 (backend and frontend suites); TESTS-PASS pending, walk at final build
+REQ-251 not worked here beyond the v230 conflict above; REQ-1471 fix is on dev (9e9873b69) but I submitted no serverless node run
+Pre-push: noCompanyNames 11 pass, cmp ok, bundle leaves no diff. Created no App, job, alert, dashboard or Genie space (D-33: nothing to delete). Scratch venv and folder are in my own work folder.
+WAITING 50456666830 github-ci read the backend and frontend job conclusions with gh run view 50456666830 -R amralieg/inspire; write REQ-232 and REQ-241 PASS or FAIL with counts, then DONE
