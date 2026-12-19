@@ -1,11 +1,11 @@
-// REQ-594c live walk on the read-only demo run: open a use case value dialog, tick Brand perception and External factor on the Kinds page,
+// REQ-594c live walk on a finished run (--session <id>); the read-only demo run has no value dialog (no Calculate/Edit value button), so it cannot be used: open a use case value dialog, tick Brand perception and External factor on the Kinds page,
 // then check each ticked kind got its own driver page and the Market and public data page shows. One extra shot per page; the row shot is the last page.
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 const SEEN = { pages: [], notes: [] };
 export const spec = {
-  id: 'REQ-594c', title: 'Value dialog: Brand perception and External factor kinds get driver pages and the Market page', needs: [],
-  route: () => '/#/demo/kinds-retail/review',
+  id: 'REQ-594c', title: 'Value dialog: Brand perception and External factor kinds get driver pages and the Market page', needs: ['session'],
+  route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     const out = a.out; const vp = a.viewport || page.viewportSize().width;
     const dlg = page.locator('[role=dialog]');
