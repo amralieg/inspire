@@ -71,6 +71,11 @@ def test_payload_is_serverless_and_pins_the_sha():
     assert p["environments"] and task["environment_key"] and not any(k in p or k in task for k in ci.CLUSTER_KEYS)
 
 
+def test_a_failed_suite_is_not_retried_so_it_reports_failed_not_timedout():
+    p = ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap")
+    assert p["tasks"][0]["max_retries"] == 0
+
+
 def test_payload_without_sha_is_rejected():
     with pytest.raises(ValueError):
         ci.build_payload("", "py", "1/1", "", "/nb", "/snap")

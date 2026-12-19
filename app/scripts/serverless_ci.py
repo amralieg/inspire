@@ -64,6 +64,7 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
     i, n = parse_shard(shard)
     task = {
         "task_key": "ci",
+        "max_retries": 0,  # REQ-1474: a failed suite must report FAILED, not re-run and end TIMEDOUT
         "notebook_task": {
             "notebook_path": notebook_path,
             "source": "WORKSPACE",
