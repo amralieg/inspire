@@ -1,0 +1,4 @@
+REQ-640 FIXED origin/dev f039e503e (fix commits 5967d9394, f708d6d4b, 23fa265ff, 8fac48229; already on dev, no new code needed). Evidence: frontend/test/ui/d4Domains.ui.test.mjs run locally on this branch, 13/13 pass, incl. T-640-01 (tiles per chunk, n of N progressbar, "X found, merged to Y", ready only at end) and T-640-02 (failed chunk retried in halves, no table skipped). Source: DomainsStep.jsx data-domains-dedupe line.
+REQ-640 live walk NOT PERFORMED: no walk script exists for the multi-chunk domains pass and none was authored here. Installed v1.6.2-rc.9 dry-run build of dev on my-aws as scratch App inspire-c98-q640 (installer run 250718186792787 SUCCESS), then deleted the App and its workspace folders (D-33). Needs a walk640 script plus a multi-chunk Discover run to count as live proof.
+Created and deleted: App inspire-c98-q640, folder c98q640 (my-aws). Not created: jobs, alerts, dashboards, Genie spaces.
+DONE f039e503e
