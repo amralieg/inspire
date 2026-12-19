@@ -5,6 +5,8 @@
 # the log is scrubbed of the token, client id and secret before it is shown or saved.
 import base64, json, os, re, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from databricks.sdk import WorkspaceClient
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from walk_grant import grant_app_manage
 
 here, script, out, app = sys.argv[1:5]
 extra = sys.argv[5:]
@@ -12,6 +14,11 @@ w = WorkspaceClient()
 cid = w.dbutils.secrets.get("inspire_walk", "client_id")
 cs = w.dbutils.secrets.get("inspire_walk", "client_secret")
 host = w.config.host.rstrip("/")
+# REQ-189 L07: uninstall is managers-only; make the walk SP a manager of the scratch App it walks (the job owner manages it).
+try:
+    print(f"walk SP CAN_MANAGE on App: {grant_app_manage(w, app, cid)}")
+except Exception as e:
+    print(f"walk SP grant skipped: {type(e).__name__}")
 def mint():
     req = urllib.request.Request(host + "/oidc/v1/token", data=urllib.parse.urlencode(
         {"grant_type": "client_credentials", "scope": "all-apis"}).encode(),
