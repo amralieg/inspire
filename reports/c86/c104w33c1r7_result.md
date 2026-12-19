@@ -26,3 +26,4 @@ REQ-398 FAIL (not proven): needs the built MVP page (record panel, Mark done toa
 REQ-368 no UI surface: decision record (D-UI1B, D-PROF2A, D-VER3A, D-EXTRA4); not walked, profile behaviour is REQ-364/REQ-365.
 D-33 cleanup done and re-verified on my-gcp: App inspire-c98-c104w33c1 deleted (get: does not exist), fixture schema amrali_cat_02.c98_c104w33c1r1_fx deleted with --force (get: does not exist), workspace folders c98c104w33c1, c98c104w33c1r1walks..c98c104w33c1r6walks and /Workspace/Shared/inspire-ai/apps/inspire-c98-c104w33c1 deleted (listing shows none). No job named for this task remained. No code change on this branch.
 Not worked: REQ-079/REQ-398 root cause of the missing Open MVP state, REQ-408 FAIL cause, REQ-368 check.
+DONE a54d01c3efdfce7bccc12c98846a608d7f0494e0
