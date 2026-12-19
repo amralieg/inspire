@@ -222,3 +222,18 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
+    # REQ-582: a run with files="backend/test/a.test.js" died "no test files selected" (the repo-relative path starts with app/)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    d = tmp_path / "app" / "backend" / "test"
+    d.mkdir(parents=True)
+    (d / "a.test.js").write_text("")
+    (d / "b.test.js").write_text("")
+    assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == ["app/backend/test/a.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "b.test.js") == ["app/backend/test/b.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "") != []
