@@ -22,3 +22,4 @@ REQ-1394 NOT-WALKABLE, REQ-1408 NOT-WALKABLE, REQ-1397 NOT-WALKABLE (evidence ab
 D-33 cleanup: no App, job, dashboard, alert or Genie space created by this session (read-only export of two finished runs).
 hz13r2sr4: re-read results.json of runs 900087808083918 (desktop) and 864091266433866 (laptop), my-aws, both TERMINATED:SUCCESS, from the workspace walk folders; ABOUT-01Start, CHANGE-01Start, VALUE-01Start verdict EFFECT at both viewports (awayVia hash #/run, navHit 01 Start, s1 hash #/start), 0 console errors, 0 page errors, 0 bad responses, 0 failed requests. Matches the REQ-1388 PASS line above; no product change needed, shots already in reports/c86/shots/.
 REQ-1406 stays NOT-RUN (about 20 min Discover run exceeds REQ-1088 and L-gen hold applies; needs its own session). No App, job, dashboard, alert or Genie space created (D-33).
+DONE 2810283d5
