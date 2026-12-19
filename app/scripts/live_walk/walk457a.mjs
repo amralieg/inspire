@@ -20,6 +20,7 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
   if (found) {
     m = mark(log); await btn.click(); const dlg = page.locator('[role=dialog]');
     await dlg.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {}); await settle(page, 2000);
+    await page.locator('[data-wizard-header]').first().getByText('Look').first().waitFor({ timeout: 30000 }).catch(() => {}); // the steps load after the dialog opens ("Loading the steps...")
     const head = await page.getByRole('heading', { name: 'How should I build the App?', exact: true }).count();
     const std = await page.locator('[data-build-choice="standard"] input').isChecked().catch(() => false);
     const adv = await page.locator('[data-build-choice="advanced"] input').isChecked().catch(() => true);
@@ -28,7 +29,7 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
     const next = await page.getByRole('button', { name: 'Next', exact: true }).getAttribute('class').catch(() => '');
     await row('first_step', m, head === 1 && std && !adv && stepsOk, `heading ${head}, standard checked ${std}, advanced checked ${adv}, steps "${steps.replace(/\s+/g, ' ').slice(0, 80)}", next primary ${/primary/.test(next || '')}`);
     for (const want of ['What', 'Look', 'Build']) {
-      m = mark(log); await page.getByRole('button', { name: 'Next', exact: true }).click().catch(() => {}); await settle(page, 1500);
+      m = mark(log); await page.getByRole('button', { name: 'Next', exact: true }).click().catch(() => {}); await page.locator('[data-wizard-header] [aria-current="step"]').filter({ hasText: want }).first().waitFor({ timeout: 15000 }).catch(() => {}); await settle(page, 1000);
       const cur = (await page.locator('[data-wizard-header] [aria-current="step"]').innerText().catch(() => '')).trim();
       await row(`step_${want}`, m, cur.includes(want), `current step "${cur}"`);
     }
