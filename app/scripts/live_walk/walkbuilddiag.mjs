@@ -8,5 +8,5 @@ const links = await page.locator('a[href*="/build/"]').evaluateAll((e) => e.map(
 let out = `links=${JSON.stringify(links)}\n`;
 const btn = page.getByRole('button', { name: /Rebuild MVP|View build|Build page/ }).first();
 out += `rebuild buttons=${await page.getByRole('button', { name: /Rebuild MVP/ }).count()}\n`;
-for (const h of links.slice(0, 3)) { await page.goto(`${APP}/${h.startsWith('#') ? h : '#' + h}`); await settle(page, 6000); out += `\n--- ${h}\n` + (await page.locator('body').innerText()).slice(0, 6000); }
+for (const h of [`#/build/${a.session}/${a.uc || 'AI043UC001'}`]) { await page.goto(`${APP}/${h}`); await settle(page, 6000); out += `\n--- ${h}\n` + (await page.locator('body').innerText()).slice(0, 6000); }
 writeFileSync(`${a.out}/builddiag.txt`, out); console.log(out.slice(0, 3000)); await browser.close();
