@@ -8,3 +8,4 @@ REQ-644_desktop PASS 1440x900, build v1.6.2-rc.9 (dev 357905845), App inspire-c9
 REQ-644_laptop PASS 1280x800, same build/run/clicks, GET /api/catalogs read 1 time, console errors 0, 4xx/5xx 0; screenshot reports/c86/q644sr3_shots/REQ-644_laptop.png
 REQ-644 PASS (fix already on dev: 0fa2e5503, c7fccc2bb, merged e809d3919; no code change). Not checked: served asset hash vs build (walker does not record it).
 D-33 cleanup: deleted App inspire-c98-q644 (gone from apps list), workspace folders c98q644, walks/q644sr1_20261219T063930Z, walks/q644sr2 (0 left). Installer job 648028752710240 was already gone (one-time job); installer run 331068925996739 and walk job 690291295214226 are terminated runs. No schema named for this App exists in amr_ali_cat; the installer used the shared default schema, which I did not drop (not mine alone). Local settings ~/rcset_q644s.json and ~/c98w/q644s left (my own, not persisted).
+DONE 2fa9801b5
