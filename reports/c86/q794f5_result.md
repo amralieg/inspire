@@ -1,0 +1,2 @@
+REQ-794 NOT-WALKABLE scratch/c98_q794f5 fb6fad74e ledger row is a process ask (Amr 2026-12-04: "also start attack the whole ledger now, give me an ETA for all ledger done"); no code path, no UI to click. origin/dev already carries the earlier verdict in f78510580 (c104w61 result: PASS, not code), merged in fb6fad74e. Answered by the coordinator heartbeat (ETA). No code change, no test change, no App/job/alert/dashboard/Genie space created (D-33: nothing to delete).
+DONE 8a1fcd691
