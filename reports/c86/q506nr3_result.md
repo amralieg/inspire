@@ -22,3 +22,7 @@ W07_domains PASS run 732694568468779
 W08_review PASS run 732694568468779
 W09_launch PASS Discover launched, job run 435224093137903, session 1797641059714649505
 M01_monitor PASS monitor page, run 732694568468779
+q506nr3: added app/scripts/live_walk/walk506.mjs (REQ-506 Mission Control row spec: top bar with picker, Screen|Genie switch, value chip, avatar menu; no nav.side, no dock; Genie opens). Needs the built MVP App URL, so it runs after mvp.mjs.
+q506nr3: submitted journey.mjs --phase review --session 1797641059714649505 on my-aws as run 662067743415899, results /Workspace/Users/amr.ali@databricks.com/walks/q506nr3_20261219T011214Z
+D-33 to clean when done: App inspire-c98-q506n, schema amr_ali_cat.c98_q506n_fx, install schema, workspace folder c98q506n, walk folders under /Workspace/Users/amr.ali@databricks.com/walks/q506nr1_*, q506nr2_*, q506nr3_*, the Discover job run of session 1797641059714649505 and any jobs the App creates.
+WAITING 662067743415899 my-aws when TERMINATED: export /Workspace/Users/amr.ali@databricks.com/walks/q506nr3_20261219T011214Z, record review rows PASS/FAIL, then submit mvp.mjs via submit_walk.py (journey session 1797641059714649505), then submit walk506.mjs with --app <built MVP App URL>
