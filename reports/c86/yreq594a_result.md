@@ -2,4 +2,4 @@ REQ-594a PASS 01670758d Already satisfied on origin/dev 01670758d: formula bar o
 REQ-594a PASS live walk (prior brief q594af5c1r3, branch scratch/c98_q594af5c1r3 efaf072ee): serverless walk run 274146197100625 on my-uae, App inspire-c98-q594af5c1 (v1.6.2-rc.9 dry-run build containing bab3d9443): formula bar at the top of every step (data, kinds, driver, adjustments, economics, story, terms), 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx; shots in reports/c86/q594af5c1r3_shots/ on that branch. That App, folder and schemas were already deleted (D-33).
 Not re-run here: local node test (no node_modules in this clone; serverless node suites are on hold per D-G13-14, so a fresh run would be refused); no new walk, so nothing was created and nothing needs deleting.
 Lines added/removed: src 0/0, tests 0/0.
-DONE 01670758d
+DONE d962fedaf
