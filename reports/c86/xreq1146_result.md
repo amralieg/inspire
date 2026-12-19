@@ -1,0 +1,8 @@
+# xreq1146 result (REQ-1146)
+REQ-1146 FIXED-ON-DEV origin/dev 65749d6aa: fix e9ef235e3 (boundSql in app/scripts/live_walk/walk634.mjs binds MULTI to an empty ARRAY<STRING> cast and RANGE to NULL/DATE defaults before running each dataset SQL) is an ancestor of dev. Root cause: walk634 T-DASH-01 sent dataset SQL with :filter_N parameters unbound (the "fixdashparam" BLOCK was this probe, not the dashboard); the agent's decided test is untouched, so no sentinel default is needed. Closing grep: boundSql appears 2 times in walk634.mjs (definition line 12, single call site line 35).
+Test run on current dev: node --test app/scripts/live_walk/test/walk634.test.mjs = 24 tests, 23 pass, 1 fail. REQ-1146 T-DASH-01 (MULTI and RANGE bound to defaults) PASSES. The 1 fail is the unrelated "REQ-634: Genie-first App passes once the spec switches to Screen" (locator.click timeout 1500ms in openScreen.mjs on this Arclet's headless shell); q1146g7 saw 24/24 on another machine. Not touched. Fail-first was shown by the prior builder (1 fail before e9ef235e3).
+REQ-1146 NOT-WALKABLE the fix is in the walk script, not the App; the MVP build page has no dashboard to walk (c104w18r5). No serverless run submitted (node-suite hold D-G13-14). No GitHub CI run cited: dev runs are pending or failed per REQ-1471.
+D-33: created no Apps, jobs, alerts, dashboards or Genie spaces; nothing to delete.
+Lines added/removed: src 0/0, tests 0/0 (no change needed; only this report added).
+Not worked: live re-run of walk634 against a real dashboard; the REQ-634 Genie/Screen timeout failure; ledger row status (coordinator).
+DONE d00f9ba01
