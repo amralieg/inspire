@@ -11,3 +11,5 @@ To delete under D-33 after the walk: App inspire-c98-g609r1 (my-uae), installer 
 g609r5: walk run 1116150182001092 TERMINATED:SUCCESS on my-uae; results.json fetched from results folder g609r4_20261219T132529Z.
 REQ-609 PASS desktop 1440x900 shot shots/REQ-609_desktop.png; App https://inspire-c98-g609r1-3642885996758754.14.azure.databricksapps.com (build v1.6.2-rc.9 from dev d28e84d1d), Discover session 1797685385092465541, run 1116150182001092; verified: counts row, equal cards, disclaimer + Why?, editable hours (6/80/16 hours each, 54 hours total, rate 250); 0 console errors, 0 page errors, 0 4xx/5xx; branch 80a5b4e35
 REQ-609 PASS laptop 1280x800 shot shots/REQ-609_laptop.png; same App and run; 0 console errors, 0 page errors, 0 4xx/5xx; branch 80a5b4e35
+D-33 cleanup done: App inspire-c98-g609r1 (my-uae, state DELETING), schemas vibe_airline_v509.c98_g609r2_src and vibe_airline_v509._inspire (my-uae), amrali_wwi.c98_g609_src (my-gcp), workspace folders c98g609r1 and c98g609r2walks (my-uae) deleted and verified absent. Nothing refused. Lines: src +0 -0, tests +0 -0.
+DONE 4c8a2360b
