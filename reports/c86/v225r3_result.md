@@ -13,3 +13,4 @@ REQ-225 PASS desktop 1440x900 build v1.6.2-rc.9 of dev 56d14ea0e, App inspire-c9
 REQ-225 PASS laptop 1280x800 same build/App/run: identical clicks and facts (40 GRANT lines copied, box scrolls 1340>224), 0 console errors; shot reports/c86/shots/REQ-225_1280x800.png
 D-33: deleted App inspire-c98-v225 (my-gcp, delete accepted, state DELETING); no jobs, alerts, dashboards or Genie spaces were created by this walk (jobs list shows no v225 job).
 Not done: no serverless node-suite run (CI hold); node suites to be proven on GitHub CI for this branch by the coordinator.
+DONE 675587124
