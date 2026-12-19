@@ -25,4 +25,4 @@ B06_mvp_assets_green FAIL desktop and laptop: Open MVP did not reach a build pag
 Not rerun: HARD STOP L-gen (16:05Z) bars every MVP build click until REQ-1481 to REQ-1485 are on dev; a rerun of B02-B06 is BLOCKED on REQ-1481 and needs a fresh wizard load root cause (possible cause not confirmed: use-case endpoint slow or schema store recreated by shared cleanup).
 D-33: App inspire-c98-qe2e01f1 no longer exists on my-aws (apps get: does not exist or is deleted); no jobs, dashboards, alerts or Genie spaces created by this session. Skipped (destructive, earlier cancel denied by classifier): cancel of stale walk runs 285057095178121, 1074231948007603, 295551298461234, 656838549562514. No code change in r12. Not worked on: other REQ rows.
 r12b: walker fix 20873e245 (alertRecipient, wizardLoading in mvpChecks.mjs, fail-first tests) added to this lineage; B02-B06 not re-walked live (App gone, REQ-1481 hard stop). B01 PASS, B02-B06 FAIL stand.
-DONE X
+DONE d6581eee8
