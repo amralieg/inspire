@@ -1,0 +1,3 @@
+REQ-650 FIXED-ON-DEV 9510676c2 fix already on origin/dev: e679c4fde (merged e85041ee5), fail-first test app/frontend/test/ui/c26Sw3bValueScreens.ui.test.mjs (ramp card and Y1-Y3 card one height, ramp line spans >= 80% at 1440x900 and 1280x800). Live proof pending: scratch install of origin/dev (dry-run release v1.6.2-rc.9-dry) on my-gcp as App inspire-c98-q650, catalog c98_wk8_inst schema q650_inst.
+Created for D-33 cleanup: schema c98_wk8_inst.q650_inst, App inspire-c98-q650, workspace folder c98q650.
+WAITING 430022927095451 my-gcp when installer run SUCCESS: open App inspire-c98-q650, Value wizard Terms page, screenshot Revenue ramp / Y1-Y3 at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx), record PASS/FAIL, then delete App, schema, folder
