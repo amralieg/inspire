@@ -1,0 +1,3 @@
+REQ-048 build: v1.6.2-rc.1 dry-run from origin/dev 56d14ea0e on my-gcp, scratch App inspire-c98-v048, catalog c98_wk8_inst
+Brief note: the ledger row for REQ-048 is the scheduled-refresh row (excluded by D-NO30M); the gap named in the brief (Copy clipboard text, scrollable statement box in the permission dialog) is walked with app/scripts/live_walk/walk048.mjs.
+WAITING 311221748700964 my-gcp installer job for inspire-c98-v048 is running (about 7 min); when SUCCESS, run: submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks walk048.mjs v048 -- --app-sp <App SP client id> --schema c98_wk8_inst.<schema>; then record REQ-048 PASS|FAIL, fix with a fail-first test if FAIL, and delete the App (D-33).
