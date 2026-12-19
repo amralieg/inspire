@@ -15,3 +15,11 @@ REQ-537 NOT-RUN same (One by one wizard needs an agent-written focus_spec).
 REQ-539 NOT-RUN same (focus spec feeds the generated App; validator has no UI of its own).
 Created and left in place for the continuation: App inspire-c98-wb39 (D-33 deletion pending after the walks), workspace folders under /Workspace/Users/<me>/walks (wb39r1_*, wb39r1b_*, wb39r1mvp_*). Grants on scratch catalog schemas are kept.
 
+
+wb39r2 (origin/dev d3e8b1a94, App inspire-c98-wb39 on my-aws): MVP build walk run 131058963049434 had only waited 60 s; its MVP cell read "?" (B04 to B06 FAIL on timing), the MVP build job 79484786431717 (run 384074025918262, Prioritize Sets for Reprint Decisions) was still RUNNING at 09:12Z, so no generated App exists yet. REQ-538 diagnostic walk walk538diag.mjs (DOM counts of [data-use-case-row], light rows, keys) submitted as run 729541762626553, results folder walks/wb39r2diag_20261219T091231Z.
+REQ-534 NOT-RUN waiting on generated App
+REQ-535 NOT-RUN waiting on generated App
+REQ-536 NOT-RUN waiting on generated App
+REQ-537 NOT-RUN waiting on generated App
+REQ-539 NOT-RUN waiting on generated App
+WAITING 729541762626553 my-aws read results.json DIAG line in walks/wb39r2diag_20261219T091231Z to find why only 20 rows are in the DOM; then check MVP run 384074025918262 (job 79484786431717): when SUCCESS find the generated App (databricks apps list, name from the use case AI046UC001), walk REQ-534/535/536/537/539 with rowwalk scripts at 1440x900 and 1280x800, then delete App inspire-c98-wb39, the generated App, the MVP job and walk folders (D-33)
