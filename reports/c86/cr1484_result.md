@@ -4,4 +4,4 @@ Fail-first check: with 69a66e7d8 reverted (tests kept) test_match_plan_with_a_ty
 Closing grep: "domain must be one word" exists only in inspire_lib.py (validator, in both copies) and the test docstring.
 No code change in this branch, so no notebook regeneration or UI build. Not walked: needs only the unit proof. Created assets: none.
 Lines: +0 -0 src, +0 -0 tests.
-DONE 1d4cefb7a
+DONE bc8c625a4
