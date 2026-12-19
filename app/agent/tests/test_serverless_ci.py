@@ -255,3 +255,29 @@ def test_successful_npm_ci_returns_quietly(tmp_path, monkeypatch):
     runner = _load_runner()
     monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, "added 300 packages"))
     runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
+
+
+def test_every_node_suite_installs_the_dependency_folders_the_github_job_installs():
+    """REQ-1471: frontend tests require 'express' from app/backend and the backend suite ran with no npm ci at all; each suite installs the same folders as its ci.yml job."""
+    runner = _load_runner()
+    assert runner.NODE_DEPS["backend"] == ["app/backend", "app/frontend"]
+    assert runner.NODE_DEPS["frontend"] == ["app/backend", "app/frontend"]
+    assert runner.NODE_DEPS["shell"] == ["app/agent/agent/app_shell/web"]
+
+
+def test_node_setup_runs_npm_ci_per_folder_then_installs_the_playwright_chromium(tmp_path, monkeypatch):
+    """REQ-1471: shell/frontend died with 'browserType.launch: Executable doesn't exist'; the runner installs chromium from the folder that holds playwright."""
+    runner = _load_runner()
+    calls = []
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (calls.append((cmd[:3], os.path.relpath(cwd, str(tmp_path)))) or (0, "ok")))
+    runner.node_setup("frontend", str(tmp_path), {"PATH": "/usr/bin"})
+    assert calls == [(["npm", "ci", "--no-audit"], "app/backend"), (["npm", "ci", "--no-audit"], "app/frontend"),
+                     (["npx", "playwright", "install"], "app/frontend")]
+
+
+def test_node_setup_surfaces_a_failed_playwright_install(tmp_path, monkeypatch):
+    runner = _load_runner()
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (1, "download failed") if cmd[0] == "npx" else (0, "ok"))
+    with pytest.raises(RuntimeError) as e:
+        runner.node_setup("shell", str(tmp_path), {"PATH": "/usr/bin"})
+    assert "playwright install rc=1" in str(e.value)

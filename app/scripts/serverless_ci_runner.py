@@ -160,6 +160,21 @@ def install_node_deps(cwd, env):
         raise RuntimeError("npm ci rc=%d in %s\n%s" % (code, cwd, out[-3000:]))
 
 
+NODE_DEPS = {"backend": ["app/backend", "app/frontend"], "frontend": ["app/backend", "app/frontend"],
+             "shell": ["app/agent/agent/app_shell/web"]}  # the folders each ci.yml job runs `npm ci` in; the last one holds playwright
+
+
+def node_setup(use, root, env):
+    """REQ-1471: install every dependency folder the suite's ci.yml job installs, then the playwright chromium its browser tests launch."""
+    dirs = [os.path.join(root, d) for d in NODE_DEPS[use]]
+    for d in dirs:
+        install_node_deps(d, env)
+    code, out = run(["npx", "playwright", "install", "chromium"], dirs[-1], env)
+    print("playwright install rc=%d" % code)
+    if code:
+        raise RuntimeError("playwright install rc=%d in %s\n%s" % (code, dirs[-1], out[-3000:]))
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -213,8 +228,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
-        if use != "backend":
-            install_node_deps(cwd, node_env)
+        node_setup(use, root, node_env)
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
         code, out = run(["node", "--test"] + extra + rel, cwd, node_env)
