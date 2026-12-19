@@ -2,4 +2,4 @@ REQ-636 FIXED-ON-DEV 327664c63 origin/dev already satisfies the row: fix 16b4a2d
 REQ-636_desktop PASS 1440x900 (prior walk, branch scratch/c98_q636r2 aa84820bf, build v1.6.2-rc.9 f039e503e, run 1020777706470751 on my-gcp): catalog > schema > table in both lists, 0 console errors, no 4xx/5xx, shot reports/c86/q636r2_shots/REQ-636_desktop.png. Not re-walked: no Classify source change since that build.
 REQ-636_laptop PASS 1280x800 (same build and run), shot reports/c86/q636r2_shots/REQ-636_laptop.png. Served asset hash was not recorded by that walk (not verified).
 No code change, no new test, no App/job/folder created in this session (D-33: nothing to delete). Lines added/removed: src 0/0, tests 0/0.
-DONE
+DONE 01e134b95
