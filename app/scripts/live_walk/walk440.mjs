@@ -53,7 +53,8 @@ export const spec = {
   async expect(page, a) {
     const c = checks();
     c.ok(a.state, `no [data-value-box] state on the wizard's value panel; panel text: ${a.panelText}`);
-    c.ok(/Review & build/i.test(a.header), `wizard header step is "${a.header}", not Review & build`);
+    // The value panel lives on the summary step, labelled "Review & build" in Advanced and "Build" in the Standard flow (implementWizard.js:143).
+    c.ok(/^(\d+\.\s*)?(Review & build|Build)$/i.test(a.header), `wizard header step is "${a.header}", not Review & build / Build`);
     c.ok(!a.buttons.some((b) => /^(Keep|Calculate now|Skip)/.test(b)), `removed buttons are back: ${a.buttons.join(' | ')}`);
     c.ok(a.dialog, `Edit / Calculate value did not open the "Calculating Value at Stake for" dialog; buttons: ${a.buttons.join(' | ')}`);
     c.ok(a.overflow <= 0, `sideways scroll of ${a.overflow}px`);
