@@ -175,3 +175,14 @@ test('REQ-1260: an unreadable source still reads the session for the whole-catal
   assert.equal(got.data.checks.sources.ok, false);
   assert.ok((seen.state.sessionReads || 0) >= 1, 'the offer reads the scope');
 });
+
+// REQ-1260: the cold preflight was ~3.7 s because its stages ran one after another; stages that do not depend on each other overlap,
+// so the wall time is the longest dependency chain (output | use case + history, then sources), not the sum of every statement.
+test('REQ-1260: the preflight stages overlap, so its wall time stays within the longest dependency chain (must fail before the fix)', async () => {
+  const LAT = 150;
+  const t0 = Date.now();
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
+  const ms = Date.now() - t0;
+  assert.equal(got.data.checks.sources.ok, true);
+  assert.ok(ms < LAT * 6, `preflight took ${ms} ms with ${LAT} ms per call`);
+});
