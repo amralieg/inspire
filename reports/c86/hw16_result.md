@@ -1,0 +1,3 @@
+REQ-225 NOT-WALKABLE no product surface (python suite gates). dev febd13410; tests v172_message_interpolation_gate, v168_overview_done_today, v164_settings_decisions: 79 passed.
+REQ-253 NOT-WALKABLE no product surface (redaction, preview sample, hold gate). dev febd13410; tests v169_one_redaction, v161_preview_sample, v163_hold_gate: 119 passed (v161_preview_sample re-run after installing pandas in the test venv: 26 passed).
+REQ-271 NOT-WALKABLE no product surface (tracking, progress, step rows). dev febd13410; tests v163_no_legacy_tracking, v190_progress_and_recovery, v195_live_round2: 36 passed.
