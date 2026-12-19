@@ -20,4 +20,9 @@ B04 FAIL MVP build for the use case AI064UC001 (customers segmentation, not the 
 REQ-330 FIXED origin/dev e885ca4e7 (fix landed). Live walk: B01-B03 PASS (run 545293177452127), B04 FAIL as above, MVP App rows not walked.
 Not done: no resubmit with --uc on an orders use case; D-33 cleanup not yet done (App inspire-c98-wk330c106, schemas amr_ali_cat.c98_wk330c106_inst and amr_ali_cat_02.c98_wk330c106_data, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106).
 Lines added/removed: src 0/0, tests 0/0.
-BLOCKED MVP build fails in Implement Use Cases for AI064UC001 (RuntimeError at inspire_lib.py:62123); need the Build-page step error from the App, then a rerun with --uc on an orders use case
+
+Continuation kreq330r1: run 226772729324709 (my-aws) TERMINATED:SUCCESS. results.json: B01 FAIL (no Build MVP button on list), B04 FAIL (MVP cell "?" for 25 min), B05/B06 FAIL (no build page). The read-only walk did not capture the Build-page step error text; the underlying failed run 538675474825756 only says RuntimeError "The use case MVP failed for AI064UC001" at inspire_lib.py:62123 (all outcomes failed, none refused, i.e. a real build failure, not a data/settings stop).
+Classified product-side (not infrastructure): no MVP was resubmitted (several-hour build, REQ-1088, the same use case already failed once).
+REQ-330 FIXED origin/dev e885ca4e7 (fail-first test f12_genie_answer_test on dev; web genieAnswerView 9 pass). Live walk (orders-by-payment-method, SQL = 3000): FAIL/not reached, repro = install dev on my-aws, build MVP for AI064UC001 in the Implement Use Cases step; needs its own row. Lines added/removed src 0/0, tests 0/0.
+D-33 cleanup done on my-aws: deleted App inspire-c98-wk330c106, schemas amr_ali_cat.c98_wk330c106_inst and amr_ali_cat_02.c98_wk330c106_data, workspace folders c98wk330c106, walks_wk330c106r1, walks_wk330c106r2 (verified gone). No MVP App/job/Genie space of the build was found by name. No refused deletes.
+DONE e885ca4e7
