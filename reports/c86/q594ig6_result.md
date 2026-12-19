@@ -1,0 +1,3 @@
+# q594ig6 result
+REQ-594i FIXED(already on dev) scratch/c98_q594ig6@e32c4d162 Already satisfied on origin/dev e32c4d162: 21fca53fa removed VALUE_DISPLAY_CAP and CASE_CEILING; 9c2efa04a, a26956c88, d4ad9db40 completed the plumbing. Earlier builders q594i (bcadfff59) and q594if5 (5f7fced53) found the same and ran local tests. Serverless proof run 332501625566461 on my-adp (backend suite: r594_plausibility, valueRunReview*, valueTotals*) pending. NOT-WALKABLE: a total over 20M needs a real run above 20M. No code change, no App, job or asset created, nothing to delete.
+WAITING 332501625566461 my-adp read the run result (serverless_ci.py output / databricks runs get-output), record pass/fail counts here, then write DONE e32c4d162
