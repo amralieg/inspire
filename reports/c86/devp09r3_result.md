@@ -20,3 +20,10 @@ Created resources (D-33): none.
 devp09r3 run diagnosis (my-adp, raw outputs read): backend 344959339377729 TIMEDOUT at ~3070s (3000s limit, unsharded, no counts); shell 505780604024098 rc=1 "browserType.launch: Executable doesn't exist ... chromium_headless_shell" (playwright browser never installed); frontend 479446797388770 rc=7 "Cannot find module 'express'" (app/frontend tests require app/backend deps, only app/frontend was npm-installed), junit_tests=0. npm ci itself succeeded this time (no 'npm ci rc=' error).
 devp09r3 fix (REQ-1471): serverless_ci_runner.node_setup() installs every folder the ci.yml job installs (NODE_DEPS) then `npx playwright install chromium`; the backend suite previously ran no npm ci. Fail-first tests test_every_node_suite_installs_the_dependency_folders_the_github_job_installs, test_node_setup_runs_npm_ci_per_folder_then_installs_the_playwright_chromium, test_node_setup_surfaces_a_failed_playwright_install: 3 failed before, test_serverless_ci.py 30 passed after. noCompanyNames 11/11, notebook cmp ok, bundle leaves no diff.
 SERVERLESS CI HOLD (D-G13-14): no new serverless node-suite run submitted; node suites proven on GitHub CI for this branch via workflow_dispatch (run id below).
+REQ-421 PASS py 288866920215095 on my-gcp (earlier run), 173 passed 0 failed
+REQ-418 PENDING GitHub CI run 50443888559 (backend + frontend jobs, branch scratch/c98_devp09r3 @ bf5f93c5f); py part passed; screen row: walk at final build
+REQ-426 PENDING GitHub CI run 50443888559 (app-shell-web jobs)
+REQ-460 PENDING GitHub CI run 50443888559; screen row: walk at final build
+REQ-484 PENDING GitHub CI run 50443888559 (py part passed); screen row: walk at final build
+Created resources (D-33): none (no Apps, jobs, schemas or folders beyond my own work folder).
+WAITING 50443888559 github read raw per-job pass/fail counts with `gh run view 50443888559 --repo amralieg/inspire`, write one PASS|FAIL line per row (screen rows as TESTS-PASS ... walk at final build), push, report DONE; if the playwright install or npm ci fails on GitHub, that is a product failure to fix
