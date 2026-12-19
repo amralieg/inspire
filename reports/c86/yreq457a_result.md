@@ -1,3 +1,4 @@
 REQ-457a FIXED scratch/c98_yreq457a 3814bbfd0 already on origin/dev (commits bda2fb46b, e9a4b7285, 0b19db1f6, eb7a4a633, 5f8682061): first step "How should I build the App?", Standard (What, Look, Build) default and highlighted, Advanced keeps the current steps. Re-run on dev head 3814bbfd0: buildWizardSteps.test.mjs 11/11 pass. buildWizardStandard.ui.test.mjs not re-run here (UI test needs a browser; q457ar2 recorded 10/10 incl. 1280x800 on 92c9a45ed). No code change, 0 lines added or removed (src, tests).
 REQ-457a NOT-WALKABLE the demo Build MVP button is disabled (read-only), so the wizard cannot open on a fresh install (q457ar1 walk 471633879472495); a live check needs a finished discovery run, not started. Proof is the passing tests on dev.
 D-33: nothing created (no App, job, alert, dashboard or Genie space); no install or run submitted.
+DONE 2b4b4a680
