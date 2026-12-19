@@ -12,3 +12,4 @@ R01 PASS laptop 1280x800 same build, run 19756507826983 my-gcp: B01, B02, B02s P
 REQ-1116 PASS origin/dev 603d20ceb live on my-gcp at both viewports. No new code on this branch.
 D-33 cleanup: App inspire-c98-h1116 deleted (confirmed "does not exist"); workspace folders walks_h1116r1, walks_h1116r3, c98h1116 deleted on my-gcp. No jobs, alerts, dashboards or Genie spaces created by me (the installer run and the two walk runs were one-off serverless runs). Walk screenshots live only in the deleted folders; evidence kept here as run ids.
 NOT WORKED ON: nothing outstanding for REQ-1116; Medium and below untouched. Node suites not run (no code change).
+DONE e8b6c15de
