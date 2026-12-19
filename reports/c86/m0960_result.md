@@ -1,0 +1,2 @@
+REQ-0960 DUPLICATE scratch/c98_m0960 80ffe7d91 Process ask ("land upg8/upg9 fixes and gen-labels follow-ons when CI is clean"), not a code defect. Superseded by REQ-0975 (DONE, same ask: merge upg9 when CI is clean). upg8 and upg9 are on origin/dev (merge 5583fc409, ancestor of dev 80ffe7d91; results 01439fc30, 3edbe59c0). No gen-labels commits or ledger rows are named on dev, so no separate follow-on exists to land. No code change; not walkable (NOT-WALKABLE). Nothing created, so nothing to delete (D-33).
+DONE 80ffe7d91
