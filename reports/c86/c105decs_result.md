@@ -35,3 +35,4 @@ Pre-push: noCompanyNames 11 pass; app/dbx_inspire_ai_agent.ipynb equals app/agen
 - Only one personReads test failed on dev. req826RequestAccessCopy (3), sec02_at2_session_routes (41), c33Fail1ReviewLaunch (3), c98PersonScope403 (26), accessRequest (20) all pass on dev unchanged, so no other test needed editing. The other failing test in the c104fx03b report (tab names) is that branch's, not changed here.
 
 Lines: src +26/-15 (inspire_setup.py, artifactFiles.js, ResultsOverview.jsx); tests +33/-18.
+DONE aec49d941c5a07147a8a149448d32fa7b41426ff
