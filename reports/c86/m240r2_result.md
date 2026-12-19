@@ -1,0 +1,4 @@
+REQ-240 FIXED 8e6c7589c already on origin/dev (implementWizard.js missingSourcePick; tests implementPickedTableMissing.test.js, p59MissingSourcePick.ui.test.mjs). Live walk in progress.
+Fixture: the GRANT of MODIFY on the App's session and use-case tables to the walk identity succeeded this time; a clone session 1797670158339797999 (source table renamed to a missing schema) was inserted on scratch App inspire-c98-m240 (my-gcp, catalog c98_wk8_inst). Walk script app/scripts/live_walk/walk240.mjs.
+Created (D-33, delete after the walk): App inspire-c98-m240, fixture rows for session 1797670158339797999 in c98_wk8_inst._inspire.__inspire_session and __inspire_usecases, MODIFY grants on those two tables.
+WAITING 869207690531712 my-gcp read results in /Workspace/Users/amr.ali@databricks.com/c98m240r2walk/m240r2_20261219T105051Z (results.json, shots/), record PASS/FAIL per viewport, delete fixture rows, grants and App, set DONE
