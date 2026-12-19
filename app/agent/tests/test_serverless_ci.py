@@ -238,3 +238,20 @@ def test_files_globs_match_repo_relative_paths_as_well_as_basenames(tmp_path):
     assert runner.collect(str(tmp_path), "backend", "app/backend/test/a.test.js") == want
     assert runner.collect(str(tmp_path), "backend", "a.test.js") == want
     assert runner.collect(str(tmp_path), "backend", "backend/test/*.test.js") == ["app/backend/test/a.test.js", "app/backend/test/b.test.js"]
+
+
+def test_archive_from_subdirectory_keeps_repo_root_paths(tmp_path):
+    """REQ-471: --repo pointing at a subdirectory must still archive from the repo root, else the runner finds no tests."""
+    import subprocess
+    import tarfile
+    top = tmp_path / "top"
+    (top / "app" / "agent" / "tests").mkdir(parents=True)
+    (top / "app" / "agent" / "tests" / "test_x.py").write_text("")
+    git = ["git", "-C", str(top), "-c", "user.email=a@b.c", "-c", "user.name=n"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True)
+    sha = subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    dest = tmp_path / "s.tgz"
+    ci.archive(str(top / "app"), sha, str(dest))
+    assert "app/agent/tests/test_x.py" in tarfile.open(dest).getnames()
