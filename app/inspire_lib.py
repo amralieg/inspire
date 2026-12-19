@@ -12632,7 +12632,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "727bdc713603bf4cdd82ad30d9ad9461d36ebd6989334ace09a188e7c9d3b7b1", "size": 304175}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "7118d6c45b6c86e52c354af9602ddd75541f0860a91a9e3af10c5e4c237003b8", "size": 306158}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -13846,6 +13846,8 @@ def inspire_main(run=INSPIRE_RUN, dbu=None, launcher_cls=None, out=print):
                 inspire_run_stage(INSPIRE_RUN_STAGES[0], out=out)
                 inspire_apply_assumptions(globals().get("spark"), inspire_widget("result_table", "") or run.get("result_table"),
                                           run.get("use_case_id"), run=run)
+                if "dbutils" in globals():
+                    globals()["dbutils"] = inspire_setting_dbutils(globals()["dbutils"], globals().get("INSPIRE_SETTINGS_APPLIED"))
                 inspire_check_settings_read(run, log["trigger"])
                 inspire_scope_start(globals().get("spark"), run, out=out)
                 inspire_guard_decimals(globals().get("spark"))
@@ -63506,7 +63508,8 @@ class JobLauncher:
         "workspace each time a step runs, so the work done before the limit is kept. "
         "Run the notebook with a one-time serverless "
         "run (databricks jobs submit) with the Execution widget set to Here and run_profile set to preview, and keep fixing it "
-        "until it runs from top to bottom or the instruction's stop rule applies. The stop rule counts only for a run of cells "
+        "until it runs from top to bottom or the instruction's stop rule applies; never run it again unchanged after a failed "
+        "run: change the cells its error names first. The stop rule counts only for a run of cells "
         "that do what the instruction and its Implementation Choices say: cells that read other columns or tables than those "
         "name are a defect to fix before the run counts. A run denied a privilege on the result table, the model the widgets "
         "name or a source table is not a defect to code around: never catch the error or skip the step that needs it, such as "

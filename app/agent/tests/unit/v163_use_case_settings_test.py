@@ -210,6 +210,31 @@ def test_a_declared_setting_no_step_reads_is_refused_at_build(agent_ns):
     assert "Use case outcome: wrote 1 row" in " ".join(p for p in printed if isinstance(p, str))
 
 
+WIDGET_READ = ("SEEN = []\n\ndef run_use_case():\n    SEEN.append(float(dbutils.widgets.get('min_probability')))\n"
+               "    return {'status': 'written', 'rows_written': 1, 'as_of_date': '2026-01-01', 'run_id': 'r-1'}\n")
+
+
+def test_a_step_that_reads_its_setting_widget_by_name_counts_as_read_and_gets_the_app_value(agent_ns):
+    """REQ-1477: a built notebook read min_group_rows with dbutils.widgets.get inside its step; the preview refused it as unread
+    and the App's value never reached that read. The read counts, and the step gets the value an owner saved."""
+    ns, dbu, printed = _main(agent_ns, WIDGET_READ, {"execution": "Here", "min_probability": "0.2"},
+                             {"settings": [PROBABILITY], "settings_read": True, "use_case_id": "N01-U01"})
+    ns.update(dbutils=dbu, spark=_saved([{"name": "min_probability", "value": 0.6, "changed_by": "pat.lee",
+                                          "changed_at": "2026-10-28T09:00:00"}]))
+    ns["inspire_main"](dbu=dbu, out=printed.append)
+    assert ns["SEEN"] == [0.6], "the step's own widget read gets the App's value"
+    assert not any("no step of this notebook reads" in str(p) for p in printed)
+    assert ns["dbutils"].widgets.get("execution") == "Here", "every other widget reads as before"
+
+
+def test_a_refused_unread_setting_says_a_rerun_with_no_change_stops_the_same_way(agent_ns):
+    """REQ-1477: the build agent resubmitted a red readiness preview with no change about once a minute."""
+    ns, dbu, printed = _main(agent_ns, UNREAD, {"execution": "Here"}, {"settings": [PROBABILITY], "settings_read": True})
+    with pytest.raises(RuntimeError, match="with no change to its steps stops the same way"):
+        ns["inspire_main"](dbu=dbu, out=printed.append)
+    assert "never run it again unchanged after a failed run" in build_inspire(agent_ns)._IMPLEMENT_FILL_PROMPT
+
+
 def test_a_scheduled_run_warns_about_an_unread_setting_and_an_older_notebook_is_not_checked(agent_ns):
     marker = agent_ns["INSPIRE_CHILD_MARKER"]
     ns, dbu, printed = _main(agent_ns, UNREAD, {marker: "1", "refresh_requested_by": "schedule"},
