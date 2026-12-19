@@ -6,3 +6,4 @@ Tests on origin/dev, local: backend/test/buildDiagnostics.test.js 12/12 pass; im
 Live walk: no scratch App installed. The failed-build card only appears after a real build failure, which a walk cannot trigger on demand, so the passing tests are the proof.
 Created assets (D-33): none.
 REQ-595c NOT-WALKABLE f039e503e already fixed on dev by f4e4dcde3/d1381ac55; tests pass; failed-build card needs a real failing build
+DONE 9e262becc
