@@ -1,7 +1,7 @@
 // UPG-05: an older run's Markdown, CSV and JSON files stay listed in the Overview Documents panel, in one "Other files" row.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { overallDocsByFormat } from '../src/lib/artifactFiles.js';
+import { overallDocsByFormat, useCaseDocFiles } from '../src/lib/artifactFiles.js';
 
 const f = (name) => ({ name, path: `/r/${name}` });
 
@@ -18,13 +18,13 @@ test('a .docx or any other extension of an older run is listed under Other files
   assert.deepEqual(rows[rows.length - 1].files.map((x) => x.name).sort(), ['case.docx', 'notes.txt']);
 });
 
-// C72-INFOGRAPHIC-NOT-IN-DOCLIST (REQ-574): a saved infographic (one per use case) is listed, in its own row, so it can be downloaded.
-test('a saved <id> <name>_infograph_en.pdf is listed under Infographics and not under PDF; with none saved there is no such row', () => {
-  const rows = overallDocsByFormat([f('AI005UC009 Find Why Orders Fail_infograph_en.pdf'), f('Acme_catalog.pdf'), f('a.xlsx')], ['AI005UC009']);
-  const info = rows.find((x) => x.id === 'infographic');
-  assert.ok(info, 'must-fail before: the infograph was filtered out of every row');
-  assert.deepEqual(info.files.map((x) => x.name), ['AI005UC009 Find Why Orders Fail_infograph_en.pdf']);
+// C72-INFOGRAPHIC-NOT-IN-DOCLIST (REQ-574), D-G17-6 4c (REQ-570): a saved infographic (one per use case) is listed under its use case, not in an overall row.
+test('a saved <id> <name>_infograph_en.pdf is listed under its use case, not under PDF and in no overall Infographics row', () => {
+  const files = [f('AI005UC009 Find Why Orders Fail_infograph_en.pdf'), f('Acme_catalog.pdf'), f('a.xlsx')];
+  const rows = overallDocsByFormat(files, ['AI005UC009']);
+  assert.equal(rows.find((x) => x.id === 'infographic'), undefined, 'no overall Infographics row');
   assert.deepEqual(rows.find((x) => x.id === 'pdf').files.map((x) => x.name), ['Acme_catalog.pdf']);
-  // must-keep: no infograph, no row (the three overall rows only)
+  assert.deepEqual(useCaseDocFiles(files, 'AI005UC009').map((x) => x.name), ['AI005UC009 Find Why Orders Fail_infograph_en.pdf']);
+  // must-keep: no infograph, the three overall rows only
   assert.deepEqual(overallDocsByFormat([f('a.pdf')], []).map((x) => x.id), ['xlsx', 'pdf', 'pptx']);
 });
