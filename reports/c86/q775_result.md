@@ -1,0 +1,2 @@
+REQ-775 DUPLICATE 3b94ec8b4 superseded by REQ-778 (on-screen non-blocking breakdown before dispatch, skill amr-prompt-understanding) and enforced by the global rule section 1 (build ask: skill amr-prompt-understanding first). REQ-775 is a process ask about the coordinator's workflow, not app behaviour: nothing in app/ to fix or walk. Same verdict as c104w65 (commit 465d662b4, NOT-CODE). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No install or live walk needed.
+DONE 3b94ec8b4
