@@ -5,4 +5,4 @@ REQ-AUD-12 BUILT-ON-DEV: effort-saved counts on Results/Start/Monitor/Runs (comm
 Fixture: schema amrali_wwi.c98_c104w107_src (customers, products, orders, events) created on my-gcp.
 Build: dry-run release v1.6.2-rc.7 of branch head in progress; install to scratch App inspire-c98-c104w107 next.
 Build: dry-run release v1.6.2-rc.7 built from branch head (leak scan 0 hits); first attempt failed on an unextracted assets dir, fixed by extracting the assets tar. Install to scratch App inspire-c98-c104w107r1 running.
-WAITING install-running my-gcp next: when drive_install.py finishes, walk REQ-AUD-12 at 1440x900 and 1280x800, then D-33 cleanup
+WAITING 221251131598977 my-gcp next: when the installer run succeeds, confirm wizard skipped on App inspire-c98-c104w107r1, walk REQ-AUD-12 at 1440x900 and 1280x800 (served hash, console, 4xx/5xx, screenshots), then D-33 cleanup (App, schema c98_c104w107_src, workspace folder c98c104w107r1)
