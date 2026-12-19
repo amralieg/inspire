@@ -10,10 +10,11 @@ export const CASES = [
 ];
 let started = null;
 // match/start answers 202 {launch_id} while the run starts (C67); the session and run come from GET /api/run/launch/<id> (200 when done).
-export async function settleStart(call, cases, defaults, tries = 120, waitMs = 2000) {
+// REQ-579: a Match run reads tables like the wizard (params 01_uc_metadata); without them the run fails validation (UC Metadata is required).
+export async function settleStart(call, cases, defaults, tries = 120, waitMs = 2000, tables = '') {
   const d = await defaults();
   let r = await call('/api/inspire/match/start', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, business_name: 'Walk Retail', use_cases: cases, params: {} }) });
+    body: JSON.stringify({ inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, business_name: 'Walk Retail', use_cases: cases, params: tables ? { '01_uc_metadata': tables } : {} }) });
   const id = r.json.launch_id;
   for (let i = 0; r.status === 202 && id && i < tries; i += 1) {
     await new Promise((res) => setTimeout(res, waitMs));
@@ -29,7 +30,7 @@ export const spec = {
       started = a.session ? { session_id: a.session, run_id: a.run || '' } : await settleStart(async (url, init) => page.evaluate(async ({ url, init }) => {
         const r = await fetch(url, init);
         return { status: r.status, json: await r.json().catch(() => ({})) };
-      }, { url, init }), CASES, () => page.evaluate(async () => (await (await fetch('/api/defaults')).json())));
+      }, { url, init }), CASES, () => page.evaluate(async () => (await (await fetch('/api/defaults')).json())), 120, 2000, String(a.tables || ''));
       console.log(`MATCH_SESSION ${started.session_id} MATCH_RUN ${started.run_id} start_status ${started.status || 'given'} ${started.error || ''}`);
     }
     if (!started.session_id) throw new Error(`match/start gave no session: ${started.status} ${started.error || ''}`);
