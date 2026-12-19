@@ -1,7 +1,7 @@
 // REQ-248 gap: in the Permission Required dialog the Copy button puts exactly the shown GRANT statements on the clipboard,
 // and the statement box scrolls when the statements are taller than the box.
 // Read-only: opens Launch, ticks every catalog the App cannot read (so the dialog lists as many grants as the workspace gives), never starts a run.
-// Usage: [--catalog C (only this catalog)]
+// Usage: [--catalog C (only this catalog)] [--max N (stop after N flagged catalogs, default 6: ticking all of them floods the browser with ERR_INSUFFICIENT_RESOURCES)]
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'R248_permission_copy_scroll', title: 'Permission dialog: Copy puts the shown statements on the clipboard; the statement box scrolls', needs: [],
@@ -17,12 +17,13 @@ export const spec = {
     const boxes = col.locator('button[title]:has(span.font-mono)');
     const n = await boxes.count();
     console.log('CATALOG_BOXES', n);
-    for (let i = 0; i < n; i++) {
+    const maxFlagged = Number(a.max || 6); let flagged = 0;
+    for (let i = 0; i < n && flagged < maxFlagged; i++) {
       const box = boxes.nth(i);
       const name = ((await box.getAttribute('title').catch(() => '')) || '').trim();
       if (a.catalog && name !== a.catalog) continue;
       await box.click({ force: true }).catch(() => {}); await settle(1500);
-      if (await page.locator('[data-inspire-access-help],[data-catalog-partial]').count()) { console.log('FLAGGED', name); if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
+      if (await page.locator('[data-inspire-access-help],[data-catalog-partial]').count()) { console.log('FLAGGED', name); flagged++; if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
     }
     const partial = page.getByRole('button', { name: 'Show the missing grant' }).first();
     if (await partial.count()) { await partial.click(); await settle(2500); }
