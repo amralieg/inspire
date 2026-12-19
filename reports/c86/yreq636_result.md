@@ -1,0 +1,5 @@
+REQ-636 FIXED-ON-DEV 327664c63 origin/dev already satisfies the row: fix 16b4a2db9 (merged f740f7a58) groups schemas and tables under their catalog in the Included and Excluded lists (ClassifyTreeStep.jsx). Source of ClassifyTreeStep and its test d2ClassifyTreeStep.ui.test.mjs are unchanged between f039e503e and dev 327664c63 (git diff: no src/test change for Classify; only the rebuilt dist hash differs). The test was not re-run here (no node_modules in this clone); the q636r2 run recorded 12/12 pass on f039e503e.
+REQ-636_desktop PASS 1440x900 (prior walk, branch scratch/c98_q636r2 aa84820bf, build v1.6.2-rc.9 f039e503e, run 1020777706470751 on my-gcp): catalog > schema > table in both lists, 0 console errors, no 4xx/5xx, shot reports/c86/q636r2_shots/REQ-636_desktop.png. Not re-walked: no Classify source change since that build.
+REQ-636_laptop PASS 1280x800 (same build and run), shot reports/c86/q636r2_shots/REQ-636_laptop.png. Served asset hash was not recorded by that walk (not verified).
+No code change, no new test, no App/job/folder created in this session (D-33: nothing to delete). Lines added/removed: src 0/0, tests 0/0.
+DONE
