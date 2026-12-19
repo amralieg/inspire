@@ -17,6 +17,21 @@ export const spec = {
     const failedRows = page.locator('[data-use-case-row]').filter({ has: page.locator('[data-implement-status="failed"]') });
     const row = failedRows.first();
     a.trace.push(`use case rows: ${await page.locator('[data-use-case-row]').count()}, failed rows: ${await failedRows.count()}, url ${page.url()}`);
+    if (!(await failedRows.count())) {
+      // The chip said failed but no row does: record what the two sources hold (ids and statuses only) so the mismatch is read from data.
+      a.trace.push('DIAG ' + JSON.stringify(await page.evaluate(async (sid) => {
+        const seen = performance.getEntriesByType('resource').map((e) => e.name);
+        const pick = (part) => seen.filter((u) => u.includes(part)).pop();
+        const get = async (u) => (u ? (await fetch(u)).json().catch(() => null) : null);
+        const [hist, port] = await Promise.all([get(pick('/implement/history')), get(pick('/api/inspire/portfolio'))]);
+        const mine = (port?.sessions || port?.runs || []).filter((s) => String(s.session_id) === String(sid)).map((s) => ({ mvps_failed: s.mvps_failed, mvps_started: s.mvps_started, mvps_live: s.mvps_live }));
+        return {
+          history: (hist?.latest || []).map((r) => [r.use_case_id, r.status, r.spec_version]),
+          portfolioRun: mine, portfolioKeys: port ? Object.keys(port) : null, historyUrl: pick('/implement/history') || null,
+          rowKeys: [...document.querySelectorAll('[data-use-case-row]')].map((r) => r.getAttribute('data-row-key')),
+        };
+      }, sid)).slice(0, 1500));
+    }
     await row.waitFor({ timeout: 20000 });
     a.rowText = (await row.innerText()).replace(/\s+/g, ' ').slice(0, 200);
     await row.locator('[data-row-name]').first().click();
