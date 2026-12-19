@@ -6,4 +6,4 @@ REQ-764 NOT-WALKABLE live install walk not done: the row needs a real Match run 
 Not covered by this row: the result-page "Inspire match score 0-10" and the wizard accept step (REQ-765 and other rows). Not worked on here.
 No code change, so no new fail-first test and no closing grep is needed.
 
-DONE 9510676c2
+DONE 15a3fea2b
