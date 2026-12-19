@@ -11,3 +11,4 @@ REQ-563 PASS (mechanics only) hash index-DrybXam6.js=index-DrybXam6.js, 1440x900
 REQ-AUD-10 NOT-WALKABLE runtime repair of a failed generated App has no user surface; code and test on dev: f0a83c442 (a failed run gets one AI fix attempt, logged), test app/agent/tests/unit/aud10_self_fix_test.py. The test was NOT run here (python suites run on serverless my-aws by the coordinator; no pytest on this Arclet).
 Cleanup (D-33): created no App, job, alert, dashboard or Genie space; five one-off walk runs on my-aws are finished; fixture schema amr_ali_cat_02.c98_c111wl11r1_stage is r1's and is left for the coordinator (a drop is destructive, listed for amr-asks); result folders /Workspace/Users/amr.ali@databricks.com/c98walks/c111wl11r2_*, c111wl11r2b_* left.
 Not worked: REQ-AUD-04 needs a fixture where the App can read a schema yet not one table in it (see its row), REQ-AUD-11/14/15 stay NOT-WALKABLE as in r1.
+DONE bdc15ac04
