@@ -11,7 +11,7 @@ export default function ValueInfo({ className = '' }) {
   const shown = pinned || hot;
   return (
     <span data-value-info="" className={`relative ms-1 inline-flex align-middle ${className}`} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}>
-      <button data-variant="secondary" type="button" aria-label="About this value" aria-describedby={id} aria-expanded={shown} onClick={(e) => { e.stopPropagation(); setPinned(!pinned); }} onFocus={() => setHot(true)}
+      <button data-variant="secondary" type="button" aria-label="About this value" aria-describedby={id} aria-expanded={shown} onClick={(e) => { e.stopPropagation(); setPinned(!pinned); if (pinned) setHot(false); }} onFocus={() => setHot(true)}
         onBlur={() => setHot(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setPinned(false); setHot(false); } }}
         className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2">
         <Info size={14} aria-hidden="true" />
