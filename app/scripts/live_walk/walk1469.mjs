@@ -4,6 +4,7 @@
 // Usage (submit_walk.py): walk1469.mjs wk53r5 -- --session ID --uc AI045UC005 --database cat.schema --warehouse ID [--max-min 4] [--read-only: no submit, only read status] [--keep: no uninstall]
 import { args, results, APP } from './walklib.mjs';
 import { currentToken } from './walkToken.mjs';
+import { runStatesOf } from './walk1469States.mjs';
 
 const a = args();
 const out = a.out;
@@ -36,13 +37,12 @@ if (!finished) { row('R01_finish', 'the version finishes inside the wait', ['sti
 const body = JSON.stringify(finished.r.json);
 const live = await api('GET', `/api/inspire/implement/live?${dbq()}`);
 const all = body + live.text;
-const runs = live.json.runs || live.json.job_runs || [];
-const states = JSON.stringify(runs).match(/"result_state":"[A-Z_]+"/g) || [];
+const states = runStatesOf(finished.r.json);
 row('R01_status', 'REQ-1469 readiness and preview finish: the version is built and every run is SUCCESS', [
   ...(/^ready/.test(finished.st) ? [] : [`version status ${finished.st}`]),
-  ...(states.length ? [] : ['no run reports a result_state']),
+  ...(states.length ? [] : ['the status body lists no run with a state']),
   ...states.filter((s) => !/SUCCESS/.test(s)).map((s) => `run ${s}`),
-  ...BAD.filter(([m, r]) => r === 'REQ-1469' && all.includes(m)).map(([m]) => `output contains "${m}"`)], `status ${finished.st}, runs ${states.length} ${[...new Set(states)].join(',')}`);
+  ...BAD.filter(([m, r]) => r === 'REQ-1469' && all.includes(m)).map(([m]) => `output contains "${m}"`)], `status ${finished.st}, runs ${states.length} ${[...new Set(states)].join(',')}, message ${String((finished.r.json.latest || {}).status_message || '').slice(0, 300)}, steps ${(finished.r.json.steps || []).length}`);
 row('R02_anomaly', 'REQ-1470 the notebook defines VALUE_AT_STAKE_FORMULA: no InspireOutcomeMissing', BAD.filter(([m, r]) => r === 'REQ-1470' && all.includes(m)).map(([m]) => `output contains "${m}"`), '');
 if (!a.keep && /^ready/.test(finished.st)) {
   const u = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: { ...spec(), uninstall: true } });

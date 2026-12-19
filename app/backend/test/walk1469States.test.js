@@ -1,0 +1,17 @@
+'use strict';
+// REQ-1469: walk1469 reads the run outcomes from the status body (runs.runs[].state), not from /live, which lists active runs by life-cycle state only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+test('REQ-1469: run outcomes come from the status body; /live never carries a result_state (must-fail on the base: no such helper, the walk always read 0 runs)', async () => {
+  const { runStatesOf } = await import('../../scripts/live_walk/walk1469States.mjs');
+  const status = { runs: { ok: true, runs: [{ run_id: 1, state: 'SUCCESS' }, { run_id: 2, state: 'FAILED' }, { run_id: 3, state: '' }] } };
+  assert.deepEqual(runStatesOf(status), ['SUCCESS', 'FAILED']);
+});
+
+test('REQ-1469: a status body with no runs block, or an unreadable one, reads as no runs', async () => {
+  const { runStatesOf } = await import('../../scripts/live_walk/walk1469States.mjs');
+  assert.deepEqual(runStatesOf({}), []);
+  assert.deepEqual(runStatesOf({ runs: { ok: false, error: 'x', runs: [] } }), []);
+  assert.deepEqual(runStatesOf(null), []);
+});
