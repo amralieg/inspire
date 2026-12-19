@@ -40,6 +40,9 @@ export const spec = {
     c.ok(api.status === 200, `access-request/check answered ${api.status}`);
     c.ok(!/cannot ask for access|on your behalf/i.test(api.body), 'the API reason carries the blame sentence');
     console.log('REQ-645 check ' + api.body.slice(0, 200).replace(/\s+/g, ' '));
+    const served = await page.evaluate(() => [...document.querySelectorAll('script[type=module]')].map((x) => x.src.split('/').pop()));
+    console.log('REQ-645 served ' + served.join(','));
+    c.ok(served.some((x) => /index-(B0omVahe|DCl4bUAC)\.js/.test(x)), 'served entry chunk is not a built one: ' + served.join(','));
     a.mode = offered ? 'request-access-offered' : 'copy-paste-fallback';
     console.log(`REQ-645 mode=${a.mode}`);
     return c.failures;
