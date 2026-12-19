@@ -4,4 +4,4 @@ Tests: local node, req593ReadableTables, req593aAllowedReasons, req593a_identity
 Live proof (earlier, not re-walked): scratch App inspire-c98-w593d on my-gcp, build v1.6.2-rc.9 of dev 1f47cb151: Discover-as-person PASS at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, unreadable table never profiled); Build run-as PASS (job 16548589919097 creator and run-as = App SP). Build walk B01, B04 PASS; B05/B06 FAIL, attributed by w593dr12 to fixture data (acceptance ARI below 0.6, untrusted publish), not to REQ-593d; not verified here.
 Not proven: the per-build SELECT grant of the builder SP on a real build run in the UI. A Build takes about 20 min (over the REQ-1088 cap) and 13 earlier walk sessions did not obtain it; the unit tests above are the proof for that half: NOT-WALKABLE in this session.
 D-33: created no App, job, alert, dashboard or Genie space; nothing to delete. Still left from w593dr12 (denied delete, not retried): App inspire-w593d-customer and its Genie space, dashboard, alert.
-DONE 357905845
+DONE 1fbbbc115
