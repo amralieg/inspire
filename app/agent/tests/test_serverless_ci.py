@@ -264,3 +264,17 @@ def test_npm_on_the_image_is_still_called_as_npm(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (seen.append(cmd) or (0, "ok")))
     runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
     assert seen[0][0] == "npm"
+
+
+def test_provisioned_node_is_found_on_sys_path_when_the_import_probe_fails(tmp_path, monkeypatch, capsys):
+    """REQ-1471: run 394315279956893 printed 'node not available' with no cause: the probe subprocess failed silently. Fall back to a sys.path scan and print the probe result."""
+    runner = _load_runner()
+    bindir = tmp_path / "nodejs_wheel" / "bin"
+    bindir.mkdir(parents=True)
+    (bindir / "node").write_text("")
+    monkeypatch.setattr(runner.sys, "path", [str(tmp_path)] + list(runner.sys.path))
+    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, "") if "pip" in cmd else (1, "ModuleNotFoundError"))
+    env = runner.ensure_node({"PATH": "/usr/bin"})
+    assert env["PATH"].split(os.pathsep)[0] == str(bindir)
+    assert "probe rc=1" in capsys.readouterr().out

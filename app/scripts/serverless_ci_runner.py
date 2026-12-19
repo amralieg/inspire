@@ -122,6 +122,17 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def find_wheel_bindir():
+    """REQ-1471: locate nodejs_wheel/bin on sys.path when the import probe subprocess cannot (a fresh interpreter may not see the install)."""
+    import importlib
+    importlib.invalidate_caches()
+    for d in list(sys.path) + [os.path.join(p, "..") for p in sys.path]:
+        cand = os.path.normpath(os.path.join(d or ".", "nodejs_wheel", "bin"))
+        if os.path.isfile(os.path.join(cand, "node")):
+            return cand
+    return ""
+
+
 def ensure_node(env=None):
     """REQ-1471: the serverless image has no npm (FileNotFoundError npm). When node or npm is missing, pip-install the
     nodejs-wheel-binaries wheel (node, npm, npx) through the package proxy and return an env with its bin dir first on PATH."""
@@ -134,6 +145,9 @@ def ensure_node(env=None):
         return env
     code, out = run([sys.executable, "-c", "import nodejs_wheel,os;print(os.path.join(os.path.dirname(nodejs_wheel.__file__),'bin'))"], None)
     bindir = out.strip().splitlines()[-1] if code == 0 and out.strip() else ""
+    if not (bindir and os.path.isdir(bindir)):
+        print("nodejs_wheel probe rc=%d out=%r; scanning sys.path" % (code, out[-300:]))
+        bindir = find_wheel_bindir()
     if bindir and os.path.isdir(bindir):
         env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
         # the wheel's bin/npm is a stub (require('../lib/cli.js')) that fails MODULE_NOT_FOUND; npm runs as `node npm-cli.js`
