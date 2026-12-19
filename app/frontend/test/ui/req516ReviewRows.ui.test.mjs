@@ -248,3 +248,21 @@ test('RC11KF-K15-05: the verb label keeps >= 4px inside the value cell at 1440 a
     } finally { await ui.close(); }
   }
 });
+
+// REQ-516 (q516r7): a below-bar row keeps the old card's height. The reason sits on the chip title and in the reader, so the row
+// does not add its own 2-line reason paragraph (the live walk measured 160-216px rows, the tall ones below the bar).
+test('7: a below-bar row with a long reason stays 140-192px tall at 1440 and shows no reason paragraph in the row', async () => {
+  const reason = 'the columns it needs hold too few values (arrival_delay_minutes=10,haul_type=10, load_factor=4); relevance check on the main fact table and its two joined tables';
+  const below = { ...edited, domains: edited.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => (
+    u.No === 'N01-U03' ? { ...u, meets_quality_bar: 'N', below_bar_reason: reason } : u)) })) };
+  const ui = await openUi('results', { ...REVIEW_STATE, results: below }, '', { mount });
+  try {
+    await ui.page.setViewportSize({ width: 1440, height: 900 });
+    const r = ui.page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row][data-use-case-no="N01-U03"]');
+    await r.waitFor({ timeout: 15000 });
+    assert.equal(await r.locator('[data-testid="quality-bar-chip"]').getAttribute('data-meets'), 'no', 'the row is below the bar');
+    assert.equal(await r.locator('[data-testid="quality-bar-reason"]').count(), 0, 'the reason is not a paragraph in the row');
+    const b = await r.boundingBox();
+    assert.ok(b.height >= 140 && b.height <= 192, `below-bar row height ${b.height}px in 140-192`);
+  } finally { await ui.close(); }
+});

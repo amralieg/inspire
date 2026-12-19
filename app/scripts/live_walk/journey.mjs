@@ -186,6 +186,27 @@ async function wizard(ctx, launchRun) {
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
   }, { settle: 2000 });
+  if (a.strategy) await row(ctx, 'W08b_strategy', 'Wizard: Review, More settings, Goals, Strategy (optional) built by hand (REQ-470)', async () => {
+    // REQ-470: the Strategy section walked as a business user does: open, one pillar > one goal with a KPI, a key result and a sponsor; the header says Set; a Clear strategy empties it again.
+    const more = page.locator('[data-wiz-advanced] summary'); if (await page.locator('[data-wiz-advanced]').getAttribute('open') === null) await more.click();
+    await page.getByRole('button', { name: /^Goals/, exact: false }).first().click().catch(() => {});
+    const section = page.getByTestId('launch-strategy'); await section.waitFor({ timeout: 20000 });
+    const toggle = section.getByRole('button', { name: /Strategy \(optional\)/ });
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const NAME = 'Name, in your own words'; const long = 'Customer loyalty and retention across every region and every channel we serve';
+    await section.getByRole('button', { name: /Pillar/ }).first().click(); await section.getByPlaceholder(NAME).first().fill(long);
+    await section.getByTitle(/Add a goal under this pillar/).click(); await section.getByPlaceholder(NAME).nth(1).fill('Win loyalty');
+    await section.getByRole('button', { name: 'KPI', exact: true }).click(); await section.getByPlaceholder('KPI name, e.g. Repeat purchase rate').fill('Repeat purchase rate');
+    await section.getByPlaceholder('Unit, e.g. %').fill('%'); await section.locator('select').filter({ hasText: 'Direction' }).selectOption('increase');
+    await section.getByRole('button', { name: 'Key result', exact: true }).click(); await section.getByPlaceholder('e.g. Raise repeat purchase rate from 18% to 24%').fill('Raise repeat purchase rate from 18% to 24%');
+    await section.getByRole('button', { name: 'Sponsor', exact: true }).click(); await section.getByPlaceholder('Role, e.g. Chief Customer Officer').fill('Chief Customer Officer');
+    await settle(page, 1000);
+    const head = await toggle.innerText(); const setNow = /Set/.test(head);
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.getByRole('button', { name: /Clear strategy/ }).first().click().catch(() => {}); await settle(page, 800);
+    const cleared = !/Set/.test(await toggle.innerText());
+    return { header: head.replace(/\s+/g, ' ').slice(0, 80), setNow, cleared, sideways, rag: setNow && cleared && sideways <= 0 ? 'PASS' : 'FAIL' };
+  });
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
