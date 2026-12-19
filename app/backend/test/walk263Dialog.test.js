@@ -33,3 +33,8 @@ test('walk263 finds the Data groups text in the first_run step as well as the gr
   assert.match(walk, /data-scope-step=grouping\], \[data-scope-step=first_run\]/);
   assert.doesNotMatch(walk, /locator\('\[data-scope-step=grouping\]'\)/);
 });
+
+// REQ-263: the row needs the served asset hash to match the build; the walk records the served /assets/ files.
+test('walk263 records the served asset files so the build hash can be compared', () => {
+  assert.match(walk, /rep\.servedAssets = await page\.evaluate/);
+});

@@ -10,7 +10,9 @@ const save = () => writeFileSync(`${out}/walk263_${vp}.json`, JSON.stringify({ .
 await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
 await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
 const titles = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/^Select /, '')));
-rep.titles = titles; save();
+rep.titles = titles;
+// REQ-263: record the asset files the App serves, so the walk can be matched to the build's hash.
+rep.servedAssets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /\/assets\//.test(u))); save();
 for (const uc of (a.uc ? [a.uc] : titles.filter((t) => t !== 'all'))) {
   const m = mark(log); const r = { uc, steps: [] }; rep.ucs.push(r);
   try {
