@@ -182,6 +182,17 @@ def test_a_signal_death_also_drops_files_that_import_a_dropped_test_file(tmp_pat
     assert kept == ["test_other.py"] and dropped == files[:3]
 
 
+def test_a_helper_that_only_names_or_lazily_imports_the_module_does_not_drop_the_tests_that_import_it(tmp_path):
+    """REQ-1460, REQ-1454: inspire_lib names psycopg in a constant and imports it inside a function; matching mentions dropped 214 of 251 files."""
+    (tmp_path / "helper.py").write_text('WHEELS = {"psycopg": "3"}\ndef f():\n    from psycopg import sql\n    return sql\n')
+    (tmp_path / "test_uses_helper.py").write_text("import helper\ndef test_a():\n    pass\n")
+    (tmp_path / "test_pg.py").write_text("import psycopg\n")
+    (tmp_path / "test_via.py").write_text("import helper, test_pg\n")
+    files = ["test_uses_helper.py", "test_pg.py", "test_via.py"]
+    kept, dropped = ci.drop_mentioning(str(tmp_path), files, "psycopg")
+    assert kept == ["test_uses_helper.py"] and dropped == ["test_pg.py", "test_via.py"]
+
+
 def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
     # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
     names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}

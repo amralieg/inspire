@@ -48,14 +48,18 @@ def drop_mentioning(root, files, module):
                     texts[f] = fh.read()
             except OSError:
                 pass
-    bad, names = set(), [module]
-    while names:
-        pat = re.compile("|".join(r"\b" + re.escape(n) + r"\b" for n in names))
-        names = []
-        for f, t in texts.items():
-            if f not in bad and pat.search(t):
-                bad.add(f)
-                names.append(os.path.splitext(os.path.basename(f))[0])
+    # REQ-1460: only real imports count. A shared helper that merely names the module in a constant, or imports it lazily inside a function,
+    # does not abort collection; matching every mention dropped 214 of 251 files and made the shards green on 360 of ~3500 tests.
+    listed = set(files)
+    seed = re.compile(r"^[ \t]*(?:import|from)[ \t]+" + re.escape(module) + r"\b", re.M)
+    top = re.compile(r"^(?:import|from)[ \t]+(?:" + re.escape(module) + r")\b", re.M)
+    bad = {f for f, t in texts.items() if (top if f not in listed else seed).search(t)}
+    frontier = set(bad)
+    while frontier:
+        names = [re.escape(os.path.splitext(os.path.basename(f))[0]) for f in frontier]
+        pat = re.compile(r"^(?:import|from)[ \t]+(?:" + "|".join(names) + r")\b|^import[ \t]+[\w., \t]*\b(?:" + "|".join(names) + r")\b", re.M)
+        frontier = {f for f, t in texts.items() if f not in bad and pat.search(t)}
+        bad |= frontier
     dropped = [f for f in files if f in bad]
     return [f for f in files if f not in bad], dropped
 
