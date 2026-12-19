@@ -83,3 +83,11 @@ B05_mvp_page_data FAIL desktop: "Open MVP did not reach a build page" (consequen
 B06_mvp_assets_green FAIL desktop: same cascade of B04
 Laptop viewport not yet walked. A live walk "live walk qe2e01f1r3" (run 132027862626812, my-aws) is already RUNNING on this App and session; I submitted no second MVP walk (one App, one session). D-33: no App, job, alert, dashboard or Genie space of mine; App inspire-c98-qe2e01f1r3c is owned by the r3 lineage and still to delete after the final B04-B06 read. Not worked on: other REQ rows.
 WAITING 132027862626812 my-aws when TERMINATED: read its results.json (newest walks/qe2e01f1r3_*), then submit mvp.mjs qe2e01f1r3 -- --session 1797713209395675434 --no-start (desktop and laptop) via submit_walk.py (base /Workspace/Users/amr.ali@databricks.com/walks, --profile my-aws, --grant-app-sp b6b5f256-3882-4d3a-9f4b-c5c579613f5a) once the MVP build job is finished, record B04-B06, then D-33 delete App inspire-c98-qe2e01f1r3c
+r5m (22:12Z, continuation of r4 brief): run 132027862626812 and MVP job run 632354270275402 are TERMINATED:SUCCESS on my-aws. Laptop results (walks/qe2e01f1r3_20261219T214707Z, session 1797713209395675434, App inspire-c98-qe2e01f1r3c):
+B01_list_build_mvp PASS laptop, 0 console errors, 0 bad responses, shot B01_list_build_mvp_laptop_light.png
+B04_open_mvp PASS laptop, MVP cell reads "Open MVP", shot B04_open_mvp_laptop_light.png
+B05_mvp_page_data PASS laptop, Open MVP page renders built data, shot B05_mvp_page_data_laptop_light.png
+B06_mvp_assets_green FAIL laptop, cause "not green: Alert" (seen text was the disclaimer "Estimated or calculated value, not a promised value."; page lists 1 dashboard, 1 Genie Agent, 1 App, 1 alert), shot B06_mvp_assets_green_laptop_light.png; not yet root-caused (walker alert selector vs product)
+B04-B06 desktop: resubmitted mvp.mjs --vp desktop --no-start as run 117810680267392 (my-aws), results folder walks/qe2e01f1r3_20261219T221100Z
+D-33: App inspire-c98-qe2e01f1r3c still live (needed for desktop re-walk); no jobs, alerts, dashboards or Genie spaces created by me. Not worked on: B06 Alert root cause, REQ-1481 code.
+WAITING 117810680267392 my-aws when TERMINATED: read results.json in walks/qe2e01f1r3_20261219T221100Z, record B04-B06 desktop; then D-33 delete App inspire-c98-qe2e01f1r3c and walk jobs
