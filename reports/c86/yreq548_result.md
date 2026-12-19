@@ -8,4 +8,4 @@ REQ-548 PASS HOME_laptop_dark 1280x800 same run: 200, 0 console errors, 0 4xx/5x
 Gaps, stated plainly: served asset hash vs build was not recorded by that smoke walk; the 1280x800 screenshot was not viewed (row clean on errors). No new App or run created in this session, so nothing to delete (D-33); the q548sr2 skipped item remains: installer schema in my-aws amr_ali_cat not dropped (not identifiable, destructive guess).
 Ledger note: the REQ-548 row cites q548sr2 as BLOCKED (83e65a5ea) but the q548sr2 result file ends DONE d135b69ca with the PASS rows above; the row evidence is stale and can move to PASS.
 
-DONE 
+DONE 4b4d60275
