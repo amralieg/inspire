@@ -11,7 +11,13 @@ export const spec = {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 });
     const failed = page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]', { hasText: /^\s*[1-9]/ }) }).first();
     // The failed chip is drawn on every run card, with a 0 when nothing failed (reviewFigures.js), so only a card whose chip counts 1 or more has a failed build.
-    if (!(await failed.count())) a.trace.push('no run card has a failed-builds chip above 0');
+    // The run figures load after the cards are drawn (wk07r7 runs 693762829977015 and 246229779044717 counted the chips before they held numbers), so wait for a chip above 0.
+    await failed.waitFor({ timeout: 90000 }).catch(() => {});
+    if (!(await failed.count())) {
+      const chips = await page.locator('[data-run-chip="mvps_failed"]').allInnerTexts().catch(() => []);
+      a.trace.push(`no run card has a failed-builds chip above 0 after 90 s (cards ${await page.locator('[data-run]').count()}, failed chips ${JSON.stringify(chips.slice(0, 12))})`);
+      throw new Error(a.trace.join(' | '));
+    }
     const sid = await failed.getAttribute('data-run');
     await failed.click(); a.trace.push(`clicked the run card with a failed-builds chip (run ${sid})`);
     if (sid && !page.url().includes(sid)) { await page.goto(new URL(`/#/review/${sid}`, page.url()).href); a.trace.push(`card click landed elsewhere, opened run ${sid} directly`); }
