@@ -1,0 +1,6 @@
+# v300 result (REQ-300)
+Gap still open: Copy button clipboard text and scrollable statement box, no live proof. walk300_408.mjs on dev already checks both (clipboard lines all GRANT, overflowY auto|scroll) at 1440x900 and 1280x800; it only needs an App.
+Needs from Amr/coordinator: free one App slot on my-gcp or my-aws (delete a finished scratch inspire-c98-* App owned by a closed session), then re-run: build is staged, fixture steps and walk command are in this file's history (commit b781a7181).
+D-33 cleanup done and re-verified on my-gcp: fixture schema amrali_cat_02.c98_v300_fx dropped (SUCCEEDED); workspace folder c98v300 does not exist; App inspire-c98-v300 does not exist. The installer's _inspire schema in c98_proofoutcome1 predates this task and was not touched.
+REQ-300 WAITING install of dry-run v1.6.2-rc.9 (origin/dev cbd61fded) as inspire-c98-v300 on my-aws, installer run 228550360577864 (my-gcp run 630986153303836 failed on the 100-app limit; my-aws had 99 Apps). Prior my-gcp attempt: 100-app limit.
+WAITING 228550360577864 my-aws installer run ends; then grant fixture (rcset ~/rcset_v300r1.json, steps in v300 history b781a7181) and submit the REQ-300 walk walk300_408.mjs at both viewports
