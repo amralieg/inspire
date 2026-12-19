@@ -1,0 +1,31 @@
+{
+ "walk": "hz14",
+ "title": "served hash and load at both viewports",
+ "app": "https://inspire-c98-q329-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-19T18:34:49.119Z",
+ "rows": [
+  {
+   "id": "hz14_desktop",
+   "viewport": "desktop",
+   "failures": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "hz14_laptop",
+   "viewport": "laptop",
+   "failures": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T18:35:03.708Z"
+}
