@@ -1,0 +1,2 @@
+REQ-1121 DUPLICATE scratch/c98_h1121 85941850f duplicate of REQ-593e (DONE in ledger on dev: denied-table walk, fix 9ecb99a66 + 1618cf5a1, live PASS at 1440x900 and 1280x800 with refusal and Request Access on unreadable tables); the REQ-1121 row itself reads "duplicate per builder"; later Request Access fixes on dev: REQ-1392, REQ-1400, REQ-1410. No code change, no live walk, no App or job created (D-33: nothing to delete).
+DONE 85941850f
