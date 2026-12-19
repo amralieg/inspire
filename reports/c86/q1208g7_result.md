@@ -1,0 +1,4 @@
+REQ-1208 DUPLICATE scratch/c98_q1208g7 0c118ff2a of REQ-1410, REQ-1283, REQ-1285 (the C98-VALUE-403 person-scope class). Same conclusion as the earlier builder (origin/scratch/c98_q1208, reports/c86/q1208_result.md, DONE c20b080c7): the one FAIL (403 on a remembered run) is the person-scope refusal of an unknown session id. Fix commits 404e8f3f6 and a1318506b are ancestors of origin/dev; the test backend/test/c98PersonScope403.test.js is on dev (added 1a04601e9).
+Proof not run: serverless node suites are on hold (D-G13-14, REQ-1471) and local node_modules are not installed, so the test did not run here. GitHub CI on dev (run 50443944877) was still pending at 04:33Z, so no passing run is cited. CAVEAT: the row records no repro, run id or URL; if a re-walk still shows 403 for the launching person, that is a new row with the request path and run id.
+No code change. No Apps, jobs, alerts, dashboards or Genie spaces created. Lines: +0/-0 src, +0 test.
+DONE
