@@ -13,4 +13,4 @@ Created resources (D-33): none (no App, job, alert, dashboard or Genie space; on
 
 c104fx08r1 check at 2026-12-19 (elapsed ~2 min): CI run 50418450503 (head 1e355aa4e) still in_progress; 7 jobs already failed (notebook/size/embed/leak checks, python unit 2,4,6,9 of 10, frontend unit 1/6, backend node suite), 3 browser jobs pending. Logs are not downloadable until the run ends, so root cause (this change vs dev red) is not yet known. Serverless row stays PASS (run 97401695154968). No new resources created (D-33).
 
-WAITING 50418450503 my-adp when the run completes read the 7 failed jobs' logs (ids in gh run view --json jobs); if they also fail on dev (dev run 7a5a087 / aa1381c) record as pre-existing, else fix at root with a fail-first test; set DONE <sha> only when CI is green for the commit
+Waited on CI run 50418450503; next step was: when the run completes read the 7 failed jobs' logs (ids in gh run view --json jobs); if they also fail on dev (dev run 7a5a087 / aa1381c) record as pre-existing, else fix at root with a fail-first test; set DONE <sha> only when CI is green for the commit

@@ -10,4 +10,4 @@ ROW REQ-1471 serverless refusal: PASS. Commit 1e355aa4e15ed0ea21df1f9b7351dd5fe1
 ROW REQ-1471 GitHub CI green for the same commit: PENDING. workflow_dispatch run 50418450503 (ci.yml on this branch), queued 2026-12-19T00:29Z.
 Created resources (D-33): none (no App, job, alert, dashboard or Genie space; only the CI runs above).
 
-WAITING 50418450503 my-adp check `gh run view 50418450503 -R amralieg/inspire` is green, then set DONE 1e355aa
+Waited on CI run 50418450503; next step was: check `gh run view 50418450503 -R amralieg/inspire` is green, then set DONE 1e355aa
