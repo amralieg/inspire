@@ -1,0 +1,7 @@
+REQ-755-c27 BLOCKED origin/dev 032ed6416: code for REQ-581 U2-U4 and agent U3 is already on dev (4923df2ae, eef00bb67, be47d13b1); only the combined live walk (discover agent writing __inspire_candidates plus App cards, skipped steps, pending artifacts from one run) is missing.
+Prepared: walk script app/scripts/live_walk/walk755c27.mjs (--session, --run; waits for provisional cards on the live Monitor, checks rank order, records skipped steps and pending artifacts at 1440x900 and 1280x800).
+Build v1.6.2-rc.9 dry-run from 032ed6416 built fine; installer run 1095571658411317 on my-gcp FAILED at step_create_app_and_find_sp: "Create failed: Failed to create app inspire-c98-g755c27. Workspace 8259555029405006 has reached the maximum limit of 100 apps."
+Not done (destructive, not mine): deleting other sessions' Apps on my-gcp (100 listed; 2 STOPPED q479-mx* and 3 STOPPED May-Jun apps are the candidates). Other profiles are barred this hour by the brief.
+Created and cleaned: no App, job or catalog objects; my uploaded installer folder deleted from the workspace.
+Next step once any one App is deleted on my-gcp: rerun drive_install.py (settings ~/rcset_g755c27.json, release in it/work/v1.6.2-rc.9), journey.mjs --phase start, then walk755c27.mjs mid-run, and compare card ids with SELECT on __inspire_candidates.
+BLOCKED my-gcp is at the 100-App limit: "Workspace 8259555029405006 has reached the maximum limit of 100 apps"; needs one App deleted by its owner, or another profile allowed
