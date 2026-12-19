@@ -14,4 +14,5 @@ REQ-099 BLOCKED walk not yet started: needs finished Discover run, then built MV
 REQ-101 BLOCKED walk not yet started: needs finished Discover run and Build page
 REQ-104 BLOCKED walk not yet started: needs finished Discover run and Build page
 REQ-125 BLOCKED walk not yet started: needs finished Discover run, Implement step
-WAITING 784472128394356 my-uae when SUCCESS: read JOURNEY_SESSION from its log (folder walks/c104w75c1r1_20261219T062514Z), when that Discover session finishes run journey.mjs --phase review --session ID --wait, then walk REQ-099 REQ-101 REQ-104 REQ-125 at 1440x900 and 1280x800, then D-33 cleanup
+Discover started: walk 784472128394356 PASS W01-W09 and M01 (desktop), session 1797661661556957978, run 279495839931011, scratch App inspire-c98-c104w75c1.
+WAITING 279495839931011 my-uae when the Discover session finishes: run journey.mjs --phase review --session 1797661661556957978 --wait, then walk REQ-099 REQ-101 REQ-104 REQ-125 at 1440x900 and 1280x800, then D-33 cleanup
