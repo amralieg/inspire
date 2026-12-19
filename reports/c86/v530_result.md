@@ -1,0 +1,8 @@
+# v530 REQ-530 (umbrella, UX "love the app")
+Finding so far (read of origin/dev cbd61fded, no walk yet): REQ-530 has no acceptance check of its own; lanes REQ-532, 533, 535, 536 are OPEN and REQ-531, 534 BUILDING on the ledger, so the umbrella cannot PASS. The g530 gap (a leftover domain App whose source folder is gone is picked as merge host by placementTarget and blocks the build) is real in code: _implement_app_host (app/inspire_lib.py) raises ImplementBlocked for a merged host whose pages cannot be read, and the decided test v142_merge_test.py::test_a_merge_target_whose_pages_cannot_be_read_or_do_not_hold_together_is_refused requires that refusal, so the fix belongs in the target list (skip unreadable Apps in placementTarget), not in the build; not started, needs a live repro on the installed build.
+Build: dry-run release v1.6.2-rc.9-dry from origin/dev cbd61fded, leak scan 0 hits, wheels via the internal proxy.
+Install: scratch App inspire-c98-v530 on my-gcp, catalog c98_wk8_inst, workspace folder /Users/<me>/c98v530/v1.6.2-rc.9-dry, installer run 1086581124942793.
+Walk script added: app/scripts/live_walk/walk530.mjs (home at 1440x900 and 1280x800, hashed asset names printed, console/4xx/5xx rows).
+D-33 created and still to delete: App inspire-c98-v530, workspace folder c98v530, schema of the install in c98_wk8_inst.
+Not worked on: lane rows 531-536, the placementTarget fix, the walk.
+WAITING 1086581124942793 my-gcp when the run is SUCCESS: read the App URL from the install log, submit walk530.mjs with submit_walk.py (--base /Workspace/Users/<me>/walks, -- separator), export results and shots/REQ-530_<viewport>.png into reports/c86/shots, write the REQ-530 row, delete the App, folder and schema, then DONE
