@@ -3,4 +3,4 @@ Decision (b/a): origin/dev f8b593a78 already holds the code side; no new code ne
 Checks run here: app/scripts/live_walk/test/mvpChecks.test.mjs + backend/test/noCompanyNames.test.js: 31 pass, 0 fail. Notebook copies cmp identical; bundle-agent-notebook.mjs leaves no diff. req004MoneyFieldsVisible.ui.test.mjs not run locally (no node_modules; serverless node CI hold) - cite GitHub CI for this branch.
 REQ-1197 NOT-WALKABLE no walk row opens the Measure editor (REQ-004) or reads MVP scope (REQ-022) on a built MVP; walking them needs a fresh Discover plus a full MVP build on App inspire-c98-wdreq214 (hours of runs, beyond the 5-min wait rule, and walk rows do not exist). No install or walk was run; no App created or deleted.
 NOT worked on: new walk rows for REQ-004/REQ-022, installs, runs, ledger. D-33: created no App, job, alert, dashboard or Genie space; nothing to delete.
-DONE
+DONE 4121b9bab
