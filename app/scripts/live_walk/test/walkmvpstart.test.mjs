@@ -20,3 +20,15 @@ test('--no-app throws when the App card cannot be unticked, and the App is not a
   assert.ok(!OPTIONAL_OUTPUTS.includes('app'), 'App is always built, so [data-output-card=app] never exists');
   assert.match(src, /if \(a\['no-app'\] && !meta\.appUnticked\) throw new Error/);
 });
+test('wkx3r4: the walk dialog locator is the topmost visible dialog, so a stacked Permission Required dialog is not a strict-mode error', () => {
+  assert.match(src, /const dlg = page\.locator\('\[role=dialog\]:visible'\)\.last\(\);/);
+  assert.doesNotMatch(src, /const dlg = page\.locator\('\[role=dialog\]'\);/);
+});
+test('wkx3r4: --pick-schema picks the existing-schema place the wizard offers', () => {
+  assert.match(src, /a\['pick-schema'\]/);
+  assert.match(src, /Pick a catalog and schema/);
+});
+test('wkx3r8: the wizard row records a per-click stall trace so a stuck step shows why', () => {
+  assert.match(src, /meta\.wizardTrace/);
+  assert.match(src, /nextDisabled/);
+});

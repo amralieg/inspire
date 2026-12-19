@@ -107,7 +107,14 @@ async function wizard(ctx, launchRun) {
     const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
     if (moved.length) { note(`W04_classify: included ${moved.length} excluded ${moved.length === 1 ? 'table' : 'tables'}: ${moved.join(', ')}`); await settle(page, 1500); }
   });
-  await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]')); });
+  await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]'));
+    if (!a['stop-after']) return;
+    // REQ-639: the Links step is never blank: it shows a summary line, "Found N links in M tables" or "No links found in M tables"
+    const sum = page.locator('[data-wiz-links-summary]'); await sum.waitFor({ state: 'visible', timeout: 180000 });
+    const t = (await sum.innerText()).trim(); meta.linksSummary = t;
+    return { linksSummary: t, rag: /^(Found \d+ links? in \d+ tables|No links found in \d+ tables)/.test(t) ? 'PASS' : 'FAIL' };
+  });
+  if (a['stop-after'] === 'links') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
     await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label

@@ -151,3 +151,24 @@ def test_the_report_reads_the_centralized_tables_by_the_ids_inspire_tags_and_say
     assert "usage_metadata.project_id" in sql and "usage_metadata.app_id" in sql and "usage_metadata.warehouse_id" in sql
     assert "EXACT" in sql and "ATTRIBUTED BY QUERY DURATION" in sql and "unattributed" in sql
     assert "tags[" not in sql, "a missing map key must read as NULL through try_element_at, never raise"
+
+
+def _statement_six():
+    sql = open(REPORT, encoding="utf-8").read()
+    assert "-- 6. Use Cases: Assets and DBUs by Product" in sql, "REQ-757-c27: the per-use-case table is missing"
+    return sql.split("-- 6. Use Cases: Assets and DBUs by Product", 1)[1]
+
+
+def test_the_use_case_table_prices_every_product_in_dollar_dbus_with_a_total_column():
+    s6 = _statement_six()
+    assert "billing_list_prices" in s6 or "list_prices" in s6, "amounts must be $DBUs (usage_quantity x list price), not raw DBUs"
+    for column in ("job_usd_dbus", "app_usd_dbus", "lakebase_usd_dbus", "warehouse_usd_dbus", "total_usd_dbus"):
+        assert re.search(rf"\bAS {column}\b", s6), column
+    assert not re.search(r"\bAS \w*_dbu\b", s6), "no column may stay in raw DBUs"
+
+
+def test_the_use_case_table_charges_a_shared_warehouse_by_the_use_cases_share_of_tagged_query_time():
+    s6 = _statement_six()
+    assert "dbx_inspire_ai_usecase_name" in s6 and "query_history" in s6
+    assert "total_duration_ms" in s6 and "nullif(" in s6, "share = use case duration / all duration on the warehouse, never the whole warehouse"
+    assert "warehouse_usd_dbus" in s6 and "ms /" in s6.replace("\n", " ")

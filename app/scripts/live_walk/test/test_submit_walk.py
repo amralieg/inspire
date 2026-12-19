@@ -10,6 +10,11 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(t["max_retries"], 0)
         self.assertEqual(t["spark_python_task"]["parameters"][-2:], ["--row", "genie"])
 
+    # REQ-1427 (wkx2r5): a bare App name as --app made the walker throw "Invalid URL" after a 90 s environment setup; refuse it at submit.
+    def test_app_must_be_a_full_url(self):
+        with self.assertRaises(ValueError):
+            job_spec("n", "/Workspace/x", "inspire-c98-wkx2", "s.mjs", [])
+
     # REQ-761-c27: a walk that cannot run on serverless runs on an ephemeral job cluster (created by the submit, gone after the run),
     # autoscaled up to a stated cap so parallel walks do not each pay for a cluster.
     def test_classic_walk_uses_an_ephemeral_capped_job_cluster(self):

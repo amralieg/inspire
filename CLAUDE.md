@@ -68,6 +68,8 @@ Installer changes also run `app/installer/test` (pytest).
 
 Run on a scratch App on an installed build, never a local server. Check: served asset hash matches the build; viewports 1440x900 and 1280x800; no console errors or 4xx/5xx; one screenshot per row named by REQ id; one RAG per row. Record build, URL, viewports and result in the evidence column.
 
+Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand a build to the owner. Finish every feature and bug first, merge, install the final build, then walk; never hand over a build whose features or bugs are still open, and re-walk after any later change.
+
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
 ## 4. Release flow
@@ -75,7 +77,7 @@ Built-App check (REQ-461): confirm the App is up with `databricks apps get` (sta
 1. Build from `dev`; stamp the release tag into the installer.
    Before every rc tag, run `ledger_publish.py` (§2) and commit the ledger.
 2. Publish one pre-release (no intermediate RCs).
-3. Install on a scratch workspace; live-walk every in-scope REQ.
+3. Install on a scratch workspace; live-walk every in-scope REQ, as the last step before handing to the owner (REQ-AUD-16).
 4. Mark latest and move `main` only after the owner accepts; until then `main` and the latest link are untouched and `dev` is never reset or rewritten.
 5. The release check downloads every file via the pre-release links, verifies each sha256 against `manifest.json`, and runs the installer from a fresh folder.
 6. Release notes are very brief: two-sentence summary, one line per user-facing change, known issues, how to install. No essays, tables, suite counts, lane lists or walk logs. Never mention billing or usage tags.
