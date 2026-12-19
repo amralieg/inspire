@@ -37,6 +37,7 @@ test('the result line names where the request went, or the plain reason it was n
 test('the dialog statements are flattened in their order, and a permission with none adds nothing', () => {
   assert.deepEqual(statementsOf([{ statements: ['a;', 'b;'] }, {}, null, { statements: ['c;'] }]), ['a;', 'b;', 'c;']);
   assert.deepEqual(statementsOf(undefined), []);
+  assert.deepEqual(statementsOf([{ statements: ['a;', 'b;'] }, { statements: ['b;', 'a;'] }]), ['a;', 'b;'], 'REQ-329: a statement two entries carry is sent once');
 });
 
 test('the check posts the dialog statements to the App route and reads the offer back', async () => {

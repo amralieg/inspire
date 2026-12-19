@@ -85,7 +85,8 @@ for (const viewport of ['desktop', 'laptop']) {
       await page.screenshot({ path: `${out}/shots/REQ-300_${viewport}.png` });
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
       await sleep(page, 800);
-      facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      // The SQL folds once Request access is offered, which hides the button from the role query: count the label in the DOM, hidden or not.
+      facts.copyDone = await dlg.first().evaluate((d) => [...d.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Copied').length);
       facts.copyButtons = await dlg.getByRole('button').allInnerTexts().catch(() => []);
       facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
       const lines = facts.copied.split('\n').filter(Boolean);
