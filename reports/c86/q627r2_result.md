@@ -8,3 +8,4 @@ REQ-627-RUNSTATUS NOT-WALKABLE RunStatus.jsx is not mounted by App.jsx (no impor
 REQ-627-ASSET-HASH NOT-CHECKED served asset hash was not compared with the build hash; the installed build is the dry-run v1.6.2-rc.8 from 387c7958c
 q627r2 first walk run 985912749505613 FAIL (Header expected on #/home, which is Landing; walk fixed, not a product fault); second run 405680919700108 PASS
 D-33 cleanup: App inspire-c98-q627 deleted. No scratch schema was created: the installer used the pre-existing amr_ali_cat_02._inspire (created 29 Nov, 359 tables, not mine), left untouched (dropping it is destructive: skipped). Left in workspace (own folders, not deleted): /Users/amr.ali@databricks.com/c98q627r1 (release files), /Workspace/Users/amr.ali@databricks.com/walks/q627r2_* and q627r2b_*.
+DONE 75d08b683
