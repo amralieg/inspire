@@ -104,7 +104,11 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
-  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+  // The wizard probes five names and then offers a plain next number, so with many same-named Apps from other walks one click is not enough: click again while the name is still refused (at most 12 times).
+  for (let c = 0; c < 12 && (await freeName.count()); c++) {
+    await freeName.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1;
+    await page.waitForTimeout(6000);
+  }
   // the final step renders after the access check finishes (REQ-460 walk): wait for its button instead of counting it once.
   await start.first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
 
