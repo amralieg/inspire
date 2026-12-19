@@ -1,0 +1,2 @@
+REQ-1053 NOT-WALKABLE scratch/c98_m1053 80ffe7d91 Process directive, not a product defect: Governor 05's 2026-12-14 19:30Z deadline "at least 1 clean merge, with its ls-remote SHA" is long past. No code path, UI or test to change. It was met in effect: dev head 80ffe7d91 is a merge-train commit (S: J,L,M,N,Q) present on the remote (git ls-remote origin dev). Recommend closing the row as superseded by the later merge trains; no code change, no App or job created, nothing to delete (D-33).
+DONE 80ffe7d91
