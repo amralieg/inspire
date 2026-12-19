@@ -11722,6 +11722,7 @@ GENIE_NUMBER_FORMAT_RULE = ("Every number written into top_reasons, recommended_
                             "this check never reads recommended_action, whose next step names the record and its amount together. "
                             "No top_reasons or recommended_action text holds an empty name, such as 'is in , where' (leave that fact out like a missing number).")
 GENIE_NUMBER_TEXT_SOURCE = '''import math as _inspire_math
+import re as _inspire_re
 import numbers as _inspire_numbers
 
 
@@ -11777,10 +11778,14 @@ def fmt_rank(r):
     return f"{rank:,}{suffix}"
 
 
+_inspire_packed_facts = _inspire_re.compile(r"[0-9][^,;]*[,;] (?!against )(?![a-z ]*needs [0-9])[^,;]*[0-9]")
+
 def keep_reasons(facts):
+    # REQ-1473: a text that packs a second number after ', ' or '; ' (apart from ', against' and a count with its minimum) is left out like
+    # a missing number, so the check that stops the run on it never meets one.
     kept = []
     for text, numbers in facts:
-        if text not in kept and not any(is_missing(n) for n in numbers):
+        if text not in kept and not any(is_missing(n) for n in numbers) and not _inspire_packed_facts.search(str(text)):
             kept.append(text)
     return kept[:3]
 '''
@@ -12635,7 +12640,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c52577cd2773984414367f7ac0f0d4926bce983b6b9469e2c4d2048851d224c3", "size": 2051888}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "ced6da4ea09ee7b558d6ebbd5832bfe3ea20d44000fc8e9f3abd290f04c9f64c", "size": 306748}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "d0f47955db1756c748db2f9abc3f9239f27888b9a017a5582d81471e4939fb39", "size": 2052092}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "5c2cfb7a5ee339c5acac797f31ae599de0c82b83c39dad8059298d4700f18181", "size": 308680}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -13849,8 +13854,6 @@ def inspire_main(run=INSPIRE_RUN, dbu=None, launcher_cls=None, out=print):
                 inspire_run_stage(INSPIRE_RUN_STAGES[0], out=out)
                 inspire_apply_assumptions(globals().get("spark"), inspire_widget("result_table", "") or run.get("result_table"),
                                           run.get("use_case_id"), run=run)
-                if "dbutils" in globals():
-                    globals()["dbutils"] = inspire_setting_dbutils(globals()["dbutils"], globals().get("INSPIRE_SETTINGS_APPLIED"))
                 inspire_check_settings_read(run, log["trigger"])
                 inspire_scope_start(globals().get("spark"), run, out=out)
                 inspire_guard_decimals(globals().get("spark"))
@@ -63583,8 +63586,7 @@ class JobLauncher:
         "workspace each time a step runs, so the work done before the limit is kept. "
         "Run the notebook with a one-time serverless "
         "run (databricks jobs submit) with the Execution widget set to Here and run_profile set to preview, and keep fixing it "
-        "until it runs from top to bottom or the instruction's stop rule applies; never run it again unchanged after a failed "
-        "run: change the cells its error names first. The stop rule counts only for a run of cells "
+        "until it runs from top to bottom or the instruction's stop rule applies. The stop rule counts only for a run of cells "
         "that do what the instruction and its Implementation Choices say: cells that read other columns or tables than those "
         "name are a defect to fix before the run counts. A run denied a privilege on the result table, the model the widgets "
         "name or a source table is not a defect to code around: never catch the error or skip the step that needs it, such as "

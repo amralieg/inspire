@@ -1,0 +1,117 @@
+// walk230 (REQ-230 gap): revoke the App SP after the picker lists the tables, tick two of three tables, read the Permission Required dialog: Copy button clipboard text (only GRANT lines, plain text) and the scrollable statement box.
+// Usage: --tables cat.schema.t1,cat.schema.t2 (tables the walk identity cannot read). The expected 403 on /api/run/check is not counted as a bad response.
+// Hook mode (ISS-C85-02, access lost after the picker loaded): add --revoke-app-sp <App SP client id> --warehouse <sql warehouse id>. The tables are then readable by both identities,
+// the walk SP must own the fixture catalog. After the picker shows each table pickable, the hook revokes SELECT from the App SP by SQL (REVOKE, then SHOW GRANTS as proof) and only then ticks the table.
+import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+const a = args(); const out = a.out;
+const TABLES = String(a.tables || '').split(',').filter(Boolean);
+const [CAT, SCH] = TABLES[0].split('.');
+const REVOKE_SP = a['revoke-app-sp'] || ''; const WAREHOUSE = a.warehouse || '';
+const res = results(out, { walk: 'walk230', tables: TABLES, hook: !!REVOKE_SP });
+// SQL as the walk identity (WALK_TOKEN, WALK_HOST from the job); returns { state, rows, error }.
+async function sql(statement) {
+  const host = (process.env.WALK_HOST || '').replace(/\/$/, '');
+  const r = await fetch(`${host}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ warehouse_id: WAREHOUSE, statement, wait_timeout: '50s' }) });
+  const j = await r.json().catch(() => ({}));
+  return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
+}
+// Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
+// The installer (and other scratch installs) may also grant the App SP SELECT on the whole catalog; that grant is inherited by every table, so the revoke below takes it off too and this restores it (v1 of this walk: revokeProven false, dialog never opened, run 96739246019977).
+async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); const c = await sql(`GRANT SELECT ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} | catalog ${c.state} ${c.error}`.trim(); }
+async function revokeHook(facts) {
+  const sch = `${CAT}.${SCH}`;
+  const q = '`' + REVOKE_SP + '`';
+  const steps = [...TABLES.map((t) => `REVOKE ALL PRIVILEGES ON TABLE ${t} FROM ${q}`),
+    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`, `REVOKE SELECT ON CATALOG ${CAT} FROM ${q}`];
+  facts.revoke = [];
+  for (const st of steps) { const r = await sql(st); facts.revoke.push(`${r.state} ${st}${r.error ? ' :: ' + r.error : ''}`); }
+  const shown = [];
+  for (const on of [`TABLE ${TABLES[0]}`, `SCHEMA ${sch}`]) {
+    const r = await sql(`SHOW GRANTS ON ${on}`); shown.push({ on, state: r.state, error: r.error, rows: r.rows.filter((x) => x.join(' ').includes(REVOKE_SP)) });
+  }
+  facts.showGrantsAppSp = shown;
+  facts.revokeProven = shown.every((x) => x.state === 'SUCCEEDED' && !x.rows.some((row) => /SELECT|ALL PRIVILEGES/.test(row.join(' '))));
+}
+
+const browser = await launch();
+const sleep = (p, ms) => p.waitForTimeout(ms);
+const PICK = TABLES.slice(0, 2); // two of three tables: more than half of the schema
+const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
+let red = 0;
+for (const viewport of ['desktop', 'laptop']) {
+  const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP }).catch(() => {});
+  const facts = { viewport };
+  const seen = [];
+  page.on('response', async (r) => { if (r.url().includes('/api/access-request') || r.url().includes('/api/run/check')) { const b = await r.text().catch(() => ''); seen.push({ method: r.request().method(), url: r.url().split('/api/')[1], status: r.status(), body: b.slice(0, 1500) }); } });
+  facts.regrant = await regrant();
+  let err = '';
+  try {
+    await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+    facts.assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
+    await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(page, 3000);
+    await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await settle(page, 2000);
+    await page.getByLabel('Business Name', { exact: true }).fill('Live walk');
+    const next = page.getByRole('button', { name: 'Next', exact: true });
+    await next.click(); await settle(page, 2000);
+    await page.locator('[data-wiz-path=discover]').click();
+    await next.click(); await settle(page, 2000);
+    await page.locator('[data-wiz-step=data]').waitFor({ timeout: 20000 });
+    await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
+    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
+    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
+    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    facts.pickableBefore = [];
+    for (const t of TABLES) facts.pickableBefore.push(await page.getByRole('checkbox', { name: t, exact: true }).isEnabled({ timeout: 20000 }).catch(() => false));
+    await revokeHook(facts);
+    for (const t of PICK) {
+      const cb = page.getByRole('checkbox', { name: t, exact: true });
+      await cb.scrollIntoViewIfNeeded().catch(() => {});
+      await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await sleep(page, 500); });
+    }
+    const dlg = page.locator('[data-permission-dialog]');
+    facts.dialogOpen = await dlg.first().waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false);
+    await settle(page, 1500);
+    if (facts.dialogOpen) {
+      facts.title = await page.locator('#permission-required-title').first().innerText().catch(() => '');
+      const adv = dlg.locator('[data-permission-advanced]');
+      if (await adv.count()) { const open = await adv.first().evaluate((e) => e.open); if (!open) await adv.first().locator('summary').first().click(); await sleep(page, 800); }
+      const text = await dlg.first().innerText();
+      facts.copyLineCount = text.split(COPY_LINE).length - 1;
+      facts.askAdminCount = (text.match(/Ask your admin/gi) || []).length;
+      const box = dlg.locator('[data-permission-box]').first();
+      facts.box = await box.evaluate((e) => { const s = getComputedStyle(e); return { overflowY: s.overflowY, maxHeight: s.maxHeight, scrollH: e.scrollHeight, clientH: e.clientHeight }; }).catch(() => null);
+      await page.screenshot({ path: `${out}/shots/REQ-230_${viewport}.png` });
+      // v230r10: the page must hold focus for navigator.clipboard.writeText (the laptop context lost it, copyDone 0 at v230r9), and the clipboard is emptied first so a text left by the desktop context is never read as this viewport's copy.
+      await page.bringToFront();
+      await page.evaluate(() => navigator.clipboard.writeText('').catch(() => {}));
+      await dlg.getByRole('button', { name: 'Copy', exact: true }).focus();
+      await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
+      await sleep(page, 1500);
+      facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      facts.copyStatusNote = await dlg.locator('[role=status]').allInnerTexts().catch(() => []);
+      facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
+      const lines = facts.copied.split('\n').filter(Boolean);
+      facts.copiedLines = lines.length;
+      facts.onlyGrants = lines.length > 0 && lines.every((l) => /^GRANT .*;$/.test(l));
+      facts.noProse = !/Rebuild|directly|Try again|reads|A user-authorization/i.test(facts.copied);
+      facts.copyIsPlainText = !/[<>]/.test(facts.copied);
+    }
+  } catch (e) { err = String(e.message).split('\n')[0].slice(0, 300); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
+  const bad = log.badResponses.filter((b) => !/40[39] POST \/api\/run\/check/.test(b));
+  const clean = !log.pageErrors.length && !bad.length && !log.consoleErrors.filter((c) => !/403/.test(c)).length;
+  const verdict = {
+    'REQ-230': facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyIsPlainText === true && facts.copyLineCount === 1 && !!facts.box && /auto|scroll/.test(facts.box.overflowY) && facts.box.maxHeight !== 'none',
+  };
+  for (const [id, ok] of Object.entries(verdict)) {
+    const rag = ok && clean && !err ? 'PASS' : 'FAIL'; if (rag !== 'PASS') red++;
+    res.rows.push({ id: `${id}_${viewport}`, viewport, rag, error: err, facts, consoleErrors: log.consoleErrors, pageErrors: log.pageErrors, badResponses: log.badResponses });
+    console.log(`${rag} ${id} ${viewport} ${err}`);
+  }
+  console.log('FACTS', JSON.stringify(facts));
+  await context.close();
+}
+if (REVOKE_SP) console.log("FINAL regrant", await regrant());
+await browser.close(); res.save(); process.exit(red ? 1 : 0);

@@ -951,8 +951,16 @@ def spec_problems(page: dict, stored=None) -> list:
         if kpi.get("open_work") is not None and not isinstance(kpi.get("open_work"), bool):
             problems.append(f"{where} open_work must be true or false")
         elif kpi.get("open_work") and not shape and not (kpi_counts_result_rows(page, kpi) and keeps_record_key(page, kpi.get("dataset"))):
+            fixes = []
+            if not kpi_counts_result_rows(page, kpi):
+                fixes.append(f"its expression {kpi.get('expression')!r} and dataset {kpi.get('dataset')} are not a plain "
+                             f"COUNT(*), COUNT(col) or COUNT(DISTINCT col) over the result table")
+            if not keeps_record_key(page, kpi.get("dataset")):
+                fixes.append(f"dataset {kpi.get('dataset')} does not select record_key")
             problems.append(f"{where} is marked open_work, so it must be a plain count of the result table "
-                            f"(COUNT(*), COUNT(col) or COUNT(DISTINCT col)) over a dataset that reads it and keeps record_key")
+                            f"(COUNT(*), COUNT(col) or COUNT(DISTINCT col)) over a dataset that reads it and keeps record_key; "
+                            f"{' and '.join(fixes)}. Either restore that count and select record_key, or set open_work to false "
+                            f"on this KPI (a filtered or grouped figure is not open work)")
         problems += _format_problems(where, kpi)
         if kpi.get("good", "neutral") not in GOODS:
             problems.append(f"{where} good must be up, down or neutral")
