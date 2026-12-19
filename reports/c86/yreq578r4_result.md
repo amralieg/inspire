@@ -24,3 +24,5 @@ M578_10_launch PASS Start click launched Match run 540570005641390 (session 1797
 M578_11_monitor_boxes PASS 3 boxes, status waiting each
 M578_JOBRUNS PASS REQ-578 root cause check: App service principal job runs in 08:25-08:40Z = exactly 2 (537763526980978 job 62671729000580 for the first attempt's Start click, 540570005641390 job 916824585860556 for the retry's Start click): one run per Start click, was two per click before the fix. Both TERMINATED SUCCESS (the stage-table failure M578_12 of earlier builders did not recur). Other Apps on the shared workspace did not launch these.
 Review phase (M578_12 final box status, M578_13 per-piece review) submitted on my-aws, see below.
+Cleanup owed (D-33): scratch App inspire-c98-yreq578r2, its jobs (walk jobs and the two Match run jobs 62671729000580, 916824585860556), fixture schema c98_yreq578r3_fx, installer schema. Not yet deleted: the review walk needs the App.
+WAITING 291975000504880 my-aws read results.json in /Workspace/Users/amr.ali@databricks.com/walks/yreq578r4_20261219T084027Z, record M578_12_monitor_final and M578_13_review_pieces rows, then delete App, jobs and schemas (D-33), end with DONE <sha>
