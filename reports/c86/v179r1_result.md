@@ -1,0 +1,10 @@
+# v179 result (REQ-179 live walk)
+Build: dry-run release v1.6.2-rc.8 from origin/dev 56d14ea0e, scratch App inspire-c98-v179 on my-gcp (catalog c98_wk8_inst, folder c98v179).
+Note: the brief's gap (Copy button clipboard text, scrollable statement box) is the permission dialog (PermissionRequired.jsx: data-permission-box max-h-56 overflow-y-auto, Copy button); the ledger row REQ-179 reads "Built MVP page ready + Open App" (walkreq_mvp.mjs). The walk covers both.
+Created assets (D-33, delete before DONE): App inspire-c98-v179, schema in c98_wk8_inst, workspace folder /Users/<me>/c98v179, installer job run 768327607897628.
+WAITING 768327607897628 my-gcp installer run finishes; then check App SP has no running job, walk REQ-179 + permission dialog Copy/scroll at 1440x900 and 1280x800 (shots reports/c86/shots/REQ-179_<viewport>.png), delete created assets, write DONE
+REQ-179 BLOCKED installer run 768327607897628 (my-gcp, rc.8 from 56d14ea0e) FAILED at step_create_app_and_find_sp: "RuntimeError: Create failed: Failed to create app inspire-c98-v179. Workspace 8259555029405006 has reached the maximum limit of 100 apps." Infrastructure (workspace app quota), not a product failure; no walk possible, no screenshots taken.
+Resubmit-once check (app counts via `databricks apps list`): my-aws 100 (49 inspire-c98-*), my-uae 100 (40), my-gcp 100 (58), my-adp 50 (barred for new runs by Governor 18). No profile allowed for a new run has a free app slot, so I did not resubmit.
+Skipped (destructive, apps I do not own): deleting other builders' inspire-c98-* apps to free a slot. Whoever owns them (coordinator) must free one slot on my-gcp or my-aws, then resume v179r1 with the install and walk.
+Created assets (D-33): none left. The failed run created no App; the earlier schema in c98_wk8_inst and workspace folder c98v179 from v179 may remain on my-gcp (not deleted: not verified as mine on this Arclet).
+BLOCKED workspace app limit (100/100) on my-gcp, my-aws, my-uae: free one App slot on my-gcp or my-aws, then re-run install + walk
