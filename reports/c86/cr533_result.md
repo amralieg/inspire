@@ -5,4 +5,4 @@ REQ-533 live walk NOT-WALKED: needs a generated App, and App create is forbidden
 Not worked on: no new code change, no live walk at 1440x900 and 1280x800, the c27 "orphan, amber/red" reopen reason has no dedicated test. story.test.mjs has no orphan or amber/red case, so that part is unproven.
 No Apps, jobs, alerts, dashboards or Genie spaces created.
 
-DONE eabf80b95
+DONE ce7234502
