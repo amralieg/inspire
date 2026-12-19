@@ -12,3 +12,15 @@ test('no walker hardcodes a use case route or the aside[...] input', () => {
     assert.doesNotMatch(s, /ai015uc001/, f); assert.doesNotMatch(s, /aside\[aria-label="Ask Genie"\] input/, f);
   }
 });
+test('REQ-330 walker: table cell tabs are not a dump, a tab dump outside the table is', async () => {
+  const { checkAnswer, textOutsideTables } = await import('../askAnswer.mjs');
+  const table = 'A\tB\nx\ty';
+  const ok = { headers: ['A', 'B'], rowCells: [2], tables: 1 };
+  assert.deepEqual(checkAnswer({ ...ok, text: textOutsideTables(`Here:\n${table}\nDone`, [table]) }), []);
+  assert.deepEqual(checkAnswer({ ...ok, text: textOutsideTables(`Here:\n${table}\nA\tB\nx\ty`, [table]) }), ['answer holds a tab-separated dump']);
+});
+test('REQ-288 walker: batch undo baseline is read from the page, not a hardcoded count; 285 no longer holds 288 rows', () => {
+  const s = readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(s, /c\.Open <= \d+/);
+  assert.doesNotMatch(readFileSync(new URL('../mvpwalk285.mjs', import.meta.url), 'utf8'), /REQ288_/);
+});

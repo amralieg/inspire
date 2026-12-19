@@ -1,5 +1,5 @@
-// REQ-285 / REQ-288 on a built entity-matching MVP App: bulk "Resolve" changes status only (merge count unchanged);
-// Unmerge works from the row; Recent changes lists and undoes a batch. Writes only the scratch MVP's own records.
+// REQ-285 on a built entity-matching MVP App: bulk "Resolve" changes status only (merge count unchanged);
+// Writes only the scratch MVP's own records.
 import { workRoute } from './mvpRoute.mjs';
 import { openScreen } from './openScreen.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
@@ -31,23 +31,7 @@ for (const vp of ['desktop', 'laptop']) {
     r.steps.push(`tab counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
     r.pass = c1.Merge === c0.Merge && c1.Open === c0.Open - 2;
   })();
-  await row('REQ288_batch', async (r) => {
-    await page.getByRole('button', { name: 'Recent changes' }).first().click(); await settle(page, 2500);
-    const dlg = page.getByRole('dialog', { name: 'Recent changes' });
-    r.items = await dlg.locator('[data-batch]').count(); r.text = (await dlg.innerText()).slice(0, 500); r.steps.push(`Recent changes lists ${r.items} batches`);
-    const c0 = await counts(page);
-    await dlg.getByRole('button', { name: /^Undo/ }).first().click(); r.steps.push('clicked Undo on the newest batch'); await settle(page, 4000);
-    r.undoText = (await dlg.innerText()).slice(0, 400);
-    await dlg.getByRole('button', { name: 'Done' }).click(); await settle(page, 3000);
-    const c1 = await counts(page); r.steps.push(`tab counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
-    r.pass = r.items > 0 && c1.Open === c0.Open + 2;
-  })();
-  await row('REQ288_row', async (r) => {
-    r.suggested = await page.locator('tbody').first().innerText().then((t) => ({ merge: (t.match(/\bMerge\b/g) || []).length, monitor: (t.match(/\bMonitor\b/g) || []).length }));
-    r.unmergeButtons = await page.getByRole('button', { name: /^Unmerge/ }).count();
-    r.steps.push(`first page: suggested actions ${JSON.stringify(r.suggested)}, Unmerge buttons ${r.unmergeButtons}`);
-    r.pass = false; r.blocked = r.unmergeButtons === 0;
-  })();
+  // REQ-288 rows (row/drawer Unmerge, batch undo) are walked by mvpwalk288.mjs.
   await context.close();
 }
 await browser.close(); res.save();

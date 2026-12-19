@@ -58,11 +58,12 @@ for (const vp of ['desktop', 'laptop']) {
   })();
   // Batch undo: bulk Resolve 2 rows (status only), read counts, open Recent changes, Undo the newest batch, read counts after a reload.
   await row('REQ288_batch', async (r) => {
+    const before = await fresh(page);
     const boxes = page.locator('tbody input[type=checkbox][aria-label^="Select "]');
     for (let i = 0; i < 2; i++) await boxes.nth(i).check();
     await page.locator('[data-bulk="done"]').first().click(); await settle(page, 800);
     await page.locator('.bulk-pop button[type=submit]').first().click(); r.steps.push('bulk Resolve of 2 rows confirmed'); await settle(page, 6000);
-    const c0 = await until(page, (c) => c.Open <= 343); r.c0 = c0;
+    const c0 = await until(page, (c) => c.Open <= before.Open - 2); r.c0 = c0;
     await page.getByRole('button', { name: 'Recent changes' }).first().click(); await settle(page, 2500);
     const dlg = page.getByRole('dialog', { name: 'Recent changes' });
     r.items = await dlg.locator('[data-batch]').count(); r.top = (await dlg.innerText()).slice(0, 300);
