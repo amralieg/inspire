@@ -5,4 +5,4 @@ noCompanyNames.test.js: 11 pass, 0 fail.
 The earlier c104w39r3 FAIL for REQ-534 was a live-walk blocker in the MVP build (leftover App host path), not an explainers defect; tracked outside this row.
 No code changed, no App/job/alert/dashboard/Genie space created. Live walk: NOT-WALKED (needs a generated App, blocked by the host-path issue above).
 
-DONE
+DONE 9ebb21c9c
