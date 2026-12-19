@@ -116,3 +116,4 @@ REQ-1147 PASS (REQ-038 via journey start W03, desktop+laptop, see wb07r2/r3 rows
 
 D-33 cleanup SKIPPED (not done). My delete attempt (apps delete inspire-c98-wb07r5, inspire-live-walk-customer-6 on my-gcp, inspire-c98-wb07 on my-aws; schemas c98_wk8_inst.c98_wb07r5, c98_wk8_data.c98_wb07r6_fx) was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." Not retried or worked around.
 Still existing (owed): the three Apps above, schemas c98_wk8_inst.c98_wb07r5, c98_wk8_data.c98_wb07r6_fx, amr_ali_cat_02.c98_wb07_fx, the two grants on c98_wk8_data (MVP App SP f8081748-f022-4b2d-ae2b-44ab5d124e1c and account users), workspace folders walks/wb07r1_* .. wb07r11_*, session 1797694659360293909 and Discover outputs, MVP assets of AI032UC003 and AI100UC001. Commands in ~/c98w/wb07r12/amr-asks.sh on inspire-w19.
+DONE a9e12cb1a
