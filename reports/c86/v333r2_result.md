@@ -7,3 +7,4 @@ REQ-333 PASS 1440x900 build 56d14ea0e (dry-run rc.8) App https://inspire-c98-q11
 REQ-333 PASS 1280x800 same build, run and clicks; box scrollTop 1776, 40 clipboard lines, console 0, no 4xx/5xx; shot reports/c86/shots/REQ-333_1280x800.png
 Caveat: walk333.mjs loads the served entry chunk (assets/index-*.js) but does not assert its hash equals the build hash; hash match is not independently proven here.
 Created: nothing (reused App inspire-c98-q1107 and installer run); nothing to delete under D-33. Skipped: none.
+DONE d8fdb0d81
