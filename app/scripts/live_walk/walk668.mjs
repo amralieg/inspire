@@ -29,7 +29,7 @@ export function pdfFailures({ pages, domains, useCases }) {
 
 async function run() {
   const { args, launch, openContext, settle, results, mark, since, APP } = await import('./walklib.mjs');
-  const { UC_SELECT } = await import('./walkpick.mjs');
+  const { UC_SELECT, domainTileCount } = await import('./walkpick.mjs');
   const a = args(); const out = a.out; const session = a.session;
   if (!session) throw new Error('--session required');
   const res = results(out, { walk: 'walk668', session });
@@ -43,8 +43,8 @@ async function run() {
       await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
       await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
       r.useCases = await page.getByRole('checkbox', { name: /^Select (?!all)/i }).count();
+      r.domains = await domainTileCount(page);
       await page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(page, 2000);
-      r.domains = await page.locator('[data-domain-tile]').count();
       await page.locator('[data-overview-panel=documents]').click(); await settle(page, 3000);
       await page.locator('[data-overview-documents]').first().waitFor({ state: 'visible', timeout: 20000 });
       await page.locator('[data-overall-doc] button', { hasText: 'Generate' }).first().click();

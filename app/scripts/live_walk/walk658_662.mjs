@@ -4,6 +4,7 @@
 // 662 Generate docs with only Infographic: every Next click moves to a new page (at most 5 clicks to Review).
 // Usage: --session <run id> (optional). Screenshots are shots/REQ-<n>_<viewport>.png; one row per REQ and viewport in results.json.
 import * as lib from './walklib.mjs';
+import { GEN_DOCS } from './walkpick.mjs';
 
 const ADVANCED = ['Technique', 'Kind', 'Quality', 'Databricks AI instruction', 'MVP', 'Value'];
 const fail = (f, cond, why) => { if (!cond) f.push(why); return !!cond; };
@@ -78,7 +79,7 @@ async function row661(page) {
   let seen = 0;
   for (let i = 0; i < n; i++) {
     const p = await rows.nth(i).evaluate((e) => {
-      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => /Generate docs/.test(x.textContent));
+      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => GEN_DOCS.test(x.textContent));
       return docs ? { border: getComputedStyle(docs).borderTopWidth, dh: docs.getBoundingClientRect().height, bh: build ? build.getBoundingClientRect().height : null, deco: getComputedStyle(docs).textDecorationLine } : null;
     });
     if (!p) continue; seen++;
@@ -95,7 +96,7 @@ async function row662(page) {
   const boxes = page.locator('[data-use-case-row] input[type=checkbox], [data-use-case-row] [role=checkbox]');
   if (!(await boxes.count())) { f.push('no use case checkbox to select'); return f; }
   await boxes.first().check({ force: true }).catch(async () => { await boxes.first().click({ force: true }); });
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: GEN_DOCS }).click();
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');

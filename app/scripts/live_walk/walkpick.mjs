@@ -94,3 +94,7 @@ export const discoverEnd = (jobLine, session) => {
   if (!session || !(session.completed_on || Number(session.completed_percent) >= 100)) return '';
   return String(session.processing_status || '').toLowerCase() === 'failed' ? 'Failed (session finished as failed)' : 'Succeeded (session finished)';
 };
+// REQ-661/662: a use case whose docs exist offers "Re-generate docs" (row) and "Re-generate docs for N" (bulk bar); a case-sensitive /Generate docs/ missed both.
+export const GEN_DOCS = /generate docs/i;
+// REQ-668: domain tiles live in the Use cases sidebar, not on the Overview tab; count them before switching tabs.
+export const domainTileCount = (page) => page.locator('[data-domain-tile]').count();

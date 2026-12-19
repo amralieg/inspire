@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, GEN_DOCS, domainTileCount } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -92,4 +92,16 @@ test('REQ-1170 must-fail: the old suffix pattern resolves to 2 buttons (strict m
 test('REQ-1170 must-keep: expandSchemaName picks exactly the named schema', async () => {
   assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').count()), schemaGrid), 1);
   assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').getAttribute('aria-label')), schemaGrid), 'Expand cat.fx');
+});
+
+// REQ-661/662/668 walker fixes.
+const reDocs = '<button>Re-generate docs</button><button>Generate docs for 2</button><button>Re-generate docs for 1</button>';
+test('REQ-661 must-fail: the old case-sensitive pattern misses Re-generate docs', async () => {
+  assert.equal(await expectOn(spec((p) => p.getByRole('button', { name: /Generate docs/ }).count()), reDocs), 1);
+});
+test('REQ-661 must-keep: GEN_DOCS matches Generate and Re-generate docs', async () => {
+  assert.equal(await expectOn(spec((p) => p.getByRole('button', { name: GEN_DOCS }).count()), reDocs), 3);
+});
+test('REQ-668: domainTileCount counts the sidebar tiles', async () => {
+  assert.equal(await expectOn(spec((p) => domainTileCount(p)), '<div data-domain-tile="a"></div><div data-domain-tile="b"></div>'), 2);
 });
