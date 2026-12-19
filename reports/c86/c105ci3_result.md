@@ -3,4 +3,5 @@ BLOCKED c75UseCaseDocFiles "the overall rows still hide infographics (REQ-570)" 
 BLOCKED c29RunCard "GR-5 1" stale expectation: REQ-096 (e57b7bba6) made waiting runs show a Not calculated badge in the value box; the test still wants /deferred/ there. Fixing code reverts REQ-096; fixing the test needs Opus approval.
 BLOCKED app_shell "opening Genie shows the page top fact" passes locally in 11 s; CI failure was a 30 s wait under load (flake). The next run failed other tests instead (busy.test.mjs, pageFailure.test.mjs), also passing or failing by load.
 BLOCKED w63Scale600 "REQ-806" a task ran 1129 ms against a 1000 ms limit on a 6x CPU throttle: load-dependent timing, borderline by 13%.
-PENDING c47ValueMapPhoneLabels "C47-B12" page overflows 23px at 390px: reproducing.
+FIXED c47ValueMapPhoneLabels "C47-B12" 20a615fd3 the value panel row is flex-wrap with a zero-basis flex-1 column that never wraps, so at 390px it squeezed to 7px and its legend overflowed 23px; basis-56 on both rows (ValueTotalsPanel.jsx), fails before and passes after locally, name-check test 11/11, notebook copies identical, bundle no diff, dist rebuilt
+BLOCKED 4 items need an Opus ruling on a test (listed above); CI on serverless not run by me. Load average on this Arclet was 60+, so no timing test (Genie, busy, pageFailure, REQ-806) is reproducible here.
