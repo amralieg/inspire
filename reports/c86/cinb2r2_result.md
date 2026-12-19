@@ -7,3 +7,5 @@ REQ-071 FIXED 37a198e79 ci 50519096771 leak job success (job 'notebook, size, em
 NOT WORKED: other jobs in the same run failed (backend node suite, frontend unit 2/6 3/6 6/6, frontend browser 3/4 4/4, python unit 9/10, release gate); none is the REQ-071 job and no step of this change touches them; not diagnosed here.
 No App, job or alert created (D-33); nothing to delete.
 REQ-071 CONTINUED: the leak-scan fix is already on origin/dev (9a4d2573a, same change as 37a198e79); branch now merged with dev 024397dc8 which carries REQ-1471 node fix. Run 50519096771's other failures (node, frontend, python 9/10, release gate) were on the pre-REQ-1471 base; re-checking on a fresh CI run of this branch.
+No App, job or alert created (D-33); nothing to delete.
+WAITING 50531830022 github-ci read job 'notebook, size, embed and leak checks' and the node, frontend, python jobs (gh run view 50531830022 -R amralieg/inspire --json jobs), then write the REQ-071 FIXED line with hits before 52 after <n> and DONE <sha>; any remaining failing job gets a root cause and a fail-first fix
