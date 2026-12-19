@@ -1,0 +1,3 @@
+REQ-229 install: origin/dev 56d14ea0e dry-run release v1.6.2-rc.9 built; installer job submitted to scratch App inspire-c98-v229 on my-gcp (catalog c98_wk8_inst), uploads and sha256 joins checked. Walk (Copy button clipboard text, scrollable statement box, 1440x900 and 1280x800) not yet run.
+Created for D-33 cleanup: App inspire-c98-v229, workspace folder c98v229, installer job runs.
+WAITING 421914568711199 my-gcp when installer run is SUCCESS and App inspire-c98-v229 is RUNNING: read the run, write rcset walk fixture (permission dialog walk based on walk300_408.mjs, submit via submit_walk.py with --base /Workspace/...), walk both viewports, then D-33 cleanup
