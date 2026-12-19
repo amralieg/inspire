@@ -42,3 +42,4 @@ REQ-666 PASS: offline PDF analysis (earlier line above, 17 pages, 0 image object
 REQ-667 PASS: offline PDF analysis (Executive Summary one page, page 3 of 17) and clean console in this run; REQ-667_desktop.png, REQ-667_laptop.png.
 Lines added/removed this builder: src 0/0, tests 0/0.
 D-33 cleanup done on my-gcp: deleted App inspire-c98-c104w63, workspace folder c98c104w63, walks folder walks/c104w63 (all runs' results); re-checked by list, none remain. No refused deletes. Installer runs and walk job runs are finished run records, nothing live.
+DONE 9e34d22eb
