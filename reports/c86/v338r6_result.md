@@ -14,3 +14,4 @@ REQ-338 desktop (1440x900) PASS run 1008421311737184 my-gcp, assets index-DCl4bU
 REQ-338 laptop (1280x800) PASS same run, identical facts; shot reports/c86/shots/REQ-338_laptop.png
 REQ-408 FAIL both viewports, error text empty, first file to look at app/scripts/live_walk/walk338.mjs (REQ-408 block); outside REQ-338.
 Not touching AI016UC001, AI016UC002, AI015UC001 (BLOCKED on REQ-1481).
+WAITING 1116743154377621 my-gcp when TERMINATED read results.json in /Workspace/Users/amr.ali@databricks.com/c98q427f5/v338r6drop_20261219T160016Z (fixture338 drop of catalog c98_v338fx_cat, D-33), drop schema c98_wk8_inst.v338fx if present, record in this file, push DONE
