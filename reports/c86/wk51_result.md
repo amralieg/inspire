@@ -5,4 +5,4 @@ REQ-1164 NOT-WALKABLE issue was a walk setup order (revoke before run start), no
 REQ-1168 NOT-WALKABLE CI test decisions, no product surface; dev f8b593a78 tests backend/test/hostedRun.test.js and backend/test/c32Stab2.test.js pass with 0 failures, no assertion changed (d8241c422)
 REQ-1184 NOT-WALKABLE review decisions (hostedRun, c32Stab2 approved; duplicate of REQ-593a and REQ-C65-006), no product surface of its own; same tests as REQ-1168 pass at dev f8b593a78; the req593a refusal and High issue row for unaudited App-token routes stay with the coordinator
 Cleanup (D-33): no App, job, alert, dashboard or Genie space created; walk runs 251801626375817 and 526330692839532 were one-off serverless runs; folder /Workspace/Users/amr.ali@databricks.com/walks_wk51 and c98wk51 install folder left in place (deleting is outside my brief)
-DONE f8b593a78
+DONE 5fb191a8b
