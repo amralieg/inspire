@@ -9,7 +9,7 @@ export const spec = {
   async steps(page) {
     const seen = (globalThis.__w594 = []);
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 90000 });
-    const open = page.getByRole('button', { name: /^(Calculate value|Edit value)/ });
+    const open = page.locator('[data-value-calculate], [data-value-edit]');
     await open.first().click();
     await dlg(page).first().waitFor({ timeout: 20000 });
     for (let i = 0; i < 24; i++) {
