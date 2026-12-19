@@ -164,3 +164,19 @@ test('OpenAPI documents v1.2.0 operation and artifact values', () => {
   assert.match(openapi, /\/api\/inspire\/feedback:\n    post:[\s\S]*?\n    get:/);
   assert.match(openapi, /enum: \[accepted, rejected, planned, implemented\]/);
 });
+
+// REQ-179: a whole-notebook checkout during conflict resolution once removed earlier lane behavior. The recovered notebook must stay
+// under the 6,000,000 B bundle cap and every code cell must parse, so a broken or truncated reconstruction fails here.
+const { spawnSync } = require('node:child_process');
+const parseCells = (cells) => spawnSync('python3', ['-I', '-c',
+  'import ast,json,sys\nbad=[]\nfor i,s in enumerate(json.load(sys.stdin)):\n    try: ast.parse(s)\n    except SyntaxError: bad.append(i)\nprint(json.dumps(bad))'],
+{ input: JSON.stringify(cells), encoding: 'utf8' });
+test('REQ-179 bundled notebook stays under 6,000,000 B and every code cell parses', (t) => {
+  assert.ok(notebookBytes.length < 6_000_000, `the bundled notebook is ${notebookBytes.length} bytes, over the 6,000,000 B cap`);
+  if (spawnSync('python3', ['-I', '-c', '1']).status !== 0) return t.skip('python3 is not installed');
+  const run = (cells) => JSON.parse(parseCells(cells).stdout.trim());
+  assert.deepEqual(run(['x = 1', 'def f(:\n  pass']), [1], 'must-fail: a broken cell is reported');
+  const codeCells = notebook.cells.filter((cell) => cell.cell_type === 'code').map((cell) => (cell.source || []).join(''));
+  assert.ok(codeCells.length > 0);
+  assert.deepEqual(run(codeCells), [], 'must-keep: every code cell of the bundled notebook parses');
+});
