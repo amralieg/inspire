@@ -21,3 +21,4 @@ REQ-474_desktop PASS value dialog shows AI likely value and Economic trend facto
 REQ-474_laptop PASS value dialog shows AI likely value and Economic trend factor; build 357905845 dry-run, App https://inspire-c98-q474f1-8259555029405006.gcp.databricksapps.com, 1280x800, run 465960654061541 my-gcp, shot REQ-474_laptop.png
 D-33 cleanup done on my-gcp: App inspire-c98-q474f1 deleted (apps get: does not exist), workspace folder c98q474f1 deleted (journey and walk results; screenshots kept in the repo), installer folder /Workspace/Shared/inspire-ai/apps/inspire-c98-q474f1 deleted, fixture schema c98_wk8_inst.c98_q474f1_fx deleted. No per-App installer schema named for q474f1 exists; the shared schema c98_wk8_inst._inspire belongs to other sessions and was left alone.
 Not worked: Medium and below.
+DONE 2c292bdb3
