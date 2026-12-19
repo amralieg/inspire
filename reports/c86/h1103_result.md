@@ -1,0 +1,2 @@
+REQ-1103 DUPLICATE scratch/c98_h1103 dc1836acb Ledger row is a coordinator walk-status note (walk593b R01 PASS, R02/R03 BLOCKED, walk634h BLOCKED, walk616g WAITING), with no product behaviour and no live acceptance check. It is superseded by REQ-593, REQ-634 and REQ-616, which track those walks (earlier wb04, wb04r1 and wb04r2 results record the same finding). No code change, no App or job created, so no D-33 cleanup.
+DONE dc1836acb
