@@ -17,3 +17,5 @@ REQ-599 WALK RESUBMITTED run 368505217591133 (my-gcp, walk599.mjs --session 8772
 Side effect: GRANT SELECT on __inspire_launch (amrali_wwi._inspire, my-gcp) to amr.ali. No App, job or alert created besides walk job runs.
 hw21br2 run 368505217591133 FAIL (both attempts 403 on every /api/inspire/*) root cause: wrong session. 8772424517074371585 is an implement launch row (run_type implement), not a discovery session; the App looks the launcher up by discovery runs (launchLedger.js:59,77). The walk identity is inspire_test_nonadmin (whoami run 448674538557893, walkwhoami.mjs), which launched 45 discovery sessions.
 Fix: walk session 179769334069126068 (discovery, launched by the walk SP, 11 use cases in __inspire_usecases).
+REQ-580 NOT-WALKABLE here: needs a full All Tables discovery run (hours); evidence dev 6e18ce464, app/agent/tests/unit/c34_alltables_test.py 9 passed locally (python venv, one file). Live walk still owed by the coordinator.
+REQ-599 WALK SUBMITTED run 873571214294602 (my-gcp, walk599.mjs --session 179769334069126068, results /Workspace/Users/amr.ali@databricks.com/walks/hw21br3_20261219T175810Z)
