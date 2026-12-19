@@ -11,4 +11,4 @@ WAITING 274146197100625 my-uae poll the walk run to done, export results.json an
 REQ-594a PASS 1440x900 + 1280x800 walk run 274146197100625 (my-uae) on App inspire-c98-q594af5c1 (v1.6.2-rc.9 dry-run build of branch f0ef49f00): opened the value wizard, formula bar present at the top of every step (data, kinds, driver, adjustments, economics, story, terms) and filled in as steps completed; 0 console errors, 0 page errors, 0 4xx/5xx, 0 failed requests; shots reports/c86/q594af5c1r3_shots/REQ-594a-773_desktop.png, _laptop.png, results.json. Served-asset hash vs build not separately compared (walk ran against the freshly installed App).
 REQ-773 PASS 1440x900 + 1280x800 same run and results (bar above content and near top on every step: above=true nearTop=true visible=true in all 6 steps, both viewports).
 D-33 cleanup: App inspire-c98-q594af5c1 deleted (state DELETING); workspace folder /Users/amr.ali@databricks.com/c98q594af5c1 deleted (gone); no schema created today or named q594 exists in inspire_walk_uae2 (nothing to drop). Remaining: none created by this builder.
-DONE 702c7f160
+DONE efaf072ee
