@@ -17,3 +17,4 @@ REQ-512f_laptop PASS 1280x800, same checks, 0 console errors, no 4xx/5xx; screen
 REQ-512f PASS scratch/c98_yreq512f live walk at both viewports. Not separately recorded: served asset hash vs build (walker results.json has no hash field).
 D-33 cleanup done: App inspire-c98-yreq512f deleted (get returns "does not exist or is deleted"); workspace folders c98yreq512f, c98yreq512fr1, c98yreq512fr3, c98yreq512fr4 deleted (list shows 0). Installer/walk/discovery/docs runs are finished job runs (not deleted, nothing live). Schema in c98_wk8_inst: no schema with 512 in its name exists on my-gcp, nothing to delete (the shared c98_wk8_inst catalog and its other schemas belong to other sessions, untouched).
 Continued as yreq512fr6: yreq512fr5 had already finished the walk (run 188826753725508 SUCCESS), recorded both PASS rows and D-33 cleanup; re-verified: databricks apps get returns "does not exist or is deleted" on my-gcp. No further work.
+DONE 94af952a5
