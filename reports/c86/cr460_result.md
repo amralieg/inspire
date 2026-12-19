@@ -6,4 +6,4 @@ APP n/a (no code change needed; no new app or agent commit)
 Guards: noCompanyNames.test.js 11/11 pass; both notebook copies cmp-identical
 Live walk: NOT-WALKED (REQ-460 code and tests are on dev; L-gen/L-fix holds forbid the generate steps; no App, job, alert, dashboard or Genie space created, so nothing to delete under D-33)
 Not done: serverless node-suite CI (REQ-1471 hold); the UI test ran locally only
-DONE PENDING
+DONE 931b6f8d9
