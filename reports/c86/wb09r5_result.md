@@ -23,3 +23,4 @@ REQ-1184 PASS d3e8b1a94 run 495955771423620 (my-aws, task walk593refusal, result
 wb09r5: walk SP 24987b09 SELECT on catalog amr_ali_cat_02 restored (SHOW GRANTS lists SELECT).
 D-33 cleanup done: App inspire-c98-wb09 deleted (get returns does not exist), schemas amr_ali_cat_02.c98_wb09r3_unread, amr_ali_cat.c98_wb09_fix, amr_ali_cat.c98_wb09_unread dropped, workspace folder c98wb09 and walk folders wb09r1..wb09r4 deleted, Discover job 103448414962022 (run 135952555117474) deleted. No wb09 job, schema or folder remains (grep). The separate install schema/catalog c98_wb09_inst was not found. Refused deletes: none.
 Not walked: REQ-1189 and REQ-1199 stay BLOCKED (no generated App).
+DONE 3de959c86
