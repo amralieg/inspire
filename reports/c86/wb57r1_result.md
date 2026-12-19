@@ -1,0 +1,9 @@
+# wb57 result (live-walk proof for REQ-782 784 787 788 790 792)
+Build: dry-run installer of origin/dev 65ecc5d53 (v1.6.2-rc.9), installer run 280496595625285 SUCCESS, scratch App inspire-c98-wb57 on my-aws, fixture schema amr_ali_cat_02.c98_wb57_fx (3 tables).
+Walk runs (my-aws): start journey 494567702922949 (creates a session and discovery run for 782/784/790); wizard rows 787 run 218075071949659, 788 run 849181315121950, 792 run 1084648104318093.
+D-33 to clean at the end: App inspire-c98-wb57, schema amr_ali_cat_02.c98_wb57_fx, schema amr_ali_cat_02._inspire (installer), workspace folders c98wb57.
+REQ-787 PASS 65ecc5d53 218075071949659 /Workspace/Users/amr.ali@databricks.com/c98wb57/walks/wb57w787_20261219T090553Z/shots/REQ-787_desktop.png (+_laptop.png) walk787.mjs on App inspire-c98-wb57, desktop+laptop, 0 console/page errors, 0 bad responses; served bundle index-CWDmbaU2.js (not compared with a local build hash)
+REQ-788 PASS 65ecc5d53 849181315121950 /Workspace/Users/amr.ali@databricks.com/c98wb57/walks/wb57w788_20261219T090553Z/shots/REQ-788_desktop.png (+_laptop.png) walk788.mjs, desktop+laptop, 0 console/page errors, 0 bad responses
+REQ-792 PASS 65ecc5d53 1084648104318093 /Workspace/Users/amr.ali@databricks.com/c98wb57/walks/wb57w792_20261219T090553Z/shots/REQ-792_desktop.png (+_laptop.png) walk792.mjs, desktop+laptop, 0 console/page errors, 0 bad responses
+REQ-782 / REQ-784 / REQ-790 not yet proven: need the finished discovery of session 1797671274182130541 (run 223630319652297, started 09:08Z, still RUNNING at 09:15Z).
+WAITING 223630319652297 my-aws when TERMINATED:SUCCESS run submit_walk.py --profile my-aws --app https://inspire-c98-wb57-7474654331476930.aws.databricksapps.com --base /Workspace/Users/amr.ali@databricks.com/c98wb57/walks --grant-app-sp c8ef5224-8d55-4da7-96ed-0682f90e0554 walk782.mjs wb57r1w782 -- --session 1797671274182130541 (and walk784_790.mjs likewise), record 782/784/790, then D-33 cleanup
