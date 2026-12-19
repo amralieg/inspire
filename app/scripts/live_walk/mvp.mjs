@@ -50,6 +50,11 @@ const stepsSeen = [];
 if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
   await rowOf(uc).getByRole('button', { name: START_BUTTON }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
+  // x1477r6: a slow use-case read shows the stall note but the wizard keeps waiting and opens by itself; wait for it (up to 240 s, one Try again at 120 s) instead of breaking on a missing Next.
+  for (let w = 0; w < 80 && (await dlg.getByText(/Loading the steps|did not load in time/).count()); w++) {
+    if (w === 40) { await dlg.getByRole('button', { name: /^Try again$/ }).first().click().catch(() => {}); meta.loadRetried = true; }
+    await page.waitForTimeout(3000); meta.loadWaitS = (w + 1) * 3;
+  }
   const start = dlg.getByRole('button', { name: FINAL_BUTTON });
   for (let k = 0; k < 14 && !(await start.count()); k++) {
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
