@@ -1,17 +1,13 @@
-# kreq330 result (REQ-330)
+# kreq330 result (REQ-330), session kreq330 (continuation of kreq330r1)
 
-Step 1: the fix is on origin/dev. e885ca4e7 (cr330, f12_genie_answer_test fail-first, v211) is contained in origin/dev (git branch -r --contains). origin/dev is 3814bbfd0. No new code change made.
+REQ-330 FIXED origin/dev e885ca4e7 (cr330: f12_genie_answer_test fail-first, v211, c47pin). Confirmed contained in origin/dev (git branch -r --contains); origin/dev is now 6b988c382. No new code change: lines added/removed src 0/0, tests 0/0.
 
-Step 3 (live proof) continues from wk330c106r6 (origin/scratch/c98_wk330c106r6, 9c562587e): walk run 545293177452127 passed B01-B03; B04 ended "Building..." because the MVP build job run 538675474825756 (my-aws, task inspire_notebook) was still RUNNING.
+Re-check this session on origin/dev 6b988c382: web/test/genieAnswerView.test.mjs 9 pass, 0 fail. The Python tests (f12_genie_answer_test, c47pin_req219_test) need pytest, which is not installed on this Arclet; they run on serverless (my-aws), not rerun here.
 
-Checked now: run 538675474825756 is still RUNNING after about 71 min (started 1797661553945 ms). The only use case offered, "Segment Customers by Value", reads customers (400 rows). REQ-330 asks for orders by payment method. If the run ends without an MVP App, rerun mvp.mjs with --uc set to a use case that reads orders.
+Live proof: not done. Walk run 545293177452127 passed B01-B03. B04 (MVP build) FAILED in the previous session: run 538675474825756 (my-aws), Implement Use Cases, RuntimeError at inspire_lib.py:62123, product-side, use case AI064UC001 (customers, not orders). The only use case offered by the App's saved session is that one, so the orders-by-payment-method acceptance check could not be reached. A rebuild takes several hours and the same build already failed once; I did not submit another.
 
-REQ-330 FIXED origin/dev e885ca4e7 (fix landed; live walk not yet PASS/FAIL)
+D-33 cleanup: not done on purpose. Nothing was created by this session. The failed build's per-step error is only on the Build page of App inspire-c98-wk330c106 (my-aws), so deleting it now loses the diagnostic. Still to delete after that error is read: App inspire-c98-wk330c106, schemas amr_ali_cat.c98_wk330c106_inst and amr_ali_cat_02.c98_wk330c106_data, the MVP App/jobs/Genie space from the build, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106.
 
-To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, the MVP App/jobs/Genie space from the build, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106. Nothing created by this session.
+Next step for whoever continues: read the Build-page step error of inspire-c98-wk330c106, fix it as its own row, then rerun mvp.mjs with --uc set to an orders use case and walk mvpapp_reqs.mjs --rows 330 at desktop then laptop (WALK_APP = the MVP App URL, SQL = 3000).
 
-Lines added/removed: src 0/0, tests 0/0.
-
-Continuation (kreq330 session 2): run 538675474825756 (my-aws) is still RUNNING at 77 min (run_duration 4622045 ms, end_time 0). Not yet at the 90 min cancel threshold. No code change; REQ-330 FIXED on origin/dev e885ca4e7, live walk not yet PASS/FAIL.
-Lines added/removed: src 0/0, tests 0/0.
-WAITING 538675474825756 my-aws re-read B04 with mvp.mjs --session 1797659637118944260 --vp desktop --no-start (submit_walk.py, my-aws, --base /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2, -- before walk args); if Open MVP take the MVP App URL, run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = that URL (SQL = 3000), then D-33 cleanup. If the run is still going after 90 min total (start 1797661553945 ms), cancel it and rerun with --uc on an orders use case.
+BLOCKED live walk needs an MVP build that fails in Implement Use Cases (inspire_lib.py:62123) for the only offered use case; the unit-level fix is on origin/dev e885ca4e7
