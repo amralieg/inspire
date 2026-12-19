@@ -17,3 +17,9 @@ from the error, the stack and the rule text, not read.
 Lines: src +87 -0 (inspire_lib.py; regenerated notebook copies not counted), tests +132 -0 (app/agent/tests/test_req1473_outcome.py).
 Tests: new file 27 passed on this branch; 25 failed, 2 passed (the must-keep run-time guard cases) on origin/dev code.
 Closing grep: the three checks are the only generator-side gates for these classes; the run-time guards (inspire_apply_denominators, inspire_value_formula) are unchanged.
+
+Local: related files v161_genie_gates, rc2_zero_alert_acceptance, v165_rank_rows_defined: 116 passed. noCompanyNames: 11 passed. cmp of both agent notebook copies: identical. Bundle and gen_notebooks check: current.
+Code commit: e400a0a6fb53c9866cc0b772644be52b96afb026. Created no App, job, alert, dashboard or Genie space (D-33); the proof is one serverless one-time run.
+Proof run: my-aws, py suite, app/agent/tests/test_req1473_outcome.py, run 107742275695950.
+
+WAITING 107742275695950 my-aws read the run result (databricks jobs get-run-output 107742275695950 --profile my-aws): expect 27 passed; record the count in this file, then write DONE <sha>
