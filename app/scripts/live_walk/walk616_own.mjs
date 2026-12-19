@@ -1,5 +1,9 @@
 // REQ-616: Start wizard own-data path (profile/catalog picker to the existing-data config), never pressing launch. One row per step, outcome asserted.
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+// Run only as a script: the route test imports every walk, and a missing --catalog must not end that process (REQ-1471).
+async function main() {
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const CATALOG = a.catalog || process.env.WALK_CATALOG;
 if (!CATALOG) { console.error('walk616_own: pass --catalog <name> (or set WALK_CATALOG): the catalog to tick in the picker'); process.exit(2); }
@@ -80,3 +84,5 @@ async function path(card, tag) {
 await path('Discover use cases from data', 'OWN-DISCOVER');
 await path('Match use cases to existing data', 'OWN-MATCH');
 res.save(); await context.close(); await browser.close();
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

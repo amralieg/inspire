@@ -6,8 +6,13 @@ import { hashLink, START_PAGE } from '../../../frontend/src/lib/runPages.js';
 const dir = fileURLToPath(new URL('..', import.meta.url));
 for (const f of readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n))) {
   test(`${f}: a static hash route resolves to an app page`, async () => {
+    // A walk without an exported spec is a script: importing it would run it (REQ-1471), and it has no route to check.
+    if (!/^export const spec\b/m.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))) return;
     const { spec } = await import(`../${f}`).catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; });
     if (!spec || typeof spec.route !== 'function') return;
+    if (spec.staleLink) { // a page that no longer exists is linked on purpose; the flag only holds while the hash really does not resolve
+      const stale = spec.route({ session: '123' }); assert.equal(hashLink(stale.slice(stale.indexOf('#'))), null, `${f}: staleLink is set but ${stale} resolves`); return;
+    }
     const route = spec.route({ session: '123' });
     const hash = route.includes('#') ? route.slice(route.indexOf('#')) : '';
     if (!hash || /[?]/.test(hash)) return;
@@ -52,4 +57,14 @@ test('REQ-353: the Data groups walker picks the Advanced build on the How step; 
   const src = spec.steps.toString();
   assert.match(src, /data-build-choice="advanced"/);
   assert.ok(src.indexOf('data-build-choice="advanced"') < src.indexOf('data-scope-part=grouping'), 'Advanced must be chosen before the step is looked for');
+});
+
+// REQ-1471: the loop above imports every walk, so no walk may end the process when it is only imported (walk616_own exited 2 without --catalog).
+test('importing a walk script never ends the process, even with no --catalog or App URL', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const walk = fileURLToPath(new URL('../walk616_own.mjs', import.meta.url));
+  const env = { ...process.env }; delete env.WALK_CATALOG;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(walk)}); console.log('imported');`], { env, encoding: 'utf8', timeout: 20000 });
+  assert.equal(r.status, 0, `the import ended the process with ${r.status}: ${(r.stderr || '').slice(0, 200)}`);
+  assert.match(r.stdout, /imported/);
 });

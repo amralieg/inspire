@@ -3,6 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-350', title: 'No Agent entry in top bar or avatar menu; /agent deep link lands on Work', needs: [],
+  staleLink: true, // the removed Agent page is linked on purpose; the walk asserts the app does not stay on it (REQ-350)
   route: () => '/#/home/agent',
   async steps(page) { await page.waitForTimeout(5000); },
   async expect(page) {
