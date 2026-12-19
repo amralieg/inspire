@@ -1,0 +1,3 @@
+REQ-779 NOT-WALKABLE scratch/c98_yreq779@01670758d Fix already on origin/dev: c36537276 and 1cf239b8a (value box top-aligned with the Inspire score box; same size, radius, border); fail-first test b5d01d017 app/frontend/test/req779ValueScoreBox.test.mjs. Re-run on dev tip 01670758d: node --test = 3 tests, 3 pass, 0 fail. Lines added/removed: src 0/0, tests 0/0. Earlier attempt ft19 reached the same conclusion (DONE 9510676c2).
+NOT-WALKABLE reason: the row needs an installed build with a finished use-case list (full install plus discovery run on a my-* profile); the test renders the real ValueBox and InspireScoreBadge markup and checks width, height, radius, border and shared top edge. No Apps, jobs or other assets were created (D-33 nothing to delete).
+DONE 01670758d
