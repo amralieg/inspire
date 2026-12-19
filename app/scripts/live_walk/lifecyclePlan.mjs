@@ -43,3 +43,14 @@ export async function runPlan(steps, handlers, ctx = {}) {
   }
   return rows;
 }
+
+// REQ-080: the body L02 posts to /api/run. The server passes `params` to the notebook as widget keys (inspireJobParams.js), so the table list
+// must sit under 01_uc_metadata, the database under 02_inspire_database and the operation under 15_operation; the warehouse and database
+// also ride at the top level, where requestedInspireDb reads them. Plain names (catalogs, tables, operation_mode) reach no widget and the
+// notebook fails "UC Metadata is required when discovering use cases".
+export function discoveryBody({ business, tables, database, warehouse, out }) {
+  return {
+    inspire_database: database, warehouse_id: warehouse,
+    params: { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '15_operation': 'Discover Use Cases', '11_generation_path': out },
+  };
+}

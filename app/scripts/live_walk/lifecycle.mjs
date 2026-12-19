@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryBody } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,7 +45,7 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await api('POST', '/api/run', { params: { '00_business_name': a.business || 'Lifecycle check', inspire_database: ctx.db, warehouse_id: ctx.wh, operation_mode: 'Discover Use Cases', catalogs: ctx.tables[0].split('.')[0], tables: ctx.tables.join(','), generation_path: a.out } });
+    const l = await api('POST', '/api/run', discoveryBody({ business: a.business, tables: ctx.tables, database: ctx.db, warehouse: ctx.wh, out: a.out }));
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
     ctx.runId = l.json.run_id;

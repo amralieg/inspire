@@ -42,3 +42,14 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
+test('REQ-080 must fail before: the L02 discovery body names notebook widgets, so the notebook sees the tables', async () => {
+  const { discoveryBody } = await import('../lifecyclePlan.mjs');
+  const b = discoveryBody({ business: 'X', tables: ['c.s.t1', 'c.s.t2'], database: 'c._inspire', warehouse: 'w1', out: '/o' });
+  assert.equal(b.params['01_uc_metadata'], 'c.s.t1,c.s.t2');
+  assert.equal(b.params['02_inspire_database'], 'c._inspire');
+  assert.equal(b.params['15_operation'], 'Discover Use Cases');
+  assert.deepEqual([b.inspire_database, b.warehouse_id], ['c._inspire', 'w1']);
+  for (const k of ['catalogs', 'tables', 'operation_mode', 'inspire_database', 'warehouse_id']) assert.ok(!(k in b.params), `${k} reaches no notebook widget`);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /discoveryBody\(/);
+});
