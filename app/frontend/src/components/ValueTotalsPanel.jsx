@@ -146,7 +146,7 @@ export function RunValuePanel({ run, useCases, nameOf, counts }) {
       <p className="text-[12px] text-text-secondary">The sum of every use case&apos;s value in this run. Use cases with no value yet add nothing.</p>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="BUSINESS VALUE" totals={run.totals || []} sub={statusCounts(run.n_calculated, run.n_estimated)} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <RunValueKinds value={run} className="text-[12px] text-text-secondary" />
           <Bar parts={split(run.totals || [], provisional.shown)} label={`${STATUS_LABELS.calculated}s vs ${STATUS_LABELS.estimated.toLowerCase()}s`} />
           {Object.keys(provisional.leftOut).length > 0 && <p data-left-out="" className="mt-0.5 text-caption text-text-secondary">{Object.entries(provisional.leftOut).map(([c, n]) => `${moneyText(c, n)} left out of the total`).join(' · ')}</p>}
@@ -170,7 +170,7 @@ export function AllRunsValuePanel({ reply, total = 0, onClose }) {
       {reply.truncated && total > (reply.cap || (reply.runs || []).length) && <p className="text-[12px] text-text-secondary">{`The total counts only the newest ${reply.cap || (reply.runs || []).length} of ${total} runs`}</p>}
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="ALL RUNS" totals={all.totals || []} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <RunValueKinds value={all} className="text-[12px] text-text-secondary" />
         </div>
       </div>
