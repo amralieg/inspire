@@ -1,0 +1,3 @@
+REQ-621 PASS 9510676c2 origin/dev already satisfies the row: planFiles (app/frontend/src/lib/docgen/docOptions.js) names infographics `<id> <name>_infograph_<lang>.pdf` and PDFs `..._catalog_<lang>.pdf`; the same plan feeds GenerateDocsDialog and runDownload. Fail-first test d0c55cbbd (c28Dialog.test.mjs "REQ-621") passes on dev: `node --test test/c28Dialog.test.mjs` 21/21 pass. Earlier attempts: f77320796, 21cb681ce, f187fc144, 66f436ad6, 8f7e0dbb9. No code change needed.
+REQ-621 NOT-WALKABLE the file names exist only after a completed run generates documents (needs a finished discovery run); the passing test on dev is the proof. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE 9510676c2
