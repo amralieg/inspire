@@ -29,6 +29,8 @@ test('B06 must-fail: a stopped or failed asset is caught', () => {
   assert.match(mvpAssetsGreen({ body: 'App Stopped / Genie Agent Live' }).cause, /App/);
   assert.match(mvpAssetsGreen({ body: 'App Running / Genie Agent Cannot read' }).cause, /Cannot read/);
   assert.equal(mvpAssetsGreen({ body: 'App Running' }).rag, 'FAIL');
+  // The cause shows where on the page the match sits (tile state or prose).
+  assert.match(mvpAssetsGreen({ body: 'Intro / The App cannot read part of its data / tail' }).cause, /Intro \/ The App cannot read part of its data \/ tail/);
 });
 test('B06 must-keep: Dashboard Published with an Alert OK, Triggered or Not checked yet passes', () => {
   for (const alert of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `App Running / Dashboard Published / Genie Agent Live / Alert ${alert}` }).rag, 'PASS', alert);
@@ -69,4 +71,46 @@ test('B06 cause quotes what the page shows beside each missing asset label (REQ-
   const base = 'App Running / Genie Agent Live';
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Not published yet / Alert none` }).seen, /Dashboard seen: "Dashboard Not published yet/);
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published` }).seen, /Alert seen: absent/);
+});
+
+import { discoverEndedWell } from '../mvpChecks.mjs';
+test('M02: a finished Discover run passes, a failed or running one does not', () => {
+  assert.equal(discoverEndedWell('Finished'), true);
+  assert.equal(discoverEndedWell('Succeeded'), true);
+  assert.equal(discoverEndedWell('Failed'), false);
+  assert.equal(discoverEndedWell('Running'), false);
+  assert.equal(discoverEndedWell(undefined), false);
+});
+
+import { reqMvpVerdict } from '../mvpChecks.mjs';
+test('REQ-197 served: waiting-for-access App fails, an App with numbers passes', () => {
+  assert.equal(reqMvpVerdict.served('This App is waiting for access to its data. numbers and records stay empty').rag, 'FAIL');
+  assert.equal(reqMvpVerdict.served('Unusual payments ranked by amount at stake. 12 records, 3 flagged, total 4,310 over the last 30 days, filter by status').rag, 'PASS');
+});
+test('REQ-210 names: -v2 App and __candidate view fail', () => {
+  assert.equal(reqMvpVerdict.names('', 'https://inspire-x-v2-123.databricksapps.com', '').rag, 'FAIL');
+  assert.equal(reqMvpVerdict.names('view a__implement_scope__candidate', '', '').rag, 'FAIL');
+  assert.equal(reqMvpVerdict.names('ok', 'https://inspire-x-123.databricksapps.com', 'ok').rag, 'PASS');
+});
+test('REQ-179 ready: needs a ready MVP and an Open App link', () => {
+  assert.equal(reqMvpVerdict.ready({ body: '1 of 1 MVP ready', href: 'h' }).rag, 'PASS');
+  assert.equal(reqMvpVerdict.ready({ body: '0 of 1 MVP ready', href: 'h' }).rag, 'FAIL');
+});
+test('REQ-192 rebuild entry: the walker clicks the labels the published-MVP page really offers', async () => {
+  const { REBUILD_ENTRY } = await import('../mvpChecks.mjs');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../../frontend/src/lib/implementWizard.js', import.meta.url), 'utf8');
+  const label = (n) => new RegExp(`export const ${n} = '([^']+)'`).exec(src)[1];
+  assert.match(label('VIBE_FEATURES_LABEL'), REBUILD_ENTRY.features);
+  assert.match(label('OPEN_ALL_SETTINGS'), REBUILD_ENTRY.settings);
+  assert.doesNotMatch('Change choices', REBUILD_ENTRY.features); // the old click target is not on a published MVP
+});
+test('REQ-214 vibe scoreboard: each ask is listed once and its state matches what the published App serves', async () => {
+  const { vibeScoreboardVerdict } = await import('../mvpChecks.mjs');
+  const both = [{ ask: 'a bar chart of total sales by franchise', done: true }, { ask: 'a filter on franchise', done: false }];
+  assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: false } }).rag, 'PASS');
+  // the lying scoreboard of the ledger row: the chart renders but is listed unmet, the filter is not reported at all
+  assert.equal(vibeScoreboardVerdict({ checks: [{ ask: 'a bar chart of total sales by franchise', done: false }], served: { chart: true, filter: false } }).rag, 'FAIL');
+  assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: true } }).rag, 'FAIL'); // filter served but listed unmet
+  assert.equal(vibeScoreboardVerdict({ checks: [], served: { chart: true, filter: true } }).rag, 'FAIL');
 });

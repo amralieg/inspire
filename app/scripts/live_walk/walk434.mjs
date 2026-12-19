@@ -31,11 +31,11 @@ export const spec = {
     if (!dr) fail('REQ-434-DRAWER', 'no disclaimer note, info icon or titled value box inside the opened use case drawer');
     await shot(page, 'REQ-434-DRAWER');
     // DIALOG: Calculate value / Edit value opens the value dialog; step through to the save step, which shows the disclaimer.
-    const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first();
-    if (!(await btn.count())) await page.locator('[data-value-calculate], [data-value-edit]').first().click({ timeout: 20000 }).catch(() => {});
-    else await btn.click({ timeout: 20000 }).catch(() => {});
+    // The list card behind the drawer has its own Edit button; click only the one inside the open drawer (REQ-434 walker defect, q434r2sr4).
+    const inDrawer = scope.locator('[data-value-edit], [data-value-calculate], button[aria-label="Edit value"], button:has-text("Calculate value")').first();
+    await inDrawer.click({ timeout: 20000 }).catch((e) => fail('REQ-434-DIALOG', `no Edit or Calculate button inside the drawer: ${String(e.message).split('\n')[0]}`));
     // An already-calculated value box opens a small edit panel first; its Recalculate button opens the Calculate dialog.
-    const recalc = page.getByRole('button', { name: /^Recalculate/ }).first();
+    const recalc = page.locator('[role=dialog]:visible').getByRole('button', { name: /^Recalculate/ }).first(); // the edit panel is its own dialog, outside the drawer (q434nr5)
     if (await recalc.waitFor({ timeout: 5000 }).then(() => true, () => false)) await recalc.click({ timeout: 20000 }).catch(() => {});
     const dlg = page.locator('[role=dialog]').last();
     let seen = 0;
