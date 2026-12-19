@@ -1,0 +1,6 @@
+REQ-406 on origin/dev 3814bbfd0 (feature commits 389370b46, 93b964d54, 6744a3559; test aec49d941): Request access is the primary button on every Permission Required dialog and lands in the workspace Request for Access form. No code change on this branch.
+Tests on dev covering it: app/frontend/test/ui/accessRequest.ui.test.mjs, buildPermissionDialog.ui.test.mjs, buildPermissionEntries.ui.test.mjs, permissionOnLoadUninstall.ui.test.mjs, userAppReads.ui.test.mjs. Not re-run here: this clone has no node deps and the serverless node-suite hold (D-G13-14) is on; dev tip GitHub CI run 50458975674 was still pending at 60 s.
+REQ-406 NOT-WALKABLE 3814bbfd0 the live check needs an identity that cannot read a scratch table the App's service principal can; the my-* walk identity reads every object (q406r1: 88 catalog rows all Accessible, five walks on my-gcp, no Request Access row), so Permission Required cannot be raised live. No install or run was started by this session, so nothing to delete under D-33.
+Not mine, left by q406r1 on my-gcp and still to delete by its owner: App inspire-c98-q406, installer job and run 174901874847291, workspace folder c98q406, schemas in c98_inst1410g.
+Lines added/removed: src 0/0, tests 0/0.
+DONE 3814bbfd0
