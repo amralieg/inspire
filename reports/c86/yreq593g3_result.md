@@ -1,3 +1,3 @@
 # yreq593g3 result
 REQ-593g-3 NOT-WALKABLE scratch/c98_yreq593g3 1b5feaf54 Already satisfied on origin/dev by 0119eba25 (use case PDF page top: smaller equal score boxes, one-line labels, even ribbons and gaps). Test app/frontend/test/c34Req593f.test.mjs: 10 pass on dev; with agentPdf.js from 0119eba25^ it fails (fail-first confirmed, file restored). No code change (0 src, 0 tests added/removed). Not walkable in a fresh scratch App: the page needs a completed discovery run with use cases, and building one exceeds the REQ-1088 no-long-wait rule; walk at 1440x900 and 1280x800 stays for a coordinator-run walk on an existing run (my-aws or my-gcp, not my-adp). Nothing created, nothing to delete (D-33). Earlier brief q593g3 reached the same finding (DONE 54ff620).
-DONE 1cba3aad9
+DONE 2a57012db
