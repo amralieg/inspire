@@ -2,3 +2,4 @@ REQ-1124 FIXED-ON-DEV+RUNNER-FIX scratch/c98_xreq1124 HEAD-of-branch Row cause (
 REQ-1124-dev-proof PASS run 1058902683156776 my-aws (q1124g7r3, same fix commits by content): TERMINATED:SUCCESS, 139 passed, 0 failed, v141_app_shell_test.py in the run. Read only, no new serverless run submitted.
 REQ-1124-walk NOT-WALKABLE the row needs an MVP App built from a fresh install; the earlier live attempt (q1124r1) installed fine but the walk-identity grant was denied by the auto-mode classifier, not retried. The passing serverless run of the App-shell test is the proof.
 Created by this builder: nothing in any workspace (no App, job, alert, dashboard, Genie space). Leftovers of q1124r1 (App inspire-c98-q1124 on my-aws, workspace folder c98q1124, schema amr_ali_cat_02.c98_q1124_fx, installer schemas in amr_ali_cat) were not created here and are NOT deleted: listed for the coordinator.
+DONE 1e197b03b10a1a4c9f2daad5c63130be1972a2a4
