@@ -53,3 +53,50 @@ class MoreKinds(unittest.TestCase):
         deleted = []
         keep, refused = run(["cat.mine", "cat.other", "cat.*"], owned_names(ledger), deleted.append, True, lambda m: None)
         self.assertEqual((deleted, [n for n, _ in refused]), (["cat.mine"], ["cat.other", "cat.*"]))
+
+
+class CreatedAppGuard(unittest.TestCase):
+    # REQ-1479: live walks at the 100-App limit failed because failed walks left their scratch Apps behind.
+    def setUp(self):
+        from owned_cleanup import created_app_guard
+        self.guard = created_app_guard
+        self.ledger = os.path.join(tempfile.mkdtemp(), "ledger.txt")
+        self.apps, self.deleted = set(), []
+
+    def delete(self, name):
+        self.deleted.append(name)
+        self.apps.discard(name)
+
+    def walk(self, name, fail, **kw):
+        with self.guard(name, lambda n: n in self.apps, self.delete, self.ledger, log=lambda m: None, **kw):
+            self.apps.add(name)  # the walk's install creates the App
+            if fail:
+                raise RuntimeError("planted walk failure")
+
+    def test_app_created_by_a_failing_walk_is_deleted(self):
+        with self.assertRaises(RuntimeError):
+            self.walk("inspire-c98-mine", fail=True)
+        self.assertEqual(self.deleted, ["inspire-c98-mine"])
+        self.assertNotIn("inspire-c98-mine", self.apps)
+
+    def test_preexisting_app_is_kept_even_when_the_walk_fails(self):
+        self.apps.add("inspire-c98-shared")
+        with self.assertRaises(RuntimeError):
+            self.walk("inspire-c98-shared", fail=True)
+        self.assertEqual(self.deleted, [])
+        self.assertIn("inspire-c98-shared", self.apps)
+
+    def test_created_app_is_kept_on_success_unless_asked_to_delete(self):
+        self.walk("inspire-c98-ok", fail=False)
+        self.assertEqual(self.deleted, [])
+        self.walk("inspire-c98-ok2", fail=False, keep_on_success=False)
+        self.assertEqual(self.deleted, ["inspire-c98-ok2"])
+
+    def test_mvp_apps_are_never_deleted_even_when_created(self):
+        with self.assertRaises(RuntimeError):
+            self.walk("inspire-c98-mvp-1", fail=True)
+        self.assertEqual(self.deleted, [])
+
+    def test_rc_install_runs_its_install_inside_the_guard(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "agent", "release", "rc_install.py")).read()
+        self.assertIn("owned_cleanup.created_app_guard(", src)
