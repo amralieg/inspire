@@ -1,0 +1,2 @@
+REQ-0935 DUPLICATE scratch/c98_m0935 (no code change) Row text is a Governor 04 process directive ("merge whatever is green"; status "none green at 10:48Z; fixgen K07 rerun"), not a product defect or UI behaviour. Superseded by REQ-0936 (merge the green lanes by 11:30Z or name each blocker) and REQ-0943 (merge gen labels once the K07 run is clean; landed on dev as 77e5c3ecc). No earlier REQ-0935 commits on dev (git log --grep). NOT-WALKABLE: no UI acceptance check exists, so no install or App was created (nothing to delete under D-33).
+DONE
