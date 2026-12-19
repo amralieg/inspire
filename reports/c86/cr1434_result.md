@@ -1,2 +1,3 @@
 REQ-1434 ALREADY-ON-DEV ac497f36c (merge of fix/c92_walkstartsync7; walk task max_retries 0 in app/scripts/live_walk/submit_walk.py:16) test: app/scripts/live_walk/test/test_submit_walk.py test_walk_task_never_retries, 7/7 pass on origin/dev febd13410; the same file at ac497f36c^1 has no max_retries in submit_walk.py, so the test is red before the fix.
 REQ-1434 ON-DEV: serverless CI submitter also sets max_retries 0 (app/scripts/serverless_ci.py:80, REQ-1474, test_a_failed_suite_is_not_retried_so_it_reports_failed_not_timedout). Both runs/submit builders in app/scripts are covered; no code change, no APP commit, no live walk (NOT-WALKED, not needed).
+DONE dfc8c689c
