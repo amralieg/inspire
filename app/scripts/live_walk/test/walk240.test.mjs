@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { dryRunSuite, launch, closeBrowser } from './dryRun.mjs'; import { spec } from '../walk240.mjs';
+import { applyExpected } from '../rowwalk.mjs'; import { dryRunSuite, launch, closeBrowser } from './dryRun.mjs'; import { spec } from '../walk240.mjs';
 // REQ-240: the wizard's own header X is labelled Close; steps() must never press it, or the wizard is gone before the blocked preview shows.
 const pick = '<button data-pick-replacement>Choose a replacement table</button>';
 const wizard = `<div role=dialog><button aria-label=Close id=x>x</button><div id=body>step 1</div><button id=n>Next</button></div>`;
@@ -29,3 +29,13 @@ dryRunSuite(test, assert, spec, good, [
   ['there is no pick button', good.replace(pick, '')],
   ['Build it Now is enabled', good.replace('<button disabled>', '<button>')],
 ], { session: '1' });
+
+test('REQ-240: the refusals the missing source table provokes do not turn the row red, any other refusal does', () => {
+  const bad = spec.expectedBad || [];
+  const log = { badResponses: [...bad], consoleErrors: bad.map((b) => `Failed to load resource: the server responded with a status of ${b.split(' ')[0]} ()`), pageErrors: [] };
+  assert.ok(bad.length >= 8);
+  const r = applyExpected(log, bad);
+  assert.deepEqual([r.badResponses, r.consoleErrors], [[], []]);
+  const other = applyExpected({ ...log, badResponses: [...log.badResponses, '500 GET /api/x'] }, bad);
+  assert.deepEqual(other.badResponses, ['500 GET /api/x']);
+});

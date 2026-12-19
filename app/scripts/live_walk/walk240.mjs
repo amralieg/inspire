@@ -9,6 +9,8 @@ const PICK = '[data-pick-replacement]';
 
 export const spec = {
   id: 'REQ-240', title: 'Blocked preview offers Choose a replacement table', needs: ['session'],
+  // The fixture session names a source table that does not exist, so the App refuses the calls that read it; each refusal is the provoked state (REQ-240), not a defect. Anything else still fails the row.
+  expectedBad: ['403 POST /api/inspire/value/case-plan', '400 POST /api/grouping/profile', '400 POST /api/grouping/profile', '400 GET /api/inspire/implement/columns', '400 POST /api/inspire/implement/readiness', '409 POST /api/inspire/implement/plan', '409 POST /api/inspire/implement/plan', '409 POST /api/inspire/implement/plan'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page) {
     const btn = page.getByRole('button', { name: /^Build MVP/ });
