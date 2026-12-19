@@ -17,3 +17,4 @@ q1397g7r4 continuation: run 50449055194 (github-ci, dev head 9510676c2, contains
 The run's failures are other files, not REQ-1397: backend node suite (exactJsonSites, pluralText, repoRoot, req529DatabricksAiWording, showcaseRoutes, tabNames, a must-exclude access test), frontend browser suites 2/4 3/4 4/4 (d1Req587Shell, c43WizChoose, REQ-577/585/806 and others), frontend unit liveWalkDryRun, python 3/10 6/10 9/10, notebook/size/leak checks. Not worked here (outside REQ-1397; to be ledgered by the coordinator).
 REQ-1397 DEV-PROVEN: the 8 files changed by 7c11b860d show no failure in completed GitHub CI run 50449055194 on dev. 0 src, 0 tests added/removed.
 Created: no Apps, jobs, alerts, dashboards or Genie spaces (nothing to delete under D-33).
+DONE bf98aba3d
