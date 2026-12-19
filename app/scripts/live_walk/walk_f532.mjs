@@ -1,6 +1,6 @@
 // REQ-532 walk: on a generated use-case App page whose money is a gain (or a loss), the run sentence never says "could save".
 // Usage (from app/agent/agent/app_shell/web, playwright installed):
-//   APP_URL=<app url> BUILD_HASH=<index-xxxx hash of the build> PAGE_PATH='/#/<page id>' node walks/walk_f532.mjs
+//   APP_URL=<app url> BUILD_HASH=<index-xxxx hash of the build> PAGE_PATH='/#/<page id>' node app/scripts/live_walk/walk_f532.mjs
 // APP_URL must be an existing generated App rebuilt from this branch through the MVP flow (never create an App).
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
