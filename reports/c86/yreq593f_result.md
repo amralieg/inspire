@@ -1,0 +1,7 @@
+# yreq593f result
+REQ-593f FIXED-ON-DEV scratch/c98_yreq593f 1b5feaf54 origin/dev already satisfies the row: labels Problem/Opportunity, Solution, Benefits, Value (09e01aa0b, 35cf8d32d, 17e3f318d); business-value disclaimer page (6c26fb224); PPTX use case details aligned with the PDF (97ee87db0, ef0bf1ba5); valued card keeps charts and projection (44af56aff); byte-level PDF/PPTX parse test (9de1a2f6f). Fail-first tests: 1d52ecbab, 32ba720ce, f29591031.
+REQ-593f unit PASS: node --test app/frontend/test/c34Req593f.test.mjs c34Req593fPptx.test.mjs on 1b5feaf54: 31 tests, 31 pass, 0 fail. No code change: 0 lines added, 0 removed (src, tests).
+REQ-593f live PASS (cited, not re-run): walk in q593g2r11 (scratch/c98_q593g2r11, d1a6e6497), my-uae, run 597405081646685 TERMINATED:SUCCESS: PDF+PPTX export of a valued use case at 1440x900 and 1280x800, "3 files ready", 0 console errors, 0 4xx/5xx, shots REQ-620_R04_desktop_light.png and REQ-620_R04_laptop_light.png. Caveat from that walk: it proves both exports generate; projection card and chart content is proven by the tests above. A new install plus ~20 min discovery would break the REQ-1088 5 min cap, so this session ran no second walk.
+Ledger row 938 still says OPEN: the coordinator can mark it done.
+D-33: this session created no App, job, alert, dashboard or Genie space; nothing to delete (npm ci in the untracked clone only).
+DONE c5c34f7ce
