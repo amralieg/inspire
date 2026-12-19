@@ -513,9 +513,12 @@ export async function openRow(page, what) {
   if (await row.count()) await row.click();
 }
 
-export async function openFolded(page, what) {
+// REQ-429: the Change button renders after the step mounts, so an instant count() read 0 under load and the fold was never opened.
+// Wait for the button; a fold that is already open has none, so a timeout means open, not failure.
+export async function openFolded(page, what, wait = 5000) {
   const change = page.getByRole('button', { name: `Change ${what}`, exact: true });
-  if (await change.count()) await change.click();
+  try { await change.waitFor({ state: 'visible', timeout: wait }); } catch { return; }
+  await change.click();
 }
 
 // Value at stake opens one part at a time (the others are one line each). Opens the part with this title: Change <title> when it is a

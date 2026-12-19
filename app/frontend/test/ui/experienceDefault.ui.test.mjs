@@ -36,3 +36,29 @@ test('REQ-391: a new build pre-selects Classic UI in How people start in the App
     await page.close();
   }
 });
+
+// REQ-429: a Change button that renders late (slow machine, parallel suites) still opens its fold; an already-open fold is left alone.
+function fakePage(appearsAfterMs) {
+  const born = Date.now();
+  const state = { clicks: 0 };
+  const button = {
+    count: async () => (Date.now() - born >= appearsAfterMs ? 1 : 0),
+    waitFor: async ({ timeout }) => {
+      while (Date.now() - born < appearsAfterMs) {
+        if (Date.now() - born > timeout) throw new Error('timeout');
+        await new Promise((r) => setTimeout(r, 10));
+      }
+    },
+    click: async () => { state.clicks += 1; },
+  };
+  return { page: { getByRole: () => button }, state };
+}
+
+test('REQ-429: openFolded clicks a Change button that appears late, and returns when the fold is already open', async () => {
+  const late = fakePage(300);
+  await openFolded(late.page, 'How people start in the App');
+  assert.equal(late.state.clicks, 1, 'the late button is clicked');
+  const open = fakePage(1e9);
+  await openFolded(open.page, 'How people start in the App', 100);
+  assert.equal(open.state.clicks, 0, 'an open fold has no button and is left alone');
+});
