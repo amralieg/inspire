@@ -1,0 +1,3 @@
+REQ-526 PASS d28e84d1d origin/dev already satisfies the row: all 5 parts (4 document designs, native PPTX, brief pages, RTL, cover) landed on dev (see 37dbe84bc merge train L). Live proof already recorded: T-DOC-02..04 PASS at 1440x900 and 1280x800 (run 906290534222030 my-adp, build v1.6.2-rc.9 from dev 5f7fced53, commits 6f9efb302 and 4ed316f7f; earlier PASS e74bc10c6 on my-aws). git log 5f7fced53..origin/dev over the docgen design, pptx and designModel source paths is empty, so no code change and no new walk were needed. No new walk run: my-gcp is at its 100-App limit (see e910fd7a3) and my-adp takes no new runs. Nothing created, nothing to delete (D-33).
+Not worked on: a fresh walk of current dev (judged redundant, source unchanged).
+DONE d28e84d1d
