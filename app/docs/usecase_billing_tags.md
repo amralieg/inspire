@@ -30,7 +30,7 @@ The encoder is `useCaseNameTag` in `app/backend/lib/inspireJobParams.js` and `in
 |---|---|---|
 | Job compute and serverless jobs | Job tags reach `custom_tags`; `usage_metadata.job_id` is set | `custom_tags['dbx_inspire_ai_usecase_name']`, or the tracking table |
 | Databricks Apps | `usage_metadata.app_id` is set. `custom_tags` is filled only when the App runs under a serverless usage policy, which Inspire does not set | join `usage_metadata.app_id` to the tracking table (below) |
-| SQL warehouse (App statements) | Statement `query_tags` carry `dbx_inspire_ai_app_name`, `dbx_inspire_ai_usecase_id` and `dbx_inspire_ai_usecase_name` (the name comes from the App page, written at build time). Warehouse DBUs are shared, so DBUs count only for a warehouse that one use case names | `docs/inspire_usage_report.sql`, statement 5 for apportionment by query duration |
+| SQL warehouse (App statements) | Statement `query_tags` carry `dbx_inspire_ai_app_name`, `dbx_inspire_ai_usecase_id` and `dbx_inspire_ai_usecase_name` (the name comes from the App page, written at build time). Warehouse DBUs are shared, so DBUs count only for a warehouse that one use case names | `docs/inspire_usage_report.sql`, statement 5 for apportionment by query duration; statement 6 is the per-use-case table in $DBUs with a total column (REQ-757-c27) |
 
 ## Inspire's tracking table
 

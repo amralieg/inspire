@@ -7,6 +7,7 @@ is deterministic: the same inputs always give the same bytes (no timestamps, no 
 
     INSPIRE_LEDGER_PRIVATE_NAMES=<private-names-file> python3 app/scripts/ledger_publish.py --ledger <working-copy> --scope <scope-file>
     python3 app/scripts/ledger_publish.py --check    # exits 1 when app/docs/requirements/ledger.md or the root CLAUDE.md leaks
+    or when a ledger row has no single state token
 
 The leak patterns below are the single source for both the publisher and the leak gate test
 (app/agent/tests/unit/ledger_leak_gate_test.py), so a pattern cannot drift between them.
@@ -49,9 +50,14 @@ def private_names(path):
 
 CUSTOMER = private_names(os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES"))
 # Test workspace names: a scratch App or catalog name must never reach the public ledger.
-SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*")
+# REQ-071: an App is also quoted by its platform id (app-<6 chars>), and a scratch catalog by its owner-prefixed name with any suffix
+# (<owner>_cat_02, <owner>_<project>), so each pattern masks the whole class, not one spelling. The sign-in handle is the owner
+# written with a dot or a separator; "(?!eg)" leaves the public repo owner alone. Pieces keep this file free of the literal.
+OWNER = "am" + "r" + "[._]?" + "ali"
+SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*|\bapp-[a-z0-9]{6}\b")
 SCRATCH_WORKSPACE = re.compile(r"\bmy-(?:uae|adp|gcp|aws)\b")
-SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?amr_ali\b|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?" + OWNER.replace("[._]?", "_?") + r"(?!eg)\w*|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_PERSON = re.compile(r"\b" + OWNER + r"(?!eg)\b")
 PROFANITY = re.compile(r"(?i)\b(shit|fuck|damn|idiot|stupid|bullshit|crap|wtf|retard|moron)\w*")
 
 LEAK_KINDS = (
@@ -65,6 +71,7 @@ LEAK_KINDS = (
     ("scratch App name", SCRATCH_APP),
     ("scratch workspace name", SCRATCH_WORKSPACE),
     ("scratch catalog name", SCRATCH_CATALOG),
+    ("person sign-in handle", SCRATCH_PERSON),
     ("profanity", PROFANITY),
 )
 
@@ -120,6 +127,7 @@ def sanitize(text):
     text = swap(SCRATCH_APP, "the scratch App", "scratch App name", text)
     text = swap(SCRATCH_WORKSPACE, "the scratch workspace", "scratch workspace name", text)
     text = swap(SCRATCH_CATALOG, "the scratch catalog", "scratch catalog name", text)
+    text = swap(SCRATCH_PERSON, "a user", "person sign-in handle", text)
     text = swap(EMAIL, "<email>", "email address", text)
     text = _swap_paths(text, counts)
     text = swap(URL, _url_repl, "URL", text)
@@ -229,6 +237,64 @@ def walk_gate_failures(ledger_text):
     return bad
 
 
+# D-C102-2: every published row carries exactly one state token (CLAUDE.md section 2) in the State column.
+STATE_TOKENS = ("OPEN", "BUILDING", "LOCAL", "DEV", "DONE", "BLOCKED", "OUT", "SUPERSEDED")
+STATE_TOKEN = re.compile(r"\b(" + "|".join(STATE_TOKENS) + r")\b")
+# Hand-written state words of the older layouts, checked in order (negations first). "Not Urgent" and "Important" are priorities, not states.
+STATE_WORDS = (
+    (re.compile(r"(?i)\bnot (?:done|started)\b"), "OPEN"),
+    (re.compile(r"(?i)\bin progress\b"), "BUILDING"),
+    (re.compile(r"(?i)\bsuperseded\b"), "SUPERSEDED"),
+    (re.compile(r"(?i)\b(?:done|decided|decision)\b"), "DONE"),
+)
+
+
+def state_tokens(cell):
+    """The distinct valid state tokens in a State cell, in order of appearance."""
+    return list(dict.fromkeys(STATE_TOKEN.findall(cell)))
+
+
+def own_state(state, lane, evidence):
+    """The state a row records for itself: its token, else its legacy state words (state and lane cells, then the start of evidence), else None."""
+    found = state_tokens(state)
+    if found:
+        return found[0]
+    for pattern, token in STATE_WORDS:
+        if pattern.search(f"{state} {lane} {evidence[:60]}"):
+            return token
+    return None
+
+
+def normalize_state(parts, status=None):
+    """Return the 7 row cells with exactly one state token in the State cell. Deterministic.
+    status is the --kinds value (open|closed) or None. closed -> DONE unless the row says OUT or SUPERSEDED; open -> the row's own state, else OPEN;
+    no kinds -> the row's own state, else OPEN. A State cell that already holds exactly the chosen token stays as it is; otherwise the recorded
+    words move to the front of Evidence, so nothing is dropped."""
+    req, asked, ask, state, lane, evidence, accept = parts
+    own = own_state(state, lane, evidence)
+    if status == "closed":
+        token = own if own in ("OUT", "SUPERSEDED") else "DONE"
+    else:
+        # an open --kinds row never publishes DONE from legacy words; the kinds file is the source of truth
+        token = "OPEN" if status == "open" and own == "DONE" else (own or "OPEN")
+    if state_tokens(state) == [token]:
+        return list(parts)
+    if state.strip():
+        evidence = f"State as recorded: {state.strip()}" + (f"; {evidence}" if evidence else "")
+    return [req, asked, ask, token, lane, evidence, accept]
+
+
+def state_failures(ledger_text):
+    """One message per table row whose State cell (4th cell) does not hold exactly one state token."""
+    bad = []
+    for line in ledger_text.splitlines():
+        if re.match(r"^\| (REQ|D)-", line):
+            cells = line[2:-2].split(" | ")
+            if len(cells) < 4 or len(state_tokens(cells[3])) != 1:
+                bad.append(f"{cells[0]}: State cell {(cells[3] if len(cells) > 3 else '')[:40]!r} has no single state token")
+    return bad
+
+
 def area_of(ask, lane):
     text = f"{ask} {lane}".lower()
     for name, pattern in AREAS:
@@ -258,13 +324,53 @@ def read_scope(path):
     return rc2, handoff
 
 
-def build(ledger_text, rc2, handoff):
-    """Return (markdown, counts). Pure function: same input, same output."""
+SEVERITIES = ("Critical", "High", "Medium", "Low", "Very Low")
+UNLABELLED = "unlabelled"
+
+
+def read_kinds(path):
+    """REQ-0048: read the kinds sidecar, lines "<id>\t<feature|issue>\t<severity or ->\t<open|closed>", into {id: (kind, severity, status)}."""
+    kinds = {}
+    for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+        cells = line.split("\t")
+        if len(cells) >= 4 and cells[0].strip():
+            kinds[cells[0].strip()] = (cells[1].strip(), cells[2].strip(), cells[3].strip())
+    return kinds
+
+
+def kind_cells(req, kinds, counts):
+    """Return (Kind, Severity) for a row, both run through sanitize(). Severity only for issues; features and unlabelled rows get "-"."""
+    kind, severity, _ = kinds.get(req, (UNLABELLED, "-", ""))
+    if kind != "issue":
+        severity = "-"
+    cells = []
+    for value in (kind, severity):
+        clean, found = sanitize(value)
+        cells.append(clean)
+        for key, n in found.items():
+            counts[key] = counts.get(key, 0) + n
+    return cells
+
+
+def kinds_totals(rows, kinds):
+    """The Hand-off totals line for the two ledgers: features and issues done/total, open issues per severity, unlabelled count."""
+    feats = [kinds[r[0]] for r in rows if r[0] in kinds and kinds[r[0]][0] == "feature"]
+    issues = [kinds[r[0]] for r in rows if r[0] in kinds and kinds[r[0]][0] == "issue"]
+    unlabelled = sum(1 for r in rows if r[0] not in kinds or kinds[r[0]][0] not in ("feature", "issue"))
+    done = lambda group: sum(1 for k in group if k[2] == "closed")
+    open_by = ", ".join(f"{sev} {sum(1 for k in issues if k[1] == sev and k[2] != 'closed')}" for sev in SEVERITIES)
+    return (f"Ledger totals: features {done(feats)}/{len(feats)} done, issues {done(issues)}/{len(issues)} done, "
+            f"open issues by severity: {open_by}, unlabelled {unlabelled}.\n")
+
+
+def build(ledger_text, rc2, handoff, kinds=None):
+    """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns."""
     counts, rows = {}, []
     for line in ledger_text.splitlines():
         if not re.match(r"^\| (REQ|D)-", line):
             continue
         parts = parse_row(line)
+        parts = normalize_state(parts, kinds[parts[0]][2] if kinds and parts[0] in kinds else None)
         clean = []
         for value in parts:
             value_clean, found = sanitize(value)
@@ -310,14 +416,18 @@ def build(ledger_text, rc2, handoff):
         out.append("")
     out.append(f"Hand-off totals: {len(handoff_rows)} rows ({sum(1 for r in handoff_rows if r[2] == RELEASE_HANDOFF)} HANDOFF, "
                f"{sum(1 for r in handoff_rows if r[2] == RELEASE_RC2)} RC2 not DONE).\n")
+    if kinds is not None:
+        out.append(kinds_totals(rows, kinds))
 
     out.append("## Ledger\n")
     out.append("Rows from the working copy, in the order they were recorded. The second block is the coordinator's later section, "
                "which records builder and tester findings. In that block the Asked column holds the source and time that were recorded.\n")
-    header = "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check | Release | Walk |\n|---|---|---|---|---|---|---|---|---|"
+    cols = ["REQ", "Asked (UTC)", "Ask", "State", "Lane / branch", "Evidence", "Live acceptance check", "Release", "Walk"] + (["Kind", "Severity"] if kinds is not None else [])
+    header = "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols)
     out.append(header)
     for req, c, release in rows:
-        out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} | {(walk_of(c[5]) or ('',))[0]} |")
+        extra = "".join(f" {x} |" for x in kind_cells(req, kinds, counts)) if kinds is not None else ""
+        out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} | {(walk_of(c[5]) or ('',))[0]} |{extra}")
     out.append("")
     return "\n".join(out), counts
 
@@ -326,6 +436,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ledger", help="path to the coordinator's working copy of the ledger")
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
+    ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     args = ap.parse_args(argv)
@@ -335,7 +446,9 @@ def main(argv=None):
         for rel, p in (("app/docs/requirements/ledger.md", pathlib.Path(args.out)), ("CLAUDE.md", REPO / "CLAUDE.md")):
             for kind, value in find_leaks(p.read_text(encoding="utf-8")):
                 bad.append(f"{rel}: {kind}: {value}")
-        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(pathlib.Path(args.out).read_text(encoding="utf-8"))]
+        published = pathlib.Path(args.out).read_text(encoding="utf-8")
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
         for line in bad:
             print(line)
         return 1 if bad else 0
@@ -347,7 +460,7 @@ def main(argv=None):
         ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before publishing")
     rc2, handoff = read_scope(args.scope)
     text = pathlib.Path(args.ledger).read_text(encoding="utf-8")
-    markdown, counts = build(text, rc2, handoff)
+    markdown, counts = build(text, rc2, handoff, read_kinds(args.kinds) if args.kinds else None)
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(markdown, encoding="utf-8")

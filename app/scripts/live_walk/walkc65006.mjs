@@ -2,7 +2,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-C65-006', title: 'Runs: 0 MVPs built / 2 failed, header icon, aligned metric boxes', needs: [],
-  route: () => '/#/choose',
+  route: () => '/#/start',
   async steps(page, a) { await page.locator('[data-run]').first().waitFor({ timeout: 30000 }); },
   async expect(page, a) {
     const c = checks();

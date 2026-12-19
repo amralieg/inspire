@@ -280,6 +280,55 @@ class JourneyTest(unittest.TestCase):
         self.assertIn("before it deploys", message)
 
 
+class StaleWritePrivilegeRevokeTest(unittest.TestCase):
+    """REQ-1468: an App an older build installed keeps the MANAGE, MODIFY or ALL PRIVILEGES that build gave it on source data; the install takes it back."""
+
+    def run_grants(self, held, picked=("sales",), catalog="ops", schema="inspire", schema_mode=False, refuse=()):
+        ran = []
+
+        def run_statement(_w, _wh, sql):
+            ran.append(sql)
+            if sql.startswith("REVOKE") and any(needle in sql for needle in refuse):
+                raise RuntimeError("PERMISSION_DENIED: only the owner can revoke")
+
+        def rows(_w, _wh, sql):
+            name = sql.split("`")[1]
+            return [dict(zip(("kind", "schema_name", "table_name", "privilege_type"), r)) for c, r in held if c == name]
+
+        ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": catalog, "SCHEMA": schema, "SCHEMA_MODE": schema_mode, "DATA_CATALOGS": list(picked)}
+        with mock.patch.object(setup, "_run_statement", run_statement), mock.patch.object(setup, "_statement_rows", rows), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            setup._grant_data_catalogs(ctx, "SP")
+        return ctx, [sql for sql in ran if sql.startswith("REVOKE")], out.getvalue()
+
+    def test_a_manage_the_app_holds_on_a_picked_source_catalog_is_revoked(self):
+        _ctx, revokes, _out = self.run_grants([("sales", ("CATALOG", "", "", "MANAGE"))])
+        self.assertEqual(revokes, ["REVOKE MANAGE ON CATALOG `sales` FROM `SP`"])
+
+    def test_write_privileges_at_schema_and_table_level_are_revoked_too_and_read_grants_never(self):
+        held = [("sales", ("SCHEMA", "raw", "", "MODIFY")), ("sales", ("TABLE", "raw", "orders", "ALL PRIVILEGES")),
+                ("sales", ("TABLE", "raw", "orders", "MANAGE"))]
+        _ctx, revokes, _out = self.run_grants(held)
+        self.assertEqual(revokes, ["REVOKE MODIFY ON SCHEMA `sales`.`raw` FROM `SP`",
+                                   "REVOKE ALL PRIVILEGES, MANAGE ON TABLE `sales`.`raw`.`orders` FROM `SP`"])
+        self.assertFalse([r for r in revokes if "SELECT" in r or "USE CATALOG" in r])
+
+    def test_the_app_keeps_its_write_rights_on_its_own_install_schema_in_schema_mode(self):
+        held = [("ops", ("SCHEMA", "inspire", "", "MANAGE")), ("ops", ("TABLE", "inspire", "ledger", "MODIFY")), ("ops", ("CATALOG", "", "", "MANAGE"))]
+        _ctx, revokes, _out = self.run_grants(held, picked=("ops",), schema_mode=True)
+        self.assertEqual(revokes, ["REVOKE MANAGE ON CATALOG `ops` FROM `SP`"], "the catalog is source data; its own schema is not")
+
+    def test_a_refused_revoke_is_printed_for_the_owner_and_does_not_stop_the_install(self):
+        ctx, revokes, out = self.run_grants([("sales", ("CATALOG", "", "", "MANAGE"))], refuse=("`sales`",))
+        self.assertEqual(ctx["WRITE_REVOKE_REFUSED"], revokes)
+        self.assertIn("Permission Required", out)
+        self.assertIn("REVOKE MANAGE ON CATALOG `sales` FROM `SP`", out.splitlines())
+
+    def test_nothing_held_means_no_revoke(self):
+        _ctx, revokes, _out = self.run_grants([])
+        self.assertEqual(revokes, [])
+
+
 class DroppedCatalogRevokeTest(unittest.TestCase):
     """REQ-420: a re-run with fewer catalogs revokes only what an earlier Inspire install granted on the dropped ones."""
 

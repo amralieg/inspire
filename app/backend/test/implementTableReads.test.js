@@ -173,7 +173,7 @@ test('a Databricks AI notebook run checks only the chosen use cases\u2019 tables
   });
   await withApp({ ucMetadata: 'main.s.orders', readableTables: { [APP_TOKEN]: ['main.s.orders'] } }, async (url, made) => {
     const got = await generate(url);
-    assert.deepEqual([got.status, got.data], [403, { error: tableCannotRead(), unreadable: ['main.s.returns'] }]);
+    assert.deepEqual([got.status, got.data], [403, { error: tableCannotRead(), unreadable: ['main.s.returns'], permissions: [], request: 'inspire' }]);
     assert.deepEqual([made.flagged, made.jobs], [[], []]);
   });
   await withApp({ ucMetadata: 'main.s.orders', ...APP_ONLY }, async (url, made) => {

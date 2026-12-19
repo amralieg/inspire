@@ -860,10 +860,28 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
     return False
 
 
+def drop_tab_blocks(text: str, genie=None) -> str:
+    """A raw tab-separated dump (two or more lines with the same number of tabs) after the Genie table repeats its rows unformatted (REQ-330),
+    so it is dropped when the App shows Genie rows; with no Genie rows there is no table to repeat and the text is kept."""
+    if not any(isinstance(g, dict) and g.get("rows") for g in genie or []):
+        return text
+    lines, out, at = str(text or "").replace("\r\n", "\n").split("\n"), [], 0
+    while at < len(lines):
+        end = at + 1
+        while "\t" in lines[at] and end < len(lines) and lines[end].count("\t") == lines[at].count("\t"):
+            end += 1
+        if end - at < 2 or "\t" not in lines[at]:
+            end = at + 1
+            out.append(lines[at])
+        at = end
+    return "\n".join(out)
+
+
 def drop_tables(text: str, genie=None) -> str:
     """The answer's tables that the App would show twice or misaligned. A table whose body rows do not have as many cells as its header is
     never shown. A table that repeats the Genie rows (duplicates_rows) is dropped, because the Genie rows are already its one table. Any
-    other consistent table, such as a pivot the model built from the rows, is kept."""
+    other consistent table, such as a pivot the model built from the rows, is kept. A raw tab-separated dump of the rows is dropped too."""
+    text = drop_tab_blocks(text, genie)
     lines, found = markdown_tables(text)
     out, at = [], 0
     for start, end, head, body in found:
@@ -906,16 +924,27 @@ def read_sample(genie=None) -> bool:
     return any(reads_sample(g) for g in genie or [])
 
 
-def counted_line(genie: list) -> str:
-    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table."""
-    if not genie:
+COUNT_ASK = re.compile(r"\b(?:how\s+many|how\s+much|count|total|number\s+of)\b", re.I)
+
+
+def sample_line(scope) -> str:
+    scope = scope or {}
+    if scope.get("scope") in (None, "", "all"):
         return ""
+    records = scope.get("records")
+    return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
+            if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
+
+
+def counted_line(genie: list, question: str = "", scope=None) -> str:
+    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table.
+    A count answered from the page context (no Genie call) reads the page's result tables, so it covers the first-run sample too (REQ-269)."""
+    if not genie:
+        return sample_line(scope) if COUNT_ASK.search(str(question or "")) else ""
     last = genie[-1] or {}
     scope = last.get("scope") or {}
     if read_sample([last]) and scope.get("scope") not in (None, "", "all"):
-        records = scope.get("records")
-        return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
-                if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
+        return sample_line(scope)
     named = FROM_TABLE.search(str(last.get("sql") or ""))
     label = plain_name(named.group(1).replace("`", "")) if named else ""
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
@@ -931,7 +960,7 @@ def asks_one(question) -> bool:
     return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
-def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None) -> str:
+def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
     text = drop_tables(text, genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
@@ -945,7 +974,7 @@ def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: in
     if not clashes and not notes and listed is not None:
         notes = [n for n in [listing_note(shaped, listed, key_numbers, nouns or DEFAULT_NOUNS)] if n]
     answer = with_scopes(shaped, clashes, notes) if shaped else shaped
-    line = counted_line(genie or []) if answer else ""
+    line = counted_line(genie or [], question, scope) if answer else ""
     return f"{answer}\n\n{line}" if line else answer
 
 
@@ -2049,8 +2078,10 @@ class Agent:
         if rows_as_bullets(content, answer_rows(turn)):
             content = bullets_to_table(content)
         turn.spoken = content
-        final = finish_text(content, job.get("question") or "", job.get("key_numbers"), job.get("genie") or [],
-                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]))
+        question = job.get("question") or ""
+        scope = self.shell.genie_scope(ws, who, job["page"]) if not job.get("genie") and COUNT_ASK.search(question) else None
+        final = finish_text(content, question, job.get("key_numbers"), job.get("genie") or [],
+                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]), scope=scope)
         print(f"[AGENT-ANSWER-SHAPE FIRED] page={turn.page_id} problems={len(problems)} rewritten={rewritten} "
               f"words={words_of(content)}->{words_of(final)}", flush=True)
         return final

@@ -893,6 +893,14 @@ def _create_app(api, app_name, description, scopes):
     return resp, ""
 
 
+def _app_exists(api_get, app_name):
+    """REQ-1419: a workspace at its App limit refuses the create with a limit error, not "already exists"; an App that reads back is updated in place."""
+    try:
+        return bool((api_get(f"/api/2.0/apps/{app_name}") or {}).get("name"))
+    except Exception:
+        return False
+
+
 def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
     sleep = sleep or time.sleep
     resp = api("POST", f"/api/2.0/apps/{app_name}/update", {"update_mask": ",".join(fields), "app": dict(fields, name=app_name)})
@@ -1369,13 +1377,27 @@ def step_schema_and_notebooks(ctx):
     ctx["GENERATE_DEMO_DEST"] = generate_demo_dest
 
 
+DEPLOY_WAIT_MINUTES, COMPUTE_WAIT_MINUTES, WAIT_POLL_SECONDS, WAIT_PROGRESS_SECONDS = 20, 30, 10, 120
+
+
+def _wait_polls(minutes):
+    return minutes * 60 // WAIT_POLL_SECONDS
+
+
+def _wait_progress(what, poll, state):
+    """One line every 2 minutes while an install wait runs (poll is 0-based)."""
+    elapsed = (poll + 1) * WAIT_POLL_SECONDS
+    if elapsed % WAIT_PROGRESS_SECONDS == 0:
+        print(f"  Still waiting for {what} ({elapsed // 60} min, {state})")
+
+
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
         raise RuntimeError(f"Deploy failed: {_api_message(resp)}")
     deploy_id = resp.json().get("deployment_id", "")
     said = ""
-    for _ in range(30):
+    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
         data = api_get(f"/api/2.0/apps/{app_name}")
         pending, active = data.get("pending_deployment", {}), data.get("active_deployment", {})
         deployment = (
@@ -1392,8 +1414,9 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             return deploy_id, app_url
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
-        time.sleep(10)
-    raise RuntimeError(f"The App {app_name} was still deploying after 5 minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+        _wait_progress("the deployment", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
+    raise RuntimeError(f"The App {app_name} was still deploying after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
 def step_create_app_and_find_sp(ctx):
@@ -1442,7 +1465,7 @@ def step_create_app_and_find_sp(ctx):
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower():
+    elif "already exists" in resp.text.lower() or _app_exists(api_get, app_name):
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
@@ -1468,7 +1491,7 @@ def step_create_app_and_find_sp(ctx):
     compute_ready = False
     start_requested = False
     said = ""
-    for _ in range(30):
+    for poll in range(_wait_polls(COMPUTE_WAIT_MINUTES)):
         info = api_get(f"/api/2.0/apps/{app_name}")
         app_url = _noted_app_url(app_url, info)
         state = info.get("compute_status", {}).get("state", "?")
@@ -1484,11 +1507,12 @@ def step_create_app_and_find_sp(ctx):
         if state != said:
             print(f"  Compute: {state}")
             said = state
-        time.sleep(10)
+        _wait_progress("the App compute", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
 
     if not compute_ready:
         raise RuntimeError(
-            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+            f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
             f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
         )
 
@@ -1971,6 +1995,22 @@ def _shared_output_access(api, notebook_path, sp):
                    f"A workspace admin can give {sp} Can Manage on it")
 
 
+OWN_OUTPUT_FOLDER_NAME = "inspire_output"  # the backend's default output folder under a person's home (FALLBACK_FOLDER in ucReads.js)
+
+
+def _own_inspire_output_access(api, person, sp):
+    """REQ-1476: Generate docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
+    for the installing person and gives the principal CAN_MANAGE on it (the same grant helper as every other folder), instead of a 404 on save."""
+    if not person or "/" in person or person in (".", ".."):
+        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Generate docs may not save until {sp} has Can Manage on that folder"
+    folder = f"/Users/{person}/{OWN_OUTPUT_FOLDER_NAME}"
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Generate docs may not save there. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
+
+
 MVP_FOLDER_NAME = "mvp"  # the folder every Implement build writes to; the agent's IMPLEMENT_ROOT_DIR is the same name (C67-MVP-BUILD-FAIL)
 
 
@@ -2122,6 +2162,70 @@ def _leave_out_unmanaged_catalogs(ctx, sp):
     return left
 
 
+WRITE_PRIVILEGES = ("MODIFY", "MANAGE", "ALL PRIVILEGES")
+
+
+def _write_privilege_sql(catalog, sp):
+    """REQ-1468: every direct write privilege the App holds on one catalog, at catalog, schema and table level, as one read of its information_schema."""
+    who, names = str(sp).replace("'", "''"), ", ".join(f"'{p}'" for p in WRITE_PRIVILEGES)
+    base = f"`{catalog}`.information_schema"
+    return (f"SELECT 'CATALOG' AS kind, '' AS schema_name, '' AS table_name, privilege_type FROM {base}.catalog_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names}) "
+            f"UNION ALL SELECT 'SCHEMA', schema_name, '', privilege_type FROM {base}.schema_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names}) "
+            f"UNION ALL SELECT 'TABLE', table_schema, table_name, privilege_type FROM {base}.table_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names})")
+
+
+def _stale_write_revokes(ctx, sp, catalog):
+    """The REVOKE statements for the write privileges the App still holds on a source catalog. The install schema of the install catalog is the
+    App's own (schema mode) and is left alone."""
+    rows = _statement_rows(ctx["w"], ctx["WAREHOUSE_ID"], _write_privilege_sql(catalog, sp))
+    own = catalog == ctx["CATALOG"] and str(ctx.get("SCHEMA") or "").lower()
+    held = {}
+    for row in rows:
+        kind, schema, table = row["kind"], row.get("schema_name") or "", row.get("table_name") or ""
+        if own and kind != "CATALOG" and schema.lower() == own:
+            continue
+        name = ".".join(f"`{part}`" for part in (catalog, schema, table) if part)
+        held.setdefault((kind, name), []).append(str(row["privilege_type"]).replace("_", " "))
+    return [f"REVOKE {', '.join(sorted(set(privileges)))} ON {kind} {name} FROM `{sp}`" for (kind, name), privileges in held.items()]
+
+
+def _revoke_stale_writes(ctx, sp, targets):
+    """REQ-1468: the App only ever reads source data. An App an older build installed kept the MANAGE, MODIFY or ALL PRIVILEGES that build gave it on
+    the data catalogs (SEC-01 stopped granting them but never took them back), and /api/run/check refuses a run while any is held. Every install
+    revokes them on the picked catalogs; a refusal is printed for the catalog owner and never stops the install."""
+    revokes, unread = [], []
+
+    def check(catalog):
+        try:
+            return _stale_write_revokes(ctx, sp, catalog), None
+        except Exception as exc:
+            return [], (catalog, _error_words(exc, 120))
+
+    with ThreadPoolExecutor(max_workers=SCAN_GRANT_WORKERS) as pool:
+        for found, error in pool.map(check, list(targets)):
+            revokes += found
+            if error:
+                unread.append(error)
+    if unread:
+        print(f"  ⚠️ Could not check whether the App holds a write privilege on {_plural(len(unread), 'catalog', 'catalogs')} "
+              f"({_plain_list(c for c, _ in unread)}): {unread[0][1]}")
+    if not revokes:
+        return []
+    print(f"Inspire's App only reads your data, so the installer takes back the write privileges an earlier install gave it: {len(revokes):,} REVOKE")
+    failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
+    if failed:
+        print(f"  ⚠️ Could not revoke {len(failed):,} of {len(revokes):,}: {next(iter(failed.values()))}")
+        print("Permission Required: ask your admin to run these, so the App holds no write privilege on your data:")
+        for sql in list(failed)[:SCAN_SHOWN]:
+            print(sql)
+    ctx["WRITE_REVOKED"] = [sql for sql in revokes if sql not in failed]
+    ctx["WRITE_REVOKE_REFUSED"] = list(failed)
+    return list(failed)
+
+
 def _grant_data_catalogs(ctx, sp):
     """The third setting (REQ-132): the consent line, one read GRANT per picked catalog, and a Permission Required block for refusals.
 
@@ -2142,6 +2246,7 @@ def _grant_data_catalogs(ctx, sp):
     ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]  # a refused CREATE SCHEMA stays in READ_REFUSED below
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
     _revoke_dropped_catalogs(ctx, sp, targets)
+    _revoke_stale_writes(ctx, sp, targets)
     if failed:
         print(f"  Refused on {_plural(len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to grant this permission:")
@@ -2511,6 +2616,7 @@ def step_grant_permissions(ctx):
             print(line)
         shared_ok, shared_said = _shared_output_access(api, ctx["NOTEBOOK_PATH"], sp)
         print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
+        print(f"  {_own_inspire_output_access(api, ctx.get('USER_EMAIL'), sp)}")
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)

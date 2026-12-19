@@ -50,8 +50,8 @@ export function domLayout(doc = globalThis.document) {
 
   // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
   let frame = null; let frameStyle = null; let frameCss = '';
-  let ctx = null; let curFont = ''; let fontMetrics = null; // Perf (W86): one canvas for the frame's text widths, not one per page
-  async function layout(svg) {
+  let ctx = null; let curFont = ''; let fontMetrics = null; let widths = null; // Perf (W86): one canvas for the frame's text widths, not one per page
+  const open = () => {
     if (!frame || !frame.isConnected) {
       frame = doc.createElement('iframe');
       frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${PAGE_W}px;height:${PAGE_H}px;border:0`;
@@ -59,29 +59,38 @@ export function domLayout(doc = globalThis.document) {
       const d0 = frame.contentDocument;
       d0.open(); d0.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); d0.close();
       frameStyle = d0.createElement('style'); d0.head.appendChild(frameStyle); frameCss = '';
-      ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map();
+      ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map(); widths = new Map();
     }
-    try {
-      const fd = frame.contentDocument;
-      fd.body.replaceChildren();
+  };
+  // One page parsed into the frame's document (not yet in its body): its root, its charts and the style sheet it carries (null when it has none).
+  const mount = (svg, fd) => {
       const { text, css, charts } = cutPage(svg);
       const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
-      const root = fd.importNode(parsed.getElementsByTagName('foreignObject')[0].firstElementChild, true);
+      const root = fd.adoptNode(parsed.getElementsByTagName('foreignObject')[0].firstElementChild);
       const chartOf = new Map([...root.getElementsByTagNameNS(SVG_NS, 'svg')].map((el, i) => [el, charts[i]]));
       // Perf (W86): every page carries the same style sheet; it is parsed once into the frame's head, and the page keeps an empty <style> so its child positions stay the same.
       const sheet = root.firstElementChild?.localName === 'style' ? root.firstElementChild : null;
-      if (sheet) {
-        const pageCss = css ?? sheet.textContent;
-        if (pageCss !== frameCss) { frameCss = pageCss; frameStyle.textContent = frameCss; }
-        sheet.textContent = '';
-      }
+      let pageCss = null;
+      if (sheet) { pageCss = css ?? sheet.textContent; sheet.textContent = ''; }
       root.style.cssText += `;position:absolute;left:0;top:0;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden`;
-      fd.body.appendChild(root);
+      return { root, chartOf, pageCss };
+  };
+  // The drawing operations of one page in the frame's body.
+  function read(root, chartOf) {
+      const fd = frame.contentDocument;
       const win = frame.contentWindow;
       const origin = root.getBoundingClientRect();
       const ops = [];
       // Perf (W86): setting a canvas font parses it each time, so it is set only when it changes, and the metrics of a font are read once.
       const setFont = (f) => { if (f !== curFont) { ctx.font = f; curFont = f; } };
+      // Perf (REQ-806): the width of a line in the PDF's font is measured once per font and text for the whole build (page headers, labels and field
+      // names repeat on every page).
+      const widthOf = (f, text) => {
+        const key = `${f}\n${text}`;
+        let w = widths.get(key);
+        if (w === undefined) { setFont(f); w = ctx.measureText(text).width; widths.set(key, w); }
+        return w;
+      };
       const opacityOf = new Map();
       const opacity = (el) => {
         if (!el) return 1;
@@ -93,9 +102,13 @@ export function domLayout(doc = globalThis.document) {
 
       const box = (el) => {
         const cs = win.getComputedStyle(el);
+        // Perf (W86, REQ-806): most elements of a page only hold text or other boxes; one with no fill, no gradient and no border draws nothing, so it is skipped
+        // before its rectangle and borders are read. Each computed style read costs a style lookup and a string, so the skip comes first (3 reads, not 8:
+        // the border-width shorthand is '0px' only when all four sides are; an engine that does not serialize it falls back to the four sides).
+        const pic = el.localName === 'svg' || el.localName === 'img';
+        const noBorder = !pic && (cs.borderWidth === '0px' || (cs.borderTopWidth === '0px' && cs.borderRightWidth === '0px' && cs.borderBottomWidth === '0px' && cs.borderLeftWidth === '0px'));
+        if (noBorder && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none') return;
         if (cs.display === 'none' || cs.visibility === 'hidden') return;
-        // Perf (W86): most elements of a page only hold text or other boxes; one with no fill, no gradient and no border draws nothing, so it is skipped before its rectangle and borders are read.
-        if (el.localName !== 'svg' && el.localName !== 'img' && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none' && cs.borderTopWidth === '0px' && cs.borderRightWidth === '0px' && cs.borderBottomWidth === '0px' && cs.borderLeftWidth === '0px') return;
         const r = rel(el.getBoundingClientRect());
         if (r.w < 0.5 || r.h < 0.5) return;
         const op = opacity(el);
@@ -126,8 +139,8 @@ export function domLayout(doc = globalThis.document) {
         let fill = rgba(cs.backgroundColor, op);
         if (!(fill && fill.a > 0) && /gradient/.test(cs.backgroundImage)) fill = rgba(cs.backgroundImage.slice(cs.backgroundImage.indexOf('(')), op);
         const radius = Math.min(px(cs.borderTopLeftRadius), r.w / 2, r.h / 2);
-        const sides = ['Top', 'Right', 'Bottom', 'Left'].map((s) => ({ w: px(cs[`border${s}Width`]), style: cs[`border${s}Style`], color: rgba(cs[`border${s}Color`], op) }));
-        const drawn = sides.map((s) => (s.w > 0 && s.style !== 'none' && s.color && s.color.a > 0 ? s : null));
+        const drawn = noBorder ? [null, null, null, null] : ['Top', 'Right', 'Bottom', 'Left'].map((s) => ({ w: px(cs[`border${s}Width`]), style: cs[`border${s}Style`], color: rgba(cs[`border${s}Color`], op) }))
+          .map((s) => (s.w > 0 && s.style !== 'none' && s.color && s.color.a > 0 ? s : null));
         const same = drawn.every((s) => s && s.w === drawn[0].w && s.color.r === drawn[0].color.r && s.color.g === drawn[0].color.g && s.color.b === drawn[0].color.b);
         const hasFill = fill && fill.a > 0;
         if (hasFill || same) ops.push({ t: 'rect', ...r, r: radius, fill: hasFill ? fill : null, stroke: same ? { w: drawn[0].w, color: drawn[0].color } : null });
@@ -140,23 +153,41 @@ export function domLayout(doc = globalThis.document) {
         }
       };
 
-      const textOf = (node) => {
-        const el = node.parentElement;
+      // Perf (REQ-806): the text style of an element is read once for all its text nodes (11 computed style reads), and null when its text is not drawn.
+      const styleOf = new Map();
+      const textStyle = (el) => {
+        if (styleOf.has(el)) return styleOf.get(el);
         const cs = win.getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden') return;
-        const op = opacity(el);
-        const color = rgba(cs.color, op);
-        if (!color || color.a <= 0) return;
+        let st = null;
+        const color = cs.display === 'none' || cs.visibility === 'hidden' ? null : rgba(cs.color, opacity(el));
+        if (color && color.a > 0) {
+          const css = Number.parseFloat(cs.fontSize) || 13;
+          const bold = (parseInt(cs.fontWeight, 10) || 400) >= 600 || cs.fontWeight === 'bold';
+          const italic = cs.fontStyle === 'italic' || cs.fontStyle === 'oblique';
+          const serif = /^["']?(fraunces|georgia|times)/i.test(cs.fontFamily);
+          const spacing = cs.letterSpacing === 'normal' ? 0 : px(cs.letterSpacing);
+          const cssFont = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${css}px ${cs.fontFamily}`;
+          let fm = fontMetrics.get(cssFont);
+          if (!fm) { setFont(cssFont); const m0 = ctx.measureText('Hxg'); fm = { asc: m0.fontBoundingBoxAscent, desc: m0.fontBoundingBoxDescent }; fontMetrics.set(cssFont, fm); }
+          st = { color, css, bold, italic, serif, spacing, asc: fm.asc, desc: fm.desc, transform: cs.textTransform, rtl: cs.direction === 'rtl',
+            pdfFont: `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}`, family: serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif' };
+        }
+        styleOf.set(el, st);
+        return st;
+      };
+      const range = fd.createRange();
+      const textOf = (node) => {
+        // Perf (REQ-806): the text's boxes are read first (a text with none is not drawn, whatever its style), then its element's style, once per element.
         const words = [];
-        const range = fd.createRange();
+        const data = node.data;
+        const lastEnd = data.trimEnd().length;
+        if (lastEnd === 0) return;
+        const first = data.length - data.trimStart().length;
         // Perf (W86): a text that sits on one line is read with one range, not one range per word (about 300 words a page, each a forced layout read).
-        const first = node.data.search(/\S/);
-        if (first < 0) return;
-        const lastEnd = node.data.search(/\s*$/);
         range.setStart(node, first); range.setEnd(node, lastEnd);
         const whole = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
-        if (whole.length === 1) words.push({ s: node.data.slice(first, lastEnd).replace(/\s+/g, ' '), r: whole[0] });
-        else for (const m of node.data.matchAll(/\S+/g)) {
+        if (whole.length === 1) words.push({ s: data.slice(first, lastEnd).replace(/\s+/g, ' '), r: whole[0] });
+        else for (const m of data.matchAll(/\S+/g)) {
           range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
           const rects = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
           if (rects.length <= 1) { if (rects[0]) words.push({ s: m[0], r: rects[0] }); continue; }
@@ -167,29 +198,23 @@ export function domLayout(doc = globalThis.document) {
             if (q) words.push({ s: m[0][i], r: q, cont: i > 0 });
           }
         }
+        if (words.length === 0) return;
+        const st = textStyle(node.parentElement);
+        if (!st) return;
         const lines = [];
         for (const w of words) {
           const last = lines[lines.length - 1];
           if (last && Math.abs(w.r.top - last.top) < w.r.height * 0.5) { last.parts.push(w); last.right = Math.max(last.right, w.r.right); } else lines.push({ top: w.r.top, height: w.r.height, left: w.r.left, right: w.r.right, parts: [w] });
         }
-        const css = Number.parseFloat(cs.fontSize) || 13;
-        const bold = (parseInt(cs.fontWeight, 10) || 400) >= 600 || cs.fontWeight === 'bold';
-        const italic = cs.fontStyle === 'italic' || cs.fontStyle === 'oblique';
-        const serif = /^["']?(fraunces|georgia|times)/i.test(cs.fontFamily);
-        const spacing = cs.letterSpacing === 'normal' ? 0 : px(cs.letterSpacing);
-        const cssFont = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${css}px ${cs.fontFamily}`;
-        let fm = fontMetrics.get(cssFont);
-        if (!fm) { setFont(cssFont); const m0 = ctx.measureText('Hxg'); fm = { asc: m0.fontBoundingBoxAscent, desc: m0.fontBoundingBoxDescent }; fontMetrics.set(cssFont, fm); }
-        const asc = fm.asc; const desc = fm.desc;
+        const { css, asc, desc, spacing } = st;
         for (const [li, ln] of lines.entries()) {
           let text = '';
           ln.parts.forEach((w, i) => { text += (i && !w.cont ? ' ' : '') + w.s; });
           if (lines[li + 1] && lines[li + 1].parts[0].cont) text += '-'; // a word the browser broke with a hyphen
-          if (cs.textTransform === 'uppercase') text = text.toUpperCase(); else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
+          if (st.transform === 'uppercase') text = text.toUpperCase(); else if (st.transform === 'lowercase') text = text.toLowerCase();
           const size = css * (ln.height / (asc + desc));
-          setFont(`${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif'}`);
-          const natural = ctx.measureText(text).width + spacing * text.length;
-          ops.push({ t: 'text', x: ln.left - origin.left, y: ln.top - origin.top + asc * (size / css), size, text, bold, italic, serif, color, width: ln.right - ln.left, natural, spacing, rtl: cs.direction === 'rtl' });
+          const natural = widthOf(`${st.pdfFont}${size}px ${st.family}`, text) + spacing * text.length;
+          ops.push({ t: 'text', x: ln.left - origin.left, y: ln.top - origin.top + asc * (size / css), size, text, bold: st.bold, italic: st.italic, serif: st.serif, color: st.color, width: ln.right - ln.left, natural, spacing, rtl: st.rtl });
         }
       };
 
@@ -206,11 +231,32 @@ export function domLayout(doc = globalThis.document) {
       // REQ-623: each link's boxes (one per line it wraps over), for the PDF's link annotations.
       const links = [...root.querySelectorAll('a[href]')].flatMap((a) => [...a.getClientRects()].map((r) => ({ ...rel(r), url: a.getAttribute('href') })));
       return { w: PAGE_W, h: PAGE_H, ops, links };
+  }
+  // Perf (REQ-806): pages are laid out together: every page of a call is in the frame at once, each alone in its own wrapper (so it is still a first
+  // and only child) and all at the same place, so the browser lays them out in one pass, not one pass per page. A page whose style sheet differs from
+  // the frame's starts a new pass with its sheet.
+  async function many(svgs) {
+    open();
+    try {
+      const fd = frame.contentDocument;
+      const out = []; let held = [];
+      const pass = () => { for (const p of held) out.push(read(p.root, p.chartOf)); held = []; };
+      for (const svg of svgs) {
+        const p = mount(svg, fd);
+        if (p.pageCss !== null && p.pageCss !== frameCss) { pass(); frameCss = p.pageCss; frameStyle.textContent = frameCss; }
+        if (held.length === 0) fd.body.replaceChildren();
+        const wrap = fd.createElement('pdf-page'); wrap.appendChild(p.root); fd.body.appendChild(wrap);
+        held.push(p);
+      }
+      pass();
+      return out;
     } catch (e) {
       layout.done();
       throw e;
     }
   }
+  async function layout(svg) { return (await many([svg]))[0]; }
+  layout.many = many;
   layout.done = () => { frame?.remove(); frame = null; };
   return layout;
 }

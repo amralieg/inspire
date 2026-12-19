@@ -7,7 +7,7 @@ import { NAME_TEXT_CLASS } from '../lib/useCaseRename';
 export function UseCaseNameTitle({ text, rename }) {
   const { editing, value, busy, error, setField, blur, commit, leave } = rename;
   // REQ-453: the pencil follows the last word of the name, inline, so it never sits at the far edge of the card.
-  if (!editing) return <span className="min-w-0"><h3 dir="auto" className={`${NAME_TEXT_CLASS} inline ${rename.canRename ? 'pe-7' : ''}`}>{text}</h3><UseCaseRenameButton text={text} rename={rename} overlap /></span>;
+  if (!editing) return <span className="min-w-0"><h3 dir="auto" className={`${NAME_TEXT_CLASS} inline ${rename.canRename ? 'pe-14' : ''}`}>{text}</h3><UseCaseRenameButton text={text} rename={rename} overlap /></span>;
   return (
     <span className="flex flex-col gap-1 min-w-0 flex-1 basis-full sm:basis-auto" data-use-case-name-editor="">
       <span className="inline-flex items-center gap-2 min-w-0">
@@ -38,16 +38,17 @@ export function UseCaseNameTitle({ text, rename }) {
   );
 }
 
-// overlap (FX-87): the title keeps 1.5rem of end padding and the pencil sits in it (negative start margin), so it can never wrap onto a line of its own.
-// REQ-770: the one Edit pencil; the value box uses it too.
-export const EDIT_BTN = 'inline-flex shrink-0 align-middle rounded-md p-[5px] text-text-tertiary hover:text-text-primary hover:bg-bg-subtle transition-smooth';
+// overlap (FX-87): the title keeps 3.5rem of end padding and the pencil sits in it (negative start margin), so it can never wrap onto a line of its own.
+// REQ-770 / T-651-01: the one Edit face (pencil + the word Edit, 4.5:1); the name Edit and the value box Edit share this class string and EDIT_ICON, no per-site overrides.
+export const EDIT_BTN = 'inline-flex shrink-0 items-center align-middle rounded-md p-[5px] bg-surface !text-text-primary text-xs font-semibold leading-[14px] hover:bg-bg-subtle transition-smooth';
+export const EDIT_ICON = 'me-1 bg-surface !text-text-primary';
 
 export function UseCaseRenameButton({ text, rename, overlap = false }) {
   if (!rename.canRename || rename.editing) return null;
   return (
     <button data-variant="secondary" type="button" aria-label={`Rename ${text}`} title="Rename this use case" onClick={(e) => { e.stopPropagation(); rename.start(e); }} onKeyDown={(e) => e.stopPropagation()}
-      className={`${overlap ? '-ms-6' : 'ms-1'} ${EDIT_BTN}`}>
-      <Pencil size={14} aria-hidden />
+      className={`${overlap ? '-ms-14' : 'ms-1'} ${EDIT_BTN}`}>
+      <Pencil size={14} aria-hidden className={EDIT_ICON} />Edit
     </button>
   );
 }

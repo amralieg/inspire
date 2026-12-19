@@ -1008,10 +1008,7 @@ export default function ImplementWizard({
       filters: scope.filters,
       window: scope.window,
       history: historyNeedOf(spec),
-    }, { raise: false }).catch((e) => {
-      if (checkCallRefused(e)) throw e;
-      return uncountedReadiness(scope);
-    });
+    }, { raise: false }).catch(() => uncountedReadiness(scope)); // REQ-037: a refused count (source unreadable to the App) never stops Next; the last step shows the access refusal
     setCheckNotes((prev) => ({ ...prev, data: counted.unchecked || '' }));
     const groupColumns = scopeNarrowing(scope).length ? groupPartColumns(scopeProfile.profile) : [];
     // REQ-345: the empty-scope probe and the group counts read the table with no dependency on each other, so they run together.
