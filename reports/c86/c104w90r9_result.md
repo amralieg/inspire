@@ -38,4 +38,4 @@ REQ-457a PASS 1440x900 (desktop): open_build, first_step (heading 1, Standard ch
 REQ-457a PASS 1280x800 (laptop): same five checks PASS, 0 console errors, no 4xx/5xx; shots reports/c86/c104w90r8_shots/REQ-457a_<check>_laptop.png.
 D-33 cleanup done on my-gcp: App inspire-c98-c104w90 (delete issued, state DELETING), schema amrali_wwi.c98_c104w90_src (dropped, get returns does not exist), folders /Users/amr.ali@databricks.com/c98c104w90 (incl. walk folders) and /Shared/inspire-ai/apps/inspire-c98-c104w90 (both gone). No refused deletes. The walk service principal grants went with the schema.
 Lines added/removed: src 0/0, tests 0/0 (screenshots and report only).
-DONE e20ecc7d9
+DONE 3bc1c8b97
