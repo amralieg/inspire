@@ -120,3 +120,8 @@ export function sessionFinished(se) {
 export function timeoutDetail(what, last) {
   return `timed out waiting for ${what}; last status: ${last == null ? 'none read' : JSON.stringify(last).slice(0, 300)}`;
 }
+
+// REQ-515: a 401/403 on a poll is a lost sign-in, never "still building"; name it at once instead of polling an empty body for the whole wait.
+export function authLost(r) {
+  return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
+}
