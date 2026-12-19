@@ -45,7 +45,7 @@ function Tables({ tables }) {
     askRow={(t) => ({ title: t.table, context: { hint: 'A table this run used.', fields: fieldsOf(t, TABLE_COLUMNS) } })} />;
 }
 
-function Details({ run, id }) {
+function Details({ run, id, moneyKind }) {
   const wrong = STOPPED.includes(run.status) ? errorText(run) : null;
   const steps = stepsText(run.stages);
   return (
@@ -59,7 +59,7 @@ function Details({ run, id }) {
             {wrong.detail && <small>Details: {wrong.detail}</small>}
             {run.url && <a className="run-link" href={run.url} target="_blank" rel="noopener noreferrer">Open the run</a>}
           </div>
-        ) : <p>{foundText(run)}</p>}
+        ) : <p>{foundText(run, moneyKind)}</p>}
       </section>
       {steps.length > 0 && (
         <section className="runs-steps"><h3>How long each step took</h3><ol>{steps.map((s, i) => <li key={`${i}:${s}`}>{s}</li>)}</ol></section>
@@ -184,7 +184,7 @@ export default function Runs({ page, runs, offset, onOffset, onExplain, genieBus
           <>
             <DataTable label="Runs of this use case" tableClass="runs-tbl" columns={columns} rows={list} rowKey={runKey} paged={false} grid={`page:${page.id}:runs`}
               askRow={(run) => ({ title: `The run of ${whenText(run)}`, context: { hint: 'A run of this use case.', fields: fieldsOf(run, columns) } })}
-              onRow={toggle} rowClass={(run) => (isOpen(run) ? 'is-open' : '')} detail={(run) => (isOpen(run) ? <Details run={run} id={detailsId(run)} /> : null)} detailClass="runs-d"
+              onRow={toggle} rowClass={(run) => (isOpen(run) ? 'is-open' : '')} detail={(run) => (isOpen(run) ? <Details run={run} id={detailsId(run)} moneyKind={moneyKindOf(page)} /> : null)} detailClass="runs-d"
               empty={total ? runsPageText(data.offset, 0, total) : emptyText(page, data.job && !data.job.error ? data.job : null)} />
             {total > size && (
               <div className="pager">
