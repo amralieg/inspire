@@ -18,3 +18,4 @@ hw11br6: the next step named by hw11br5 (read run 1023928120349591, served hash,
 hw11br6 docs/save: no longer 403 after the folder grant (9 saves, 200), so no handler root-cause is needed.
 hw11br6 not changed on purpose: the Docs-panel Excel has 17 default columns by decided REQ-656 (Amr verbatim "15-20 col max", asserted by decided tests req610Overview.test.mjs and c24ExcelGroups.ui.test.mjs); making it match the 34-column REQ-466 list would break those tests, and decided tests may not be edited. REQ-466 vs REQ-656 is a ledger conflict for the coordinator; the 34-column export (_EXPORT_FIXED_HEADERS) has no screen to walk.
 Nothing created or deleted by this session (D-33): no App, job, alert, dashboard or Genie space.
+DONE d11a9ae93
