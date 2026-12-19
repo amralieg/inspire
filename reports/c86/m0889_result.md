@@ -1,0 +1,2 @@
+REQ-0889 DUPLICATE scratch/c98_m0889 80ffe7d91 One-off Governor 03 triage task (2026-12-14: 4/11 "Workload failed" walks mvp, mvp2, mvp3, C70 bakery); not a code defect and no repro in the ledger row. The "Workload failed" install failure is tracked and closed as REQ-0851 (DONE, installer smoke walk 8/8 PASS at both viewports) and its continuing evidence is REQ-1105 (BUILDING). Superseded by those rows; no fix, no rerun, no App/job created (D-33: nothing to delete). NOT-WALKABLE: triage of past runs.
+DONE 80ffe7d91
