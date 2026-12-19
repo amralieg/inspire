@@ -4,4 +4,4 @@ Live walk NOT done: the wizard renders only inside an AI-generated MVP App page 
 Ledger row is stale (status OPEN, "orphan,amber/red" from c27); the coordinator may mark it by the tests above.
 Created assets (D-33): none (no App, job, alert, dashboard or Genie space; no install done).
 Skipped: nothing destructive.
-DONE PLACEHOLDER
+DONE 7b57f4f5a
