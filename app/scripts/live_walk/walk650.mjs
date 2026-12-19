@@ -1,14 +1,16 @@
 // REQ-650: Value wizard Terms page: the Revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card (>= 80%).
 // Usage: --session <finished run id> [--uc <use case title>]. Read only (the dialog is closed without saving).
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, rowOfUc } from './walkpick.mjs';
+// The value box button of the row (never the use case title's own Edit pencil, which opens the title editor and is covered by the drawer).
+export const VALUE_BUTTON = /^(Calculate value|Edit value)/;
 export const spec = {
   id: 'REQ-650', title: 'Value wizard Terms page: Revenue ramp and Y1-Y3 cards one height, ramp line spans its card', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value|Edit)/ }).first().click({ timeout: 30000 });
+    const scope = a.uc ? rowOfUc(page, a.uc) : page;
+    await scope.getByRole('button', { name: VALUE_BUTTON }).first().click({ timeout: 30000 });
     const d = page.locator('[role=dialog]');
     await d.waitFor({ timeout: 20000 });
     const recalc = page.getByRole('button', { name: 'Recalculate' });
