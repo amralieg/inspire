@@ -94,3 +94,20 @@ export const discoverEnd = (jobLine, session) => {
   if (!session || !(session.completed_on || Number(session.completed_percent) >= 100)) return '';
   return String(session.processing_status || '').toLowerCase() === 'failed' ? 'Failed (session finished as failed)' : 'Succeeded (session finished)';
 };
+
+// the Calculate value dialog: click Next until the final button shows, tick the terms, return the final button
+export const dlg = (page) => page.locator('[role=dialog]');
+export async function stepThrough(page, finalName, { tick = false } = {}) {
+  for (let k = 0; k < 14; k++) {
+    const fin = dlg(page).getByRole('button', { name: finalName });
+    if (await fin.count()) {
+      if (tick) for (const c of await dlg(page).getByRole('checkbox').all()) if (!(await c.isChecked().catch(() => true))) await c.check().catch(() => {});
+      await page.waitForTimeout(1500);
+      return fin.first();
+    }
+    const n = dlg(page).getByRole('button', { name: /^(Next|Calculate now)$/ }).filter({ hasText: /^Next/ });
+    for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+    await n.first().click(); await page.waitForTimeout(2500);
+  }
+  throw new Error(`never reached ${finalName}`);
+}

@@ -2,6 +2,7 @@
 // 595a: the Review list opens on "Value a year", highest first (aria-sort descending), rows with no value last; one click flips it to ascending, still no value last.
 // 594k: the run header shows "Discovery effort saved · this run" with hours and rate; the figure opens the hours table; the same editor is in Settings.
 // One screenshot per row and viewport: <REQ>_<viewport>.png. PASS only with no console error, page error or 4xx/5xx.
+import { dlg, stepThrough } from './walkpick.mjs';
 import { args, launch, openContext, results, mark, since, settle, APP } from './walklib.mjs';
 
 const a = args();
@@ -50,7 +51,20 @@ for (const viewport of ['desktop', 'laptop']) {
     return { nullsLast, sorted, n: nums.length, withValue: head.length };
   };
 
-  await open();
+  // a fresh Discover run leaves rows with no saved value: save a value on up to three rows (Calculate value, accept and save) so the order can be proven
+  const seedValues = async () => {
+    for (let i = 0; i < 3; i++) {
+      const calc = page.getByRole('button', { name: /^Calculate value/ });
+      if (!(await calc.count())) break;
+      await calc.first().click(); await dlg(page).waitFor({ state: 'visible', timeout: 20000 });
+      const acc = await stepThrough(page, /^Accept and save$/, { tick: true });
+      await acc.click();
+      await dlg(page).getByRole('button', { name: /^Close$/ }).waitFor({ timeout: 120000 });
+      await dlg(page).getByRole('button', { name: /^Close$/ }).click(); await settle(page, 1500);
+    }
+  };
+
+  await open(); await seedValues(); await open();
   await row('REQ-595a', 'Review list sorts by value a year, highest first, no value last; a click flips it', async (r) => {
     const head = page.locator('[data-sort-head="value"]').first();
     await head.waitFor({ state: 'visible', timeout: 30000 });

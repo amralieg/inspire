@@ -7,7 +7,7 @@ import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from '.
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd } from './walkpick.mjs';
+import { dlg, stepThrough, UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -246,7 +246,6 @@ const cellLoop = async (fn) => {
 };
 
 // ---------- review phase ----------
-const dlg = (page) => page.locator('[role=dialog]');
 const ucTitles = async (page) => (await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
 // the use case for value: the first row that still offers Calculate value (the run values some rows itself), else the first row
 async function openReview(ctx) {
@@ -262,20 +261,6 @@ async function pickUc(ctx) {
 }
 // the smallest element holding both this row's checkbox and its buttons
 const rowOf = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
-async function stepThrough(page, finalName, { tick = false } = {}) {
-  for (let k = 0; k < 14; k++) {
-    const fin = dlg(page).getByRole('button', { name: finalName });
-    if (await fin.count()) {
-      if (tick) for (const c of await dlg(page).getByRole('checkbox').all()) if (!(await c.isChecked().catch(() => true))) await c.check().catch(() => {});
-      await page.waitForTimeout(1500);
-      return fin.first();
-    }
-    const n = dlg(page).getByRole('button', { name: /^(Next|Calculate now)$/ }).filter({ hasText: /^Next/ });
-    for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
-    await n.first().click(); await page.waitForTimeout(2500);
-  }
-  throw new Error(`never reached ${finalName}`);
-}
 async function reviewScreens(ctx, uc, writes = true) {
   const { page } = ctx;
   await row(ctx, 'R01_list', 'Review: use case list opens', async () => { await openReview(ctx); return { count: (await ucTitles(page)).length }; });
