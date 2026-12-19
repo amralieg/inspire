@@ -7,3 +7,4 @@ Row: walk445j report "R03 FAIL (C80-MVPAPP-500), R04 BLOCKED (needs --value-sql)
 - No code change. No live walk, App, job or dashboard created, so D-33 has nothing to delete.
 
 REQ-1159 DUPLICATE scratch/c98_h1159 of REQ-634 (R03 fixed on dev by 78a717e21 / a282031b5, untested by me; R04 is a walk-driver argument)
+DONE 4f188d30e
