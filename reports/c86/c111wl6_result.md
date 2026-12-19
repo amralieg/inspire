@@ -1,15 +1,16 @@
 # c111wl6 result
-Build: dry-run v1.6.2-rc.9 of origin/dev ce44a11c6 (never published). App inspire-c98-c104w09 on my-aws, installer run 977042385063736 SUCCESS, App RUNNING/ACTIVE. Built entry asset index-DrybXam6.js.
-Walk runs (my-aws): REQ-482 285206043741090 FAIL (walker could not click the use case: title not in the top 20 rows, patched walk482 to expand "Show all"), re-run 795899325119979; REQ-466 664709842451072 (walk466.mjs, new); REQ-503 first run 133700726619941 FAIL (walk620 needs a run folder grant; replaced by new walk503.mjs on the demo run).
-REQ-466 WAITING run 664709842451072
-REQ-482 WAITING run 795899325119979
-REQ-503 WAITING (walk503 submission pending)
-REQ-534 NOT-WALKABLE explainers, TermChip and Explainer live in the generated App (app_shell), reachable only on a built MVP App; Build MVP creates an App, which this brief forbids (never create an App, never target inspire-c98-mvp-*). Local unit test needs the playwright package (absent on this worker) and node suites are on serverless hold (D-G13-14): no PASS claimed.
+Build: dry-run v1.6.2-rc.9 of origin/dev ce44a11c6 (never published). Scratch App inspire-c98-c104w09 on my-aws (App host omitted from this public file), installer run 977042385063736 SUCCESS, apps get RUNNING/ACTIVE. Served asset hash index-DrybXam6.js = built index-DrybXam6.js (walk run 63017203937074). Viewports 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx per walk.
+REQ-466 PASS build ce44a11c6 App inspire-c98-c104w09 hash index-DrybXam6.js=index-DrybXam6.js viewports 1440x900,1280x800 run 961771500231719 (walk466.mjs, new; real run, Generate docs, downloaded xlsx: 18 headers, none of the dropped columns, no Notebook column, no Quality Bar/Foundations sheet) shots reports/c86/shots/REQ-466_1440x900.png reports/c86/shots/REQ-466_1280x800.png. Note: the Priority column stays on purpose: decided test REQ-656 (supersedes the REQ-466 pick, 15-20 columns) lists Priority as useful; the coordinator should confirm that call.
+REQ-482 PASS build ce44a11c6 App inspire-c98-c104w09 hash index-DrybXam6.js=index-DrybXam6.js viewports 1440x900,1280x800 run 795899325119979 (walk482.mjs: spinner within 100 ms of the loading state, footer spinner, "Still working. N s so far." after 8 s) shots reports/c86/shots/REQ-482_1440x900.png reports/c86/shots/REQ-482_1280x800.png. First run 285206043741090 failed in the walker (use case beyond the top 20 rows): walk482 now clicks "Show all" first.
+REQ-503 PASS build ce44a11c6 App inspire-c98-c104w09 hash index-DrybXam6.js=index-DrybXam6.js viewports 1440x900,1280x800 run 115261909528495 (walk620.mjs R01 select all, R02 Overall scope kinds, R03 Each scope kinds and file names, R04 generate and list; all PASS both viewports) shots reports/c86/shots/REQ-503_R01..R04_1440x900.png and _1280x800.png. Style and Excel-column pages are covered by walk466 on the same dialog.
+REQ-534 NOT-WALKABLE explainers (TermChip, Explainer) live in the generated App (app_shell), reachable only on a built MVP App; Build MVP creates an App, which the brief forbids (never create an App, never target inspire-c98-mvp-*). Its shell tests need the playwright package (absent here) and node suites are on serverless hold (D-G13-14). No PASS claimed.
 REQ-535 NOT-WALKABLE Ask Genie layout is in the generated App; same reason as REQ-534.
-REQ-543 NOT-WALKABLE Make it yours and tour are in the generated App (walk527 needs --genapp, earlier runs were on my-gcp apps now barred); same reason.
-REQ-477 NOT-WALKABLE coordination directive from Amr (capacity priority); no product surface.
-REQ-498 NOT-WALKABLE release layout, ledger says DROPPED by Amr ("keep whatever there is now"); release stays 4 files, shown by PUBLISHED in app/agent/release/rc_release.py and the dry-run build I made (inspire_installer.py, manifest.json, inspire-app.zip, inspire-assets.tar); tests app/installer/test/test_req521_installer.py (not run here).
-REQ-756 NOT-WALKABLE answer-due comparison (classifier vs more tables per context); a report to Amr, no UI.
+REQ-543 NOT-WALKABLE Make it yours and tour are in the generated App (walk527 needs --genapp; the earlier generated Apps were on my-gcp, now barred); same reason as REQ-534.
+REQ-477 NOT-WALKABLE coordination directive (capacity priority); no product surface.
+REQ-498 NOT-WALKABLE release layout; ledger says DROPPED by Amr ("keep whatever there is now"). The dry-run build produced the 4 files (inspire_installer.py, manifest.json, inspire-app.zip, inspire-assets.tar); related tests app/installer/test/test_req521_installer.py (not run here).
+REQ-756 NOT-WALKABLE answer-due comparison (App-side classifier vs more tables in one context); a report to Amr, no UI.
 REQ-758 NOT-WALKABLE answer-due: create least-privilege test service principals; account step, no UI.
 REQ-759 NOT-WALKABLE process rule (auditor verdict per Amr comment); no UI.
-WAITING 664709842451072,795899325119979 my-aws when both end: export results.json and shots from the results folders under /Workspace/Users/<me>/c98c111wl6/walks, record REQ-466 and REQ-482 per viewport, run walk503, then D-33 (nothing created besides walk jobs and folders)
+D-33: no App, job, alert, dashboard or Genie space created. Left on my-aws (mine, not deleted): the installer release folder and the walk results folder under the c98c111wl6 workspace folder; walk runs are one-off job runs.
+Not worked: REQ-534, REQ-535, REQ-543 (need a generated App from this build).
+DONE 6c150c757
