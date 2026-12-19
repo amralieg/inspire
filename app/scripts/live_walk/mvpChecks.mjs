@@ -64,3 +64,5 @@ export const reqMvpVerdict = {
     return c ? { rag: 'FAIL', cause: 'page names a __candidate view' } : { rag: 'PASS' };
   },
 };
+// REQ-192: a published MVP reaches the wizard through "Add or change features", then the drawer's "Open all settings" (the "Change choices" button only exists on a failed build).
+export const REBUILD_ENTRY = { features: /Add or change features/, settings: /Open all settings/ };

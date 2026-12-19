@@ -94,3 +94,12 @@ test('REQ-179 ready: needs a ready MVP and an Open App link', () => {
   assert.equal(reqMvpVerdict.ready({ body: '1 of 1 MVP ready', href: 'h' }).rag, 'PASS');
   assert.equal(reqMvpVerdict.ready({ body: '0 of 1 MVP ready', href: 'h' }).rag, 'FAIL');
 });
+test('REQ-192 rebuild entry: the walker clicks the labels the published-MVP page really offers', async () => {
+  const { REBUILD_ENTRY } = await import('../mvpChecks.mjs');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../../frontend/src/lib/implementWizard.js', import.meta.url), 'utf8');
+  const label = (n) => new RegExp(`export const ${n} = '([^']+)'`).exec(src)[1];
+  assert.match(label('VIBE_FEATURES_LABEL'), REBUILD_ENTRY.features);
+  assert.match(label('OPEN_ALL_SETTINGS'), REBUILD_ENTRY.settings);
+  assert.doesNotMatch('Change choices', REBUILD_ENTRY.features); // the old click target is not on a published MVP
+});
