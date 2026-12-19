@@ -1,0 +1,11 @@
+# wb59s result (REQ-799 REQ-AUD-04 REQ-AUD-05 REQ-AUD-07 REQ-AUD-08 REQ-AUD-10)
+Build: origin/dev 80ffe7d91 dry-run release v1.6.2-rc.9 (leak scan 0 hits), my-aws, scratch App inspire-c98-wb59, catalog amr_ali_cat, settings ~/rcset_wb59s.json (outside git), work /home/amr.ali/c98w/wb59s/it on Arclet inspire-w15.
+Installer run 741208211935875 submitted 09:36Z on my-aws (no protected-App run was active). No walk yet, so no row has a verdict.
+Builder results read: q799 and yreqaud04/10 say NOT-WALKABLE live as admin (all catalogs readable; walker rejects unreadable tables); yreqaud05 carries an older walk; yreqaud07 and 08 say DUPLICATE (REQ-504, REQ-019). Each still needs its own walk on this build: walkaud05.mjs and walkaud07.mjs exist on dev; REQ-799/AUD-04 need a page.route unreadable-table state; AUD-08 needs the Open App link on a built use case; AUD-10 needs a built MVP App.
+Created for D-33 (delete after walks): App inspire-c98-wb59, schema(s) and folder /Users/<me>/c98wb59 on my-aws, installer job run 741208211935875.
+Next: when the installer run is SUCCESS, read the App URL, check the served asset hash, grant the walk identity, then submit_walk.py (--base /Workspace/..., '--' before walk args) for walkaud05, walkaud07 at both viewports; compare page numbers with SQL; delete the App.
+Installer run 741208211935875 TERMINATED:SUCCESS on my-aws; App inspire-c98-wb59 RUNNING at https://inspire-c98-wb59-7474654331476930.aws.databricksapps.com (deployment 01f1fb905821145793a9bcbaf013890f). Work on Arclet inspire-w13 (settings file of wb59s was on w15, not needed for walks).
+Walks submitted 09:45Z on my-aws, base /Workspace/Users/amr.ali@databricks.com/c98wb59walk: REQ-AUD-05 run 54247828396931 (walkaud05_20261219T094448Z), REQ-AUD-07 run 773351967036382 (walkaud07_20261219T094544Z). Both viewports are in the walk specs; no verdict yet.
+Not yet walked (need page.route or built use case/MVP): REQ-799, REQ-AUD-04, REQ-AUD-08, REQ-AUD-10.
+Also to delete after walks (D-33): App inspire-c98-wb59, folder /Workspace/Users/amr.ali@databricks.com/c98wb59walk, schemas and folder from wb59s.
+WAITING 54247828396931+773351967036382 my-aws read results.json and shots in the two walk folders, record PASS/FAIL for REQ-AUD-05 and REQ-AUD-07, then walk the remaining rows and delete the App
