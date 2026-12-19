@@ -1,3 +1,4 @@
 REQ-595b FIXED-ON-DEV scratch/c98_q595bg7 b27a6ed39 already satisfied by 8ff8bfcd2 (reviewFigures.js: only live MVPs count as built, stopped builds named apart), tests 32f370b41 and 8d62c3902; earlier builder branch scratch/c98_q595b (92c9a45ed) agreed, wkx6r9 live walk read PASS (3eea23e4e). No new code needed.
 REQ-595b PASS serverless run 411197180104851 my-aws, suite backend, reviewFiguresUi.test.js at b27a6ed39: node_pass 8, node_fail 0. Failed attempts, not test failures: 183194830218023 my-adp (wrong --files glob), 192801333602361 my-adp (node Exec format error on that image).
 NOT-WALKABLE in the UI: the figure needs a portfolio with failed MVP builds; the passing test is the proof. No App, job or other asset created, so nothing to delete (D-33).
+DONE c4c04915065aca4ed6bdd999aa329d0d26acfcaa
