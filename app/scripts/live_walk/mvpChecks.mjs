@@ -30,6 +30,13 @@ export function mvpAssetsGreen({ body = '' }) {
   return { rag: 'PASS' };
 }
 
+// B01 (REQ-E2E-01): the Review list offers Build MVP (or Rebuild MVP) on a fresh use case. A named use case walked with --no-start may already be built or building, so its row offers Open MVP or Building.
+export function mvpListRow({ labels = [], named = false, noStart = false }) {
+  if (labels.some((l) => /^(Re)?build MVP/i.test(l))) return { rag: 'PASS' };
+  if (named && noStart && labels.some((l) => /^(Open MVP|Building)/i.test(l))) return { rag: 'PASS', alreadyBuilt: true };
+  return { rag: 'FAIL', cause: 'no Build MVP button on the list' };
+}
+
 // REQ-528b: the person never picks the App's storage. `steps` is what each wizard step showed: its radio/checkbox names and its text.
 // The storage step (APP_STORAGE_LABEL) must offer no storage choice, and some step must say which storage Inspire decided (Lakebase, else Delta, with the reason).
 // The warehouse row sits in the Look step; the decided-storage line is the "App storage" row of the Build step summary (appStorageText).

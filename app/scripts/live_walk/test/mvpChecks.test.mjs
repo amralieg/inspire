@@ -114,3 +114,19 @@ test('REQ-214 vibe scoreboard: each ask is listed once and its state matches wha
   assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: true } }).rag, 'FAIL'); // filter served but listed unmet
   assert.equal(vibeScoreboardVerdict({ checks: [], served: { chart: true, filter: true } }).rag, 'FAIL');
 });
+
+// REQ-E2E-01 (qe2e01r5 B01 FAIL): a use case already built offers Open MVP, not Build MVP; a walk that names that use case with --no-start must accept it.
+import { mvpListRow } from '../mvpChecks.mjs';
+test('B01 must-keep: a fresh list offers Build MVP', () => {
+  assert.equal(mvpListRow({ labels: ['Build MVP', 'Build MVP'] }).rag, 'PASS');
+  assert.equal(mvpListRow({ labels: ['Rebuild MVP'] }).rag, 'PASS');
+});
+test('B01 must-keep: an already built named use case (--no-start) passes on Open MVP or Building', () => {
+  assert.equal(mvpListRow({ labels: ['Open MVP'], named: true, noStart: true }).rag, 'PASS');
+  assert.equal(mvpListRow({ labels: ['Building'], named: true, noStart: true }).rag, 'PASS');
+});
+test('B01 must-fail: no button at all, or Open MVP when a build must start, is caught', () => {
+  assert.match(mvpListRow({ labels: [] }).cause, /no Build MVP button/);
+  assert.match(mvpListRow({ labels: ['Open MVP'] }).cause, /no Build MVP button/);
+  assert.match(mvpListRow({ labels: ['Open MVP'], named: true, noStart: false }).cause, /no Build MVP button/);
+});
