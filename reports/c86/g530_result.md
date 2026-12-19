@@ -6,4 +6,4 @@ Suggested separate issue (coordinator to log, not an REQ-530 row): placementTarg
 Not worked on: lane rows 531-536, the merge-target fix, any live walk (no generated App can be built until that fix lands).
 D-33: nothing created (no App, job, schema, folder).
 Lines added/removed: result file only.
-BLOCKED REQ-530 umbrella cannot close until REQ-531..536 are DONE; see the merge-target blocker above
+DONE 45b32d8f1
