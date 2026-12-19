@@ -1,6 +1,8 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { currentToken } from './walkToken.mjs';
+export { currentToken };
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -37,7 +39,7 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     viewport: { width: vp.width, height: vp.height },
     isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch, deviceScaleFactor: vp.deviceScaleFactor || 1,
     colorScheme: theme,
-    extraHTTPHeaders: { Authorization: `Bearer ${TOKEN}` },
+    extraHTTPHeaders: { Authorization: `Bearer ${currentToken()}` },
   });
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };

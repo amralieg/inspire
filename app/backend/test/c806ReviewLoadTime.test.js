@@ -78,6 +78,16 @@ test('REQ-1389: /usecases reads the sessions\' Data Filters scope and the latest
   } finally { flight.delayMs = 0; }
 });
 
+test('REQ-1389: /usecases of one session reads its rows and both scopes in the same warehouse round (3 statements in flight, one round after the visibility check)', async () => {
+  flight.max = 0; flight.delayMs = 150;
+  try {
+    const got = await timed('usecases');
+    assert.equal(got.status, 200);
+    assert.equal(got.body.count, 600);
+    assert.ok(flight.max >= 3, `rows and the two scope reads overlap: at most ${flight.max} statement(s) in flight at once`);
+  } finally { flight.delayMs = 0; }
+});
+
 test('REQ-806: the disclaimer strip of long text with no sentence mark is linear, and still removes the agent marker sentence as before', () => {
   const long = { domains: [{ use_cases: [{ SQL: pad(200000, 'select 1 '), Note: 'Fine. The table is UNKNOWN_FROM_METADATA here. Done.' }] }] };
   const t = Date.now();
