@@ -1,0 +1,6 @@
+REQ-1113 BLOCKED not walked: no install possible. Release v1.6.2-rc.9 (dry-run of origin/dev cd21e00f3) built; installer run 855834505525995 on my-gcp and run 47910877410359 on my-aws both failed at create-app: "Failed to create app inspire-c98-v1113. Workspace <id> has reached the maximum limit of 100 apps." (my-uae and my-adp are barred by the brief.)
+Walk written and committed: app/scripts/live_walk/walk1113.mjs (opens the permission dialog with 16 GRANTs, checks the statement box is bounded, overflows and scrolls, clicks Copy, reads the clipboard and compares it to the GRANT text; both viewports). Not yet run.
+Skipped (destructive, not mine): deleting other sessions' scratch Apps to free a slot on my-gcp or my-aws.
+D-33 cleanup: no App created; deleted my uploaded workspace folder c98v1113 on my-gcp and my-aws; no jobs left (installer runs are finished).
+Next step once a slot exists (about 100 Apps on both profiles): drive_install.py with ~/rcset_v1113s.json (my-aws), then submit_walk.py walk1113.mjs v1113s -- --app-sp <sp> --schema <cat.schema>.
+BLOCKED both allowed profiles are at the 100-app limit; free one App slot on my-gcp or my-aws, then re-run the install and walk1113.mjs
