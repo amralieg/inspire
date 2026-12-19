@@ -28,3 +28,4 @@ R067_REVIEW_laptop PASS 1280x800 /#/review/1797668585524463422, 0 console errors
 REQ-067 PASS scratch/c98_kreq067 fix f00e469d7 (valueCasePlan.js, valueDriversCalc.js; test valueCasePlan.test.js "REQ-067 currency groups"); live proof above. Note: ledger row REQ-103 says it supersedes REQ-067; not decided here.
 D-33 done (my-gcp): deleted App inspire-c98-kreq067r2, schemas slim4.c98_kreq067r2_fx and slim4.c98_kreq067r1_fx, workspace folders c98kreq067r3-walks, c98kreq067r4-walks, c98kreq067r6-walks, /Workspace/Shared/inspire-c98-kreq067r2, /Workspace/Users/<me>/c98kreq067r2. Left in place: slim4._inspire (pre-existing, shared), slim4.c98_wk7_inst and c98_wk7_stage (another builder's). No refused deletes.
 Lines: this session changed no source or tests (src +0/-0, tests +0/-0); fix f00e469d7 is src +23/-6 (+2 report lines), test +20/-0.
+DONE 166bed7dd
