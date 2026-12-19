@@ -53,7 +53,7 @@ for (const viewport of ['desktop', 'laptop']) {
       const n = await opts.count(); let hit = false;
       for (let i = 0; i < n; i++) { // an option that leaves fewer than the current count and at least one
         const o = opts.nth(i); const label = await o.getAttribute('data-help-option');
-        const cnt = Number((await o.innerText()).trim().split(/\s+/).pop());
+        const cnt = Number((await o.locator('span').last().innerText()).trim()); // label and count are adjacent spans with no whitespace between them
         if (cnt >= 1 && cnt < last) { await o.click(); hit = true; counts.push({ label, optionCount: cnt }); break; }
       }
       if (!hit) { counts.push({ noNarrowingOption: (await opts.evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()))), disabledOptions: await page.locator('[data-help-option][disabled]').count(), title: await page.locator('legend').first().innerText() }); const skip = page.locator('[data-help-skip]'); if (await skip.isEnabled().catch(() => false)) { await skip.click(); await page.waitForTimeout(400); continue; } break; }
