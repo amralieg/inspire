@@ -64,6 +64,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     try {
       await page.goto(lib.APP + spec.route(a), { waitUntil: 'domcontentloaded', timeout: 60000 });
       await lib.settle(page, 3000);
+      row.served = await page.evaluate(() => [...document.scripts].map((x) => x.src).filter((x) => /\/assets\/index-[^/]*\.js$/.test(x)).map((x) => x.split('/').pop())).catch(() => []); // served bundle name = the build's hash (REQ walk rule)
       row.failures = (await checkSpec(page, spec, a)).failures;
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     if (row.failures.length) { row.pageUrl = page.url(); row.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 1500); row.stepsSeen = await page.locator('[data-scope-step],[data-step-go]').evaluateAll((l) => l.map((e) => e.getAttribute('data-scope-step') || `go:${e.getAttribute('data-step-go')}`)).catch(() => []); }
