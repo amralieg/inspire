@@ -1,0 +1,2 @@
+nb18 BLOCKED brief names no REQ id: TASK line reads "nb18 (D-GATES)" and step 2 "For each row (D-GATES)"; the REQ list was never filled in (sibling brief nb03 lists REQ-1469,REQ-1474,REQ-1478). grep of ledger.md, reports/c86 and git log --all --grep=nb18 finds no row for nb18.
+BLOCKED brief has no REQ id; coordinator must resend nb18 with the real REQ ids (branch scratch/c98_nb18 is ready from origin/dev 4ca26f988)
