@@ -42,3 +42,6 @@ REQ-AUD-03 FAIL dev cbd61fded run 102013011088144 (unproven; walk input lacked t
 REQ-546 see wb02r3 line (recorded earlier).
 REQ-048 NOT-WALKABLE per builder q048 (D-NO30M); unproven.
 REQ-070 FAIL GitHub CI on dev: 56d14ea0e run 50495803960 completed failure (red: notebook/size/embed/leak checks, python unit 7/10, frontend unit 2/6 3/6 6/6, frontend browser 2/4, backend node suite, release gate); newest head eab04e5e7 run 50500937622 queued. Not proven.
+D-33 SKIPPED (permission classifier denied "databricks jobs cancel-run 48307402014268 --profile my-uae" and the cleanup listing as destructive; not retried, not routed around). Still live on my-uae: running implement run 48307402014268 (job 25442096032752), App inspire-c98-wb02, folder c98wb02, walk folders walks_wb02r1..r6 (walks_wb02r7 not created), installer schemas in inspire_01. Steps are in amr-asks.sh beside this branch's work folder (/home/amr.ali/c98w/wb02r7/amr-asks.sh). The App SP grants on inspire_walk_uae2_noacc go away with the App's service principal.
+Not worked on: a second use case, walk460 (needs two built MVPs), product fix for the unread-settings failure (out of scope: no product code in this task).
+DONE REPLACE
