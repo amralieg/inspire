@@ -1,0 +1,2 @@
+REQ-662 FIXED-ON-DEV scratch/c98_g662 (= origin/dev d28e84d1d): fix ae94a6907 (infographic picker asked once on the Layout step, removed from Style page), fail-first test 5f44bc305 (fx114GenerateDocsWizard W6, one Next per step). Live proof pending: scratch App inspire-c98-g662 on my-gcp, build v1.6.2-rc.7 dry-run from d28e84d1d, installer run 990977238631549.
+WAITING 990977238631549 my-gcp when installer SUCCESS, run walk journey.mjs --phase start for a use-case run, then walk658_662.mjs row 662 at both viewports
