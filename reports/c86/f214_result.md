@@ -6,4 +6,4 @@ REQ-214 OPEN-RESIDUAL tables and empty lists are judged on the spec and labelled
 
 Not run: notebook cell parse, cmp and bundle checks (no notebook or bundle source changed; branch only adds a walk and this report).
 
-DONE 65c621bfd
+DONE d52827f66
