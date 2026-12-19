@@ -4,4 +4,4 @@ REQ-768 NOT-PROVABLE my-gcp run 943007675566135, my-adp run 360522031476767: bac
 REQ-UPG-01 NOT-PROVABLE same causes (upgradeV160.test.js, measureSettings.test.mjs): my-uae run 850126621148786 "Cannot find module 'express'" (0 tests ran), my-gcp 943007675566135 and my-adp 360522031476767 node exec format error. Screen row (settings): walk at final build.
 Root cause of NOT-PROVABLE (environment, not product): serverless_ci_runner.py runs `node --test` for backend without installing node_modules and runs `npm ci` for frontend, but the serverless images have no npm and (my-gcp, my-adp) a node binary that does not exec. Fix needs a runner change (vendored node_modules or an npm source via the internal proxy); not done here, outside this task's rows.
 D-33: created no Apps, schemas, jobs beyond the CI runs above; nothing to delete.
-DONE d85b3fa99
+DONE f9a8e6812
