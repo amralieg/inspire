@@ -11,4 +11,4 @@ D-180A_desktop PASS 1440x900, App https://inspire-c98-gd180ar3-7474654331476930.
 D-180A_laptop PASS 1280x800, same App, build and clicks, same table list, metric view absent, 0 console errors, no 4xx/5xx; shot reports/c86/gD180Ar4_walk/shots/D-180A_laptop.png
 D-180A PASS fix already on dev (cbd61fded), guard test d180aMetricViewsDropped.test.js; live walk PASS at both viewports.
 Cleanup D-33 done: App inspire-c98-gd180ar3 deleted (verified not found), workspace folders c98gd180ar3, c98gd180ar3walk and leftover c98gd180ar2 deleted, schema amr_ali_cat_02.c98gd180ar3 deleted (verified), no gd180 jobs remain. Refused: none.
-DONE 4558bb290
+DONE 989717a46
