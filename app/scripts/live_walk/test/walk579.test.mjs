@@ -17,3 +17,8 @@ test('REQ-579: a start answered inline (200) is used as is (must-keep)', async (
   const got = await settleStart(async () => ({ status: 200, json: { session_id: '5', run_id: '6' } }), CASES, defaults, 3, 1);
   assert.equal(got.session_id, '5');
 });
+test('REQ-579: the start carries the data scope as 01_uc_metadata like the wizard does (must-fail on params {}: the run fails UC Metadata is required)', async () => {
+  let body = null;
+  await settleStart(async (url, init) => { body = JSON.parse(init.body); return { status: 200, json: { session_id: '1', run_id: '2' } }; }, CASES, defaults, 1, 1, 'cat.sch');
+  assert.deepEqual(body.params, { '01_uc_metadata': 'cat.sch' });
+});
