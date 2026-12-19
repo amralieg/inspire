@@ -1,6 +1,15 @@
 // Pure page helpers shared by the live walks (no playwright import, so a fixture test can drive them).
 // Use-case row checkboxes are labelled "Select <title>"; the Results header checkbox is "Select all" and is not a use case.
 export const UC_SELECT = /^Select (?!all$)/;
+// C104W110R10: the first Calculate value button on the Review page is the banner link ("20 not yet calculated  Calculate value"), whose nearest ancestor holding a
+// Select checkbox is the Results header ("Select all"), so the picked use case was "all". Only a button inside a row with its own "Select <title>" checkbox counts.
+export const firstCalcUc = (page, name = /^Calculate value/) => page.getByRole('button', { name }).evaluateAll((bs) => {
+  for (const b of bs) {
+    let e = b.parentElement;
+    while (e) { const c = [...e.querySelectorAll('input[type=checkbox][aria-label^="Select "]')]; if (c.length) { const l = c[0].getAttribute('aria-label'); if (l !== 'Select all') return l.replace(/^Select /, ''); break; } e = e.parentElement; }
+  }
+  return '';
+});
 // REQ-492: the smallest element holding both one use case's checkbox and its row buttons. A page-wide button match after opening the use case
 // detail drawer hits a row the drawer covers (click timeout), so a walk that clicks a row button scopes it with this.
 export const rowOfUc = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { firstCalcUc, UC_SELECT, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -68,4 +68,12 @@ test('C79-JOURNEY-RED must-keep: an enabled Next returns at once', async () => {
 test('REQ-669: expansions lists every distinct catalog and schema of --tables, not only the first table', () => {
   assert.deepEqual(expansions(['samples.nyctaxi.trips', 'samples.tpch.orders']), { cats: ['samples'], schemas: ['samples.nyctaxi', 'samples.tpch'] });
   assert.deepEqual(expansions(['a.s.t1', 'a.s.t2']), { cats: ['a'], schemas: ['a.s'] });
+});
+
+// C104W110R10: the banner's Calculate value link shares an ancestor with the Select all header; the pick must be the row that offers the button.
+const review = '<div><p>The 20 most valuable of 36; <button>Calculate value</button></p><input type="checkbox" aria-label="Select all">'
+  + '<div><input type="checkbox" aria-label="Select Churn model"><button>Edit value</button></div>'
+  + '<div><input type="checkbox" aria-label="Select Basket size"><button>Calculate value</button></div></div>';
+test('firstCalcUc picks the row offering Calculate value, never the banner link or "all"', async () => {
+  assert.equal(await expectOn(spec((p) => firstCalcUc(p)), review), 'Basket size');
 });
