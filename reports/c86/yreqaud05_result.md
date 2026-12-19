@@ -1,0 +1,6 @@
+# yreqaud05: REQ-AUD-05 (in-app Request for Access dialog)
+Step 1: already satisfied on origin/dev 327664c63. Fix landed in 9e9873b69 / REQ-311/313 (components WaitingForAccess.jsx, RequestAccessBar.jsx, PermissionRequired.jsx); wording guard test 84aa20cdf. No code change made, 0 lines added/removed (src, tests).
+Checks run here: backend/test/req645_rfa_wording.test.js 2/2 pass; noCompanyNames.test.js 11/11 pass. frontend/test/c52I43UntestedBugs.test.mjs could not run locally (react not installed in this clone, ERR_MODULE_NOT_FOUND); node suites go to GitHub CI per the serverless hold.
+Live proof: earlier walk by c104w105r2 (run 944894256653419, walkaud05.mjs, test 7ad91b48f, dev afa25caf1): both viewports, 0 console errors, 0 4xx/5xx; caveat there: catalog listing marked unreadable via page.route, nothing sent. The three RfA component files are byte-identical between afa25caf1 and origin/dev, but 21 other frontend commits landed since, and I did NOT re-walk the current dev build (no App installed, nothing created, nothing to delete under D-33).
+REQ-AUD-05 PASS 327664c63 carried from the c104w105r2 walk (not re-walked on current dev); RfA files unchanged since that walk
+DONE 327664c63
