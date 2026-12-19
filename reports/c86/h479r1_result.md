@@ -1,0 +1,4 @@
+REQ-479 FIXED (walker) scratch/c98_h479 product fix already on dev (b93a05eed, 09f5438c6, 11e34dd62, feb9e7a59); live walk q479r12 failed on the walker, not the product: its API discovery launch omitted 14_session_id (the Start page always sends one, newSessionId), so the launch record held no session id and grant-access answered 403 "no record of who launched session". Walker now sends its own session id and builds on it; fail-first test in app/scripts/live_walk/test/walk479.test.mjs (9/9 pass, failed before).
+REQ-479-live PENDING install on my-gcp as inspire-c98-h479 and walk
+REQ-479-live PENDING h479r1: scratch build v1.6.2-rc.9 (dry-run, a96a7a651) built; installer submitted to my-gcp as inspire-c98-h479 in catalog c98_proofoutcome1
+WAITING installer-run-pending my-gcp read install.log run id, then submit walk479
