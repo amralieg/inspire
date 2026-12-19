@@ -1,0 +1,2 @@
+REQ-1180 DUPLICATE scratch/c98_h1180 dc1836acb duplicate of REQ-634 (R03/R04 dashboard UI walk): the row is the UI walk of REQ-634 R03/R04, which needs a signed-in browser to open the dashboard; no product defect, no code change. Prior briefs wb08r2, wb08r3, wb08r4 reached the same finding on origin/dev d3e8b1a94. REQ-634 stays the tracking row (BUILDING; walk634 test 23 pass on dev f3ba17da7). Created nothing (no App, job, alert, dashboard, Genie space), so D-33 has nothing to delete.
+DONE 413e597e0
