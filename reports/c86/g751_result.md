@@ -3,4 +3,4 @@ REQ-751 PASS d28e84d1d already on dev: fix a1dfceb8a, 038048648, fail-first test
 REQ-751 live proof (earlier, same code): journey_docs.mjs on a discovered session, serverless run 958133771481462 (my-uae), 42/42 rows PASS, 0 console errors, 0 4xx/5xx; the generated Word doc has "Technical architecture and data journey" (step table: Databricks capability and tables per step). docxDoc.js and docModel.js have no commits on dev since that walk (git log 6610a933a..origin/dev on both: empty), so the proof still covers dev. No fresh my-gcp install/walk submitted: nothing changed to prove.
 Created: no Apps, jobs, alerts, dashboards or Genie spaces (D-33 nothing to delete).
 Ledger row REQ-751 still reads OPEN on dev; coordinator to flip it to DONE citing run 958133771481462.
-DONE 4e4f2ed9a
+DONE 7c97bb4c4
