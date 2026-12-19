@@ -1,0 +1,2 @@
+D-BLOCKED-1825 DUPLICATE scratch/c98_gDBLOCKED1825 origin/dev cbd61fded: the row records a past permission-classifier refusal (a 30M-row copy walker and a grant/revoke walker), not a product defect. No code site exists and no git commit on dev mentions it. The work it names is tracked in its own rows: REQ-048 (30M-row refresh, BUILDING, fix on dev, not walkable per D-NO30M), REQ-040 and REQ-042 (BUILDING), REQ-037 and REQ-311 (DONE). The row is marked "not in RC2 scope". Nothing created, so no D-33 cleanup. No code change, no push beyond this file.
+DONE cbd61fded
