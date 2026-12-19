@@ -1,1 +1,2 @@
 REQ-552 DUPLICATE scratch/c98_yreq552 1b5feaf54 Superseded by REQ-780 note (app/docs/requirements/ledger.md): Amr answered 2026-12-04 "Remove it from the app too"; the REQ-552 ROI box and REQ-611 Expected ROI box are SUPERSEDED. Closing grep on origin/dev 1b5feaf54 for roiBox|roi-box|roi_box|Expected ROI in app/frontend/src and app/backend (non-test) returns nothing. Same conclusion as earlier attempt scratch/c98_q552 (4b8715de2). No code change (0 src, 0 tests added or removed), nothing installed, no Apps/jobs/assets created (D-33: nothing to delete).
+DONE 4ec2e6d58
