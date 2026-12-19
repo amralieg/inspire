@@ -1,2 +1,2 @@
 REQ-595c ALREADY-ON-DEV f4e4dcde3 (fix, merged) + d1381ac55 (tests); verified on origin/dev febd13410: app/backend/test/implementWizard.test.js (REQ-595c stopped build offers only the notebook choice, 1 of 1 pass) and app/backend/test/buildDiagnostics.test.js (Report issue dialog; combined run with implementWizard.test.js: 106 of 106 pass, 0 fail); the REQ-595c test fails (pass 0, fail 1) with frontend/src/lib/implementWizard.js from the commit before the fix. noCompanyNames pass, notebook copies cmp-identical, bundle leaves no diff. Existing tests cover the row, so no new test. Live walk: NOT-WALKED (covered by c104w100 walks on dev).
-
+DONE 9e3fb2150
