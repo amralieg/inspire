@@ -8,3 +8,4 @@ Created assets (D-33): none.
 Open: the ledger row still says "waiting merge to dev and live walk"; the merge is done (3814bbfd0). The live walk of the segment explorer is NOT-WALKED here.
 
 Re-verified by cr250dr1 on origin/dev 6e18ce464: fx71_segment_companions_test.py 7 passed, 0 failed (pytest + sqlglot from the internal proxy); with the notebook copies from 63622dc3d (parent of fix 4ad5700d2) 1 failed, 6 errors, so the test is red before the fix. noCompanyNames 11 pass 0 fail; both notebook copies cmp-identical; bundle-agent-notebook leaves no diff. Created assets (D-33): none.
+DONE 0bcac299f
