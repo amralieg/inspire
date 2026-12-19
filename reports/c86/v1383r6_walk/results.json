@@ -1,0 +1,662 @@
+{
+ "walk": "walk300_408",
+ "tables": [
+  "amrali_wwi.c98_v1383_fx.t1",
+  "amrali_wwi.c98_v1383_fx.t2",
+  "amrali_wwi.c98_v1383_fx.t3"
+ ],
+ "hook": true,
+ "app": "https://inspire-c98-c104w74s-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-19T15:47:19.596Z",
+ "rows": [
+  {
+   "id": "REQ-300_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED  catalog:SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t1 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t2 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t3 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amrali_wwi.c98_v1383_fx FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG amrali_wwi FROM `2b1d442c-d483-492e-a139-6f969c06030a`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amrali_wwi.c98_v1383_fx.t1",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amrali_wwi.c98_v1383_fx",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG amrali_wwi",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE CATALOG",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "BROWSE",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "CREATE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 1,
+    "copied": "GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amrali_wwi.c98_v1383_fx.t1\",\"amrali_wwi.c98_v1383_fx.t2\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`\"],\"instructions\":[],\"steps\":[],\"principal\":\"2b1d442c-d483-492e-a139-6f969c06030a\",\"why\":\"Disco",
+    "checkBody": "{\"results\":[{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke10\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke4\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke5\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke6\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke7\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke8\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke9\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"sf_dm_retail\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"sfa\",\"readable\":true},{\"type\":\"CATALOG\"",
+    "destinations": [],
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[{\"type\":\"CATALOG\",\"full_name\":\"amrali_wwi\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi?activeTab=permissions\"},{\"type\":\"SCHEMA\",\"full_name\":\"amrali_wwi.c98_v1383_fx\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t1\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t1?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t2\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t2?activeTab=permissions\"}]}",
+    "schemaRequest": true,
+    "tableUrls": 2
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED  catalog:SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t1 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t2 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t3 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amrali_wwi.c98_v1383_fx FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG amrali_wwi FROM `2b1d442c-d483-492e-a139-6f969c06030a`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amrali_wwi.c98_v1383_fx.t1",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amrali_wwi.c98_v1383_fx",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG amrali_wwi",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE CATALOG",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "BROWSE",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "CREATE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 1,
+    "copied": "GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amrali_wwi.c98_v1383_fx.t1\",\"amrali_wwi.c98_v1383_fx.t2\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`\"],\"instructions\":[],\"steps\":[],\"principal\":\"2b1d442c-d483-492e-a139-6f969c06030a\",\"why\":\"Disco",
+    "checkBody": "{\"results\":[{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke10\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke4\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke5\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke6\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke7\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke8\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke9\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"sf_dm_retail\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"sfa\",\"readable\":true},{\"type\":\"CATALOG\"",
+    "destinations": [],
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[{\"type\":\"CATALOG\",\"full_name\":\"amrali_wwi\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi?activeTab=permissions\"},{\"type\":\"SCHEMA\",\"full_name\":\"amrali_wwi.c98_v1383_fx\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t1\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t1?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t2\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t2?activeTab=permissions\"}]}",
+    "schemaRequest": true,
+    "tableUrls": 2
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-300_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED  catalog:SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t1 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t2 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t3 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amrali_wwi.c98_v1383_fx FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG amrali_wwi FROM `2b1d442c-d483-492e-a139-6f969c06030a`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amrali_wwi.c98_v1383_fx.t1",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amrali_wwi.c98_v1383_fx",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG amrali_wwi",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE CATALOG",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "BROWSE",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "CREATE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 1,
+    "copied": "GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amrali_wwi.c98_v1383_fx.t2\",\"amrali_wwi.c98_v1383_fx.t1\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`\"],\"instructions\":[],\"steps\":[],\"principal\":\"2b1d442c-d483-492e-a139-6f969c06030a\",\"why\":\"Disco",
+    "checkBody": "{\"results\":[{\"type\":\"CATALOG\",\"full_name\":\"semunity_import_airline\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke10\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke4\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke5\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke6\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke7\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke8\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke9\",\"readable\":t",
+    "destinations": [],
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[{\"type\":\"CATALOG\",\"full_name\":\"amrali_wwi\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi?activeTab=permissions\"},{\"type\":\"SCHEMA\",\"full_name\":\"amrali_wwi.c98_v1383_fx\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t2\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t2?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t1\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t1?activeTab=permissions\"}]}",
+    "schemaRequest": true,
+    "tableUrls": 2
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED  catalog:SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t1 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t2 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amrali_wwi.c98_v1383_fx.t3 FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amrali_wwi.c98_v1383_fx FROM `2b1d442c-d483-492e-a139-6f969c06030a`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG amrali_wwi FROM `2b1d442c-d483-492e-a139-6f969c06030a`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amrali_wwi.c98_v1383_fx.t1",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amrali_wwi.c98_v1383_fx",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amrali_wwi.c98_v1383_fx"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG amrali_wwi",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE CATALOG",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "BROWSE",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "CREATE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "USE SCHEMA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ METADATA",
+        "CATALOG",
+        "amrali_wwi"
+       ],
+       [
+        "2b1d442c-d483-492e-a139-6f969c06030a",
+        "READ VOLUME",
+        "CATALOG",
+        "amrali_wwi"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 1,
+    "copied": "GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`;\nGRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amrali_wwi.c98_v1383_fx.t2\",\"amrali_wwi.c98_v1383_fx.t1\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amrali_wwi` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT USE SCHEMA ON SCHEMA `amrali_wwi`.`c98_v1383_fx` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t2` TO `2b1d442c-d483-492e-a139-6f969c06030a`\",\"GRANT SELECT ON TABLE `amrali_wwi`.`c98_v1383_fx`.`t1` TO `2b1d442c-d483-492e-a139-6f969c06030a`\"],\"instructions\":[],\"steps\":[],\"principal\":\"2b1d442c-d483-492e-a139-6f969c06030a\",\"why\":\"Disco",
+    "checkBody": "{\"results\":[{\"type\":\"CATALOG\",\"full_name\":\"semunity_import_airline\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke10\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke4\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke5\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke6\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke7\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke8\",\"readable\":true},{\"type\":\"CATALOG\",\"full_name\":\"semunity_smoke9\",\"readable\":t",
+    "destinations": [],
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[{\"type\":\"CATALOG\",\"full_name\":\"amrali_wwi\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi?activeTab=permissions\"},{\"type\":\"SCHEMA\",\"full_name\":\"amrali_wwi.c98_v1383_fx\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t2\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t2?activeTab=permissions\"},{\"type\":\"TABLE\",\"full_name\":\"amrali_wwi.c98_v1383_fx.t1\",\"url\":\"https://8259555029405006.6.gcp.databricks.com/explore/data/amrali_wwi/c98_v1383_fx/t1?activeTab=permissions\"}]}",
+    "schemaRequest": true,
+    "tableUrls": 2
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  }
+ ],
+ "finished": "2026-12-19T15:49:12.830Z"
+}
