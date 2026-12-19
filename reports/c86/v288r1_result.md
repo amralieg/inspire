@@ -1,0 +1,3 @@
+REQ-288 BLOCKED-PENDING install of origin/dev 56d14ea0e as v1.6.2-rc.8 (dry-run build) into inspire-c98-c104w92 on my-gcp, installer run 1119634120689578; walk script app/scripts/live_walk/walkv288.mjs committed fe4e7790b (Copy clipboard text + scrollable statement box at 1440x900 and 1280x800)
+REQ-288 FAIL-INSTALL installer run 1119634120689578 (my-gcp) failed: 'Failed to create app ... reached the maximum limit of 100 apps'; the App exists and is ACTIVE, the cap answer pre-empts 'already exists' so the reuse branch never ran. Fixed in the installer (_app_is_there) with a fail-first test test_req288_workspace_at_the_app_cap_still_reuses_the_existing_app
+WAITING none my-gcp rebuild dry-run release from this branch, install onto inspire-c98-c104w92, then walk
