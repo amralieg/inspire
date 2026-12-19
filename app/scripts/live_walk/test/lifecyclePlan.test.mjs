@@ -165,3 +165,15 @@ test('must fix: jobRunsVerdict reads status runs.runs, SUCCESS seen, FAILED bad,
   assert.equal(jobRunsVerdict({ runs: { ok: false, error: 'HTTP 403', runs: [] } }).bad, true);
   assert.deepEqual(jobRunsVerdict({}), { bad: false, seen: false, error: '' });
 });
+
+// REQ-189: L06 judged the vibe from implement/app-look, the wizard's static look catalog, which never holds a vibe. The built App is judged from the status body's app_status.
+import { appServedVerdict } from '../lifecyclePlan.mjs';
+test('must fix: appServedVerdict needs a running App whose deployment succeeded on the vibe version', () => {
+  const ok = { app_status: { ok: true, app_state: 'RUNNING', deployment_state: 'SUCCEEDED', spec_version: 2 } };
+  assert.deepEqual(appServedVerdict(ok, 2), []);
+  assert.equal(appServedVerdict({ app_status: { ...ok.app_status, spec_version: 1 } }, 2).length, 1);
+  assert.equal(appServedVerdict({ app_status: { ...ok.app_status, app_state: 'CRASHED' } }, 2).length, 1);
+  assert.equal(appServedVerdict({ app_status: { ...ok.app_status, deployment_state: 'FAILED' } }, 2).length, 1);
+  assert.equal(appServedVerdict({ app_status: { ok: false, error: 'the App no longer exists' } }, 2).length, 1);
+  assert.equal(appServedVerdict({}, 2).length, 1);
+});

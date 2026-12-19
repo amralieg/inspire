@@ -124,3 +124,15 @@ export function jobRunsVerdict(statusBody) {
   const bad = r.ok === false || list.some((x) => /^(FAILED|TIMEDOUT|CANCELED|INTERNAL_ERROR)$/.test(String((x || {}).state)));
   return { bad, seen: list.some((x) => (x || {}).state === 'SUCCESS'), error: r.ok === false ? String(r.error || '') : '' };
 }
+
+// REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
+export function appServedVerdict(statusBody, version) {
+  const a = (statusBody || {}).app_status;
+  if (!a) return ['the status body has no app_status'];
+  if (a.ok === false) return [`the built App is unreadable: ${a.error || ''}`];
+  const f = [];
+  if (a.app_state !== 'RUNNING') f.push(`App state ${a.app_state || 'unknown'}, not RUNNING`);
+  if (a.deployment_state !== 'SUCCEEDED') f.push(`deployment ${a.deployment_state || 'unknown'}, not SUCCEEDED`);
+  if (Number(a.spec_version) !== Number(version)) f.push(`the App serves version ${a.spec_version}, not the vibe's ${version}`);
+  return f;
+}

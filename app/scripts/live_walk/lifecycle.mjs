@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync, readFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, walkToken, jobRunsVerdict, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, walkToken, jobRunsVerdict, appServedVerdict, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -90,7 +90,7 @@ const handlers = {
     return { failures: f, asserted: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'], detail: `version ${s.ver}` };
   },
   async 'L06-app-works'() {
-    const look = await api('GET', `/api/inspire/implement/app-look?${dbq()}`);
+    const st = await statusOf();
     const h = await api('GET', '/api/health');
     const browser = await launch(); const f = [];
     try {
@@ -100,8 +100,8 @@ const handlers = {
       const l = c.log; if (l.consoleErrors.length || l.pageErrors.length || l.badResponses.length) f.push(`console ${l.consoleErrors.length} page ${l.pageErrors.length} bad ${l.badResponses.join(',')}`);
     } finally { await browser.close(); }
     if (h.status !== 200) f.push(`health ${h.status}`);
-    if (!JSON.stringify(look.json).includes('Risk')) f.push(`the built App does not serve the Risk feature (app-look ${look.status})`);
-    return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: `app-look ${look.status}` };
+    f.push(...appServedVerdict(st.body, ctx.version));
+    return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: `app_status version ${(st.body.app_status || {}).spec_version}` };
   },
   async 'L07-uninstall'() {
     const r = await submit({ ...specOf(), uninstall: true });
