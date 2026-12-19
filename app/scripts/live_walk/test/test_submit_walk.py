@@ -1,6 +1,6 @@
-import os, sys, unittest
+import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, grant_body, CLASSIC_MAX_WORKERS
+from submit_walk import job_spec, grant_body, stage_scripts, CLASSIC_MAX_WORKERS
 
 
 class JobSpec(unittest.TestCase):
@@ -55,6 +55,13 @@ class JobSpec(unittest.TestCase):
     # REQ-1394 (lifecycle walk run 754266005338011): the walk principal got HTTP 403 changing permissions on the submitter's results folder; the submitter grants the App SP CAN MANAGE.
     def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
         self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
+
+    # REQ-1378 (hw06r3 run 596760118951151): walkhw06_1378.mjs reads uiFlowProbe.js beside it, but only live_walk/ was uploaded, so the walk died before any request.
+    def test_upload_carries_the_ui_flow_probe_and_the_task_copies_it(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        staged = stage_scripts(here, tempfile.mkdtemp())
+        self.assertTrue(os.path.isfile(os.path.join(staged, "uiFlowProbe.js")))
+        self.assertIn('"$HERE"/*.js', open(os.path.join(here, "walk_task.sh")).read())
 
 
 if __name__ == "__main__":

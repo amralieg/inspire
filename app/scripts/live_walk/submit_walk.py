@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, subprocess, tempfile, time
+import argparse, json, os, shutil, subprocess, tempfile, time
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 
@@ -25,6 +25,17 @@ def job_spec(name, ws, app, script, extra, classic=None):
     return spec
 
 
+# REQ-1378: walkhw06_1378.mjs reads the ui-flow probe, which lives under frontend/ and was never uploaded with the walk scripts (run 596760118951151: ERR_INVALID_ARG_TYPE at once).
+PROBE_SRC = os.path.join("..", "..", "frontend", "test", "ui", "support", "uiFlowProbe.js")
+
+
+def stage_scripts(here, dest):
+    """Copy the walk scripts plus the shared ui-flow probe into dest, the folder that is uploaded."""
+    shutil.copytree(here, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("node_modules", "__pycache__", "test"))
+    shutil.copy(os.path.join(here, PROBE_SRC), os.path.join(dest, "uiFlowProbe.js"))
+    return dest
+
+
 def grant_body(app_sp):
     # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
@@ -45,7 +56,8 @@ if __name__ == "__main__":
     a, rest = ap.parse_known_args(); a.extra += rest
     ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
     here = os.path.dirname(os.path.abspath(__file__))
-    subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
+    staged = stage_scripts(here, tempfile.mkdtemp(prefix="walk_scripts_"))
+    subprocess.run(["databricks", "workspace", "import-dir", staged, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
     if a.grant_app_sp:
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
