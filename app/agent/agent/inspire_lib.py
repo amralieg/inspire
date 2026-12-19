@@ -23224,6 +23224,9 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
 
 IMPLEMENT_FORMULA_CHECK = "value formula"
 IMPLEMENT_OUTCOME_MISSING_MARK = "InspireOutcomeMissing"
+# REQ-1477: the settings guard (inspire_check_settings_read) names the settings no step reads; that failure is as deterministic as a missing outcome.
+IMPLEMENT_SETTINGS_UNREAD_MARK = "no step of this notebook reads"
+IMPLEMENT_REPEAT_STOP_MARKS = (IMPLEMENT_OUTCOME_MISSING_MARK, IMPLEMENT_SETTINGS_UNREAD_MARK)
 
 def _implement_writes_stake(tree) -> bool:
     for node in ast.walk(tree):
@@ -64353,14 +64356,15 @@ class JobLauncher:
             return ""
 
     def _implement_preview(self, uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names, overrides=None) -> tuple:
-        # REQ-1470: a notebook whose run stopped with InspireOutcomeMissing is never launched again unchanged: the same check fails the same way.
+        # REQ-1470, REQ-1477: a notebook whose run stopped with InspireOutcomeMissing or on the unread-settings guard is never launched
+        # again unchanged: the same check fails the same way.
         missing = self.__dict__.setdefault("_implement_outcome_missing", {})
         digest = self._implement_notebook_digest(notebook_path) if (uc_id, notebook_path) in {k[:2] for k in missing} else ""
         if digest and (uc_id, notebook_path, digest) in missing:
-            said, job_id, run_id = missing[(uc_id, notebook_path, digest)]
-            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {IMPLEMENT_OUTCOME_MISSING_MARK} and the "
+            said, job_id, run_id, mark = missing[(uc_id, notebook_path, digest)]
+            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {mark} and the "
                      f"notebook has not changed since, so it would stop the same way. The failing check: {said}")
-            self.logger.warning(f"[OUTCOME-MISSING REPEAT STOP] {uc_id}: {error[:600]}")
+            self.logger.warning(f"[PREVIEW REPEAT STOP] {uc_id}: {error[:600]}")
             self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
             return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
@@ -64395,10 +64399,10 @@ class JobLauncher:
                                                       record=lambda text: self._implement_update(key, status="failed", status_message=text[:4000]))
         else:
             outcome = {"status": "failed", "error": waited.get("error") or waited.get("status")}
-            if IMPLEMENT_OUTCOME_MISSING_MARK in str(outcome["error"]):
-                digest = self._implement_notebook_digest(notebook_path)
-                if digest:
-                    missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"])
+            mark = next((m for m in IMPLEMENT_REPEAT_STOP_MARKS if m in str(outcome["error"])), "")
+            digest = self._implement_notebook_digest(notebook_path) if mark else ""
+            if digest:
+                missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"], mark)
         known = self._implement_run_known(use_case, spec)
         outcome.update({name: inspire_redact_text(outcome[name], set(), known)
                         for name in ("error", "stop_reason", "text") if outcome.get(name)})
