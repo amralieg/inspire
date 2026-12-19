@@ -13,3 +13,4 @@ REQ-773 GONE served n/a built n/a app inspire-c98-q594af5c1 profile my-uae sha f
 REQ-784 GONE served n/a built n/a app unnamed-scratch profile my-aws sha 141f853b7
 REQ-582 GONE served n/a built n/a app unnamed-scratch profile my-uae sha v1.6.2-rc.9
 Evidence: `databricks apps get <app>` returns 'does not exist or is deleted' for every named App; apps list on my-uae/my-gcp/my-aws shows no App whose name or metadata matches any row's build SHA or v1.6.2-rc.9. Rows with 'unnamed-scratch' never named their App in the brief or result files, so no App could be identified. No hash comparison was possible; no build was made. Not worked on: rebuilding the SHAs (no served hash to compare), REQ-582 rc.9 to dev SHA mapping. Created nothing, so no D-33 cleanup owed.
+DONE 821579a96
