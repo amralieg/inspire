@@ -3,4 +3,4 @@ REQ-646 ALREADY-ON-DEV 43b998d47: UcIcon (catalog=Book, schema=Database, table=T
 Closing grep: no src file other than UcIcon.jsx imports Book, Table or View from lucide-react; the remaining Database imports are the allowed Inspire-database and demo-schema settings fields.
 Earlier live proof: reports/c86/q646r3_result.md (REQ-646 PASS on my-aws). No new walk, no App created, nothing to delete.
 Not done: no code change was needed, so no notebook regeneration or UI build.
-DONE d411513c8
+DONE 152e3689e
