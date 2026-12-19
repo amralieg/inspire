@@ -1,0 +1,2 @@
+REQ-1319 DUPLICATE scratch/c98_q1319 fb6fad74e Row is a coordinator relay/record item ("REFILL plus fix406permb DONE relay: record, close, fix REQ-408 schema grants, keep 14 live"), already status DONE in app/docs/requirements/ledger.md line 1635, no code acceptance check. Its only code part, REQ-408 schema-level grants, is superseded by REQ-518 (ledger line 659; commit 7ffcced90 drops the REQ-408 coarsening pins). No git commit names REQ-1319. NOT-WALKABLE: no UI behaviour to walk; no App, job or other asset created, nothing to delete (D-33).
+DONE fb6fad74e
