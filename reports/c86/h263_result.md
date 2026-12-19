@@ -3,4 +3,4 @@ Step 1: origin/dev already satisfies the row. The placeholder "a data value" is 
 Proof on dev (32288d39c), local py3.12: pytest tests/unit/p73_placeholder_default_test.py p84_group_column_test.py req353_first_run_grouping_test.py = 19 passed. Includes test_a_placeholder_default_never_reaches_a_widget and test_whole_data_runs_with_group_by_all.
 Live walk: prior walks (c104w30r4sr1/sr2s, wb19r2) could not reach the wizard Grouping step: the scratch session had no peer-comparison use case with a grouping column; a new discovery plus build takes hours. Not started here; no App created, nothing to clean up (D-33).
 REQ-263 NOT-WALKABLE 32288d39c fix is on dev (P73 + P84); 19 tests pass; the live N04 rebuild needs a grouped peer-comparison use case that no scratch session has (walk263.mjs --session ready for one).
-DONE 187c090b7
+DONE 66d939942
