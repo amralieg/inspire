@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
+import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
@@ -223,6 +224,12 @@ async function reviewScreens(ctx, uc, writes = true) {
   await row(ctx, 'R01_list', 'Review: use case list opens', async () => { await openReview(ctx); return { count: (await ucTitles(page)).length }; });
   await row(ctx, 'R02_detail', `Review: use case detail (${uc})`, async () => {
     await page.getByText(uc, { exact: true }).first().click(); await settle(page, 3000);
+    if (!a['expect-filter']) return;
+    // REQ-171: read the use case page's Data Filters text (drawer line or detail section), scroll it into view so the row's screenshot shows it
+    const sel = page.locator('[data-data-filters], [data-use-case-data-filters]');
+    const texts = await sel.allInnerTexts(); meta.dataFilters = texts;
+    const problem = dataFiltersProblem(texts, a['expect-filter']); if (problem) throw new Error(problem);
+    await sel.first().scrollIntoViewIfNeeded().catch(() => {}); await settle(page, 500);
   });
   await page.keyboard.press('Escape').catch(() => {});
   await row(ctx, 'R03_value', writes ? 'Value: Calculate value on the use case, accept and save' : 'Value: dialog first page (read only)', async () => {
