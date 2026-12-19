@@ -30,3 +30,11 @@ test('REQ-579: the Match start carries the data scope the run validates (01_uc_m
   assert.equal(sent.params['01_uc_metadata'], 'cat.schema');
   assert.ok(sent.params['00_business_name']);
 });
+import { refusable } from '../walk579.mjs';
+test('REQ-579: the walk refuses only reads that raise the Permission Required dialog (never /api/showcase, a bare fetch that raises none)', () => {
+  assert.equal(refusable('GET', '/api/showcase'), false);
+  assert.equal(refusable('GET', '/api/defaults'), false);
+  assert.equal(refusable('GET', '/api/run/366916474125286'), true);
+  assert.equal(refusable('GET', '/api/run/launch/L1'), false);
+  assert.equal(refusable('POST', '/api/run/366916474125286'), false);
+});

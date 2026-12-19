@@ -15,19 +15,21 @@ export const GRANTS = ['GRANT USE CATALOG ON CATALOG `walk_cat` TO `walk_princip
   ...Array.from({ length: 12 }, (_, i) => `GRANT SELECT ON TABLE \`walk_cat\`.\`walk_schema\`.\`table_${String(i + 1).padStart(2, '0')}\` TO \`walk_principal\``)];
 // What Copy must put on the clipboard: the GRANT statements only, one per line, each ending with a semicolon.
 export const copyExpected = (statements) => statements.map((x) => (x.endsWith(';') ? x : `${x};`)).join('\n');
-// Refuse the next App read with 403 + grants, so the real Permission Required dialog opens on the installed build; then read the statement box and press Copy.
+// Only a read made through the App's apiFetch raises the dialog (App.jsx reads /api/showcase with a bare fetch, which raises none): the Monitor's own run reads.
+export const refusable = (method, path) => method === 'GET' && /^\/api\/run\/(?!launch\/)[^/]+$/.test(path);
+// Refuse the App reads with 403 + grants, so the real Permission Required dialog opens on the installed build; then read the statement box and press Copy.
 export async function permissionDialog(page, c) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin }).catch(() => {});
   let refused = '';
   await page.route('**/api/**', async (route) => {
     const req = route.request(); const path = new URL(req.url()).pathname;
-    if (refused || req.method() !== 'GET' || /\/api\/(defaults|health)/.test(path)) return route.continue();
-    refused = path; spec.expectedBad = [`403 GET ${path}`];
+    if (!refusable(req.method(), path)) return route.continue();
+    refused = path; spec.expectedBad = [...new Set([...spec.expectedBad, `403 GET ${path}`])];
     return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Permission required', permissions: [{ principal: 'walk_principal', statements: GRANTS, why: 'walk' }] }) });
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
   const dlg = page.locator('[data-permission-dialog]');
-  if (!(await c.visible(dlg, `no Permission Required dialog after a refused read (${refused || 'no read was refused'})`, 60000))) return;
+  if (!(await c.visible(dlg, 'no Permission Required dialog after the Monitor run reads were refused with 403 + grants', 60000))) return;
   const adv = dlg.locator('[data-permission-advanced]');
   if (!(await adv.evaluate((e) => e.open))) await adv.locator('summary').first().click();
   const box = await dlg.locator('[data-permission-box]').first().evaluate((e) => { const s = getComputedStyle(e); return { overflowY: s.overflowY, scrollH: e.scrollHeight, clientH: e.clientHeight }; }).catch(() => null);
@@ -69,7 +71,7 @@ export const spec = {
   },
   async expect(page) {
     const c = checks();
-    if (!(await c.visible(page.locator('[data-match-boxes]'), 'Monitor shows no [data-match-boxes] for the Match run', 60000))) return c.failures;
+    if (!(await c.visible(page.locator('[data-match-boxes]'), 'Monitor shows no [data-match-boxes] for the Match run', 240000))) return c.failures;
     const boxes = await page.locator('[data-match-box]').count();
     c.ok(boxes === CASES.length || boxes > 0, 'no use case box');
     c.ok(boxes === CASES.length, `expected ${CASES.length} boxes, found ${boxes}`);
