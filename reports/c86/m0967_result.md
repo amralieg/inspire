@@ -1,0 +1,2 @@
+REQ-0967 DUPLICATE scratch/c98_m0967 80ffe7d91 Process row, no code defect: "after that merge, reinstall and rewalk REQ-800 and REQ-UPG-01" refers to the REQ-0966 grant fix merge of 14 Dec. REQ-0966 is DONE (installed-build check, both viewports, 0 errors) and REQ-UPG-01 is DONE (live walk, upgradeV160 6/6) in ledger on origin/dev 80ffe7d91. REQ-0800 is an ETA commitment row (not walkable in the UI). No code change, no App, job or dashboard created, nothing to delete.
+DONE 80ffe7d91
