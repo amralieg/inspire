@@ -11,7 +11,10 @@ for (let i = 0; i < max; i++) {
   await page.goto(`${base}/#/runs`, { waitUntil: 'domcontentloaded' });
   await settle(page, 5000);
   const fin = page.getByText(/^Finished \(\d+\)/).first();
-  const finN = Number(((await fin.innerText().catch(() => '')).match(/\d+/) || [0])[0]); // hz27r5: the Finished group is the last finN Open buttons; the first row of it is count - finN
+  // hz27r6: the list loads after the header; wait until the Finished count stops growing (max 30 s) so the Open buttons are all there
+  let finN = 0, prev = -1;
+  for (let k = 0; k < 15 && (finN !== prev || finN < 2); k++) { prev = finN; await page.waitForTimeout(2000); finN = Number(((await fin.innerText().catch(() => '')).match(/\d+/) || [0])[0]); }
+  console.log('FINISHED', JSON.stringify({ i, finN, header: (await fin.innerText().catch(() => '')).slice(0, 40) })); // hz27r5: the Finished group is the last finN Open buttons; the first row of it is count - finN
   await fin.click().catch(() => {});
   await settle(page, 1500);
   const open = page.locator('button, a').filter({ hasText: /^Open$/ });
