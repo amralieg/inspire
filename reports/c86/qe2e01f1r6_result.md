@@ -43,3 +43,4 @@ r6 (re-dispatch, stale brief): all rows already recorded above (B01-B03 PASS, B0
 DONE 5aa4dafcc
 r6 (re-dispatch 3, stale brief): runs 785409705748269 and 881833057501744 TERMINATED:SUCCESS on my-aws, already read. B01-B03 PASS; B04 FAIL (build run 819561644240029, generated-notebook TypeError, REQ-1481 class); B05/B06 BLOCKED on REQ-1481. Not re-run: the fix needs a fresh dev install and a 25+ min MVP build, which I did not start.
 D-33: Apps inspire-c98-qe2e01f1 and inspire-c98-qe2e01f1r3 do not exist. App inspire-c98-qe2e01f1r3b (made by ancestor builder r3) was deleted this session with `databricks apps delete --profile my-aws`; the command was accepted and the App shows UNAVAILABLE (deleting). I created no job, alert, dashboard or Genie space. No code change, no tests run. Not worked on: fresh dev install and MVP re-walk, other REQ rows.
+DONE d5031b3e7
