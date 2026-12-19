@@ -11,4 +11,5 @@ REQ-595c FAIL(precondition) run 156013343146528: no run on this App has a failed
 Not worked on: other REQ ids, the ledger. D-33: no Apps, jobs, alerts, dashboards or Genie spaces created by this session (walk jobs are run records only).
 
 REQ-599 WAITING c111w599c walked the wizard but read only its loading spinner (walker read the dialog before it loaded, screenshot shows 'Loading the steps...'); walker fixed to wait for load, resubmitted run 281928412666493 (my-aws)
-WAITING 281928412666493 my-aws read results.json in /Workspace/Users/amr.ali@databricks.com/walks/c111wl3r1_20261219T222538Z, flip REQ-599; read docs walk c111docs for REQ-593c/593f
+REQ-593c WAITING docs walk journey_docs.mjs resubmitted without grant flags, run 960278248012293 (my-aws), results folder walks/c111docs_20261219T222733Z; REQ-593f same run
+WAITING 281928412666493,960278248012293 my-aws read results.json: walks/c111wl3r1_20261219T222538Z (REQ-599) and walks/c111docs_20261219T222733Z (REQ-593c, REQ-593f); flip each row to PASS with both viewport shots and hash index-DrybXam6.js, or FAIL with the error line; then REQ-595c (needs a failed MVP build, precondition missing) stays FAIL
