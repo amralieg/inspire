@@ -1,1 +1,2 @@
 REQ-0828 DUPLICATE scratch/c98_m0828 8e6c7589c Row is a coordinator status note (REQ-793 504, REQ-608 probe fail, REQ-017 partial), not a product defect. Superseded by its own rows: REQ-793 walked live and PASS (f78510580, fb6fad74e), REQ-608 is DONE in the ledger (ae712f205), REQ-017 is tracked under its own row (REQ-017, BUILDING). No code change; nothing created, so nothing to delete (D-33).
+DONE 03f9b3c0d
