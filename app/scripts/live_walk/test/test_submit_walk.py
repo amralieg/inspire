@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, grant_body, CLASSIC_MAX_WORKERS
+from submit_walk import job_spec, grant_body, walk_extra, CLASSIC_MAX_WORKERS
 
 
 class JobSpec(unittest.TestCase):
@@ -53,6 +53,11 @@ class JobSpec(unittest.TestCase):
                 self.assertTrue(ext in cp or name in cp, f"{os.path.basename(f)} reads {name}; walk_task.sh cp is: {cp}")
 
     # REQ-1394 (lifecycle walk run 754266005338011): the walk principal got HTTP 403 changing permissions on the submitter's results folder; the submitter grants the App SP CAN MANAGE.
+    def test_walk_gets_the_app_sp_the_submitter_grants(self):
+        self.assertEqual(walk_extra(["--tables", "a"], "sp1"), ["--tables", "a", "--app-sp", "sp1"])
+        self.assertEqual(walk_extra(["--app-sp", "x"], "sp1"), ["--app-sp", "x"])
+        self.assertEqual(walk_extra(["--tables", "a"], None), ["--tables", "a"])
+
     def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
         self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
 
