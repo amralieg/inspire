@@ -1,0 +1,2 @@
+REQ-0808 DUPLICATE scratch/c98_m0808 8e6c7589c Row is a coordination directive (Amr via Governor, 2026-12-13: coordinators must never be idle), not product behaviour: no code site, no UI to walk, no App created. Same ask is carried by REQ-0820 ("no idle", BUILDING) and REQ-106 (DONE, "no agent idle or waiting"); git log origin/dev --grep REQ-0808 has no commits. Close with REQ-0820 as the owning row. Nothing created, so no D-33 cleanup.
+DONE 8e6c7589c
