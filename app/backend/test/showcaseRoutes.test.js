@@ -52,6 +52,7 @@ test('the inventory reads the real routes: frontend calls, backend routes and th
   }
   assert.ok(![...frontend.keys()].some((p) => WORKSPACE_API.test(p) || p.includes('?') || p.includes('$')), 'no workspace REST path, query or template text');
   assert.ok(![...frontend.values()].some((files) => [...files].some((f) => /(^|[/\\])test[/\\]/.test(f))), 'a walk fixture test names routes to fake, it does not call them: no test file is a page call');
+  assert.ok(![...frontend.values()].some((files) => [...files].some((f) => /(^|[/\\])live_walk[/\\]/.test(f))), 'a live walk probes routes to see them answer or 404, it is not a page: no live_walk script is a page call');
   assert.ok(frontend.size >= 50, `the frontend calls ${frontend.size} paths`);
   const backend = backendRoutes();
   for (const r of ['POST /api/inspire/implement/settings/save', 'DELETE /api/inspire/session', 'GET /api/catalogs/:p/schemas', 'GET /api/showcase', 'POST /api/run/:p/cancel']) {
