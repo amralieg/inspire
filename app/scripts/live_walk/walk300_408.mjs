@@ -18,6 +18,7 @@ async function sql(statement) {
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
 // The installer grants the App SP SELECT, USE SCHEMA and READ VOLUME on the whole catalog; table and schema REVOKEs do not remove an inherited catalog grant (v199r3 run 251199176927711: SHOW GRANTS still listed them, dialog never opened).
+// The walk identity does not hold MANAGE on the catalog, so its catalog REVOKE/GRANT fails with PERMISSION_DENIED (v199r4 run 657886542751519): a workspace admin must REVOKE these catalog privileges from the App SP before the walk and regrant after; revokeProven stays false otherwise.
 const CAT_PRIVS = 'SELECT, USE SCHEMA, READ VOLUME';
 async function regrant() { const r = await sql(`GRANT ${CAT_PRIVS} ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); const s = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} ${s.state} ${s.error}`.trim(); }
 async function revokeHook(facts) {
