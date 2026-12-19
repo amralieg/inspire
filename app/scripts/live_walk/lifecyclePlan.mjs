@@ -50,8 +50,9 @@ export function launchBody({ warehouse, ...rest }) {
   return { params: discoveryParams(rest), warehouse_id: warehouse };
 }
 
-export function discoveryParams({ business, db, tables, out }) {
-  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out };
+/** sessionId: the walk mints the session id like the frontend (LaunchPage newSessionId) so the launch record names the session; without it the notebook mints an unattributed one the walk identity cannot list (REQ-1106). */
+export function discoveryParams({ business, db, tables, out, sessionId }) {
+  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out, ...(sessionId ? { '14_session_id': String(sessionId) } : {}) };
 }
 
 /** POST /api/run answers 202 { state: 'starting', launch_id } while the workspace is slow; follow GET /api/run/launch/:id until it holds the run (mirrors frontend/src/lib/launchPoll.js). send(path) returns { status, ok, json, text }. */

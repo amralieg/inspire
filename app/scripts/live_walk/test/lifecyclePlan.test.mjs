@@ -142,3 +142,12 @@ test('REQ-800: L03 takes the walk\'s own discovery session by its business name 
   assert.match(src, /ownSession\(/);
   assert.doesNotMatch(src, /s\[0\] \|\| \{\}\)\.session_id/);
 });
+test('REQ-1106: the discovery launch carries its own 14_session_id like the frontend, so the launch record names the session and the walk identity may list it', async () => {
+  const { discoveryParams, launchBody } = await import('../lifecyclePlan.mjs');
+  const p = discoveryParams({ business: 'b', db: 'c.s', tables: ['a.b.c'], out: '/o', sessionId: '1797672024205611293' });
+  assert.equal(p['14_session_id'], '1797672024205611293');
+  assert.equal(launchBody({ db: 'c.s', tables: ['a.b.c'], out: '/o', warehouse: 'W1', sessionId: '123' }).params['14_session_id'], '123');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /sessionId: ctx\.session/);
+});
