@@ -21,3 +21,12 @@ test('MUST FAIL: a page with the 20M clamp re-planted shows $20M for a 31.5M sum
   assert.equal(sameShown(clamped(95e6), 95e6).ok, false, 'portfolio total clamped');
 });
 test('a wrong number below the cap also fails', () => assert.equal(sameShown('$4.0M', 5200000).ok, false));
+
+import { readFileSync } from 'node:fs';
+test('walk594 reads the saved number from the Edit value panel and waits for the total (wk594ir5: the old "a year" regex read "")', () => {
+  const src = readFileSync(new URL('../walk594.mjs', import.meta.url), 'utf8');
+  assert.match(src, /\[data-panel-amount\]/);
+  assert.doesNotMatch(src, /\(\?=\\s\+a year\)/);
+  assert.match(src, /tot\.waitFor\(/);
+  assert.equal(sameShown('$24.5M', 24500000).ok, true);
+});

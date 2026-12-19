@@ -10,12 +10,15 @@ export const spec = {
   async steps(page) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ state: 'visible', timeout: 90000 });
     // REQ-594i: the portfolio total as shown on the page before any dialog opens
-    page.__totalShown = (await page.locator('[data-value-total] [data-total-amount]').first().innerText().catch(() => '')).trim();
+    const tot = page.locator('[data-value-total] [data-total-amount]').first();
+    await tot.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    page.__totalShown = (await tot.innerText({ timeout: 5000 }).catch(() => '')).trim();
     const btn = page.getByRole('button', { name: /^(Edit value|Calculate value)/ }).first();
     await btn.click();
     await dlg(page).waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForTimeout(2500);
-    page.__dlgShown = (/(?:[$\u20ac\u00a3\u00a5\u20b9]|\b[A-Z]{3} )\s?\d[\d,.]*\s?[KMBT]?(?=\s+a year)/.exec(await dlg(page).innerText()) || [''])[0];
+    // the Edit value panel shows the saved number in [data-panel-amount] (read before Recalculate, which replaces it with a fresh estimate)
+    page.__dlgShown = (await page.locator('[data-panel-amount]').first().innerText({ timeout: 10000 }).catch(() => '')).trim();
     // the Edit value page is a summary; the wizard (Recalculate) shows the formula, charts and projection on every step
     const rc = dlg(page).getByRole('button', { name: /^Recalculate$/ });
     if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
