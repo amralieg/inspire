@@ -1,0 +1,2 @@
+REQ-449-status DUPLICATE 8e6c7589c superseded by row REQ-449 (DONE on dev: walked live at 1440x900 and 1280x800, 0 PUT on dialog open/close, 0 console errors, 0 4xx/5xx; walk w449r2 7b204a7ab, merged to dev as 9a39e2943). The -status row is a stale FX-29 tracker (139299bc7, on dev) of that same ask; later FX-37/FX-38 rows (REQ-449..451-status) carry the remaining value-dialog work. No code change, no App created, nothing to clean up.
+DONE 8e6c7589c
