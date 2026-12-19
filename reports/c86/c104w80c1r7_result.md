@@ -6,3 +6,4 @@ REQ-432 PASS 1440x900 and 1280x800 (run 605737452654864).
 REQ-433 PASS-as-superseded (removed by Amr under REQ-523).
 REQ-434 PASS 1440x900 and 1280x800 (run 628532638527672, [data-value-disclaimer] present in the Calculate dialog; 0 console errors, 0 bad responses).
 D-33 re-verified this session on my-aws: apps get inspire-c98-c104w80c1 -> does not exist; schemas get amr_ali_cat.c98_c104w80c1_src -> does not exist. No jobs, alerts, dashboards or Genie spaces were created. Workspace result folders c98c104w80c1r1..r5 kept as screenshot evidence (not deleted).
+DONE cdc183ca3
