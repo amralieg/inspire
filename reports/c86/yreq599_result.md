@@ -1,0 +1,4 @@
+REQ-599 PASS scratch/c98_yreq599 3814bbfd0 origin/dev already delivers it: APP_ACCESS_DEFAULT='user' at app/frontend/src/lib/implementWizard.js:224, used at :1385 and :2488 (built Apps sign each viewer in as themselves; 'sp' is opt-in). Fix commits 2e9804aca / 3c3665a50; fail-first tests app/frontend/test/identityStep.test.mjs and app/backend/test/implementWizardApp.test.js. Re-run at 3814bbfd0: both files 22/22 pass, 0 fail. No code change (0 lines added/removed in src and tests).
+REQ-599 NOT-WALKABLE the demo is read-only and never mounts the MVP wizard (q599nr3, run 777255523915394 on my-gcp: ImplementPage.jsx and ResultsPage.jsx gate on !showcase); a real walk needs a non-demo MVP-capable run, and no serverless node suite may be submitted under the REQ-1471 hold. The passing tests on dev are the proof.
+Created: nothing (no App, job, folder); D-33 n/a.
+DONE 93af6e94a
