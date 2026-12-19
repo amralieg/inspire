@@ -1,7 +1,7 @@
-REQ-457/453-status DUPLICATE e3a73af98 (superseded by REQ-457 and REQ-453, both DONE) origin/dev 8e6c7589c. The FX-44 fix landed on dev as 918d90b38 (step part line shares the step bar row) with 0b19db1f6 (UI tests follow the new first step, Measure step gone, value dialog covering Build); ledger rows REQ-457 and REQ-453 are DONE by live walks, so the "live walk pending" status row is an orphan with no work left. No code change on this branch.
+REQ-457/453-status DUPLICATE 249f5f8c8 (superseded by REQ-457 and REQ-453, both DONE) origin/dev 8e6c7589c. The FX-44 fix landed on dev as 918d90b38 (step part line shares the step bar row) with 0b19db1f6 (UI tests follow the new first step, Measure step gone, value dialog covering Build); ledger rows REQ-457 and REQ-453 are DONE by live walks, so the "live walk pending" status row is an orphan with no work left. No code change on this branch.
 REQ-457 PASS live walk, branch scratch/c98_q457r8 (result 55e39b131): my-uae, v1.6.2-rc.9 from origin/dev 92c9a45ed, 1440x900 and 1280x800, first step Standard/Advanced, Standard = What, Look, Build, no Measure, Data step fits (W03_data, J-rows PASS), 0 console errors, no 4xx/5xx, screenshots REQ-457_desktop.png and REQ-457_laptop.png, run 459611488020881.
 REQ-453 PASS live walk, branch scratch/c98_q453sr6 (result 8842b3d04): my-uae, same build 92c9a45ed, 1440x900 and 1280x800, pencil within 16 px of the name, value box covers neither pencil nor text, 0 console errors, no 4xx/5xx, run 667473782820150.
 Note: q453sr6 did not separately compare the served asset hash with the build (its own result says so); this row adds no new walk, so none was run here.
 Created nothing (no App, job, alert, dashboard or Genie space), so no D-33 cleanup is owed.
 NOT worked on: no new install or walk, because the same behaviour is already proven at the same build.
-DONE 32bc889c5
+DONE 249f5f8c8
