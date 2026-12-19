@@ -23,4 +23,4 @@ wb60r4: run 760779431332554 failed by a walker bug, not the product: page showed
 wb60r5: REQ-AUD-12 PASS dev d3e8b1a94 (release v1.6.2-rc.7) walk run 697308716460573 (my-uae) shots reports/c86/wb60r5_shots/REQ-AUD-12_desktop.png (1440x900) and REQ-AUD-12_laptop.png (1280x800). Clicked: #/review/<run 6669818193324296965>, opened the Discovery effort saved box. Page: 17 use cases = SQL 17; 102 hours; box $25.5K = 102 x $250 (K parsed as 25500). 0 console errors, 0 page errors, 0 bad responses at both viewports. Raw results.json and walk.log in reports/c86/wb60r5_shots/.
 D-33 cleanup: App inspire-c98-wb60 delete accepted (state Deleting resources, my-uae); workspace folders c98wb60, c98wb60r2, c98wb60r3, c98wb60r4 deleted (rc 0, no longer listed). Not deleted, not mine: schema wgen2_scratch._inspire (pre-existing). No jobs, alerts, dashboards or Genie spaces created.
 Not walkable, not worked: REQ-AUD-11, REQ-AUD-14, REQ-AUD-15 (BLOCKED above); REQ-AUD-14 goes to amr-asks.sh (outward-facing Drive deck).
-DONE a01ec4f6d
+DONE 3b6cce818
