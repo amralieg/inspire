@@ -6,6 +6,9 @@ const UNKNOWN = Symbol('preflight probe unknown');
 function createPreflightProbes(budgetMs = PREFLIGHT_BUDGET_MS, now = Date.now) {
   const end = now() + budgetMs;
   const unknown = [];
+  // REQ-1260: how long each probe took (ms from the route's start to its answer), so a slow cold call names the stage on the critical path.
+  const timings = {};
+  const began = now();
   // A probe that answers or fails inside the budget behaves as before (a failure rejects); one that does not answer resolves to UNKNOWN.
   function probe(name, run) {
     return new Promise((resolve, reject) => {
@@ -14,12 +17,12 @@ function createPreflightProbes(budgetMs = PREFLIGHT_BUDGET_MS, now = Date.now) {
         resolve(UNKNOWN);
       }, Math.max(0, end - now()));
       Promise.resolve().then(run).then(
-        (value) => { clearTimeout(timer); resolve(value); },
+        (value) => { clearTimeout(timer); timings[name] = now() - began; resolve(value); },
         (err) => { clearTimeout(timer); reject(err); },
       );
     });
   }
-  return { probe, unknown, budgetMs };
+  return { probe, unknown, timings, budgetMs };
 }
 
 module.exports = { createPreflightProbes, PREFLIGHT_BUDGET_MS, UNKNOWN };
