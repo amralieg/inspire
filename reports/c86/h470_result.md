@@ -9,4 +9,4 @@ W06_filters PASS laptop 1280x800 run 715550942971140 (same)
 W08b_strategy PASS laptop 1280x800 run 715550942971140 (same)
 NOT RE-WALKED: no new install this session; evidence is carried from yreq470r1. Frontend files (9 files, LaunchPage.jsx, ResultsPage.jsx among them) changed on dev after 357905845, so the walk is on a build that contains the REQ-470 fixes but is not the current dev head.
 CLEANUP D-33 verified: App inspire-c98-q470f1 does not exist (my-uae); W09 run 322580420368053 TERMINATED/CANCELED; schema wgen2_scratch.c98_q470f1_fx deleted. This session created nothing.
-DONE d867ed096
+DONE 73ab593be
