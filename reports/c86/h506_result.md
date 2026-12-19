@@ -7,3 +7,4 @@ Step 2 skipped: there is no failing behaviour with a root cause to fix under thi
 Step 3: not walked. The previous briefs wb24r2, wb24r3 and wb24r4 each recorded REQ-506 BLOCKED for the same reason (needs a built MVP App and Amr's wireframe pick). Creating an App and running Discover and Build MVP to walk an unpickable design would give no PASS/FAIL against this row. No App, job, folder or Genie space was created, so D-33 cleanup lists nothing.
 
 REQ-506 NOT-WALKABLE scratch/c98_h506 85941850f umbrella row: acceptance is Amr's wireframe pick (0 req506 wireframe files on dev); parts walked under REQ-092, REQ-543, REQ-110, REQ-111, REQ-168. Row stays OPEN until Amr picks a wireframe; recommend the coordinator split or retitle it as "Amr wireframe pick" (D-n for the coordinator to record).
+DONE 62d1be18d
