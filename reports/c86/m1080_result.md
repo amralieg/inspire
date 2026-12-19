@@ -1,0 +1,2 @@
+REQ-1080 NOT-WALKABLE scratch/c98_m1080 80ffe7d91 Process row, not product code: the ask is that Inspire work shows as a parent Omnigent session with visible child builder sessions (D-22). origin/dev has no code site for it (grep of REQ-1080 finds only the ledger row; no git log hit). The brief's own setup (coordinator 101, session 4469278427927243, with this builder as a visible child on Arclet inspire-w6) is the current behaviour; the live child count in Omnigent is for the coordinator to confirm. No code change, no App installed, nothing to delete.
+DONE 80ffe7d91
