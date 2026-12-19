@@ -8,4 +8,4 @@ Checks run on this clone:
 - Customer-name grep of `git log -p origin/dev -- app/scripts app/agent/tests/unit/ledger_leak_gate_test.py`: NOT proven here. The real name list (INSPIRE_LEDGER_PRIVATE_NAMES / LEAK_SCAN_PY repo secret) is not on this machine; no successful dev CI run was readable via the API (latest dev run 50475910528 had no completed job data). The coordinator's GitHub CI leak-scan on dev is the proof of that last clause.
 D-33: nothing created (no App, job, schema or workspace folder); no install or serverless run submitted.
 REQ-336 NOT-WALKABLE scratch/c98_h336 dc1836acb git-history row; structural clauses verified, customer-name clause waits on the CI leak scan (secret list unavailable locally)
-DONE 390e8932a
+DONE cc7d2aab6
