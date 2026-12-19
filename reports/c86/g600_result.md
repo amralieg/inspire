@@ -4,3 +4,6 @@ No code change planned unless the walk finds a defect.
 Build: dry-run v1.6.2-rc.9 of this branch (= origin/dev d28e84d1d), leak scan 0 hits; scratch App inspire-c98-g600 on my-gcp, install catalog c98_wk8_inst.
 D-33 cleanup list: App inspire-c98-g600; installer job; workspace folder c98g600; walk folders under /Workspace/Users/<me>/g600walks.
 Lines added/removed: src 0/0, tests 0/0.
+Install: installer run 705117424964047 submitted on my-gcp at 12:42Z (build dry-run v1.6.2-rc.9, App inspire-c98-g600, catalog c98_wk8_inst, workspace folder c98g600); takes about 6 min.
+Next steps on resume: (1) databricks jobs get-run 705117424964047 --profile my-gcp until SUCCESS; (2) get the App URL and its service principal, check no job of that SP is running, grant it USE CATALOG on c98_data1410g and USE SCHEMA, SELECT on c98_data1410g.fx; (3) python3 app/scripts/live_walk/submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/<me>/g600walks walkc104w51.mjs g600r1 -- --tables fx.orders,fx.payments,fx.products,fx.customers --find (bare script name; --base starts with /Workspace/); (4) read results.json/evidence.json, write REQ-600 PASS/FAIL, D-33 cleanup (App, installer job, folders c98g600 and g600walks), DONE.
+WAITING 705117424964047 my-gcp when the installer run is SUCCESS: grant the App SP on c98_data1410g.fx, submit the walk (step 3 above)
