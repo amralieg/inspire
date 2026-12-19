@@ -33,3 +33,5 @@ Clicked/seen: /#/build, opened the Value dialog; "How the MVP measures it" lists
 Not proven by this walk: served-asset-hash comparison is not in the walker output (not checked); no page number to compare with SQL (rows are saved settings, not counts); Edit/Keep click-through not asserted beyond presence.
 REQ-UPG-01 PASS 1440x900 shot reports/c86/shots/REQ-UPG-01_1440x900.png (run 290435765105534, App https://inspire-c98-wkupg01c106-8259555029405006.gcp.databricksapps.com, dev 18c9caed5)
 REQ-UPG-01 PASS 1280x800 shot reports/c86/shots/REQ-UPG-01_1280x800.png (same run and App)
+D-33 cleanup: App inspire-c98-wkupg01c106 deleted (state DELETING), schema c98_wkupg01c106_inst deleted (get returns does not exist), workspace folder c98wkupg01c106 deleted (does not exist). Grants on shared scratch catalogs c98_wk8_inst and c98_wk8_data left in place. No jobs, alerts, dashboards or Genie spaces created.
+DONE 042698816
