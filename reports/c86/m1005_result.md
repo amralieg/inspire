@@ -1,0 +1,2 @@
+REQ-1005 DUPLICATE scratch/c98_m1005 origin/dev 80ffe7d91: a one-time governor directive ("run the opus800 gate now", 2026-12-14T16:00Z), not a product defect. Superseded by REQ-1018 (opus800 per-row evidence) and REQ-1044 (merge opus800); the gate branch scratch/c75_opus800m was merged into dev at ae712f205 (REQ-608 REQ-800 REQ-1011). No code change, no App installed, nothing to delete.
+DONE 80ffe7d91
