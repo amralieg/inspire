@@ -3,4 +3,4 @@ Earlier live proof (not repeated here): q643n result, both viewports PASS on my-
 Serverless proof NOT possible: run 352180385534302 on my-adp (suite frontend, files req643FindRoutes + r593DataWire, sha b27a6ed39) FAILED by design: "REFUSED suite frontend is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; use the GitHub CI job of this commit as its proof" (REQ-1471). Every test that names REQ-643 is a node test (frontend/test/req643FindRoutes.test.mjs, frontend/test/ui/r593DataWire.ui.test.mjs, live_walk/walk643 tests), so no serverless suite covers them.
 Local proof: node --test test/req643FindRoutes.test.mjs from app/frontend: 1/1 pass at b27a6ed39. noCompanyNames test run from app/ printed no pass/fail summary lines; not counted as evidence.
 No new walk (brief: row needs a screen, walk is the last step on the final build). D-33: nothing created (no App, job, alert, dashboard or Genie space); the failed CI run is a one-shot submit run.
-DONE b3c793fda
+DONE 21a88631e
