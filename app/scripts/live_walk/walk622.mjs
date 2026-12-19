@@ -40,7 +40,11 @@ export const spec = {
     for (let i = 0; i < 12; i += 1) { const g = dialog.getByRole('button', { name: /Generate \d+ files?/ }); if (await g.count()) break; await dialog.getByRole('button', { name: /^Next/ }).click(); }
     await dialog.getByRole('button', { name: /Generate \d+ files?/ }).click();
     const dl = page.getByRole('button', { name: /^Download .*\.xlsx/ }).first();
-    await dl.waitFor({ timeout: 180000 });
+    // Diagnostics: wait for the run to settle, then log each file's state so a missing Download button names its cause (REQ-622).
+    await page.getByText(/\d+ files? ready/).first().waitFor({ timeout: 180000 }).catch(() => {});
+    a.states = await page.locator('[data-doc-file-state]').evaluateAll((l) => l.map((x) => `${x.dataset.docFile}=${x.dataset.docFileState}`)).catch(() => []);
+    console.log('DOCSTATE ' + JSON.stringify({ states: a.states, text: (await page.getByRole('dialog').first().innerText().catch(() => '')).slice(0, 600) }));
+    await dl.waitFor({ timeout: 30000 });
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), dl.click()]);
     const p = await download.path();
     mkdirSync(`${a.out}/files`, { recursive: true }); copyFileSync(p, `${a.out}/files/REQ-622_${a.viewport || 'run'}_${Date.now()}.xlsx`);
