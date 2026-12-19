@@ -26,3 +26,22 @@ export async function grantAppFolder({ host = process.env.WALK_HOST, token = TOK
   if (!manages(after)) throw new Error(`the App could not be given CAN MANAGE on ${folder}: the grant answered without it`);
   return { granted: true, folder };
 }
+
+// REQ-800: a Discover launch saves the metadata snapshot into the run's output folder with the signed-in person's token, so the folder must belong to
+// that person (the walk SP): the default output folder is the installer's, and the launch answered 502 "could not read the details of your tables as you"
+// (run 300637917377341). The walk makes its own folder under its home, gives the App CAN MANAGE on it, and passes it as 11_generation_path.
+export async function ownRunFolder({ host = process.env.WALK_HOST, token = TOKEN, appSp, stamp, fetchImpl = fetch }) {
+  const base = String(host).replace(/\/$/, '');
+  const call = async (path, opts = {}) => {
+    const r = await fetchImpl(`${base}${path}`, { ...opts, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+    const text = await r.text(); let data = {}; try { data = JSON.parse(text); } catch { data = { message: text }; }
+    if (!r.ok) throw new Error(`the walk could not make its own run folder: ${opts.method || 'GET'} ${path} answered HTTP ${r.status}: ${scrub(String(data.message || data.error || '')).slice(0, 300)}`);
+    return data;
+  };
+  const me = await call('/api/2.0/preview/scim/v2/Me');
+  const home = `/Users/${me.userName}`;
+  const folder = `${home}/c98_lifecycle_${stamp}`;
+  await call('/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: folder }) });
+  await grantAppFolder({ host, token, appSp, folder: `/Workspace${folder}`, fetchImpl });
+  return `/Workspace${folder}`;
+}
