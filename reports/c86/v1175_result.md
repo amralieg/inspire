@@ -1,0 +1,4 @@
+REQ-1175 NOTE: the ledger row is a Governor 06 session-fill directive (superseded by REQ-1182, earlier results q1175/g1175); the brief's gap (Copy button clipboard text and the scrollable statement box in the permission dialog, app/frontend/src/components/PermissionRequired.jsx data-permission-box / copy) is walked as the product check for this row.
+Build: dry-run v1.6.2-rc.7 from origin/dev 56d14ea0e, leak scan 0 hits, my-gcp, catalog c98_proofoutcome1, scratch App inspire-c98-v1175 (to delete at the end, D-33).
+Installer run 596041705393790 submitted on my-gcp.
+WAITING 596041705393790 my-gcp when the installer run ends SUCCESS: confirm the App is up, then walk the permission dialog (Copy clipboard text, scroll box) at 1440x900 and 1280x800 with shots reports/c86/shots/REQ-1175_<viewport>.png, then delete the App and install folder.
