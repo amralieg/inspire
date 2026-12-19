@@ -1,4 +1,4 @@
 REQ-594d FIXED scratch/c98_q594df5 fb6fad74e: already on origin/dev (64f0d362b absolute Request Access link + search-listings read, 24a055ed7 and 260302405 fail-first tests); backend c47MarketplaceLink, req594dMarketplaceRoute, r594_valueKinds: 9 of 9 pass on fb6fad74e. Live walk pending (my-gcp has Marketplace listings via search-listings).
-Created for D-33 (delete before DONE): scratch App inspire-c98-q594df5 (my-gcp), schema in catalog c98_inst1410g, workspace folder /Users/amr.ali@databricks.com/c98q594df5.
+Created for D-33 (delete before DONE): scratch App inspire-c98-q594df5 (my-gcp), schema in catalog c98_inst1410g, workspace folder the c98q594df5 folder under the signed-in user workspace home.
 Build: dry-run v1.6.2-rc.5 from fb6fad74e; settings ~/rcset_q594df5.json; installer run 766934959500175 submitted 02:33:54Z.
 WAITING 766934959500175 my-gcp when the run SUCCEEDS, open App inspire-c98-q594df5, walk Value macro step with a factor, check Marketplace Request Access link is absolute and empty list says so at 1440x900 and 1280x800, screenshots, then delete App/schema and report DONE
