@@ -9,4 +9,4 @@ REQ-329 PASS my-gcp 930484724613285 py: v329_grouping_wins + a10_ports in a 67 p
 REQ-330 NOT-PROVABLE py f12_genie_answer + v294_genie_short_answer passed in my-gcp 930484724613285; screen tests (genieAnswerView, words shell) died on npm, 290314695131388; walk at final build
 REQ-331 PASS my-gcp 930484724613285 py: f20_grouping_repair + rc2_choice_guard in a 67 passed, 0 failed run, origin/dev e32c4d162
 No Apps, schemas, jobs or folders created beyond the four-plus-two CI runs (D-33: nothing to delete).
-BLOCKED node suites cannot run on serverless (npm missing, node exec format error) for REQ-288 REQ-300 REQ-330; REQ-329 REQ-331 PASS
+DONE a615c970a
