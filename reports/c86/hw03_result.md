@@ -1,0 +1,3 @@
+REQ-1175 NOT-WALKABLE coordination row (Governor 06 session-count directive), no product surface; dev tip febd13410, no product test applies; not claimed PASS
+REQ-1223 BLOCKED not walked: target App inspire-c98-g640sr2 does not exist on my-gcp ("Error: App with name inspire-c98-g640sr2 does not exist or is deleted."), also absent from my-aws app list; HARD STOP forbids creating an App and all workspaces are at the App limit, so no install target; dev tip febd13410 contains REQ-1481..1485 fixes
+BLOCKED App inspire-c98-g640sr2 missing on my-gcp (databricks apps get: does not exist or is deleted); coordinator must name an existing App to install onto
