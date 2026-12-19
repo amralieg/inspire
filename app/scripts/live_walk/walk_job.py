@@ -5,10 +5,11 @@
 # the log is scrubbed of the token, client id and secret before it is shown or saved.
 import base64, json, os, re, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 from databricks.sdk import WorkspaceClient
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+here, script, out, app = sys.argv[1:5]
+# The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
+sys.path.insert(0, here)
 from walk_token import TokenFile
 
-here, script, out, app = sys.argv[1:5]
 extra = sys.argv[5:]
 w = WorkspaceClient()
 cid = w.dbutils.secrets.get("inspire_walk", "client_id")

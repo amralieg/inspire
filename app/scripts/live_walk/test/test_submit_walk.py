@@ -61,6 +61,11 @@ class JobSpec(unittest.TestCase):
     def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
         self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
 
+    # REQ-515 (run 615658122329238): walk_job.py ran under a notebook wrapper and died with NameError on __file__ before any step.
+    def test_walk_job_does_not_use_dunder_file(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertNotIn("__file__", open(os.path.join(here, "walk_job.py")).read())
+
 
 if __name__ == "__main__":
     unittest.main()
