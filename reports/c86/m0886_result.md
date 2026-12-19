@@ -1,0 +1,3 @@
+REQ-0886 DUPLICATE 80ffe7d91 scratch/c98_m0886 at origin/dev 80ffe7d91. The row is a Governor process directive (route batches of 3+ lookups to one Haiku scout call; Haiku share above 0; burn at or under $16/h) with no app code or UI. It is the same rule as REQ-0120, which row REQ-1021 tracks ("batches of 3+ lookups go to scout (REQ-0120)"). Duplicate of REQ-1021. NOT-WALKABLE: no Inspire app surface; no App, job or dashboard created, so nothing to delete (D-33).
+REQ-0886 (fixdocs part) FAIL-TO-ANSWER: git log origin/dev for "fixdocs" / "fix docs" finds no commit, so the REQ ids that fixdocs closed cannot be named from dev. The coordinator that ran fixdocs holds the list.
+DONE 80ffe7d91
