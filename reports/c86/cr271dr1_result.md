@@ -1,4 +1,4 @@
 REQ-271 ALREADY-ON-DEV 6e18ce464: the 8 named failures (replace_session x5, v163 App re-point + title, v190 progress, v195 step rows) are fixed on dev. Re-run on the same head: v163_no_legacy_tracking + v190_progress_and_recovery + v195_live_round2 = 36 passed; v163_hold_gate + v163_app_settings + v163_admin_link = 68 passed (local pytest, run from repo root). Existing tests cover each failure, so no new test and no code change.
 Not proven here: "full Python suite 0 failures on the final head" needs the coordinator's full serverless Python CI (local runs are capped at 3 files). Serverless Python run 470688204981911 SUCCESS is recorded on dev (docs 4f6f463dd) for an earlier head. NOT-WALKED: no UI, no App.
 Created: no Apps, jobs, alerts, dashboards or Genie spaces; nothing to delete. Local only: a venv in the work folder.
-DONE PENDING
+DONE de4de6983
