@@ -5,3 +5,4 @@ REQ-1406 ALREADY-ON-DEV d2d69d9d2 + g591 streaming: no commit names REQ-1406; th
 - NOT-WALKED: no live proof here (brief: my-aws only, never create an App, serverless node-suite hold). The Discover-took-19-min figure is run duration on that scope; the latest live launch walk (c104w51r8, REQ-591) failed earlier at the run identity's table read (NothingToDiscoverError), so streaming is unit-proven, not live-proven. Its first card showed at 168 s while the run was alive.
 - Not fixed, not reproducible from code: "leftover session rows in _inspire tables (PERMISSION_DENIED MODIFY)" is the walk user lacking MODIFY on the scratch catalog's _inspire tables at cleanup (grant/D-33 step of that walk), not an app code path; no source site found.
 APP: none (no code change). Lines added/removed: src 0/0, tests 0/0.
+DONE aaae0744381d493f1fb4265eb570c772d8f1d7e2
