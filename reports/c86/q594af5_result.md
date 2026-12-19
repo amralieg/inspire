@@ -1,4 +1,7 @@
 # q594af5 REQ-594a (value dialog: live formula on every step)
 Finding: origin/dev 5f7fced53 already satisfies the row. The footer (457db8fa7) was replaced by the formula bar under the dialog title (REQ-773/782, bab3d9443 "formula bar on every value step"; 6d9f28c92 test T-594-a-04). FormulaBar takes plan, answers, yearly, status as props, so it re-renders as inputs change. FormulaFooter.jsx has no importer left (dead file, not touched: out of scope).
 Unit proof: node --test app/frontend/test/ui/r594_valueDialog.ui.test.mjs on origin/dev: T-594-a-03 and T-594-a-04 pass.
-REQ-594a PASS(code+test) scratch/c98_q594af5 5f7fced53 live walk on my-gcp pending
+REQ-594a PASS(code+test) scratch/c98_q594af5 5f7fced53 already on dev via formula bar (bab3d9443, test 6d9f28c92); r594_valueDialog T-594-a-03/04 pass. Live walk on my-gcp NOT done: no PASS claimed for it.
+Live-walk progress: dry-run release v1.6.2-rc.9 built from branch 8a0a427 (leak scan 0 hits) in ~/c98w/q594af5/it/work/v1.6.2-rc.9-dry/release (not in git, lost on Arclet stop). Settings ~/rcset_q594af5.json use catalog c98_wk8_inst. Not installed, so no App, job or schema was created (nothing to delete under D-33).
+Build notes: rc_release.py needs extra_leak_pattern and assets_cache in settings, takes the git root for both dirs, and --assets must be the extracted tar folder.
+BLOCKED time budget 3600s used by wheel and release builds; next step: python3 ~/inspire_kit/drive_install.py <repo> v1.6.2-rc.9 inspire-c98-q594af5 on my-gcp (rebuild release first if the Arclet restarted), then walk at 1440x900 and 1280x800
