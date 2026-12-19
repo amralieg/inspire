@@ -1,0 +1,3 @@
+REQ-1001 NOT-WALKABLE scratch/c98_m1001 80ffe7d91 Row (ledger.md line 1309, Medium issue, OPEN) reads "Builders stay at 6": a coordinator capacity setting (concurrent builder count), not product behaviour. origin/dev (80ffe7d91) has no code, config or test for it, git log origin/dev --grep REQ-1001 returns nothing, and the row has no evidence or live acceptance check. No Inspire code site to fix, so no fail-first test, no install and no walk. Closing grep: grep -rn "REQ-1001" app/ returns only the ledger row. Created nothing (no App, job, alert, dashboard or Genie space). Needs a coordinator decision: close as process-only/OUT or supply an acceptance check.
+Lines added/removed: src 0/0, tests 0/0.
+DONE 80ffe7d91
