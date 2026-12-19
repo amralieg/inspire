@@ -28,3 +28,7 @@ D-33 created so far (nothing deleted yet): my-gcp App inspire-c98-q634r7, worksp
 Not worked on: journey start/discovery, Build MVP, walk634.mjs on both viewports, D-33 deletes.
 q634r8: installer run 21700110592620 SUCCESS on my-gcp; App inspire-c98-q634r7 RUNNING (https://inspire-c98-q634r7-8259555029405006.gcp.databricksapps.com). Fixture schema amrali_cat_02.c98_q634r7_fx (customers 500 rows, orders 2000 rows); App SP granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA on amrali_cat_02. Discovery start walk submitting.
 D-33 added: schema amrali_cat_02.c98_q634r7_fx, App inspire-c98-q634r7, folder c98q634r7.
+Discovery start walk (journey.mjs --phase start, tables amrali_cat_02.c98_q634r7_fx.customers,orders) submitted on my-gcp as run 99728627636706, results folder /Workspace/Users/amr.ali@databricks.com/walks/q634r8start_20261219T090946Z.
+D-33 added: walks folder q634r8start_20261219T090946Z.
+Not worked on: review, Build MVP, walk634.mjs on both viewports, D-33 deletes.
+WAITING 99728627636706 my-gcp read results.json of the start walk (session id, discovery), then journey.mjs --phase review --session <id>, Build MVP (Dashboard and Alert on), then walk634.mjs at 1440x900 and 1280x800, then D-33 deletes
