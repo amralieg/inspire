@@ -14,3 +14,4 @@ REQ-070 CI PASS GitHub CI run 50477090783 (amralieg/inspire, ci.yml on scratch/c
 REQ-070 local rerun q070nc1r2 PASS personReads + appReads 32/32, noCompanyNames 11/11, notebook cmp ok, bundle leaves no diff.
 REQ-418 PASS same run: the REQ-418 test in personReads.test.js passes in CI (not in the failure list) and locally; fix commit e039d5c40.
 Not worked: Medium and below; the other red CI jobs; serverless node suites (CI hold D-G13-14). No Apps, jobs, alerts, dashboards or Genie spaces created, nothing to delete.
+DONE 6571699d2
