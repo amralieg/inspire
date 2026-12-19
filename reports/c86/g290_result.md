@@ -2,3 +2,4 @@ REQ-290 PASS cbd61fded origin/dev already satisfies the row; no code change. Fix
 REQ-290 PASS (inherited live walk, not re-run by g290) c104w04r12 check run 72438375657557 on my-aws, 1440x900, as-is rebuild job run 1026137141214651 TERMINATED:SUCCESS, Review row shows Open MVP, 0 console errors, 0 4xx/5xx, shot REQ290_check.png (commit 583516c22 on dev). Not covered: 1280x800 (c104w04r12 did not run it), and the check reads row buttons, not a rebuilt-artifact hash.
 Not done: no new install or walk; a fresh 1280x800 as-is rebuild needs a full discovery plus MVP build on my-gcp.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE d24590d46
