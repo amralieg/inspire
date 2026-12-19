@@ -1,0 +1,4 @@
+REQ-211 FIXED scratch/c98_m211r2 85941850f368f40422f1363eb6f33e93a35e2f89 already on origin/dev: fix landed in e80ada8d6 (ancestor of origin/dev, verified with merge-base --is-ancestor); _implement_app_audience_unread records only the grants the audience still lacks after the grant step. Test app/agent/tests/unit/rc2_fix_read_access_card_test.py: 5 passed on serverless run 241236154560327 (my-aws, TERMINATED:SUCCESS, sha 3a37989c5, from the mtrUr1 result). No code change needed; no new test needed.
+REQ-211 NOT-WALKABLE the state needs a built MVP whose audience holds or lacks read grants on the App-owned view; the unit test is the proof. No App, job, alert, dashboard or Genie space created; D-33 n/a.
+CHECK node suites and serverless runs: none submitted (no code diff; CI hold D-G13-14).
+DONE 85941850f368f40422f1363eb6f33e93a35e2f89
