@@ -81,3 +81,4 @@ REQ-199 TESTS-PASS run 789425516322321 (carried from devp04r2), walk at final bu
 REQ-210 TESTS-PASS run 789425516322321, walk at final build (screen row)
 REQ-214 TESTS-PASS run 789425516322321, walk at final build (screen row)
 Not being worked on: live walks (REQ-210, REQ-214, final build), psycopg-chain files (REQ-1460), the rc3/v230 vs p73 ruling, v144 duckdb, node suites (REQ-1471). D-33: no App, job or schema created.
+DONE f6ca577b8
