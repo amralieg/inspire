@@ -13,15 +13,16 @@ export const spec = {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 120000 }).catch(() => {});
     await settle(3000);
     const col = page.locator('div:has(> div > span:text-is("Catalogs"))').first();
-    const boxes = col.getByRole('checkbox');
+    // catalog rows are <button title=name> toggles (the box is a styled div), not input checkboxes
+    const boxes = col.locator('button[title]:has(span.font-mono)');
     const n = await boxes.count();
     console.log('CATALOG_BOXES', n);
     for (let i = 0; i < n; i++) {
       const box = boxes.nth(i);
-      const name = (await box.locator('xpath=ancestor::*[self::label or self::li or self::div][1]').innerText().catch(() => '')).trim().split('\n')[0];
+      const name = ((await box.getAttribute('title').catch(() => '')) || '').trim();
       if (a.catalog && name !== a.catalog) continue;
-      await box.check({ force: true }).catch(() => {}); await settle(1500);
-      if (await page.locator('[data-inspire-access-help],[data-catalog-partial]').count()) { console.log('FLAGGED', name); if (a.catalog) break; } else await box.uncheck({ force: true }).catch(() => {});
+      await box.click({ force: true }).catch(() => {}); await settle(1500);
+      if (await page.locator('[data-inspire-access-help],[data-catalog-partial]').count()) { console.log('FLAGGED', name); if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
     }
     const partial = page.getByRole('button', { name: 'Show the missing grant' }).first();
     if (await partial.count()) { await partial.click(); await settle(2500); }
