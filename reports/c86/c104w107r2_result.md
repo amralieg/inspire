@@ -11,4 +11,4 @@ REQ-AUD-11 NOT-CODE process gate on REQ-563, nothing to walk.
 REQ-AUD-14 NOT-CODE Drive deck update, outward-facing; skipped, listed for amr-asks.sh.
 Lines: src +0 -0; tests/walk +34 -0 (app/scripts/live_walk/walkaud12.mjs).
 D-33 cleanup done and verified on my-gcp: App inspire-c98-c104w107r1 deleted, schema c98_c104w107_src (4 tables) dropped, workspace folders c98c104w107r1 and walks_c104w107r2 deleted. No refused deletes.
-DONE 8e5dc94ef
+DONE e036062b1
