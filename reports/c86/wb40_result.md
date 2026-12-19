@@ -1,0 +1,1 @@
+WAITING 918114551496501 my-uae installer of dry-run build of origin/dev d3e8b1a94 (App inspire-c98-wb40): when SUCCESS, walk REQ-548 dark theme on the installed App, record 540/541/542/543/551 per reasons, then D-33 cleanup
