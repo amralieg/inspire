@@ -36,10 +36,10 @@ export async function includeExcluded(page, tables) {
 }
 
 // REQ-764: press Next until the wizard shows the step `sel`. The last step has no Next (Start replaces it), so wait for the step first and never click a Next that is gone.
-export async function reachStep(page, sel, next, { tries = 8, waitMs = 8000 } = {}) {
+export async function reachStep(page, sel, next, { tries = 12, waitMs = 10000 } = {}) {
   for (let k = 0; k < tries; k++) {
     if (await page.locator(sel).waitFor({ timeout: waitMs }).then(() => true, () => false)) return;
-    await next();
+    if (await page.getByRole('button', { name: 'Next', exact: true }).isVisible()) await next(); // a step still rendering has no Next to press yet (Start replaces it on the last step)
   }
   await page.locator(sel).waitFor({ timeout: waitMs });
 }
