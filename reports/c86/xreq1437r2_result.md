@@ -4,4 +4,4 @@ Walk submitted: run 285592554810666 on my-aws against App https://inspire-c98-xr
 REQ-1437_desktop PASS 1440x900, run 285592554810666 on my-aws, App inspire-c98-xreq1437 (dev 65749d6aa as v1.6.2-rc.8-dry): 65 GET routes probed, statuses 200x19 400x5 403x39 404x2, no 5xx (GET /api/dbc/info 200), console errors 0, page errors 0, bad responses 0; shot shots/REQ-1437_desktop.png in results folder /Workspace/Users/amr.ali@databricks.com/c98_xreq1437r1/xreq1437_20261219T073603Z
 REQ-1437_laptop PASS 1280x800, same run and App: same 65 routes and statuses, no 5xx, console 0, page 0, bad 0; shot shots/REQ-1437_laptop.png in the same folder
 D-33 cleanup: App inspire-c98-xreq1437 deleted (state DELETING on my-aws); schema amr_ali_cat.c98_xreq1437_walk deleted (get returns does-not-exist). Nothing else created. No code change on this branch (0 src lines, 0 test lines).
-DONE 913eb3db1
+DONE fa2a15ca0
