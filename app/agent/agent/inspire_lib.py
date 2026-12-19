@@ -22754,6 +22754,91 @@ def implement_rank_rows_problems(cells) -> list:
     return [f"{min(early)[2]}, so the run stops with a NameError: no go/inspire cell provides {name}, so define it yourself at the top "
             "level of a cell above the first cell that calls it, as the rank rule says"]
 
+def _implement_cell_trees(cells):
+    """(label, tree) for every parsed cell, or None when a cell does not parse: the checks below then say nothing, since the gate for an
+    unparseable cell already sent it back and a name a broken cell defines is unknown."""
+    trees = [(label, _implement_cell_tree(source)) for label, source in cells or []]
+    return None if any(tree is None for _label, tree in trees) else trees
+
+def implement_not_applicable_problems(cells) -> list:
+    # REQ-1473: inspire_write_result refuses not_applicable=[widget] when the run recorded no denominator for it, but only at the end of the
+    # run, after every step has run, so the run stopped without writing. The notebook says the same thing in its source: a criterion listed
+    # in not_applicable= with no inspire_record_denominator(key, ...) call (or inspire_topk_stability, which records candidate_alerts).
+    trees = _implement_cell_trees(cells)
+    calls = [(label, node) for label, tree in trees or [] for node in ast.walk(tree) if isinstance(node, ast.Call)]
+    recorded = {call.args[0].value for _label, call in calls if _implement_called_name(call) == "inspire_record_denominator"
+                and call.args and isinstance(call.args[0], ast.Constant)}
+    if any(_implement_called_name(call) == "inspire_topk_stability" for _label, call in calls):
+        recorded.add("candidate_alerts")
+    problems = []
+    for label, call in calls:
+        for keyword in call.keywords:
+            if keyword.arg != "not_applicable" or not isinstance(keyword.value, (ast.List, ast.Tuple, ast.Set)):
+                continue
+            for item in keyword.value.elts:
+                rule = INSPIRE_DENOMINATOR_RULES.get(item.value) if isinstance(item, ast.Constant) else None
+                if rule and rule[0] not in recorded:
+                    problems.append(f"{label} line {call.lineno} lists {item.value} in not_applicable=, but no step calls "
+                                    f"inspire_record_denominator({rule[0]!r}, count) with the count {item.value} divides by, so the run "
+                                    f"stops at the write with 'its denominator is not recorded this run': record {rule[0]} in the step "
+                                    "that measures the criterion, before the write, as the not applicable rule says")
+    return problems
+
+def implement_value_formula_problems(cells) -> list:
+    # REQ-1473: a notebook that writes value_at_stake through inspire_write_result with no top-level VALUE_AT_STAKE_FORMULA stops at the
+    # write, after every step has run, with 'the notebook has no VALUE_AT_STAKE_FORMULA'. The cells say so before the first run.
+    trees = _implement_cell_trees(cells)
+    if not trees:
+        return []
+    defined = any(isinstance(node, (ast.Assign, ast.AnnAssign)) and any(
+        isinstance(target, ast.Name) and target.id == INSPIRE_VALUE_FORMULA_NAME
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target]))
+        for _label, tree in trees for node in tree.body)
+    writes = any(isinstance(node, ast.Call) and _implement_called_name(node) == "inspire_write_result"
+                 for _label, tree in trees for node in ast.walk(tree))
+    names = any(isinstance(node, ast.Constant) and node.value == INSPIRE_VALUE_AT_STAKE
+                for _label, tree in trees for node in ast.walk(tree))
+    if defined or not (writes and names):
+        return []
+    return [f"no cell defines {INSPIRE_VALUE_FORMULA_NAME} at its top level, so the run stops at inspire_write_result, after every "
+            f"step has run, with: {inspire_value_formula({}, [])[1][0]}"]
+
+IMPLEMENT_PRIOR_ROWS_FRAME_RE = re.compile(r"ROWS\s+BETWEEN\b.*?\bAND\s+1\s+PRECEDING", re.I | re.S)
+IMPLEMENT_ONE_ROW_CALLS = ("dropDuplicates", "drop_duplicates", "groupBy", "groupby", "distinct")
+
+def _implement_prior_rows_bound(node) -> bool:
+    return (isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant)
+            and node.operand.value == 1) or (isinstance(node, ast.Constant) and node.value == -1)
+
+def implement_prior_window_problems(cells) -> list:
+    # REQ-1473: a feature window over the rows before the current one (rowsBetween(..., -1) or ROWS BETWEEN ... AND 1 PRECEDING) also
+    # reads the other rows of the same date, so a second order on a day reads the first one as its history and the leakage check
+    # stops the run. The range frame on the date as a day number does not. A function that first reduces its frame to one row per key
+    # and date (dropDuplicates, groupBy, distinct) may keep the rows frame, as the rule says.
+    problems = []
+    for label, tree in _implement_cell_trees(cells) or []:
+        scopes = [tree] + [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        for scope in scopes:
+            own, todo = [], list(ast.iter_child_nodes(scope))
+            while todo:
+                node = todo.pop()
+                own.append(node)
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    todo.extend(ast.iter_child_nodes(node))
+            if any(isinstance(node, ast.Call) and _implement_called_name(node) in IMPLEMENT_ONE_ROW_CALLS for node in own):
+                continue
+            for node in own:
+                rows = (isinstance(node, ast.Call) and _implement_called_name(node) == "rowsBetween" and len(node.args) == 2
+                        and _implement_prior_rows_bound(node.args[1]))
+                rows = rows or (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                                and IMPLEMENT_PRIOR_ROWS_FRAME_RE.search(node.value) is not None)
+                if rows:
+                    problems.append(f"{label} line {node.lineno} reads the earlier rows with a rows frame, which also counts the other "
+                                    "rows of the same date, so a second order on a day reads the first one as its history and the "
+                                    "leakage check stops the run: use the range frame on the date as a day number, "
+                                    "`.orderBy(F.datediff(date, F.lit('1970-01-01').cast('date'))).rangeBetween(Window.unboundedPreceding, -1)`")
+    return problems
+
 def _implement_source_name_re(table: str):
     parts = [p.strip().strip("`") for p in str(table or "").split(".") if p.strip().strip("`")]
     return scope_read_pattern(parts) if len(parts) == 3 else None
@@ -64224,6 +64309,8 @@ class JobLauncher:
                 + implement_training_sample_problems(cells, required=training_sample)
                 + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
                 + implement_grouping_problems(cells, grouping)
+                + implement_not_applicable_problems(cells) + implement_value_formula_problems(cells)
+                + implement_prior_window_problems(cells)
                 + implement_source_read_problems(cells, sources) + implement_join_key_problems(cells, joins)
                 + implement_row_filter_problems(cells, row_scope, row_columns))
 
