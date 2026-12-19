@@ -1,0 +1,4 @@
+REQ-229 FIXED-ON-DEV (pending proof) cbd61fded: prior fixes already on origin/dev: b5aa38714 (v144 line-303 case expects no added action columns, D-G17-6 4d), 41cb93e54 (v144 engine stand-in), 96f34183b (shell test shims), 71ad1ff43; merged in train D 3814bbfd0. Row is shell list-query contract tests, no screen: NOT-WALKABLE, the passing test run is the proof.
+Proof run: py suite on my-aws at cbd61fded, files v144_contract, v144_app_data, v147_app_ai, v149_app_money, v166_app_owner_sync, v197_app_ten_million_rows.
+REQ-229 NOT-WALKABLE cbd61fded 64220357570481 pass (my-aws py suite TERMINATED:SUCCESS; shell list-query contract tests, no screen; fix already on dev via b5aa38714, 41cb93e54, 96f34183b, 71ad1ff43). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE cbd61fded
