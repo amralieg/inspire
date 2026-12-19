@@ -13,4 +13,4 @@ REQ-441_desktop PASS bulk Calculate value for 3 ticked use cases at 1440x900, co
 REQ-441_laptop PASS same walk at 1280x800, console=0 page=0 bad responses=0, run 325274565436087
 REQ-784 PASS desktop and laptop (REQ-784 code on origin/dev b2cd678d7/5aee5516a/8049c5dd7; unit valueBulk.test.mjs 16/16). Served hash: checked via the App's active deployment source bundle, not by fetching an asset hash.
 D-33 cleanup: App inspire-c98-q784 deleted (apps list shows none); schema c98_wk8_inst._inspire dropped (SQL SUCCEEDED). Created and not deleted: none. The walk's results folder in the workspace is kept as evidence.
-DONE cac59b4df
+DONE 4f23d5deb
