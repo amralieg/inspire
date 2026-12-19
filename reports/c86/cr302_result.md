@@ -3,4 +3,4 @@ REQ-302 ALREADY-ON-DEV 5a1aa683a app/agent/agent/app_shell/web/test/rc2RecordPan
 REQ-302 NOT-WALKED: no existing built MVP App; the brief bars creating an App and my-gcp/my-uae/my-adp. work.test.mjs and entityMatching.test.mjs need playwright (not installed locally); not run, to be proven on the coordinator's CI.
 NOTE: goal line reads "Your job is to answer: <question>, now look at this record: ..." versus Amr's "Your job is to <...>"; left as decided by the existing test.
 No Apps, jobs, alerts, dashboards or Genie spaces created. No code change.
-DONE cf88ab23f
+DONE 35b169f9e
