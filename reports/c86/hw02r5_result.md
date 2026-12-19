@@ -20,3 +20,4 @@ hw02r5 continuation: hw02r4's pushed file already read run 1017930344075634 (my-
 REQ-1146 FAIL (unchanged): no viewport walk proof; walker cannot load the workspace UI CDN (ui-assets CORS/ERR_FAILED); shots in reports/c86/shots are blank and NOT proof. First file to look at: app/scripts/live_walk/walk634.mjs (needs a walker that reaches the UI CDN, plus a dashboard whose tables exist).
 REQ-1105 NOT-WALKABLE (ledger DONE, superseded by REQ-1108/REQ-1111); installer evidence run 90447510148335 SUCCESS my-gcp.
 hw02r5 D-33: no App, job, alert, dashboard or Genie space created; nothing to delete. No new serverless run submitted. Not worked: other REQ ids, ledger flips.
+DONE 3e72033cb
