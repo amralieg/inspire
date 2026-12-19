@@ -40,6 +40,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
   const btn = page.getByRole('button', { name: /^Build MVP/ });
   meta.buildButtons = await btn.count();
+  meta.ucs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((c) => c.getAttribute('aria-label').replace(/^Select /, '')));
   if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
@@ -92,6 +93,9 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
         meta.pickedSchema = `${cat}.${sch}`; await page.waitForTimeout(1500);
       }
     }
+    // REQ-288 walk: the name check blocks Next on the step that holds the App name, so take the suggested free name inside the loop (not after it).
+    const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
+    if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
@@ -102,8 +106,6 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     (meta.wizardTrace = meta.wizardTrace || []).push({ k, moved: before !== after, nextDisabled: await n.first().isDisabled().catch(() => null), alerts: (await dlg.locator('[role=alert]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 200), text: after.slice(-220) });
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
-  const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
-  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
 
   if (!(await start.count())) { meta.wizardText = (await dlg.innerText().catch(() => 'no dialog')).replace(/\n+/g, ' / ').slice(0, 1200); meta.stepsSeen = stepsSeen.map((s) => s.text.slice(0, 300)); throw new Error('never reached the final Build it Now button'); }
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
@@ -121,6 +123,23 @@ if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () =
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
+// REQ-595 (c104w100r2c1r2): --stop-after starts the build above, then stops it from the build page so the run holds one stopped build; the walk ends here.
+if (a['stop-after']) {
+  await row('B03s_stop_build', 'Stop the started build from its build page', async () => {
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.goto(`${APP}/#/build/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+    const stop = page.getByRole('button', { name: /Stop the build/ }).first();
+    for (let k = 0; k < 24 && !(await stop.count()); k++) { await page.waitForTimeout(10000); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 3000); }
+    meta.buildPageText = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
+    if (!(await stop.count())) throw new Error('no "Stop the build" button appeared on the build page');
+    await stop.click(); await page.waitForTimeout(3000);
+    const ok = page.getByRole('dialog').getByRole('button', { name: /Stop/ }).last();
+    if (await ok.count()) await ok.click();
+    await page.waitForTimeout(15000);
+    meta.afterStop = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
+  });
+  res.meta = meta; res.save(); await browser.close(); process.exit(0);
+}
 await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
   await page.keyboard.press('Escape').catch(() => {});
   const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000; let label = '';
