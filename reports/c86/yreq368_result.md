@@ -1,1 +1,2 @@
 REQ-368 DUPLICATE scratch/c98_yreq368 3814bbfd0 Row is a decision record (D-UI1B, D-PROF2A, D-VER3A, D-EXTRA4), not a build ask: Evidence empty, live acceptance check "not in RC2 scope". Already closed as DUPLICATE by earlier builder q368 (c433ec946, on origin/dev). Profile behaviour is tracked by REQ-364/REQ-365 (DONE); REQ-353/REQ-357 are their own OPEN rows; REQ-355/REQ-356 DONE (ledger.md on origin/dev 3814bbfd0). NOT-WALKABLE: no code change, no install, no live walk. Created nothing (D-33: nothing to delete). Lines added/removed: src 0/0, tests 0/0.
+DONE 0ca11b2b3
