@@ -1,0 +1,2 @@
+REQ-0852 FIXED scratch/c98_m0852 80ffe7d91 already on origin/dev since 90803f643 (v176 gate allows requirements.txt of exactly fastapi and uvicorn and fails on any other package, planted-pandas must-fail cases; v142 asserts "fastapi\nuvicorn\n") and a75c2ae0b/fcbe1a93e (D-C68-4). Local run on dev 80ffe7d91: v176_offline_gate_test -k requirements 1 passed; v142_merge_test 52 passed. No code change needed. NOT-WALKABLE: a test-gate change, no UI surface; the passing tests are the proof. Created no Apps, jobs or other assets (D-33: nothing to delete).
+DONE 80ffe7d91
