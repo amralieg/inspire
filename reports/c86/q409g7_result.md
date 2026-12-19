@@ -1,3 +1,3 @@
 # q409g7 result (REQ-409)
 REQ-409 DUPLICATE scratch/c98_q409g7 b27a6ed39 superseded by REQ-418 (decided D-SL-10B, D-SL-11): Inspire and its builds run as the App service principal, so the schema-mode run-as-me regression (installer/inspire_setup.py run_as = bool(schema_pair)) no longer exists; closing grep for "run_as = bool" in app/installer/inspire_setup.py returns no match on origin/dev b27a6ed39. Earlier run-as-me fixes (851e33d41, 9d39d52aa, 1dcb3f51c, 76e5f923f, 5195b9377, 6b2cc3647) are on dev; their test files were deleted by 759a0c82d (REQ-418). Identity tests now: app/backend/test/spIdentity.test.js, routeIdentityServer.test.js. Not run here: no node deps on this Arclet, and serverless node suites are on the D-G13-14 hold; the coordinator's GitHub CI covers them. No walk (superseded, no code change). Nothing created, so nothing to delete (D-33).
-DONE aa44b0017
+DONE e8cb59621
