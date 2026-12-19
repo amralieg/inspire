@@ -14,4 +14,4 @@ REQ-773 PASS build d3e8b1a94 run 573525277989807 my-uae shots REQ-773_desktop.pn
 REQ-774 PASS build d3e8b1a94 run 573525277989807 my-uae shots REQ-774_desktop.png REQ-774_laptop.png: row passed both viewports; sources=6, marketplace 1 (desktop) and 4 (laptop).
 Not done: served asset hash vs build was not re-checked in this session (done by wb55 install step only); REQ-769 SQL comparison not performed because no bulk total was shown. No product code changed.
 D-33 cleanup done: App inspire-c98-wb55 deleted (get says does not exist), schema amrali_semunity.c98_wb55_src dropped, workspace folders c98wb55 and walks/wb55start_*, wb55rev_* x2, wb55r2a_*, wb55r2b_* deleted. No jobs, alerts, dashboards or Genie spaces were created.
-DONE 980b40984
+DONE ce37bf4c2
