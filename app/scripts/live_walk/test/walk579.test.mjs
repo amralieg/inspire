@@ -17,3 +17,9 @@ test('REQ-579: a start answered inline (200) is used as is (must-keep)', async (
   const got = await settleStart(async () => ({ status: 200, json: { session_id: '5', run_id: '6' } }), CASES, defaults, 3, 1);
   assert.equal(got.session_id, '5');
 });
+test('REQ-579: the walker sends the data it matches as 01_uc_metadata (the notebook refuses a Match run with none)', async () => {
+  let body = null;
+  const call = async (url, init) => { body = JSON.parse(init.body); return { status: 200, json: { session_id: '1', run_id: '2' } }; };
+  await settleStart(call, CASES, defaults, 1, 1, { '01_uc_metadata': 'c.s.t1,c.s.t2' });
+  assert.deepEqual(body.params, { '01_uc_metadata': 'c.s.t1,c.s.t2' });
+});
