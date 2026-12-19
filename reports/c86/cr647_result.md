@@ -1,0 +1,5 @@
+REQ-647 ALREADY-ON-DEV 5967d9394 (code: app/frontend/src/components/startWizard/DomainsStep.jsx; origin/dev 43b998d47)
+REQ-647 ON-DEV: tiles in a 5-column grid (data-wiz-domains-grid), each tile with Remove/Merge/Split icon buttons, a big "+" Add domain tile, "Remove all" button, no "Domain actions" button. Covered by existing UI tests: app/frontend/test/ui/c19Ux4Steps.ui.test.mjs (asserts Domain actions count 0), d4Domains.ui.test.mjs, req608Lane8.ui.test.mjs (icon buttons), and journey.mjs --stop-after domains (5814aff3d).
+Live proof already on dev (reports/c86/q647r5_result.md): REQ-647 PASS 1440x900 and 1280x800, my-aws, v1.6.2-rc.6 assets index-DI01s6Qu.js, tiles=5 perRow=5, Merge+Remove+Split on every tile, add tile=1, Remove all=1, Domain actions=0, 0 console errors; screenshot reports/c86/q647r5_shots/REQ-647_domains_1280x800.png.
+NOT RE-RUN this session: the Playwright UI tests (no node_modules in the fresh clone; serverless node-suite hold D-G13-14 forbids a new serverless run). Cite GitHub CI for this branch once pushed. No code change, no App/job created, nothing to clean up (D-33).
+DONE 6a9d24d6c
