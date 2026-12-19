@@ -17,3 +17,4 @@ q549g7r5: GitHub CI run 50441384872 (PR #22, sha debcfa28d) finished FAILED, but
 Not worked on: the unrelated liveWalkDryRun and browser wizard failures (not REQ-549; belong to their own rows).
 Created no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete). No serverless node run submitted (D-G13-14 hold).
 REQ-549 PASS b27a6ed39 dev already delivers it (fix 8a386a189, test 9de1a2f6f); GitHub CI run 50441384872 job 155643351615 shows both REQ-549 byte tests passing
+DONE b27a6ed39
