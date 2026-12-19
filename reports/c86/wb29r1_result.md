@@ -1,0 +1,6 @@
+# wb29 live-walk proof (REQ-0843 REQ-0844 REQ-104 REQ-125 REQ-141 REQ-171)
+Build: dry-run v1.6.2-rc.9 of origin/dev d3e8b1a94, installed on my-aws as scratch App inspire-c98-wb29 (installer run 456693135990603 SUCCESS).
+Walk run 451823783257862 (my-aws, walk0843.mjs, covers REQ-0843 and REQ-0844 at 1440x900 and 1280x800) submitted.
+D-33 cleanup still to do: App inspire-c98-wb29, its installer workspace folders, and the walk results folder.
+REQ-0843 PASS d3e8b1a94 walk run 451823783257862 (my-aws, App inspire-c98-wb29, walk0843.mjs) shots walk results folder shots/REQ-0843_desktop.png and _laptop.png: expanding amrali_wwi listed 161 schemas in 21295 ms at 1440x900 and 160 in 10063 ms at 1280x800, both inside the 40000 ms picker budget; 0 console errors, 0 page errors, 0 4xx/5xx. Not shown: a cold-warehouse expand and the served asset hash (the walk does not read it).
+REQ-0844 BLOCKED d3e8b1a94 walk run 451823783257862: not proven. The walk found 0 SHOW SCHEMAS statements in query history (statuses []), so the check 'none left RUNNING' is vacuous: the expand never hit the 40000 ms budget, the timeout-then-cancel path (server.js answeredOrCancelled, line 2018) was not exercised. Proof needs the App with INSPIRE_PICKER_BUDGET_MS set low (e.g. 1) and a SHOW SCHEMAS status of CANCELED in history.
