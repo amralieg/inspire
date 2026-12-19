@@ -68,3 +68,6 @@ Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie spa
 - GR-5 1 c29RunCard, repoRoot (2 tests) and leak scan stay as recorded above: each needs an assertion change, a repo secret or history rewrite, which this lane may not do.
 - Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie space created.
 WAITING 50531015940 github read the run (gh api repos/amralieg/inspire/actions/runs/50531015940); all jobs success except the named GR-5, repoRoot and leak scan rows, then write DONE with the pushed tip SHA, or red then fix on scratch/c98_mtrXr7 and re-dispatch ci.yml
+
+## mtrXr8 (continues mtrXr7)
+- Run 50531015940 (on 0f43cd429, 42 commits behind dev) was red in 9 jobs: python unit 1,3,6,8 /10, frontend browser 3/6 and 4/6, backend node, checks (size, leak, repoRoot), release gate. It predates the dev merge, so mtrXr8 merged origin/dev (conflicts only in generated files, taken from dev and regenerated: both notebook copies, inspire_lib.py, app_shell.b64), regenerated embed/gen_notebooks/bundle, both copies cmp-identical, ast clean, 5.86 MB, noCompanyNames 11/11.
