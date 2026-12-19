@@ -32,3 +32,7 @@ test('wkx3r8: the wizard row records a per-click stall trace so a stuck step sho
   assert.match(src, /meta\.wizardTrace/);
   assert.match(src, /nextDisabled/);
 });
+test('wb62r4: --new-app picks the wizard\'s Create a new App radio (data-app-place="new") instead of joining another walk\'s App', () => {
+  assert.match(src, /a\['new-app'\]/);
+  assert.match(src, /\[data-app-place="new"\] input\[type=radio\]/);
+});
