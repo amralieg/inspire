@@ -70,3 +70,11 @@ test('B06 cause quotes what the page shows beside each missing asset label (REQ-
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Not published yet / Alert none` }).seen, /Dashboard seen: "Dashboard Not published yet/);
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published` }).seen, /Alert seen: absent/);
 });
+import { mvpListState } from '../mvpChecks.mjs';
+test('B01 must-keep: an already-built row (Open MVP only) passes', () => {
+  assert.equal(mvpListState({ open: 1 }).state, 'built');
+  assert.equal(mvpListState({ build: 2, open: 1 }).state, 'build');
+});
+test('B01 must-fail: a list with no MVP button is caught', () => {
+  assert.match(mvpListState({}).cause, /no Build MVP/);
+});

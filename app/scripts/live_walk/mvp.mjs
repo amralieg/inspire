@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep } from './mvpChecks.mjs';
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListState } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -39,7 +39,10 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
   const btn = page.getByRole('button', { name: /^Build MVP/ });
   meta.buildButtons = await btn.count();
-  if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
+  const state = mvpListState({ build: meta.buildButtons, open: await page.getByRole('button', { name: /^(Open|Rebuild) MVP/ }).count(), building: await page.getByRole('button', { name: /^Building/ }).count() });
+  if (state.rag === 'FAIL') throw new Error(state.cause);
+  meta.listState = state.state;
+  if (!meta.buildButtons) return state.state === 'built' || state.state === 'building' ? { note: state.note || state.state } : undefined;
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
 });

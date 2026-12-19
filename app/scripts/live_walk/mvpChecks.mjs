@@ -44,3 +44,11 @@ export function mvpStorageStep({ steps = [] }) {
   if (!line) return { rag: 'FAIL', cause: 'no line says which storage Inspire decided' };
   return { rag: 'PASS', decided: line[0] };
 }
+
+// B01 (REQ-E2E-01): the Review list offers a Build MVP button, or for a use case an earlier run already built, Open MVP or Rebuild MVP; Building means a build is running.
+export function mvpListState({ build = 0, open = 0, building = 0 }) {
+  if (build) return { rag: 'PASS', state: 'build' };
+  if (open) return { rag: 'PASS', state: 'built', note: 'rows already built offer Open MVP' };
+  if (building) return { rag: 'PASS', state: 'building' };
+  return { rag: 'FAIL', cause: 'no Build MVP, Open MVP or Building button on the list' };
+}
