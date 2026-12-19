@@ -46,3 +46,5 @@ D-33: Apps inspire-c98-qe2e01f1 and inspire-c98-qe2e01f1r3 do not exist. App ins
 DONE d5031b3e7
 r6 (re-dispatch 4, stale brief): runs 785409705748269 and 881833057501744 already read (TERMINATED:SUCCESS, my-aws). Rows unchanged: B01-B03 PASS, B04 FAIL (build run 819561644240029, REQ-1481 class), B05/B06 BLOCKED on B04. App inspire-c98-qe2e01f1 and r3/r3b are gone. App inspire-c98-qe2e01f1r3c (STARTING on my-aws) was not made by this session or by r3-r6 results here, so I left it alone. I submitted no run, made no job, alert, dashboard or Genie space, changed no code. Not worked on: fresh dev install and MVP re-walk.
 DONE 36a4fc42a5
+r6 (re-dispatch 5, stale brief, 20:29Z): the MVP cell never read Open MVP: build run 819561644240029 FAILED (TypeError, REQ-1481 class), and the HARD STOP bars an MVP rerun, so no mvp.mjs walk was submitted. Rows unchanged: B01-B03 PASS, B04 FAIL, B05/B06 BLOCKED on B04. D-33 re-checked on my-aws: Apps inspire-c98-qe2e01f1, r3 and r3b do not exist; I made no job, alert, dashboard or Genie space. Not worked on: REQ-1481 generator fix, other REQ rows.
+DONE 98cb60857
