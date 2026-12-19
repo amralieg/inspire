@@ -31,6 +31,8 @@ async function row(ctx, id, title, fn) {
   r.shot = `shots/${id}_${viewport}.png`;
   await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
   Object.assign(r, since(log, m));
+  // A row that fails with the Build MVP wizard open must not cover the next row (wb37r4: one stuck modal turned four rows red).
+  for (let i = 0; i < 3 && await dlg(page).count(); i++) { await page.keyboard.press('Escape').catch(() => {}); await settle(page, 500); }
   r.url = page.url().replace(APP, ''); r.seconds = Math.round((Date.now() - t0) / 1000);
   const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
   r.rag = r.failures.length || dirty ? 'FAIL' : 'PASS';
@@ -53,6 +55,8 @@ async function req514(ctx, c) {
   await btn.first().waitFor({ state: 'visible', timeout: 20000 });
   await click(ctx, btn, 'click Build MVP on the first use case');
   await dlg(page).waitFor({ state: 'visible', timeout: 20000 });
+  // The wizard shows "Loading the steps..." first; a walk that reads the buttons at once sees none (wb37r4 saw 0 Next clicks).
+  await dlg(page).locator('[data-choice="outputs"], button:has-text("Next")').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
   const outputs = dlg(page).locator('[data-choice="outputs"]');
   let steps = 0;
   for (; steps < 14 && !(await outputs.count()); steps++) {
