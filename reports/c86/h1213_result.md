@@ -1,2 +1,2 @@
 REQ-1213 DUPLICATE scratch/c98_h1213 dc1836acb ledger row (app/docs/requirements/ledger.md line 1525 on origin/dev) records itself as "duplicate of REQ-004 and REQ-022 | not in RC2 scope"; it is a walk relay (walk004b), not a separate defect. Work is tracked under REQ-004 (ledger line 190) and REQ-022 (line 208). Earlier REQ-1213 commits (c104w22s* series) are walk-status docs only. No code change, no App/job created, nothing to clean up (D-33).
-DONE 474a0a7d0
+DONE d8e819840
