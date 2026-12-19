@@ -1,0 +1,6 @@
+# q700c27g7r1 result
+REQ-700-c27 FIXED scratch/c98_q700c27g7 b27a6ed39 already on origin/dev since a8da2df4b (agent: REQ-658 / REQ-700-c27 signal gap readout): signal-column gate stores self.signal_column_gaps, _v130_results_keys() emits signal_column_gaps, v130UseCase.signalColumnGaps feeds ResultsInsights.jsx. Fail-first tests on dev: app/agent/tests/unit/req700c27_signal_readout_test.py, app/frontend/test/req700c27SignalGaps.test.mjs. No new code needed (earlier attempts q700c27 and q700c27r1 reached the same conclusion).
+REQ-700-c27 NOT-WALKABLE the readout appears only when an LLM discovery run leaves a role-bearing column unread by every use case; not forceable from the UI. Proof is the serverless test run below. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+Serverless proof run submitted: run_id 751231659452781 on my-aws, suite py, files req700c27_signal_readout_test.py + req413_table_coverage_test.py, sha b27a6ed395526c2791a7179cc053d30f7a29f98e.
+REQ-700-c27 PASS scratch/c98_q700c27g7r1 b27a6ed39 serverless run 751231659452781 on my-aws (job run 736403570471954, suite py, req700c27_signal_readout_test.py + req413_table_coverage_test.py): TERMINATED SUCCESS, 26 passed, 0 failures. No App/job/alert/dashboard/Genie created (D-33: nothing to delete).
+DONE b27a6ed39
