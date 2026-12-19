@@ -1,2 +1,2 @@
 REQ-539 ALREADY-ON-DEV 722c7b188 (ancestor of origin/dev 43b998d47; focus_spec.schema.json, focus_spec.py validator, web/src/focusSpec.js) tests: app/agent/tests/test_req539_focus_spec.py 7 passed (pytest), app/agent/agent/app_shell/web/test/focusSpec.test.mjs 5 pass 0 fail (node --test). The tests were added in the same commit as the validator, so they have no validator-free parent to fail on; no new test needed. Agent and UI untouched, no notebook regeneration needed. NOT-WALKED (schema/validator row, no live proof required).
-DONE 79850edba
+DONE f74c97178
