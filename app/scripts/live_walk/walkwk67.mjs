@@ -12,6 +12,23 @@ const browser = await launch();
 const meta = {}; const save = () => { res.meta = meta; res.save(); };
 const limitMs = Number(a.limit || 150) * 1000;
 
+// REQ-769: the run list has no /review/ anchors; each card has an "Open run <name>" button. Click them in turn and keep the first run whose review page lists use cases.
+async function findSessions(page, max = 8) {
+  const names = await page.getByRole('button', { name: /^Open run / }).evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')));
+  const found = [];
+  for (const name of names.slice(0, max)) {
+    await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
+    await page.getByRole('button', { name, exact: true }).first().click();
+    await page.waitForURL(/#\/review\//, { timeout: 15000 }).catch(() => {});
+    const m = page.url().match(/#\/review\/([^/?#]+)/);
+    if (!m) continue;
+    const ok = await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false);
+    if (ok) { found.push(m[1]); break; }
+  }
+  await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
+  return found;
+}
+
 async function row(page, log, id, vp, fn) {
   const m = mark(log); const r = { id: `${id}_${vp}`, req: id, viewport: vp };
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
@@ -32,7 +49,8 @@ for (const vp of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   let sessions = [];
   await row(page, log, 'REQ-AUD-12', vp, async () => {
     await page.locator('[data-run-boxes]').first().waitFor({ state: 'visible', timeout: 45000 });
-    sessions = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="/review/"]')].map((e) => e.getAttribute('href').split('/review/')[1].split(/[/?]/)[0]))]);
+    // Run cards open through an "Open run <name>" button (ChoosePage), not an anchor: find a finished run with use cases by clicking them in turn.
+    sessions = await findSessions(page);
     const boxes = await page.locator('[data-run-boxes]').count();
     const saved = await page.locator('[data-saved-open]').count();
     const texts = await page.locator('[data-saved-open]').evaluateAll((es) => es.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
