@@ -6,3 +6,4 @@ No fail-first test added: a test of this rule could only assert document text, w
 APP: none (no code commit). Agent notebooks, bundle and frontend untouched, so no regeneration. noCompanyNames test not needed (docs-only change).
 Live proof: NOT-WALKED (no behaviour to walk).
 Ledger: row stays a process rule. Recommend the coordinator close it as "rule recorded, not a product defect" (D-n by the coordinator), since earlier builders c104w35 and c104w83 reached the same finding.
+DONE 198e6ebff
