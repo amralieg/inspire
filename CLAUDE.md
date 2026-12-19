@@ -70,6 +70,8 @@ Run on a scratch App on an installed build, never a local server. Check: served 
 
 Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand a build to the owner. Finish every feature and bug first, merge, install the final build, then walk; never hand over a build whose features or bugs are still open, and re-walk after any later change.
 
+ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. An ETA that cannot be computed from the open rows is written as unknown with the missing input, then worked until it is known.
+
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
 ## 4. Release flow
