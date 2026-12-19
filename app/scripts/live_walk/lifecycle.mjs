@@ -30,7 +30,7 @@ const submit = (spec, more = {}) => api('POST', `/api/inspire/implement/submit?$
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s; return stepBuilt(what, minVer, s); }); } catch (e) { if (/^timed out/.test(e.message)) throw new Error(`${e.message}; last read: ${describeBuildStatus(last)}`); throw e; } };
-const stepBuilt = (what, minVer, s) => { if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; };
+const stepBuilt = (what, minVer, s) => { if (s.st === 'failed') throw new Error(`${what} failed: ${describeBuildStatus(s)}`); return built(s.st) && s.ver >= minVer ? s : null; };
 const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/live?${dbq()}`); const runs = JSON.stringify(r.json.runs || r.json.job_runs || []); return { r, bad: /"result_state":"(FAILED|TIMEDOUT|CANCELED)"/.test(runs) || !r.ok, seen: /"result_state":"SUCCESS"/.test(runs) }; };
 
 const handlers = {

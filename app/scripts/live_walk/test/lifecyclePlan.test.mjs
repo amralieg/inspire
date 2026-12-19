@@ -86,6 +86,7 @@ test('REQ-1151: --mvp-app reuses a granted App name and a build timeout reports 
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.ok(src.includes("mvpAppName(a['mvp-app'])") && !/appName: `lifecycle-\$/.test(src), 'App name comes from mvpAppName');
   assert.ok(src.includes('last read: ${describeBuildStatus(last)}'), 'timeout reports the last read');
+  assert.ok(src.includes('${what} failed: ${describeBuildStatus(s)}') && !src.includes('failed: ${JSON.stringify(s.body)'), 'a failed build reports its status message, not a 300-char JSON cut');
 });
 test('REQ-1151: the walk grades its own discovery session, not the newest session of the shared inspire database', async () => {
   const { readFileSync } = await import('node:fs');

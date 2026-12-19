@@ -73,11 +73,11 @@ export function mvpAppName(wanted = '', now = Date.now()) {
   return String(wanted || '').trim() || `lifecycle-${now.toString(36)}`;
 }
 
-// REQ-1151: a build wait that times out says what it last saw (HTTP status, build status, spec version, first 200 chars of the status message), so a timeout is never a blank.
+// REQ-1151: a build wait that times out says what it last saw (HTTP status, build status, spec version, first 600 chars of the status message), so a timeout is never a blank.
 export function describeBuildStatus(r) {
   if (!r) return 'no status read';
   const l = (r.body && r.body.latest) || {};
-  return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${String(l.status_message || '').slice(0, 200)}`.trim();
+  return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${String(l.status_message || '').slice(0, 600)}`.trim();
 }
 
 // REQ-1151: the inspire database is shared by every walk on the workspace, so the newest listed session may be another walk's. The session of this walk is the one whose
