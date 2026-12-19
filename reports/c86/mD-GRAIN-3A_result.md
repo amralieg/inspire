@@ -1,2 +1,2 @@
 D-GRAIN-3A DUPLICATE scratch/c98_mD-GRAIN-3A 85941850f superseded by REQ-518 (DONE, decided SEC-01 W3) and by the dialog half of REQ-408: a schema or catalog level read grant opens every unrelated table in that schema, so reads stay one line per table (backend/test/sec01_at4_table_level_grants.test.js pins it; coarseGrants is no longer applied to read grants). Making the ask schema or catalog level would reverse a decided security test. No code change, no live walk (nothing to walk), no App or job created.
-DONE 85941850f
+DONE 9a5e8a304
