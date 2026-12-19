@@ -3,3 +3,5 @@ REQ-619 NOT-WALKABLE b27a6ed39: no step seeds a 600 use case run into an install
 Serverless proof submitted: backend/test/c25Scale600.test.js on my-aws, run 826569288422860, sha b27a6ed395526c2791a7179cc053d30f7a29f98e.
 Nothing created on any workspace (no App, job other than the CI run, alert, dashboard or Genie space); D-33 has nothing to delete.
 Run 826569288422860 (my-aws) INTERNAL_ERROR:FAILED, both ci tasks: RuntimeError: no test files selected. Root cause: infrastructure/hold, the serverless runner refuses node suites (REQ-1471 message) so c25Scale600.test.js (backend node suite) was never executed; not a product failure. No resubmit: SERVERLESS CI HOLD forbids node-suite runs. Proof falls to GitHub CI on this branch.
+GitHub CI dispatched on this branch (workflow_dispatch ci.yml): run 50441891561, https://github.com/amralieg/inspire/actions/runs/50441891561. Nothing created on any workspace; D-33 has nothing to delete.
+WAITING 50441891561 github read run conclusion and the c25Scale600 result, then write DONE <sha> with the run id
