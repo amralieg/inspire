@@ -19,6 +19,10 @@ export function pageState({ loading, question, alert }) {
   return question ? 'ready' : 'error';
 }
 
+// Text of a locator that may be absent: a short timeout, so a missing node costs 1 s and not Playwright's 30 s default (60 loop turns of 30 s were 30 min of waiting per viewport).
+export const QUICK_MS = 1000;
+export const quickText = async (loc) => (await loc.first().innerText({ timeout: QUICK_MS }).catch(() => '')).trim();
+
 async function run() {
   const { args, launch, openContext, settle, results, mark, since, APP } = await import('./walklib.mjs');
   const a = args(); const out = a.out; const session = a.session;
@@ -28,7 +32,7 @@ async function run() {
   for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     const ctx = await openContext(browser, { viewport, theme: 'light' });
     const { page, log } = ctx; const dlg = page.locator('[role=dialog]');
-    const push = (r) => { r.viewport = viewport; r.rag = r.failures.length || r.consoleErrors?.length || r.pageErrors?.length || r.badResponses?.length ? 'FAIL' : 'PASS'; if (r.rag !== 'PASS') red++; res.rows.push(r); res.save(); console.log(`${r.rag} ${r.id} ${viewport} ${r.failures.join('; ')}`); };
+    const push = (r) => { r.viewport = viewport; r.rag = r.failures.length || r.consoleErrors?.length || r.pageErrors?.length || r.badResponses?.length ? 'FAIL' : 'PASS'; if (r.rag !== 'PASS') red++; res.rows.push(r); res.save(); console.log(`${r.rag} ${r.id} ${viewport} ${r.failures.join('; ')}${r.dialogText ? ` || dialogText: ${r.dialogText}` : ''}`); };
     let m = mark(log);
     const open = { id: 'REQ-652_open', title: 'Calculate value dialog opens', failures: [] };
     try {
@@ -43,14 +47,14 @@ async function run() {
       await page.waitForTimeout(1500); m = mark(log);
       let state = 'loading', alertText = '';
       for (let w = 0; w < 60 && state === 'loading'; w++) {
-        alertText = (await dlg.locator('[role=alert]').first().innerText().catch(() => '')).trim();
+        alertText = await quickText(dlg.locator('[role=alert]'));
         state = pageState({ loading: await dlg.locator('[data-wizard-loading]').count(), question: await dlg.locator('[data-step-question]').count(), alert: alertText });
         if (state === 'loading') await page.waitForTimeout(2000);
       }
-      const t = async (sel) => (await dlg.locator(sel).first().innerText().catch(() => '')).trim();
+      const t = (sel) => quickText(dlg.locator(sel));
       const q = await t('[data-step-question]'), ex = await t('[data-step-explainer]'), eg = await t('[data-step-example]');
       const r = { id: `REQ-652_step${String(step).padStart(2, '0')}`, title: `Value wizard page ${step}`, question: q, explainer: ex, example: eg, failures: stepFailures({ question: q, explainer: ex, example: eg }) };
-      if (r.failures.length) r.dialogText = (await dlg.first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400) + (alertText ? ` | alert: ${alertText}` : '') + ` | state: ${state}`;
+      if (r.failures.length) r.dialogText = (await quickText(dlg)).replace(/\s+/g, ' ').slice(0, 400) + (alertText ? ` | alert: ${alertText}` : '') + ` | state: ${state}`;
       r.shot = `shots/${r.id}_${viewport}.png`; await page.screenshot({ path: `${out}/${r.shot}` }).catch(() => {});
       Object.assign(r, since(log, m)); push(r);
       const next = dlg.getByRole('button', { name: /^Next/ });
