@@ -5,7 +5,7 @@ import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const PARTS = ['Time saved', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided'];
 // REQ-435 (q435fr6): the App tailors a kind's label to the use case (e.g. "Analyst time saved answering routine order questions"), so a part is found by its name inside the label, not by the whole label.
-export const KIND_RE = { 'Time saved': /time saved/i, 'People productivity': /productivity/i, 'Revenue uplift': /revenue uplift/i, 'Cost cut': /cost cut/i, 'Risk avoided': /risk avoided/i };
+export const KIND_RE = { 'Time saved': /time saved/i, 'People productivity': /productivity/i, 'Revenue uplift': /revenue/i, 'Cost cut': /cost (cut|reduc|sav)/i, 'Risk avoided': /risk avoided/i };
 export const hasPart = (kinds, p) => (kinds || []).some((k) => KIND_RE[p].test(k));
 // Pure: every wrong thing in the state a walk collected (kinds = the labels of the Include ticks on the Kinds page).
 export const problemsOf = (s) => {

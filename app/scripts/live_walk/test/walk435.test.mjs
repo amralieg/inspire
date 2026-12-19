@@ -108,3 +108,10 @@ test('REQ-435: steps fill By whom and Reason before Save in the Edit value panel
     assert.equal(await p.evaluate(() => window.__saved === true), true);
   } finally { await b.close(); }
 });
+
+// REQ-435 fail-first (wb32r5 live run 555372115264265): the Kinds are use-case-specific labels, never the literal part names; the walk must match them by meaning.
+test('REQ-435: live Kinds labels count as the five parts', () => {
+  const live = ['Analyst time saved on manual regional grouping', 'Team productivity gain', 'Revenue from untapped regional markets', 'Cost reduction', 'Geographic concentration risk avoided', 'Brand perception', 'External factor'];
+  assert.deepEqual(PARTS.filter((p) => !hasPart(live, p)), []);
+  assert.equal(hasPart(['Brand perception'], 'Cost cut'), false);
+});
