@@ -67,3 +67,27 @@ test('REQ-189 must fail: the walk builds a use case the session really has, not 
   assert.ok(!/uc: a\.uc \|\| 'N01-U01'/.test(src), 'ctx.uc must not default to a hardcoded id');
   assert.ok(src.includes('ctx.uc = a.uc || firstUseCaseId('), 'L03 must pick the session use case');
 });
+
+test('REQ-189 must fail: L04 waits for the build discovery started and submits only when there is none', async () => {
+  const { readFileSync } = await import('node:fs');
+  const plan = await import('../lifecyclePlan.mjs');
+  assert.equal(typeof plan.firstBuildAction, 'function', 'lifecyclePlan.mjs must export firstBuildAction');
+  for (const st of ['queued', 'filling', 'previewing', 'building_outputs', 'checking']) assert.equal(plan.firstBuildAction(st, 1), 'wait', st);
+  assert.equal(plan.firstBuildAction('ready', 1), 'built');
+  assert.equal(plan.firstBuildAction('ready_with_warnings', 2), 'built');
+  assert.equal(plan.firstBuildAction('', 0), 'submit');
+  assert.equal(plan.firstBuildAction('failed', 1), 'submit');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes('firstBuildAction('), 'L04 must ask firstBuildAction before it submits');
+});
+
+test('REQ-189 must fail: the walk takes the newest session, never the first in the list', async () => {
+  const { readFileSync } = await import('node:fs');
+  const plan = await import('../lifecyclePlan.mjs');
+  assert.equal(typeof plan.newestSessionId, 'function', 'lifecyclePlan.mjs must export newestSessionId');
+  assert.equal(plan.newestSessionId([{ session_id: '1797664059580692961' }, { session_id: '179766533353713591' }]), '179766533353713591', 'an 18-digit id made later beats a 19-digit one made earlier');
+  assert.equal(plan.newestSessionId([{ session_id: '1797665333537135910' }, { session_id: '179766533353713591' }]), '1797665333537135910');
+  assert.equal(plan.newestSessionId([]), '');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes('newestSessionId(s)') && !src.includes('(s[0] || {}).session_id'), 'L03 must use newestSessionId');
+});

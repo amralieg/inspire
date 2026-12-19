@@ -23,6 +23,28 @@ export function firstUseCaseId(list = []) {
   return String(u.id ?? u.use_case_id ?? u.usecase_id ?? u.No ?? u.no ?? '');
 }
 
+// REQ-189: the session this walk's discovery made is the newest one (ids are time-ordered); the list order is never relied on, since earlier walks leave sessions in the same database.
+export function newestSessionId(list = []) {
+  let best = '';
+  for (const x of list || []) {
+    const id = String((x || {}).session_id ?? '');
+    // The first 13 digits are the creation time in ms; the tail varies in length, so whole ids do not compare as numbers.
+    const key = (v) => v.slice(0, 13) + '|' + v.slice(13).padStart(8, '0');
+    if (/^\d{13,}$/.test(id) && (!best || key(id) > key(best))) best = id;
+  }
+  return best;
+}
+
+// REQ-189: what L04 does with the use case's build state. Discovery itself starts the first build (v1), so a walk that submits at once meets
+// 409 "spec v1 is still filling". An active build is waited for, a built one is walked on, only no build at all is submitted.
+export const ACTIVE_BUILD = ['queued', 'filling', 'previewing', 'building_outputs', 'checking'];
+export function firstBuildAction(status = '', version = 0) {
+  const s = String(status || '').toLowerCase();
+  if (ACTIVE_BUILD.includes(s)) return 'wait';
+  if ((s === 'ready' || s === 'ready_with_warnings') && Number(version) >= 1) return 'built';
+  return 'submit';
+}
+
 // Problems in a plan: a required step missing, an unknown or duplicate step, a step that asserts nothing, steps out of order. [] means complete.
 export function planProblems(steps = STEPS) {
   const out = [];

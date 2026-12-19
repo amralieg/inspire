@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, firstUseCaseId } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, firstUseCaseId, firstBuildAction, newestSessionId } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -56,7 +56,7 @@ const handlers = {
   },
   async 'L03-goals'() {
     const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.length ? list : null; }, 300000);
-    ctx.session = ctx.session || String((s[0] || {}).session_id || '');
+    ctx.session = ctx.session || newestSessionId(s);
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const ucList = ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : []);
@@ -69,8 +69,12 @@ const handlers = {
     return { failures: f, asserted: ['sessionFinished', 'useCasesFound'], detail: `session ${ctx.session}, ${n} use cases` };
   },
   async 'L04-build'() {
-    const r = await submit(specOf({ dashboard: false, genie_space: false }));
-    if (!r.ok) return fail(`implement/submit ${r.status} ${r.text}`);
+    // Discovery starts the first build itself (REQ-189): wait for it when one is in flight or done, submit only when there is none.
+    const now = await statusOf();
+    if (firstBuildAction(now.st, now.ver) === 'submit') {
+      const r = await submit(specOf({ dashboard: false, genie_space: false }));
+      if (!r.ok && r.status !== 409) return fail(`implement/submit ${r.status} ${r.text}`);
+    }
     const s = await waitBuilt('first build', 1); ctx.version = s.ver;
     const j = await jobsOk();
     return { failures: [...(j.bad ? [`a job run failed or live unreadable ${j.r.status}`] : []), ...(j.seen ? [] : ['no job run reports SUCCESS'])], asserted: ['buildBuilt', 'jobsSucceeded'], detail: `version ${s.ver} ${s.st}` };
