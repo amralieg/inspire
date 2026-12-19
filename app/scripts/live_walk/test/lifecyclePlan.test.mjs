@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId, jobRunVerdict } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId, jobRunVerdict, builtAppUrl, scriptSrcs, featureServed } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -98,4 +98,13 @@ test('must fix: the job verdict reads finished runs from the status body, not th
   assert.equal(jobRunVerdict({ runs: { ok: true, runs: [] } }).seen, false);
   assert.equal(jobRunVerdict({ runs: { ok: false, error: 'HTTP 403', runs: [] } }).bad, true);
   assert.equal(jobRunVerdict({}).bad, true);
+});
+
+test('must fix: L06 reads the built App itself, not the static App-look catalog (REQ-189)', () => {
+  assert.equal(builtAppUrl('https://walk-app-3642885996758754.14.azure.databricksapps.com', 'lifecycle-abc'), 'https://lifecycle-abc-3642885996758754.14.azure.databricksapps.com');
+  assert.equal(builtAppUrl('', 'x'), '');
+  assert.deepEqual(scriptSrcs('<script type="module" src="/assets/index-1.js"></script><script src="b.js"></script>'), ['/assets/index-1.js', 'b.js']);
+  assert.equal(featureServed(['<html></html>', 'var a="Risk score"'], 'Risk'), true);
+  assert.equal(featureServed(['<html></html>', ''], 'Risk'), false);
+  assert.equal(featureServed([], 'Risk'), false);
 });

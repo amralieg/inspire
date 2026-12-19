@@ -81,3 +81,15 @@ export function jobRunVerdict(body) {
   const states = (Array.isArray(r.runs) ? r.runs : []).map((x) => String(x.state || ''));
   return { bad: states.some((x) => /^(FAILED|TIMEDOUT|CANCELED|INTERNAL_ERROR)$/.test(x)), seen: states.includes('SUCCESS'), why: states.join(',') || 'no runs' };
 }
+
+// REQ-189: L06 asked the static App-look catalog (/implement/app-look, the shells a build can pick) whether the BUILT App serves the vibe feature; it never
+// describes a build, so L06 failed on a good build. The built App lives at the walk App's URL with its own name: same workspace id and domain suffix.
+export function builtAppUrl(walkAppUrl, appName) {
+  const m = /^(https:\/\/)[^./]+?(-\d+)(\..+?)\/?$/.exec(String(walkAppUrl || ''));
+  return m && appName ? `${m[1]}${appName}${m[2]}${m[3]}` : '';
+}
+export const scriptSrcs = (html) => [...String(html || '').matchAll(/<script[^>]+src="([^"]+)"/g)].map((x) => x[1]).slice(0, 8);
+// featureServed: the word the vibe asked for appears in the page or in one of its scripts.
+export function featureServed(texts, word) {
+  return (texts || []).some((t) => String(t || '').includes(word));
+}

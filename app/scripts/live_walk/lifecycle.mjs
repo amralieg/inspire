@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync, readFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, launchRun, firstUseCaseId, walkToken, jobRunVerdict } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, launchRun, firstUseCaseId, walkToken, jobRunVerdict, builtAppUrl, scriptSrcs, featureServed } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -84,7 +84,14 @@ const handlers = {
     return { failures: f, asserted: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'], detail: `version ${s.ver}` };
   },
   async 'L06-app-works'() {
-    const look = await api('GET', `/api/inspire/implement/app-look?${dbq()}`);
+    // REQ-189: read the BUILT App (its own URL), never the static app-look catalog.
+    const built = builtAppUrl(APP, ctx.appName); const texts = []; let served = 'no built App URL';
+    if (built) {
+      const hdr = { Authorization: `Bearer ${walkToken(process.env, readFileSync)}` };
+      const page = await fetch(built, { headers: hdr }).catch((e) => ({ status: 0, text: async () => String(e.message) }));
+      const html = await page.text(); texts.push(html); served = `built App ${page.status}`;
+      for (const src of scriptSrcs(html)) { const r = await fetch(new URL(src, built + '/'), { headers: hdr }).catch(() => null); if (r && r.ok) texts.push(await r.text()); }
+    }
     const h = await api('GET', '/api/health');
     const browser = await launch(); const f = [];
     try {
@@ -97,8 +104,8 @@ const handlers = {
       }
     } finally { await browser.close(); }
     if (h.status !== 200) f.push(`health ${h.status}`);
-    if (!JSON.stringify(look.json).includes('Risk')) f.push(`the built App does not serve the Risk feature (app-look ${look.status})`);
-    return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: `app-look ${look.status}` };
+    if (!featureServed(texts, 'Risk')) f.push(`the built App does not serve the Risk feature (${served}, ${texts.length} texts read)`);
+    return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: served };
   },
   async 'L07-uninstall'() {
     const r = await submit({ ...specOf(), uninstall: true });
