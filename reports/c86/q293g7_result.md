@@ -1,0 +1,2 @@
+REQ-293 FIXED-ON-DEV origin/dev feb9e7a59: the fix (implement_keep_grouping, entity-key refusal for peer comparison, money_label_problems on cards and chart series, discovery fallback) is in app/agent/agent/inspire_lib.py and app/agent/agent/app_shell/server/shell_sql.py (squashed in e80ada8d6); tests app/agent/tests/unit/p89_money_peers_test.py (18 tests). No earlier c98_q293 branch exists. Serverless proof run: 666136894653219 on my-adp.
+WAITING 666136894653219 my-adp read the run output (databricks jobs get-run-output), write PASS/FAIL and DONE
