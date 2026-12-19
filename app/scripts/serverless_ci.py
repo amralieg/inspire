@@ -128,8 +128,9 @@ class Cli:
 
 
 def archive(repo, sha, dest):
-    with open(dest, "wb") as out:
-        a = subprocess.Popen(["git", "-C", repo, "archive", sha], stdout=subprocess.PIPE)
+    top = subprocess.run(["git", "-C", repo, "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+    with open(dest, "wb") as out:  # REQ-471: from the repo root, so a --repo subdirectory keeps the app/ prefix the runner expects
+        a = subprocess.Popen(["git", "-C", top, "archive", sha], stdout=subprocess.PIPE)
         g = subprocess.Popen(["gzip"], stdin=a.stdout, stdout=out)
         a.stdout.close()
         if g.wait() or a.wait():

@@ -222,3 +222,36 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+def test_files_globs_match_repo_relative_paths_as_well_as_basenames(tmp_path):
+    # REQ-471: run 430239068594137 passed backend/test/x.test.js and died "no test files selected" (collect compared it to app/backend/test/x.test.js)
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    d = tmp_path / "app" / "backend" / "test"
+    d.mkdir(parents=True)
+    for n in ("a.test.js", "b.test.js"):
+        (d / n).write_text("")
+    want = ["app/backend/test/a.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == want
+    assert runner.collect(str(tmp_path), "backend", "app/backend/test/a.test.js") == want
+    assert runner.collect(str(tmp_path), "backend", "a.test.js") == want
+    assert runner.collect(str(tmp_path), "backend", "backend/test/*.test.js") == ["app/backend/test/a.test.js", "app/backend/test/b.test.js"]
+
+
+def test_archive_from_subdirectory_keeps_repo_root_paths(tmp_path):
+    """REQ-471: --repo pointing at a subdirectory must still archive from the repo root, else the runner finds no tests."""
+    import subprocess
+    import tarfile
+    top = tmp_path / "top"
+    (top / "app" / "agent" / "tests").mkdir(parents=True)
+    (top / "app" / "agent" / "tests" / "test_x.py").write_text("")
+    git = ["git", "-C", str(top), "-c", "user.email=a@b.c", "-c", "user.name=n"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True)
+    sha = subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    dest = tmp_path / "s.tgz"
+    ci.archive(str(top / "app"), sha, str(dest))
+    assert "app/agent/tests/test_x.py" in tarfile.open(dest).getnames()
