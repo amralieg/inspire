@@ -110,6 +110,14 @@ async function wizard(ctx, launchRun) {
     const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
     if (moved.length) { note(`W04_classify: included ${moved.length} excluded ${moved.length === 1 ? 'table' : 'tables'}: ${moved.join(', ')}`); await settle(page, 1500); }
   });
+  await row(ctx, 'REQ-603_classify_links', 'REQ-603: Classify has Select all / Deselect all and the Links read started by itself (no click) before Next', async () => {
+    await visible(page.locator('[data-wiz-step=tree]'));
+    await page.getByRole('button', { name: 'Select all', exact: true }).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.getByRole('button', { name: 'Deselect all', exact: true }).first().waitFor({ state: 'visible', timeout: 15000 });
+    const t0 = Date.now(); while (!ctx.relAsked && Date.now() - t0 < 90000) await page.waitForTimeout(1000);
+    if (!ctx.relAsked) throw new Error('REQ-603: /api/relationships was not asked after Classify finished, before Next');
+    return { detail: `relationships asked ${ctx.relAsked}x before Next` };
+  });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]'));
     if (!a['stop-after']) return;
     // REQ-639: the Links step is never blank: it shows a summary line, "Found N links in M tables" or "No links found in M tables"
@@ -185,6 +193,7 @@ const cellLoop = async (fn) => {
   for (const [viewport, theme] of CELLS) {
     const ctx = await openContext(browser, { viewport, theme });
     watchValue(ctx);
+    ctx.relAsked = 0; ctx.page.on('request', (r) => { if (/\/api\/relationships/.test(r.url())) ctx.relAsked += 1; }); // REQ-603: the Links read is asked on its own
     ctx.bodies = []; // response bodies of every 4xx/5xx of the App, kept as evidence (never filtered)
     ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
     try { await fn(ctx); } catch (e) { note(`cell ${viewport}/${theme} crashed ${e.message.slice(0, 200)}`); }

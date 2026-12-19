@@ -1,7 +1,0 @@
-REQ-806 first paint: PASS-LOCAL. w63Scale600.ui.test.mjs: before, first row 1.0-1.9 s and it FAILED locally on "a task of Overview or Documents ran 2130 ms" (long tasks 3238/1436 ms); after, first row 0.34-0.54 s, longest task 0.6 s, test passes (3 runs). Local dev-server Chromium, not serverless CI: coordinator must run w63Scale600.ui.test.mjs and c66Wave812Labels.test.mjs on CI.
- Cause 1: ResultsPage built the full document model of all 600 use cases (buildDocModel, ~170 ms) before every paint, though only the Overview reads it; now computed only when view is overview.
- Cause 2: ValueMap placeTags scanned every earlier label and bubble per candidate (O(n^2), ~700 ms of hit/free per Overview render); now a cell grid, same answer as a full scan (test compares 600 labels against the old scan kept as reference).
- Fail-first caveat: the new c66 test (grid == full scan, 600 labels < 150 ms) passes on old code in Node (old 10-33 ms); the proof of the speed-up is the w63 UI test and the profile above, not that unit test.
-REQ-806 PDF: NOT IMPROVED. w86Pdf600 locally 4.7-5.4 s (budget 20 s); CI 19.5-21.4 s. Profile: 3.7 of 5.0 s is pdfLayout.layout (browser layout reads in textOf/box, already tuned W86); portfolio chart ~0.3 s; section generation ~1.0 s. contain:strict on the page root tried: no gain, reverted. A real speed-up needs a structural change in pdfLayout (fewer DOM pages or per-page layout reuse); not done.
-Lines: src +17/-2, tests +26/-0. No workspace assets created.
-BLOCKED PDF speed-up needs a pdfLayout redesign; paint fix pushed
