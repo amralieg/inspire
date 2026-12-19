@@ -1,0 +1,2 @@
+REQ-0842 NOT-WALKABLE scratch/c98_m0842 80ffe7d91 Already satisfied on origin/dev: lane/c67_mvpdeploy head 90803f6433f01f4b6406dbb79f26c8a475eebc5d is an ancestor of origin/dev 80ffe7d91b47e209a72ccf30a1aebf8743ade674 (git merge-base --is-ancestor rc=0; git ls-remote origin lane/c67_mvpdeploy = 90803f64). Merge commits adb3898a7 and e52c51fcf on dev. Row is a branch-landing/process row with no UI to walk; no code change, no App/job/dashboard created.
+DONE 80ffe7d91
