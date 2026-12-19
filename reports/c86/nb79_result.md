@@ -1,1 +1,2 @@
 REQ-646 ON-DEV 0b784f894 test app/frontend/test/req646UcIcon.test.mjs + req646LaunchSchemaIcon.test.mjs PASS (5/5, node --test, run this session on origin/dev 0b784f894; UcIcon catalog=Book, schema=Database, table=Table, view=View; no screen imports its own icon). Prior live PASS: q646r3 c3c92bb2c, serverless walk 377737748103451 on my-aws, both viewports. View icon not seen live (unit-tested). Code change: src 0/0, tests 0/0. Created Apps/jobs: none.
+DONE 977153b78
