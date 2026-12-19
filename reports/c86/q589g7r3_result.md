@@ -5,4 +5,4 @@ Fix: scopePicks depends on a boolean (scopeFromFilters), not on wiz. Closing gre
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
 q589g7r3: no CI run existed for scratch/c98_q589g7r2 (ci.yml triggers only on dev, v15/**, wip/**, or workflow_dispatch); dispatching ci.yml on this branch (same source as 92bb00fbc).
 
-WAITING pending-dispatch github dispatch ci.yml on scratch/c98_q589g7r3 and read the run
+WAITING 50445499093 github read it: gh run view 50445499093 -R amralieg/inspire --json jobs; if frontend browser suite passes d1Req587Shell and c33WizA2Discover and frontend unit passes write "DONE <sha> github run 50445499093", else record the failing assertion as FAIL (head 4e739c417)
