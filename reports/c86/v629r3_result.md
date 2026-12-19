@@ -8,3 +8,4 @@ REQ-629_desktop PASS 1440x900, build v1.6.2-rc.9 (dac97ea84), App https://inspir
 REQ-629_laptop PASS 1280x800, same build, App and run: same clicks and readings (box 224px, scrolled 432, Copied, clipboard 878 chars); 0 console errors, 0 page errors, no 4xx/5xx; shot reports/c86/shots/REQ-629_laptop.png
 D-33: removed the walk results folder /Workspace/Users/amr.ali@databricks.com/walks/v629/v629r2_20261219T150557Z on my-gcp. Created and left: none. App inspire-c98-wk8 is the reused scratch App (not created by this chain).
 Not covered: the run value tags half of REQ-629 (already PASS on my-uae in g629r6); node suites not run (serverless CI hold), no code changed in v629r3 beyond v629r2's installer fix dac97ea84 (its test_req629_* tests; GitHub CI run not cited here).
+DONE f1169f856e03f0fd545108ab66ae5cb2fd85b57b
