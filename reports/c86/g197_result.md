@@ -1,3 +1,3 @@
 REQ-197 NOT-WALKABLE scratch/c98_g197 cbd61fded already fixed on dev by e80ada8d6 (rc.2): the build saves each live scope view definition (context["live_views"]) and _implement_restore_live_views restores them and re-grants App readers when a build fails before publish. Missing: nothing in code. Evidence: on origin/dev cbd61fded, rc2_fix_failed_rebuild_test.py + rc2_fix_candidate_leak_test.py 12 passed (pytest, venv, app/agent). Not walkable: no UI path forces a pre-publish rebuild failure, so no screenshots exist at 1440x900 or 1280x800. Agrees with scratch/c98_q197 and scratch/c98_q197n (b90f2193a, docs only; not yet on dev). The ledger row can move from BUILDING to DONE (tests) once the coordinator accepts NOT-WALKABLE.
 No App, job, alert, dashboard or Genie space created, so nothing to delete (D-33). No code change.
-DONE fba7907a9
+DONE e0096aee4
