@@ -4,3 +4,4 @@ STEP step 1: origin/dev already satisfies REQ-612 (G1-G7 DescribeFocus + route, 
 STEP step 3: live proof already exists from the previous brief, not repeated (no new App created, nothing to delete under D-33): q612r1 walk612 run 925880503238310 on my-gcp, own scratch install of dev f039e503e (installer run 692714776652557), 1440x900 and 1280x800, 0 console errors, no 4xx/5xx, shots reports/c86/q612r1_shots/REQ-612_desktop.png and REQ-612_laptop.png on branch scratch/c98_q612r1 (ba64e4b0c); earlier c104w46r11 walk run 908857507257987 also PASS. q612r1 deleted its App and jobs.
 REQ-612 PASS scratch/c98_yreq612 no source change: dev f039e503e walk run 925880503238310 (my-gcp, both viewports, q612r1 ba64e4b0c); ledger row still says "building", the coordinator should set it DONE.
 Lines added/removed: src 0/0, tests 0/0. Not worked on: no other rows.
+DONE 36ddaef04
