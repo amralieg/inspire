@@ -10,6 +10,11 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(t["max_retries"], 0)
         self.assertEqual(t["spark_python_task"]["parameters"][-2:], ["--row", "genie"])
 
+    # REQ-1427 (wkx2r5): a bare App name as --app made the walker throw "Invalid URL" after a 90 s environment setup; refuse it at submit.
+    def test_app_must_be_a_full_url(self):
+        with self.assertRaises(ValueError):
+            job_spec("n", "/Workspace/x", "inspire-c98-wkx2", "s.mjs", [])
+
     # REQ-761-c27: a walk that cannot run on serverless runs on an ephemeral job cluster (created by the submit, gone after the run),
     # autoscaled up to a stated cap so parallel walks do not each pay for a cluster.
     def test_classic_walk_uses_an_ephemeral_capped_job_cluster(self):
@@ -26,6 +31,26 @@ class JobSpec(unittest.TestCase):
         spec = job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])
         self.assertEqual(spec["environments"][0]["spec"]["client"], "4")
         self.assertNotIn("new_cluster", spec["tasks"][0])
+
+    # REQ-435: an App name instead of its URL made every walk fail at start (TypeError Invalid URL in the walker); the submit refuses it.
+    def test_app_must_be_a_url(self):
+        with self.assertRaises(ValueError):
+            job_spec("n", "/Workspace/x", "inspire-c98-q435", "s.mjs", [])
+        self.assertIn("https://app", job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])["tasks"][0]["spark_python_task"]["parameters"])
+
+    # REQ-1437: walk1437.mjs reads routes1437.txt beside it; walk_task.sh copied only *.mjs, so the walk died with ENOENT before any request.
+    # Every non-.mjs file a walker reads from its own folder must be copied into the walk dir.
+    def test_walk_task_copies_every_data_file_a_walker_reads(self):
+        import glob, re
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        task = open(os.path.join(here, "walk_task.sh")).read()
+        cp = re.search(r'^cp (.*) \$W/pw/\s*$', task, re.M).group(1)
+        for f in glob.glob(os.path.join(here, "*.mjs")):
+            for name in re.findall(r"new URL\('\./([^']+)', import\.meta\.url\)", open(f).read()):
+                if name.endswith(".mjs"):
+                    continue
+                ext = "*" + os.path.splitext(name)[1]
+                self.assertTrue(ext in cp or name in cp, f"{os.path.basename(f)} reads {name}; walk_task.sh cp is: {cp}")
 
 
 if __name__ == "__main__":

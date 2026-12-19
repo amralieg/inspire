@@ -50,6 +50,17 @@ def drop_unimportable(root, files, module, python=None):
     return drop_mentioning(root, files, module)
 
 
+def node_refusal(suite, which=shutil.which):
+    """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
+    (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
+    if suite in ("shell", "frontend"):
+        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
+                "use the GitHub CI job of this commit as its proof" % suite)
+    if suite == "backend" and not which("node"):
+        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
+    return None
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -143,10 +154,10 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
+    refusal = node_refusal(suite)
+    if refusal:
+        raise RuntimeError("REFUSED " + refusal)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
-        print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
-        use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
@@ -172,14 +183,9 @@ def main(sha, suite, shard, files_globs, snapshot):
                 break
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
     else:
-        cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
-        cwd = os.path.join(root, cwd)
-        if use != "backend":
-            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd)
-            print("npm ci rc=%d" % code)
+        cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
-        code, out = run(["node", "--test"] + extra + rel, cwd)
+        code, out = run(["node", "--test"] + rel, cwd)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))

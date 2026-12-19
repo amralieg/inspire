@@ -73,7 +73,8 @@ def default_app(tag):
 
 
 def release_base(tag):
-    return f"https://github.com/{REPO}/releases/download/{tag}"
+    """The installer pins its own release tag; a dry run's work folder tag carries a -dry suffix the installer never has."""
+    return f"https://github.com/{REPO}/releases/download/{tag.removesuffix('-dry')}"
 
 
 WHOLE_SET = ("manifest.json", "inspire-app.zip", "inspire-assets.tar")
