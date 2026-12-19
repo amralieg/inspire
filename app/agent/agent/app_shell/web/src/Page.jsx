@@ -11,7 +11,7 @@ import { Block } from './Blocks.jsx';
 import { blockPlan, gridSpans, slotsOf, withBlocks } from './blocks.js';
 import { Icon } from './icons.jsx';
 import Kpis, { Story, kpiValue } from './Kpis.jsx';
-import ChartCard from './ChartCard.jsx';
+import ChartCard, { loadECharts } from './ChartCard.jsx';
 import { ReviewLink, hubExplain, reviewItem } from './Home.jsx';
 import { genieOn } from './genieAsk.js';
 import PageLink, { usePageAddress } from './PageLink.jsx';
@@ -74,6 +74,7 @@ export function usePageData(pageId, state, ready, nonce = 0, sorts = null, searc
     const timer = setTimeout(() => {
       const asked = JSON.parse(key);
       getPage(pageId, asked.filters, asked.tables, asked.sorts, asked.searches)
+        .then((d) => (Object.keys(d?.charts || {}).length ? loadECharts().then(() => d, () => d) : d))
         .then((d) => { if (mine === seq.current) { setData(d); setError(''); setWaiting(null); } })
         .catch((e) => {
           if (mine !== seq.current) return;

@@ -18,7 +18,7 @@ import tempfile  # noqa: E402
 
 # The gate plants made-up company names; the real list lives outside the repo (INSPIRE_LEDGER_PRIVATE_NAMES).
 _NAMES = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
-_NAMES.write("contoso\nfabrikam\nnorthwind\n" + (pathlib.Path(os.environ["INSPIRE_LEDGER_PRIVATE_NAMES"]).read_text(encoding="utf-8")
+_NAMES.write("contoso\nfabrikam\nnorthwind\njdoe(?!pub\\b)\n" + (pathlib.Path(os.environ["INSPIRE_LEDGER_PRIVATE_NAMES"]).read_text(encoding="utf-8")
                                                 if os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES") else ""))
 _NAMES.close()
 os.environ["INSPIRE_LEDGER_PRIVATE_NAMES"] = _NAMES.name
@@ -121,6 +121,17 @@ def test_sanitizer_removes_every_planted_leak():
     assert lp.find_leaks(clean) == [], clean
     assert counts["12+ digit number"] == 1 and counts["email address"] == 1
     assert counts["paraphrased ask"] == 1
+
+
+def test_sanitizer_removes_handle_built_names_and_service_principal_names():
+    # REQ-277: must-fail case (names like these reached the public ledger); must-keep case (the public repo owner handle and plain app- words).
+    # The handle is the invented "jdoe", supplied through the private names file double above, never a real name in the repo.
+    raw = "grant on jdoe_cat_02.sales to jdoe.user and jdoe_demo tables for app-q7x2k9"
+    assert lp.find_leaks(raw), "the planted names must be flagged"
+    clean, _ = lp.sanitize(raw)
+    assert lp.find_leaks(clean) == [], clean
+    for keep in ("github.com/jdoepub/inspire", "the app-shell and app-server folders"):
+        assert lp.find_leaks(keep) == [] and lp.sanitize(keep)[0] == keep, keep
 
 
 def test_publish_is_deterministic_and_marks_scope():

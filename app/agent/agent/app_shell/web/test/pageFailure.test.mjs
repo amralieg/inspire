@@ -145,3 +145,13 @@ test('a line the App fixed shows once at the top, its card shows the chart with 
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
+
+test('a fixed card is already drawn when the line the App fixed shows, even when the chart engine loads slowly', async () => {
+  const line = 'A column was renamed, so this chart now reads its new name.';
+  const slow = (page) => page.route('**/assets/echarts.js', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+  const { page, seen, context } = await openApp(browser, served.base, appInfo(), { fixed: { 'chart:loss_trend': line }, watch: slow,
+    hash: '#/n01_u05/dashboard', ready: '[data-fixed-note]' });
+  assert.equal(await page.locator('[data-card="loss_trend"] canvas').count(), 1, 'the fixed card shows its chart with the line');
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});

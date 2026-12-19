@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HORIZONS, chartIsEmpty, chartOption, clickHint, clickPart, clickPick } from './charts.js';
 import { countOf, largestFirst, numberOf } from './format.js';
 import { chartPalette, hueVars, reducedMotion } from './theme.js';
@@ -15,18 +15,20 @@ import { genieOn } from './genieAsk.js';
 import { useFx } from './Fx.jsx';
 import { FoldButton, useFold } from './MyView.jsx';
 
-export const loadECharts = () => import('./echarts.js').then((m) => m.default);
+let engine = null;
+// The chart engine is a lazy chunk; once loaded, a chart draws in the same commit that shows its card.
+export const loadECharts = () => (engine ? Promise.resolve(engine) : import('./echarts.js').then((m) => { engine = m.default; return engine; }));
 
 export function useChart(option, deps, onWidth) {
   const el = useRef(null);
   const inst = useRef(null);
   const latest = useRef(option);
   latest.current = option;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!el.current || !option) return undefined;
     let gone = false;
     let observer = null;
-    loadECharts().then((echarts) => {
+    const draw = (echarts) => {
       if (gone || !el.current) return;
       inst.current = echarts.init(el.current, null, { renderer: 'canvas' });
       if (latest.current) inst.current.setOption(latest.current, true);
@@ -35,7 +37,9 @@ export function useChart(option, deps, onWidth) {
         if (onWidth && el.current) onWidth(Math.round(el.current.clientWidth / WIDTH_STEP) * WIDTH_STEP);
       });
       observer.observe(el.current);
-    });
+    };
+    if (engine) draw(engine);
+    else loadECharts().then(draw);
     return () => { gone = true; observer?.disconnect(); inst.current?.dispose(); inst.current = null; };
   }, [!!option]);
   useEffect(() => {
