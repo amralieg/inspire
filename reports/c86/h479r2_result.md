@@ -2,3 +2,4 @@ REQ-479 FIXED (walker) scratch/c98_h479 product fix already on dev (b93a05eed, 0
 REQ-479-live PENDING install on my-gcp as inspire-c98-h479 and walk
 REQ-479-live PENDING h479r1: scratch build v1.6.2-rc.9 (dry-run, a96a7a651) built; installer submitted to my-gcp as inspire-c98-h479 in catalog c98_proofoutcome1
 REQ-479-live PENDING h479r2: prior installer run 651854531187918 (my-gcp) failed on infrastructure: "Cannot deploy app inspire-c98-h479 as there is a pending deployment in progress for less than 20 minutes". Rebuilt v1.6.2-rc.9-dry from 174b695b0 and installing on my-aws as inspire-c98-h479r2 (catalog amr_ali_cat).
+WAITING 276671173946039 my-aws read ~/c98w/h479r2/it/install.log (installer run, App inspire-c98-h479r2, build 174b695b0), then submit walk479 (app/scripts/live_walk, 1440x900 and 1280x800)
