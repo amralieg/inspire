@@ -3,4 +3,5 @@ REQ-0861 already satisfied on origin/dev 85941850f: both fixes landed. dbllaunch
 Local re-run on origin/dev 85941850f: launchLedger.test.js 21 pass / 0 fail; v154_mvp_folder_test.py + installer test_setup.py 196 pass / 0 fail (pytest).
 REQ-0861 NOT-WALKABLE 85941850f the open acceptance (mvpperm) needs a schema-mode reinstall plus a live Implement MVP build, and dbllaunch needs a live discovery launch; neither is a UI click-walk within this budget. The passing tests above are the proof. No live walk was run; no App, job, alert, dashboard or Genie space was created (D-33: nothing to delete).
 Not done: ledger status change (coordinator decides REQ-0861 closure).
-DONE 9552b829a
+CI run 50469573386 (github-ci, dev 80ffe7d91, not this branch) FAILED on other rows' tests (leak scan of 9 unpushed commit messages from other builders, GR-5 and C47-B12 browser tests, SaveButton unit test, release gate); no launchLedger, v154_mvp_folder or installer test_setup failure appears in its failed-job log. Not a REQ-0861 product failure; no code change.
+DONE <sha>
