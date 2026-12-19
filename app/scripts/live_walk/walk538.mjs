@@ -1,5 +1,5 @@
 // REQ-538: Use cases page, Help me choose: a wizard whose counter falls as business questions are answered, Done lists the picked rows under a banner, dismiss restores all.
-// Usage: no args (--session <run id> optional). Opens the first run on the Runs list (or the named run) on #/results/<id>.
+// Usage: no args (--session <run id> optional). Opens the first run on the Runs list (or the named run) on #/review/<id>.
 import { checks, main } from './rowwalk.mjs';
 const ROWS = '[data-use-case-row]';
 export const spec = {
@@ -8,14 +8,16 @@ export const spec = {
   async steps(page, a) {
     let sid = a.session;
     if (!sid) {
-      await page.getByRole('button', { name: 'Get Started', exact: true }).first().click({ timeout: 20000 }).catch(() => {});
-      await page.locator('[data-run]').first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
-      const withUc = page.locator('[data-run]');
-      sid = (await withUc.count()) ? await withUc.first().getAttribute('data-run') : null;
+      // The Start page's first [data-run] is the recorded demo row (data-run="demo"): skip it and prefer a finished run.
+      const runs = page.locator('[data-run]:not([data-run="demo"])');
+      await runs.first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
+      const done = runs.filter({ hasText: 'Finished' });
+      const pick = (await done.count()) ? done.first() : runs.first();
+      sid = (await pick.count()) ? await pick.getAttribute('data-run') : null;
     }
     // A fresh scratch App has no run of its own: open the recorded demo run's review page, which renders the same Use cases list.
     this.sid = sid || 'demo:kinds-retail';
-    await page.goto(`${page.url().split('#')[0]}#/${sid ? `results/${sid}` : 'demo/kinds-retail/review'}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${page.url().split('#')[0]}#/${sid ? `review/${sid}` : 'demo/kinds-retail/review'}`, { waitUntil: 'domcontentloaded' });
     await page.locator(ROWS).first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
   },
   async expect(page) {
