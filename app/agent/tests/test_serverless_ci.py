@@ -222,3 +222,10 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
+    """D-GATES: a 40-50 min budget killed the full py gate at 41% (exit 143); every other suite keeps the 50 min default."""
+    assert _args().timeout > 72 * 60
+    assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
+    assert _args("--timeout", "600").timeout == 600
