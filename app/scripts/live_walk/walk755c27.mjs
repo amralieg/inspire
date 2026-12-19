@@ -17,8 +17,15 @@ export const spec = {
     c.ok(provisional > 0 || (Number.isFinite(finals) && finals > 0), `no provisional card and no final use case from the run (candidates in SQL: ${sql}, cards: ${all})`);
     const live = await page.getByTestId('live-use-case-count').first().innerText().catch(() => '');
     if (Number.isFinite(finals)) c.ok(live.includes(String(finals)), `use case count on page "${live}" differs from the run's ${finals}`);
-    const body = await page.locator('body').innerText();
-    c.ok(/Skipped/i.test(body) || (await page.getByText(/skipped/i).count()) > 0, 'no skipped step is shown for the run (the agent skips steps the data does not need)');
+    // Per-step state lives in the Every step dialog (a skipped step is a neutral "Skipped" badge there; the Monitor page body only shows a skipped phase).
+    const opener = page.getByRole('button', { name: /Every step/i });
+    if (await c.visible(opener, 'the Every step button is not on the Monitor page')) {
+      await opener.first().click();
+      const dialog = page.getByRole('dialog');
+      if (await c.visible(dialog, 'the Every step dialog did not open')) {
+        c.ok((await dialog.first().getByText(/^Skipped$/i).count()) > 0, 'no step shows the Skipped badge in the Every step dialog for the run (the agent skips steps the data does not need)');
+      }
+    }
     return c.failures;
   },
 };
