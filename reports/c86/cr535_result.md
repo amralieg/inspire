@@ -10,4 +10,4 @@ Tests on 4490d0130, built with vite, Chromium via Playwright: test/genieLayout.t
 No app or agent change was needed, so there is no APP commit. NOT-WALKED live (not required). No Apps, jobs, alerts, dashboards or Genie spaces created.
 Not covered: the serverless full CI run (coordinator runs it); no green GitHub CI run exists for a dev commit containing fa8b7994e in the last 60 runs.
 
-DONE a3242ad90
+DONE 79a952dec
