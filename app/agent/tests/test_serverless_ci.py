@@ -327,3 +327,10 @@ def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
     assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == ["app/backend/test/a.test.js"]
     assert runner.collect(str(tmp_path), "backend", "b.test.js") == ["app/backend/test/b.test.js"]
     assert runner.collect(str(tmp_path), "backend", "") != []
+
+
+def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
+    """D-GATES: a 40-50 min budget killed the full py gate at 41% (exit 143); every other suite keeps the 50 min default."""
+    assert _args().timeout > 72 * 60
+    assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
+    assert _args("--timeout", "600").timeout == 600
