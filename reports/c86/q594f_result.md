@@ -1,3 +1,3 @@
 REQ-594f FIXED-ON-DEV f039e503e origin/dev already satisfies the row: projectionRows (app/frontend/src/lib/valueModel.js) gives Y1-Y3 with CAPEX (build cost, year 1), OPEX (run cost, every year) and net; rendered by ProjectionChart.jsx in StepEconomics.jsx and ValueCharts.jsx. Pins c47pin_REQ-594f.test.mjs + r594_valueModel.test.mjs: 12/12 pass on dev tip (node --test). No code change needed.
-REQ-594f live walk (my-aws, scratch App inspire-c98-q594f): build started, see last line.
-WAITING none build-in-progress
+REQ-594f live walk (my-aws, scratch App inspire-c98-q594f): dry-run build v1.6.2-rc.9 of branch tip in progress (local chain /home/amr.ali/c98w/q594f/it/chain.sh then drive_install.py; logs it/release.log, it/install.log, done.txt on finish). Walk not yet done.
+WAITING none my-aws when it/done.txt exists and it/install.log shows the installer run id SUCCESS: walk Value step Economics projection (Y1-Y3, CAPEX/OPEX strip) at 1440x900 and 1280x800, then delete App inspire-c98-q594f and its schema (D-33) and write DONE
