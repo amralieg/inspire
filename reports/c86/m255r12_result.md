@@ -37,4 +37,4 @@ REQ-255 PASS live, build 24421fd2b (readinessScope fix on scratch/c98_m255r9, ne
 D-33 cleanup (my-uae): DELETED App inspire-c98-m255r2 (state: deleting resources), fixture schema inspire_walk_uae2.c98_m255r3_src (daily_demand, daily_returns), results folders c98m255r5/{m255r5,m255r7,m255r8,m255r11}_*, installer folder /Users/amr.ali@databricks.com/c98m255r10. Installer run records are job runs, not deletable assets.
 SKIPPED (not created by this chain or shared): schemas vibe_airline_v509._inspire (created 06:37Z, before this chain), _metamodel, _metrics, and walk-output schemas _inspire_live_walk_ai001uc003 / ai002uc003 / ai002uc006 owned by a shared walk identity; left for the coordinator, each is in a catalog other Apps use.
 NOTE: the fix (readinessScope, 24421fd2b) is on scratch/c98_m255r9 and in this branch; it still needs the coordinator's merge to dev. Local clone ~/c98w/m255r12 and earlier worker folders are not touched.
-DONE 01bba9b34
+DONE 3135735e8
