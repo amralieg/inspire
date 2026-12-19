@@ -1,0 +1,3 @@
+REQ-0887 PASS scratch/c98_m0887 80ffe7d91 already on origin/dev: commit c95dd90ef (D-C70-1) set ucReads.js wording "You can't read N source table(s); ask the owner for SELECT" and changed the expected text only in personReads.test.js and implementTableReads.test.js. T-593L7b-03 (discoverAppAccess.test.js) asserts status/request/unreadable, not the wording, so it needed no change. Closing grep: the old wording appears nowhere in app/. Local run of personReads, implementTableReads, discoverAppAccess: 38 tests, 38 pass.
+REQ-0887 NOT-WALKABLE the row is a test-expectation text change with no behaviour change; the passing tests are the proof (REQ-0879 walk879 already walks the wording live). No App, job or other asset created, so nothing to delete (D-33).
+DONE 80ffe7d91
