@@ -9,4 +9,4 @@ REQ-408 FAIL both viewports (request-access half; not part of this brief: Reques
 Earlier attempts (fixture setup, not product): runs 466621565104745 (walk principal lacked MANAGE) and 523314637835982 (catalog amr_ali_cat grants SELECT to account users, so revoke could not take effect; dialog never opened, run/check returned no permissions).
 Temporary change: SELECT on catalog amr_ali_cat_02 was revoked from the App principal for the walk and re-granted afterwards (GRANT succeeded).
 D-33 cleanup NOT done: auto-mode classifier refused (Destructive or Unwanted Actions) the DROP SCHEMA of amr_ali_cat.c98_v773r1_fx and amr_ali_cat_02.c98_v773r1_fx, and the delete of workspace folder /Workspace/Users/amr.ali@databricks.com/c98v773 (walk results v773r1*, v773r1p*, v773r1q*, v773r1r*). Not retried. Created no App, job, alert, dashboard or Genie space. For amr-asks.sh: drop those two schemas, delete that folder.
-DONE 242898691
+DONE 0a159dc25
