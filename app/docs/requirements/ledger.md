@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (157)
+### Other (156)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -144,7 +144,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-261 | RC2 | OPEN | Important
 - REQ-263 | HANDOFF | OPEN | Important
 - REQ-264 | HANDOFF | OPEN | Important
-- REQ-269 | RC2 | BUILDING | Important
 - REQ-270 | HANDOFF | DONE | Important
 - REQ-271 | RC2 | OPEN | Important
 - REQ-277 | RC2 | OPEN | Important
@@ -175,9 +174,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | OPEN | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 157 rows (66 HANDOFF, 91 RC2 not DONE).
+Hand-off totals: 156 rows (66 HANDOFF, 90 RC2 not DONE).
 
-Ledger totals: features 232/505 done, issues 411/1011 done, open issues by severity: Critical 11, High 137, Medium 322, Low 64, Very Low 66, unlabelled 93.
+Ledger totals: features 232/505 done, issues 412/1011 done, open issues by severity: Critical 10, High 137, Medium 322, Low 64, Very Low 66, unlabelled 93.
 
 ## Ledger
 
@@ -489,7 +488,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-266 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-15 08:40 / (RW2, REQ-193 reopen) Data groups screen with the Whole data default carries refusal text "choosing columns is refused when the use case is built. There is nothing else to pick here." / LIVE-PASS 1dc9051e1 (W2-B 21:02, segmentation walk rc7) final-build sample; was: LIVE-PASS c38000ab0 (T1: Data groups "so the whole data is one group", no refusal text) final-build  / coordinator (RW2 walk), bug / no refusal text on earlier steps; Whole data screen says plainly that the whole data is one group |  | RC2 |  | issue | Low |
 | REQ-267 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-15 08:56 / (RW1, rc7 78d3d2361, forecast N02-U01 published ready_with_warnings) Build page: 1 console error and 500 POST /api/inspire/implement/app-reads at 1440 and 1280 / LIVE-PASS 1dc9051e1 (W2-C 21:00, forecast MVP on rc7) final-build sample; was: LIVE-PASS c38000ab0 (T2: Build page and all pages 0 console, 0 4xx/5xx at both widths) final-build s / coordinator (RW1 walk), bug / app-reads answers 200 or a plain reason for a published MVP; 0 console errors on the Build page |  | RC2 |  | issue | Medium |
 | REQ-268 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-15 08:56 / (RW1, REQ-245 class) the first build's App reads ..__n02_u01__implement_scope, but that view grants SELECT only to the builder, not to the App principal; the results views do grant the App principal / LIVE-PASS 1dc9051e1 (W2-C 21:00, forecast MVP on rc7) final-build sample; was: INT2 b776f3993 (P90 f144373c9: build did grant the audience; another session building the same N04-U / coordinator (RW1 walk), bug / every object the App reads is granted to the App principal (or the App reads it as the user, stated); grant record matches what the App reads |  | RC2 |  | issue | High |
-| REQ-269 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 08:56 / (RW1) dated Genie Ask on the forecast App: Genie says 4 trips for 2016-02-01..07, the source has 157; the cause is the 1,000-record First run scope, but the answer does not say so / DEV [cr: 7f5b44821 05d014a74 (reconciled, cr269 30daa03; fail-first shown, walk owed)] (was OPEN (D-TRI-1 20 Nov: live bug; re-check) EVIDENCE [builder q269n DONE on scratch c8ea7edaf, 18 Dec; waiting merge to dev and live walk] / coordinator 27 (was: coordinator (RW1 walk), bug) / a Genie answer over a sampled scope says it covers the first-run sample and how many records; numbers reconcile with the scope it names; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Critical |
+| REQ-269 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 08:56 / (RW1) dated Genie Ask on the forecast App: Genie says 4 trips for 2016-02-01..07, the source has 157; the cause is the 1,000-record First run scope, but the answer does not say so / DONE [live walk run <id> the scratch workspace on installed build of dev 327664c63, laptop 1280x800 PASS and desktop 1440x900 PASS, answer 700 = source 700, 0 console errors, no 4xx/5xx, result 3267d2ed3] (was DEV [cr: 7f5b44821 05d014a74 (reconciled, cr269 30daa03; fai) / coordinator 27 (was: coordinator (RW1 walk), bug) / a Genie answer over a sampled scope says it covers the first-run sample and how many records; numbers reconcile with the scope it names; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Critical |
 | REQ-270 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-15 08:56 / (RW1) forecast App has no forecast before the last run date; Ask stat "Trips forecast next day: 0" shown with no reason / LIVE-PASS 1dc9051e1 (W2-C 21:00, forecast MVP on rc7) final-build sample; was: INT2 6c099481e (P76 87ae4e782: zero KPI with no rows shows "Not recorded" + why; KindParts segment t / coordinator (RW1 walk), bug / a zero or missing forecast stat says why in plain words; no unexplained 0 |  | HANDOFF |  | issue | Medium |
 | REQ-271 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 08:58 / (full Python suite on int2 902407bc2) 8 failures of 14,513: _StructType not iterable in tracking replace_session x5, v163 App re-point + title, v190 progress 0.0%, v195 fan-out step rows / INT2 (R16 91ec0b926: FakeSpark reads schema.fields (R13 519e7e9d1 cause, product correct); v163 pin follows D7/D-NAMES; 8 originals 233 passed, sweep 1,328 passed). Full Python suite on the next batch head pending EVIDENCE [builder q271n DONE on scratch 5e13f710e, 18 Dec; waiting merge to dev and live walk] / coordinator 27 (was: coordinator (full suite), bug) / full Python suite 0 failures on the final head; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | High |
 | D-REDACT | 11-15 09:02 | (D-AUTO) P73's placeholder fix must not reference INSPIRE_REDACTED_VALUE outside the redaction owner; one predicate in the redaction block that consumers call (keeps v169 one redaction path) | DONE | coordinator | coordinator | v169 green | not in RC2 scope |  | unlabelled | - |
