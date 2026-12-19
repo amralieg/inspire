@@ -1,0 +1,7 @@
+# h597 (REQ-597)
+Step 1: origin/dev already satisfies the A7 part of REQ-597 (locked picker rows name the missing grant and who gives it): fix commits 3e3633ce4, 785dfad1b; live walk PASS on both viewports in c104w11r4 (3b055444d, run 288163845574835, my-gcp). Picker files (CatalogGrid.jsx, RunsPlanStep.jsx) unchanged since the walked build c0272a6931ab. No code change needed.
+Step 3: dry-run v1.6.2-rc.1 of origin/dev c873f7c8a (leak scan 0 hits, nothing published) built on a worker; installer for scratch App inspire-c98-h597 on my-aws submitted, run 442395230360111, catalog amr_ali_cat, schema c98_h597_inst.
+h597r1 step 1: install run 442395230360111 TERMINATED SUCCESS on my-aws; App inspire-c98-h597 RUNNING (https://inspire-c98-h597-7474654331476930.aws.databricksapps.com).
+Fixture (my-aws): schema amr_ali_cat_02.c98_h597_fx, tables items_read (walk identity SELECT) and orders_unread (unreadable to it); App SP granted USE SCHEMA, SELECT, READ METADATA on the schema.
+Refusal walk (walk593refusal.mjs, serverless, my-aws) run 989168555481594, results folder /Workspace/Users/amr.ali@databricks.com/walks_h597r1/h597r1_20261219T110013Z
+WAITING 989168555481594 my-aws export results folder (results.json, shots, walk.log), confirm served asset hash and PASS/FAIL for REQ-597 at 1440x900 and 1280x800, record the row, then D-33 delete App inspire-c98-h597 and schema amr_ali_cat_02.c98_h597_fx, then DONE
