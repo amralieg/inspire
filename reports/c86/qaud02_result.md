@@ -1,0 +1,4 @@
+# qaud02 REQ-AUD-02 (top-domain suggested runs)
+Step 1: origin/dev already satisfies the row. Prior fixes landed on dev: 7ecc3ee20 (top-3 ranked runs marked "Top domain: start here"), aaec17cbf (fail-first UI test c49Aud02Suggested), 370252c37 (estimated time to first results per run; runTimeEstimate tests). Code: app/frontend/src/components/startWizard/RunsPlanStep.jsx line 103 (data-run-recommended). The ledger row text ("suggested runs per top domain not built") predates these commits. dev tip checked: 7a5a087ae.
+REQ-AUD-02 FIXED scratch/c98_qaud02 7a5a087ae already on dev via 7ecc3ee20+aaec17cbf+370252c37; no new code needed; live walk pending
+WAITING build-install my-adp build wheels with build_via_proxy.py, assemble dry-run release, install as inspire-c98-qaud02, walk runsPlan step at both viewports
