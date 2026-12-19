@@ -1,0 +1,3 @@
+REQ-790 step 1: origin/dev already satisfies the row. The start wizard (step 1) owns the run currency (8ca3bf98c); the value wizard and Edit value form show it as a label with no picker (test "REQ-790 5 and REQ-UPG-01 6" in app/frontend/test/ui/c36RunCurrency.ui.test.mjs); the server records it per run (df8f64606, 4317ffda5). The only remaining picker in a value surface is components/ValueDrivers.jsx, an orphan with 0 importers (listed in req508DesignLint.allow.json), not reachable from the wizard.
+REQ-790 FIXED-ON-DEV scratch/c98_q790 9510676c2 no code change needed; live walk on my-aws pending
+WAITING install-pending my-aws installer run for inspire-c98-q790 is being submitted
