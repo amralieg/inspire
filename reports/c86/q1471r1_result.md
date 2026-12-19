@@ -3,4 +3,4 @@ REQ-1471 FAIL-GATE-NOT-CAUSED-BY-FIX scratch/c98_q1471g6r6 0a0619f8a: GitHub CI 
 REQ-1471 NOT-WALKABLE CI tooling, no App/job created, nothing to delete (D-33). No serverless run submitted (D-G13-14 hold). Serverless proof of playwright install rc=0 still owed after the hold lifts.
 Not being worked on: fixing the pre-existing dev failures above (product tests, outside REQ-1471; need their own issue rows) and the unproven serverless playwright download.
 Coordinator decision: "all node suites green" cannot be the merge gate while dev itself is red; the g6r6 change is regression-neutral on CI. Merge is your call.
-DONE PLACEHOLDER
+DONE 9d778aa6b
