@@ -1,0 +1,4 @@
+# yreq471 REQ-471
+REQ-471 PASS-PRIOR origin/dev 3814bbfd0: fix landed earlier (merge 2c76dbdb6); earlier walks PASS on my-aws/my-gcp/my-adp (q471f1 result). Catalog-list code changed after the last walk (cancellable SHOW CATALOGS in ucReads.js), so a fresh walk of current dev is in progress. backend/test/c66CatalogListAhead.test.js passes (3/3, REQ-471). No code change, 0 lines added or removed.
+Fresh walk: dry-run build v1.6.2-rc.7 of dev 3814bbfd0 on my-aws, scratch App inspire-c98-yreq471, installer run 38319989387360. Next: when SUCCESS, run walk471.mjs via submit_walk.py (--base /Workspace/..., '--' before walk args) at 1440x900 and 1280x800; then delete the App, job and schema (D-33).
+WAITING 38319989387360 my-aws check installer run SUCCESS, then submit walk471.mjs yreq471 at both viewports
