@@ -14,7 +14,9 @@ export const spec = {
     await failed.click(); a.trace.push(`clicked the run card with a failed-builds chip (run ${sid})`);
     if (sid && !page.url().includes(sid)) { await page.goto(new URL(`/#/review/${sid}`, page.url()).href); a.trace.push(`card click landed elsewhere, opened run ${sid} directly`); }
     await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
-    const failedRows = page.locator('[data-use-case-row]').filter({ has: page.locator('[data-implement-status="failed"]') });
+    // A Review row carries no data-implement-status (only the Build page badge does); a failed build shows as the row's "Rebuild MVP" button (UseCaseRow.buildCell). The MVP history loads after the rows, so wait for it.
+    const failedRows = page.locator('[data-use-case-row]').filter({ has: page.getByRole('button', { name: /Rebuild MVP/ }) });
+    await failedRows.first().waitFor({ timeout: 40000 }).catch(() => {});
     const row = failedRows.first();
     a.trace.push(`use case rows: ${await page.locator('[data-use-case-row]').count()}, failed rows: ${await failedRows.count()}, url ${page.url()}`);
     if (!(await failedRows.count())) {
