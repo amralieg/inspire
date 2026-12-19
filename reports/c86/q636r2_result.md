@@ -5,3 +5,4 @@ REQ-636_desktop PASS 1440x900, build v1.6.2-rc.9 (f039e503e), App https://inspir
 REQ-636_laptop PASS 1280x800, same build, App and run; same checks, 0 console errors, no 4xx/5xx; shot reports/c86/q636r2_shots/REQ-636_laptop.png
 Note: in Excluded the schema row is absent when only a table is excluded (its schema stays Included); grouping under the catalog holds. Served asset hash check was not separately recorded by the walk script (not verified).
 D-33 cleanup: deleted App inspire-c98-q636, workspace folder c98q636, walk folder walks/q636r1_20261219T054912Z (my-gcp). Nothing refused.
+DONE aa84820bf
