@@ -1,0 +1,2 @@
+REQ-641 PASS-BY-DEV f039e503e already on origin/dev: 3c3b132fc (Links reports ready only when its read settles) + 681db7bbc (Next waits for Classify, Links, Domains === true); test T-641-01 in app/frontend/test/ui/c19Ux1Shell.ui.test.mjs (held links read and held domains route keep Next disabled). No code change needed. Live walk pending.
+WAITING install-pending my-gcp assemble dry-run release v1.6.2-rc.9 from 5446eba, install scratch App inspire-c98-q641, walk

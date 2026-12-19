@@ -44,6 +44,10 @@ export const spec = {
     const uc = which === 'plain' ? a.plain : a.policied;
     let info;
     try { info = await openWhere(page, a, uc); } catch (e) { c.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 600)}`); return { failures: c.failures, info: null }; }
+    // Joining an existing App keeps that App's sign-in, so the Where step then lists only the placement (appears when the workspace already holds Apps).
+    // The identity choice belongs to a new App: pick Create a new App first.
+    const fresh = page.locator('[data-app-place="new"] input[type="radio"]').first();
+    if (await fresh.count()) { await fresh.check().catch(() => page.locator('[data-app-place="new"]').first().click()); await page.waitForTimeout(1500); }
     // The Where step folds its panels: the identity choice sits behind its own "Who sees which rows" line, opened with Change.
     const foldLine = await page.locator('[data-fold-line="Who sees which rows"]').count();
     if (foldLine) { await page.getByRole('button', { name: /who sees which rows/i }).first().click(); await page.waitForTimeout(1500); }

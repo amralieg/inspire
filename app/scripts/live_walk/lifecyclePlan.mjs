@@ -106,7 +106,7 @@ export function ownSession(list, business) {
   return (Array.isArray(list) ? list : []).find((s) => s && String(s.business_name || '') === String(business)) || null;
 }
 
-/** A session is finished when it reports 100%, or a terminal status (done, ready, complete, finished, failed). */
+/** A session is finished when it reports 100%, or a terminal status (done, complete, finished, failed). 'ready' is not terminal: the notebook writes it on every progress flush (REQ-1469). */
 export function sessionFinished(se) {
-  return Number((se || {}).completed_percent) >= 100 || /^(done|ready|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
+  return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
 }

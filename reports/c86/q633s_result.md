@@ -1,0 +1,2 @@
+REQ-633 origin/dev already carries the fix (23a1218c0 status chip with Deferred and Cancelled, stats boxes; 5d253656f documents count; 26d643f69 Finished chip); ledger row still OPEN pending live walk. Build: dry-run v1.6.2-rc.7 from dev 357905845, installer job submitted on my-gcp for scratch App inspire-c98-q633s (catalog c98_wk8_inst).
+WAITING 976034281418167 my-gcp when the run is SUCCESS, walk the Runs page of inspire-c98-q633s at 1440x900 and 1280x800 (status chip Running/Deferred/Cancelled, run stats boxes), then delete the App and schema (D-33)

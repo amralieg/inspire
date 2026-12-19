@@ -1,0 +1,6 @@
+REQ-644 step1: origin/dev already holds the fix (0fa2e5503 shared count cache + skip flag; c7fccc2bb one scope-counts read), merged by e809d3919; test r593DataWire "REQ-644 catalog list and scope counts read once per wizard" in app/frontend/test/ui/r593DataWire.ui.test.mjs. No code change needed.
+Live walk on my-aws: building dry-run release v1.6.2-rc.9 from dev 357905845 and installing as scratch App inspire-c98-q644 (schema in amr_ali_cat).
+Install: dry-run release v1.6.2-rc.9 built from dev 357905845; installer job submitted on my-aws as scratch App inspire-c98-q644 (catalog amr_ali_cat, own schema). Settings ~/rcset_q644s.json, folder ~/c98w/q644s (not persisted).
+Cleanup owed (D-33): App inspire-c98-q644, installer job/run, schema created in amr_ali_cat, workspace folder /Users/<me>/c98q644.
+Installer run 331068925996739 SUCCESS; App inspire-c98-q644 RUNNING. Walk script app/scripts/live_walk/walk644.mjs submitted on my-aws (walk run 254697989846684, results /Workspace/Users/amr.ali@databricks.com/walks/q644sr1_20261219T063930Z).
+WAITING 254697989846684 my-aws when the walk run is TERMINATED, export results folder, record REQ-644 PASS/FAIL per viewport with screenshots, then delete App inspire-c98-q644, installer job/run, schema in amr_ali_cat, workspace folders c98q644 and walks
