@@ -81,6 +81,23 @@ if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () =
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
+// REQ-595 (c104w100r2c1r2): --stop-after starts the build above, then stops it from the build page so the run holds one stopped build; the walk ends here.
+if (a['stop-after']) {
+  await row('B03s_stop_build', 'Stop the started build from its build page', async () => {
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.goto(`${APP}/#/build/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+    const stop = page.getByRole('button', { name: /Stop the build/ }).first();
+    for (let k = 0; k < 24 && !(await stop.count()); k++) { await page.waitForTimeout(10000); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 3000); }
+    meta.buildPageText = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
+    if (!(await stop.count())) throw new Error('no "Stop the build" button appeared on the build page');
+    await stop.click(); await page.waitForTimeout(3000);
+    const ok = page.getByRole('dialog').getByRole('button', { name: /Stop/ }).last();
+    if (await ok.count()) await ok.click();
+    await page.waitForTimeout(15000);
+    meta.afterStop = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
+  });
+  res.meta = meta; res.save(); await browser.close(); process.exit(0);
+}
 await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
   await page.keyboard.press('Escape').catch(() => {});
   const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000; let label = '';
