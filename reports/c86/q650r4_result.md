@@ -9,4 +9,4 @@ Created for D-33 cleanup (my-aws): App inspire-c98-q650, schema in amr_ali_cat (
 REQ-650 PASS-desktop 1440x900 build origin/dev 9510676c2 (dry-run release v1.6.2-rc.9-dry), App https://inspire-c98-q650-7474654331476930.aws.databricksapps.com, walk650.mjs run 35715308631152 (my-aws): Value wizard Terms page, ramp card height 154 = Y1-Y3 card height 154, ramp line spans 92% of card, 0 console errors, 0 page errors, no 4xx/5xx; screenshot reports/c86/q650r4_shots/REQ-650_desktop.png
 REQ-650 PASS-laptop 1280x800 same build/run: rampH=154 projH=154 span=92%, 0 console errors, no 4xx/5xx; screenshot reports/c86/q650r4_shots/REQ-650_laptop.png
 D-33 cleanup done (verified absent): App inspire-c98-q650 (my-aws), schema amr_ali_cat_02.c98_q650_fx (my-aws), walk folders q650r2_20261219T061950Z and q650r3w_20261219T063320Z, workspace folder c98q650 (my-aws and my-gcp), schema c98_wk8_inst.q650_inst (my-gcp). The installer schema in amr_ali_cat matched no q650 name, so nothing was left to drop. Refused deletes: none.
-DONE 15392668d
+DONE 1546848c2
