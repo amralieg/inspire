@@ -1,4 +1,0 @@
-REQ-571 ALREADY-ON-DEV 4b8715de2 (origin/dev): ledger row says DEV (fb454e99d, 0f3cb15a2, later 6c632eae1, 2902d5ea9, a0a5dbbda); backend c28InfogRoute 10/10 pass, frontend c32Doc1Infog 6/6 pass on this build. No code change needed; branch carries only this result file.
-Live walk: scratch App inspire-c98-q571s on my-aws, build v1.6.2-rc.9 dry-run from 4b8715de2, installer run 209375087701584 submitted 17:12Z (catalog amr_ali_cat, folder c98q571s). Walk (doc dialog: landscape/portrait option + style examples, 1440x900 and 1280x800) not yet done.
-D-33 cleanup pending: App inspire-c98-q571s, job runs, schema in amr_ali_cat, workspace folder c98q571s.
-WAITING 209375087701584 my-aws when SUCCESS, confirm App inspire-c98-q571s is running and its service principal has no other job, then walk the doc generation dialog at both viewports, record PASS/FAIL, delete App and schema (D-33)

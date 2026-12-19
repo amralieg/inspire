@@ -1,5 +1,0 @@
-REQ-594d FIXED already on origin/dev (64f0d362b absolute Request Access link + search-listings read; fail-first tests 24a055ed7, 260302405): backend c47MarketplaceLink, req594dMarketplaceRoute, r594_valueKinds 9 of 9 pass on dev 1b5feaf54. No source change needed (0 src lines, tests +0/-0; walker script walk594d.mjs from q594df5r1c1r3 added, 63 lines).
-Prior live PASS (q594df5r1c1r3, build 1413dd45f) predates dev's REQ-774 macro-step change (StepMacro.jsx), so dev is re-walked.
-Created for D-33 (delete before DONE): scratch App inspire-c98-yreq594d (my-aws), schema in amr_ali_cat_02 (installer-made), workspace folder c98yreq594d under the signed-in user home.
-Build v1.6.2-rc.5 dry-run from dev 1b5feaf54, settings ~/rcset_yreq594d.json, leak scan 0 hits. Install run 1117682804416900 (my-aws) submitted 07:53:55Z.
-WAITING 1117682804416900 my-aws read install result (it/install.log, installer_out.txt); then submit walk594d via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/c98walks_yreq594d, -- before walk args) at 1440x900 and 1280x800, write REQ-594d rows, delete App inspire-c98-yreq594d, its schema, folders, report DONE

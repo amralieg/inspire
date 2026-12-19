@@ -1,2 +1,0 @@
-REQ-643 DEV-LANDED 92c9a45ed code on origin/dev since 3c3b132fc and ae81b54f6; req643FindRoutes.test.mjs passes (1/1); live walk submitted on my-gcp (App inspire-c98-q643, build v1.6.2-rc.9 dry-run from 92c9a45ed, installer run 927008875703768 SUCCESS), walk run 155090930883412, script app/scripts/live_walk/walk643.mjs, 1440x900 and 1280x800
-WAITING 155090930883412 my-gcp read results.json and shots from /Workspace/Users/amr.ali@databricks.com/c98q643walks/q643_20261218T143809Z, write the REQ-643 PASS|FAIL row, delete App inspire-c98-q643 and the walk job runs (D-33), push

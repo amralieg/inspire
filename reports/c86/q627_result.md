@@ -1,2 +1,0 @@
-REQ-627 FIXED-ON-DEV f039e503e origin/dev already satisfies the row: brand.js (aa2f30f1b, 66ec521a2) gives one go/inspire Nova mark used by favicon.svg, Header.jsx, Landing, Settings, RunStatus and the pptx/pdf/xlsx/infographic exports; live-screen proof test f871b6557 (c65Wk2.ui.test.mjs). Live install walk on my-aws in progress.
-WAITING build-install my-aws build wheels via build_via_proxy.py, assemble dry-run release, drive_install.py, walk

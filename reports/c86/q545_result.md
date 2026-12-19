@@ -1,3 +1,0 @@
-REQ-545 already on dev (header actions row under the name, More menu panel on page layer, score box via REQ-752-c27; commits 74e51c80c, fd978370e, 07305b104, b421b577a; test frontend/test/ui/req545HeaderActions.ui.test.mjs). No code change needed; live walk pending on origin/dev 4b8715de2.
-installer run 1003551081005243 on my-aws, scratch App inspire-c98-q545, folder c98q545 (to delete at the end, D-33). Work dir ~/c98w/q545 on inspire-w11, settings ~/rcset_q545.json.
-WAITING 1003551081005243 my-aws when the installer run ends SUCCESS: confirm served asset hash, walk the Implement header of a built use case at 1440x900 and 1280x800, then delete the App

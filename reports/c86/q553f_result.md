@@ -1,7 +1,0 @@
-q553f: root cause: the REQ-553 walker (walk553.mjs) opened /#/choose, which the app does not resolve (the start page's hash is #/start; REQ-575 test walkRoutes.test.mjs). Defect is in the walk script's route, not the App; no assertion, threshold or expected value changed. Merged origin/scratch/c98_q553r3 into scratch/c98_q553f.
-REQ-553 FIX walk553.mjs route /#/choose -> /#/start; walkRoutes.test.mjs 74/74 (the existing 'walk553.mjs: a static hash route resolves to an app page' failed before, passes after); noCompanyNames 11/11; notebook cmp ok. Closing grep: no other '/#/choose' route in app/scripts/live_walk/*.mjs. Fix commit on branch scratch/c98_q553f (pushed).
-REQ-553 1440x900 BLOCKED-pending live walk (install running)
-REQ-553 1280x800 BLOCKED-pending live walk (install running)
-Build: dry-run v1.6.2-rc.9-dry from branch scratch/c98_q553f; installer run 428015376584407 on my-aws, scratch App inspire-c98-q553f, catalog amr_ali_cat, workspace folder c98q553f, settings ~/rcset_q553f.json (not in git).
-D-33 to do after the walk: delete App inspire-c98-q553f and its schema in amr_ali_cat.
-WAITING 428015376584407 my-aws when the installer run is SUCCESS: run submit_walk.py (--base /Workspace/Users/<me>/c98q553f/..., '--' before walk args) for walk553.mjs q553f at 1440x900 and 1280x800 against App inspire-c98-q553f, record PASS/FAIL rows with screenshots REQ-553_desktop/laptop, delete App and schema, then DONE <sha>

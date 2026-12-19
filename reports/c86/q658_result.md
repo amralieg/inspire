@@ -1,2 +1,0 @@
-REQ-658 PASS-PENDING scratch/c98_q658 feb9e7a59 origin/dev already satisfies the row: 55ea1d246 (sort tiles removed, sort markers, inline priority pills, Excel on Use cases), a8da2df4b (Advanced button), geometry tests test/ui/req658Advanced.ui.test.mjs and req658Excel.ui.test.mjs; no code change needed. Live walk on my-aws in progress (build running).
-WAITING build-q658 my-aws assemble release, drive_install, then walk at 1440x900 and 1280x800

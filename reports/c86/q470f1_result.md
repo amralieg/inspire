@@ -1,3 +1,0 @@
-REQ-470 FIXED-ON-DEV 357905845 origin/dev holds the REQ-470 fixes (3b9344b4e long names wrap in Your filters, blank-role sponsor blocks Get Started; journey tests ab4469991, 375a3e3b7, d972e3f91; regenerate 6d6f0da79, an ancestor of dev). No code change needed. Earlier live proof (q470r2, dd3cc15ab): W03_data and W06_filters PASS on my-uae at both viewports; Data Management Relationships and Strategy were NOT-RUN live.
-INSTALL IN PROGRESS scratch App inspire-c98-q470f1 on my-uae, dry-run build v1.6.2-rc.7 from 357905845; adding a Strategy live walk row to journey.mjs.
-WAITING install my-uae confirm installer run SUCCESS, then submit the walk
