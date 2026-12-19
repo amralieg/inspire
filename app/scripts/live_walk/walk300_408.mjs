@@ -119,7 +119,8 @@ for (const viewport of ['desktop', 'laptop']) {
     const post = seen.find((s) => s.method === 'POST' && s.url === 'access-request');
     facts.postBody = post ? post.req.slice(0, 1200) : ''; facts.postResponse = post ? post.body.slice(0, 300) : '';
     facts.schemaRequest = /"type":"SCHEMA"/.test(facts.postBody) || new RegExp(`explore/data/${CAT}/${SCH}(?!/)`).test(facts.postBody + ' ' + (facts.popupUrl || ''));
-    const tableLinks = facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || [];
+    // The POST body carries GRANT statements (the links are built by the server and come back in the response), so count each table's GRANT SELECT statement.
+    const tableLinks = facts.postBody.match(new RegExp(`GRANT SELECT ON TABLE \`${CAT}\`\\.\`${SCH}\`\\.\`\\w+\``, 'g')) || [];
     facts.tableUrls = tableLinks.length; facts.tableUrlsUnique = new Set(tableLinks).size;
     await page.screenshot({ path: `${out}/shots/REQ-408_${viewport}.png` });
   } catch (e) { err = String(e.message).split('\n')[0].slice(0, 300); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
