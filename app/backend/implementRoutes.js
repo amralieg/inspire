@@ -559,8 +559,10 @@ function registerImplementRoutes(app, deps) {
     // REQ-1260: the columns read is an information_schema read of the table's shape, no row of it; it starts with the access read and is
     // used only when that read says the table exists and is writable (its answer or error is held until then, as the count was).
     const columnsRead = I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table))).then((columns) => ({ columns }), (error) => ({ error }));
-    // REQ-1260: the other-rows count likewise needs nothing from the access verdict; it starts with the access read and its answer or error is held, used only for an existing writable table (a missing table's error is never read).
-    const countRead = sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId)).then((rows) => ({ rows }), (error) => ({ error }));
+    // REQ-1260: the person's own read of the same access rows (for the offer to open a new App's gaps) needs nothing from the App's read;
+    // it starts with the first wave and is awaited only when the App's rows show gaps (before: a second, sequential SQL wave).
+    const personToken = P.forwardedTokenOf(req);
+    const personRead = personToken ? accessRowsOf(req, personToken, warehouseId, table) : Promise.resolve([]);
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
       loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
@@ -588,7 +590,8 @@ function registerImplementRoutes(app, deps) {
     access.app = I.appAccessCheck(access.app, own ? null : warehouse);
     const appGaps = I.accessPlan(table, rows, '', { createsSchema }).gaps;
     if (appGaps.length && builder) {
-      const offer = I.newAppsAccessOffer(table, person ? await accessRowsOf(req, person, warehouseId, table) : [], appGaps);
+      const offer = I.newAppsAccessOffer(table, person ? await personRead : [], appGaps);
+      if (options.timings) options.timings.output_offer = Date.now() - began;
       if (offer) access.app = { ...access.app, offer };
     }
     access.app_warehouse = appWarehouse;
@@ -597,15 +600,14 @@ function registerImplementRoutes(app, deps) {
     const held = I.resultTableHolderProblem(table, holder, sid, useCaseId);
     if (held) safety = { ok: false, detail: held };
     else if (access.exists && access.write.ok) {
-      // A count that fails stays silent unless the columns read says the table has columns, as before (the columns read alone throws first).
+      // The count is issued only for an existing, writable, unheld table with columns (decided tests: no COUNT statement otherwise).
       const read = await columnsRead;
       if (read.error) throw read.error;
       const columns = read.columns;
       if (options.timings) options.timings.output_columns = Date.now() - began;
       let problem = I.resultTableProblem(access.table, columns, 0);
       if (!problem && columns.length) {
-        const counted = await countRead;
-        if (counted.error) throw counted.error;
+        const counted = { rows: await sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId)) };
         problem = I.resultTableProblem(access.table, columns, counted.rows[0] && counted.rows[0].others);
       }
       if (problem) safety = { ok: false, detail: problem };
