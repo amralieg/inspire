@@ -7,7 +7,7 @@ import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from '.
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
+import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -268,7 +268,7 @@ if (phase === 'review') {
   const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
   watchValue(ctx0);
   ctx0.bodies = []; ctx0.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx0.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
-  ctx0.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /use.?case|results|session/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); (meta.api ||= []).push(u.pathname); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}.json`, b.slice(0, 400000)); } } catch (e) { /* body gone */ } });
+  ctx0.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /use.?case|results|session/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); (meta.api ||= []).push(u.pathname); if (u.pathname.endsWith('/api/inspire/session')) { try { meta.lastSession = JSON.parse(b).session || meta.lastSession; } catch (e) { /* not JSON */ } } writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}.json`, b.slice(0, 400000)); } } catch (e) { /* body gone */ } });
   {
     if (a.wait) {
       // wait for the Discover run: poll the Monitor until the job line leaves Running/Queued/Pending
@@ -281,7 +281,8 @@ if (phase === 'review') {
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
         if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
         last = jl;
-        if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
+        const end = discoverEnd(jl, meta.lastSession); // REQ-357: no run id in the URL means no job line, so a finished session ends the wait
+        if (end) { meta.discoverEnd = end; break; }
       }
       await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
