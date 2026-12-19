@@ -1,0 +1,23 @@
+# c104w67 result (REQ-796, REQ-797, REQ-798, REQ-799, REQ-800)
+
+Code audit on origin/dev f3d5c064c (all five rows already built; no source change needed):
+- REQ-796 on dev: 2481819e0 (CatalogGrid.jsx Try again beside Request), test 50fc76a38, accessRequest.test.js.
+- REQ-797 on dev: app/frontend/src/components/RequestSteps.jsx (exact steps), permissionDialog.test.mjs.
+- REQ-798 on dev: backend/lib/accessRequest.js explorerUrl ends ?activeTab=permissions; pinned by c47pin_req798.test.js (04a18b29b).
+- REQ-799 on dev: 2481819e0, row-level Try again in CatalogGrid.jsx.
+- REQ-800 on dev: 5d86e23fb scripted lifecycle lane, req800_uninstall_leaves_nothing_test.py.
+
+Fixture: schema amrali_wwi.c98_c104w67_src on my-gcp (customers 100, products 60, orders 200, events 150 rows, column comments).
+Build: dry-run v1.6.2-rc.9 of branch head f3d5c064c (leak scan 0 hits). Install: App inspire-c98-c104w67 on my-gcp, in progress.
+
+Lines added/removed: src 0/0, tests 0/0.
+
+Install: installer run 103371029643700 submitted on my-gcp for App inspire-c98-c104w67 (build v1.6.2-rc.9 dry-run of f3d5c064c).
+Created so far (D-33 cleanup owed): App inspire-c98-c104w67, schema amrali_wwi.c98_c104w67_src, workspace folder c98c104w67/v1.6.2-rc.9-dry.
+Rows 796-800: NOT yet walked (no PASS/FAIL claimed).
+
+Continuation c104w67r1: installer run 103371029643700 failed with "App compute did not reach ACTIVE after 5 minutes (still STARTING)" (infrastructure; compute is ACTIVE now). Resubmitted once on my-gcp (same profile: the fixture schema is there), installer run id will be in the next line.
+WAITING installer-resubmit my-gcp read ~/c98w/c104w67r1/it/install2.log for the new run id; when it ends confirm App RUNNING and wizard skipped, start one Discover in the UI on amrali_wwi.c98_c104w67_src (write WAITING with its run id), walk rows 796-800 at 1440x900 and 1280x800, then D-33 cleanup (App, schema, folder) and DONE
+
+Continuation c104w67r2: earlier installer run failed on App compute timeout (infrastructure, 5 min STARTING); the resubmit on my-gcp (run 287322279510821) SUCCEEDED. App inspire-c98-c104w67 RUNNING, compute ACTIVE, https://inspire-c98-c104w67-8259555029405006.gcp.databricksapps.com.
+Probe walk run 33251605833541 (my-gcp) SUCCESS: agentVersion v1.6.2-rc.9, envSkipsSetupWizard true (setup wizard skipped), served asset index-BWby2VSo.js, /api/defaults 200.
