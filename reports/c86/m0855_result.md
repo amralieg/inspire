@@ -1,0 +1,3 @@
+REQ-0855 PASS scratch/c98_m0855 80ffe7d91 already satisfied on origin/dev: the ask was "merge docsinfo"; lane commits a996adc02 (merge dev into lane/c68_docsinfo) and d9ec17c5b (docsinfo, C70-DOCSINFO-REQ806) are ancestors of origin/dev, and 2d911409f landed the REQ-806 fix on dev. The blocker named in the row (pdfjs-dist missing from notices) is closed: app/frontend/public/THIRD_PARTY_NOTICES.txt lists pdfjs-dist. No code change needed.
+REQ-0855 NOT-WALKABLE the row is a merge request, not a UI behaviour; proof is git ancestry on origin/dev (80ffe7d91). No App, job or other asset was created, so there is nothing to delete (D-33).
+DONE 80ffe7d91
