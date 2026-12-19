@@ -121,7 +121,7 @@ for (const viewport of ['desktop', 'laptop']) {
     facts.schemaRequest = /"type":"SCHEMA"/.test(facts.postBody) || new RegExp(`explore/data/${CAT}/${SCH}(?!/)`).test(facts.postBody + ' ' + (facts.popupUrl || ''));
     facts.tableUrls = (facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || []).length;
     await page.screenshot({ path: `${out}/shots/REQ-408_${viewport}.png` });
-  } catch (e) { err = String(e.message).split('\n')[0].slice(0, 300); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
+  } catch (e) { err = String(e.message).split('\n').slice(0, 3).join(' | ').slice(0, 500); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
   const bad = log.badResponses.filter((b) => !/40[39] POST \/api\/run\/check/.test(b));
   const clean = !log.pageErrors.length && !bad.length && !log.consoleErrors.filter((c) => !/403/.test(c)).length;
   const verdict = {
