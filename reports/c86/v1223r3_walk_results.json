@@ -1,0 +1,396 @@
+{
+ "walk": "walk300_408",
+ "tables": [
+  "amr_ali_cat_02.c98_v1223_fx2.orders",
+  "amr_ali_cat_02.c98_v1223_fx2.customers",
+  "amr_ali_cat_02.c98_v1223_fx2.payments"
+ ],
+ "hook": true,
+ "app": "https://inspire-c98-v1223-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-19T14:59:51.583Z",
+ "rows": [
+  {
+   "id": "REQ-300_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.orders FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.customers FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.payments FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amr_ali_cat_02.c98_v1223_fx2 FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amr_ali_cat_02.c98_v1223_fx2.orders",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amr_ali_cat_02.c98_v1223_fx2",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ],
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 0,
+    "copied": "GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amr_ali_cat_02.c98_v1223_fx2.customers\",\"amr_ali_cat_02.c98_v1223_fx2.orders\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\"],\"instructions\":[],\"steps\":[],\"principal\":",
+    "checkBody": "{\"offered\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"pending\":[{\"grantee\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"securable\":{\"type\":\"SCHEMA\",\"full_name\":\"amr_ali_cat_02.c98_v1223_fx2\"},\"permissions\":[\"USE_SCHEMA\"],\"principal\":{\"id\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"principal_type\":\"SERVICE_PRINCIPAL\"},\"destinations\":[\"amr.ali@databricks.com\"]},{\"grantee\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"securable\":{\"type\":\"TABLE\",\"full_name\":\"amr_ali_cat_02.c98_v1223_fx2.customers\"},\"permissions\":[\"SELECT\"],\"principal\":{\"id\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"principal_type",
+    "destinations": [
+     "amr.ali@databricks.com"
+    ],
+    "offered": true,
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[]}",
+    "schemaRequest": false,
+    "tableUrls": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.orders FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.customers FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.payments FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amr_ali_cat_02.c98_v1223_fx2 FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amr_ali_cat_02.c98_v1223_fx2.orders",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amr_ali_cat_02.c98_v1223_fx2",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ],
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 0,
+    "copied": "GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amr_ali_cat_02.c98_v1223_fx2.customers\",\"amr_ali_cat_02.c98_v1223_fx2.orders\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\"],\"instructions\":[],\"steps\":[],\"principal\":",
+    "checkBody": "{\"offered\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"pending\":[{\"grantee\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"securable\":{\"type\":\"SCHEMA\",\"full_name\":\"amr_ali_cat_02.c98_v1223_fx2\"},\"permissions\":[\"USE_SCHEMA\"],\"principal\":{\"id\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"principal_type\":\"SERVICE_PRINCIPAL\"},\"destinations\":[\"amr.ali@databricks.com\"]},{\"grantee\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"securable\":{\"type\":\"TABLE\",\"full_name\":\"amr_ali_cat_02.c98_v1223_fx2.customers\"},\"permissions\":[\"SELECT\"],\"principal\":{\"id\":\"ab1bcb1f-3383-49e7-863f-7bffc5ae467d\",\"principal_type",
+    "destinations": [
+     "amr.ali@databricks.com"
+    ],
+    "offered": true,
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[]}",
+    "schemaRequest": false,
+    "tableUrls": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-300_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.orders FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.customers FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.payments FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amr_ali_cat_02.c98_v1223_fx2 FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amr_ali_cat_02.c98_v1223_fx2.orders",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amr_ali_cat_02.c98_v1223_fx2",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ],
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 1,
+    "copied": "GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amr_ali_cat_02.c98_v1223_fx2.orders\",\"amr_ali_cat_02.c98_v1223_fx2.customers\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\"],\"instructions\":[],\"steps\":[],\"principal\":",
+    "checkBody": "{\"results\":[{\"type\":\"CATALOG\",\"full_name\":\"fe_bar_nikhil_catalog\",\"readable\":true}]}",
+    "destinations": [],
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[]}",
+    "schemaRequest": false,
+    "tableUrls": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DCl4bUAC.js",
+     "index-BHxzpTyg.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true,
+     true,
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.orders FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.customers FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE amr_ali_cat_02.c98_v1223_fx2.payments FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA amr_ali_cat_02.c98_v1223_fx2 FROM `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE amr_ali_cat_02.c98_v1223_fx2.orders",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     },
+     {
+      "on": "SCHEMA amr_ali_cat_02.c98_v1223_fx2",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "READ METADATA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ],
+       [
+        "ab1bcb1f-3383-49e7-863f-7bffc5ae467d",
+        "USE SCHEMA",
+        "SCHEMA",
+        "amr_ali_cat_02.c98_v1223_fx2"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "dialogOpen": true,
+    "title": "Permission Required",
+    "copyLineCount": 1,
+    "askAdminCount": 0,
+    "box": {
+     "overflowY": "auto",
+     "maxHeight": "224px",
+     "scrollH": 404,
+     "clientH": 224
+    },
+    "copyDone": 1,
+    "copied": "GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;\nGRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`;",
+    "copiedLines": 6,
+    "onlyGrants": true,
+    "noProse": true,
+    "copyIsPlainText": true,
+    "runCheck": "403 {\"unreadable\":[\"amr_ali_cat_02.c98_v1223_fx2.orders\",\"amr_ali_cat_02.c98_v1223_fx2.customers\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `amr_ali_cat_02` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT USE SCHEMA ON SCHEMA `amr_ali_cat_02`.`c98_v1223_fx2` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`orders` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\",\"GRANT SELECT ON TABLE `amr_ali_cat_02`.`c98_v1223_fx2`.`customers` TO `ab1bcb1f-3383-49e7-863f-7bffc5ae467d`\"],\"instructions\":[],\"steps\":[],\"principal\":",
+    "checkBody": "{\"results\":[{\"type\":\"CATALOG\",\"full_name\":\"fe_bar_nikhil_catalog\",\"readable\":true}]}",
+    "destinations": [],
+    "requestBtn": 1,
+    "pressed": true,
+    "resultText": "Request sent to amr.ali@databricks.com through Databricks. You get an email when it is granted. Then click Try again.",
+    "popupUrl": "",
+    "postBody": "{\"sent\":true,\"destinations\":[\"amr.ali@databricks.com\"],\"reason\":\"\",\"links\":[]}",
+    "schemaRequest": false,
+    "tableUrls": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  }
+ ],
+ "finished": "2026-12-19T15:02:26.255Z"
+}
