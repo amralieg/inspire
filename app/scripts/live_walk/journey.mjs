@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
+import { UC_SELECT, pickReviewRow, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -191,11 +191,9 @@ async function openReview(ctx) {
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');
   meta.ucTitles = t;
-  const calc = ctx.page.getByRole('button', { name: /^Calculate value/ });
-  meta.rowsOfferingCalculate = await calc.count();
-  if (!meta.rowsOfferingCalculate) return t[0];
-  const label = await calc.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e ? e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, '') : ''; });
-  return label || t[0];
+  const { uc, offersCalculate } = await pickReviewRow(ctx.page, t);
+  meta.rowsOfferingCalculate = offersCalculate ? 1 : 0;
+  return uc;
 }
 // the smallest element holding both this row's checkbox and its buttons
 const rowOf = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
