@@ -25,8 +25,8 @@ for (const uc of (a.uc ? [a.uc] : titles.filter((t) => t !== 'all'))) {
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {}); await page.waitForTimeout(1500); }
       const open = dlg.getByRole('button', { name: /^Change Data groups in Advanced$/ });
-      if (!(await dlg.locator('[data-scope-step=grouping]').count()) && (await open.count())) { await open.first().click().catch(() => {}); await page.waitForTimeout(2500); }
-      const g = dlg.locator('[data-scope-step=grouping]');
+      if (!(await dlg.locator('[data-scope-step=grouping], [data-scope-step=first_run]').count()) && (await open.count())) { await open.first().click().catch(() => {}); await page.waitForTimeout(2500); }
+      const g = dlg.locator('[data-scope-step=grouping], [data-scope-step=first_run]').first();
       if (await g.count()) {
         r.grouping = { text: (await g.innerText()).replace(/\n+/g, ' / ').slice(0, 1500), options: await g.locator('select option, [role=radio], [role=option], input[type=checkbox]').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || e.innerText || e.closest('label')?.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean)), nextDisabled: await dlg.getByRole('button', { name: /^(Next|Continue)/ }).first().isDisabled().catch(() => null) };
         await page.screenshot({ path: `${out}/shots/REQ-263_${uc.replace(/\W+/g, '_')}_${vp}.png` }).catch(() => {});

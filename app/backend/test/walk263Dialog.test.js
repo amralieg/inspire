@@ -26,3 +26,10 @@ test('walk263 waits for the Advanced radio before stepping, so the Data groups s
   assert.match(walk, /advFirst\.waitFor\(\{ state: 'visible'/);
   assert.match(walk, /r\.advancedChecked = await advFirst\.isChecked\(\)/);
 });
+
+// REQ-263: with the First run step on, the wizard shows Data groups inside data-scope-step=first_run (ImplementWizard.jsx), so the walk
+// that only looked for data-scope-step=grouping stepped to Review and recorded reachedGrouping=false (runs 662324362040349, 759329496384207).
+test('walk263 finds the Data groups text in the first_run step as well as the grouping step', () => {
+  assert.match(walk, /data-scope-step=grouping\], \[data-scope-step=first_run\]/);
+  assert.doesNotMatch(walk, /locator\('\[data-scope-step=grouping\]'\)/);
+});
