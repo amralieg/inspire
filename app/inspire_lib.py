@@ -23272,6 +23272,41 @@ def implement_value_formula_problems(cells) -> list:
                     f"InspireOutcomeMissing: {rule}"]
     return []
 
+IMPLEMENT_CATEGORIES_CHECK = "AI categories"
+INSPIRE_AI_CATEGORIES_NAME = "AI_CATEGORIES"
+IMPLEMENT_UNRUNNABLE_CHECKS = (IMPLEMENT_FORMULA_CHECK, IMPLEMENT_CATEGORIES_CHECK)
+
+def _implement_writes_ai_facts(tree) -> bool:
+    return any((isinstance(node, ast.Constant) and node.value == INSPIRE_AI_FACTS)
+               or (isinstance(node, ast.Name) and node.id == INSPIRE_AI_FACTS) for node in ast.walk(tree))
+
+def implement_ai_categories_problems(cells) -> list:
+    """REQ-1481: a notebook whose rows carry ai_facts defines AI_CATEGORIES at top level (a dict of 1 to 3 ai_cat_<name> keys, each with a
+    meaning and 2 to 8 distinct values), or inspire_write_result stops with InspireOutcomeMissing; this is the check before any run."""
+    parsed = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None]
+    if not any(_implement_writes_ai_facts(tree) for _label, tree in parsed):
+        return []
+    found = None
+    for label, tree in parsed:
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+            if any(isinstance(t, ast.Name) and t.id == INSPIRE_AI_CATEGORIES_NAME for t in targets):
+                found = (label, node.value)
+    rule = (f"define {INSPIRE_AI_CATEGORIES_NAME} at top level, after the Parameters cell, as a dict of 1 to 3 categories, each keyed "
+            "ai_cat_<lowercase letters, digits or _> and holding a 'meaning' and 2 to 8 distinct 'values' that name a cause, such as "
+            "{'ai_cat_driver': {'meaning': 'what moved the record', 'values': ['Price', 'Volume', 'Mix']}}")
+    if found is None:
+        return [f"{IMPLEMENT_CATEGORIES_CHECK}: no cell defines {INSPIRE_AI_CATEGORIES_NAME} at its top level, so the run stops with "
+                f"InspireOutcomeMissing when it writes {INSPIRE_AI_FACTS}: {rule}"]
+    label, value = found
+    try:
+        categories = ast.literal_eval(value)
+    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+        return []  # a computed dict is left to the run's own check
+    problems = inspire_ai_category_problems(categories)
+    return [f"{IMPLEMENT_CATEGORIES_CHECK}: {INSPIRE_AI_CATEGORIES_NAME} in {label} line {value.lineno} fails the run's check, so the run "
+            f"stops with InspireOutcomeMissing: {'; '.join(problems)}; {rule}"] if problems else []
+
 IMPLEMENT_PARAMETER_CHECK = "group_by check"
 
 def implement_group_by_rejection_problems(cells) -> list:
@@ -63696,7 +63731,7 @@ class JobLauncher:
                     self._implement_emit(uc_id, "Genie build", fill.get("summary") or "built", "ended_success",
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
-            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_FORMULA_CHECK)] if refill else []
+            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_UNRUNNABLE_CHECKS)] if refill else []
             if unrunnable:
                 error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
                 self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
@@ -64237,7 +64272,7 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
-                + implement_value_formula_problems(cells)
+                + implement_value_formula_problems(cells) + implement_ai_categories_problems(cells)
                 + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
