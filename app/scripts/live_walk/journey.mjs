@@ -76,6 +76,14 @@ async function wizard(ctx, launchRun) {
     await waitNextEnabled(page, b, stepName || await page.locator('[data-wiz-step]').first().getAttribute('data-wiz-step').catch(() => 'wizard')); // domains grouping can take minutes; bounded, names the step
     await b.click(); await settle(page, 2500);
   };
+  // g257r6: --instructions TEXT fills the Generation Instructions box (wherever the wizard shows it) so a discovery can be steered to a use case kind, e.g. duplicate-record matching.
+  let instructed = false;
+  const fillInstructions = async () => {
+    if (!a.instructions || instructed) return;
+    const box = page.locator('textarea[placeholder^="Focus on fraud detection"]').first();
+    if (!(await box.isVisible().catch(() => false))) return;
+    await box.fill(String(a.instructions)); instructed = true; note(`instructions filled (${String(a.instructions).length} chars)`);
+  };
   await row(ctx, 'W01_start', 'Start New Discovery wizard: Start step', async () => {
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await settle(page, 2000);
     await page.getByLabel('Business Name', { exact: true }).fill(a.business || 'Live walk');
@@ -136,7 +144,7 @@ async function wizard(ctx, launchRun) {
   });
   if (a['stop-after'] === 'links') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
-    await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
+    await fillInstructions(); await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
@@ -156,7 +164,7 @@ async function wizard(ctx, launchRun) {
     return { filterChips: chips, label: lab, rag: chips >= 1 && (!a.label || lab === String(a.label)) ? 'PASS' : 'FAIL' };
   });
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
-    await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
+    await fillInstructions(); await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     await waitNextEnabled(page, b, 'domains grouping');
     if (a['stop-after'] !== 'domains') return;
@@ -175,7 +183,7 @@ async function wizard(ctx, launchRun) {
   }, { settle: 3000 });
   if (a['stop-after'] === 'domains') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
-    await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
+    await fillInstructions(); await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
