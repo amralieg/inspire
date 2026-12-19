@@ -5,4 +5,4 @@ FIX: RunMetrics.jsx shows the state word (deferred, cancelled, failed) beside th
 TESTS (local, 3 files): c29RunCard + valueRunKinds + c44Gr5Race = 21 pass, 0 fail; noCompanyNames 11 pass; notebook cmp ok, bundle no diff, npm run build ok.
 NOT-WALKED: no live walk (my-aws only, not run this session); the earlier walks cover the chip and stats.
 APP d62c1b740
-DONE b9aa80d92
+DONE 1837cdece
