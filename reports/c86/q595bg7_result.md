@@ -1,0 +1,2 @@
+REQ-595b FIXED-ON-DEV scratch/c98_q595bg7 b27a6ed39 already satisfied by 8ff8bfcd2 (reviewFigures.js: only live MVPs count as built, stopped builds named apart), tests 32f370b41 and 8d62c3902; earlier builder branch scratch/c98_q595b (92c9a45ed) agreed, and wkx6r9 live walk read PASS (3eea23e4e). No new code needed.
+WAITING 183194830218023 my-adp read the run result (backend suite, backend/test/reviewFiguresUi.test.js at b27a6ed39) and write DONE with that run id
