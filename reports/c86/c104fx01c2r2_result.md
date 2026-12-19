@@ -8,3 +8,4 @@ Fix: merged current origin/dev (032ed6416) into the branch; the tree now equals 
 
 REQ-1389 PENDING GitHub CI of the re-merged branch: browser suite launchReads must pass (it passed in run 50477815627)
 REQ-418 PENDING GitHub CI of the re-merged branch: backend suite personReads and req418NativeListing must pass (no failure in run 50477815627)
+WAITING 50489352424 github-ci next: when the run finishes read frontend browser suite 2/4 (launchReads) and backend node suite (personReads, req418NativeListing); if both pass record REQ-1389 and REQ-418 PASS with raw counts; any other red that also fails on the dev run for the same head is dev baseline, record it as such
