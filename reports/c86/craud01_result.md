@@ -2,4 +2,4 @@ REQ-AUD-01 ON-DEV: umbrella row; R13 value shortlist landed on dev (45548a676 re
 REQ-AUD-01 ALREADY-ON-DEV 43b998d47 reqAud01dDiscoverReview + c49ReqAud01Shortlist + valueShortlist (9/9), reqAud01dDiscoverRows + reqAud01dValueGoldens (8/8)
 NOT-WALKED: no UI or agent change in this branch; no App created, no job, no run submitted.
 Not done: no live walk, no new test (existing fail-first tests cover the behaviour), no code commit (no "APP <sha>").
-DONE bc35dba91
+DONE 52abecd2f
