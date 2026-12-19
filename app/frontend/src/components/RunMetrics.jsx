@@ -34,7 +34,9 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
   const counts = [Number(value?.n_calculated) > 0 && `${value.n_calculated} calculated`, Number(value?.n_estimated) > 0 && `${value.n_estimated} ${Number(value.n_estimated) === 1 ? 'estimate' : 'estimates'}`].filter(Boolean).join(' + ') || '0 estimates';
   const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average go/inspire score' };
   // REQ-096: a card with no computed value (in progress, still reading, or nothing yet) says "Not calculated"; the run state stays in its own badge on the card.
-  const notCalculated = none(<Badge data-run-value-state="not-calculated">Not calculated</Badge>);
+  // A run that is stopped for a reason (deferred, cancelled, failed) says which under the badge (GR-5); a run still going keeps that in its status chip only.
+  const stopped = ['deferred', 'cancelled', 'failed'].includes(waiting) ? waiting : '';
+  const notCalculated = none(<><Badge data-run-value-state="not-calculated">Not calculated</Badge>{stopped && <span data-run-value-why="" className="block">{stopped}</span>}</>);
   const valueBox = waiting || !valueKnown ? notCalculated : amount ? { value: money(amount), context: (
     <>
     <span title={`${phrase} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">

@@ -96,7 +96,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [now, setNow] = useState(() => Date.now());
   const lastPollRef = useRef(null);
   const trackedSessionRef = useRef(null);
-  const sessionOpen = Boolean(session);
+  // REQ-1392: no run-plan read for a session the person was refused; before the first session read finishes, and for a session that does not exist yet, the read stands (T-592-UI-01).
+  const sessionOpen = loaded && !sessionRefusal;
   useEffect(() => {
     if (!sessionId || !sessionOpen || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
     let alive = true;
