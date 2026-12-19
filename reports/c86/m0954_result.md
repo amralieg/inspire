@@ -1,0 +1,2 @@
+REQ-0954 DUPLICATE 80ffe7d91 Row text is "(4) keep 6 builders busy. Beat by 12:50Z." (2026-12-14T12:31Z): a one-time coordination order with a past deadline, no code behaviour, no live acceptance check. Same ask and same day as REQ-0932 ("keep 6 builders running", Governor 04, Medium); slot-filling is also the standing coordinator mission. No earlier REQ-0954 commits on origin/dev (git log --grep empty); no code references to REQ-0954. No fix, no App, nothing created to delete (D-33). Not walkable.
+DONE 80ffe7d91
