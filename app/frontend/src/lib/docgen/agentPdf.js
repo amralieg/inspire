@@ -694,12 +694,12 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH })).join('')}</div>`, h: chH + 14 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
+  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot]; // REQ-593g-2: the projection is never dropped, a crowded page cuts its lists instead
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,
-  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go, the projection goes,
-  if (drop >= 5 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
+  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 4) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go (the projection stays),
+  if (drop >= 4 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
