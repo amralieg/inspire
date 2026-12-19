@@ -5,4 +5,4 @@ Installer run 143891682235264 TERMINATED SUCCESS on my-gcp; App inspire-c98-v393
 REQ-393_desktop PASS build v1.6.2-rc.9 (dev 56d14ea0e), App https://inspire-c98-v393-8259555029405006.gcp.databricksapps.com, walk run 841841085902046 my-gcp, 1440x900: opened Permission dialog, clicked Copy (62 lines copied), statement box overflow-y auto max-height 224px scrolls 3024 vs 224, assets index-DCl4bUAC.js, 0 console errors, 0 4xx/5xx, shot reports/c86/shots/REQ-393_desktop.png
 REQ-393_laptop PASS same build and run, 1280x800: same clicks, Copy 62 lines, box scroll 3024 vs 224, 0 console errors, 0 4xx/5xx, shot reports/c86/shots/REQ-393_laptop.png
 D-33 cleanup: App inspire-c98-v393 deleted (verified does not exist). NOT dropped: schema c98_wk8_inst._inspire, the shared installer schema of catalog c98_wk8_inst holding tables of many other builders' Apps (dropping it is destructive on assets I do not solely own); left for Amr/coordinator in the amr-asks list. No jobs, alerts, dashboards or Genie spaces created by me.
-DONE PENDING_SHA
+DONE ae2defb65
