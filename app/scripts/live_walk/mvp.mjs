@@ -39,6 +39,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
   const btn = page.getByRole('button', { name: /^Build MVP/ });
   meta.buildButtons = await btn.count();
+  meta.ucs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((c) => c.getAttribute('aria-label').replace(/^Select /, '')));
   if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
