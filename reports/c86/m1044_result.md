@@ -9,4 +9,4 @@ Row: Governor 05 ask "merge opus800 ad377d236 and fixinfo5 a8d2b4fcb, or quote t
 REQ-1044 PASS 80ffe7d91 origin/dev already satisfies the row (ad377d236 in dev; fixinfo5 code in dev as 19c4e288f and 7bec11f13)
 REQ-1044 NOT-WALKABLE merge-status directive, no UI behaviour to walk
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
-DONE 80ffe7d91
+DONE affbb7927
