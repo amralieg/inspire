@@ -4,3 +4,4 @@ REQ-1317 ALREADY-ON-DEV a757eab20 (fix: Records counted shows Not set, never 0, 
 REQ-1317 ON-DEV: live walk PASS on both viewports, 1440x900 and 1280x800, build 5f7fced53 (q1317r4, commit 194fe0f1a), 0 console errors, no 4xx/5xx; label "Records counted" showed 300, not 0.
 APP: none, no code change needed. No assets created in this run (D-33: nothing to delete).
 Not worked on: no new live walk, no serverless run (node-suite CI hold).
+DONE 75741a6f0
