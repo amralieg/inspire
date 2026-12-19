@@ -4,3 +4,4 @@ Proof: node --test runValueTags.test.js req629PollRefresh.test.js inspireJobPara
 Earlier briefs q629 and ft56 reached the same finding (q629 DONE 00b8a64, ft56 DONE 7fda012).
 Step 3: tags are Databricks Jobs API metadata, not an App screen, so there is no row to walk at 1440x900 or 1280x800. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No serverless run submitted (CI hold). Lines added/removed: src 0/0, tests 0/0. The ledger row still reads OPEN; the coordinator can mark it done.
 REQ-629 NOT-WALKABLE scratch/c98_yreq629 327664c63 tags are job metadata not UI; fix already on dev; 31 passing tests are the proof
+DONE 17ff7dac7e73fda677ce39a9986f13cf3be41c03
