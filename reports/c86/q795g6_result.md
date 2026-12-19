@@ -5,3 +5,4 @@ Runs that did not prove anything: 1012919595079698 (my-adp, my own --files glob 
 Not re-walked live (brief: test run is the proof when dev already delivers).
 Lines: src +0 -0; tests +0 -0.
 D-33: created no App, job, alert, dashboard or Genie space.
+DONE 84ac1cee1
