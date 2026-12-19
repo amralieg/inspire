@@ -1,0 +1,7 @@
+REQ-651 step1: origin/dev (01670758d) already satisfies the row. Fix f312095ec (ancestor of origin/dev): value Edit (ValueBox.jsx) and name Edit (UseCaseNameEditor.jsx) share EDIT_BTN (pencil + visible word Edit, bg-surface, text-text-primary). Closing grep: EDIT_BTN is defined once and used at UseCaseNameEditor.jsx:50 and ValueBox.jsx:145; no other value-box edit control exists. Test: app/frontend/test/ui/valueEdit.ui.test.mjs. No code change on this branch (lines added/removed: src 0/0, tests 0/0).
+REQ-651 FIXED scratch/c98_yreq651 01670758d fix f312095ec on dev; ledger row still OPEN, coordinator to close.
+REQ-651 PASS 1440x900 reused live walk, build v1.6.2-rc.7 (origin/dev 9510676c2), scratch App inspire-c98-q651 on my-aws, run 158903960052589: pencil icon + word Edit, contrast 17.33 >= 4.5, 0 console errors, no 4xx/5xx; shot reports/c86/q651r1_shots/REQ-651_box_1440.png (branch scratch/c98_q651r1, bd31a00e2)
+REQ-651 PASS 1280x800 same run: same Edit control, contrast 17.33, 0 console errors, no 4xx/5xx; shot reports/c86/q651r1_shots/REQ-651_box_1280.png
+No new walk this session: frontend source for the control is unchanged since that walk (no new App or job created this session; D-33 nothing to delete; q651r1 already deleted its App).
+NOT CHECKED: served asset hash vs build hash (see q651r1). Left undeleted from earlier sessions: workspace folders c98q651 and c98q651walks.
+DONE 01670758d
