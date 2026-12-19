@@ -1,0 +1,8 @@
+v1122: REQ-1122 gap = Permission Required dialog: Copy button clipboard text and scrollable statement box. Walker already exists: app/scripts/live_walk/walk300_408.mjs (hook mode, REQ-300 row checks box overflow-y and clipboard GRANT-only text at both viewports).
+Build: dev 56d14ea0e, dry-run release v1.6.2-rc.9, scratch App inspire-c98-v1122 on my-gcp, catalog c98_wk8_inst, installer run 833662626032598 submitted 14:17Z.
+Fixture (own): schema c98_wk8_inst.c98_v1122_fx (orders, customers, items), owned by the walk identity e02e9294 (inspire_test_nonadmin), USE SCHEMA+SELECT to it, USE CATALOG on c98_wk8_inst to it. Warehouse 2023d0a3a188bd24.
+Next: when run TERMINATED SUCCESS, GRANT USE CATALOG/USE SCHEMA/SELECT on the fixture to the App SP, confirm no active job of the App SP, then submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks_v1122) walk300_408.mjs v1122 -- --tables c98_wk8_inst.c98_v1122_fx.orders,c98_wk8_inst.c98_v1122_fx.customers,c98_wk8_inst.c98_v1122_fx.items --revoke-app-sp <App SP client id> --warehouse 2023d0a3a188bd24 (catalog-level App SP grants may defeat the revoke: check).
+D-33 owed: DROP SCHEMA c98_wk8_inst.c98_v1122_fx CASCADE, delete App inspire-c98-v1122, workspace folders c98v1122 and walks_v1122.
+Not worked on: product code, ledger status.
+WAITING 833662626032598 my-gcp when TERMINATED SUCCESS, grant the App SP on the fixture, then submit the walk300_408 hook-mode walk as above and record REQ-1122 PASS/FAIL per viewport
+Run 833662626032598 my-gcp FAILED (infrastructure): "Create failed: Failed to create app inspire-c98-v1122. Workspace 8259555029405006 has reached the maximum limit of 100 apps." (step_create_app_and_find_sp). Resubmitting once on my-aws.
