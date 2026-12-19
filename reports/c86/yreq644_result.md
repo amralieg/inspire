@@ -1,0 +1,7 @@
+REQ-644 step1: origin/dev (1b5feaf54) already satisfies the row. The fix commits 0fa2e5503 (shared catalog/scope-count cache + skip flag) and c7fccc2bb (one scope-counts read) are ancestors of dev (merged by e809d3919). Fail-first test on dev: app/frontend/test/ui/r593DataWire.ui.test.mjs line 213, "REQ-644: the catalog list and the scope counts are read once per wizard ... (must-fail on f5a780647)". No code change; lines added/removed src 0, tests 0.
+REQ-644 PASS 1b5feaf54 no code change. Live proof carried over from q644sr3 (origin/scratch/c98_q644sr3, DONE 2fa9801b5): walk run 710619250998221 on my-aws, scratch App inspire-c98-q644, build v1.6.2-rc.9 from dev 357905845 (an ancestor of current dev). Get Started, Start New Discovery, Data step Next then Back twice: GET /api/catalogs read 1 time, console errors 0, 4xx/5xx 0.
+REQ-644_desktop PASS 1440x900, screenshot reports/c86/q644sr3_shots/REQ-644_desktop.png (on branch scratch/c98_q644sr3)
+REQ-644_laptop PASS 1280x800, screenshot reports/c86/q644sr3_shots/REQ-644_laptop.png (on branch scratch/c98_q644sr3)
+Not checked: served asset hash vs build (the walker does not record it); no new walk on the current dev tip 1b5feaf54, since the later dev commits were not shown to touch the wizard catalog read (not verified by a walk).
+D-33: this session created no App, job, alert, dashboard or Genie space. q644sr3 already deleted its App inspire-c98-q644 and workspace folders.
+DONE 4a737eb27
