@@ -1,0 +1,2 @@
+REQ-0894 DUPLICATE scratch/c98_m0894 80ffe7d91 Row 1205 is a one-off coordinator action from 2026-12-14 (unstick fixcls/fixfeat2, CI wait loop, merge c70m1, 10-min self-wake), not a product defect. Its deliverable landed on dev: c70m1 merged (4b595f325, 2f0c3412a). The self-wake it started is tracked by the later SELFWAKE (REQ-0894) rows (e.g. REQ-0907, REQ-0915). No code change, no UI to walk. No App, job, alert, dashboard or Genie space was created.
+DONE 80ffe7d91
