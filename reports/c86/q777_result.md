@@ -1,0 +1,3 @@
+# q777 result (REQ-777)
+REQ-777 PASS-BY-DEV (already satisfied on origin/dev 9510676c2): the value Edit panel (REQ-771, app/frontend/src/components/ValueEditPanel.jsx) shows the current number, "How did I calculate it" (existing formula parts, REQ-777/782 adjustments in 54d413b8e), and the three choices Keep this number / Let me add manually / Recalculate (opens the wizard); covered by test/ui/c33ValueEditPanel.ui.test.mjs and c33Wz5ValueAdjust.ui.test.mjs. No code change needed. Live walk pending on my-aws.
+WAITING build-install inspire-c98-q777 my-aws build wheels, rc_release dry-run, drive_install, then walk Edit panel at 1440x900 and 1280x800
