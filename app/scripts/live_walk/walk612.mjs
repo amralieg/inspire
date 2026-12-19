@@ -1,5 +1,5 @@
 // REQ-612 (Amr row): the wizard Filters step shows Describe focus ("Describe the rows to keep"), Edit by hand (after Find filters) and the independent Advanced row ("Name the use cases for").
-// Usage: --tables catalog.schema.t1,catalog.schema.t2 (two readable tables). Never reaches Submit.
+// Usage: --tables catalog.schema.t1,catalog.schema.t2 (two readable tables) [--focus "words that match a column's values"; default 'only gold tier customers']. Never reaches Submit.
 import { checks, main } from './rowwalk.mjs';
 import { tickTables, waitNextEnabled } from './walkpick.mjs';
 import { includeExcluded } from './nextGate.mjs';
@@ -28,7 +28,7 @@ export const spec = {
     await page.locator('[data-wiz-step=tree]').waitFor({ state: 'visible', timeout: 60000 }); await page.waitForTimeout(4000);
     await includeExcluded(page, tables); await settle(page, 1500);
     for (let k = 0; k < 8 && (await step(page)) !== 'filters'; k++) await next(`to-filters-${k}`);
-    this.reached = await step(page); this.out = a.out;
+    this.reached = await step(page); this.out = a.out; if (a.focus) this.focus = String(a.focus);
     await page.screenshot({ path: `${a.out}/shots/REQ-612_${a.viewport || page.viewportSize().width}_filters.png` }).catch(() => {});
   },
   async expect(page) {
