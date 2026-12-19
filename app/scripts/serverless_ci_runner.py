@@ -191,6 +191,21 @@ def summarize(code, out, junit_path=None):
     return "\n".join(lines)
 
 
+def test_host_env(env, own_ip=None):
+    """REQ-1124: serverless refuses TCP to the loopback literal; tests bind INSPIRE_TEST_HOST, so export the job's own IPv4 (never override a set one)."""
+    if env.get("INSPIRE_TEST_HOST"):
+        return env
+    if own_ip is None:
+        import socket
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                probe.connect(("192.0.2.1", 9))  # a UDP connect sends nothing: it only picks the outbound interface address
+                own_ip = probe.getsockname()[0]
+        except OSError:
+            own_ip = ""
+    return dict(env, INSPIRE_TEST_HOST=own_ip) if own_ip and not own_ip.startswith("127.") else env
+
+
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -240,7 +255,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
+        env = test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))
         for attempt in (1, 2):
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
