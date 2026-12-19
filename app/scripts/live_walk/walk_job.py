@@ -8,9 +8,14 @@ from databricks.sdk import WorkspaceClient
 
 here, script, out, app = sys.argv[1:5]
 extra = sys.argv[5:]
+scope = "inspire_walk"  # --walk-scope NAME signs the walk in as another identity (REQ-645: a restricted service principal)
+if "--walk-scope" in extra:
+    i = extra.index("--walk-scope")
+    scope = extra[i + 1]
+    del extra[i:i + 2]
 w = WorkspaceClient()
-cid = w.dbutils.secrets.get("inspire_walk", "client_id")
-cs = w.dbutils.secrets.get("inspire_walk", "client_secret")
+cid = w.dbutils.secrets.get(scope, "client_id")
+cs = w.dbutils.secrets.get(scope, "client_secret")
 host = w.config.host.rstrip("/")
 req = urllib.request.Request(host + "/oidc/v1/token", data=urllib.parse.urlencode(
     {"grant_type": "client_credentials", "scope": "all-apis"}).encode(),
