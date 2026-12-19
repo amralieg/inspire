@@ -18,13 +18,14 @@ for (const viewport of ['desktop', 'laptop']) {
   const m0 = mark(log);
   const r01 = [], r03 = [], api = [];
   page.on('response', (r) => { const u = new URL(r.url()); if (u.host === new URL(APP).host && /\/api\//.test(u.pathname)) api.push(`${r.status()} ${r.request().method()} ${u.pathname}`); });
-  let shot01 = false;
+  let shot01 = false, T0 = 0; const timing = [];
+  page.on('requestfinished', async (rq) => { const u = new URL(rq.url()); if (u.host === new URL(APP).host && /\/api\//.test(u.pathname) && T0) { const t = rq.timing(); timing.push(`${Math.round(Date.now() - T0 - (t.responseEnd - t.startTime))}+${Math.round(t.responseEnd - t.startTime)}ms ${rq.method()} ${u.pathname}`); } });
   for (let i = 0; i < RUNS; i++) {
     // cold: drop HTTP cache and storage between runs by going through about:blank and a fresh CDP cache clear
     const cdp = await ctx.context.newCDPSession(page);
     await cdp.send('Network.clearBrowserCache').catch(() => {});
     await page.goto('about:blank');
-    const t0 = Date.now();
+    const t0 = Date.now(); T0 = t0; timing.push(`--- run ${i}`);
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     r01.push(Date.now() - t0);
@@ -50,6 +51,7 @@ for (const viewport of ['desktop', 'laptop']) {
       cause: rag === 'FAIL' ? (clean ? `max ${max} ms over the ${BAR} ms bar` : 'console/4xx/5xx in this viewport') : undefined });
     console.log(`${rag} ${id} ${viewport} runs=${v.join(',')} median=${med} max=${max} bar=${BAR} clean=${clean}`);
   }
+  writeFileSync(`${out}/timing_${viewport}.txt`, timing.join('\n'));
   writeFileSync(`${out}/api_${viewport}.txt`, [...new Set(api)].join('\n'));
   await ctx.context.close();
   res.save();
