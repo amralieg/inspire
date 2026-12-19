@@ -1,0 +1,12 @@
+# wb90 full-build live walk (dev 8233d896f)
+Build: dry-run release v1.6.2-rc.9 of origin/dev 8233d896f, installer run 324013189179698 SUCCESS, App inspire-c98-wb90 (my-gcp), install catalog c98_wk8_inst, fixture tables c98_data1410g.fx.{customers,orders,payments,products}.
+Created (D-33 cleanup owed): App inspire-c98-wb90, workspace folders c98wb90 and walks_wb90, schemas in c98_wk8_inst made by the installer, jobs the App creates.
+REQ-1146 BLOCKED not walked yet (needs Discover session)
+REQ-1470 BLOCKED not walked yet (anomaly use case MVP)
+REQ-210 BLOCKED not walked yet (vibe rebuild)
+REQ-293 BLOCKED not walked yet (money peer-comparison MVP + vibe)
+REQ-327 BLOCKED not walked yet (forecast MVP with date filter)
+REQ-536 BLOCKED not walked yet (flagged list tiers)
+Journey review walk 698897765525377 PASS (M02, R01, R02, R03 at desktop; Discover session 1797683900980526253, 6 use cases, results in walks_wb90/wb90r1_20261219T124153Z).
+MVP build starts (mvp.mjs B01-B03, --wait-min 1) submitted on my-gcp: anomaly UC005 run 1037648344898060 (REQ-1470), forecast UC001 run 632548186807368 (REQ-327), Pareto UC003 run 689678978653593 (REQ-293). Their B04 row is expected FAIL (1 min wait); the builds keep going in the App.
+WAITING 1037648344898060 my-gcp when runs 1037648344898060, 632548186807368 and 689678978653593 end, read B03 in each results.json (walks_wb90/wb90r2mvp1..3_*), poll /#/review/1797683900980526253 until each row reads Open MVP or Rebuild MVP, then walk the 6 rows; vibe rebuild (REQ-210, REQ-293) after the first Open MVP; D-33 cleanup owed
