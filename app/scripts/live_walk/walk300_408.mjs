@@ -119,14 +119,15 @@ for (const viewport of ['desktop', 'laptop']) {
     const post = seen.find((s) => s.method === 'POST' && s.url === 'access-request');
     facts.postBody = post ? post.req.slice(0, 1200) : ''; facts.postResponse = post ? post.body.slice(0, 300) : '';
     facts.schemaRequest = /"type":"SCHEMA"/.test(facts.postBody) || new RegExp(`explore/data/${CAT}/${SCH}(?!/)`).test(facts.postBody + ' ' + (facts.popupUrl || ''));
-    facts.tableUrls = (facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || []).length;
+    const tableLinks = facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || [];
+    facts.tableUrls = tableLinks.length; facts.tableUrlsUnique = new Set(tableLinks).size;
     await page.screenshot({ path: `${out}/shots/REQ-408_${viewport}.png` });
   } catch (e) { err = String(e.message).split('\n')[0].slice(0, 300); await page.screenshot({ path: `${out}/shots/ERR_${viewport}.png` }).catch(() => {}); }
   const bad = log.badResponses.filter((b) => !/40[39] POST \/api\/run\/check/.test(b));
   const clean = !log.pageErrors.length && !bad.length && !log.consoleErrors.filter((c) => !/403/.test(c)).length;
   const verdict = {
     'REQ-300': facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyLineCount === 1 && facts.askAdminCount === 0 && !!facts.box && /auto|scroll/.test(facts.box.overflowY),
-    'REQ-408': facts.dialogOpen && facts.pressed === true && facts.schemaRequest === true && facts.tableUrls === 0,
+    'REQ-408': facts.dialogOpen && facts.pressed === true && facts.tableUrls >= 1 && facts.tableUrls === facts.tableUrlsUnique, // REQ-518 decided one line per table (it superseded the REQ-408 dialog half); each table asked once
   };
   for (const [id, ok] of Object.entries(verdict)) {
     const rag = ok && clean && !err ? 'PASS' : 'FAIL'; if (rag !== 'PASS') red++;
