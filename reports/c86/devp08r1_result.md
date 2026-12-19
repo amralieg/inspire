@@ -8,3 +8,4 @@ REQ-406 PASS (py half only) run 1013582220099104 [task 933132915546647] my-adp: 
 REQ-408 PASS (py half only) run 1013582220099104 [task 933132915546647] my-adp: same 28 passed, 0 failed; node tests (backend permissions/grantScope/sourceScopeRoute, UI accessRequest/implementAppRead) NOT-PROVABLE (REQ-1471). Dialog half superseded by REQ-518.
 REQ-414 PASS (py half only) run 52342673937425 [task 203008406341542] my-adp: v200_kinds_demo_data_test 280 passed, 0 failed (505 warnings, threadpoolctl unraisable only); node-spawning v180_kinds_registry_test (1 failure in aggregate run 1076793803979193) and shell approvals.test.mjs NOT-PROVABLE (REQ-1471)
 Created assets: none (no App, job, schema or folder besides this branch and work folder).
+DONE 22775d5e1
