@@ -1,0 +1,5 @@
+REQ-346 ALREADY-ON-DEV 6e18ce464 app/agent/tests/unit/rc2_choice_guard_test.py 9 passed, 0 failed (run locally, pytest 9.2.0, 5.84s)
+REQ-346 ON-DEV: the guard (implement_choice_pinned / implement_choice_changes, app/agent/agent/inspire_lib.py:19189) compares pinned widget values by name (group_by, run_scope and limits, currency and tier amounts) and never reads the text of a change. test_the_recorded_method_only_repair_passes_even_when_its_text_names_a_keyword covers the recorded failure (per-cell bootstrap to pooled decomposition, text naming "measure"); test_a_method_or_model_change_that_names_group_or_scope_in_its_text_still_passes covers the keyword class; group_by, scope and measure changes (alone and combined with a method change) are still refused. No code change needed, so no test added and no notebook regen.
+REQ-346 NOT-WALKED: live MVP build walk is blocked by HARD STOP L-gen (no MVP/preview/readiness job until REQ-1481 to REQ-1485 are on dev).
+Not done: no fail-first run against the pre-fix commit (f677f63dc is not in the squashed dev history).
+DONE beba46f30
