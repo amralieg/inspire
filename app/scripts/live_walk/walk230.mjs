@@ -17,12 +17,13 @@ async function sql(statement) {
   return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+// The installer (and other scratch installs) may also grant the App SP SELECT on the whole catalog; that grant is inherited by every table, so the revoke below takes it off too and this restores it (v1 of this walk: revokeProven false, dialog never opened, run 96739246019977).
+async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); const c = await sql(`GRANT SELECT ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} | catalog ${c.state} ${c.error}`.trim(); }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
   const steps = [...TABLES.map((t) => `REVOKE ALL PRIVILEGES ON TABLE ${t} FROM ${q}`),
-    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`];
+    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`, `REVOKE SELECT ON CATALOG ${CAT} FROM ${q}`];
   facts.revoke = [];
   for (const st of steps) { const r = await sql(st); facts.revoke.push(`${r.state} ${st}${r.error ? ' :: ' + r.error : ''}`); }
   const shown = [];
@@ -112,4 +113,5 @@ for (const viewport of ['desktop', 'laptop']) {
   console.log('FACTS', JSON.stringify(facts));
   await context.close();
 }
+if (REVOKE_SP) console.log("FINAL regrant", await regrant());
 await browser.close(); res.save(); process.exit(red ? 1 : 0);
