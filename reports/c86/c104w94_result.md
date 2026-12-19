@@ -6,4 +6,6 @@ REQ-593d PENDING-WALK already on dev (9ecb99a66, 1618cf5a1, 0a4a43a06, 246f1e650
 Build: dry-run v1.6.2-rc.8-dry from aa1381c5c (leak scan 0 hits). Installer run 340597880757560 on my-gcp, scratch App inspire-c98-c104w94, catalog amrali_wwi, workspace folder c98c104w94.
 Fixture: schema amrali_wwi.c98_c104w94_src with customers, products, orders, events (60-200 rows, column comments).
 Created for D-33 cleanup: App inspire-c98-c104w94, schema amrali_wwi.c98_c104w94_src, workspace folder /Users/amr.ali@databricks.com/c98c104w94.
-WAITING 340597880757560 my-gcp when the installer run ends SUCCESS: confirm the setup wizard is skipped on inspire-c98-c104w94, start one Discover run on amrali_wwi.c98_c104w94_src in the UI, write WAITING <discover run id> my-gcp, then walk 593b/593c/593d at 1440x900 and 1280x800
+Install: installer run 340597880757560 TERMINATED SUCCESS; App https://inspire-c98-c104w94-8259555029405006.gcp.databricksapps.com. Wizard-skipped proof comes from the start walk W rows.
+Start walk (journey.mjs --phase start, tables customers, orders, products, events of the fixture schema; submitted 00:44Z) run 506056438325968 on my-gcp, results /Workspace/Users/amr.ali@databricks.com/walks/c104w94_20261219T004440Z.
+WAITING 506056438325968 my-gcp when it ends: export results (wizard skipped, Discover launched, session id), then review-phase walk and screenshots for REQ-593b/593c/593d at 1440x900 and 1280x800 once the Discover run is finished; then D-33 cleanup (App inspire-c98-c104w94, schema amrali_wwi.c98_c104w94_src, folder c98c104w94)
