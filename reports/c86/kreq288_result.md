@@ -21,4 +21,9 @@ kreq288 (18:2xZ, inspire-w18): my earlier WAITING 577412594945401 is stale. The 
 REQ-288 FIXED origin/dev 5a1aa683a (ancestor of dev, fail-first f41871ba3; entityMatching + rc2_work_drawer_undo + rc2_write_gate 18/18 per ledger): no product change on this branch. Live walk (row Unmerge, drawer Unmerge, batch undo at 1440x900 and 1280x800) still owed: NOT run.
 Lines added/removed: src 0/0, tests 0/0.
 D-33: my App inspire-c98-kreq288 is already deleted. Left, listed: workspace folder /Workspace/Users/<me>/c98kreq288 and the grants on the scratch schema (my-uae); siblings' Apps (kreq288r2, MVP App) are theirs.
-BLOCKED L-uae hard stop: the only missing proof is one mvpwalk288.mjs submit on my-uae against the built MVP App (see kreq288r7 result for its URL), desktop then laptop; lift L-uae or approve that one submit
+
+kreq288 (19 Dec, inspire-w16 session): re-checked at origin/dev 77dfb9587. Fix 5a1aa683a and fail-first test f41871ba3 are both ancestors of origin/dev. REQ-1481 to REQ-1485 are now on dev (merge train mtr148 febd13410), so L-gen/L-fix no longer block; L-uae (no new my-uae submit) still does.
+Live walk NOT run: it needs a built entity-matching MVP App, and the only one (kreq288r7/r6 lineage) is on my-uae, where new submits are held; my-gcp has 95 Apps (100-App limit) and D-C109-1 forbids creating one; an MVP build exceeds the 2400 s budget. I created nothing, so there is nothing to delete under D-33 (my-uae App inspire-c98-kreq288r2 belongs to a sibling).
+Node suites: GitHub CI for dev 77dfb9587 is still pending; no serverless node run submitted (REQ-1471 hold). Lines added/removed: src 0/0, tests 0/0.
+REQ-288 FIXED scratch/c98_kreq288 origin/dev 5a1aa683a (fail-first f41871ba3); live walk (row Unmerge, drawer Unmerge, batch undo at 1440x900 and 1280x800) BLOCKED on L-uae
+BLOCKED L-uae hard stop: one mvpwalk288.mjs submit on my-uae against the built MVP App (desktop then laptop) is the only missing proof; lift L-uae or approve that one submit
