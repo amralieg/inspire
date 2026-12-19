@@ -1,3 +1,4 @@
 # xreq1267 (REQ-1267) result
 
 REQ-1267 DUPLICATE scratch/c98_xreq1267 3814bbfd0 superseded by REQ-800 (lifecycle lane). The ledger row on origin/dev is a coordinator status line ("fix800d BLOCKED: no session to time (seed schema refused); re-dispatched as fix800e seeding via Discover on samples data"), with no Amr text, no product behaviour and no live acceptance check. Two earlier builders reached the same finding independently (origin/scratch/c98_q1267 DUPLICATE 92c9a45ed; origin/scratch/c98_q1267g7 DUPLICATE 672fbcd01). The 4 commits on origin/dev naming REQ-1267 (1f48948ac, c90304b66, a3db7cdb7, 33945ee52) are batch walk/result reports, not a fix. The live walk is owed under REQ-800. No code change: 0 lines added/removed (src, tests). Nothing created, so nothing to delete (D-33). No App, run or job started.
+DONE f633a6ffb
