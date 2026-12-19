@@ -52,3 +52,25 @@ def test_discovery_run_calls_the_shortlist_deep_value():
     calls = [n.func.attr for n in ast.walk(run_core) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
     assert "_deep_value_shortlist" in calls, "_run_core never runs the deep value for the shortlist"
     assert calls.index("_run_candidate_stages") < calls.index("_deep_value_shortlist")
+
+
+def test_deep_value_is_saved_with_the_use_case(agent_ns):
+    """REQ-754-c27: the deep value written at discovery is stored in the use case table and read back, so the App side panel can show it."""
+    cls = agent_ns["DatabricksInspire"]
+    assert ("deep_value", "Deep Value", "json") in cls._V130_TRACKING_FIELDS
+    stored = cls._v130_tracking_value({"Deep Value": DEEP}, "Deep Value", "json")
+    assert json.loads(stored) == DEEP
+
+
+def test_deep_value_prompt_asks_for_strict_json_and_reads_prose_wrapped_json(agent_ns):
+    """REQ-754-c27: the live run answered in prose (no JSON contract in the prompt), so every deep value was dropped (0 of 3). The prompt
+    names the strict JSON shape, and an answer with prose around the JSON still parses."""
+    prompts = []
+
+    def call(**kw):
+        prompts.append(kw["prompt"])
+        return "Here is the valuation.\n```json\n" + json.dumps(DEEP) + "\n```\nCaveats: all inputs are assumptions."
+    deep = agent_ns["inspire_deep_value"](dict(ODD), call)
+    assert deep == DEEP
+    for field in ("STRICT JSON", "formula", "inputs", "ramp", "cost", "low", "expected", "high", "assumption"):
+        assert field in prompts[0], f"the deep value prompt never names {field}"
