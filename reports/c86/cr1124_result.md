@@ -4,3 +4,4 @@ REQ-1124 ALREADY-ON-DEV 6dbc404f1 app/agent/tests/unit/v141_app_shell_test.py::t
 REQ-1124 walk rows (REQ-008/057/058/064/069) NOT-WALKED: no code change, no new App (D-C109-1); the old-install Apps are rebuilt by the coordinator's walkwork2 MVP.
 APP none (no code commit needed)
 Created assets (D-33): none.
+DONE c641810d4
