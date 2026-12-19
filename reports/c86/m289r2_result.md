@@ -1,0 +1,3 @@
+REQ-289 PASS scratch/c98_m289r2 on dev 85941850f: origin/dev already satisfies the row (landed via e80ada8d6; same finding as m289r1, DONE 9a0c6fdb6). Reopen on closed rows and in the drawer (records.js, Records.jsx), per-row Unassign, "Data refreshed ... · App published ..." header (freshness.js), "Clear my queue" (Records.jsx). Re-run today on dev 85941850f: app/agent/agent/app_shell/web/test/workReopen.test.mjs 5 of 5 pass. No code change.
+REQ-289 NOT-WALKABLE: the Work screen exists only in a built MVP App shell, not in the installed Inspire App (m289r1 installer run 741644694966104 confirmed this); the passing test is the proof. No App, job or folder created by this brief (D-33: nothing to delete).
+DONE 6190c9bad
