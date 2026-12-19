@@ -10,15 +10,7 @@ export const VIEWPORTS = {
 };
 export const THEMES = ['light', 'dark'];
 
-export function args(argv = process.argv.slice(2)) {
-  const out = {};
-  for (let i = 0; i < argv.length; i++) {
-    if (!argv[i].startsWith('--')) continue;
-    const next = argv[i + 1];
-    out[argv[i].slice(2)] = next !== undefined && !next.startsWith('--') ? (i++, next) : true;
-  }
-  return out;
-}
+export { args } from './walkargs.mjs';
 
 export const APP = (process.env.WALK_APP || '').replace(/\/$/, '');
 const TOKEN = process.env.WALK_TOKEN || '';
