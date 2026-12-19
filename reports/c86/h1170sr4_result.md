@@ -11,3 +11,5 @@ h1170sr4 12:4xZ: review walk run 787368742774942 TERMINATED:SUCCESS on my-gcp, r
 R01_list PASS (use case list opens, 8 cases; shot R01_list_desktop_light.png; run 787368742774942)
 R02_detail PASS (use case detail Segment Customers by Spend; shot R02_detail_desktop_light.png; run 787368742774942)
 R03_value PASS (Calculate value, accept and save; value calls 200; shot R03_value_desktop_light.png; run 787368742774942)
+h1170sr4: MVP walks submitted on my-gcp: desktop uc A run 233591673260146 (folder h1170sr4mvpA_20261219T124316Z), laptop uc "Rank Products by Revenue Contribution" run 740063190079381 (folder h1170sr4mvpB_20261219T124535Z). Own-created, to delete at the end (D-33): App inspire-c98-h1170s, walk folders h1170sr1_*, h1170sr3_*, h1170sr4mvp*, the schema of own in c98_wk8_inst, Discover run's jobs, MVP build jobs.
+WAITING 233591673260146,740063190079381 my-gcp when both TERMINATED: export results.json of h1170sr4mvpA_20261219T124316Z and h1170sr4mvpB_20261219T124535Z, record B01-B06 per viewport; MVP build may still run, then re-read with mvp.mjs --no-start (--uc as used); then D-33 delete
