@@ -6,3 +6,4 @@ Test at 65749d6aa: node --test backend/test/sec02_at2_session_routes.test.js -> 
 Step 3: NOT-WALKABLE: REQ-1417 is the fix row; the symptom walk belongs to REQ-1410. Nothing installed or created, nothing to delete under D-33.
 
 REQ-1417 FIXED 65749d6aa already on origin/dev (fix 07445c892); sec02_at2_session_routes.test.js 41/41 pass locally; NOT-WALKABLE (symptom walk is REQ-1410)
+DONE 9451e28c5
