@@ -1,2 +1,2 @@
 REQ-0820 NOT-WALKABLE scratch/c98_m0820 8e6c7589c Row is a coordination directive ("be aggressive with them, never let them deviate, make them follow and deliver, no joking, no idle"; 15-min beats, scope features then Critical/High). It names no product behaviour, file, UI or test. Ledger row 1134 on origin/dev has no code-level ask or acceptance check, and "not in RC2 scope". No earlier REQ-0820 commit on origin/dev (git log --grep). No duplicate row (grep of the ask text finds only this row). No code change, no App or job created, nothing to delete (D-33). Recommend the coordinator close it as a process row.
-DONE 84cf22768
+DONE 5a1422c79
