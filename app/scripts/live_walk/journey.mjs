@@ -102,6 +102,7 @@ async function wizard(ctx, launchRun) {
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     { const text = async (pg) => scopedGridText(await gridRows(pg), CAT, SCH, TABLES); const unreadable = appCannotReadProblem(CAT, SCH, await text(page)); if (unreadable) throw new Error(unreadable); } // C93-INSTALL-NOREADGRANT: text here is only the walk's own CAT.SCH and TABLES rows, so another amber catalog cannot fail W03
     await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
+    meta.aud04DataNote = await page.locator('[data-data-access-note]').count(); // REQ-AUD-04: the load-time access note on the Data step (0 when every ticked table is readable)
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
@@ -148,6 +149,8 @@ async function wizard(ctx, launchRun) {
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
+    meta.aud02 = { runRows: await page.locator('[data-run-row]').count(), startHere: await page.locator('[data-run-row] [data-run-recommended]').count(), estimates: /\b(min|sec|h)\b/i.test(await page.locator('[data-wiz-step=runsPlan]').innerText().catch(() => '')) }; // REQ-AUD-02: top-domain runs marked, time estimate shown
+    writeFileSync(`${out}/runsplan_text.txt`, await page.locator('[data-wiz-step=runsPlan]').innerText().catch(() => ''));
     const n = await page.getByRole('checkbox', { name: /^Run / }).evaluateAll((l) => l.filter((x) => x.checked).length);
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
