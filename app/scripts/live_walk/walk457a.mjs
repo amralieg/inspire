@@ -1,5 +1,5 @@
 // REQ-457a: the Build wizard's first step asks "How should I build the App?", Standard is the default (What, Look, Build). Never presses Build.
-// Usage: [--demo nyctaxi] [--vps desktop,laptop]. Rows R457a_<check>_<viewport>.
+// Usage: [--session <id>] (a real session: the read-only demo has no Build MVP button) | [--demo nyctaxi] [--vps desktop,laptop]. Rows R457a_<check>_<viewport>.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const demo = a.demo || 'nyctaxi';
 const res = results(a.out, { walk: 'walk457a', demo });
@@ -13,7 +13,7 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
     console.log(id, vp, ok && !bad ? 'PASS' : 'FAIL', evidence, bad ? JSON.stringify(d).slice(0, 300) : '');
   };
   let m = mark(log);
-  await page.goto(`${APP}/#/demo/${demo}/build`, { waitUntil: 'domcontentloaded' }); await settle(page, 8000);
+  await page.goto(`${APP}/#/${a.session ? `build/${a.session}` : `demo/${demo}/build`}`, { waitUntil: 'domcontentloaded' }); await settle(page, 8000);
   const btn = page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
   const found = await btn.waitFor({ timeout: 30000 }).then(() => true, () => false);
   await row('open_build', m, found, `Build MVP button ${found ? 'shown' : 'missing'}`);
