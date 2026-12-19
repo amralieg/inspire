@@ -1,0 +1,35 @@
+{
+ "walk": "REQ-780",
+ "title": "No ROI box on home, wizard, Results header or use case rows",
+ "app": "https://inspire-c98-q780-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-19T06:07:56.904Z",
+ "rows": [
+  {
+   "id": "REQ-780_desktop",
+   "viewport": "desktop",
+   "title": "No ROI box on home, wizard, Results header or use case rows",
+   "failures": [],
+   "shot": "shots/REQ-780_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-780_laptop",
+   "viewport": "laptop",
+   "title": "No ROI box on home, wizard, Results header or use case rows",
+   "failures": [],
+   "shot": "shots/REQ-780_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T06:08:20.107Z"
+}
