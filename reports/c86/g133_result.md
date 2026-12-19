@@ -1,0 +1,4 @@
+REQ-133 NOT-WALKABLE scratch/c98_g133 cbd61fded already fixed on origin/dev, nothing to change: fix 44e1a77bc (on dev), regression tests in app/agent/tests/unit/c52_i43_untested_bugs_test.py and v232_text_limit_fit_test.py. Closing grep: shell_sql.fit_text_limits (app/agent/agent/app_shell/server/shell_sql.py:757) is called before publish at inspire_lib.py:68905 in both copies (app/ and app/agent/agent/, cmp identical). Re-run at cbd61fded: both files 26 passed (incl. the 300-character question last-round publish test).
+REQ-133 1440x900 NOT-WALKABLE the trigger is a model-generated page question over 240 characters in an MVP build's last Genie round; the UI cannot force it, so no App screenshot. Proof is the passing tests above plus the ledger note "walked live in rc.10". Same for 1280x800.
+No App, job, alert, dashboard or Genie space created; nothing to delete (D-33). Node suites not touched (no code change).
+DONE cbd61fded
