@@ -24,3 +24,6 @@ WAITING 857879033383357 my-aws export the results folder, write the REQ-662 PASS
 WB52R5 run 857879033383357 (my-aws, walk658_662.mjs, both viewports) TERMINATED SUCCESS, results folder /Workspace/Users/amr.ali@databricks.com/c98wb52/walks/wb52r4_20261219T091258Z.
 REQ-662 PASS rows REQ-662_desktop and REQ-662_laptop run 857879033383357 App https://inspire-c98-wb52-7474654331476930.aws.databricksapps.com (pages documents > lay_infographic > layout > style > vibe > review, 0 console errors, 0 page errors, 0 bad responses) shots/REQ-662_*.png
 NOT BEING WORKED ON: REQ-657 walker not yet written; D-33 delete pending (App inspire-c98-wb52, folder c98wb52).
+WB52R5 REQ-657 walker written (app/scripts/live_walk/walk657.mjs: summary above stats above value map, no use-case rows, no build order, no Download Excel on Overview, Download Excel on Use cases gives an xlsx at both viewports) and submitted on my-aws run 239806980266857, results folder /Workspace/Users/amr.ali@databricks.com/c98wb52/walks/wb52r5_20261219T092222Z.
+NOT BEING WORKED ON: REQ-657 has no PASS/FAIL yet; D-33 delete pending (App inspire-c98-wb52, folder c98wb52) until the run ends.
+WAITING 239806980266857 my-aws when TERMINATED: export results.json from the results folder, write the REQ-657 PASS/FAIL line (both viewports), then D-33 delete App inspire-c98-wb52 and folder c98wb52, write DONE
