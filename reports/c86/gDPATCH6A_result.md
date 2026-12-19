@@ -7,4 +7,4 @@ Row (ledger line 661): "6A: the customer reinstalls today's version with INSPIRE
 - No code change, no install, no App, job or Genie space created (nothing to delete under D-33).
 
 D-PATCH-6A DUPLICATE cbd61fded superseded by REQ-405 (DONE, grant) and REQ-418 (schema-mode run-as-me); no change needed on origin/dev cbd61fded
-DONE cbd61fded
+DONE 0fa883397
