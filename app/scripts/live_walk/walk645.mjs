@@ -4,6 +4,8 @@
 import { checks, main } from './rowwalk.mjs';
 
 export const COUNT = 12;
+// Only the Advanced section's own summary: its SQL block holds a nested <details><summary>, so a bare 'summary' matches two elements (strict-mode violation).
+export const ADVANCED_SUMMARY = '[data-permission-advanced] > summary';
 export const statementsFor = (cat, sp) => Array.from({ length: COUNT }, (_, i) => `GRANT USE SCHEMA ON SCHEMA \`${cat}\`.\`walk645_s${i + 1}\` TO \`${sp}\``);
 export const expectedCopy = (statements) => statements.map((s) => (s.endsWith(';') ? s : `${s};`)).join('\n');
 
@@ -49,7 +51,7 @@ export const spec = {
     await page.waitForTimeout(6000);
     const dlg = page.getByRole('dialog');
     const adv = page.locator('[data-permission-advanced]');
-    if (await adv.count() && !(await adv.first().evaluate((e) => e.open))) await adv.first().locator('summary').click();
+    if (await adv.count() && !(await adv.first().evaluate((e) => e.open))) await page.locator(ADVANCED_SUMMARY).first().click();
     await page.waitForTimeout(500);
     a.metrics = await page.evaluate(boxMetrics);
     await page.evaluate(recordClipboard);
