@@ -1,0 +1,5 @@
+# g1482 result (REQ-1482, REQ-1483)
+REQ-1483 PASS root cause: a generated step passed None (baseline error not measured) to inspire_record_denominator and float(None) raised TypeError. Fix: the helper records None as unknown (no number stored) and raises a clear ValueError for any non-number, bool, NaN or negative; generator rule says pass None when unmeasured. Fix SHA a06feaa7c (branch scratch/c98_g1469d, not rebuilt). Test: app/agent/tests/unit/g1469d_generated_run_failures_test.py. Run 23767595772633 my-aws SUCCESS, 51 passed.
+REQ-1482 PASS root cause: generated _validate_parameters rejected the App's chosen Grouping (group_by must be all); the notebook side is wrong, the user's input wins. Fix: implement_group_by_rejection_problems in inspire_lib.py sends such a notebook back to Genie before any run. Fix SHA a06feaa7c. Same test file and run (run 23767595772633 my-aws SUCCESS, 51 passed; files g1469d test, v1467, rc2_zero_alert).
+Not done: no App created, nothing to delete (D-33); no node suite run (CI hold).
+DONE a06feaa7cac0b3799b80bc6fcbedcc9d308aa15f
