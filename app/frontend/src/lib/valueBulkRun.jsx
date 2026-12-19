@@ -1,5 +1,5 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { SOURCE_GONE_NOTICE, autoValueItems, discoverReviewDue, runBulk, runReviewAfter, runProgress, valueWorker } from './valueBulk.js';
+import { SOURCE_GONE_NOTICE, autoValueItems, discoverReviewDue, newBulkPool, runBulk, runReviewAfter, runProgress, valueWorker } from './valueBulk.js';
 import { saveAnswers } from './calculatedValue.js';
 import { runCurrencyOf } from './runCurrency.js';
 import BackgroundRunBar from '../components/BackgroundRunBar';
@@ -35,7 +35,7 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
 
 export function ValueBulkRunProvider({ children }) {
   const [run, setRun] = useState(null);
-  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [] });
+  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], pool: newBulkPool() });
 
   const track = useCallback((token, items, onlyRows) => {
     const L = live.current;
@@ -55,7 +55,7 @@ export function ValueBulkRunProvider({ children }) {
       startTransition(() => setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev)));
     };
     const merge = (next) => { latest = next; timer ||= setTimeout(flush, 150); };
-    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
+    runBulk({ items, worker, pool: L.pool, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
       L.active -= 1;
       flush();
       if (L.token === token) setRun((prev) => (prev ? { ...prev, running: L.active > 0 } : prev));

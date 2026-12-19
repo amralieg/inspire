@@ -58,7 +58,9 @@ const messageOf = (err) => String(err?.message || err || 'The value could not be
 // At most `concurrency` workers are in flight; the next item starts when one ends; a failure never stops the others.
 // Abort (signal) starts nothing new and marks every waiting item 'stopped'; the ones in flight finish. Resolves with the final rows.
 // onUpdate(rows) gets a fresh array of { id, state, ... } after every change.
-export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpdate = () => {}, signal = null, afterRun = null }) {
+// REQ-443: runs that share a pool share its slots: the cap of four holds across a run and the use cases that join it later.
+export const newBulkPool = () => ({ n: 0, pumps: new Set() });
+export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpdate = () => {}, signal = null, afterRun = null, pool = newBulkPool() }) {
   const rows = items.map((it) => (it.skip ? { id: it.id, state: 'skipped', reason: it.skip } : { id: it.id, state: 'waiting' }));
   const publish = () => onUpdate(rows.map((r) => ({ ...r })));
   const queue = items.map((it, i) => i).filter((i) => rows[i].state === 'waiting');
@@ -66,9 +68,9 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
   return new Promise((resolve) => {
     let inFlight = 0;
     const pump = () => {
-      while (inFlight < concurrency && queue.length && !signal?.aborted) {
+      while (pool.n < concurrency && queue.length && !signal?.aborted) {
         const i = queue.shift();
-        inFlight += 1;
+        inFlight += 1; pool.n += 1;
         rows[i] = { id: items[i].id, state: 'working' };
         Promise.resolve().then(() => worker(items[i])).then(
           (got) => { rows[i] = { id: items[i].id, state: 'done', yearly: got?.yearly || got || null, ...(got?.check ? { check: got.check } : {}), ...(got?.review ? { review: got.review } : {}) }; },
@@ -83,10 +85,11 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
             }
             rows[i] = err?.status === 422 ? { id: items[i].id, state: 'skipped', reason: messageOf(err) } : { id: items[i].id, state: 'failed', message: messageOf(err), ...(isDeterministicFailure(err) ? { final: true } : {}) };
           },
-        ).then(() => { inFlight -= 1; publish(); pump(); });
+        ).then(() => { inFlight -= 1; pool.n -= 1; publish(); [...pool.pumps].forEach((p) => p()); });
       }
       if (signal?.aborted) queue.splice(0).forEach((i) => { rows[i] = { id: items[i].id, state: 'stopped' }; });
       if (!inFlight && !queue.length) {
+        pool.pumps.delete(pump);
         publish();
         const final = rows.map((r) => ({ ...r }));
         // REQ-480: the run's values are in; the run review (one model call for the whole run) follows. It never fails the run.
@@ -97,6 +100,7 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
       publish();
     };
     signal?.addEventListener?.('abort', pump);
+    pool.pumps.add(pump);
     pump();
   });
 }

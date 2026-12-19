@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { VALUE_BULK_WORKERS, autoValueItems, needsAutoValue, failedReasons, isCalculated, runBulk, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, needsAutoValue, failedReasons, isCalculated, runBulk, newBulkPool, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
 
 const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
@@ -212,4 +212,18 @@ test('REQ-472: a bulk save is marked auto, so a later stale or review-less read 
   await runBulk({ items: [{ id: 'A', table: 't' }], worker: valueWorker({ apiPostJson: post, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save }) });
   assert.equal(puts[0].origin, 'auto');
   assert.deepEqual(autoOf(ucs(['A']), { A: { yearly: { total: { amount: 25700 } }, answers: puts[0] } }), ['A'], 'its review has no model: it is reviewed again');
+});
+
+test('REQ-443: two runs sharing one pool never have more than four workers in flight, and the second one starts as slots free', async () => {
+  const f = fake();
+  const pool = newBulkPool();
+  const a = runBulk({ items: ids(3), worker: f.worker, pool });
+  const b = runBulk({ items: [{ id: 'V1' }, { id: 'V2' }, { id: 'V3' }], worker: f.worker, pool });
+  await tick();
+  assert.equal(f.open.size, 4, 'four in flight across both runs');
+  await f.finish('U1');
+  assert.equal(f.open.size, 4, 'a freed slot is taken by the other run');
+  for (const id of ['U2', 'U3', 'V1', 'V2', 'V3']) { while (!f.open.has(id)) await tick(); await f.finish(id); }
+  await Promise.all([a, b]);
+  assert.equal(f.open.size, 0);
 });
