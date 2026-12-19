@@ -1,6 +1,9 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
+
+// Playwright is a dependency of app/frontend, so a repo checkout that ran npm ci there has no bare 'playwright' next to this file (the unit suite imports this file).
+const { chromium } = await import('playwright').catch(() => createRequire(new URL('../../frontend/package.json', import.meta.url))('playwright'));
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },

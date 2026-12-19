@@ -7,16 +7,14 @@ export const spec = {
   route: () => '/#/home',
   async steps(page) {
     seen = await page.evaluate(async () => {
-      const post = async (p) => { const r = await fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); return r.status; };
       const html = await (await fetch('/')).text();
-      return { refine: await post('/api/inspire/score-refine'), undo: await post('/api/inspire/score-refine/undo'),
-        assets: [...html.matchAll(/assets\/index-[\w.-]+\.(?:js|css)/g)].map((m) => m[0]), bannerText: /Refine its score/i.test(document.body.innerText) };
+      return { assets: [...html.matchAll(/assets\/index-[\w.-]+\.(?:js|css)/g)].map((m) => m[0]), bannerText: /Refine its score/i.test(document.body.innerText) };
     });
     console.log('refine probe', JSON.stringify(seen));
   },
   async expect() {
     const c = checks();
-    c.ok(seen.refine !== 404 && seen.undo !== 404, `score-refine routes answer: refine=${seen.refine} undo=${seen.undo} (404 = route absent; the feature was removed by REQ-523)`);
+    c.ok(!seen.bannerText, 'the score refine banner is gone from the Review page (the feature was removed by REQ-523)');
     return c.failures;
   },
 };

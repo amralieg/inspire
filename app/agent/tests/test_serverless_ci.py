@@ -469,3 +469,10 @@ def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
     assert _args().timeout > 72 * 60
     assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
     assert _args("--timeout", "600").timeout == 600
+
+
+def test_a_long_fault_dump_keeps_the_rc_and_signal_in_the_dropped_file_error():
+    """REQ-1475: Python 3.14 prints a fault dump longer than 1500 characters; the error must still name the signal."""
+    detail = "rc=-6 signal=SIGABRT " + "Fatal Python error: Aborted\n" + "  Binary file x, at _start+0x25 [0x1]\n" * 120
+    err = ci.dropped_error(["test_bad.py"], "abortmod", detail, True)
+    assert "SIGABRT" in err and "rc=-6" in err and "test_bad.py" in err

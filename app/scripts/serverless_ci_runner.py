@@ -65,8 +65,11 @@ def dropped_error(dropped, module, detail, named):
     named=True when the caller picked the files with --files: then the run must not start at all."""
     if not dropped:
         return None
+    detail = detail.strip()
+    if len(detail) > 1500:
+        detail = detail[:200] + " ... " + detail[-1300:]  # the head names rc and signal; a long fault dump must not cut it off
     return ("%s: %d test file(s) dropped because %s does not import on this image: %s\nimport error: %s"
-            % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail.strip()[-1500:] or "(none)"))
+            % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
 def node_refusal(suite, which=shutil.which):
