@@ -3948,6 +3948,14 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     } else {
       sql = `SELECT * EXCEPT (${AGENT_ONLY_USE_CASE_COLUMNS}) FROM ${table} WHERE session_id = ${session_id} ORDER BY id`;
     }
+    // REQ-1389: one session's scope reads need only its id, so they start with the rows read and the Review list waits on one warehouse round, not two.
+    // A cross-session list learns its session ids from the rows (the shown sessions are capped, the rows are limited), so it reads them after.
+    const scopeReads = (scopeRows) => Promise.all([
+      tableScopesOfRows(req, warehouse_id, catalog, schema, scopeRows),
+      builtScopesOfRows(req, warehouse_id, catalog, schema, scopeRows),
+    ]);
+    const early = listAll ? null : scopeReads([{ session_id }]);
+    early?.catch(() => {}); // both reads catch their own failures; this only keeps a failed rows read from leaving it unhandled
     const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
     const rows = sqlResultToObjects(result);
     // Normalize tracking table snake_case → frontend Title Case
@@ -4004,10 +4012,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     );
     // REQ-171: each use case carries the Data Filters of its session's Table Scope, so the App shows them on the use case.
     // REQ-1389: the two reads depend only on the rows' session ids, so they share one warehouse round (the Review list waited on both in turn).
-    const [sessionScopes, builtScopes] = await Promise.all([
-      tableScopesOfRows(req, warehouse_id, catalog, schema, rows),
-      builtScopesOfRows(req, warehouse_id, catalog, schema, rows),
-    ]);
+    const [sessionScopes, builtScopes] = await (early || scopeReads(rows));
     for (const row of rows) {
       const chosen = builtScopes.built.get(`${row.session_id}|${row.id}`);
       const scopes = chosen !== undefined ? chosen : sessionScopes.get(String(row.session_id));
