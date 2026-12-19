@@ -8,4 +8,4 @@ REQ-1260_desktop FAIL build v1.6.2-rc.9 (85941850f incl. fix ea2e63f33), App ins
 REQ-1260_laptop FAIL same build, AI015UC003 cold 4237 ms (task 2: 7398 ms) vs 3000 ms bar, repeat 4223 ms (repeat is as slow as cold, so no cache or warmup is involved: each stage is slow); run 1123161513227732 my-gcp
 REQ-1260 ROOT-CAUSE-OPEN the stages already overlap (ea2e63f33); with no per-stage data the critical path is unproven. Commit 83f7b1819 adds timings{stage:ms} to the preflight answer and to the walk's G21 line (fail-first test preflightParity: 13 pass/1 fail before, 14/0 after). Next: install a build with 83f7b1819, run walk1260, read timings; first files: app/backend/implementRoutes.js preflightOf (output stage: checkOutput statements, sources stage: sourceAccess + runReadPlan after use_case+history)
 REQ-1260 CLEANUP D-33 deleted App inspire-c98-h1260 (my-gcp), folder c98h1260, schema amrali_wwi.c98_h1260_src (the walk runs were one-time runs, no job to delete); all verified gone
-DONE 4c28d0b48
+DONE dd9d41418
