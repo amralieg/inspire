@@ -125,3 +125,10 @@ test('B05 REQ-1170: the session-wide banner naming another use case building doe
   // the opened use case has no card with Open App: still an empty shell
   assert.equal(mvpPageData({ summary, alerts: [], body: 'Build summary / ' + summary, uc: 'Recommend Next Product to Each Customer' }).rag, 'FAIL');
 });
+
+test('B06 asks only for the assets the build header lists as delivered (REQ-1197)', () => {
+  const page = 'Build / 2 Genie Agents, 2 Apps delivered / Show use cases with / Dashboard 0 / Genie Agent 2 / Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
+  assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
+});

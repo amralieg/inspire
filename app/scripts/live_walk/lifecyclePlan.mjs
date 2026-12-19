@@ -26,7 +26,8 @@ export function planProblems(steps = STEPS) {
 
 // Run the plan: handlers[id](ctx) returns { ok, failures[], detail }. A throw or a missing handler is a FAIL; once a step is red every later step is BLOCKED
 // (a vibe change on a failed build proves nothing). Refuses to run an incomplete plan.
-export async function runPlan(steps, handlers, ctx = {}) {
+/** REQ-1479 (D-33): opts.cleanup deletes the App the walk created when the uninstall step did not pass (an earlier red step leaves it BLOCKED); the outcome is on the uninstall row. */
+export async function runPlan(steps, handlers, ctx = {}, opts = {}) {
   const bad = planProblems(steps);
   if (bad.length) throw new Error(`lifecycle plan incomplete: ${bad.join('; ')}`);
   const rows = [];
@@ -40,6 +41,10 @@ export async function runPlan(steps, handlers, ctx = {}) {
     for (const k of s.asserts) if (!asserted.has(k) && !failures.length) failures.push(`assertion ${k} was not checked`);
     rows.push({ id: s.id, title: s.title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: r.detail || '' });
     if (failures.length) stop = s.id;
+  }
+  const un = rows.find((r) => r.id === 'L07-uninstall');
+  if (un && un.rag !== 'PASS' && ctx.appSubmitted && opts.cleanup) {
+    try { await opts.cleanup(ctx); un.cleanup = 'deleted'; } catch (e) { un.cleanup = `failed: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
   }
   return rows;
 }
