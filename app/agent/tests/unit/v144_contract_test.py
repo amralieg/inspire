@@ -192,6 +192,8 @@ class _EngineSpark:
     def __init__(self, duckdb, sqlglot):
         self.duckdb, self.sqlglot = duckdb, sqlglot
         self.db = duckdb.connect()
+        # Spark's TIMESTAMP_MICROS is not a duckdb builtin in current releases; the engine stand-in supplies it (REQ-229 harness).
+        self.db.execute("CREATE OR REPLACE MACRO timestamp_micros(x) AS make_timestamp(x)")
         self.db.execute("ATTACH ':memory:' AS m")
         self.db.execute("CREATE SCHEMA m.inspire")
         self.props = {}
@@ -214,6 +216,13 @@ class _EngineSpark:
                            for r in found])
         if text.startswith("SHOW TBLPROPERTIES"):
             return _Frame([{"key": k, "value": v} for k, v in self.props.items()])
+        if text.startswith("DESCRIBE HISTORY "):  # Delta-only: one version row, enough for a version probe
+            return _Frame([{"version": 0}])
+        if re.match(r"(OPTIMIZE|VACUUM) ", text):  # Delta file maintenance has no duckdb counterpart and changes no rows
+            return _Frame([])
+        if re.match(r"ALTER TABLE \S+ SET TBLPROPERTIES", text):  # table properties are Delta-only: record them, as Spark would
+            self.props.update(re.findall(r"'([^']*)' = '([^']*)'", text))
+            return _Frame([])
         clone = re.match(r"CREATE OR REPLACE TABLE (\S+) DEEP CLONE (\S+)$", text)
         if clone:
             return _Frame(self.rows(f"CREATE OR REPLACE TABLE {clone.group(1)} AS SELECT * FROM {clone.group(2)}".replace("`", '"')))
