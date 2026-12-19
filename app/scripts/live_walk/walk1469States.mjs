@@ -8,6 +8,10 @@ export const uninstallFailure = (res, version) => [`uninstall ${res && res.statu
 
 // REQ-1469: a version still running at the wait limit was recorded as bare WAITING, so three walks in a row could not say what it waited on.
 // The row now carries the status, its message, the steps with their states and every run id with its state (1.5 KB cap), read with --read-only.
+// REQ-1469: wk53r14's read-only walk waited the whole limit on a status body with no `latest` (no version recorded for this session and use case), and its detail came out empty.
+// A body with no latest version is "no version", not "running": the walk says so at once and submits instead of waiting.
+export const noVersion = (res) => !(res && res.json && res.json.latest);
+export const noVersionDetail = (res) => `no version recorded: GET status answered ${(res && res.status) || '?'} with ${String((res && res.text) || '').slice(0, 300)}`;
 export const waitingDetail = (status) => {
   const l = (status && status.latest) || {};
   const steps = ((status && status.steps) || []).map((s) => `${s.name || s.step || s.id || '?'}=${s.state || s.status || '?'}`);

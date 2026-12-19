@@ -28,3 +28,11 @@ test('REQ-1469: a version still running at the wait limit reports its status, st
   assert.match(d, /status running/); assert.match(d, /building/); assert.match(d, /readiness=RUNNING/); assert.match(d, /7:PENDING/);
   assert.match(waitingDetail(null), /^WAITING/);
 });
+
+test('REQ-1469: a status body with no latest version reads as no version and names the HTTP answer (must-fail on the base: no noVersion, read-only waited the full limit on an empty body)', async () => {
+  const { noVersion, noVersionDetail } = await import('../../scripts/live_walk/walk1469States.mjs');
+  assert.equal(noVersion({ status: 200, json: { latest: null, steps: [], runs: {} } }), true);
+  assert.equal(noVersion({ status: 404, json: {} }), true);
+  assert.equal(noVersion({ status: 200, json: { latest: { status: 'running' } } }), false);
+  assert.match(noVersionDetail({ status: 404, text: 'not found' }), /answered 404 with not found/);
+});
