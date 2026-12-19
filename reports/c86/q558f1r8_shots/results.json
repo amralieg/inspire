@@ -1,0 +1,35 @@
+{
+ "walk": "C72-VALUE-NODATA",
+ "title": "Value dialog on empty tables: no-data fallback, no crash",
+ "app": "https://inspire-c98-q558f1-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T08:12:05.198Z",
+ "rows": [
+  {
+   "id": "C72-VALUE-NODATA_desktop",
+   "viewport": "desktop",
+   "title": "Value dialog on empty tables: no-data fallback, no crash",
+   "failures": [],
+   "shot": "shots/C72-VALUE-NODATA_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "C72-VALUE-NODATA_laptop",
+   "viewport": "laptop",
+   "title": "Value dialog on empty tables: no-data fallback, no crash",
+   "failures": [],
+   "shot": "shots/C72-VALUE-NODATA_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T08:12:49.447Z"
+}
