@@ -1,0 +1,5 @@
+# g594b result
+REQ-594b PASS scratch/c98_g594b@032ed6416 (= origin/dev, no code change): row already satisfied on dev. Volume per year is read from data in app/frontend/src/lib/valueModel.js line 17 (scoped record count, else groups records_per_year scaled from days of data); file last changed a757eab20 (2026-12-17), before the walked build. Live proof by an earlier builder (c104w96r8, commit b44ad8641, result DONE 4d416882f): walk594ab.mjs run 1075991735400952 on my-gcp, 1440x900 and 1280x800 both PASS, volume box "12,167 events a year (scaled from 6 ...)" read from the data, 0 console errors, 0 4xx/5xx; R03 value text at both viewports also read from data (runs 338108353459379, 526669374089011). Not re-walked: valueModel.js is unchanged since, so a new install plus Discover would repeat the same proof. Local: node --test frontend/test/r594_valueModel.test.mjs 9 pass, 0 fail.
+Ledger row 939 still says OPEN with no evidence: the coordinator should mark it DONE citing the walk above (I did not edit ledger.md).
+Code change: 0 lines added, 0 removed (src, tests). D-33: created no App, job, alert, dashboard or Genie space.
+DONE 032ed6416
