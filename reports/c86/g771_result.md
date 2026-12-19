@@ -1,0 +1,6 @@
+REQ-771 step 1: origin/dev 032ed6416 already satisfies the row as recorded (Edit on a value opens the current number, how it was calculated, the formula, and Keep this number / Let me add manually / Recalculate). Landed in 7c645a603 and d95a0d930 (manual value missing number, owner or reason answers 400); both on dev.
+Test on dev: app/frontend/test/ui/c33ValueEditPanel.ui.test.mjs 8/8 pass locally at 032ed6416.
+Earlier live walk (c104w65r7): REQ-771 PASS at 1440x900 and 1280x800, run 917355395439714, build 4996fb67f. ValueEditPanel.jsx changed since (Save spinner, REQ-099), so a fresh walk on current dev is in progress.
+Install: dry-run release v1.6.2-rc.7-dry from origin/dev 032ed6416, scratch App inspire-c98-g771 on my-gcp, installer run 605702015844450 submitted 12:54Z.
+Not worked on: nothing else in the row; the walk itself waits on the install.
+WAITING 605702015844450 my-gcp when the installer run ends SUCCESS, submit submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks walkc104w65.mjs g771 -- --session <run id with a calculated value> (rows REQ-771 only matter), record PASS/FAIL per viewport, then delete App inspire-c98-g771 and the c98g771 workspace folder (D-33) and write DONE
