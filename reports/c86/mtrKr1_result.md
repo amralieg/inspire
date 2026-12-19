@@ -19,3 +19,5 @@ Serverless: py run 1042357196640893 on my-aws (test_serverless_ci.py, sha efcedf
 D-33: no App, job, schema, grant or folder created by this builder.
 Not worked on: Medium-or-lower hunks (none found in the merged diffs); the q479f5r2 walker fixes.
 mtrKr1: py serverless run 1042357196640893 on my-aws (task 398652877266720, sha efcedf0335a65e446875698b4070528d5c813ee8, test_serverless_ci.py) TERMINATED SUCCESS: 26 passed in 1.57s, 0 failed. Not run: py on my-gcp (hold bars my-gcp for python), backend serverless (D-G13-14 hold).
+GitHub CI (workflow_dispatch ci.yml on scratch/c98_mtrKr1, same tree as mtrK code tip efcedf033): run 50465875180 queued 08:33Z, covers backend/shell/frontend node suites.
+WAITING 50465875180 github-ci when the run completes, read its node suite results (gh run view 50465875180 -R amralieg/inspire), add them to this file, then write DONE <sha>; failures also red on dev are named
