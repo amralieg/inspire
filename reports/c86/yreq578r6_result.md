@@ -31,3 +31,4 @@ Viewport coverage: 1440x900 only; the 1280x800 pass was not run by any walk of t
 Node suites: GitHub CI run for the pushed branch not cited (serverless node suites held, D-G13-14); local runs listed above passed.
 D-33 cleanup: scratch App inspire-c98-yreq578r2, Match run jobs 62671729000580 and 916824585860556 and fixture schema c98_yreq578r3_fx all read back as nonexistent on my-aws (App, jobs and schema gone before this session; nothing left to delete); no c98_yreq578 schema in amr_ali_cat_02; no job named 578 in the job list.
 REQ-578 FIXED 20bb1304d, live proof PASS rows M578_01..M578_13 (desktop viewport).
+DONE 6f2ac32f5
