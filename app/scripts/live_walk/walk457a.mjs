@@ -19,7 +19,9 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
   await row('open_build', m, found, `Build MVP button ${found ? 'shown' : 'missing'}`);
   if (found) {
     m = mark(log); await btn.click(); const dlg = page.locator('[role=dialog]');
-    await dlg.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {}); await settle(page, 2000);
+    await dlg.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
+    await page.getByRole('heading', { name: 'How should I build the App?', exact: true }).waitFor({ timeout: 30000 }).catch(() => {});
+    await page.getByText('Loading the steps').waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {}); await settle(page, 1000);
     const head = await page.getByRole('heading', { name: 'How should I build the App?', exact: true }).count();
     const std = await page.locator('[data-build-choice="standard"] input').isChecked().catch(() => false);
     const adv = await page.locator('[data-build-choice="advanced"] input').isChecked().catch(() => true);
