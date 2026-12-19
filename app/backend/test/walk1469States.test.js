@@ -36,3 +36,11 @@ test('REQ-1469: a status body with no latest version reads as no version and nam
   assert.equal(noVersion({ status: 200, json: { latest: { status: 'running' } } }), false);
   assert.match(noVersionDetail({ status: 404, text: 'not found' }), /answered 404 with not found/);
 });
+
+test('REQ-1469: a 401 or 403 status answer is a refusal, not "no version" (must-fail on the base: no statusRefused, wk53r14 and wk53r16 read the pinned-database 403 as an empty status)', async () => {
+  const { statusRefused } = await import('../../scripts/live_walk/walk1469States.mjs');
+  assert.equal(statusRefused({ status: 403, json: {} }), true);
+  assert.equal(statusRefused({ status: 401, json: {} }), true);
+  assert.equal(statusRefused({ status: 200, json: {} }), false);
+  assert.equal(statusRefused({ status: 404, json: {} }), false);
+});

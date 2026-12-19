@@ -4,7 +4,7 @@
 // Usage (submit_walk.py): walk1469.mjs wk53r5 -- --session ID --uc AI045UC005 --database cat.schema --warehouse ID [--max-min 4] [--read-only: no submit, only read status] [--keep: no uninstall]
 import { args, results, APP } from './walklib.mjs';
 import { currentToken } from './walkToken.mjs';
-import { runStatesOf, UNINSTALL_PATH, uninstallFailure, waitingDetail, noVersion, noVersionDetail } from './walk1469States.mjs';
+import { runStatesOf, UNINSTALL_PATH, uninstallFailure, waitingDetail, noVersion, noVersionDetail, statusRefused } from './walk1469States.mjs';
 
 const a = args();
 const out = a.out;
@@ -27,7 +27,7 @@ const DONE = /^(ready|ready_with_warnings|failed|uninstalled)/;
 
 let finished = null;
 let readOnly = Boolean(a['read-only']);
-if (readOnly) { const first = await statusOf(); if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
+if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); process.exit(1); } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
 if (!readOnly) {
   const s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
   row('R00_submit', 'implement/submit without an App is accepted', s.ok ? [] : [`submit ${s.status} ${s.text.slice(0, 300)}`], `status ${s.status}`);
