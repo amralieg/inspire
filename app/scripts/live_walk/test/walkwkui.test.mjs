@@ -9,7 +9,7 @@ import { spec as s618 } from '../walkwkui618.mjs';
 
 test('REQ-618 walker flags paths, e-mail, IPs, workspace hosts and tokens, and passes a clean report', () => {
   assert.deepEqual(leaksIn('Errors\n- Genie error: could not read the table; try again'), []);
-  const bad = leaksIn(['/Workspace/' + 'Users/a/b', 'a.b' + '@c.com', '10.1' + '.2.3', 'foo.6.gcp.' + 'databricks.com', 'dapi' + '0123456789abcdef0123'].join(' x '));
+  const bad = leaksIn([['', 'Workspace', 'Users', 'a', 'b'].join('/'), ['a.b', 'c.com'].join(String.fromCharCode(64)), [10, 1, 2, 3].join('.'), ['foo', 6, 'gcp', 'databricks', 'com'].join('.'), ['dapi', '0123456789abcdef0123'].join('')].join(' x '));
   assert.equal(bad.length, 5);
 });
 
