@@ -3,6 +3,7 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
+const WIZARD_MAX_PAGES = 24;
 const SHORT = 'Estimated, not promised';
 const out = () => { const i = process.argv.indexOf('--out'); return (i > 0 && process.argv[i + 1]) || process.env.WALK_OUT || '.'; };
 const shot = (page, id) => { mkdirSync(`${out()}/shots`, { recursive: true }); return page.screenshot({ path: `${out()}/shots/${id}_${page.viewportSize().width}.png` }).catch(() => {}); };
@@ -41,11 +42,12 @@ export const spec = {
     let seen = 0;
     try {
       await dlg.waitFor({ timeout: 30000 });
-      for (let i = 0; i < 8 && !seen; i++) {
+      for (let i = 0; i < WIZARD_MAX_PAGES && !seen; i++) { // the wizard has data, kinds, one page per driver, market, adjustments, economics, story, terms (REQ-434, q434nr6: 8 clicks stopped short)
         seen = await dlg.locator('[data-value-disclaimer]').count();
         if (seen) break;
         const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();
-        if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
+        if (!(await next.count())) break;
+        if (!(await next.isEnabled().catch(() => false))) { await page.waitForTimeout(6000); if (!(await next.isEnabled().catch(() => false))) break; } // the plan may still be loading
         await next.click().catch(() => {}); await page.waitForTimeout(6000);
       }
     } catch (e) { fail('REQ-434-DIALOG', `value dialog did not open: ${String(e.message).split('\n')[0]}`); }
