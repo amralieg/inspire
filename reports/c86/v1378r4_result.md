@@ -6,3 +6,4 @@ REQ-1378_1440x900 PASS walk run 224380417919449 (my-gcp), App inspire-c98-c104w7
 REQ-1378_1280x800 PASS same walk, same checks (box client 224 / scroll 1560 scrolled to end, Copy clipboard 2069 chars); console 0, page 0, 4xx/5xx 0; shot reports/c86/shots/REQ-1378_1280x800.png
 REQ-1378 NOTE served asset hash vs build was not recorded by walk1378.mjs (it only locates the /assets/index-*.js entry), so that sub-check is unproven; App deployment was SUCCEEDED at 15:52Z from the v1.6.2-rc.9-dry install.
 Cleaned (D-33): schema amrali_wwi.c98_v1378_inst on my-gcp no longer exists (verified). No App, job, alert, dashboard or Genie space created by this session.
+DONE a0640ed92
