@@ -4,4 +4,4 @@ frontend browser 4/4 (d16CacheView T-592-UI-01 Monitor cache line; w63Scale600 R
 python unit 7/10 (test_serverless_ci required-file drop): root cause = dropped_error kept only the last 1500 chars of the detail, so on python 3.14 a long native abort trace pushed "rc= signal=SIGABRT" out; fix = keep the first 200 and last 1300 chars. Fix SHA 79c237c2b. CI run: 50502299759 (head 33fce0d0b, job success)
 app_shell web 4/4 (pageFailure fixed-card chart): root cause = the echarts chunk loads after the fixed note shows, and the test read the canvas count on the note; fix = the test waits on the card's canvas as its ready selector (no assertion changed). Fix SHA 79c237c2b. CI run: 50502299759 (head 33fce0d0b, job success)
 run 50502299759 overall=failure only from other builders' jobs (frontend unit 2/6, 3/6, 6/6; backend node; notebook/size/embed/leak checks; release gate; browser 1/4 cancelled). My four jobs read from the jobs API: frontend browser 2/4 success, frontend browser 4/4 success, python unit 7/10 success, app_shell web 4/4 success.
-DONE 33fce0d0b 50502299759
+DONE b16afee3b 50502299759
