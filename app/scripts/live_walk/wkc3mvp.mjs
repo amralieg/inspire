@@ -73,6 +73,7 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
     if (!(await n.count())) break;
     await n.first().click(); await page.waitForTimeout(2500);
   }
+  await start.first().waitFor({ state: 'visible', timeout: 120000 }).catch(() => {});
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });

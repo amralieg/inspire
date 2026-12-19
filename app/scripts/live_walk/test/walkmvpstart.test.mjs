@@ -32,3 +32,9 @@ test('wkx3r8: the wizard row records a per-click stall trace so a stuck step sho
   assert.match(src, /meta\.wizardTrace/);
   assert.match(src, /nextDisabled/);
 });
+// p1481r8: the final step shows "Checking access..." for seconds; the walk must wait for the final button before declaring it unreachable.
+test('p1481r8: the walk waits for the final button after the access check instead of failing on the first look', () => {
+  const i = src.indexOf("await start.first().waitFor({ state: 'visible'");
+  const j = src.indexOf("throw new Error('never reached the final Build it Now button')");
+  assert.ok(i > 0 && j > i, 'waitFor on the final button precedes the never-reached throw');
+});
