@@ -13,4 +13,4 @@ Not walked (outside this brief's rows): REQ-AUD-14..17 are NOT-WALKABLE above. B
 D-33 cleanup: this session created no App, job, alert, dashboard or Genie space; nothing to delete. No new runs submitted by this session.
 REQ-AUD-12 PASS (hz30r7 confirmation of run 886704376050624 my-aws, TERMINATED:SUCCESS): results.json rows REQ-AUD-12_desktop (1440x900) PASS and REQ-AUD-12_laptop (1280x800) PASS, failures [], consoleErrors [], pageErrors [], badResponses [], failedRequests [], badBodies []; walk.log "served assets" = /assets/index-DCl4bUAC.js = built index-DCl4bUAC.js; App inspire-c98-wb42 RUNNING/ACTIVE (databricks apps get, my-aws); header "$27.5K 110 hours at $250 an hour" = SQL 110 h x 250.
 D-33 cleanup: this session created no App, job, alert, dashboard or Genie space; nothing to delete. No new runs submitted by this session.
-DONE 30b318bad
+DONE 2399d56bf
