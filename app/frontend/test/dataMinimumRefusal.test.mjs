@@ -56,3 +56,23 @@ test('REQ-C47-002: a readiness that carries a history reason blocks Build and sh
   assert.deepEqual(W.historyNeedOf({ config: { widgets: { min_periods: '6', period_grain: 'month' } } }), { periods: 6, grain: 'month' });
   assert.equal(W.historyNeedOf({ config: { widgets: {} } }), undefined);
 });
+
+// REQ-255 (m255r9 live walk): a forecast opened on the defaults has no person-picked event_date role, so the readiness
+// count had no date column, never counted periods, and the 17-date table was not refused. The profiled time column is the fallback.
+test('REQ-255: a forecast with no chosen event date counts periods on the profiled time column; a person-picked date still wins', () => {
+  const uc = { primary_table: 'cat.sch.daily_returns' };
+  const spec = { data: { tables: {}, column_roles: {}, filters: [], window: {} } };
+  const scope = W.readinessScope(spec, uc, {}, 'demand_date');
+  assert.equal(scope.window.column, 'demand_date');
+  assert.deepEqual(W.scopeNarrowing(scope), [], 'a column with no start or end narrows nothing');
+  assert.equal(W.readinessScope(spec, uc, {}).window.column, undefined, 'no fallback, no column (other techniques)');
+  const picked = { data: { ...spec.data, column_roles: { event_date: 'cat.sch.daily_returns.order_date' } } };
+  assert.equal(W.readinessScope(picked, uc, {}, 'demand_date').window.column, 'order_date');
+});
+
+test('REQ-255: the wizard passes the profiled time column to readinessScope for a forecast only', () => {
+  const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  const calls = src.match(/readinessScope\([^)]*\)/g) || [];
+  assert.equal(calls.length, 2);
+  for (const c of calls) assert.match(c, /forecastDateFallback/, c);
+});

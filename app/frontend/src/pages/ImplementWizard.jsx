@@ -694,7 +694,8 @@ export default function ImplementWizard({
   const carriedScope = context?.table_scope || {};
   const dataScope = chosenTableScopes(spec.data, carriedScope);
   const setDataScope = (scopes) => setSpec((prev) => withChosenScope(prev, scopes));
-  const scopeNow = readinessScope(spec, ucRow, dataScope);
+  const forecastDateFallback = /forecast/i.test(fieldOf(ucRow, 'Analytics Technique', 'analytics_technique')) ? String(scopeProfile.profile?.time_column || '').trim() : '';
+  const scopeNow = readinessScope(spec, ucRow, dataScope, forecastDateFallback);
   const scopeKey = JSON.stringify(scopeNow);
   const readCounted = countedFor(readiness, scopeNow);
   const scopeCounted = Boolean(readCounted);
@@ -1034,7 +1035,7 @@ export default function ImplementWizard({
   }, [scopeKey, stepId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const countDataScope = async () => {
-    const scope = readinessScope(spec, ucRow, dataScope);
+    const scope = readinessScope(spec, ucRow, dataScope, forecastDateFallback);
     if (scope.table) {
       // busy-ok: the Next button draws a spinning icon beside the checking text
       setChecking('Checking the data');

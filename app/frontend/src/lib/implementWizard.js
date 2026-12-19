@@ -1026,7 +1026,8 @@ export function columnsReadOf(spec, table) {
 // The rows and columns Inspire counts for a use case. The Data Filters the person set on the Launch page are the
 // ceiling: their row filters always apply, and their columns bound the columns the build reads. Without them the
 // count would read the whole table even though Discover read only the scope (REQ-021).
-export function readinessScope(spec, uc, launchScopes = {}) {
+// forecastDateFallback: the profiled time column, used only when no event date was picked, so a forecast's periods are still counted (REQ-255).
+export function readinessScope(spec, uc, launchScopes = {}, forecastDateFallback = '') {
   const original = primaryTableOf(uc) || tablesOf(uc)[0] || '';
   const table = spec.data.tables?.[original] || original;
   const own = (ref) => sameTable(tableOfRef(ref), table);
@@ -1048,7 +1049,7 @@ export function readinessScope(spec, uc, launchScopes = {}) {
     table,
     columns: !launchColumns.length ? roleColumns : (inScope.length ? inScope : launchColumns),
     filters: [...launchRows, ...(spec.data.filters || []).filter((f) => sameTable(f.table, table))],
-    window: dateRef ? { column: dateRef.split('.').pop(), ...spec.data.window } : {},
+    window: dateRef ? { column: dateRef.split('.').pop(), ...spec.data.window } : (forecastDateFallback ? { column: forecastDateFallback } : {}),
     uncounted,
   };
 }
