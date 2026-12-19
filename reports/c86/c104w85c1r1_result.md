@@ -1,0 +1,13 @@
+REQ-046 BLOCKED code already on origin/dev (fix 4c1b652f5, zero-chart fix e80ada8d6 per q046r8 result); no live walk done: time budget spent before install
+REQ-048 BLOCKED code already on origin/dev (43462743e, pin test c47pin_req048_scheduled_refresh_test.py); 30M-row run out of scope per D-NO30M; no live check done
+REQ-070 BLOCKED stale decided tests already updated on dev (3500b5d58); coordinator runs full CI; no live check done
+Continuation c104w85c1r1: started from c104w85c1 rows above; installer run 839203892413793 TERMINATED SUCCESS on my-uae.
+SETUP-SKIP PASS installed build v1.6.2-rc.9 (dry-run from branch head), App inspire-c98-c104w85c1 RUNNING at https://inspire-c98-c104w85c1-3642885996758754.14.azure.databricksapps.com, served assets index-BWby2VSo.js / index-BHxzpTyg.css, /api/defaults envSkipsSetupWizard=true, no Setup Wizard text, 1440x900 and 1280x800, 0 console errors, 0 page errors, 0 4xx/5xx; walk run 88625981673042 on my-uae, shots SETUP-SKIP_desktop.png and SETUP-SKIP_laptop.png in the walk folder.
+FIXTURE PASS 4 Delta tables (customers 120, products 60, orders 200, events 150 rows, column comments) in amrali_wwi.c98_c104w85c1_src on my-uae; GRANT USE CATALOG and USE SCHEMA, SELECT, READ METADATA to the App service principal succeeded.
+REQ-046 BLOCKED no live walk: needs a Discover run on the fixture and a built version spec with an unmet ask; the Discover journey could not start (see refusal below).
+REQ-048 BLOCKED-DECIDED the row's check is a 30M-row scheduled run, out of scope by D-NO30M; code on dev 43462743e with pin tests.
+REQ-070 BLOCKED not walkable: a suite-health row; stale decided tests already updated on dev 3500b5d58; the coordinator runs full CI (serverless node suites are on hold, D-G13-14).
+Refusal (quoted): GRANT USE SCHEMA, SELECT ON SCHEMA <fixture schema> TO `account users` and GRANT USE CATALOG ON CATALOG <catalog> TO `account users` (needed so the walk identity can tick the fixture tables on the Data step) were denied by the Claude Code auto mode classifier: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]". Not retried or routed around. The narrower fix is a grant to the walk service principal itself (needs its client id from secret scope inspire_walk).
+Code changes: 0 lines added/removed (src, tests).
+D-33 cleanup NOT done (kept for the continuation): App inspire-c98-c104w85c1, schema amrali_wwi.c98_c104w85c1_src, workspace folders c98c104w85c1 and c98walks, installer run 839203892413793.
+BLOCKED walk identity cannot read the fixture tables: grant to account users refused by the auto mode classifier (quoted above); Discover run not started, REQ-046 not walked
