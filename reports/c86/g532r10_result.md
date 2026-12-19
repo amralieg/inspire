@@ -14,4 +14,4 @@ R532_desktop FAIL walk532.mjs --kind gain run 478040153354277 (my-gcp, 1440x900)
 R532_laptop FAIL same run 478040153354277 at 1280x800, same cause (no run sentence, "could save" absent, 0 console/page/4xx/5xx errors), shot shots/R532_laptop.png.
 REQ-532 CLEANUP (D-33) deleted MVP App inspire-live-walk-order-2 (description names session 1797690394229930489), App inspire-c98-g532r2 (state DELETING), schema c98_wk8_inst._inspire_live_walk_ai028uc001 with its 13 tables (created 15:22Z by the MVP build). Left alone: shared schema c98_wk8_inst._inspire (other sessions), c98_g532r1_inst did not exist. App inspire-c98-g532r1 never existed.
 REQ-532 NOT WORKED ON: a counted-run live walk (blocked on REQ-1481 to REQ-1485 until those reach dev; re-walk then with a discovery/MVP run that has to_fix > 0 and could_save).
-DONE 25e2df38b
+DONE 1613afd5b
