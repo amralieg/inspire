@@ -103,3 +103,12 @@ test('REQ-192 rebuild entry: the walker clicks the labels the published-MVP page
   assert.match(label('OPEN_ALL_SETTINGS'), REBUILD_ENTRY.settings);
   assert.doesNotMatch('Change choices', REBUILD_ENTRY.features); // the old click target is not on a published MVP
 });
+test('REQ-214 vibe scoreboard: each ask is listed once and its state matches what the published App serves', async () => {
+  const { vibeScoreboardVerdict } = await import('../mvpChecks.mjs');
+  const both = [{ ask: 'a bar chart of total sales by franchise', done: true }, { ask: 'a filter on franchise', done: false }];
+  assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: false } }).rag, 'PASS');
+  // the lying scoreboard of the ledger row: the chart renders but is listed unmet, the filter is not reported at all
+  assert.equal(vibeScoreboardVerdict({ checks: [{ ask: 'a bar chart of total sales by franchise', done: false }], served: { chart: true, filter: false } }).rag, 'FAIL');
+  assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: true } }).rag, 'FAIL'); // filter served but listed unmet
+  assert.equal(vibeScoreboardVerdict({ checks: [], served: { chart: true, filter: true } }).rag, 'FAIL');
+});
