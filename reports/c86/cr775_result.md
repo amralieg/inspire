@@ -1,0 +1,4 @@
+REQ-775 NOT-CODE: process ask (prompt-breakdown rule skipped for REQ-772). No product surface and no code path in this repo: `git log origin/dev --grep REQ-775` shows only docs/test result commits; grep for the amr-prompt-understanding rule finds only app/docs/requirements/ledger.md. Enforcement lives outside this repo: the global rules (build ask loads skill amr-prompt-understanding first) and the skill, with the on-screen breakdown tracked as REQ-778. No test in the repo names REQ-775; a test here would assert nothing about the behaviour, so none was added and no PASS is claimed.
+REQ-775 NOT-WALKED: no UI or agent change. No code commit (APP: none). No Apps, jobs, alerts, dashboards or Genie spaces created (D-33).
+Not done: enforcement hook for REQ-778 in the global rules repo (amralieg/claude) is outside this branch's scope.
+DONE 9e66f2d44
