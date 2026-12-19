@@ -29,3 +29,6 @@ q506nr4: review run 662067743415899 (my-aws) SUCCESS, session 179764105971464950
 R01_list PASS use case list opens (2 use cases), no console or 4xx/5xx errors, 1440x900, run 662067743415899
 R02_detail PASS use case detail (Deduplicate Customer Records) opens, run 662067743415899
 R03_value PASS Calculate value, accept and save: history 200, scope 200, preview 200, run 662067743415899
+q506nr4: submitted mvp.mjs --session 1797641059714649505 --vp desktop on my-aws as run 758003777188397, results /Workspace/Users/amr.ali@databricks.com/walks/q506nr4_20261219T014558Z
+D-33 to clean when done: App inspire-c98-q506n, schema amr_ali_cat.c98_q506n_fx, install schema, workspace folder c98q506n, walk folders under /Workspace/Users/amr.ali@databricks.com/walks/q506nr1_*, q506nr2_*, q506nr3_*, q506nr4_*, the Discover job run of session 1797641059714649505, the built MVP App and any jobs the App creates.
+WAITING 758003777188397 my-aws when TERMINATED: export /Workspace/Users/amr.ali@databricks.com/walks/q506nr4_20261219T014558Z, record mvp rows PASS/FAIL, then submit walk506.mjs via submit_walk.py with --app <built MVP App URL> (from the mvp walk log) at 1440x900 and 1280x800, then clean up per D-33 and report DONE
