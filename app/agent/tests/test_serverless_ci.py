@@ -232,3 +232,21 @@ def test_submit_posts_the_classic_cluster_when_asked():
     api = FakeApi()
     ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
     assert "new_cluster" in api.posts[0][1]["tasks"][0]
+
+
+def test_archive_from_a_subdirectory_still_holds_the_whole_repo(tmp_path):
+    """REQ-1456, REQ-213: `git archive` run inside app/ packs only that subtree, so the runner found no tests ("no test files selected")."""
+    import subprocess
+    import tarfile
+    repo = tmp_path / "r"
+    (repo / "app" / "agent" / "tests").mkdir(parents=True)
+    (repo / "app" / "agent" / "tests" / "test_x.py").write_text("def test_x(): pass\n")
+    (repo / "README.md").write_text("top\n")
+    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": os.environ["PATH"]}
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "commit", "-qm", "x"]):
+        subprocess.run(cmd, cwd=repo, env=env, check=True)
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, env=env, check=True, capture_output=True, text=True).stdout.strip()
+    dest = str(tmp_path / "out.tgz")
+    ci.archive(str(repo / "app"), sha, dest)
+    names = tarfile.open(dest).getnames()
+    assert "app/agent/tests/test_x.py" in names and "README.md" in names

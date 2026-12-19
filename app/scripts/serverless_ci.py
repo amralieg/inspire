@@ -129,7 +129,9 @@ class Cli:
 
 def archive(repo, sha, dest):
     with open(dest, "wb") as out:
-        a = subprocess.Popen(["git", "-C", repo, "archive", sha], stdout=subprocess.PIPE)
+        # a bare `git archive` run inside app/ packs only that subtree, so resolve the top level
+        top = subprocess.run(["git", "-C", repo, "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+        a = subprocess.Popen(["git", "-C", top, "archive", sha], stdout=subprocess.PIPE)
         g = subprocess.Popen(["gzip"], stdin=a.stdout, stdout=out)
         a.stdout.close()
         if g.wait() or a.wait():
