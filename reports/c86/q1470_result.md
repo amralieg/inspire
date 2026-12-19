@@ -7,3 +7,4 @@ Fail-first (pytest app/agent/tests/unit/v215_outcome_contract_test.py -k "formul
 Pre-push: noCompanyNames.test.js 11 pass 0 fail; cmp of the two agent notebooks identical; bundle-agent-notebook.mjs leaves no diff. Not run: frontend build (no UI change); full CI (coordinator; node suites on GitHub CI per the hold).
 REQ-1470 NOT-WALKABLE scratch/c98_q1470 974c21edc a fresh App has no discovered anomaly use case or notebook to preview (Discover plus Genie build is a multi-hour run); the 3 fail-first tests are the proof. The same fix code was installed and smoke-walked earlier on my-adp (q1470g6r4: run 662440660253173, 8 of 8 PASS at 1440x900 and 1280x800, 0 console errors, no 4xx/5xx). No new install here, so the my-aws walk was not repeated.
 Assets created by this session: none (no App, job, folder or schema), nothing to delete (D-33).
+DONE 99537578e
