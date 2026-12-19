@@ -1,0 +1,2 @@
+REQ-0811 DUPLICATE scratch/c98_m0811 8e6c7589c Coordinator-process ask (beat reporting: ETA from measured rate, disk, family burn), no app code path to fix or walk. Same ask as REQ-0807 (DONE: recompute ETA from measured rate, add sessions to beats); beat reporting is also governed by the heartbeat rules (REQ-0319/REQ-0320). origin/dev at 8e6c7589c has no REQ-0811 commits. NOT-WALKABLE in the UI. Created nothing (no App, job, alert, dashboard or Genie space), so D-33 has nothing to delete.
+DONE 8e6c7589c
