@@ -15,10 +15,10 @@ export const spec = {
     await btn.first().waitFor({ state: 'visible', timeout: 90000 });
     await btn.first().click();
     const all = page.locator('[role=dialog]');
-    // The wizard is the first dialog; Permission Required and the like open after it. Its header X is also labelled Close, so Close is pressed only inside a later dialog.
+    // The pick button shows from step 1, so the loop runs to the last step (Build it Now), where the blocked preview names the table. The wizard is the first dialog; Permission Required and the like open after it. Its header X is also labelled Close, so Close is pressed only inside a later dialog.
     const dlg = all.first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
-    for (let k = 0; k < 14 && !(await dlg.locator(PICK).count()) && !(await dlg.getByRole('button', { name: FINAL }).count()); k++) {
+    for (let k = 0; k < 14 && !(await dlg.getByRole('button', { name: FINAL }).count()); k++) {
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); await page.waitForTimeout(1500); }
       if (await all.count() > 1) {

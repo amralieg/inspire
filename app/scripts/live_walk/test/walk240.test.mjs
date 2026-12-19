@@ -13,6 +13,16 @@ test('REQ-240: steps() reaches the pick button without closing the wizard throug
   await p.goto('http://fixture.test/'); await spec.steps(p, {});
   assert.equal(await p.locator('[data-pick-replacement]').count(), 1);
 });
+test('REQ-240: steps() goes on to the last step although the pick button already shows on step 1', async () => {
+  const html = `<!doctype html><body><button id=b>Build MVP</button><script>
+b.onclick=()=>{document.body.insertAdjacentHTML('beforeend','<div role=dialog><div id=body>step 1</div><button id=n>Next</button></div>');
+document.getElementById('body').innerHTML=${JSON.stringify(pick)};let k=0;
+document.getElementById('n').onclick=()=>{k++;if(k==2)document.getElementById('body').innerHTML=${JSON.stringify(pick)}+'<button disabled>All Good, Build it Now</button>';};};</script></body>`;
+  const browser = await launch(); const p = await (await browser.newContext()).newPage(); p.setDefaultTimeout(4000);
+  await p.route('http://fixture.test/**', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  await p.goto('http://fixture.test/'); await spec.steps(p, {});
+  assert.equal(await p.getByRole('button', { name: /All Good, Build it Now/ }).count(), 1);
+});
 test.after(closeBrowser);
 const good = `<div role=dialog><p id=t>These source tables are missing or not readable: a.b.c</p><button disabled>All Good, Build it Now</button><button>Back</button>${pick}</div><script>document.querySelector('[data-pick-replacement]').onclick=()=>{document.getElementById('t').textContent='Table to use for the use case'};</script>`;
 dryRunSuite(test, assert, spec, good, [
