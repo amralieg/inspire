@@ -44,3 +44,8 @@ Run 917731757930979 py also died "no test files selected" although the globs mat
 Fix: archive() resolves the work-tree root (rev-parse --show-toplevel) before git archive; bare test names (req178Grants, liveSideVersion.ui, rc2_fix_page_copy) now select name.test.js / name_test.py / test_name.py (_wants, one site, collect). Fail-first tests test_archive_from_a_subfolder_still_snapshots_the_whole_repo and test_a_bare_test_name_selects_its_test_file_in_every_suite (both failed before, 26 passed after in test_serverless_ci.py). Commit 9c485883c, merged with the twin's 8f72be89e.
 REQ-232 NOT-PROVABLE backend suite on serverless (node/npm missing; hold D-C105-11); prove on GitHub CI for the pushed branch
 REQ-241 NOT-PROVABLE backend and frontend suites on serverless (same); walk at final build
+Resubmitted py once with the fixed archiver on my-aws at ba9fb93f17418c9218b2769698ecb4855fb7905d (snapshot 30.9 MB, whole repo): run 815321285277178 (REQ-229, REQ-230, REQ-238). No backend/frontend serverless run submitted (hold D-C105-11). Pre-push: noCompanyNames 11 pass, cmp ok, bundle leaves no diff, test_serverless_ci.py 26 pass. Created no App, job, alert, dashboard or Genie space (D-33: nothing to delete). A twin session also pushed to this branch; merged without force.
+REQ-229 WAITING run 815321285277178
+REQ-230 WAITING run 815321285277178
+REQ-238 WAITING run 815321285277178
+WAITING 815321285277178 my-aws read the RESULT line with databricks --profile my-aws jobs get-run-output on its task run id; write REQ-229, REQ-230, REQ-238 PASS with counts (a failure: root cause, fix with fail-first test); record REQ-232 and REQ-241 from GitHub CI for this branch
