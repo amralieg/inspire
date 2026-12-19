@@ -5,4 +5,4 @@ Observation (not fixed, outside the dialog): the Classify step's orange banner b
 Diff vs origin/dev (src, tests): src +17 -8 (backend/implementRoutes.js, lib/permissions.js, lib/ucReads.js, server.js, scripts/live_walk/walkwkui546.mjs), tests +19 -0 (permissions.test.js, rowwalkExpectedBad.test.js).
 Local checks: noCompanyNames 11 pass 0 fail; notebook cmp OK; bundle-agent-notebook leaves no diff. Node suites: no serverless run (CI hold); GitHub CI for this branch not yet cited, coordinator to run on merge.
 D-33 deleted on my-gcp: App inspire-c98-q546c1 (delete issued; status now UNAVAILABLE), schemas c98_wk8_inst.q546c1_fxa and q546c1_fxb (none listed), workspace folder c98q546c1 (gone). No jobs, alerts, dashboards or Genie spaces created.
-DONE 549c0c3a1
+DONE ce38a9b9e
