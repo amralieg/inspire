@@ -4,3 +4,4 @@ Live proof: f5r1 walk run 289329815569045 (my-gcp, v1.6.2-rc.9 807fae992) PASSED
 D-34 (inherited): Review keeps the decided REQ-609 "An estimate, not a promise. Why?" line.
 D-33: I created no App, job, alert, dashboard or Genie space.
 REQ-481 FIXED scratch/c98_q481g7 e663f21fd Monitor disclaimer merged from f5r1, fail-first test 0/1 before, 1/0 after
+DONE dcd103bf3
