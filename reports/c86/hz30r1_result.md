@@ -6,3 +6,5 @@ REQ-AUD-15 NOT-WALKABLE legal document edits, not product code; no product surfa
 REQ-AUD-16 NOT-WALKABLE process rule in CLAUDE.md; proof: node --test backend/test/repoLedger.test.js at dev 77dfb9587: 4 pass, 0 fail (test "CLAUDE.md live-walk section makes the live walk the last step before handing to the owner").
 REQ-AUD-17 NOT-WALKABLE process rule in CLAUDE.md; proof: same run, test "CLAUDE.md live-walk section states what an ETA means" passes.
 WAITING 778006201482510 my-aws read results.json under /Workspace/Users/amr.ali@databricks.com/c98wb42/walks/hz30aud12_20261219T184222Z, record REQ-AUD-12 PASS/FAIL, D-33 cleanup, DONE
+REQ-AUD-12 FAIL (first walk, run 778006201482510): walker bug, wrong route (#/results, real route #/review) and first run box instead of the walked run's own box; fixed in 61b5c9cbf, re-walk submitted.
+WAITING 968605823305645 my-aws read results.json under /Workspace/Users/amr.ali@databricks.com/c98wb42/walks/hz30r1_20261219T190044Z, record REQ-AUD-12 PASS/FAIL, D-33 cleanup (nothing created by this session), DONE
