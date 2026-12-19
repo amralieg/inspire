@@ -1,0 +1,1 @@
+WAITING 1090548082921818 my-aws when TERMINATED:SUCCESS, fetch results from /Workspace/Users/amr.ali@databricks.com/walks/wb37r1_20261219T084336Z (journey start on inspire-c98-wb37, fixture amr_ali_cat_02.c98_wb37r1_src), read session id, then run walkwb37.mjs --session <id> and walk620.mjs for REQ-503; then D-33 cleanup (App, schema, folder)
