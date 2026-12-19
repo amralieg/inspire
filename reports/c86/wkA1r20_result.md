@@ -66,3 +66,4 @@ Summary: REQ-179 PASS, REQ-197 PASS, REQ-210 PASS, REQ-214 FAIL.
 wkA1r20 verification (my-uae): run 1115018579109493 was already read by wkA1r19 (REQ-214 FAIL recorded above, not the 100-app limit; its results folder was deleted in D-33, so no re-read possible). App inspire-c98-wka1 confirmed deleted ("does not exist or is deleted"); schema amrali_semunity.c98_wka1r1_fx confirmed gone; leftover workspace folder /Workspace/Users/amr.ali@databricks.com/c98wka1 (only v1.6.2-rc.9 subfolder, created by this work) deleted now. No App, job, alert, dashboard or Genie space created by wkA1r20.
 SKIPPED (unchanged): schemas vibe_airline_v509._inspire_live_walk_ai001uc003, _ai002uc003, _ai002uc006 owned by another principal in a catalog Amr owns, not dropped.
 Summary: REQ-179 PASS, REQ-197 PASS, REQ-210 PASS, REQ-214 FAIL (first files: app/inspire_lib.py MVP failure re-raise; app/scripts/live_walk/walkreq_vibe.mjs:27).
+DONE 604e275b1 PASS REQ-179 REQ-197 REQ-210 FAIL REQ-214
