@@ -4,3 +4,4 @@ LIVE PROOF (earlier, not re-run): live walk of the Runs row on scratch App inspi
 NOT RE-WALKED: no new install or walk submitted. A fresh App has no run in its launch ledger, so the Review page cannot be opened (GET /api/run/<id> answers 403 by design, SEC-02); a Review walk needs a long discovery run. Local node test not run: no node_modules in this clone, and the serverless node-suite hold (D-G13-14) forbids a serverless run. Cite GitHub CI for the pushed branch when needed.
 D-33: nothing created (no App, job, alert, dashboard or Genie space).
 REQ-659 PASS scratch/c98_g659 d28e84d1d fix 468f1866a + test 788c3ef4b on origin/dev; live PASS both viewports on a02fed1a7 (Runs row); Review header button NOT-WALKABLE without an App-launched run
+DONE 91333c09b
