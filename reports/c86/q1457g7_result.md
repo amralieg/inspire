@@ -1,0 +1,3 @@
+q1457g7: REQ-1457 already delivered on origin/dev b27a6ed39 (fix 9e66a153d: plan and submit refuse a non-workspace alert recipient before the build starts; tests app/backend/test/implementAlertRecipients.test.js). Earlier live evidence: refusal leg PASS at both viewports (q1457s); must-keep leg blocked by an externally cancelled build (q1457sr6s), not product. Row is walkable but REQ-AUD-16: walk is the last step, so proof is the serverless backend test run.
+Serverless run 287826760146156 on my-adp (backend suite, implementAlert*.test.js, sha b27a6ed39) submitted.
+WAITING 287826760146156 my-adp read the run result and write DONE
