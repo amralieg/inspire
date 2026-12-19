@@ -2,3 +2,4 @@ REQ-442 ON-DEV: Calculate now button on every value-wizard page before Save is a
 REQ-442 live walk already PASS at both viewports (1440x900, 1280x800): build v1.6.2-rc.7 on 92c9a45ed, run 297383865472248 (my-uae), 0 console errors, 0 4xx/5xx (reports/c86/q442r5_result.md on scratch/c98_q442r5). Not re-walked here (NOT-WALKED; no new run, per G20 hold).
 noCompanyNames.test.js: 11 pass, 0 fail. No App or app/agent change on this branch, so no notebook or build step. No App, job or dashboard created, nothing to clean (D-33).
 APP: none (no code commit needed)
+DONE 6b97330c4
