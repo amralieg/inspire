@@ -24,3 +24,6 @@ W09_launch PASS 1440x900 clicked Start, session 1797669385264247372, run 9817321
 R648_runs PASS 1440x900 Runs page tabs "Active (1)" and "Deferred (3)", 3 deferred rows, line "Next best run: Event." shown (the fix 3033ea863: plan without benefit text), 0 errors, shot R648_runs_desktop_light.png
 M01_monitor PASS 1440x900 monitor of launched run, 0 errors, shot M01_monitor_desktop_light.png
 Not worked on: 1280x800 (laptop viewport) walk; D-33 cleanup.
+Laptop (1280x800) walk submitted: run 85539074873073 on my-gcp (journey.mjs --req648 --phase start --vp laptop, same 4 fixture tables); results folder /Workspace/Users/amr.ali@databricks.com/c98yreq648/yreq648r3_20261219T084315Z.
+Not worked on: 1280x800 PASS/FAIL rows (walk running); D-33 cleanup (App inspire-c98-yreq648, folder c98yreq648, schema amrali_wwi.c98_yreq648_src, walk jobs).
+WAITING 85539074873073 my-gcp read results.json from yreq648r3_20261219T084315Z (rows at 1280x800, shots), commit a PASS/FAIL line per row, then delete the App inspire-c98-yreq648, the workspace folder c98yreq648 and schema amrali_wwi.c98_yreq648_src
