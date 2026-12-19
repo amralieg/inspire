@@ -164,7 +164,7 @@ def test_importable_native_module_drops_nothing(tmp_path):
 
 
 def test_a_pytest_signal_death_drops_the_files_that_mention_the_module_even_when_the_probe_passed(tmp_path):
-    """REQ-1460: the psycopg abort is intermittent (run 590062201736328 died rc=-6 with no SKIPPED line); the runner's fallback picks the files by name."""
+    """REQ-1460: the psycopg abort is intermittent (run <id> died rc=-6 with no SKIPPED line); the runner's fallback picks the files by name."""
     (tmp_path / "test_pg.py").write_text("import psycopg\n")
     (tmp_path / "test_other.py").write_text("import os\n")
     kept, dropped = ci.drop_mentioning(str(tmp_path), ["test_pg.py", "test_other.py"], "psycopg")
@@ -294,7 +294,7 @@ def test_job_timeout_must_exceed_the_per_test_timeout():
 
 
 def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_green_run(tmp_path):
-    """REQ-1475: run 754538198558677 dropped the one file named by --files and still looked like a pass-shaped skip; the drop must now raise."""
+    """REQ-1475: run <id> dropped the one file named by --files and still looked like a pass-shaped skip; the drop must now raise."""
     import sys
     (tmp_path / "abortmod.py").write_text("import os\nos.abort()\n")
     (tmp_path / "test_bad.py").write_text("import abortmod\n")

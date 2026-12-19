@@ -1,4 +1,4 @@
-// REQ-558: the walker must not call the shipped "assumed one year" notice a refusal (live run 179079248766973 failed on exactly that).
+// REQ-558: the walker must not call the shipped "assumed one year" notice a refusal (live run <id> failed on exactly that).
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { isRefusal } from '../walk558.mjs';
 test('the assumed-one-year notice is not a refusal', () => {
@@ -11,6 +11,6 @@ test('a real refusal is still caught', () => {
 test('an "assuming one year" wording is not a refusal either', () => {
   assert.equal(isRefusal('No date column found, assuming one year.'), false);
 });
-test('the Data page info line "no date column found" is not a refusal (live run 1094238890086210 style false positive)', () => {
+test('the Data page info line "no date column found" is not a refusal (live run <id> style false positive)', () => {
   assert.equal(isRefusal('40 franchise exposures, no date column found / Recommended / All data'), false);
 });

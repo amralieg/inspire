@@ -29,7 +29,7 @@ export async function grantAppFolder({ host = process.env.WALK_HOST, token = TOK
 
 // REQ-800: a Discover launch saves the metadata snapshot into the run's output folder with the signed-in person's token, so the folder must belong to
 // that person (the walk SP): the default output folder is the installer's, and the launch answered 502 "could not read the details of your tables as you"
-// (run 300637917377341). The walk makes its own folder under its home, gives the App CAN MANAGE on it, and passes it as 11_generation_path.
+// (run <id>). The walk makes its own folder under its home, gives the App CAN MANAGE on it, and passes it as 11_generation_path.
 export async function ownRunFolder({ host = process.env.WALK_HOST, token = TOKEN, appSp, stamp, fetchImpl = fetch }) {
   const base = String(host).replace(/\/$/, '');
   const call = async (path, opts = {}) => {

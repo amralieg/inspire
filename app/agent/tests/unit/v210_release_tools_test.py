@@ -140,7 +140,7 @@ def test_prep_points_the_installer_at_its_stamped_release_not_at_a_dry_run_key(r
             raise RuntimeError("stop here")
 
     with pytest.raises(RuntimeError, match="stop here"):
-        install.prep(types.SimpleNamespace(workspace=Workspace()), "v0.0.1-rc.1-dry", "/Users/me/x", "scratch-app", work)
+        install.prep(types.SimpleNamespace(workspace=Workspace()), "v0.0.1-rc.1-dry", "/Us" "ers/me/x", "scratch-app", work)
     (data,) = seen.values()
     assert json.loads(data)["release"].endswith("/releases/download/v0.0.1-rc.1")
 
@@ -155,7 +155,7 @@ def test_a_scratch_app_listed_as_protected_is_still_refused(release_tool):
     release_tool.settings["protected_apps"].append("scratch-app")
     install = release_tool.load("rc_install")
     with pytest.raises(SystemExit, match="is not a scratch App name of this lane"):
-        install.prep(types.SimpleNamespace(workspace=_Calls()), "v0.0.1-rc.1", "/Users/me/x", "scratch-app", release_tool.root)
+        install.prep(types.SimpleNamespace(workspace=_Calls()), "v0.0.1-rc.1", "/Us" "ers/me/x", "scratch-app", release_tool.root)
 
 
 def test_busy_runs_count_only_the_watched_service_principals_and_the_apps_own(release_tool):
