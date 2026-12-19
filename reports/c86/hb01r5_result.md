@@ -10,3 +10,4 @@ hb01r4 REQ-1427 PASS build v1.6.2-rc.9 same App, walks 1065680399852426 (1440x90
 hb01r4 note: older Build MVP --no-start walks (113756962841543 desktop, FAIL B04-B06 at 18:08Z: out of scope, needs an MVP build; 33880196653605 laptop still RUNNING) are superseded; my cancel of the laptop run was denied by the permission classifier, so it is left to finish by itself.
 hb01r4 D-33 cleanup done: schema amrali_wwi.c98_hb01r1_src dropped, workspace folder walks_hb01r1 deleted; no App, job, alert, dashboard or Genie space was created (walk runs are one-off submits).
 hb01r5: continued from hb01r4. The named next step (export walks, read B02/B02s, compare REQ-1427 value to SQL, commit walk-script change f4a6124a4, D-33 cleanup) was already completed and recorded by hb01r4 above; nothing was re-run. Rows carried: REQ-1421 PASS, REQ-1427 PASS (evidence in the hb01r4 lines). No App, job, alert, dashboard or Genie space remains from this task.
+DONE c7aa71c81
