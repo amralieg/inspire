@@ -1,3 +1,4 @@
 REQ-230 PASS 85941850f Already on origin/dev: implement_plain_change_text (app/agent/agent/inspire_lib.py:19169) rewrites only bare __tokens and keeps a catalog.schema.table name exact (D-NAMES); landed in e80ada8d6 (rc.2). Earlier results on origin/scratch/c98_q230 and c98_q230n reached the same finding. No code change needed, none made.
 REQ-230 NOT-WALKABLE no screen shows this text alone: it is the wording of a Genie change relayed to a person versus back to Genie, so there is no click path or per-viewport screenshot. Proof: pytest on origin/dev 85941850f, req227_status_words_test + customer_jargon_test + v203_mvp_business_words_test = 32 passed. Full CI is the coordinator's serverless run; none submitted here.
 Created: no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete).
+DONE 9d69a7a99
