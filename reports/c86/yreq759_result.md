@@ -1,0 +1,6 @@
+# yreq759 result (branch scratch/c98_yreq759, base origin/dev 01670758d)
+
+REQ-759 NOT-WALKABLE 01670758d No product change. Row (Low feature, OPEN, "not in RC2 scope") is a coordinator/audit process rule: each typed Amr comment on a screen gets an auditor met/not-met verdict with a screenshot, and the rc walk re-checks every not-met one as its own catalog check before the rc goes to Amr. Two earlier attempts (c98_q759 NOT-WALKABLE 28a438666, c98_ft15 NOT-CODE 3a5d4ae01) reached the same verdict. Re-checked on current dev: `git log origin/dev --grep REQ-759` returns nothing; `git grep -il "not met|not_met"` in app/ (excluding ledger and notebooks) hits only unrelated uses (use-case unmet status, prompts, vibe grouping), no auditor-verdict or rc-walk-catalog surface. The auditor output and rc walk catalog live in the coordinator working copy outside this repo, and no App screen shows them, so there is nothing to fix, test or walk. Not a duplicate of another row.
+Decision for the coordinator: carry REQ-759 as a coordinator-process item (add the per-comment met/not-met verdict step to the auditor brief and rc walk checklist), not a build lane.
+Lines added/removed: src 0/0, tests 0/0 (result file only). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE PLACEHOLDER
