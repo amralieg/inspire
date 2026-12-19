@@ -1,0 +1,2 @@
+REQ-1403 DUPLICATE 0c118ff2a row is a status relay of walk walkc47005 (REQ-C47-004 Discover launch walk), not a product defect: failed run cause was harness setup (walk SP lacked SELECT on scratch tables, 403 at W03), fixed by grants, no code change. Superseded by REQ-1439 (walkc47008, B01 build click) and REQ-1412 (walkchip4, Ask chips R04), both present in ledger.md on origin/dev. Earlier attempt: origin/scratch/c98_q1403 (DONE 92c9a45ed) reached the same finding. Nothing created, so no D-33 cleanup. No code change, no live walk, no serverless run.
+DONE 0c118ff2a
