@@ -13,3 +13,4 @@ B04_open_mvp FAIL run 640961869138512, MVP cell still "Building..." after 1560 s
 B05_mvp_page_data FAIL run 640961869138512, consequence of B04 (Open MVP never offered)
 B06_mvp_assets_green FAIL run 640961869138512, consequence of B04
 Cleanup D-33: walks_h1117 workspace folder on my-uae deleted (mine); App/schema/installer of wb05 belong to wb05r5, not touched.
+DONE 4fa81cc14
