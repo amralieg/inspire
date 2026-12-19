@@ -2,3 +2,4 @@ REQ-574 PASS scratch/c98_yreq574 origin/dev 01670758d already satisfies the row;
 REQ-574 live proof: taken from q574r4 (not re-run here), v1.6.2-rc.9 of dev 7f39d5885 on my-aws, App inspire-c98-q574, 1440x900 and 1280x800, 0 console errors, no 4xx/5xx. Infographic per use case: walk620 run 256917948150201 PASS. Documents list by name (24 files, all downloaded): journey_docs run 965221579072508 PASS. SVG download: svg574.mjs run 122439135118031 PASS. Dev has since moved to 01670758d and I did not re-walk it.
 Cleanup D-33: q574r4 deleted its App, folder and fixture schema. This session created nothing. Still unconfirmed from q574r4: the install schema in amr_ali_cat (name never recorded; amr_ali_cat._inspire is shared, so it was not dropped).
 Ledger row 911 still says BUILDING; the coordinator can move it to DONE.
+DONE 49c14cad4
