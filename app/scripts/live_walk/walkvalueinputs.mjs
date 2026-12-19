@@ -16,6 +16,8 @@ export async function openFolds(dlg) {
   return n;
 }
 export const isHoursSaved = (label) => /hours saved/i.test(label);
+// REQ-476: hours_saved belongs to the time_saved driver only. With --expect-hours (a use case that has that driver) exactly one input is required; otherwise none may appear twice and none is required.
+export const hoursRowFailures = (hs, expectHours) => (expectHours ? hs.length === 1 : hs.length <= 1) ? [] : [`hours-saved inputs found: ${hs.length} ${JSON.stringify(hs)}${expectHours ? ' (expected exactly 1)' : ' (expected at most 1)'}`];
 // REQ-476: what Playwright checks before fill (visible, enabled, editable, stable, not covered), as one log line.
 export const actionLine = (f) => `actionability: visible=${f.visible} enabled=${f.enabled} editable=${f.editable} readOnly=${f.readOnly} box=${f.box ? `${Math.round(f.box.width)}x${Math.round(f.box.height)}@${Math.round(f.box.x)},${Math.round(f.box.y)}` : 'none'} covered_by=${f.coveredBy || 'nothing'}`;
 export async function actionFacts(el) {
@@ -83,7 +85,7 @@ async function run() {
       await next.first().click().catch(() => {});
     }
     const hs = [...done].filter(isHoursSaved);
-    const sum = { id: 'VI99_hours_saved_once', title: 'Exactly one hours_saved input in the dialog', failures: hs.length === 1 ? [] : [`hours-saved inputs found: ${hs.length} ${JSON.stringify(hs)}`], consoleErrors: [], pageErrors: [], badResponses: [] };
+    const sum = { id: 'VI99_hours_saved_once', title: 'One hours_saved input in the dialog (exactly one with --expect-hours)', failures: hoursRowFailures(hs, a['expect-hours'] || a.expectHours), consoleErrors: [], pageErrors: [], badResponses: [] };
     await page.screenshot({ path: `${out}/shots/${sum.id}_${viewport}.png` }).catch(() => {}); sum.shot = `shots/${sum.id}_${viewport}.png`; push(sum);
     await page.keyboard.press('Escape').catch(() => {});
     await ctx.context.close();
