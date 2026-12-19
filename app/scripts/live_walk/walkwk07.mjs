@@ -60,6 +60,9 @@ export const spec = {
     a.rowText = (await row.innerText()).replace(/\s+/g, ' ').slice(0, 200);
     await row.locator('[data-row-name]').first().click();
     a.trace.push('opened the failed use case');
+    // The row name opens the Review drawer (chip "MVP FAILED", button "Open MVP"); the plain reason and options live on the Build page, which "Open MVP" opens (ledger REQ-101).
+    const openMvp = page.locator('button', { hasText: /^\s*Open MVP\s*$/ }).last();
+    await openMvp.waitFor({ timeout: 15000 }).then(async () => { await openMvp.click(); a.trace.push('clicked Open MVP in the use case drawer: ' + page.url()); }).catch(() => a.trace.push('no Open MVP button in the drawer'));
     await page.locator('section[aria-label="Build failed"]').first().waitFor({ timeout: 45000 }).catch(() => a.trace.push('no Build failed section after open: ' + page.url()));
   },
   async expect(page, a) {
