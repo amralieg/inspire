@@ -1,0 +1,3 @@
+NOTE: ledger row REQ-326 is the busy-retry bug (unit-proven on dev, not UI-walkable); the brief's gap (Copy clipboard text, scrollable statement box) is the Permission Required dialog, REQ-300. The walk below targets that dialog (walk300_408.mjs) and is filed under REQ-326 per the brief.
+Install: dry-run release v1.6.2-rc.9 from origin/dev 56d14ea0e, scratch App inspire-c98-v326 on my-gcp, installer run 589771564261267.
+WAITING 589771564261267 my-gcp when the installer run ends: confirm App RUNNING and the setup wizard skipped, build the walk fixture, submit walk300_408.mjs at 1440x900 and 1280x800
