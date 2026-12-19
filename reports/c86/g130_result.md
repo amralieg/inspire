@@ -1,2 +1,2 @@
 REQ-130 DUPLICATE scratch/c98_g130 8233d896f superseded by REQ-134 (ledger row DONE on origin/dev, commit 462bccec2 is an ancestor of dev): the rc.10 "ready by 8AM, E2E tested" ask became the two-release plan, and its parts landed as REQ-127, REQ-128, REQ-023, REQ-098; REQ-129 is tracked on its own row. origin/dev has no commit naming REQ-130; earlier attempts (scratch/c98_q130s, scratch/c98_q130n) reached the same conclusion. The 11-13 03:30 UTC deadline is past, so a live rc.10 walk would test a build nobody ships. No code change, no test change. No App, job, schema or alert created, so D-33 has nothing to delete. No serverless run submitted.
-DONE
+DONE 20525bae0
