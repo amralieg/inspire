@@ -29,4 +29,4 @@ REQ-435 PASS build v1.6.2-rc.9 (origin/dev d3e8b1a94) https://inspire-c98-wb32-7
 REQ-432 PASS (see wb32r5 line above). REQ-415 and REQ-423: no screen, test-level proof by builders, not walked. REQ-433 removed by REQ-523. REQ-437 superseded by REQ-544.
 D-33 cleanup: deleted App inspire-c98-wb32 (delete accepted, state now UNAVAILABLE), deleted 8 walks folders wb32r1..wb32r7 under /Workspace/Users/amr.ali@databricks.com/walks. Schema c98_wb32_inst: not found by name in any managed catalog on my-aws (schemas list scan), so nothing left to drop; no jobs/alerts/dashboards/Genie spaces were created.
 Not worked on: product code (none changed); walks 415/423 (no screen).
-DONE 8f850ed87
+DONE 5ea6e9dda
