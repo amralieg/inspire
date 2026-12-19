@@ -34,9 +34,10 @@ test('wkx3r8: the wizard row records a per-click stall trace so a stuck step sho
 });
 // REQ-E2E-01 (qe2e01f1r30): a bare --alert-email parses as boolean true; the walk must type a real address, never the text "true".
 import { alertEmailValue } from '../alertEmail.mjs';
-test('a bare --alert-email yields a valid address, an explicit one is kept', () => {
-  assert.match(alertEmailValue(true), /^[^@\s]+@[^@\s]+\.[^@\s]+$/);
-  assert.equal(alertEmailValue('ops@example.org'), 'ops@example.org');
+test('a bare --alert-email never invents a non-workspace address; explicit or env address is used', () => {
+  assert.throws(() => alertEmailValue(true, {}), /workspace user/);
+  assert.equal(alertEmailValue(true, { WALK_ALERT_EMAIL: 'me@example.org' }), 'me@example.org');
+  assert.equal(alertEmailValue('ops@example.org', {}), 'ops@example.org');
 });
 test('both MVP walkers fill the recipient through alertEmailValue, never String(a[alert-email])', () => {
   for (const f of ['../mvp.mjs', '../wkc3mvp.mjs']) {
