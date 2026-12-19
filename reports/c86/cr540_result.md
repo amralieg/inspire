@@ -1,0 +1,3 @@
+REQ-540 ON-DEV: ALREADY-ON-DEV 063b80132 (focus designer G1-G5), 90cde8893, 7ac103eea, 509ac7967, 77e5c3ecc, e4c7fb708 (public_page ships focus_spec); verified on origin/dev 43b998d47: app/agent/tests/unit/req540_focus_designer_test.py (10 tests: G1 prompt, G2 validator, G3 variety, G4 judge, G5 default fallback, bundle JSON) + req542_public_focus_spec_test.py (3 tests): 13 passed, 0 failed (pytest, 16s). Tests already exist and cover every gate, so no new test added. No code change; notebooks and bundle untouched. NOT-WALKED (no code change, no live proof needed).
+APP none (no code commit)
+DONE 2f6de05b3
