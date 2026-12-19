@@ -1,0 +1,6 @@
+# v333r1 result (REQ-333, branch scratch/c98_v333r1 continues scratch/c98_v333; install run 771847665975461 on my-gcp is SUCCESS, App inspire-c98-q1107 RUNNING, deployment 01f1fbbb87a01348ba2893aeb311a01e SUCCEEDED)
+Finding: the ledger row for REQ-333 is a python-suite row (no UI). The brief's gap (Copy button text and scrollable statement box) maps to CopyBlock in app/frontend/src/components/RequestAccessBar.jsx (data-access-request-copy); its <pre> has no max-height or overflow, so it is not scrollable yet. The walk will check this.
+Build: dry-run release v1.6.2-rc.8-dry from 56d14ea0e (leak scan 0 hits, nothing published), assets rebuilt via the pypi proxy.
+Install: installer run 771847665975461 on my-gcp into existing scratch App inspire-c98-q1107 (nothing created, nothing to delete).
+Walk script app\/scripts\/live_walk\/walk333.mjs written (40 grants raised in Permission Required, box scroll, Copy then clipboard readText compared with the statements).
+WAITING 999958859167243 my-gcp when the run is terminated: read walk.log and shots in /Workspace/Users/amr.ali@databricks.com/c98v333r1/v333r1_20261219T145825Z, write the REQ-333 rows for 1440x900 and 1280x800 (PASS|FAIL), fix with a fail-first test if FAIL, then delete nothing (no App or job created)
