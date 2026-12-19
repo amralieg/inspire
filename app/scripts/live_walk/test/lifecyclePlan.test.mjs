@@ -155,3 +155,13 @@ test('must fix: walkToken re-reads the refreshed token file on every call, falls
   assert.equal(walkToken({ WALK_TOKEN: 'start' }, read), 'start');
   assert.equal(walkToken(env, () => { throw new Error('gone'); }), 'start');
 });
+
+// REQ-189: L04/L05 read the build's job runs from the status body; implement/live has only active runs and never showed SUCCESS.
+import { jobRunsVerdict } from '../lifecyclePlan.mjs';
+test('must fix: jobRunsVerdict reads status runs.runs, SUCCESS seen, FAILED bad, unreadable bad', () => {
+  assert.deepEqual(jobRunsVerdict({ runs: { ok: true, runs: [{ state: 'SUCCESS' }] } }), { bad: false, seen: true, error: '' });
+  assert.equal(jobRunsVerdict({ runs: { ok: true, runs: [{ state: 'RUNNING' }] } }).seen, false);
+  assert.equal(jobRunsVerdict({ runs: { ok: true, runs: [{ state: 'SUCCESS' }, { state: 'FAILED' }] } }).bad, true);
+  assert.equal(jobRunsVerdict({ runs: { ok: false, error: 'HTTP 403', runs: [] } }).bad, true);
+  assert.deepEqual(jobRunsVerdict({}), { bad: false, seen: false, error: '' });
+});

@@ -116,3 +116,11 @@ export function walkToken(env, read) {
   if (env.WALK_TOKEN_FILE) { try { const t = String(read(env.WALK_TOKEN_FILE)).trim(); if (t) return t; } catch { /* file not readable: use the start token */ } }
   return env.WALK_TOKEN || '';
 }
+
+// REQ-189: the build's job runs are the status body's `runs.runs[]` (state = result_state once ended); implement/live holds only active runs, so reading it never saw SUCCESS.
+export function jobRunsVerdict(statusBody) {
+  const r = (statusBody || {}).runs || {};
+  const list = Array.isArray(r.runs) ? r.runs : [];
+  const bad = r.ok === false || list.some((x) => /^(FAILED|TIMEDOUT|CANCELED|INTERNAL_ERROR)$/.test(String((x || {}).state)));
+  return { bad, seen: list.some((x) => (x || {}).state === 'SUCCESS'), error: r.ok === false ? String(r.error || '') : '' };
+}
