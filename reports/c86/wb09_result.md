@@ -1,0 +1,6 @@
+# wb09 result (REQ-1184 REQ-1189 REQ-1198 REQ-1199 REQ-1200 REQ-1201)
+Build: dry-run v1.6.2-rc.8 of origin/dev d3e8b1a94, scratch App inspire-c98-wb09 on my-aws, settings ~/rcset_wb09.json (catalog amr_ali_cat_02, workspace folder c98wb09), fixture schema amr_ali_cat.c98_wb09_fix (customers, orders, products, items) created for the walks.
+Builder results read: q1184 DUPLICATE (REQ-593a, REQ-C65-006), q1189 DUPLICATE (REQ-634), q1198 NOT-WALKABLE (fix 76ac6a9d3), q1199 DUPLICATE (REQ-1231), q1200/xreq1201 DUPLICATE (REQ-1116, fix 0f84dce40).
+Walk plan after install: journey.mjs --phase start (W03 picker for REQ-1198; Review loads with READ METADATA for REQ-1200/1201), walkc65006.mjs + walk593refusal.mjs (REQ-1184), walk634.mjs (REQ-1189/1199: dashboard host needs a signed-in person; record the SQL-API part and the 401 as-is).
+To clean up (D-33): App inspire-c98-wb09, installer job, workspace folder c98wb09, schema amr_ali_cat.c98_wb09_fix, install schema in amr_ali_cat_02.
+WAITING 62391335682958 my-aws installer run ends SUCCESS: read it/work/installer_out.txt, get the App URL (databricks apps get inspire-c98-wb09 --profile my-aws), confirm no running job of the App SP, then submit the walks with submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks)
