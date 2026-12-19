@@ -1,0 +1,2 @@
+REQ-766 STEP1 origin/dev (9510676c2) already holds the fix d93cd8dec (One by one wizard asks for the Work list window, held back records never queued; fail-first focusJourney test) and the m766r13 walk PASS on run 615788091573621 (my-uae, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx). No new code change.
+REQ-766-live PENDING my-gcp scratch install of origin/dev as App inspire-c98-q766 (build started).
