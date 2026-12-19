@@ -2,3 +2,4 @@ REQ-476 h476: step 1 applies, origin/dev (c873f7c8a) already holds the product f
 Live proof is from brief yreq476r1 (my-uae, scratch App inspire-c98-q476f1, build v1.6.2-rc.8, walk run 1025957147829407): 38/38 rows PASS at 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, VI99_hours_saved_once PASS (exactly one hours_saved input). Its result commit is e3db0b966 on origin/scratch/c98_yreq476r1. The ledger row still reads OPEN with the q476r8 FAIL note; the coordinator should flip it to DONE citing that walk.
 No new App, job or run created, so no D-33 cleanup. Not worked on: Medium-or-lower issues; the c27 "orphan,amber/red" reopen reason; a new live walk (not repeated, the prior walk is on the same fix). Lines added/removed: src 0/0, tests 0/0.
 REQ-476 PASS c873f7c8a dev already holds the fix; live walk run 1025957147829407 38/38 PASS (see above)
+DONE 72dfaa40c
