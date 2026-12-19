@@ -110,6 +110,7 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
     await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
+    if (a.groups) return await rowGroupsCheck(page, String(a.groups)); // --groups COLUMN: REQ-125 Row Groups (Load groups, tick boxes, chip) on a categorical column
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
@@ -179,6 +180,26 @@ const cellLoop = async (fn) => {
     await ctx.context.close();
   }
 };
+
+// REQ-125: the Filters step has no "Open to list tables" text, a Row Groups part, and "Load groups" on a categorical column lists its values as tick boxes; ticking one adds a group chip.
+async function rowGroupsCheck(page, col) {
+  for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.count() && await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
+  await page.getByRole('radio', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
+  await page.getByLabel('Search column names', { exact: true }).fill(col); await settle(page, 4000);
+  const body = async () => page.locator('body').innerText();
+  const openToList = /open to list tables/i.test(await body());
+  const load = page.getByRole('button', { name: new RegExp(`^Load groups on ${col}`) }).first();
+  await load.waitFor({ state: 'visible', timeout: 30000 });
+  await load.click();
+  const boxes = page.locator(`[data-row-groups="${col}"] input[type=checkbox][data-group-value]`);
+  await boxes.first().waitFor({ state: 'visible', timeout: 60000 });
+  const n = await boxes.count();
+  await boxes.first().check(); await page.waitForTimeout(800);
+  const chips = await page.locator(`[data-scope-group="${col}"]`).count();
+  writeFileSync(`${out}/row_groups_text.txt`, await body());
+  meta.rowGroups = { column: col, openToList, tickBoxes: n, chips };
+  return { openToList, tickBoxes: n, chips, rag: !openToList && n >= 1 && chips >= 1 ? 'PASS' : 'FAIL' };
+}
 
 // ---------- review phase ----------
 const dlg = (page) => page.locator('[role=dialog]');
