@@ -247,6 +247,14 @@ def test_a_scheduled_run_warns_about_an_unread_setting_and_an_older_notebook_is_
     assert not any("no step of this notebook reads" in str(p) for p in printed)
 
 
+def test_the_genie_prompt_asks_for_every_setting_to_be_read_before_the_first_test_run(agent_ns):
+    # REQ-1477: a test run stops on the unread-settings guard, so a first draft that only assigns the Parameters cell's widgets costs
+    # a red run per round; the build prompt names the rule up front.
+    prompt = agent_ns["DatabricksInspire"]._IMPLEMENT_FILL_PROMPT
+    assert "Settings read:" in prompt and "inside a step the run executes" in prompt
+    assert "Settings: no step of this notebook reads" in prompt and "before the first test run" in prompt
+
+
 def test_an_assumption_constant_no_step_reads_is_refused_at_build(agent_ns):
     steps = "def run_use_case():\n    return {'status': 'written', 'rows_written': 1, 'as_of_date': '2026-01-01', 'run_id': 'r-1'}\n"
     ns, dbu, printed = _main(agent_ns, steps, {"execution": "Here"}, {"settings": [], "settings_read": True})
