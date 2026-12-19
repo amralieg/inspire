@@ -12,7 +12,8 @@ const meta = { session };
 const browser = await launch();
 const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
 const { page, log, viewport, theme } = ctx;
-const dlg = page.locator('[role=dialog]').filter({ hasText: /Start Use Case MVP with Genie|Build it Now|Next/ }).last();
+// wkx3r4: scope to the topmost visible dialog (a Permission Required dialog can stack on the wizard); locator only, no assertion changed.
+const dlg = page.locator('[role=dialog]:visible').last();
 // The wizard's last step shows BUILD_IT_LABEL; "Start Use Case MVP with Genie" is only the dialog title and aria-label, never a button in it.
 const FINAL_BUTTON = /All Good, Build it Now/;
 // A failed or earlier build leaves the row button as "Rebuild MVP"; a fresh row says "Build MVP". The walk starts either one.
@@ -77,10 +78,28 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
         if (other) { await dlg.locator(`[data-grouping-choice="${other.id}"] input`).first().check(); meta.groupingPicked = other.id; await page.waitForTimeout(1000); }
       }
     }
+    // wkx3r4 (--pick-schema cat.schema): on the Results step choose "Pick a catalog and schema" and use a schema the persona can already write, so no create-schema call is made.
+    if (a['pick-schema'] && !meta.pickedSchema) {
+      const pick = dlg.getByRole('radio', { name: /Pick a catalog and schema/ }).first();
+      if (await pick.count()) {
+        const [cat, sch] = String(a['pick-schema']).split('.');
+        await pick.check().catch(() => pick.click()); await page.waitForTimeout(1500);
+        const catSel = dlg.getByRole('group', { name: 'Result table catalog and schema' }).locator('select, input[type=text]').first();
+        if ((await catSel.evaluate((e) => e.tagName)) === 'SELECT') await catSel.selectOption(cat); else await catSel.fill(cat);
+        await page.waitForTimeout(2500);
+        const schSel = dlg.getByRole('group', { name: 'Result table catalog and schema' }).locator('select, input[type=text]').nth(1);
+        if ((await schSel.evaluate((e) => e.tagName)) === 'SELECT') await schSel.selectOption(sch); else await schSel.fill(sch);
+        meta.pickedSchema = `${cat}.${sch}`; await page.waitForTimeout(1500);
+      }
+    }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
+    // wkx3r8: stall trace (diagnostic only, no assertion): per Next click the step label, the Next state and any alert text, so a wizard that stays on one step shows why.
+    const before = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ');
     await n.first().click(); await page.waitForTimeout(2500);
+    const after = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ');
+    (meta.wizardTrace = meta.wizardTrace || []).push({ k, moved: before !== after, nextDisabled: await n.first().isDisabled().catch(() => null), alerts: (await dlg.locator('[role=alert]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 200), text: after.slice(-220) });
   }
   if (!(await start.count())) { meta.wizardText = (await dlg.innerText().catch(() => 'no dialog')).replace(/\n+/g, ' / ').slice(0, 1200); meta.stepsSeen = stepsSeen.map((s) => s.text.slice(0, 300)); throw new Error('never reached the final Build it Now button'); }
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
