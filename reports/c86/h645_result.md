@@ -4,4 +4,4 @@ Evidence 2 (earlier live walk, not repeated): wb27r2 REQ-645 PASS at d3e8b1a94 (
 Not done: no new my-gcp walk. A fresh install would only re-prove unchanged code. Not verified: the Request access button press (it would message a real data owner), the no-destination fallback live (covered by the backend test), and asset hash vs build. My-gcp install run 586698109179787 (builder c105r645) finished but its App inspire-c98-c105r645 reports "not deployed yet"; that App, its SP inspire-c98-r645-restricted and folder c98c105r645 belong to c105r645 and stay its D-33 cleanup.
 D-33: this session created no App, job, alert, dashboard or Genie space.
 Row status: ledger REQ-645 still says OPEN with "walk pending"; coordinator to set it DONE citing wb27r2 run 64955522783740 and this result.
-DONE 45e333d38
+DONE 1dad95d1c
