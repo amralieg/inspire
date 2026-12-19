@@ -1,0 +1,5 @@
+REQ-1123 (brief gap: permission dialog Copy clipboard text and scrollable statement box): walk script app/scripts/live_walk/walk1123perm.mjs added (14 grants via a one-time 403 fixture, real dialog, real clipboard read-back, scroll check); value-map half is walk812.mjs (--session needs a finished run).
+Build: origin/dev 56d14ea0e as v1.6.2-rc.9 (dry-run release, never published), scratch App inspire-c98-v1123 on my-gcp, install catalog c98_proofoutcome1, workspace folder c98v1123.
+Local note: playwright is not installed on this Arclet, so test/walk1123perm.test.mjs was not run here; the live walk is the proof.
+Created for D-33 cleanup (delete before DONE): App inspire-c98-v1123, installer run 945647501839312, later walk runs.
+WAITING 945647501839312 my-gcp when the installer run is TERMINATED:SUCCESS: confirm App inspire-c98-v1123 RUNNING and no SP job running; submit_walk.py --base /Workspace/Users/amr.ali@databricks.com/c98v1123w walk1123perm.mjs v1123 at 1440x900 and 1280x800 (copy shots to reports/c86/shots/REQ-1123_<viewport>.png), then walk812 if a finished run exists; delete App and runs
