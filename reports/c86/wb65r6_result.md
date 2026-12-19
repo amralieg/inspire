@@ -18,4 +18,4 @@ REQ-1179 laptop(1280x800) PENDING: first run only checked M01 (panel renders, PA
 REQ-1146/1168/1175/118 unchanged NOT-WALKABLE (see lines above)
 REQ-1179 PASS(laptop 1280x800 light+dark, phone light+dark) 484920d7a 1123808105397770 shots/M01_infog_{laptop,phone}_{light,dark}.png walk results folder walks/wb65r5_20261219T131014Z (exported before delete): row M01_infog lists 'AI131UC003 Extend Customer Tenure_infograph_en.pdf' in the Documents panel in all 4 cells; whole run 38 rows PASS, 0 console/page errors. Desktop 1440x900 PASS recorded above (run 207407122960975). Open note: infographic file is small (4886 B) and panel text says 'SVG file' while the saved file is .pdf (not a REQ-1179 failure; Low, for the ledger)
 D-33 cleanup done: App inspire-c98-wb65 deleted (apps get: does not exist); schema amr_ali_cat_02.c98_wb65r1_fx dropped, c98_wb65r2_fx already absent; walks folders wb65r1_* wb65r3_* (x2) wb65r4_* wb65r5_* deleted (0 wb65r left); no job, dashboard, alert or Genie space created. Skipped/refused: none.
-DONE
+DONE 1293dc180
