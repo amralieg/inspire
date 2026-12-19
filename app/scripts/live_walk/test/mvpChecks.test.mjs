@@ -148,3 +148,9 @@ test('B06 asks only for the assets the build header lists as delivered (REQ-1197
   assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
   assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
 });
+
+test('B06 seen quotes the Alert tile, not the "1 alert" delivered count (REQ-E2E-01)', () => {
+  const r = mvpAssetsGreen({ body: 'App Running / Dashboard Published / Genie Agent Live / 1 alert delivered / Estimated or calculated value / Alert Creating it' });
+  assert.equal(r.rag, 'FAIL');
+  assert.match(r.seen, /Alert seen: "Alert Creating it/);
+});

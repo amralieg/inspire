@@ -172,7 +172,7 @@ const readMvpPage = async () => {
   const summary = await page.getByRole('region', { name: 'Build summary' }).first().innerText({ timeout: 5000 }).catch(() => '');
   const alerts = await page.locator('[role=alert]').allInnerTexts();
   meta.openAppHref = await page.getByRole('link', { name: /Open App/ }).first().getAttribute('href').catch(() => null) || await page.locator('a:has-text("Open App")').first().getAttribute('href').catch(() => null);
-  meta.mvpPageText = body.slice(0, 600); meta.mvpSummary = summary.replace(/\n+/g, ' / ');
+  meta.mvpPageText = body.slice(0, 600); meta.mvpAssetText = body.slice(-3500); meta.mvpSummary = summary.replace(/\n+/g, ' / ');
   return { body, summary, alerts };
 };
 let mvpPage;

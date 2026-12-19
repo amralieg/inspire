@@ -37,7 +37,8 @@ export function mvpAssetsGreen({ body = '' }) {
   const asked = deliveredAssets(text);
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([n]) => !asked || asked.has(n)).filter(([, re]) => !re.test(text)).map(([n]) => n);
   // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
-  const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
+  // A count in the delivered header ("1 alert delivered") or in prose is not the asset tile: prefer the capitalised label not preceded by a digit.
+  const seen = (n) => { const m = new RegExp(`(?<!\\d )\\b${n}\\b`).exec(text); const i = m ? m.index : text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
   if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}`, seen: missing.map((n) => `${n} seen: ${seen(n)}`).join('; ') };
   return { rag: 'PASS' };
 }
