@@ -5,3 +5,4 @@ Live proof (earlier, scratch/c98_q456statusr2 on dev 92c9a45ed, my-aws): install
 Not re-walked live this session: no new install submitted (proof applies unchanged); refused-GRANT path is unit-test only.
 Lines added/removed: src 0/0, tests 0/0. D-33: this session created no App, job, or dashboard.
 REQ-456-status PASS 3814bbfd0 unit 7 OK on current dev; live PASS on my-aws (grant code unchanged since 92c9a45ed)
+DONE 0e4a00e47
