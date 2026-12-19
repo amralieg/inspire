@@ -47,3 +47,14 @@ test('c23: the scope names a whole catalog, a schema, or a table, and matches no
   assert.equal(AR.inScope('ab.c', ['a']), false);
   assert.equal(AR.inScope('a.x', ['a.b']), false);
 });
+
+test('c23 (REQ-406): a visible catalog on a later page of the person\'s catalog listing keeps its link', async () => {
+  const pages = { '': { catalogs: [{ name: 'a_first' }], next_page_token: 'p2' }, p2: { catalogs: [{ name: 'sales' }] } };
+  const call = async (path) => {
+    if (!path.startsWith('/api/2.1/unity-catalog/catalogs')) return empty;
+    const tok = new URL(`http://x${path}`).searchParams.get('page_token') || '';
+    return { ok: true, status: 200, data: pages[tok] };
+  };
+  const got = await AR.checkAccessRequest({ call, who: WHO, statements: [grant('sales', 't0'), grant('hidden_from_person', 't0')], host: HOST });
+  assert.deepEqual(got.links.map((l) => l.full_name), ['sales.s.t0']);
+});
