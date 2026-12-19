@@ -1,4 +1,4 @@
 REQ-232 ON-DEV: origin/dev 6e18ce464 already fixes it. Settings writes use the App identity (935f434c7) and publish grants SELECT and MODIFY on the per-user App's Settings companion table (_implement_app_owned_writes -> _implement_app_sibling_access). Test app/agent/tests/unit/v164_settings_decisions_test.py::test_a_per_user_app_service_principal_gets_read_and_modify_on_its_settings_table_only (3d0a74a2c): 35 passed, 0 failed on origin/dev 6e18ce464 (python 3, pytest, sqlglot).
 Not done: no mutation red-check (my quick mutation of inspire_lib.py did not turn the test red, so the test probably loads the notebook copy; not investigated). Not changed: no code change, no live walk (NOT-WALKED; the row's "live republish pending" step is not covered here).
 No App, job, alert, dashboard or Genie space created.
-DONE cd6abce92
+DONE 6af66ea69
