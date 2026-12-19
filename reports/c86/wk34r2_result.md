@@ -8,3 +8,4 @@ REQ-668 PASS build f45dcc13f (dry-run v1.6.2-rc.9) App https://inspire-c98-wk8-8
 NOT worked on: other REQ ids, the ledger. D-33: no App, job, alert, dashboard or Genie space created (one-off submit runs only).
 wk34r2 re-check: downloaded dl_3_Live_walk_catalog.pdf from run 410872392498535 results folder (my-gcp); independent page count = 20, matches wk34r1 (cover, summary, Customer separator + one-page summary, 5 use-case pages). Shots and wk34r1 tip 1ee230be6 present on remote. No App, job, alert, dashboard or Genie space created (D-33).
 NOT worked on: other REQ ids, the ledger.
+DONE caa87fe33112121170ac887ac73f780e620eba39
