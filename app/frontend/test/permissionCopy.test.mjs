@@ -27,6 +27,16 @@ test('each statement is copied on its own line, each ending with a semicolon, ac
   assert.equal(copyText(permissions), `${GRANT};\nGRANT USE SCHEMA ON SCHEMA \`main\`.\`s\` TO \`admins\`;`);
 });
 
+test('a statement two grant entries both name is copied once (the App plan and the scope probe list the same table)', () => {
+  const sel = 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp`';
+  const permissions = [
+    { statements: ['GRANT USE CATALOG ON CATALOG `main` TO `app-sp`', sel], principal: 'app-sp' },
+    { statements: [sel, 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp`;'], principal: 'app-sp' },
+  ];
+  assert.deepEqual(copyText(permissions).split('\n'), [
+    'GRANT USE CATALOG ON CATALOG `main` TO `app-sp`;', `${sel};`, 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp`;']);
+});
+
 test('a required grant has a short heading for its grantee, never the repeated Ask your admin sentence', () => {
   assert.equal(grantAsk({ statements: [GRANT], principal: 'owner@example.com' }), 'For owner@example.com');
   assert.equal(grantAsk({ statements: [GRANT] }), 'For your admin');
