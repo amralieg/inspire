@@ -1,0 +1,6 @@
+# q1257 result (REQ-1257, High)
+Finding: the earlier fix (scratch/c84_fix806pdf, e8c2e754b) never reached origin/dev (not an ancestor; its dist conflicted with 412 newer dev commits). Its 4 source and test commits are re-applied here on current origin/dev; dist rebuilt from source (npm run build), not merged.
+REQ-1257 FIXED 7d8791396 source+tests: pdfLayout lays out 16 pages per browser pass, caches text widths, 3 style reads per element; priority matrix labels on a 32 px grid. Fail-first: with dev's src files, test/ui/w86Pdf600 "must fail before" FAILS ("layout took 2888 ms, before 2999 ms"); on this branch 3/3 pass (incl. byte-for-byte layout equality of 664 pages). Gates: noCompanyNames 11/11, notebook cmp ok, bundle script no diff, npm run build ok. c66Wave812Labels+c33PdfFit+c71WaveLeader 28/28.
+REQ-1257 NOT-WALKABLE the change is PDF layout speed with identical output; proof is the timing test above (a 600-use-case PDF build is a serverless CI timing check, which the coordinator runs). c66Wave812Labels fail-first stays BLOCKED as in the prior attempt (assertions untouched).
+Lines (src, tests): +126/-54 src, +309/-0 tests (218 of them the reference layout). Workspace assets created: none (D-33).
+DONE 7d8791396
