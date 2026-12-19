@@ -1,0 +1,5 @@
+# wb18 result (live-walk proof, REQ-247 REQ-248 REQ-251 REQ-253 REQ-257 REQ-261)
+Build: dry-run release v1.6.2-rc.9 of origin/dev d3e8b1a94, scratch App inspire-c98-wb18 on my-gcp, catalog c98_wk8_inst (own schema only), installer run 365896137303903.
+Checked so far (no row verdict yet): fixes 362988e65 (248), 12ccf5578 (251), c19d0fe56 and 123c20744 (253), 94fd0aaf3767 (251 and 253 merge) are ancestors of origin/dev; _GENIE_ALLOWED_ALT_RE and parseExactJson are present on origin/dev.
+Not yet proven: no row has a walk yet. Rows 248, 253 and 261 are test-suite rows: node suites are on hold for serverless (D-G13-14), so their proof is the GitHub CI run of origin/dev (run 50464342612 was pending at 08:34Z). Rows 247, 251 and 257 need the installed App plus a Discover run and an MVP build.
+WAITING 365896137303903 my-gcp when the installer run is SUCCESS: read the App URL and served asset hash, confirm no job of the App service principal is running, then walk REQ-257 (choose Merge first, then Unmerge, Reopen, two header times) and submit Discover for REQ-247 and REQ-251
