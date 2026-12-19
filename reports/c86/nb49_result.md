@@ -1,0 +1,2 @@
+REQ-092 ON-DEV 6df8c8cba test app/agent/agent/app_shell/web/test/genieFirstLoad.test.mjs PASS 3/3 (node --test from app_shell/web, playwright chromium; asserts App opens in Genie mode on first load, build step line on top while a build runs, last-run outcome after a build). Ledger path app_shell/web/test/... is stale: the file lives under app/agent/agent/. dev tip 0b784f894. No code change, ledger untouched.
+DONE 0b784f894
