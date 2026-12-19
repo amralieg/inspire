@@ -278,6 +278,23 @@ test('REQ-1260: the columns read and the other-rows count of an existing result 
   assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
 });
 
+// REQ-1260: the columns read is an information_schema read that needs nothing from the access read, so it starts with it; only the row count waits for the access verdict (must fail before the fix).
+test('REQ-1260: the columns read of an existing result table starts with the access read, so only the row count follows it', async () => {
+  const SLOW = 500;
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: EXISTING, sqlLatencyMs: 20, sqlLatencyFor: { 'information_schema.columns': SLOW, 'system.information_schema': SLOW },
+    columns: ['use_case_id', 'run_id', 'as_of_date', 'churn'].map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 })) }));
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`)).json();
+    const elapsed = Date.now() - started;
+    assert.match(data.checks.output.detail, /holds only this use case's rows/);
+    assert.ok(elapsed < 1.6 * SLOW, `the cold preflight took ${elapsed} ms; the access and columns reads are one wave (${SLOW} ms), then the fast count, so it must stay under ${1.6 * SLOW} ms`);
+  } finally {
+    await srv.close();
+  }
+});
+
 // REQ-1260: the answer names how long each probe took, so a walk over the bar shows the slowest stage (must fail before the change).
 test('REQ-1260: the preflight answer carries each probe duration', async () => {
   const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: 50 }));

@@ -213,7 +213,10 @@ function makeApp(overrides = {}, { mount } = {}) {
     },
     executeSql: async (_h, token, warehouse, sql, parameters, options) => {
       if (options && options.signal && options.signal.aborted) throw sqlCancelledError(null);
-      if (state.sqlLatencyMs) await new Promise((done) => setTimeout(done, state.sqlLatencyMs));
+      // sqlLatencyFor: { [needle]: ms } slows the statements that carry the needle (a slow information_schema read next to fast row reads).
+      const slowFor = Object.entries(state.sqlLatencyFor || {}).find(([needle]) => String(sql).includes(needle));
+      const wait = slowFor ? slowFor[1] : state.sqlLatencyMs;
+      if (wait) await new Promise((done) => setTimeout(done, wait));
       sqlCalls.push({ sql, parameters, token, warehouse, options });
       // A denial needle matches the statement text and its bound parameters (a picked table is often bound, not written, into the SQL).
       const denialText = `${sql} ${JSON.stringify(parameters || [])}`;
