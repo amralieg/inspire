@@ -29,4 +29,4 @@ Time to FIRST use case was not isolated (calls were not streamed); the list time
 - NOT measured: a full agent run end to end, scopes above 24 tables, dollar cost (tokens only; no price table used), and variance across repeated runs.
 
 Created and deleted: nothing in any workspace (no App, job, alert, dashboard or Genie space). Lines added and removed: src 0/0, tests 0/0, reports +46/-0.
-DONE 9f6cf27e6
+DONE dc91c6d9e
