@@ -11,13 +11,13 @@ export const spec = {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 });
     const failed = page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]') }).first();
     await failed.click(); a.trace.push('clicked the run card with a failed-builds chip');
-    await page.getByRole('checkbox').first().waitFor({ timeout: 60000 });
-    const row = page.locator('tr, [role=row]').filter({ hasText: /failed/i }).first();
-    a.trace.push(`failed rows on the review table: ${await page.locator('tr, [role=row]').filter({ hasText: /failed/i }).count()}`);
+    await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
+    const failedRows = page.locator('[data-use-case-row]').filter({ has: page.locator('[data-implement-status="failed"]') });
+    const row = failedRows.first();
+    a.trace.push(`use case rows: ${await page.locator('[data-use-case-row]').count()}, failed rows: ${await failedRows.count()}, url ${page.url()}`);
     await row.waitFor({ timeout: 20000 });
     a.rowText = (await row.innerText()).replace(/\s+/g, ' ').slice(0, 200);
-    const link = row.getByRole('link').first();
-    if (await link.count()) await link.click(); else await row.click();
+    await row.locator('[data-row-name]').first().click();
     a.trace.push('opened the failed use case');
     await page.locator('section[aria-label="Build failed"]').first().waitFor({ timeout: 45000 }).catch(() => a.trace.push('no Build failed section after open: ' + page.url()));
   },
