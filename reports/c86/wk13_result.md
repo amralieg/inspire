@@ -1,4 +1,4 @@
 # wk13 result (REQ-333)
 REQ-333 NOT-WALKABLE no product surface (ledger row: "Python full suite green"). Evidence on dev f45dcc13f, run through the repo test command (python -m pytest -q -p no:cacheprovider --timeout=600, 3 files, Python 3.12, app/agent/requirements.txt pins sqlglot==30.11.0 psycopg[binary]==3.3.6): v145_lakebase_test.py, v166_run_facts_test.py, v233_allowed_tables_test.py = 204 passed, 157 skipped, 0 failed. With unpinned sqlglot 30.40.0 the same files fail 7 (from_json/secret/format render), so the failures the earlier builder (c104w31r3) saw match a pin mismatch on that serverless run, not a code defect; not proven there. NOT PASS: full-suite green is unproven (57 failures per c104w31r3, v295 shell import needs Python 3.13, 157 tests skipped in these files); the full suite needs the coordinator's serverless run on my-aws/my-gcp with the pinned deps.
 Not done: no release build or install onto inspire-c98-g549 (no walkable row, nothing to serve). No App, job, alert, dashboard or Genie space created, so D-33 has nothing to delete. No code change, no fix needed.
-DONE e567552a5
+DONE a26c487ee
