@@ -1,0 +1,1 @@
+REQ-625 ON-DEV scratch/c98_q625 f039e503e origin/dev already has the infographic story cards and story page (a877a0d5a, 96b3576e3, 2e957e1fb); tests app/frontend/test/c43Infog2.test.mjs and c34InfogSpread.test.mjs; no code change needed; live proof on my-aws in progress (release build v1.6.2-rc.9 dry-run, then install as inspire-c98-q625)
