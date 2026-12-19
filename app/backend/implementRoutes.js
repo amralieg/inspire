@@ -1597,7 +1597,7 @@ function registerImplementRoutes(app, deps) {
     const statements = [...new Set(left.flatMap((t) => t.grants))];
     const name = app?.name || record.app_name || '';
     const permission = PM.permissionRequired({ statements, principal: name || app?.id || record.app, wholeCatalogs,
-      why: `The App ${name} cannot read ${left.map((t) => t.table).join(', ')}, so the build cannot show that data.`.replace('App  ', 'App ') });
+      why: `The App ${name} cannot read ${PM.tablesText(left.map((t) => t.table))}, so the build cannot show that data.`.replace('App  ', 'App ') });
     return permission ? [permission] : [];
   }
 
