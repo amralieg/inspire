@@ -33,4 +33,4 @@ B04_open_mvp FAIL desktop+laptop: MVP cell stayed "Building…" for 1560 s, neve
 B05_mvp_page_data FAIL desktop+laptop: no Open MVP page ("Open MVP did not reach a build page") because of B04.
 B06_mvp_assets_green FAIL desktop+laptop: no MVP assets, because of B04.
 D-33: App inspire-c98-qe2e01f1r3 NOT deleted by me: another walk (run 1002965046576921, "live walk qe2e01f1r3", mvp.mjs --no-start, session 179770241434476322) is RUNNING against it right now, and the earlier r5 delete attempt was denied by the auto-mode classifier. Skipped, listed for Amr: databricks apps delete inspire-c98-qe2e01f1r3 --profile my-aws, after run 1002965046576921 ends. I created no job, alert, dashboard or Genie space. Not worked on: REQ-1481 generator fix, other REQ rows, no new walk (re-run of a failed build is barred).
-DONE PENDING
+DONE 606141fa3
