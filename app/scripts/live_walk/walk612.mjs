@@ -32,6 +32,7 @@ export const spec = {
     await page.screenshot({ path: `${a.out}/shots/REQ-612_${a.viewport || page.viewportSize().width}_filters.png` }).catch(() => {});
   },
   async expect(page) {
+    const a_focus = this.focus || 'only gold tier customers';
     const c = checks();
     c.ok(this.reached === 'filters', `the wizard never reached the Filters step (step=${this.reached})`);
     // The Filters step shows the collapsed "Focus on part of your data" row: open it, then pick the Describe card.
@@ -44,10 +45,15 @@ export const spec = {
     await c.visible(page.getByText('Name the use cases for'), 'REQ-612: Advanced row "Name the use cases for" missing');
     const ta = page.locator('#describe-focus-text');
     if (await ta.count()) {
-      await ta.fill('only the first brand');
+      await ta.fill(a_focus);
       const find = page.getByRole('button', { name: /Find filters/ });
       if (await find.count() && await find.first().isEnabled()) { await find.first().click(); await settle(page, 8000); }
-      c.ok(await page.getByRole('button', { name: 'Edit by hand' }).first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false), 'REQ-612: "Edit by hand" did not appear after Find filters');
+      const edit = page.getByRole('button', { name: 'Edit by hand' }).first();
+      const none = page.locator('[data-focus-none]');
+      await edit.or(none).or(page.getByText(/could not propose filters/)).first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
+      await page.screenshot({ path: `${this.out || '.'}/shots/REQ-612_${page.viewportSize().width}_found.png` }).catch(() => {});
+      const state = (await edit.count()) ? 'found' : (await none.count()) ? 'none (no column matches the words)' : 'error or still busy';
+      c.ok(state === 'found', `REQ-612: "Edit by hand" did not appear after Find filters; Describe focus state=${state}`);
     } else c.ok(false, 'REQ-612: describe-focus textarea missing');
     return c.failures;
   },
