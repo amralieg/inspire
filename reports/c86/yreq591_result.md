@@ -1,0 +1,2 @@
+REQ-591 satisfied on origin/dev by code (agent: 6f024b2b7, e13a88b67, bbb5d21bd; board identity: f686a8948, 1dde62b19; tests T-591-A-01). Earlier live walks (q591, q591r1) failed on fixture table read (NothingToDiscoverError), not a code defect. No code change on this branch (base 01670758d). Live proof in progress on my-aws.
+WAITING build my-aws build release from branch, install as inspire-c98-yreq591, walk walkc104w51.mjs --launch
