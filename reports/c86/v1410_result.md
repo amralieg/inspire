@@ -1,0 +1,2 @@
+REQ-1410 INSTALL-SUBMITTED dev 56d14ea0e build v1.6.2-rc.9 (dry-run release) installer run 314092430569485 on my-gcp, scratch App inspire-c98-v1410, catalog c98_wk8_inst; walk not yet run
+WAITING 314092430569485 my-gcp when the installer run is SUCCESS: confirm App RUNNING, walk REQ-1410 (permission dialog Copy clipboard text + scrollable statement box) at 1440x900 and 1280x800, then delete App inspire-c98-v1410
