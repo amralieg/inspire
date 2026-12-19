@@ -22,4 +22,4 @@ REQ-594k_laptop PASS 1280x800: same; shots/REQ-594k_laptop.png
 Not proven: served asset hash vs build was not re-checked this continuation (walker run recorded no hash).
 D-33 cleanup verified on my-aws: App inspire-c98-g595ar2 deleted, schema amr_ali_cat_02.c98g595ar2_fx deleted, workspace folders c98g595ar2 and c98g595ar2walks deleted, 0 jobs named g595 remain.
 Lines added/removed this continuation: src 0/0, tests 0/0.
-DONE 6a9c91c20
+DONE fe2642b9c
