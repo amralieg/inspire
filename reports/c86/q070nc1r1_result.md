@@ -10,3 +10,4 @@ REQ-070 local PASS personReads 11/11, appReads 21/21, c33Fail1ReviewLaunch (35/3
 REQ-418 PASS (local, same run); awaiting GitHub CI on this branch
 Not mine, recorded: backend repoRoot x2 fail only because reports/ exists on scratch branches; tabNames fails on scripts/live_walk/walk444.mjs and walk489.mjs comments (other lanes, Medium); frontend browser 4/4 (GR-5, C47-B12, REQ-806 slow-CPU timing) and unit 1/6 not touched by this change.
 Not worked: Medium and below; serverless node suites (CI hold).
+WAITING 50477090783 github-ci(amralieg/inspire, ci.yml on scratch/c98_q070nc1r1 @5176966be) when done cite backend node suite counts: personReads and appReads must pass; then set REQ-070 and REQ-418 DONE <sha>; repoRoot/tabNames/frontend failures are known and not this change
