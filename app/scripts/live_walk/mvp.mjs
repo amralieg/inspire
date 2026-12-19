@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--outputs dashboard,alert: tick those wizard output cards] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow } from './mvpChecks.mjs';
+import { readAssetTiles, mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -171,9 +171,10 @@ const readMvpPage = async () => {
   const body = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
   const summary = await page.getByRole('region', { name: 'Build summary' }).first().innerText({ timeout: 5000 }).catch(() => '');
   const alerts = await page.locator('[role=alert]').allInnerTexts();
+  const tiles = await readAssetTiles(page); meta.assetTiles = tiles.map((t) => `${t.label}: ${t.state}`);
   meta.openAppHref = await page.getByRole('link', { name: /Open App/ }).first().getAttribute('href').catch(() => null) || await page.locator('a:has-text("Open App")').first().getAttribute('href').catch(() => null);
   meta.mvpPageText = body.slice(0, 600); meta.mvpSummary = summary.replace(/\n+/g, ' / ');
-  return { body, summary, alerts };
+  return { body, summary, alerts, tiles };
 };
 let mvpPage;
 await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {

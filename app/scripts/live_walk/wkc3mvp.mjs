@@ -104,8 +104,9 @@ const readMvpPage = async () => {
   const body = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
   const summary = await page.getByRole('region', { name: 'Build summary' }).first().innerText({ timeout: 5000 }).catch(() => '');
   const alerts = await page.locator('[role=alert]').allInnerTexts();
+  const tiles = await readAssetTiles(page); meta.assetTiles = tiles.map((t) => `${t.label}: ${t.state}`);
   meta.mvpPageText = body.slice(0, 600); meta.mvpSummary = summary.replace(/\n+/g, ' / ');
-  return { body, summary, alerts };
+  return { body, summary, alerts, tiles };
 };
 let mvpPage;
 await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
