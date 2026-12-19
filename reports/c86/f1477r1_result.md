@@ -3,3 +3,5 @@ STEP tests: v163_use_case_settings_test.py 35 passed; the 3 new tests (step read
 NOTE v215_outcome_contract_test.py: 5 tests fail identically on unmodified origin/dev in this environment (same 5 before and after my change), not touched.
 REQ-1477 FIXED b91b1c54d test app/agent/tests/unit/v163_use_case_settings_test.py READY-TO-WALK
 STEP r1: continued from f1477 (b91b1c54d). Walk not yet done; installing dry-run build on my-gcp.
+STEP r1: dry-run build 24b4be373 (v1.6.2-rc.7 dry, leak scan 0 hits) staged; installer submitted onto inspire-c98-q427f5 (my-gcp), run 144805135099847. No active run of the App's service principal at submit. Walk (1440x900, 1280x800, served hash = build) still to do after install succeeds; D-33: App is pre-existing and not mine to delete.
+WAITING 144805135099847 my-gcp when TERMINATED SUCCESS: confirm served asset hash = 24b4be373 build, then walk REQ-1477 at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, shots under walks/f1477/), flip row to PASS, push, message coordinator
