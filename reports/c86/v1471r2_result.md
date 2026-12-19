@@ -19,3 +19,4 @@ REQ-1471 PASS 1440x900 build v1.6.2-rc.9/56d14ea0e, https://inspire-c98-v1471r1-
 REQ-1471 PASS 1280x800 same build, run and clicks, same numbers; shot reports/c86/shots/REQ-1471_1280x800.png
 Scope note: REQ-1471 on dev is the serverless CI node/npm gap (no UI); this walk closes the brief's gap (Copy text, scrollable statement box); node suites stay on GitHub CI under the hold.
 Cleanup (D-33), verified by listing: deleted App inspire-c98-v1471r1 (my-uae), installer folder c98v1471r1 (my-uae), walk result folders v1471r2_20261219T142829Z and v1471r2b_20261219T143307Z (my-uae), installer folder c98v1471 (my-gcp). No job, alert, dashboard or Genie space was created. Not deleted: the shared installer schema _inspire in the install catalog on my-uae (not recorded as created by this task, other installs use it); listed for the coordinator.
+DONE 4dee511e8
