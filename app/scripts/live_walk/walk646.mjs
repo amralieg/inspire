@@ -18,6 +18,7 @@ export const spec = {
     const pick = a.catalog ? page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }) : page.getByRole('button', { name: /^Expand / }).first();
     await pick.click(); await page.waitForTimeout(4000);
     // expand schemas one by one until a table or view row appears (an empty schema shows none)
+    await page.locator('[data-grid-row] svg[data-uc-icon=schema]').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     const btns = page.locator('[data-grid-row]:has([data-uc-icon=schema]) button[aria-label^="Expand "]');
     const total = Math.min(await btns.count(), 12);
     for (let i = 0; i < total; i++) {
