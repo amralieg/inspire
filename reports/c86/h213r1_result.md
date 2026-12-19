@@ -8,4 +8,4 @@ REQ-213 NOT-WALKABLE 32288d39c pending run 1023310156891016 (my-aws, py, v120 v1
 Not being worked on: node suites (REQ-1471), psycopg-chain files (REQ-1460), the rc3/v230 vs p73 ruling.
 
 REQ-213 PASS 32288d39c run 1023310156891016 (my-aws, py, TERMINATED:SUCCESS, 3609 passed, 49 skipped, 0 failed, 0 errors; files v120 v172 rc13 v218 v219 v168 v161 a06 v166). Skips are not itemized in the captured output. NOT-WALKABLE in the UI; the test run is the proof. D-33: no App, job or schema created.
-DONE 5c92b10cf
+DONE 6f2aa7da0
