@@ -1,0 +1,2 @@
+REQ-1208 DUPLICATE 85941850f Ledger row on origin/dev is already marked "duplicate of REQ-1410, REQ-1283, REQ-1285". The relay's 1 FAIL (#/run 403 on a remembered run) is the 403 on /api/run/check, which REQ-1285 covers (DONE, walked at 1440x900 and 1280x800, 0 console errors). The lakebase 403 is REQ-1283 (DONE). The 5xx on a fresh install is REQ-1410 (still OPEN, High, tracked there). The 15 BLOCKED data-dependent openers are not a separate defect. No code change, nothing installed, no assets created (D-33: none to delete).
+DONE 2c908b0c8
