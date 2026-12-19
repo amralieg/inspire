@@ -13854,6 +13854,8 @@ def inspire_main(run=INSPIRE_RUN, dbu=None, launcher_cls=None, out=print):
                 inspire_run_stage(INSPIRE_RUN_STAGES[0], out=out)
                 inspire_apply_assumptions(globals().get("spark"), inspire_widget("result_table", "") or run.get("result_table"),
                                           run.get("use_case_id"), run=run)
+                if "dbutils" in globals():
+                    globals()["dbutils"] = inspire_setting_dbutils(globals()["dbutils"], globals().get("INSPIRE_SETTINGS_APPLIED"))
                 inspire_check_settings_read(run, log["trigger"])
                 inspire_scope_start(globals().get("spark"), run, out=out)
                 inspire_guard_decimals(globals().get("spark"))
@@ -63586,7 +63588,8 @@ class JobLauncher:
         "workspace each time a step runs, so the work done before the limit is kept. "
         "Run the notebook with a one-time serverless "
         "run (databricks jobs submit) with the Execution widget set to Here and run_profile set to preview, and keep fixing it "
-        "until it runs from top to bottom or the instruction's stop rule applies. The stop rule counts only for a run of cells "
+        "until it runs from top to bottom or the instruction's stop rule applies; never run it again unchanged after a failed "
+        "run: change the cells its error names first. The stop rule counts only for a run of cells "
         "that do what the instruction and its Implementation Choices say: cells that read other columns or tables than those "
         "name are a defect to fix before the run counts. A run denied a privilege on the result table, the model the widgets "
         "name or a source table is not a defect to code around: never catch the error or skip the step that needs it, such as "
