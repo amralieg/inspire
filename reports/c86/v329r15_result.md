@@ -57,3 +57,4 @@ Closing grep: git diff 24e873299..HEAD -- app is empty (the walked build is the 
 v329r15: v329r14 had already read run 1019487814256132 (my-aws: FAILED only because the walker exits rc=1 on the red REQ-408 row) and recorded the verdicts below; nothing was left to continue. Re-checked: `databricks apps get inspire-c98-v329r4 --profile my-aws` returns "does not exist or is deleted"; origin/scratch/c98_v329r14 is at 4a5bf4935 and holds the shots. No run was submitted, nothing created, so no new D-33 cleanup.
 REQ-329 PASS (run 1019487814256132, my-aws, build v1.6.2-rc.9 from 24e873299, asset index-CvVjC88b.js, both viewports, shots reports/c86/shots/REQ-329_desktop.png and REQ-329_laptop.png; walk and cleanup by v329r14, commit a3b9aebca)
 REQ-408 FAIL (walker criterion stale vs decided REQ-518; first file: app/scripts/live_walk/walk300_408.mjs line 125; not this brief's row, needs owner decision)
+DONE bc74db4d1
