@@ -1,1 +1,2 @@
 REQ-0824 DUPLICATE scratch/c98_m0824r1 origin/dev 85941850f Row is a coordinator status note (REQ-791 pass, REQ-608 probe pending, REQ-017 partial), not a product defect. Superseded by its own rows: REQ-791 DONE (c104w13r6 75a553161), REQ-608 DONE (REQ-1387 R01-R03 PASS), REQ-017 tracked under its own row (BUILDING); same pattern as REQ-0828 (03f9b3c0d). No code change; nothing created, so nothing to delete (D-33).
+DONE d80b3d314
