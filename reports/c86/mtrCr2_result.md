@@ -48,3 +48,5 @@ Fix (every site, closing scan: find_catalog_literals over all tracked reports/ f
 Checks: noCompanyNames pass 11 fail 0; bundle-agent-notebook.mjs leaves no diff; both notebook copies cmp-identical.
 Not worked on: the dev-red jobs listed above (they are red on dev too), and the Medium/Low rows.
 D-33: no App, job, alert, dashboard or Genie space created.
+GitHub CI run 50475567676 on scratch/c98_mtrCr2 submitted to prove python unit 4/10 green; the other red jobs must match the dev-red list above.
+WAITING 50475567676 github-ci read it (gh run view 50475567676 --repo amralieg/inspire); python unit 4/10 must pass and every other red job must be in the dev-red list; then append the result and write DONE <sha>
