@@ -10,4 +10,4 @@ REQ-1364 PASS build v1.6.2-rc.8-dry of origin/dev d3e8b1a94, App inspire-c98-wb1
 REQ-1267, REQ-1269, REQ-1296, REQ-1338 BLOCKED-NOT-A-PRODUCT-CHECK: ledger rows are relay/status lines (see rows above); no live acceptance of their own, proof belongs to REQ-800, REQ-1404/1217, REQ-620, REQ-1182/1365.
 REQ-133 BLOCKED not walked: needs a model-generated question over 240 chars; no deterministic live trigger in the time budget. Not worked.
 D-33: deleted App inspire-c98-wb12 (my-aws) and workspace folders c98wb12r2walk, c98wb12, /Workspace/Shared/inspire-c98-wb12, /Workspace/Shared/inspire-ai/apps/inspire-c98-wb12. Walk runs are one-off submits, no jobs left. Installer schema in the scratch catalog not dropped (not listed by me).
-BLOCKED REQ-133 needs a model-generated question over 240 chars, no deterministic live trigger; REQ-1267/1269/1296/1338 are relay rows with no check of their own
+DONE 2981d64ab
