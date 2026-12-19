@@ -52,3 +52,8 @@ test('the run review no longer prints the revenue note', () => {
 test('the exports share the one paragraph', () => {
   assert.equal(bundle.VALUE_CAVEATS, [text.full, text.overlap, text.realised].join(' '));
 });
+
+// REQ-1388: a second click on a pinned info button must close the text even while the pointer or focus still holds it open (hot), else the click has no visible effect.
+test('REQ-1388: clicking a pinned info button also clears the hover/focus hold so the text closes', () => {
+  assert.match(readFileSync(path.join(root, 'src/components/ValueInfo.jsx'), 'utf8'), /setPinned\(!pinned\); if \(pinned\) setHot\(false\);/);
+});

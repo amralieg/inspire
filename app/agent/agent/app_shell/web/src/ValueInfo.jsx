@@ -11,7 +11,7 @@ export default function ValueInfo() {
   const shown = pinned || hot;
   return (
     <span className="value-info" data-value-info="" onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}>
-      <button type="button" aria-label="About this value" aria-describedby={id} aria-expanded={shown} onClick={() => setPinned(!pinned)}
+      <button type="button" aria-label="About this value" aria-describedby={id} aria-expanded={shown} onClick={() => { setPinned(!pinned); if (pinned) setHot(false); }}
         onFocus={() => setHot(true)} onBlur={() => setHot(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setPinned(false); setHot(false); } }}>
         <Icon name="info" size={13} />
       </button>
