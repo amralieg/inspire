@@ -1,0 +1,5 @@
+# v1376 result (REQ-1376)
+Branch scratch/c98_v1376 from origin/dev 56d14ea0e. Gap (Copy clipboard text, scrollable statement box in Permission Required dialog) is not recorded in any earlier REQ-1376 report; earlier reports covered only the B04 foreign-table fix (6d08c898f). New walk app/scripts/live_walk/walk1376.mjs (commit 4961dc49b) raises the product's dialog with 14 GRANTs, checks box overflow/scroll, dialog fits viewport, and clipboard text equals all statements.
+Install: dry-run v1.6.2-rc.9 of dev 56d14ea0e (leak scan 0 hits), installer run 1020511403107305 on my-gcp into existing scratch App inspire-c98-c104w69 (rcset ~/rcset_v1376.json, folder c98v1376, catalog amrali_wwi).
+Not worked on: any code change (none proven needed); walk not yet run; D-33 cleanup (walk folders, c98v1376 workspace folder).
+WAITING 1020511403107305 my-gcp when TERMINATED SUCCESS: confirm App RUNNING and no SP run active, check served asset hash, submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/c98v1376 walk1376.mjs v1376 -- --app-sp <SP> --schema amrali_wwi.<schema>) at both viewports, copy shots to reports/c86/shots/REQ-1376_<viewport>.png, D-33 cleanup
