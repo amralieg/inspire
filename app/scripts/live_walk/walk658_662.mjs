@@ -15,6 +15,7 @@ async function openReview(page, a) {
     await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await lib.settle(page, 3000);
     const rows = page.locator('[data-run-row]');
+    await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
     const n = await rows.count();
     let opened = false;
     for (let i = 0; i < n && !opened; i++) {
@@ -22,9 +23,13 @@ async function openReview(page, a) {
       if (/running|queued|planned|deferred|failed/.test(txt)) continue;
       await rows.nth(i).click();
       // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
-      await page.getByRole('button', { name: 'Open', exact: true }).last().click(); opened = true;
+      await page.getByRole('button', { name: 'Open', exact: true }).last().click();
+      // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
+      if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; break; }
+      await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
     }
-    if (!opened) throw new Error(`no finished run on the Runs page (${n} rows)`);
+    if (!opened) throw new Error(`no finished run on the Runs page opens a review (${n} rows)`);
   }
   await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
   await lib.settle(page, 2000);
@@ -141,10 +146,10 @@ for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
   let opened = null;
   for (const [id, fn, needsReview] of ROWS) {
-    const m = lib.mark(log);
     const row = { id: `${id}_${viewport}`, viewport, title: id };
+    let m = lib.mark(log);
     try {
-      if (needsReview && opened !== 'review') { await openReview(page, a); opened = 'review'; }
+      if (needsReview && opened !== 'review') { await openReview(page, a); opened = 'review'; m = lib.mark(log); }
       if (!needsReview) opened = null;
       const f = await fn(page);
       row.failures = [...f]; if (f.pages) row.pages = f.pages;
