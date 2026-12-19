@@ -1,0 +1,8 @@
+# h456status (REQ-456-status)
+Step 1: origin/dev 85941850f already satisfies the row. The fix (FX-31, 9b350764d) grants account users USE CATALOG + USE SCHEMA on the Inspire and data catalogs; a refusal stops the install with the exact GRANT. No code change needed (lines added/removed: src 0/0, tests 0/0).
+Unit proof on current dev: from app/installer, python3 -m unittest discover -s test -p test_setup.py -k account_users = 7 tests OK, incl. the USE SCHEMA grant test and the refused-grant-stops-install test.
+Live proof (newest, c104w111r1sr1 to sr4, my-uae, build v1.6.2-rc.7-dry from e00015a42, installer run 870887964912161 SUCCESS): SHOW GRANTS on the install catalog lists "account users" with USE CATALOG and USE SCHEMA, and on the data schema lists "account users" USE SCHEMA; home smoke walk PASS at 1440x900 and 1280x800 with console 0 and 4xx/5xx 0. Earlier live proof on my-aws (run 601316046936267, smoke walk 155322016622103).
+Grant code unchanged since e00015a42: git diff e00015a42 origin/dev on app/installer touches inspire_setup.py and test_setup.py only (REQ-1262 waits, REQ-1468 revoke); grep of that diff for "account users|USE SCHEMA|USE CATALOG" is empty.
+Not re-walked live in this session: no new install, because the grant path is installer-side and the proof applies unchanged (a duplicate install costs an App slot and my-uae quota). The refused-GRANT path is unit-test only. This session created no App, job, alert, dashboard or Genie space (D-33: nothing to delete).
+REQ-456-status PASS 85941850f unit 7 OK on current dev; live PASS on my-uae (c104w111r1sr4 DONE 90138f0a0) and my-aws, grant code unchanged since
+DONE e2661325e
