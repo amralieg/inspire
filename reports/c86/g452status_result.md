@@ -1,1 +1,2 @@
 REQ-452-status DUPLICATE cbd61fded Duplicate of row REQ-452, which is DONE on origin/dev (ledger.md line 734): value walk at 1440x900 and 1280x800, 0 console errors (v1.6.2-rc.9, f4406e093). REQ-452-status only recorded the old state "Not Done / live walk pending", which that walk closed. The earlier attempt on scratch/c98_m452status reached the same verdict (8e6c7589c, 3379c7bbe) but is not merged to dev. No code change, no App installed, nothing to delete (D-33).
+DONE 385d7e444
