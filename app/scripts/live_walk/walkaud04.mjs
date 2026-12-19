@@ -2,6 +2,7 @@
 // The revocation is mocked on /api/run/check only after the person leaves Data (the real grant stays; the walk identity cannot grant and revoke mid-walk).
 // Usage: --catalog C --schema S --table C.S.T (a table both the walk identity and the App can read) --unreadable C.S.T2 (a table the walk identity cannot read, shown No access on Data)
 import { checks, main } from './rowwalk.mjs';
+import { tickTables } from './walkpick.mjs';
 export const spec = {
   id: 'REQ-AUD-04', title: 'Wizard: a table that became unreadable after Data shows the access note on the next step', needs: ['catalog', 'schema', 'table'],
   route: () => '/#/home',
@@ -27,10 +28,9 @@ export const spec = {
     await page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }).click(); await settle(3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${a.schema}$`) }).click(); await settle(4000);
-    const row = page.locator(`[data-grid-row="${a.table}"]`);
     a.obs.dataNoteBefore = await page.locator('[data-data-access-note]').count();
     if (a.unreadable) a.obs.unreadableRow = (await page.locator(`[data-grid-row="${a.unreadable}"]`).innerText().catch(() => 'missing')).replace(/\s+/g, ' ');
-    await row.getByRole('checkbox').check({ timeout: 30000 }); await settle(3000);
+    await tickTables(page, [a.table], a.unreadable || ''); await settle(3000); // waits for the schema's tables to load after Expand and names the cause when the row is missing or unpickable
     a.obs.dataNoteAfterPick = await page.locator('[data-data-access-note]').count();
     await page.screenshot({ path: `${process.env.WALK_OUT || '.'}/REQ-AUD-04_data_${page.viewportSize().width}.png` }).catch(() => {});
     a.obs.revoke = true; // the table becomes unreadable now
