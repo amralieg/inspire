@@ -1,0 +1,2 @@
+REQ-0800 DUPLICATE scratch/c98_m0800 origin/dev 8e6c7589c. Row is a coordinator-process ask ("give me an ETA for all done, and commit to it"), not an app behaviour: no app code, UI or test touches it. It is superseded by REQ-794 (ETA for whole ledger done), REQ-163 / D-ETA2 (ETA in every heartbeat) and REQ-0807 (recompute ETA from measured rate), which the heartbeat format now carries. Not walkable; no App, job or other asset created, nothing to delete (D-33).
+DONE df43318da
