@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { tickTables } from './walkpick.mjs';
-import { reachStep, watchSession } from './nextGate.mjs';
+import { LAST_STEP, reachStep, watchSession } from './nextGate.mjs';
 
 const a = args();
 const phase = a.phase || 'start';
@@ -67,7 +67,7 @@ async function startRun(ctx) {
     await page.getByRole('button', { name: `Expand ${c}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${s}$`) }).click(); await settle(page, 3000);
     await tickTables(page, TABLES, a.unreadable); await settle(page, 2000);
-    await reachStep(page, '[data-wiz-step=matchReview]', next);
+    await reachStep(page, LAST_STEP, next);
     const t = await text(page);
     if (!CASES.every((u) => t.includes(u.split(':')[0]))) throw new Error('Review and start does not list all 5 typed use cases');
   });

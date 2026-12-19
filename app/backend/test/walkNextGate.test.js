@@ -70,3 +70,11 @@ test('REQ-764: reachStep never presses a Next that is gone while the last step i
   assert.equal(pressed, 0);
   assert.equal(waits, 3);
 });
+
+test('REQ-764: the walk waits for the Start button on the last step, never for a matchReview root the installed wizard does not render (must-fail on the previous walk)', async () => {
+  const { LAST_STEP } = await import('../../scripts/live_walk/nextGate.mjs');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scripts/live_walk/walk764765.mjs'), 'utf8');
+  assert.equal(LAST_STEP, '[data-wiz-start]');
+  assert.ok(!src.includes('matchReview'));
+  assert.ok(src.includes('reachStep(page, LAST_STEP, next)'));
+});

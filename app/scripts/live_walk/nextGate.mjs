@@ -35,6 +35,9 @@ export async function includeExcluded(page, tables) {
   return moved;
 }
 
+// REQ-764: the Match path's last step (Review and start) shows Start; the step root is the runs plan, not matchReview, so the walk waits for Start itself.
+export const LAST_STEP = '[data-wiz-start]';
+
 // REQ-764: press Next until the wizard shows the step `sel`. The last step has no Next (Start replaces it), so wait for the step first and never click a Next that is gone.
 export async function reachStep(page, sel, next, { tries = 12, waitMs = 10000 } = {}) {
   for (let k = 0; k < tries; k++) {
