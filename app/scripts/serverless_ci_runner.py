@@ -74,16 +74,50 @@ def shard_files(files, i, n):
     return sorted(files)[i - 1::n]
 
 
-def collect(root, suite, files_globs=""):
+def glob_matches(path, base, glob_text):
+    """REQ-1471: callers pass `backend/test/req593*` (relative to app/), a suite-relative path, a basename, or a bare name like
+    `rowGroups` (no extension). Match the repo path, the path under app/, the path under the suite folder, the basename, or the
+    name before its first dot, so none of those selects zero files."""
+    name = os.path.basename(path)
+    under_app = path[len("app/"):] if path.startswith("app/") else path
+    under_base = path[len(base) + 1:] if path.startswith(base + "/") else path
+    return any(fnmatch.fnmatch(c, glob_text) for c in (path, under_app, under_base, name, name.split(".")[0]))
+
+
+def select_paths(paths, suite, files_globs=""):
+    """REQ-1471: the one selection rule, shared by the submitter (paths from `git ls-tree` of the SHA) and the runner (paths on disk)."""
     base, patterns = SUITE_ROOT[suite]
-    found = set()
-    for pat in patterns:
-        found.update(glob.glob(os.path.join(root, base, "**", pat), recursive=True))
-    found = {os.path.relpath(p, root) for p in found if "node_modules" not in p}
-    if files_globs:
-        wanted = [g for g in files_globs.split(",") if g]
-        found = {p for p in found if any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(os.path.basename(p), g) for g in wanted)}
+    found = {p for p in paths if p.startswith(base + "/") and "node_modules" not in p
+             and any(fnmatch.fnmatch(os.path.basename(p), pat) for pat in patterns)}
+    wanted = [g for g in (files_globs or "").split(",") if g]
+    if wanted:
+        found = {p for p in found if any(glob_matches(p, base, g) for g in wanted)}
     return sorted(found)
+
+
+def collect(root, suite, files_globs=""):
+    base, _ = SUITE_ROOT[suite]
+    found = [os.path.relpath(p, root) for p in glob.glob(os.path.join(root, base, "**", "*"), recursive=True) if os.path.isfile(p)]
+    return select_paths(found, suite, files_globs)
+
+
+def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
+    """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
+    message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
+    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
+    if refusal:
+        raise ValueError("REFUSED " + refusal)
+    if paths is None:
+        return []
+    i, n = parse_shard(shard)
+    matched = select_paths(paths, suite, files_globs)
+    if not matched:
+        raise ValueError("no test files match suite %s%s on this commit (looked under %s)" % (
+            suite, " with --files %r" % files_globs if files_globs else "", SUITE_ROOT[suite][0]))
+    mine = shard_files(matched, i, n)
+    if not mine:
+        raise ValueError("shard %d/%d of suite %s is empty: only %d files match, use at most %d shards" % (i, n, suite, len(matched), len(matched)))
+    return mine
 
 
 def counts_from(output):
@@ -100,6 +134,17 @@ def counts_from(output):
 
 
 TAIL_LINES = 200
+TEST_TIMEOUT = 600  # pytest --timeout per test; the job timeout must leave room above it (REQ-1471)
+
+
+def first_failing_line(out, junit_bad=()):
+    """REQ-1471: the one line that says why a run failed: the first failing test id, else the first error-looking output line."""
+    if junit_bad:
+        return "FAILING " + junit_bad[0]
+    for line in out.splitlines():
+        if re.search(r"\b(FAILED|ERROR|Error|Traceback|not ok|MODULE_NOT_FOUND)\b", line):
+            return line.strip()[:300]
+    return (out.strip().splitlines() or ["no output"])[-1][:300]
 
 
 def junit_failures(path):
@@ -161,7 +206,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
-        raise RuntimeError("no test files selected")
+        raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
@@ -173,7 +218,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         junit = os.path.join(work, "junit.xml")
         env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
         for attempt in (1, 2):
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
@@ -191,7 +236,8 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        raise RuntimeError("suite %s shard %d/%d failed (rc=%d)\n%s" % (use, i, n, code, text[-8000:]))
+        bad = junit_failures(junit)[1] if use in ("py", "installer") else []
+        raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
 
@@ -199,4 +245,7 @@ if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
     dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
-    dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
+    try:
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
+    except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
+        raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821
