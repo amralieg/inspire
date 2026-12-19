@@ -1,0 +1,2 @@
+wk54 progress: branch scratch/c98_wk54 from dev f8b593a78; dry-run release v1.6.2-rc.9 built (leak scan 0 hits); installer run 434855436935081 on my-gcp targets the existing App inspire-c98-q754c27g.
+WAITING 434855436935081 my-gcp when SUCCESS: databricks apps get inspire-c98-q754c27g (RUNNING), compare served asset hash to the built hash, then walk REQ-1478, REQ-439 at 1440x900 and 1280x800 and set up the MVP rebuild for REQ-092/397/440
