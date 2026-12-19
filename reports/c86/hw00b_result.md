@@ -1,0 +1,4 @@
+Build: dry-run v1.6.2-rc.9 of dev febd13410 (>= febd13410), installed on App inspire-c98-c104w102r3 (my-gcp) by installer run 758927586440923 SUCCESS; App RUNNING; served hash index-DCl4bUAC.js = built index-DCl4bUAC.js (walk run 849729143445518, viewports 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx).
+REQ-0846 NOT-WALKABLE docs merge/CI row, no product surface; dev febd13410 contains it; no test names this row.
+REQ-0847 NOT-WALKABLE leak gate, no product surface; dev febd13410; node --test backend/test/noCompanyNames.test.js: 11 pass, 0 fail. (REQ-513 has no separate test in tree.)
+REQ-230 NOT-WALKABLE Genie-facing exact names vs person-facing copy (D-NAMES) is an agent-text rule; dev febd13410; pytest tests/unit/req227_status_words_test.py tests/unit/customer_jargon_test.py: 29 passed.
