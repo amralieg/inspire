@@ -1,0 +1,10 @@
+# v214 result (REQ-214, walk of origin/dev 56d14ea0e)
+NOTE the brief's gap (permission dialog Copy and statement box) is walked by app/scripts/live_walk/walkreq214.mjs (new, REQ-214 id); the ledger row REQ-214 itself is the vibe scoreboard (full vibe run, not a click path; q214n left it NOT-WALKABLE).
+INSTALL build v1.6.2-rc.7 (dry-run release of origin/dev 56d14ea0e) into existing scratch App inspire-c98-c104w78c1r1 on my-gcp, installer run 412753643851531 submitted 14:43Z.
+v214r1: run 412753643851531 (my-gcp) FAILED, root cause infrastructure: installer step_create_app_and_find_sp got 'Workspace 8259555029405006 has reached the maximum limit of 100 apps' (scratch App inspire-c98-c104w78c1r1 no longer existed; my-gcp was at 100 apps, my-aws at 100). Not a product failure; no fix needed.
+v214r1 resubmitted once on my-uae (98 apps): rebuilt v1.6.2-rc.7 dry-run of branch tree (dev 56d14ea0e + walkreq214.mjs), leak scan 0 hits, new scratch App inspire-c98-v214r1, catalog amrali_wwi, installer run 238510304147088 submitted 14:51Z.
+D-33: to delete before DONE: App inspire-c98-v214r1 (my-uae), workspace folder /Users/amr.ali@databricks.com/c98v214r1.
+v214r2: installer run 238510304147088 SUCCESS on my-uae; App inspire-c98-v214r1 RUNNING at https://inspire-c98-v214r1-3642885996758754.14.azure.databricksapps.com (HTTP 302 to sign-in, source bundle_20261219_145153).
+v214r2: walkreq214.mjs submitted via submit_walk.py (my-uae, serverless) run 1086470590541220, results folder /Workspace/Users/amr.ali@databricks.com/walks/v214r2_20261219T150255Z.
+D-33 still to delete after the walk: App inspire-c98-v214r1 (my-uae), workspace folder /Users/amr.ali@databricks.com/c98v214r1, results folder above.
+WAITING 1086470590541220 my-uae when run is TERMINATED: export the results folder (databricks workspace export-dir), read results.json with a Haiku subagent, check served asset hash against the build, record the REQ-214 row (shots in reports/c86/shots/REQ-214_<viewport>.png, both 1440x900 and 1280x800), push, then delete the App and folders (D-33) and write DONE <sha>
