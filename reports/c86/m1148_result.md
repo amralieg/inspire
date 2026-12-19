@@ -1,0 +1,2 @@
+REQ-1148 NOT-WALKABLE scratch/c98_m1148 80ffe7d91 Decision row, not a defect: the row says "C80-NO-ALERT is NOT a product defect"; D-C80-02 records keep the warning design (an unsendable recipient yields ready_with_warnings). origin/dev 80ffe7d91 already implements it (app/agent/agent/inspire_lib.py:32017-32021 ready_with_warnings; Build page shows MVP incomplete). No earlier REQ-1148 commits on dev. No code change, no App created, nothing to delete. Recommend closing the issue as resolved by decision D-C80-02.
+DONE 80ffe7d91
