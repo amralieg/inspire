@@ -1,13 +1,15 @@
 // REQ-288 on a built entity-matching MVP App: Unmerge from the row, Unmerge from the record drawer, and batch undo from Recent changes.
 // Merges 2 of the scratch MVP's own open records (row Merge button), then reverses them. Counts are read after a reload and BEFORE a dialog is opened
 // (a reload closes the dialog; c104w04r8 clicked Undo after such a reload and timed out).
+import { workRoute } from './mvpRoute.mjs';
+import { openScreen } from './openScreen.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args();
 const res = results(a.out, { walk: 'mvp288' });
 const browser = await launch();
 const tab = (page, name) => page.getByRole('tab', { name: new RegExp(`^${name}\\b`) }).first();
 const counts0 = async (page) => Object.fromEntries((await page.getByRole('tab').allInnerTexts()).map((t) => { const [k, n] = t.split('\n'); return [k, Number(n)]; }));
-const fresh = async (page) => { await page.goto(`${APP}/#/ai015uc001/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
+const fresh = async (page) => { await page.goto(`${APP}${workRoute(a)}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await openScreen(page); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
 // Tab counts lag a refresh behind a write: re-read until the predicate holds (up to ~100 s), returning the last read.
 const until = async (page, pred) => { let c = await fresh(page); for (let i = 0; i < 5 && !pred(c); i++) { await page.waitForTimeout(15000); c = await fresh(page); } return c; };
 for (const vp of ['desktop', 'laptop']) {

@@ -1,11 +1,13 @@
 // REQ-285 / REQ-288 on a built entity-matching MVP App: bulk "Resolve" changes status only (merge count unchanged);
 // Unmerge works from the row; Recent changes lists and undoes a batch. Writes only the scratch MVP's own records.
+import { workRoute } from './mvpRoute.mjs';
+import { openScreen } from './openScreen.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args();
 const res = results(a.out, { walk: 'mvp285-288' });
 const browser = await launch();
 const tab = (page, name) => page.getByRole('tab', { name: new RegExp(`^${name}\\b`) }).first();
-const counts = async (page) => { await page.waitForTimeout(15000); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
+const counts = async (page) => { await page.waitForTimeout(15000); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await openScreen(page); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
 const counts0 = async (page) => Object.fromEntries((await page.getByRole('tab').allInnerTexts()).map((t) => { const [k, n] = t.split('\n'); return [k, Number(n)]; }));
 for (const vp of ['desktop', 'laptop']) {
   const { page, log, context } = await openContext(browser, { viewport: vp, theme: 'light' });
@@ -15,7 +17,7 @@ for (const vp of ['desktop', 'laptop']) {
     r.shot = `shots/${id}_${vp}.png`; await page.screenshot({ path: `${a.out}/${r.shot}` }).catch(() => {});
     r.log = since(log, m); r.rag = r.pass && !r.log.consoleErrors.length && !r.log.badResponses.length ? 'PASS' : 'FAIL'; res.rows.push(r); res.save();
   };
-  await page.goto(`${APP}/#/ai015uc001/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
+  await page.goto(`${APP}${workRoute(a)}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000); await openScreen(page);
   await page.locator('tbody tr').first().waitFor({ timeout: 90000 });
   await row('REQ285', async (r) => {
     const c0 = await counts(page); r.c0 = c0;
@@ -41,7 +43,7 @@ for (const vp of ['desktop', 'laptop']) {
     r.pass = r.items > 0 && c1.Open === c0.Open + 2;
   })();
   await row('REQ288_row', async (r) => {
-    r.suggested = await page.locator('tbody').innerText().then((t) => ({ merge: (t.match(/\bMerge\b/g) || []).length, monitor: (t.match(/\bMonitor\b/g) || []).length }));
+    r.suggested = await page.locator('tbody').first().innerText().then((t) => ({ merge: (t.match(/\bMerge\b/g) || []).length, monitor: (t.match(/\bMonitor\b/g) || []).length }));
     r.unmergeButtons = await page.getByRole('button', { name: /^Unmerge/ }).count();
     r.steps.push(`first page: suggested actions ${JSON.stringify(r.suggested)}, Unmerge buttons ${r.unmergeButtons}`);
     r.pass = false; r.blocked = r.unmergeButtons === 0;
