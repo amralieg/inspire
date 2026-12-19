@@ -5,4 +5,4 @@ Closing grep (origin/dev): git grep -n "implement_choice_changes(" -- app/agent/
 No code changed: no notebook regen, no UI build. noCompanyNames test run from app/. NOT-WALKED: the row needs a Genie failure mid-repair, which a scratch App cannot force. No Apps, jobs, alerts, dashboards or Genie spaces created.
 Not done: no new test added, existing tests cover it. The ledger row text is left to the coordinator.
 Mutation proof (red without the guard): with implement_choice_changes returning [] in the agent notebook, 6 of the 20 tests fail (group_by, scope, measure, method+grouping refused; scope swap; picked grouping stops repair); restored, 20 pass. Checks: noCompanyNames 11 pass, notebook copies cmp-identical, bundle leaves no diff.
-DONE PENDING
+DONE 0dab345c8
