@@ -199,6 +199,26 @@ test('REQ-1260: the source check runs beside the output check, so the cold prefl
   assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
 });
 
+// REQ-1260: the builder identity and capability reads need nothing from the other checks, so they start with the first wave instead of after the source check.
+test('REQ-1260: the builder identity and capability reads run beside the first wave, not after the source check (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const waves = async (extra) => {
+    const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&capabilities=1&warehouse_id=wh1`);
+      return { data: await resp.json(), elapsed: Date.now() - started };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await waves({ fetchLatencyMs: LATENCY });
+  const fast = await waves({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  assert.ok(slow.elapsed < 4.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per REST call; it must stay under ${4.5 * LATENCY} ms`);
+});
+
 test('REQ-1260: the parallel id lookup keeps the asked form when it has rows and falls back to the other form when it has none (must-keep)', async () => {
   const { eitherIdFound } = require('../lib/useCaseLookup');
   const reads = [];

@@ -554,11 +554,14 @@ function registerImplementRoutes(app, deps) {
     const modelName = asked || I.defaultModelName(table);
     const elsewhere = !I.sameSchema(modelName, table);
     const sid = sessionIdOf(req);
-    const [rows, useCase, modelRows, holder] = await Promise.all([
+    // REQ-1260: the builder identity and the warehouse permission read need nothing from the table reads, so they ride the same wave.
+    const [rows, useCase, modelRows, holder, builderPrincipal, warehouse] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
       loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
       elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
+      loadBuilderPrincipal(req),
+      appWarehouseCheck(req, warehouseId, options.warehouseName),
     ]);
     // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
     // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
@@ -566,11 +569,10 @@ function registerImplementRoutes(app, deps) {
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
     const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
-    const builderName = builderLabelOf(await loadBuilderPrincipal(req));
+    const builderName = builderLabelOf(builderPrincipal);
     const access = I.outputAccess(rows, table, { builder, createsSchema, identity: builderName });
     const model = I.trainsModel(useCase)
       ? I.modelAccess(elsewhere ? modelRows : rows, modelName, { builder, createsSchema: !elsewhere && createsSchema, identity: builderName }) : null;
-    const warehouse = await appWarehouseCheck(req, warehouseId, options.warehouseName);
     const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
     const appWarehouse = own ? await appWarehouseCheck(req, options.appWarehouse, '', true) : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
@@ -1367,6 +1369,11 @@ function registerImplementRoutes(app, deps) {
       const principals = principalsOf(req);
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
+      // REQ-1260: the builder identity and the capability read need nothing from the other checks, so they start with the first wave and are read at the end.
+      const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
+      const capabilitiesStage = q(req, 'capabilities') === '1'
+        ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
+        : null;
       const [principalRead, features, warehousesRead, appRead] = await Promise.all([
         probe('identity', () => loadTokenPrincipal(req)),
         loadFeatures(req, probe),
@@ -1461,10 +1468,8 @@ function registerImplementRoutes(app, deps) {
       if (wantsAlert) {
         checks.alerts = { ok: features.alerts, detail: features.alerts ? 'the App can create SQL alerts' : 'the App cannot create SQL alerts in this workspace' };
       }
-      const builder = await probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
-      const capabilities = q(req, 'capabilities') === '1'
-        ? await probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
-        : null;
+      const builder = await builderStage;
+      const capabilities = capabilitiesStage === null ? null : await capabilitiesStage;
       res.json({
         ok: Object.values(checks).every((c) => c.ok),
         // The App's principal is the identity a build runs as; a service principal has no user name, so the label falls back to the App's name.
