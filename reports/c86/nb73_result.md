@@ -4,4 +4,4 @@ REQ-593g-2 ON-DEV 8661905cd test app/frontend/test/c34Req593f.test.mjs (g7), c34
 Code on dev: PDF use case page carries the projection (agentPdf.js), PPTX slide draws the Year 1-3 projection chart (agentPptx.js). Earlier live walk PASS: c104w95r12 my-gcp run 133486516930142 (evidence f5c3c4f4c). Ledger row not touched; the coordinator flips it.
 No code change, so no notebook regeneration or frontend build. No Apps, jobs or assets created (D-33: nothing to clean). Lines added/removed: src 0/0, tests 0/0.
 NOT being worked on: ledger edits, other REQ ids, App installs.
-DONE 67f706a24
+DONE 5a34e8242
