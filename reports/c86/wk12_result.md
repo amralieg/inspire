@@ -1,0 +1,4 @@
+# wk12 result (REQ-271)
+REQ-271 NOT-WALKABLE ledger row is "full Python suite 0 failures" (CI tooling, no product surface). Evidence: dev f45dcc13f; pytest app/agent/tests/unit/p73_placeholder_default_test.py = 7 passed; v120_artifacts_tracking_test.py + v190_progress_and_recovery_test.py + v195_live_round2_test.py (the originally failing files) = 51 passed. Full-suite proof stays with the coordinator's serverless CI.
+Install: dry-run v1.6.2-rc.9 built from f45dcc13f (leak scan 0 hits) and submitted to App inspire-c98-g330 on my-aws: installer run 411854246316982. Hash check (databricks apps get RUNNING, served hash = built hash) pending.
+WAITING 411854246316982 my-aws when TERMINATED: confirm apps get RUNNING and served asset hash = build hash, walk the App at 1440x900 and 1280x800 for any surface REQ-271 touches, update this file, then D-33 cleanup and DONE
