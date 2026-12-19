@@ -1,0 +1,2 @@
+REQ-0846 NOT-WALKABLE 85941850f Already satisfied on origin/dev 85941850f: the row is a process instruction ("merge docsinfo once CI passes"), not product behaviour. Docsinfo lane tips d9ec17c5b and a996adc02 (and fix 2d911409f, REQ-806) are ancestors of origin/dev (git merge-base --is-ancestor, checked this session). Earlier attempt: origin/scratch/c98_m0846 (28202013d) reached the same conclusion. No code change, no assets created (nothing to delete under D-33).
+DONE 85941850f
