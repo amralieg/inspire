@@ -8,3 +8,4 @@ SQL check (the scratch catalog value-answers table, session 1797683900980526253,
 Layout note: name at left, Rebuild MVP / Generate docs beside it, score then value boxes at the right, which is the decided layout of c43ReviewRowLayout (REQ-512/512b/512c); the original ask text said "left", the decided test and walk script define the layout and were not changed.
 Created assets: none (no App, job, alert, dashboard or Genie space created; only the walk run). Nothing to delete (D-33).
 REQ-512b PASS build f45dcc13f (rc.9) App https://inspire-c98-wb90-8259555029405006.gcp.databricksapps.com hash index-Cvo2vtHT=index-Cvo2vtHT viewports 1440x900,1280x800 clicks: opened Review on session 1797683900980526253, pencil Rename opened the name field, Escape closed it; shots reports/c86/shots/REQ-512b_desktop.png, reports/c86/shots/REQ-512b_laptop.png run 693063582660476
+DONE 0e14948fa
