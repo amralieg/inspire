@@ -1,0 +1,6 @@
+# yreq595a result (REQ-595a, Review list: sort use cases by value a year)
+REQ-595a FIXED scratch/c98_yreq595a 327664c63 already on origin/dev: 3cf2a58aa/8ff8bfcd2 (value sort, missing value last), a861155d6 (fail-first test req595aPhoneSort.ui.test.mjs) + cf30261f7 (phone "Sort by" select drives the sort state). No new code; 0 lines added or removed (src, tests).
+Evidence this run: on origin/dev 327664c63, node --test frontend/test/req595Count.test.mjs = 8 pass, 0 fail (incl. 595a: value 5, none, 9 sorts 9, 5, none high to low and 5, 9, none low to high). Browser files req595aPhoneSort.ui and req512SortHeaders.ui need vite/playwright, not installed on this Arclet; earlier brief q595a ran them locally on dev f039e503e (5 pass, 0 fail), and earlier brief devp12r2c1 queued GitHub CI run 50454696799. Serverless node suites held (D-G13-14), none submitted.
+Live walk: NOT-WALKABLE here: the Review list needs a completed scored run in a scratch App and none exists on my-gcp, my-aws or my-uae; building one is a full discovery run outside this row. The fixture-driven UI tests on the real built frontend are the proof. Coordinator: decide whether that is enough or queue a walk once a scored run exists.
+Created: no Apps, jobs, alerts, dashboards or Genie spaces (nothing to delete under D-33).
+DONE 327664c63
