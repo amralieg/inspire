@@ -6,4 +6,7 @@ Branch scratch/c98_c104w101 from origin/dev aa1381c5c. No source change needed: 
 Fixture: schema amrali_wwi.c98_c104w101_src (customers, products, orders, events; plus scratch table t0) on my-gcp.
 Local node tests cannot run here (no node_modules); proof is the installed build.
 Lines added/removed: src 0/0, tests 0/0.
-BUILDING dry-run release v1.6.2-rc.9 (it/release.log), then install on scratch App inspire-c98-c104w101 (my-gcp).
+Build: dry-run release v1.6.2-rc.9 of branch head f58f8ee (agent notebook identical to App copy), wheels via internal pypi proxy, built under it/ on worker inspire-w13 (not persisted).
+Install: drive_install.py submitted installer run 407271458920849 on my-gcp into scratch App inspire-c98-c104w101, catalog amrali_wwi. Settings JSON ~/rcset_c104w101.json (extra_leak_pattern and assets_cache keys were needed; assets must be the extracted tar tree; rc_release takes the repo root twice).
+Walk rows REQ-595e REQ-700-c27 REQ-752-c27: not yet walked (no PASS claimed). Still to do: Discover run on schema c98_c104w101_src, D-33 cleanup of App and schema.
+WAITING 407271458920849 my-gcp when the installer run ends SUCCESS: prove wizard skipped, read App URL, walk the three rows at 1440x900 and 1280x800 (screenshots <REQ>_<vp>.png), start Discover on c98_c104w101_src, write per-row PASS/FAIL, then D-33 cleanup (drop App inspire-c98-c104w101 and schema amrali_wwi.c98_c104w101_src) and DONE <sha>
