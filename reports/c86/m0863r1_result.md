@@ -1,0 +1,2 @@
+REQ-0863 DUPLICATE scratch/c98_m0863r1 85941850f superseded by REQ-0854 (DONE; same merge, dev 703fe10e8, CI compare recorded there: new=4, REQ-513 + 3 frontend UI tests, lane touches no frontend). REQ-0863 was a one-time Governor 02 ask with a 2026-12-13 16:00Z deadline (a CI run on 703fe10e8 vs 0cf32b90e), not a code defect: 703fe10e8 is an ancestor of origin/dev, no code change exists to make, and the serverless CI hold (D-G13-14) forbids a new node-suite run. No App, job or alert created; nothing to delete. Live walk: NOT-WALKABLE (no UI behaviour).
+DONE 85941850f
