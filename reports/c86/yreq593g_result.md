@@ -1,0 +1,4 @@
+# yreq593g result
+REQ-593g NOT-WALKABLE scratch/c98_yreq593g 327664c63 Already satisfied on origin/dev 327664c63 (step 1): PDF one page per use case with the card layout and use case id in the title (agentPdf.js; 4b45786fb, 9a5e22f3f, 44e51b781, 5646cbf30, 3c666b2c2, 6a74fe6bb) and PPTX one slide per use case with the id in the title (agentPptx.js; 42aece7cd, 981a5b66a, 8319928a9). Re-run here after npm ci: c34Req593f.test.mjs + c34Req593fPptx.test.mjs 31/31 pass on dev. Not walkable in a fresh scratch App: the page needs a completed discovery run with valued use cases; the earlier PDF/PPTX export walk (q593g2r11, my-uae) generated both files without errors. No code change (0 lines added/removed, src and tests).
+Created (D-33): nothing locally (no App, job, schema or catalog). Earlier c104w95 leftovers belong to that brief and are not touched.
+DONE 327664c63
