@@ -12,3 +12,4 @@ REQ-408 (same walk, not part of REQ-229) FAIL at both viewports: walk300_408.mjs
 Observation (product, not fixed): the copied text lists GRANT SELECT on veg and fruit twice (6 lines for 4 unreadable-table statements); first file to look at is the dialog's statement builder in the permission dialog component.
 Restored: GRANT SELECT ON CATALOG amrali_cat_02 to the App SP (SHOW GRANTS shows SELECT again).
 D-33 cleanup done: App inspire-c98-v229 deleted (state shows deleting resources), workspace folder c98v229 deleted, fixture schema amrali_cat_02.c98_v229_fx dropped (verified absent); installer and walk runs were one-time runs (no job objects remain). Not deleted: installer-created objects inside catalog c98_wk8_inst, if any (not enumerated).
+DONE d08ce2289
