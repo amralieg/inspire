@@ -1,0 +1,8 @@
+q483f5 REQ-483 (High feature). origin/dev (5f7fced53) lacks the last open root cause: the App read check treated the workspace group admins (always on a new App's ACL, CAN_MANAGE) and users as viewers needing USE/SELECT grants nobody can give, so the card stayed on "cannot read part of its data" after a complete build. Earlier dev fixes (fc6a47de1, 09f5438c6, FX-69c) are in dev; the admins/users fix (1de768437 from q483ns, never merged to dev) is not.
+Fix: cherry-pick of 1de768437 as 7c65a7f07: I.appGrantees() drops admins, maps users to account users; single call site sourceAccess.js (closing grep: appAudience( is called only inside appGrantees' one consumer, sourceAccess.js:321).
+Fail-first: appReadsUser.test.js new test "REQ-483: the workspace groups admins and users ..." FAILS on dev lib (12 pass, 1 fail), PASSES with the fix (13 pass, 0 fail). noCompanyNames 11 pass; notebook cmp ok; bundle script leaves no diff. src +33/-4 incl. test (src 10+1, tests 22).
+Live evidence (same code content, earlier builder q483nsr7, my-uae, build v1.6.2-rc.9-dry, App inspire-c98-q483ns, deleted per D-33): REQ-483-B01..B05 PASS at 1440x900 and 1280x800, no "cannot read" text, 0 console errors, 0 4xx/5xx. B06 FAIL at both viewports only because walker E2E-01 expects Dashboard and Alert assets the default MVP never builds (decided test untouched, not a read error).
+Not done: a fresh my-gcp install and walk of this branch (no new run submitted; the fix is byte-identical to what nsr7 walked). Say so if the coordinator wants it repeated.
+D-33: nothing created (no App, job, schema, Genie space).
+REQ-483 FIXED scratch/c98_q483f5 7c65a7f07 appGrantees drops admins; fail-first test in appReadsUser.test.js; live B01-B05 PASS from q483nsr7
+DONE 7c65a7f07
