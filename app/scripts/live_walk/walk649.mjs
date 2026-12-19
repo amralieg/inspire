@@ -27,6 +27,10 @@ async function capture(page, step) {
 async function path(browser, name) {
   const ctx = await openContext(browser, { viewport: 'desktop', theme: 'light' });
   const { page, log } = ctx; const m = mark(log); const steps = {};
+  try { return await pathSteps(browser, name, ctx, page, log, m, steps); }
+  catch (e) { await page.screenshot({ path: `${out}/shots/REQ-649_${name}_FAILED.png` }).catch(() => {}); e.message = `${e.message}\n[url ${page.url()}; steps ${Object.keys(steps).join(',') || 'none'}; wizard step ${await page.locator('[data-wiz-step]').first().getAttribute('data-wiz-step').catch(() => '?')}]`; await ctx.context.close().catch(() => {}); throw e; }
+}
+async function pathSteps(browser, name, ctx, page, log, m, steps) {
   const next = async (why) => { const b = page.getByRole('button', { name: 'Next', exact: true }); await waitNextEnabled(page, b, why); await b.click(); await settle(page, 2500); };
   await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
   await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(page, 3000);
@@ -61,7 +65,7 @@ async function path(browser, name) {
 }
 
 const browser = await launch(); const paths = {};
-for (const n of ['choose', 'find']) { try { paths[n] = await path(browser, n); } catch (e) { paths[n] = { error: String(e.message).split('\n')[0].slice(0, 300) }; note(`${n} FAILED ${paths[n].error}`); } }
+for (const n of ['choose', 'find']) { try { paths[n] = await path(browser, n); } catch (e) { paths[n] = { error: String(e.message).split('\n').filter((l) => /locator|waiting for|url |Error/.test(l)).slice(0, 4).join(' / ').slice(0, 700) }; note(`${n} FAILED ${paths[n].error}`); } }
 await browser.close();
 const diffs = {}; const failures = [];
 for (const n of ['choose', 'find']) if (paths[n].error) failures.push(`${n} path: ${paths[n].error}`);
