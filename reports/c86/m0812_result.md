@@ -1,2 +1,2 @@
 REQ-0812 DUPLICATE scratch/c98_m0812 8e6c7589c Superseded by REQ-0817 (row 1131): ledger row 1126 records builder ci4fix DONE f51bbc378 (merged to dev as ec1c62bd3, both ancestors of origin/dev 8e6c7589c) and the open decision on req608S4 F1, which builder f1dec closed with f51f0f430 (merged to dev as 233fdf0f7, implement#5 F1 measures the footer row on every step). No further code change; no live walk needed; nothing created, so no D-33 cleanup.
-DONE 8e6c7589c
+DONE 5e2fa501c
