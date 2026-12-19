@@ -5,7 +5,7 @@ import { args, launch, openContext, settle, mark, since, APP } from './walklib.m
 const a = args(); const out = a.out; const session = a.session; const vp = a.vp || 'desktop';
 const browser = await launch(); const { page, log } = await openContext(browser, { viewport: vp, theme: 'light' });
 mkdirSync(`${out}/shots`, { recursive: true });
-const dlg = page.locator('[role=dialog]').filter({ hasText: /START USE CASE MVP/ }).first(); const rep = { vp, session, ucs: [] };
+const dlg = page.locator('[role=dialog]').filter({ hasText: /START USE CASE MVP/i }).first(); const rep = { vp, session, ucs: [] };
 const save = () => writeFileSync(`${out}/walk263_${vp}.json`, JSON.stringify({ ...rep, log }, null, 1));
 await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
 await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
