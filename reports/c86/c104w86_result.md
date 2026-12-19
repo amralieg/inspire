@@ -9,4 +9,4 @@ Lines added/removed (src, tests): +0 / -0.
 Done so far: branch scratch/c98_c104w86 from origin/dev, settings file outside git, wheel build via build_via_proxy.py started (see below).
 Not done: rc_release.py --dry-run, drive_install.py install on my-gcp, setup-wizard-skipped proof, walks at 1440x900 and 1280x800, screenshots.
 Next step for a continuation: run rc_release.py --dry-run with --assets work/out, install once with drive_install.py on my-gcp (catalog amrali_wwi), walk the rows, then clean up.
-WAITING none-submitted my-gcp continuation starts at rc_release.py --dry-run using the wheels already built in work/out
+BLOCKED time budget used before the dry-run release and install started (wheels built, no run submitted); a fresh session continues from rc_release.py --dry-run
