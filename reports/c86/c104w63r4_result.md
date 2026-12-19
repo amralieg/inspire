@@ -31,3 +31,5 @@ Walk 245166371904392 FAIL (walker defects, not product; no PASS row lost). Read 
 Fix (walker only): button name matched case-insensitively (/generate docs/i); the walk's own mocked 404 and its "Failed to load resource" console line are removed from the logs once the mock is lifted. Real 4xx/5xx and console errors still fail the row. Pre-push: noCompanyNames 11/11 pass, notebook cmp identical, bundle leaves no diff.
 Lines added/removed: src 0/0, tests (walker) 6/2.
 Created (D-33 cleanup owed): App inspire-c98-c104w63, workspace folder c98c104w63, walks folder walks/c104w63, saved docs under the run's docs_ folder.
+Walk resubmitted with the fixed walker (commit b8625740a): run 17096881849393 my-gcp, same real run route.
+WAITING 17096881849393 my-gcp export-dir walks/c104w63/c104w63r4docs_20261219T010255Z (results.json, shots/), write one line per REQ-663, REQ-664, REQ-665 (REQ-666 and REQ-667 above need only the clean console from this run), then D-33 cleanup
