@@ -23,6 +23,8 @@ SUITE_ROOT = {
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
+# folders (under each node suite's cwd) whose package-lock is installed before the tests: the backend's deps live in app/backend, not app/
+NODE_INSTALL_DIRS = {"backend": ("backend",), "shell": ("",), "frontend": ("",)}
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
@@ -174,9 +176,9 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
-        if use != "backend":
-            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd)
-            print("npm ci rc=%d" % code)
+        for sub in NODE_INSTALL_DIRS[use]:
+            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], os.path.join(cwd, sub))
+            print("npm ci %s rc=%d" % (sub or ".", code))
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
         code, out = run(["node", "--test"] + extra + rel, cwd)

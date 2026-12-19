@@ -186,3 +186,10 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_backend_suite_installs_the_dependencies_its_tests_require():
+    # REQ-048: backend run failed with "Cannot find module 'express'": the runner skipped npm ci and express lives in app/backend/package.json
+    assert "backend" in ci.NODE_INSTALL_DIRS["backend"]
+    for suite, subs in ci.NODE_INSTALL_DIRS.items():
+        assert subs, suite
