@@ -1,0 +1,2 @@
+REQ-0834 DUPLICATE scratch/c98_m0834r1 85941850f Ledger row (app/docs/requirements/ledger.md line 1147) is a coordinator-66 relay of the same Amr directive recorded as REQ-0833 (line 1146): "put semunity to rest, pause all agents, focus on inspire, until 20 Dec". It is a coordination directive with no code change, no UI acceptance check and no earlier REQ-0834 commits on origin/dev (git log --grep returns none). Superseded by REQ-0833. No assets created (no App, job, alert, dashboard or Genie space), so D-33 has nothing to delete.
+DONE 1a55e84e6
