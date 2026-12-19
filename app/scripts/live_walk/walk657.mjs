@@ -5,6 +5,8 @@ import * as lib from './walklib.mjs';
 
 const fail = (f, cond, why) => { if (!cond) f.push(why); return !!cond; };
 const nav = (page, re) => page.getByRole('navigation', { name: 'Results sections' }).getByRole('tab', { name: re });
+// The page header also holds a stat box (Avg score); the Overview stats are the tiles from the 'Use cases' tile on.
+const topStat = (page) => page.locator('[data-stat]').filter({ hasText: /use cases/i }).first().evaluate((e) => e.getBoundingClientRect().top + window.scrollY).catch(() => null);
 const top = (page, sel) => page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().top + window.scrollY).catch(() => null);
 
 async function open(page, a) {
@@ -33,7 +35,7 @@ async function row657(page, outDir, viewport) {
   await nav(page, /^Overview\b/).click();
   await page.locator('[data-executive-summary]').waitFor({ timeout: 20000 }).catch(() => f.push('Overview did not open'));
   await page.waitForTimeout(2000);
-  const ys = { summary: await top(page, '[data-executive-summary]'), stat: await top(page, '[data-stat]'), map: await top(page, '[data-value-map]') };
+  const ys = { summary: await top(page, '[data-executive-summary]'), stat: await topStat(page), map: await top(page, '[data-value-map]') };
   f.ys = JSON.stringify(ys);
   fail(f, ys.summary != null && ys.stat != null && ys.summary < ys.stat, `executive summary (${ys.summary}) is not above the stats (${ys.stat})`);
   fail(f, ys.stat != null && ys.map != null && ys.stat < ys.map, `stats (${ys.stat}) are not above the value map (${ys.map})`);
