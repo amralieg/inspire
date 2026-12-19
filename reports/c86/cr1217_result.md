@@ -1,0 +1,5 @@
+REQ-1217 ALREADY-ON-DEV e9ec039a7 (C67 start routes answer 202 on the launch board), 028266eea; tests app/backend/test/launchLedger.test.js (C67-START-SYNC-ROUTES cases incl. runplans/launch 202) and app/backend/test/c32Stab2.test.js (domains/propose time budget, partial answer), plus noCompanyNames.test.js: 3 files, 38 tests, 38 pass, 0 fail, run locally on origin/dev febd13410.
+- The three times in the row are designed bounds: runplans/launch 8.0 s = LAUNCH_ANSWER_MS 8000 (launchBoard.js, then 202 + launch id); run/check 5.9-6.5 s is under ANSWER_MS 10000 (runCheckJobs.js, then pending); domains/propose 3.2-3.3 s is one model call under its budget. Acceptance of C67 is 202/200 inside the 55 s proxy limit (walkstartsync walk PASS run 1069097161767262, both viewports). A 3 s answer bound would be a new ask, not decided here.
+- C66/C72 "needs a Build MVP walk script": app/scripts/live_walk/mvp.mjs and mvpChecks.mjs exist on dev.
+- No code change, no new test (existing tests already cover the behaviour), no live walk, no assets created. Not worked: live timing of the three routes.
+DONE febd13410
