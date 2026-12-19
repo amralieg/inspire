@@ -1,0 +1,4 @@
+REQ-BIG-01 FIXED scratch/c98_qbig01f5 fb6fad74e already on origin/dev: 8242c1010 (backend: reads past 25 MiB rerun as EXTERNAL_LINKS; widget and run-wide history reads narrowed) and 96a185eaa (MVP App shell reads EXTERNAL_LINKS chunks, no token to presigned URLs); both verified ancestors of origin/dev fb6fad74e. No new code needed.
+REQ-BIG-01 PASS local node --test on origin/dev fb6fad74e: sqlStatements + bigRetryScreens + implementHistoryLatency 35/35, noCompanyNames 11/11. Python v141_app_shell_test.py left to coordinator serverless CI.
+REQ-BIG-01 NOT-WALKABLE a >25 MiB SQL result needs a 529-use-case run; no such dataset exists and building one is a full discovery run, not a UI step. Wire tests are the proof. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE fb6fad74e
