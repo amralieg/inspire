@@ -1,0 +1,5 @@
+# craud14 result (REQ-AUD-14)
+REQ-AUD-14 NOT-CODE: the row is an update to a shared Drive slide deck (new screenshots, walkthrough GIFs, value-saved and mission slides, under 20 MB). No code path in the repo covers it, so there is no fix, no fail-first test and no live walk to run. Checked origin/dev at 43b998d47: `git log origin/dev --grep REQ-AUD-14` returns only docs commits (yreqaud14, qaud14, c104w107 results), no code commit. Earlier builders reached the same conclusion (D-32, NOT-WALKABLE).
+REQ-AUD-14 NOT-DONE: the deck itself is not updated. It needs fresh screenshots and GIFs from a live walk on an installed build, plus an in-place edit of the shared Drive file. The HARD STOP bars creating Apps and bars new runs outside my-aws, and this session stopped before any of that. The row stays OPEN and goes to the coordinator for a dedicated deck lane.
+Created assets (D-33): none. Code commits: none (no APP sha).
+BLOCKED row needs a deck-lane decision: REQ-AUD-14 is a Drive deck edit, not repo code
