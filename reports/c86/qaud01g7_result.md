@@ -4,4 +4,4 @@ REQ-AUD-01 DUPLICATE scratch/c98_qaud01g7 b27a6ed39 Umbrella parent row with no 
 Not worked: the benchmark "new agent same or higher quality than old" (R2/R16) has no row of its own and discover_redesign_requirements.md is not in the repo; recommend a child row if wanted.
 Live walk: none (umbrella, nothing to install). No code changed. No Apps, jobs, alerts, dashboards or Genie spaces created, so no D-33 cleanup.
 
-DONE 65a827a55
+DONE 80eda47e0
