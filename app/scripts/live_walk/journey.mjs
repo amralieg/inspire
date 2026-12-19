@@ -144,6 +144,18 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
+    if (a.req648) { // REQ-648: all runs ticked by default, Deselect all blocks start, Select all restores, unticked runs say "Waits"
+      const boxes = page.getByRole('checkbox', { name: /^Run / }); const ticked = () => boxes.evaluateAll((l) => l.filter((x) => x.checked).length);
+      const total = await boxes.count(); const c648 = { total, defaultTicked: await ticked() };
+      await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.waitForTimeout(800);
+      c648.noneTicked = await ticked(); c648.startDisabled = await page.locator('[data-wiz-start]').isDisabled(); c648.blockedText = (await text(page)).includes('Select at least one run to start.');
+      await page.getByRole('button', { name: 'Select all', exact: true }).click(); await page.waitForTimeout(800); c648.afterSelectAll = await ticked();
+      await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await boxes.first().check(); await page.waitForTimeout(800);
+      c648.waits = await page.locator('[data-run-mode=deferred]').count(); c648.runsNow = await page.locator('[data-run-mode=now]').count();
+      meta.req648 = c648; note(`REQ-648 review ${JSON.stringify(c648)}`);
+      const good = total >= 1 && c648.defaultTicked === total && c648.noneTicked === 0 && c648.startDisabled && c648.blockedText && c648.afterSelectAll === total && c648.runsNow === 1 && c648.waits === total - 1;
+      return { req648: c648, rag: good ? 'PASS' : 'FAIL', error: good ? undefined : `REQ-648 review checks failed: ${JSON.stringify(c648)}` };
+    }
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
@@ -287,8 +299,19 @@ if (phase === 'start') {
     if (!a.matrix && meta.session) {
       // watch the Monitor a few minutes: dump what it shows so the wait loop of the review phase is grounded
       const { page } = ctx;
+      if (a.req648) await row(ctx, 'R648_runs', 'REQ-648 Runs page: Active and Deferred tabs, Next best run line', async () => {
+        await page.goto(APP + '/#/runs', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
+        const tabs = await page.locator('[data-runs-tab]').evaluateAll((l) => l.map((e) => `${e.getAttribute('data-runs-tab')}:${e.textContent.trim()}`));
+        const nextBest = await page.locator('[data-next-best-run]').count() ? (await page.locator('[data-next-best-run]').first().innerText()).trim().slice(0, 200) : null;
+        await page.locator('[data-runs-tab=deferred]').click(); await settle(page, 1500);
+        const deferredRows = await page.locator('[data-run-row]').count(); await page.screenshot({ path: `${out}/shots/R648_runs_deferred_${ctx.viewport}.png` }).catch(() => {});
+        await page.locator('[data-runs-tab=active]').click(); await settle(page, 1500); const activeRows = await page.locator('[data-run-row]').count();
+        const r648 = { tabs, nextBest, deferredRows, activeRows, expectDeferred: (meta.req648 || {}).waits }; meta.runsPage648 = r648; note(`REQ-648 runs ${JSON.stringify(r648)}`);
+        const good = tabs.length === 2 && /^active:Active/.test(tabs[0]) && /^deferred:Deferred/.test(tabs[1]) && deferredRows === r648.expectDeferred && activeRows >= 1;
+        return { runsPage648: r648, rag: good ? 'PASS' : 'FAIL', error: good ? undefined : `REQ-648 runs page checks failed: ${JSON.stringify(r648)}` };
+      });
       await row(ctx, 'M01_monitor', 'Monitor of the launched run', async () => {
-        await page.waitForTimeout(120000);
+        await page.waitForTimeout(a.req648 ? 5000 : 120000);
         writeFileSync(`${out}/monitor_text.txt`, await text(page));
         writeFileSync(`${out}/monitor_controls.txt`, (await page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80)}`))).join('\n'));
       });
