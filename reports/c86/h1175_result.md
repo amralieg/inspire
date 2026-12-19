@@ -1,0 +1,3 @@
+# h1175: REQ-1175
+REQ-1175 NOT-WALKABLE dc1836acb Ledger row (app/docs/requirements/ledger.md line 1487) is a Governor 06 operations directive of 2026-12-15 (fill to 14 live sessions, post 14 session ids and one W03 PASS run id). It describes no product behaviour: no code site, no UI acceptance check, no test to extend. Earlier briefs wb08r2, wb08r3, wb08r4 each recorded BLOCKED/NOT-WALKABLE for the same reason. git log origin/dev --grep REQ-1175 finds no commits. No App, job, alert, dashboard or Genie space created. Recommend the coordinator close the row as an operations directive, not a product issue.
+DONE dc1836acb
