@@ -20,3 +20,5 @@ D-33 cleanup list still open: App inspire-c98-q592; workspace folders /Users/<me
 
 ## q592r3
 REQ-592 PASS walk run 362012879074121 (my-adp), build v1.6.2-rc.8-dry from dev 11d51e68a, App https://inspire-c98-q592-7405617889454112.12.azure.databricksapps.com, discovery session 1797651683277113915. Monitor page of the finished session shows "Prompt cache: 77% cached · <$1 saved" at 1440x900 (REQ-592_desktop) and 1280x800 (REQ-592_laptop); console errors 0, page errors 0, 4xx/5xx 0, failed requests 0 on both. Screenshots in reports/c86/q592_shots/. Walk script app/scripts/live_walk/walkc104w48.mjs --row 592. Version label v1.6.2-rc.8 shown in the header matches the installed build.
+D-33 cleanup done on my-adp: App inspire-c98-q592 deleted (get returns does not exist); workspace folders /Users/<me>/c98-q592-install, c98q592r1 and /Shared/inspire-ai/apps/inspire-c98-q592 deleted. Not dropped: schema vibe_scope_v514_live._inspire (shared installer schema used by other scratch Apps, not created for this run alone); discovery session rows live inside it. Not touched: other builders' folders.
+DONE 165a86577
