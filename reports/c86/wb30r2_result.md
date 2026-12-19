@@ -6,4 +6,4 @@ wb30r2: installer run 199626971407600 SUCCESS; App https://inspire-c98-wb30r1-36
 REQ-368 BLOCKED ledger row is a decision record (duplicate per q368), no code or UI to walk; nothing to prove live.
 REQ-381 BLOCKED ledger row is a deadline decision with no code; nothing to walk.
 REQ-300 / REQ-302 NOT-WALKABLE-YET per builder results: dialog needs a real access refusal; record drawer exists only in a built MVP App. Not yet attempted live; pending REQ-393 result.
-WAITING 406298859161119 my-uae read walk393 results.json and shots, record REQ-393 PASS/FAIL row, then decide REQ-175 via journey --phase start
+WAITING 848173467281493 my-uae read walk393 results in /Workspace/Users/amr.ali@databricks.com/c98wb30r1/walks/wb30r2_20261219T085426Z (results.json, shots), record REQ-393 PASS/FAIL row, then decide REQ-175 via journey --phase start
