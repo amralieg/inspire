@@ -1,0 +1,5 @@
+# yreq485: REQ-485 (below-bar card reason, one value call to action, Calculate box not clipped)
+Branch scratch/c98_yreq485 from origin/dev 327664c63. Earlier attempts q485s (DONE f062639db), q485f5 (DONE 74e526f14) and q485g6 (DONE 628fcac2f) all found the row already satisfied; re-verified, not repeated.
+REQ-485 NOT-WALKABLE 327664c63 already satisfied on dev: fixes 19faf5906 (display + source), 0535ae7ac (notebook side), 58ff416f9 (Results row); tests d43743ead, 8dfa8772c. Re-run here on dev 327664c63: frontend/test/fx87BelowBarReason.test.mjs 2 pass, noCompanyNames 11 pass, notebook cmp OK. Prior proof: serverless run 995904181603383 (28 passed, fx87_below_bar_text_test.py + v220_plain_reasons_test.py) and browser UI test fx87CardValueCta PASS at 1280 and 1440 (q485s).
+Not done: live walk on an installed scratch App. A below-bar card needs a finished discovery run with a use case that fails the quality bar; this does not fit the REQ-1088 5 min limit. Python test not re-run here (no pytest on this worker).
+No code changed, so no fail-first test added (0 lines added/removed in src and tests). No App, job or schema created (nothing to delete under D-33).
