@@ -1,0 +1,2 @@
+REQ-633 origin/dev already carries the fix (23a1218c0 status chip with Deferred and Cancelled, stats boxes; 5d253656f documents count; 26d643f69 Finished chip); ledger row still OPEN pending live walk. Build: dry-run v1.6.2-rc.7 from dev 357905845, installer job submitted on my-gcp for scratch App inspire-c98-q633s (catalog c98_wk8_inst).
+WAITING 49197745724998 my-gcp fetch walk results from /Workspace/Users/amr.ali@databricks.com/walks/q633sr1_20261219T064458Z, write REQ-633 PASS|FAIL, delete App inspire-c98-q633s and schema (D-33)
