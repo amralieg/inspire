@@ -1,0 +1,7 @@
+# g594k result (REQ-594k, Show how much the run saved vs consultant cost)
+Base origin/dev 032ed6416, branch scratch/c98_g594k. No product code changed (src 0/0, tests 0/0).
+Step 1: origin/dev already satisfies the row. Code on dev: frontend/src/lib/consultantSaved.js, components/ConsultantHours.jsx (wired in MonitorPage, ResultsPage, RunMetrics, ConfigPage), backend/lib/runValueTags.js; commits 1f4566548, 4512f59e1, ad380aa6e, 4c080b0ce, a9ddfc00c; tests c47SavedAllSurfaces and c47RunBoxesDocs (4/4 pass on this base, npm ci then node --test, 2 files), c35RunCounts, runValueTags.
+Live proof is the earlier walk of continuation c104w99r4 (scratch branch c98_c104w99r4, commit 669cdbcb8; run 1017062985311438 on my-gcp, build v1.6.2-rc.7 of dev aa1381c5c, 1440x900 and 1280x800, 0 console/page errors, 0 4xx/5xx): Review header card "Discovery effort saved, this run: $9K, 36 hours at $250 an hour"; clicking the figure opened the hours table. Since aa1381c5c, consultantSaved.js, ConsultantHours.jsx and runValueTags.js are unchanged and the diffs to MonitorPage, ResultsPage and LaunchPage contain no consultant or saved lines. No fresh install or walk was run on 032ed6416; that is the one gap, stated plainly.
+REQ-594k PASS 032ed6416 evidence: walk run 1017062985311438 my-gcp (build of dev aa1381c5c, relevant files unchanged since), tests c47SavedAllSurfaces + c47RunBoxesDocs 4/4 on 032ed6416.
+D-33: created no App, job, alert, dashboard or Genie space; nothing to delete.
+DONE
