@@ -31979,7 +31979,7 @@ def implement_is_not_found(error) -> bool:
     if str(getattr(error, "error_code", "") or "") in ("RESOURCE_DOES_NOT_EXIST", "NOT_FOUND"):
         return True
     text = str(error).lower()
-    return any(needle in text for needle in ("does not exist", "not found", "resource_does_not_exist", "not_found"))
+    return any(needle in text for needle in ("does not exist", "doesn't exist", "not found", "resource_does_not_exist", "not_found"))
 
 def implement_alert_gone(alert) -> bool:
     return str((alert or {}).get("lifecycle_state") or "ACTIVE").upper() in IMPLEMENT_ALERT_GONE
