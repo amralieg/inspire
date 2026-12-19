@@ -1,0 +1,3 @@
+# nb85 result
+REQ-671 BLOCKED coordination only: process rule for the coordinator (an AMBER on an explicit Amr ask re-queues a builder the same day; same-path and streaming checks use behaviour, not text presence). No product code path, no test can cover it, and no fix commit exists on dev (only ledger and walk-evidence commits). app/docs/audit/W72_rows.md:55 classes it OUT. Same verdict as scratch/c98_q671 (bead8b02f), scratch/c98_yreq671 (3c9fb54eb), scratch/c98_g671 (375805079). Nothing created: no App, job, alert, dashboard or Genie space.
+BLOCKED REQ-671 is coordination only, no code to fix or test
