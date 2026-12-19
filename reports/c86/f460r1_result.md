@@ -1,0 +1,2 @@
+REQ-460 FIXED b89ceae12 test app/backend/test/implementUninstallShared.test.js (already on dev; implementUninstallShared + implementUninstall 7/7 green at d019cb36a; noCompanyNames 11/11 green) READY-TO-WALK
+Continuation f460r1: f460's chain never recorded a run id (Run states: my-gcp=UNKNOWN); its Arclet folder is gone. Rebuilt dry-run v1.6.2-rc.9 from d019cb36a on this Arclet (leak scan 0 hits) and started the installer onto inspire-c98-fix768csr1 (my-gcp).
