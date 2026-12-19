@@ -2,3 +2,4 @@ REQ-633 PASS scratch/c98_yreq633 (origin/dev 327664c63) already satisfied on dev
 Live proof is inherited from q633sr2: walk run 49197745724998 on my-gcp against dev 357905845 (v1.6.2-rc.7 dry-run), 1440x900 and 1280x800, every run card shows its status chip and stats line, 0 console errors, 0 4xx/5xx, shots REQ-633_desktop.png and REQ-633_laptop.png. Dev moved to 327664c63 since; the diff 357905845..327664c63 touches 7 frontend files and none is a Runs or metrics file, so the walk was not repeated. SCOPE NOT PROVEN LIVE: Running, Deferred and Cancelled chips (every run on that workspace is Finished); covered by frontend/test/ui/c29RunCard.ui.test.mjs. Asset hash was not compared.
 D-33: this session created no App, job, alert, dashboard or Genie space. Listed from q633sr2 for Amr: schema c98_wk8_inst._inspire left (shared with other builders' Apps).
 Recommend the coordinator close the ledger row REQ-633 as DONE.
+DONE d386bfea5
