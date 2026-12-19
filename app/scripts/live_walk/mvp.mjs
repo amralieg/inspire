@@ -122,6 +122,12 @@ if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
   // hw17br4: the button shows its label while the use case schema is still being created ("Build waits for it") and stays disabled; wait for it to enable like a person does (up to 5 min), record why when it never does.
   const go = dlg.getByRole('button', { name: FINAL_BUTTON }).first();
+  // hw17br6: a refused App name (taken by an earlier walk) disables the button until a person types a free one into the last step's name field ([data-last-app-name], the product's own fix); do that once, with a name no earlier walk used.
+  const lastName = page.locator('[data-last-app-name]').first();
+  if (await lastName.count() && /used by another App/.test(await lastName.innerText().catch(() => ''))) {
+    const free = `inspire-live-walk-${Date.now().toString(36)}`;
+    await lastName.locator('input').fill(free); meta.typedFreeAppName = free; await page.waitForTimeout(3000);
+  }
   for (let w = 0; w < 100 && (await go.isDisabled().catch(() => true)); w++) await page.waitForTimeout(3000);
   if (await go.isDisabled().catch(() => true)) { meta.buildDisabledText = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(-700); throw new Error('Build it Now stayed disabled for 5 min'); }
   await go.click();
