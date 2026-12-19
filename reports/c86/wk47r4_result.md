@@ -24,3 +24,4 @@ REQ-133 NOT-STARTED
 REQ-152 NOT-STARTED
 REQ-179 NOT-STARTED
 REQ-197 NOT-STARTED
+WAITING 461539062403835 my-gcp when TERMINATED, export results from /Workspace/Users/amr.ali@databricks.com/c98wk47r4/wk47r4rev_20261219T205324Z (read-only Review walk of session 1797712663514867650), then submit mvp.mjs --session 1797712663514867650 (desktop then laptop) only if the Build MVP wizard offers an existing App (never create one), compare served hash to build, walk REQ-118 REQ-133 REQ-152 REQ-197 (REQ-179 expected NOT-WALKABLE)
