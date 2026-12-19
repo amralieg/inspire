@@ -1,0 +1,2 @@
+REQ-644 step1: origin/dev already holds the fix (0fa2e5503 shared count cache + skip flag; c7fccc2bb one scope-counts read), merged by e809d3919; test r593DataWire "REQ-644 catalog list and scope counts read once per wizard" in app/frontend/test/ui/r593DataWire.ui.test.mjs. No code change needed.
+Live walk on my-aws: building dry-run release v1.6.2-rc.9 from dev 357905845 and installing as scratch App inspire-c98-q644 (schema in amr_ali_cat).
