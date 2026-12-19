@@ -13,9 +13,9 @@ export const spec = {
       const withUc = page.locator('[data-run]');
       sid = (await withUc.count()) ? await withUc.first().getAttribute('data-run') : null;
     }
-    this.sid = sid;
-    if (!sid) return;
-    await page.goto(`${page.url().split('#')[0]}#/results/${sid}`, { waitUntil: 'domcontentloaded' });
+    // A fresh scratch App has no run of its own: open the recorded demo run's review page, which renders the same Use cases list.
+    this.sid = sid || 'demo:kinds-retail';
+    await page.goto(`${page.url().split('#')[0]}#/${sid ? `results/${sid}` : 'demo/kinds-retail/review'}`, { waitUntil: 'domcontentloaded' });
     await page.locator(ROWS).first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
   },
   async expect(page) {
