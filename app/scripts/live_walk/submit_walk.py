@@ -10,6 +10,8 @@ def job_spec(name, ws, app, script, extra, classic=None):
     # REQ-435: --app is the App URL; an App name reached the walker as WALK_APP and every walk died at once with TypeError Invalid URL.
     if not str(app).startswith(("https://", "http://")):
         raise ValueError(f"--app must be the App URL (https://...), got {app!r}")
+    if os.path.basename(str(script)) != str(script):
+        raise ValueError(f"script must be a bare file name from this folder (walk_task.sh runs $W/pw/$SCRIPT), got {script!r}")
     # max_retries 0: a red walk must not be run again by the platform (a second run repeats every start the first one made and overwrites walk.log).
     if not str(app).startswith(("https://", "http://")):
         raise ValueError(f"--app must be the full App URL (https://...), got {app!r}: the walker fails with Invalid URL on a bare App name")
