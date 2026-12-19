@@ -50,9 +50,14 @@ def private_names(path):
 
 CUSTOMER = private_names(os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES"))
 # Test workspace names: a scratch App or catalog name must never reach the public ledger.
-SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*")
+# REQ-071: an App is also quoted by its platform id (app-<6 chars>), and a scratch catalog by its owner-prefixed name with any suffix
+# (<owner>_cat_02, <owner>_<project>), so each pattern masks the whole class, not one spelling. The sign-in handle is the owner
+# written with a dot or a separator; "(?!eg)" leaves the public repo owner alone. Pieces keep this file free of the literal.
+OWNER = "am" + "r" + "[._]?" + "ali"
+SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*|\bapp-[a-z0-9]{6}\b")
 SCRATCH_WORKSPACE = re.compile(r"\bmy-(?:uae|adp|gcp|aws)\b")
-SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?amr_ali\b|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?" + OWNER.replace("[._]?", "_?") + r"(?!eg)\w*|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_PERSON = re.compile(r"\b" + OWNER + r"(?!eg)\b")
 PROFANITY = re.compile(r"(?i)\b(shit|fuck|damn|idiot|stupid|bullshit|crap|wtf|retard|moron)\w*")
 
 LEAK_KINDS = (
@@ -121,6 +126,7 @@ def sanitize(text):
     text = swap(SCRATCH_APP, "the scratch App", "scratch App name", text)
     text = swap(SCRATCH_WORKSPACE, "the scratch workspace", "scratch workspace name", text)
     text = swap(SCRATCH_CATALOG, "the scratch catalog", "scratch catalog name", text)
+    text = swap(SCRATCH_PERSON, "a user", "person sign-in handle", text)
     text = swap(EMAIL, "<email>", "email address", text)
     text = _swap_paths(text, counts)
     text = swap(URL, _url_repl, "URL", text)

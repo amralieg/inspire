@@ -56,3 +56,14 @@ def test_a_planned_default_wins_over_the_placeholder_and_a_range_floor_is_the_fa
     fill = _fill([{"name": "group_by", "type": "text", "default": PLACEHOLDER, "allowed": "", "label": "Data groups"}])
     agent_ns["normalize_genie_fill_widgets"](fill, [{"name": "group_by", "default": "region", "allowed": "all or column names"}])
     assert fill["widgets"][0]["default"] == "region"
+
+
+def test_an_or_auto_alternative_on_a_numeric_range_is_read_not_repaired(agent_ns):
+    """REQ-251: 'at least 1 or auto' (lookback_days) is read as 'at least 1', or as any value when the default is auto; it never loops the repair."""
+    fill = _fill([{"name": "lookback_days", "type": "text", "default": "auto", "allowed": "at least 1 or auto", "label": "Lookback"},
+                  {"name": "min_days", "type": "text", "default": "7", "allowed": "whole number, at least 1, or empty", "label": "Minimum"}])
+    assert agent_ns["normalize_genie_fill_widgets"](fill, []) == []
+    assert [w["allowed"] for w in fill["widgets"]] == ["", "whole number, at least 1"]
+    fill = _fill([{"name": "lookback_days", "type": "text", "default": "30", "allowed": "at least 1 or auto", "label": "Lookback"}])
+    assert agent_ns["normalize_genie_fill_widgets"](fill, []) == []
+    assert fill["widgets"][0]["allowed"] == "at least 1"
