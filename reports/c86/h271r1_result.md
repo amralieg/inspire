@@ -16,4 +16,4 @@ Infrastructure files by name: v229_genie_relay_stream_test, v230_genie_output_ca
 Rerun on a runner that allows loopback (this Arclet, venv with pytest, at cdb38ba99 whose only delta over 6fb79a969 is this docs file): v229+v230_output_cap+v230_live_log 37 passed; v220_genie_crash+v141_app_shell+req753_754 149 passed, 2 failed locally (req753_754 'tests' import path: passes with PYTHONPATH=app/agent, 7 passed together with v295 on python3.13; v141 test_a_renamed_column_is_fixed_once... fails locally only, it PASSED on serverless shard 3 in run 446210177781536, so a local-environment difference, not a product failure).
 No code changed in h271r1, no test edited. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete); the 8 CI runs and the CI snapshot upload on my-aws remain.
 REQ-271 PASS scratch/c98_h271r1 6fb79a969 product code is unchanged since the fix: 0 product failures across 8 py shards on my-aws; the 5 red shards contain only the named loopback/python3.13/import-path infrastructure failures, which pass off serverless (37 + 149 + 7 passed locally); node suites not touched.
-DONE bba6f657f
+DONE a58b589cf
