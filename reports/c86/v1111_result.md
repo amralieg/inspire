@@ -1,0 +1,3 @@
+REQ-1111 install: build v1.6.2-rc.8 (dry-run release of origin/dev 56d14ea0e) installing as scratch App inspire-c98-v1111 on my-gcp, installer run 653593905359009; walk script app/scripts/live_walk/walk1111.mjs written (Copy clipboard text vs shown SQL, scrollable statement box).
+Created for D-33 cleanup: App inspire-c98-v1111, installer job run 653593905359009, workspace folder c98v1111.
+WAITING 653593905359009 my-gcp when the installer run is SUCCESS: confirm no SP job running, read App URL and asset hash, run walk1111.mjs via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, '--' before walk args) at both viewports, fetch shots to reports/c86/shots/REQ-1111_<viewport>.png, fix if red, then delete App and jobs.
