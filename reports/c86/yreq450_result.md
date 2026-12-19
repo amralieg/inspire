@@ -4,3 +4,4 @@ Step 3: no new run. Earlier brief q450r4 (origin/scratch/c98_q450r4, DONE d4e720
 D-33: nothing created in this session (no App, job or folder); q450r4 already deleted its App and folders.
 Lines added/removed: src 0/0, tests 0/0.
 REQ-450 FIXED 6077093e2 on origin/dev; walk PASS at both viewports from q450r4 (my-adp). Ledger row REQ-450 still says OPEN: coordinator to mark it done.
+DONE 3881e6b8b9df17fbab9963afb8de8843277504bf
