@@ -17,6 +17,8 @@ export const spec = {
     });
     console.log('ASSETS', (await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()))).join(' '));
     a.raised = await page.evaluate(raiseInPage, sql);
+    a.seen = await page.evaluate(async (cat) => { const r = await fetch('/api/catalogs'); const j = await r.json().catch(() => null); const list = Array.isArray(j) ? j : (j?.catalogs || []); return { status: r.status, n: list.length, hasCatalog: list.some((c) => (c.name || c) === cat) }; }, cat).catch((e) => ({ error: String(e) }));
+    console.log('PERSON_CATALOGS', JSON.stringify(a.seen));
     await page.waitForTimeout(7000);
     const dlg = page.locator('[data-permission-dialog]');
     const btn = dlg.locator('[data-request-access]');
@@ -49,7 +51,7 @@ export const spec = {
     const links = offerBody?.links || [];
     console.log('OFFERED', offered, 'LINKS', JSON.stringify(links).slice(0, 500));
     c.ok(a.offered, 'Request access button is missing from the dialog');
-    const primary = a.layout?.buttons?.[0];
+    const primary = (a.layout?.buttons || []).find((b) => b.t);  // the icon-only close button has no text and is not an action
     c.ok(primary && /Request access/i.test(primary.t), `the first action is ${primary?.t}, not Request access`);
     if (offered) {
       c.ok(links.some((l) => /^https?:\/\//.test(l.url || '')), 'the check offers no Databricks Request for Access link');
