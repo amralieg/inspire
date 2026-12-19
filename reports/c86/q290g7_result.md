@@ -2,3 +2,4 @@ REQ-290 FIXED scratch/c98_q290g7 b27a6ed39 already on origin/dev in e80ada8d6 (s
 REQ-290 PASS (serverless test run) my-aws run 543962449128187 on origin/dev b27a6ed39, suite py, p87_zero_exception_chart_test.py + rc2_zero_chart_test.py: 24 passed, TERMINATED SUCCESS. Fail-first: prior builders showed all 4 p87 tests error against shell_core.py at e80ada8d6^.
 REQ-290 NOT-WALKABLE the live check is an as-is rebuild of an already published MVP, which needs a full discovery and build (beyond REQ-1088 5 min wait; REQ-AUD-16: the walk is the last step on the final build). The passing tests are the proof.
 No App, job, alert, dashboard or Genie space created besides the serverless test run (D-33: nothing to delete). No code change.
+DONE a4a026c5f
