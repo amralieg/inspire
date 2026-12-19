@@ -6,6 +6,13 @@ export const spec = {
   id: 'REQ-670', title: 'Build wizard Data step: no "Filter rows by column" control', needs: [],
   route: (a) => (a.session ? `/#/review/${a.session}` : `/#/demo/${a.demo || 'kinds-retail'}/review`),
   async steps(page, a) {
+    // The read-only demo has no Build MVP button (it offers Open MVP), so the walk opens a finished run of the App itself.
+    if (!a.session) {
+      const found = await page.evaluate(async () => { const d = await (await fetch('/api/defaults')).json(); const r = await fetch('/api/inspire/sessions?inspire_database=' + encodeURIComponent(d.inspireDatabase || '') + '&warehouse_id=' + encodeURIComponent(d.warehouseId || '')); const j = await r.json().catch(() => ({})); return (j.sessions || []).map((s) => ({ id: s.session_id, st: s.status || s.state || '' })); });
+      a.sessionList = found.slice(0, 5);
+      const pick = found.find((s) => /complete|done|finish|success/i.test(s.st)) || found[0];
+      if (pick) { a.session = String(pick.id); await page.goto(new URL(page.url()).origin + `/#/review/${a.session}`); }
+    }
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     a.found = { buttons: await page.getByRole('button', { name: /build mvp/i }).count() };
     await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click({ timeout: 20000 });
@@ -18,6 +25,7 @@ export const spec = {
     a.hasDataStep = await data.count();
     if (a.hasDataStep) { await data.click({ timeout: 10000 }).catch(() => {}); await page.waitForTimeout(2500); }
     a.dialogText = (await page.locator('[role=dialog]').innerText().catch(() => '')).slice(0, 4000);
+    console.log('REQ670 sessions ' + JSON.stringify(a.sessionList));
     console.log('REQ670 ' + JSON.stringify({ steps: a.steps, hasDataStep: a.hasDataStep, found: a.found, text: a.dialogText.slice(0, 600) }));
   },
   async expect(page, a) {
