@@ -18,6 +18,13 @@ def _load():
 ci = _load()
 
 
+def _load_runner():
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 class FakeApi:
     def __init__(self, have_snapshot=False):
         self.calls, self.posts, self.have = [], [], have_snapshot
@@ -186,3 +193,32 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_node_suites_get_node_and_npm_provisioned_when_the_image_has_none(tmp_path, monkeypatch):
+    """REQ-1471: the serverless image has no npm (FileNotFoundError npm); the runner must pip-install a node toolchain and put its bin dir on PATH."""
+    runner = _load_runner()
+    calls = []
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    for tool in ("node", "npm"):
+        (bindir / tool).write_text("#!/bin/sh\n")
+    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: None)
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (calls.append(cmd) or (0, str(bindir) + "\n")))
+    env = runner.ensure_node({"PATH": "/usr/bin"})
+    assert any("nodejs-wheel-binaries" in c for cmd in calls for c in cmd)
+    assert env["PATH"].split(os.pathsep)[0] == str(bindir)
+
+
+def test_node_already_on_the_image_is_left_alone(monkeypatch):
+    runner = _load_runner()
+    monkeypatch.setattr(runner.shutil, "which", lambda name, path=None: "/usr/bin/" + name)
+    monkeypatch.setattr(runner, "run", lambda *a, **k: pytest.fail("must not install"))
+    assert runner.ensure_node({"PATH": "/usr/bin"}) == {"PATH": "/usr/bin"}
+
+
+def test_runner_has_no_bare_npm_call_outside_ensure_node():
+    # REQ-1471 closing grep: every npm call goes through the env that ensure_node returns
+    src = open(os.path.join(SCRIPTS, "serverless_ci_runner.py")).read()
+    assert 'run(["npm", "ci", "--no-audit", "--no-fund"], cwd)' not in src
+    assert "ensure_node(" in src
