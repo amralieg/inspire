@@ -21,3 +21,6 @@ D-33 cleanup still owed: App inspire-c98-c104w86c1, schema amr_ali_cat.c98_c104w
 Lines: src 0, tests 0 (this session).
 
 c104w86c1r4 (07:20Z): Discover run 547559718227472 TERMINATED:SUCCESS (my-aws). Review walk run 1113196937729206 (my-aws, 1440x900, session 179766362312645084): R01_list PASS, R02_detail PASS, R03_value PASS, 0 console errors, 0 bad responses. REQ-080 stays BLOCKED until MVP build and page walk finish.
+MVP build walk (mvp.mjs, desktop, build starts) submitted: run 749647723591249 on my-aws, results in /Workspace/Users/amr.ali@databricks.com/c98c104w86c1/c104w86c1r4mvp_20261219T072151Z. Not worked on: laptop MVP walk, REQ-080 page walk at 1440x900 and 1280x800, the 4 remaining REQ-071 string hits, D-33 cleanup (App inspire-c98-c104w86c1, schema amr_ali_cat.c98_c104w86c1_src, workspace folders c98c104w86c1 and inspire-c98-c104w86c1, ~/rcset_c104w86c1.json).
+Lines: src 0, tests 0.
+WAITING 749647723591249 my-aws when the run is TERMINATED, read results.json (MVP build state); then mvp.mjs --session 179766362312645084 --vp laptop --no-start, REQ-080 page walk at 1440x900 and 1280x800 (App pages open in the usual time), then D-33 cleanup
