@@ -22,7 +22,10 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   const m0 = mark(log);
   await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(page, 8000);
   const home = await txt(page);
-  const links = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href^="#/"]')].map((x) => x.getAttribute('href')))]);
+  // wb77r22: the MVP App opens on the Genie screen with no anchors; build the section links from the page id in the hash (links.js SECTIONS).
+  const pid = (page.url().match(/#\/([^/?]+)/) || [])[1];
+  const SECTIONS = ['work', 'dashboard', 'plan', 'performance', 'runs', 'alerts', 'settings'];
+  const links = pid ? SECTIONS.map((s) => `#/${pid}/${s}`) : await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href^="#/"]')].map((x) => x.getAttribute('href')))]);
   res.meta.pages[`home_${viewport}`] = { url: page.url().replace(APP, ''), text: home.slice(0, 900), links };
   const asset = await page.evaluate(() => [...document.querySelectorAll('script[src],link[href]')].map((e) => e.src || e.href).filter((u) => /assets\//.test(u)).map((u) => u.split('/').pop()));
   res.meta.assets = asset;
@@ -36,6 +39,7 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     for (const mm of t.matchAll(MONEY)) money.push(`${href}: ${mm[0].replace(/\s+/g, ' ')}`);
     if (!compared) {
       const rowBtn = page.locator('tbody tr, [role=row]').nth(1);
+      res.meta.pages[`${href}_${viewport}`].rows = await rowBtn.count();
       if (await rowBtn.count()) {
         await rowBtn.click({ timeout: 5000 }).catch(() => {}); await settle(page, 3500);
         const c = await page.locator('[data-compared]').first().innerText({ timeout: 6000 }).catch(() => null);
