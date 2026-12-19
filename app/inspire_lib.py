@@ -11722,6 +11722,7 @@ GENIE_NUMBER_FORMAT_RULE = ("Every number written into top_reasons, recommended_
                             "this check never reads recommended_action, whose next step names the record and its amount together. "
                             "No top_reasons or recommended_action text holds an empty name, such as 'is in , where' (leave that fact out like a missing number).")
 GENIE_NUMBER_TEXT_SOURCE = '''import math as _inspire_math
+import re as _inspire_re
 import numbers as _inspire_numbers
 
 
@@ -11777,10 +11778,14 @@ def fmt_rank(r):
     return f"{rank:,}{suffix}"
 
 
+_inspire_packed_facts = _inspire_re.compile(r"[0-9][^,;]*[,;] (?!against )(?![a-z ]*needs [0-9])[^,;]*[0-9]")
+
 def keep_reasons(facts):
+    # REQ-1473: a text that packs a second number after ', ' or '; ' (apart from ', against' and a count with its minimum) is left out like
+    # a missing number, so the check that stops the run on it never meets one.
     kept = []
     for text, numbers in facts:
-        if text not in kept and not any(is_missing(n) for n in numbers):
+        if text not in kept and not any(is_missing(n) for n in numbers) and not _inspire_packed_facts.search(str(text)):
             kept.append(text)
     return kept[:3]
 '''
@@ -12635,7 +12640,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "fcff18134670b3957a6209ca3549a3cf3ac5a04a94cda94774b79703bfdf1c42", "size": 304765}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "71c38b2bcce2cfd559468a647e643e8eff94eb507cb000fdfdf332d4b99cb8a5", "size": 306697}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
