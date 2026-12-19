@@ -132,6 +132,14 @@ def init_git(root):
     return True
 
 
+def suite_to_use(suite, which=shutil.which):
+    """REQ-1460: the node suites need node, and every one but backend also needs npm (`npm ci`); the serverless image can carry node without npm."""
+    if suite not in ("backend", "shell", "frontend"):
+        return suite
+    need = ("node",) if suite == "backend" else ("node", "npm")
+    return suite if all(which(b) for b in need) else "py"
+
+
 def main(sha, suite, shard, files_globs, snapshot):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
@@ -143,9 +151,9 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
-        print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
+    use = suite_to_use(suite)
+    if use != suite:
+        print("node or npm not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
         use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
