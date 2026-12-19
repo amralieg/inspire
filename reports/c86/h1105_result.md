@@ -1,0 +1,2 @@
+REQ-1105 DUPLICATE dc1836acb Walk-status note (walk506b install run FAILED, "installer task Workload failed"), not product behaviour; no acceptance check. Ledger row 1417 already marks it "duplicate per builder | not in RC2 scope". Superseded by REQ-1108 (App compute ACTIVE wait, ledger row 1420) and REQ-1111 (walk506d reinstall, row 1423); wb04, wb04r1 and wb04r2 results all record the same (xreq1105). No earlier REQ-1105 commit on origin/dev. Nothing to fix, nothing walkable, no App, job or schema created (D-33: nothing to delete).
+DONE 4d465ccf1
