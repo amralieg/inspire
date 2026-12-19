@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { currentToken } from './walkToken.mjs';
+import { isForeignPage } from './pageScope.mjs';
 export { currentToken };
 
 export const VIEWPORTS = {
@@ -42,11 +43,12 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     extraHTTPHeaders: { Authorization: `Bearer ${currentToken()}` },
   });
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
-  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [], foreignErrors: [] };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
-  page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(scrub(m.text()).slice(0, 400)); });
-  page.on('pageerror', (e) => log.pageErrors.push(scrub(e.message).slice(0, 400)));
+  const into = (own, text) => (isForeignPage(page.url(), appHost) ? log.foreignErrors : own).push(scrub(text).slice(0, 400));
+  page.on('console', (m) => { if (m.type() === 'error') into(log.consoleErrors, m.text()); });
+  page.on('pageerror', (e) => into(log.pageErrors, e.message));
   page.on('response', (r) => {
     const u = new URL(r.url());
     if (u.host === appHost && r.status() >= 400) {
