@@ -428,3 +428,38 @@ def test_a_per_user_app_never_asks_which_output_tables_exist(agent_ns, sdk_stub)
     inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0, page_tables=[RESULT])
     assert not any(s.startswith("SELECT lower(table_name)") for s in spark.statements)
     assert [s for s in spark.statements if s.startswith("GRANT")] == _assumption_writes(agent_ns, fresh=True)[2:] + _feedback_writes(agent_ns)[2:]
+
+
+class UnreadableSibling(OutputsCatalog):
+    """A Catalog whose every statement about one other use case's table is refused, as the App's service principal sees it."""
+    def __init__(self, denied, present, **kwargs):
+        super().__init__(present, **kwargs)
+        self.denied = denied
+
+    def sql(self, statement, *args, **kwargs):
+        text = (" ".join(str(statement).split()) + " " + " ".join(str(v) for v in (kwargs.get("args") or {}).values())).replace("`", "")
+        if self.denied in text:
+            self.statements.append(text)
+            raise RuntimeError(f"PERMISSION_DENIED: Principal 'app-1 churn-desk' does not have SELECT on Table '{self.denied}'.")
+        return super().sql(statement, *args, **kwargs)
+
+
+def test_another_use_cases_page_the_app_cannot_read_is_kept_and_does_not_refuse_this_deploy(agent_ns, sdk_stub):
+    # REQ-404 / REQ-1414: the shared App also serves a page of another use case whose table this App cannot read. The deploy keeps that page
+    # as it was and names it in a warning; it used to raise 'cannot read a table it needs' and refuse this use case's own page.
+    other = "main.inspire.other_uc_results"
+    answers = [NEW_APP[0], NEW_APP[1], dict(NEW_APP[1], user_api_scopes=["sql:restricted-query", "genie"]), NO_AUDIENCE] + NEW_APP[2:]
+    user_app = lambda c: dict(c, spec=dict(c["spec"], outputs=dict(c["spec"]["outputs"], app_access="user", app_options={"decisions": True})))
+    spark = UnreadableSibling(other, {"churn_out_closed"})
+    inst, context, _calls, _imported = _deploy_inspire(agent_ns, list(answers))
+    inst.spark = spark
+    context = user_app(context)
+    fields = inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0, page_tables=[RESULT, other])
+    assert fields["app_url"] == "https://churn-desk.example"
+    assert any(other in w and "stays as it was" in w for w in fields["_warnings"]), fields.get("_warnings")
+    own_denied = UnreadableSibling(RESULT, {"churn_out_closed"})
+    inst2, context2, _c, _i = _deploy_inspire(agent_ns, list(answers))
+    inst2.spark = own_denied
+    context2 = user_app(context2)
+    with pytest.raises(Exception, match="PERMISSION_DENIED"):
+        inst2._implement_deploy_app(context2, "churn-desk", SHELL_FILES, READS, poll_s=0, page_tables=[RESULT, other])

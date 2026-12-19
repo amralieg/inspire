@@ -70219,16 +70219,24 @@ class JobLauncher:
                                             f"read it; each needs SELECT and MODIFY on {table}")
                             self.logger.warning(f"[IMPLEMENT-PROTECTED-WRITER FIRED] {context['uc_id']}: {warnings[-1]}")
                         continue
-                    warnings += self._implement_app_write_grants(table, client_id, chosen.get("app_options"),
-                                                                 access[table] if table in access else self._implement_access_rows(table),
-                                                                 ran, per_user=True, decides=table in decided,
-                                                                 feedback=table == context["result_table"],
-                                                                 settings=table == context["result_table"] and bool(implement_page_settings(context.get("asset_status"))),
-                                                                 impact=implement_use_case_impact(context["use_case"]) if table == context["result_table"] else None)
-                    warnings += self._implement_app_sibling_access(table, INSPIRE_SCENARIOS_SUFFIX, INSPIRE_SCENARIO_COLUMNS,
-                                                                    IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
-                    warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
-                                                                    IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
+                    try:
+                        warnings += self._implement_app_write_grants(table, client_id, chosen.get("app_options"),
+                                                                     access[table] if table in access else self._implement_access_rows(table),
+                                                                     ran, per_user=True, decides=table in decided,
+                                                                     feedback=table == context["result_table"],
+                                                                     settings=table == context["result_table"] and bool(implement_page_settings(context.get("asset_status"))),
+                                                                     impact=implement_use_case_impact(context["use_case"]) if table == context["result_table"] else None)
+                        warnings += self._implement_app_sibling_access(table, INSPIRE_SCENARIOS_SUFFIX, INSPIRE_SCENARIO_COLUMNS,
+                                                                        IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
+                        warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
+                                                                        IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
+                    except Exception as error:
+                        # REQ-404: a page of another use case that this App cannot read stays as it was; only this use case's own table refuses the build.
+                        if table == context["result_table"] or not _IMPLEMENT_TABLE_DENIED_RE.search(str(error)):
+                            raise
+                        warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: the page of another use case on {table} stays as it was, because the App "
+                                        f"cannot read that table: {redact_error(error)[:200]}")
+                        self.logger.warning(f"[IMPLEMENT-FOREIGN-PAGE-KEPT] {context['uc_id']}: {warnings[-1]}")
                 audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "", permissions)
                 # AUTO-2: the person who started the build is granted the same read set on every object the build created.
                 builder_denied = self._implement_builder_object_grants(list(views) + [r for r in [context.get("reasons_view") or ""] if r], ran)
