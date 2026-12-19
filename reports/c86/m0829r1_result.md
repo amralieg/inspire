@@ -1,2 +1,2 @@
 REQ-0829 DUPLICATE scratch/c98_m0829r1 85941850f Row (ledger.md:1142, state BUILDING, "not in RC2 scope") is a coordinator status note ("builders s3spec, wgen3; S3 spec done; wgen3 waiting on its MVP build"), not a product defect. It is the S3 sub-item of REQ-0825 (ledger.md:1138, "REQ-0089 S1, S3-S6": "S3 Opus spec s3spec running"), tracked there. No app code or failing behaviour; git log origin/dev --grep REQ-0829 returns no commits. Same conclusion as the earlier attempt on origin/scratch/c98_m0829 (80ffe7d91). Live walk: NOT-WALKABLE (no UI behaviour). Created no Apps, jobs, alerts, dashboards or Genie spaces. No code change, no install, no serverless run.
-DONE 85941850f
+DONE c09e9dc43
