@@ -29,12 +29,13 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 
 def drop_mentioning(root, files, module):
-    """Split files into (kept, dropped): dropped are the test files that mention the module."""
+    """Split files into (kept, dropped): dropped are the test files that import the module (an import statement, not the word in a string or comment)."""
+    pat = re.compile(r"^[ \t]*(?:import|from)[ \t]+" + re.escape(module) + r"\b", re.M)
     dropped = []
     for f in files:
         try:
             with open(os.path.join(root, f), errors="replace") as fh:
-                if re.search(r"\b" + re.escape(module) + r"\b", fh.read()):
+                if pat.search(fh.read()):
                     dropped.append(f)
         except OSError:
             pass
