@@ -1,0 +1,5 @@
+REQ-1123 PASS scratch/c98_xreq1123 65749d6aa origin/dev already satisfies the row: fix 2819149d4 (placeTags takes measure(text); ValueMap measures in the page's 12px bold font) is an ancestor of origin/dev. Fail-first test test/c66Wave812Labels.test.mjs ("labels stay clear ... measured wider than the estimate") passes on dev, 7/7 locally. Closing grep: the only 7.5-per-char site is estimateWidth in src/lib/valueMapTags.js, the fallback.
+REQ-1123 PASS desktop 1440x900 and laptop 1280x800: live walk by q1123r3sr4 on scratch App inspire-c98-q1123 (my-gcp, build v1.6.2-rc.7 from f9962d431, run 162413828826405 SUCCESS), 0 console errors, 0 bad responses, screenshots REQ-812_desktop.png and REQ-812_laptop.png; evidence commit 16898fcde on dev. No new walk run: the value-map code is unchanged since f9962d431 on dev, and the App from that walk is already deleted (D-33).
+Remaining: the ledger row 1437 still says OPEN with the stale walk593f note; the coordinator should flip it DONE. Not changed here (no code change, 0 lines added/removed in src and tests).
+D-33: this session created no App, job, alert, dashboard or Genie space.
+DONE 65749d6aa
