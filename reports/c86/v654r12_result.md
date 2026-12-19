@@ -32,4 +32,4 @@ REQ-300 PASS build v1.6.2-rc.9 (branch scratch/c98_v654r12 at dac393256, dry-run
 REQ-408 FAIL both viewports (not in this brief): facts.schemaRequest false, POST /api/access-request carries table securables; first file to look at app/frontend/src/lib/accessRequest.js and the backend access-request builder. The run state FAILED comes from these rows only.
 D-33 cleanup done: dropped schema amr_ali_cat_02.c98_v654_fx (3 tables); revoked MANAGE on catalog amr_ali_cat_02 from the walk SP; App SP catalog grants on amr_ali_cat_02 verified (USE SCHEMA, SELECT, READ METADATA, USE CATALOG, BROWSE, READ VOLUME; SELECT was missing after the walk, so re-granted by hand); deleted workspace folders walks/v654*, c98v654r12 (installer upload). App inspire-c98-c104w09 reused and left (never deleted, no App created). No job, alert, dashboard or Genie space created. No Preview/Readiness/Validate/Repair/MVP/Generate assets started (L-gen, L-fix respected).
 REQ-654 PASS (run 752839816989703, earlier row, unchanged).
-DONE e86dcbce3
+DONE 01f03a3de
