@@ -9,12 +9,23 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     const uc = a.uc || String(await page.getByRole('checkbox', { name: UC_SELECT }).first().getAttribute('aria-label')).replace(/^Select /, '');
     await page.getByText(uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-    const d = page.locator('[role=dialog]');
+    // the open use case drawer is last in the DOM: the first match is a list row under its overlay
+    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).last().click();
+    const d = page.locator('[role=dialog]').last();
     await d.waitFor({ timeout: 20000 });
-    for (let i = 0; i < 8 && !(await d.locator('[data-wizard-page="adjustments"]').count()); i++) {
-      await d.getByRole('button', { name: /^Next/ }).first().click({ timeout: 15000 });
-      await page.waitForTimeout(2500);
+    // the Discover run already values every row, so Edit value opens the summary; Recalculate there opens the wizard (never Accept and save)
+    const rc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
+    for (let i = 0; i < 10 && !(await d.locator('[data-wizard-page="adjustments"]').count()); i++) {
+      await d.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
+      const next = d.getByRole('button', { name: /^Next$/ });
+      if (!(await next.count())) break;
+      for (let t = 0; t < 120 && await next.isDisabled(); t++) await page.waitForTimeout(1000);
+      if (await next.isDisabled()) break;
+      const before = await d.innerText();
+      await next.click({ timeout: 15000 });
+      for (let t = 0; t < 120 && (await d.innerText()) === before; t++) await page.waitForTimeout(1000);
+      await page.waitForTimeout(1500);
     }
     await d.locator('[data-adj-add]').click();
     const r1 = d.locator('[data-adjustment-row]').first();
@@ -29,7 +40,7 @@ export const spec = {
     await page.waitForTimeout(10000);
   },
   async expect(page) {
-    const c = checks(); const d = page.locator('[role=dialog]');
+    const c = checks(); const d = page.locator('[role=dialog]').last();
     if (!(await c.visible(d.locator('[data-wizard-page="adjustments"]'), 'Your adjustments step not reached'))) return c.failures;
     c.ok(await d.locator('[data-adjustment-row]').count() === 2, 'expected 2 adjustment rows');
     c.ok(/Your adjustments/i.test(await d.innerText()), 'no "Your adjustments" title');
