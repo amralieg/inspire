@@ -26,7 +26,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
     try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim(), unit: cur }); } catch (err) { setError(err?.message || 'go/inspire could not save this number.'); }
   };
   const field = (key, label, props = {}) => (
-    <label className="block text-caption font-semibold text-text-secondary">{label}
+    <label className="block text-sm font-semibold text-text-secondary">{label}
       <input dir="auto" {...props} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} className={`${FIELD} mt-0.5 font-normal`} />
     </label>
   );
@@ -35,8 +35,8 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
       <div className="space-y-3">
         <p className="text-sm text-text-secondary">Current number <span data-panel-amount="" className="ms-1 text-lg font-extrabold text-text-primary">{text}</span></p>
         <div>
-          <p className="text-caption font-semibold text-text-primary">How did I calculate it</p>
-          <div className="mt-1 space-y-1 text-caption text-text-secondary">
+          <p className="text-sm font-semibold text-text-primary">How did I calculate it</p>
+          <div className="mt-1 space-y-1 text-sm text-text-secondary">
             {yearly?.manual ? <p>{`Set by ${yearly.manual.by}: ${yearly.manual.reason}`}</p>
               : Array.isArray(yearly?.parts) && yearly.parts.length ? yearly.parts.map((p) => (
                 <p key={p.id}><span className="font-semibold text-text-primary">{`${p.label}: `}</span>{(p.inputs || []).map((i) => inputText(i, unit)).join(' × ')}{` = ${moneyText(unit, p.amount)}`}</p>
@@ -56,10 +56,10 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
         {manual && (
           <div className="space-y-2">
             {field('amount', 'Number', { type: 'number', min: 0 })}
-            <p data-run-currency="" className="text-caption font-semibold text-text-secondary">Currency: {currencyLabel(cur)}</p>
+            <p data-run-currency="" className="text-sm font-semibold text-text-secondary">Currency: {currencyLabel(cur)}</p>
             {field('by', 'By whom', { type: 'text' })}
             {field('reason', 'Reason', { type: 'text' })}
-            {error && <PlainMessage text={error} role="alert" className="text-caption text-danger-fg" />}
+            {error && <PlainMessage text={error} role="alert" className="text-sm text-danger-fg" />}
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">

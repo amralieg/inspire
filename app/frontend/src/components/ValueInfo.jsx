@@ -16,7 +16,7 @@ export default function ValueInfo({ className = '' }) {
         className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2">
         <Info size={14} aria-hidden="true" />
       </button>
-      <span id={id} role="tooltip" hidden={!shown} data-value-info-text="" className="absolute start-0 top-full z-50 mt-1 w-72 whitespace-normal rounded-md border border-border bg-surface p-2 text-start text-caption font-normal normal-case leading-snug text-text-primary shadow-lg">
+      <span id={id} role="tooltip" hidden={!shown} data-value-info-text="" className="absolute start-0 top-full z-50 mt-1 w-72 whitespace-normal rounded-md border border-border bg-surface p-2 text-start text-sm font-normal normal-case leading-snug text-text-primary shadow-lg">
         <ol className="list-decimal ps-4">{VALUE_DISCLAIMER_POINTS.map((t) => <li key={t}>{t}</li>)}</ol>
       </span>
     </span>
