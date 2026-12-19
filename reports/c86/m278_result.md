@@ -1,0 +1,2 @@
+REQ-278 NOT-WALKABLE scratch/c98_m278 8e6c7589c The row is a frontend test failure (implementBadges.ui timed out waiting for the App Style tab), not a UI behaviour. origin/dev already satisfies it: the test opens the App-look fold of Where it lives before auditing the look tabs (implementBadges.ui.test.mjs lines 28-30) and asserts app-style is reached. Run locally on origin/dev 8e6c7589c, test/ui/implementBadges.ui.test.mjs: 1 test, pass 1, fail 0. No code change; no App, job or other asset created, so nothing to delete (D-33).
+DONE 8e6c7589c
