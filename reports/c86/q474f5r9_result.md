@@ -26,3 +26,4 @@ Continuation q474f5r9 (Arclet inspire-w6): journey run 917204095783159 SUCCESS o
 REQ-474_desktop PASS 1440x900, build branch scratch/c98_q474f5r9 (e83158c78), App https://inspire-c98-q474f5r7-7474654331476930.aws.databricksapps.com, journey session 1797654849913824142 (Discover run 771069081931799 SUCCESS), walk run 676283389611429 on my-aws, results q474f5r7_20261219T044529Z, 0 console errors, 0 bad responses
 REQ-474_laptop PASS 1280x800, same build, App and walk run 676283389611429, 0 console errors, 0 bad responses
 D-33 cleanup done and verified on my-aws: deleted App inspire-c98-q474f5r7, folder c98q474f5r7 (incl. results), installer folder /Workspace/Shared/inspire-ai/apps/inspire-c98-q474f5r7, schema amr_ali_cat.c98_q474f5r7_fx. No separate installer schema found. Nothing refused. No product change, so no new test. Not worked: Medium and below.
+DONE afc1fe78b
