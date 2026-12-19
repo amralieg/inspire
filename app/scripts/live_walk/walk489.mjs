@@ -1,5 +1,5 @@
 // REQ-489: a value total reads as business value at stake, never as a run's cost; every value disclaimer has a warning icon before it.
-// Usage: no args. Start page -> Runs list (Get Started) -> first run's Results page. A run with no value yet shows no label: that is a FAIL (nothing to confirm), never a silent PASS.
+// Usage: no args. Start page -> Runs list -> first run's Review page. A run with no value yet shows no label: that is a FAIL (nothing to confirm), never a silent PASS.
 import { checks, main } from './rowwalk.mjs';
 export const LABEL = 'Business value at stake';
 // The label is styled uppercase, so innerText returns it in capitals: match without case.

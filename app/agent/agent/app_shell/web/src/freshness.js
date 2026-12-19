@@ -141,6 +141,15 @@ export function lastRunText(run) {
   return { result, tone, text: message ? `${heading}: ${message}` : heading };
 }
 
+// The one line Genie shows under its header: the live step while a build runs, else how the last run ended (the freshness response carries `result`, never the runs-list `status`).
+export function buildLineOf(fresh, now = Date.now(), typical = null) {
+  if (fresh?.active) return stepText(fresh.active, now, typical);
+  if (fresh?.last_run && !fresh.last_run.result) return runFlag(fresh.last_run.status).text === 'Not recorded' ? '' : latestRunText(fresh.last_run, now);
+  if (!fresh?.last_run) return '';
+  const when = stampText(fresh.last_run.started, now);
+  return `Latest run${when ? `, ${when}` : ''}: ${lastRunText(fresh.last_run).text}.`;
+}
+
 export function lastRunNote(fresh) {
   const run = fresh?.last_run;
   if (!run || run.result === 'succeeded') return null;

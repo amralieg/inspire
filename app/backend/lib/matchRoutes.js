@@ -7,7 +7,7 @@
 //        Answers { state: 'none'|'running'|'done'|'failed', inputs: [{ input_no, name, description }] (from __inspire_match_input),
 //                  reports: Report[] (from __inspire_match.report_json, latest event_at per input_no),
 //                  decisions: [{ input_no, piece_no, decision, event_at }] (from __inspire_match_decision, latest event_at per piece wins) }.
-//        state 'none' means the session has no match input (not a Match run): the Monitor and Results pages then show nothing extra.
+//        state 'none' means the session has no match input (not a Match run): the Monitor and Review pages then show nothing extra.
 //        With run_id the state follows the job run (deps.readRun); without it, 'done' once every input has a report.
 //   POST /api/inspire/match/decision { inspire_database, warehouse_id, session_id, input_no, piece_no, decision: keep|drop|use_known_data }
 //        Appends one row to __inspire_match_decision. Answers { ok: true }.

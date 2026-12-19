@@ -26,3 +26,12 @@ test('CLAUDE.md live-walk section names the Apps API check and the number-vs-SQL
   assert.match(s3, /SQL/);
   assert.match(s3, /Never check with curl and a token/);
 });
+
+// REQ-AUD-16: the final live walk is the last step before a build goes to the owner, after every feature and bug is done.
+test('CLAUDE.md live-walk section makes the live walk the last step before handing to the owner', () => {
+  const claude = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  const s3 = claude.split(/^### Live walks/m)[1].split(/^## /m)[0];
+  assert.match(s3, /REQ-AUD-16/);
+  assert.match(s3, /last (thing|step) before (you )?hand/i);
+  assert.match(s3, /every feature and bug/i);
+});

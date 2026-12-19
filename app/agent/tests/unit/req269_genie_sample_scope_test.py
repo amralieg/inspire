@@ -35,3 +35,18 @@ def test_a_count_over_the_scopes_own_source_table_is_whole_table_and_never_sampl
     assert "sample" not in out.casefold(), out
     assert out.endswith("Counted over the whole trips table."), out
     assert "(sample-based)" not in out
+
+
+def test_a_count_answered_from_the_page_context_with_no_genie_call_still_names_the_first_run_sample():
+    out = shell_agent.finish_text("There are 1,000 trips in the current results.", "How many trips are there in total?", scope=SCOPE)
+    assert out.endswith("Counted over the first-run sample of 1,000 records."), out
+
+
+def test_a_non_count_answer_from_the_page_context_gets_no_scope_line():
+    out = shell_agent.finish_text("The page shows the open trips first.", "What does this page show?", scope=SCOPE)
+    assert "Counted over" not in out, out
+
+
+def test_an_all_rows_scope_adds_no_sample_line_without_a_genie_call():
+    out = shell_agent.finish_text("There are 9 trips.", "How many trips are there?", scope={"scope": "all", "table": SOURCE})
+    assert "Counted over" not in out, out
