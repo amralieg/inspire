@@ -1,11 +1,12 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { discoverEndedWell } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
+import { aiKindsProblem } from './aiKindsCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
@@ -277,6 +278,10 @@ if (phase === 'review') {
       await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
     await openReview(ctx0);
+    if (a['expect-kinds']) await row(ctx0, 'K01_ai_kinds', `Review: the Discover run proposed the AI kinds ${a['expect-kinds']}`, async () => {
+      const bodies = readdirSync(out).filter((f) => /^api_.*use.?case/i.test(f)).map((f) => { try { return JSON.parse(readFileSync(`${out}/${f}`, 'utf8')); } catch { return null; } }).filter(Boolean);
+      const problem = aiKindsProblem(bodies, a['expect-kinds']); if (problem) throw new Error(problem);
+    });
     const uc = await pickUc(ctx0);
     meta.uc = uc; note(`picked use case: ${uc}`);
     await reviewScreens(ctx0, uc, !a['read-only']); // --read-only: value dialog opened, never Recalculate/Accept
