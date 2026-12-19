@@ -1,4 +1,6 @@
 # wb47s result (REQ-607 609 610 611 612 614)
 Branch scratch/c98_wb47s from origin/dev 8e6c7589c. No prior origin/scratch/c98_wb47 existed. Dry-run build v1.6.2-rc.9 of dev, scratch App inspire-c98-wb47 on my-aws (catalog amr_ali_cat).
 REQ-614 evidence so far: dry-run of dev on this machine: work-folder assets are hard links (inode 17882374, 13 links) to the shared cache; no -b scratch folder left.
-WAITING install my-aws finish drive_install (it/install.log), then submit walks 609/610/611/612
+Install: installer run 163144902923695 on my-aws (drive_install.py log ../it/install.log, settings ~/rcset_wb47s.json, tag v1.6.2-rc.9 = dev 8e6c7589c, work /home/amr.ali/c98w/wb47s/work). App inspire-c98-wb47, workspace folder c98wb47s, schema in amr_ali_cat.
+Plan after install: (a) confirm App SP has no job running; (b) walk612 --tables <two readable tables> via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, '--' before walk args); (c) journey.mjs start phase to create a session with use cases, then walk609/walk610 --session ID (610+611 share walk610.mjs); compare avg score with SQL; (d) 607 MVP-follow-job button walk if a session reaches MVP; REQ-611 Expected ROI half superseded by REQ-780, rename half checked in walk610; (e) D-33 delete App inspire-c98-wb47, jobs, folder c98wb47s, schemas.
+WAITING 163144902923695 my-aws when the installer run is SUCCESS: resume from ../it/install.log, read App URL, submit walks per Plan above
