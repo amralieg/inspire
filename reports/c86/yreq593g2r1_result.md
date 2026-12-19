@@ -5,3 +5,4 @@ yreq593g2r1: run 179608827803331 (walk620, my-uae) FAILED: all 8 rows (4 ids x 2
 REQ-593g-2 FIXED-ON-DEV origin/dev 7a5a087ae; PASS walk run 586091546832129 (my-uae, 1440x900 + 1280x800 per q593g2r9).
 Cleanup (D-33): App inspire-c98-q593g2 and schema inspire_01.c98_q593g2 already absent on my-uae (get returns does-not-exist); deleted workspace walk folders q593g2r7_*, q593g2r9_*, yreq593g2_*. Nothing left.
 Lines added/removed: src 0/0, tests 0/0.
+DONE c1ba75b70
