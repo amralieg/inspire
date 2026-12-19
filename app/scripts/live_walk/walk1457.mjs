@@ -45,6 +45,9 @@ for (const vp of viewports) {
       if (await setRecipients(value)) meta.recipientsSetAt = meta.recipientsSetAt || k;
       const n = dlg.getByRole('button', { name: /^Next/ });
       for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(2000);
+      // The wizard re-plans after a change: wait for a Next or the final button before giving up.
+      for (let w = 0; w < 20 && !(await n.count()) && !(await dlg.getByRole('button', { name: FINAL }).count()); w++) await page.waitForTimeout(1500);
+      if (await dlg.getByRole('button', { name: FINAL }).count()) return 'final';
       if (!(await n.count())) return 'no-next';
       await n.first().click(); await page.waitForTimeout(3000);
       if (/is not a user of this workspace|are not users of this workspace/.test(await alertsText())) return 'refused-at-next';
