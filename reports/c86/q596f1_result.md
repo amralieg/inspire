@@ -1,0 +1,4 @@
+REQ-596 FIXED-ON-DEV scratch/c98_q596f1 357905845 origin/dev already satisfies the row; no code change. Landed: f8d81c3b5 / 3ef009437 / 95460eb7a (capability check, shared refusal sentence), 7fee74920 (implement_job ok:false blocks Build), d0ac07497 + f56c97084 (check only after asset choice; ImplementWizard.jsx:1151-1161 assetsChosen gate), 1115deb13 + 3ac2abd31 (no Permission Required dialog on load). Files present at dev: backend/lib/capabilityCheck.js, frontend/test/capabilityBlocks.test.mjs.
+REQ-596 PASS c104w11 walk on dev (3b055444d, "all five rows PASS" incl. REQ-596) and earlier r4 walk 804426442613716 at both viewports; branch q596g7r1 recorded gh-run-50438524472 backend node suite at b27a6ed39, no failure in implementRoutes/inspireSpGrants/fx91NoSpText.
+No new App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No new run submitted (serverless node CI hold). Not worked: re-walk; no code change needed.
+DONE 357905845
