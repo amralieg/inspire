@@ -8,3 +8,4 @@ REQ-548 PASS d3e8b1a94 (dry-run v1.6.2-rc.9 build) HOME_desktop_dark 1440x900, s
 REQ-548 PASS d3e8b1a94 HOME_laptop_dark 1280x800, same run 911390302716971: html class dark, 200, 0 console errors, 0 4xx/5xx; screenshot reports/c86/wb40r1_shots/HOME_laptop_dark.png viewed. Gap: served asset hash vs build not compared, and no pixel value was measured against Omnigent (visual check only).
 D-33: deleted App inspire-c98-wb40 (DELETING confirmed), workspace folders inspire-ai/apps/inspire-c98-wb40, c98wb40, c98wb40walks, walks_wb40r1. SKIPPED: the installer's schema in an existing my-uae catalog (name not recoverable from this Arclet, dropping a guessed schema is destructive); no job or dashboard created by the walk remains (serverless submit runs only).
 Rows 540/541/542/543/551 stay BLOCKED (not walkable without a generated MVP App or, for 551, an audit with no UI); they are not DONE.
+DONE 16a78a91b
