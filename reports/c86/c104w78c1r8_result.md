@@ -41,3 +41,4 @@ REQ-381 BLOCKED - umbrella row ("every UI row DONE and live-walked"); only the r
 Note: the desktop review walk logged value calls POST /value/case-plan, POST /value/preview, PUT /value/answers and POST /value/run-review (all 200) in a walk flagged read-only; the laptop walk logged only GETs. Possible read-only violation in the value dialog, first file: app/scripts/live_walk/journey.mjs (review phase).
 REQ-350 BLOCKED (no generated App, no MVP build; Agent page removed on dev by 644203329). REQ-393 FAIL stands (walk393.mjs:20).
 D-33 cleanup NOT DONE: my delete commands (App inspire-c98-c104w78c1r1, schemas amrali_wwi.c98_c104w78_src and amrali_wwi.c98_c104w78c1r1_inst, workspace folders c98walks and c98c104w78c1r4) were refused by the auto-mode permission classifier ("Destructive or Unwanted Actions"); not retried or routed around. Still existing, for the coordinator or Amr to remove.
+DONE 404eecf36
