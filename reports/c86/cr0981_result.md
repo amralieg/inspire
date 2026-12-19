@@ -5,3 +5,4 @@ APP n/a (no code commit; nothing to merge)
 NOT-WALKED: no UI or agent change; no App, job, alert, dashboard or Genie space created (D-33: none to delete).
 Not done: an in-product "open another deployed version" feature (for example a version picker) was never specified; it needs a spec from the coordinator before any build.
 noCompanyNames.test.js run on this branch: see commit; no code touched.
+DONE 7c28d3959
