@@ -4003,8 +4003,11 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
         : `   📋 usecases: ${plural(rows.length, 'row')} for session ${session_id}`
     );
     // REQ-171: each use case carries the Data Filters of its session's Table Scope, so the App shows them on the use case.
-    const sessionScopes = await tableScopesOfRows(req, warehouse_id, catalog, schema, rows);
-    const builtScopes = await builtScopesOfRows(req, warehouse_id, catalog, schema, rows);
+    // REQ-1389: the two reads depend only on the rows' session ids, so they share one warehouse round (the Review list waited on both in turn).
+    const [sessionScopes, builtScopes] = await Promise.all([
+      tableScopesOfRows(req, warehouse_id, catalog, schema, rows),
+      builtScopesOfRows(req, warehouse_id, catalog, schema, rows),
+    ]);
     for (const row of rows) {
       const chosen = builtScopes.built.get(`${row.session_id}|${row.id}`);
       const scopes = chosen !== undefined ? chosen : sessionScopes.get(String(row.session_id));
