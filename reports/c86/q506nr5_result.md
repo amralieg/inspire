@@ -38,3 +38,8 @@ B03_start PASS Start Use Case MVP with Genie clicked, run 758003777188397
 B04_open_mvp FAIL MVP cell stayed "Building…" for 26 min (01:48-02:14) although MVP jobs 269954259871751 and 984627735964500 ended SUCCESS; no Open MVP, run 758003777188397
 B05_mvp_page_data FAIL no built MVP page reachable (B04), run 758003777188397
 B06_mvp_assets_green FAIL no built MVP page reachable (B04), run 758003777188397
+q506nr5: root cause of B04: runs 269954259871751 and 984627735964500 (job 375624300803080, notebook mvp/v1/AI057UC002, refresh_requested_by=build) ended SUCCESS but only fill the use-case result table; no App, dashboard, Genie space or alert was created and no MVP App exists on my-aws, so the MVP cell never leaves "Building…". Repro: mvp.mjs --session 1797641059714649505 --vp desktop on a build of dev f3d5c064c (v1.6.2-rc.9). First file to look at: app/scripts/live_walk/mvp.mjs B04 wait loop for the poll and the backend MVP build orchestration that should start after the notebook run (no code change made: no clean repro of the product step in this session).
+REQ506_walk506_1440x900 BLOCKED needs a built MVP App URL; none exists (B04)
+REQ506_walk506_1280x800 BLOCKED needs a built MVP App URL; none exists (B04)
+q506nr5 D-33 cleanup done and re-checked: deleted App inspire-c98-q506n, schema amr_ali_cat.c98_q506n_fx, workspace folder c98q506n, walk folders walks/q506nr1_*, q506nr2_*, q506nr3_*, q506nr4_*. No install schema existed. Not touched: walks/q506r2smoke_* (not created by this chain).
+BLOCKED MVP build never creates its assets (B04 FAIL, run 758003777188397), so walk506 has no App to run on; fix the MVP build step then re-walk on a fresh scratch App
