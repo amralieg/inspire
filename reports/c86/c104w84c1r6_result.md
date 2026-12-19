@@ -18,3 +18,4 @@ REQ-067 BLOCKED review rows PASS at both viewports; the two-currency figure and 
 REQ-329 BLOCKED the Discover fixture has no Grouping step, so a chosen Grouping reaching the run is not exercised live; dev-side proof a10_ports_test.py b1-b3, v329 test 5.
 D-33 cleanup: deleted App inspire-c98-c104w84c1 (state DELETING at write time), schema amrali_wwi.c98_c104w84c1_src (with 4 tables), workspace folders c98c104w84c1, c98c104w84c1r2, c98c104w84c1r4, c98c104w84c1r5 and the App bundle folder. Walk jobs were one-time runs and no longer exist. Left alone: shared installer catalog c98_wk8_inst (not created by this task, other builders use it). No refused deletes.
 Lines added/removed: src 0/0, tests 0/0 (docs only).
+DONE f68ae1307
