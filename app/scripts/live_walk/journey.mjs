@@ -106,7 +106,16 @@ async function wizard(ctx, launchRun) {
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
-  await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next('W03_data'); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000);
+  await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => {
+    // REQ-603 (--check603): /api/relationships must fire on its own once Classify finishes, with no click on Next.
+    const rel = []; if (a.check603) page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/relationships') rel.push(Date.now()); });
+    await next('W03_data'); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000);
+    if (a.check603) {
+      const t0 = Date.now(); while (!rel.length && Date.now() - t0 < 180000) await page.waitForTimeout(1000);
+      meta.req603 = { relationshipsCalls: rel.length, onClassifyStep: await page.locator('[data-wiz-step=tree]').count() > 0, waitedMs: Date.now() - t0 };
+      note(`REQ-603: ${JSON.stringify(meta.req603)}`);
+      if (!rel.length || !meta.req603.onClassifyStep) throw new Error(`REQ-603: /api/relationships not requested while on Classify (${JSON.stringify(meta.req603)})`);
+    }
     const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
     if (moved.length) { note(`W04_classify: included ${moved.length} excluded ${moved.length === 1 ? 'table' : 'tables'}: ${moved.join(', ')}`); await settle(page, 1500); }
   });
