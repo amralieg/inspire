@@ -1,0 +1,2 @@
+REQ-1081 NOT-WALKABLE scratch/c98_m1081 80ffe7d91 Process directive (shard CI/walks across my-* profiles), not a UI row. Already satisfied on origin/dev: app/scripts/serverless_ci.py supports --profile and --shard i/n (6728302b7, e9bb5490d, 285c23b90), covered by app/agent/tests/test_serverless_ci.py (shard 2/4, 3/4, 5/4 refused). No earlier REQ-1081 commits. Not run locally: pytest is not installed on this Arclet (unittest import errored); the coordinator's serverless Python CI is the proof. No code change, no Apps/jobs created.
+DONE 80ffe7d91
