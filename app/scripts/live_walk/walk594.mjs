@@ -35,11 +35,14 @@ export const spec = {
       const title = await d.locator('[data-kind-title]').first().innerText().catch(() => '');
       r.pages.push({ name, pageId, title });
       if (name === 'Kinds') {
-        for (const k of ['Brand perception', 'External factor']) {
-          const cb = d.getByRole('checkbox', { name: `Include ${k}`, exact: true });
-          r.kinds[k] = (await cb.count()) > 0;
-          if (r.kinds[k] && !(await cb.isChecked())) await cb.check().catch(async () => { await cb.evaluate((e) => e.click()); });
+        // The plan names each kind for the use case (valueCasePlan.js: label = model name || default), so find the two kinds by position in the driver list (valueDrivers.json order: ..., brand_perception, external_factor), not by a fixed label.
+        const boxes = d.getByRole('checkbox', { name: /^Include / });
+        const n = await boxes.count(); r.kindCount = n; r.labels = [];
+        for (let i = 0; i < n; i++) {
+          r.labels.push((await boxes.nth(i).getAttribute('aria-label')).replace(/^Include /, ''));
+          if (!(await boxes.nth(i).isChecked())) await boxes.nth(i).check().catch(async () => { await boxes.nth(i).evaluate((e) => e.click()); });
         }
+        r.kinds['Brand perception'] = n >= 7; r.kinds['External factor'] = n >= 7; r.brand = r.labels[n - 2]; r.external = r.labels[n - 1];
         if (a.out) await page.screenshot({ path: `${a.out}/shots/REQ-594c_kinds_${page.viewportSize().width}.png` }).catch(() => {});
       }
       if (name === 'Market and public data' && !r.market) {
@@ -76,10 +79,10 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks(); const r = a.r || { kinds: {}, pages: [] };
-    c.ok(r.kinds['Brand perception'], 'Kinds step has no "Include Brand perception"');
-    c.ok(r.kinds['External factor'], 'Kinds step has no "Include External factor"');
-    c.ok(r.pages.some((p) => /brand perception/i.test(p.title)), `no own page titled Brand perception; titles ${r.pages.map((p) => p.title).join(' > ')}`);
-    c.ok(r.pages.some((p) => /external factor/i.test(p.title)), 'no own page titled External factor');
+    c.ok(r.kinds['Brand perception'], 'Kinds step lists fewer than 7 kinds (no Brand perception)');
+    c.ok(r.kinds['External factor'], 'Kinds step lists fewer than 7 kinds (no External factor)');
+    c.ok(r.pages.some((p) => p.title && p.title === r.brand), `no own page titled ${r.brand} (Brand perception); labels ${(r.labels || []).join(' / ')}; titles ${r.pages.map((p) => p.title).join(' > ')}`);
+    c.ok(r.pages.some((p) => p.title && p.title === r.external), `no own page titled ${r.external} (External factor)`);
     c.ok(r.market, 'Market and public data step never reached');
     if (r.market) {
       c.ok(r.market.source > 0, 'Marketplace source button missing');
