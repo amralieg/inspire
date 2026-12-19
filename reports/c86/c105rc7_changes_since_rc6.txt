@@ -1,0 +1,1398 @@
+f0c9779c3 app: merge merge11 Monitor page shows the per-person session refusal with Request Access, frontend dist rebuilt (REQ-1392, REQ-1400)
+f23b59fb7 app: rebuild frontend dist for the Monitor refusal fix (REQ-1392, REQ-1400)
+eb45a68f1 test: REQ-541 REQ-542 REQ-543 result final line
+6d08727ea test: REQ-541 REQ-542 REQ-543 live walk PASS both viewports, D-33 cleanup done
+ab932c169 app: merge c104fx06 Monitor names unreadable tables with Request Access, dist deletions restored (REQ-1392, REQ-1400)
+d490ec50a test: REQ-543 walk waits on the tour Next button, not the zero-box fixed-position wrapper (REQ-543, REQ-1202)
+49ab099a0 test: result last line (REQ-591)
+35ce16eab test: REQ-591 launch walk result, cleanup (REQ-591 REQ-600 REQ-601 REQ-602)
+bfadd87df test: c104w41r6 MVP read-back B04..B06, REQ-552/551 row checks, walk527 submitted, WAITING (REQ-541, REQ-542, REQ-543, REQ-551, REQ-552)
+46a27d929 test: c104w51r5 walk rows for the Discover wizard (REQ-600, REQ-601, REQ-602, REQ-591)
+10f1a5c44 test: c104w41r5 MVP read-back walk submitted, WAITING (REQ-541 REQ-542 REQ-543 REQ-551 REQ-552)
+043defcd0 app: merge9 lands four dev CI fixes and the q248 port; dev goes from 8 failing tests to 5 known (REQ-248, REQ-765)
+d3fbdb872 app: Monitor names the unreadable tables with Request Access and reads no run route for a session it cannot open (REQ-1392, REQ-1400)
+ea85a25f7 app: merge q461 (REQ-461)
+39b0cac6a app: merge q438r2 (REQ-438)
+394adbac9 app: merge q434r2sr4 (REQ-434)
+4e3a0cacf app: merge q1442r2 (REQ-1442)
+7408d9950 app: merge q1253sr7 (REQ-1253)
+d0919fdb3 test: REQ-555 walk falls back to the row Generate docs button in the read-only demo; walk resubmitted
+cee14951c test: REQ-560 result DONE
+9f449c14b test: REQ-560 live demo walk PASS on my-aws, cleanup done
+9e6f3425f test: REQ-576 walker opens Why? before counting the disclaimer; live walk PASS on my-adp, result and screenshots
+1b04f4666 test: REQ-575 run-card walker skips the Demo row and checks the filter banner, not the capped list count
+e75f83998 test: REQ-584 live walk of the wizard Links step, 12 of 12 rows PASS on my-gcp, cleanup verified
+bca1acf13 test: REQ-562 one-row live walk for the Re-generate docs label
+1ce2f0a8a test: REQ-584 live walk of the wizard Links step (joins by name), run submitted on my-gcp
+e12a879ec test: REQ-575 walkers route to #/start (the app's hash for the runs page), not /#/choose which lands on the landing page
+a1ff58640 test: REQ-576 one-row live walker (disclaimer once above first value, value box red)
+f5c068a01 test: REQ-544 live walk presses Recalculate to open the five-step dialog; q544r3 rows PASS at 1440x900 and 1280x800
+2f991045d test: REQ-560 walk waits for the lazy page spinner to clear before checking values
+0d77171d1 test: REQ-577 result DONE
+62dd39589 test: REQ-577 re-walk S01-S05 PASS at 1440x900 and 1280x800, scratch App deleted
+5f2e4765b test: REQ-560 live walk of Open the demo (recorded build, read-only note, use cases with values)
+c6b7d9b78 test: REQ-583 live walk of the Find-data scope dev warning, PASS on my-aws (REQ-583)
+0da00c6c1 test: REQ-444 live walk walker and PASS result at both viewports (REQ-444)
+d28ee900a test: REQ-577 walk accepts the REQ-587 Data step labels; first-pass rows S01-S04 PASS, re-walk submitted
+a455af3e0 test: REQ-570 r3 walk570 opens the session this identity launched (--session); WAITING on Discover run
+d7ec4db7a test: REQ-492 walker presses Recalculate in the Edit value panel (REQ-771) to reach the wizard diagram
+bbae2f7a4 test: REQ-577 walks submitted on installed build; result WAITING on walk runs
+43069eee8 test: REQ-547 one-row live walk for samples pick on the Data step
+b6374ec9d test: REQ-570 r2 walker opens a Finished run (first run was still starting or unreadable)
+72b007315 test: REQ-482 walker opens Calculate again and asks the plan from Next (not the facts loading)
+dad625a8c test: REQ-492 walker clicks its own row's value button, not the first page-wide one the detail drawer covers
+5cf75b545 test: REQ-505 live walk PASS on both viewports, walk skips the sample card (REQ-505)
+45acfb116 test: REQ-512e live walk PASS at 1440x900 and 1280x800
+d600800a6 test: REQ-292 walker reads Review First run value after a blank line and falls back to the last step text (REQ-292)
+50216aabb test: REQ-543 walk opens the generated App with tour=auto so the tour can start in an automated browser (REQ-543, REQ-1202)
+c0746b915 test: REQ-570 r1 session probe walk and result file
+1455b8f33 test: REQ-512c result DONE (REQ-512c)
+0fb8e3e23 test: REQ-512c live walk PASS at 1440x900 and 1280x800, App and jobs cleaned (REQ-512c)
+83c27db35 test: REQ-292 walker reads the Review step First run row whose value is on the next line (REQ-292)
+ab8e4d3f2 test: merge q424sr2 (REQ-424)
+b18b41305 test: merge q507r3 (REQ-507)
+f511553b3 test: merge q1202r5 (REQ-1202)
+add1ce823 test: merge q425r2 (REQ-425)
+b2fd28e62 test: merge q1197r7 (REQ-1197)
+a4cea93d1 test: merge w1457xsr5 (REQ-1457)
+c8aabdc67 test: merge wksecr1sr4 (REQ-460)
+54d8dd6a5 test: merge q436r1 (REQ-436)
+b52238a13 test: merge q1228r1 (REQ-1228)
+62f870b25 test: REQ-489 walker matches the uppercase-styled value label without case
+943f23ab4 test: walk512e opens the demo through Get Started (REQ-512e)
+2c98982a6 test: REQ-453 one-row live walk walk453.mjs; q453sr2 result, journey run submitted (REQ-453)
+7701040c0 test: REQ-512c walk run 3 failed on a walker arg (script path); resubmitted as 352714640938187 (REQ-512c)
+db47b6aa7 test: REQ-512c journey done, walk512c submitted as run 181129533905179 (REQ-512c)
+2c76dbdb6 app: merge C103 merge1 to dev (REQ-1394, REQ-1408, REQ-586, REQ-1260, REQ-393, REQ-420, REQ-471, REQ-472, REQ-634, REQ-879)
+83fcb8bad test: REQ-482 live walker for the Calculate value spinner and still-working line, result file (WAITING)
+5b6a05054 test: REQ-292 walk step cap raised so the wizard reaches the Plan step (REQ-292)
+0d40bcf40 test: REQ-512c walk run 2 failed on a walker arg (App name instead of URL); resubmitted as 91899203702041 (REQ-512c)
+fb9ff59d3 test: REQ-520 walker judges each Home section and accepts a hash-route row with no HTTP status (REQ-520)
+387ebac5f test: REQ-457 walker waits for the Build wizard heading and steps before reading; q457r4 result, re-walk waiting (REQ-457)
+b195b2c20 test: walk512e live walk of the Review list columns (REQ-512e)
+a1f3026bd test: REQ-489 walk waits for the Runs list and its value box instead of a fixed 3 s (REQ-489)
+0c79aeff3 test: REQ-512c walker rerun with 3 tables, result file
+f67e7b898 test: REQ-520 walker measures the column like the decided test (REQ-520)
+22b5fc3d9 test: REQ-438 live walk of score and value boxes on the Review cards (REQ-438)
+eec5137ef test: REQ-292 walk picks Advanced build settings, resubmitted after App read grant (REQ-292)
+13a92c85f test: q1442r2 DONE line (REQ-1442)
+96a51ba53 test: q1442r2 REQ-1442 walked live PASS at both viewports (REQ-1442)
+cf6dc0817 test: REQ-424 live walk row for the App self-check record on the Start page
+6da2f6f26 test: REQ-527/543 live walk on the generated App FAILS on the tour start; mvp walk records the Open App link (REQ-527, REQ-543, REQ-1202)
+47e23d170 test: REQ-425 one-row walk of the Unity Gateway model check, result row PASS (REQ-425)
+6f03fa270 test: REQ-292 walk records the failing wizard step (REQ-292)
+95f392b89 test: REQ-1197 q1197r7 DONE sha
+06ad78ea8 test: REQ-1197 q1197r7 DONE line
+c83d02308 test: REQ-1197 q1197r7 result, B06 root cause (walker reads filter facet), D-33 cleanup done
+4dc1d8a80 test: REQ-1457 w1457xsr5 DONE sha
+b5d577895 test: REQ-1457 w1457xsr5 DONE line
+ea17f0b25 test: REQ-1457 w1457xsr5 viewport mapping fix and D-33 cleanup
+0b29395e2 test: REQ-1457 w1457xsr5 walk rows laptop PASS, desktop FAIL (walker no-next)
+3dc5cbc43 test: REQ-434 walker opens the Calculate dialog through Recalculate, rows CARD DRAWER EXPORT pass, rerun submitted (REQ-434)
+3c3295191 test: q1442r1 result, installer fixed and resubmitted, WAITING (REQ-1442)
+f7afff975 test: REQ-292 walk picks the wizard dialog (two dialogs matched) (REQ-292)
+744a4be69 test: REQ-507 walker waits for each wizard page to change before the next click (REQ-507)
+41655d2d3 test: wksecr1sr4 result final line (REQ-460)
+78cc84ba9 test: wksecr1sr4 result final line (REQ-460)
+e3fd83f57 test: wksecr1sr4 REQ-460 FAIL (permission dialog recurs), D-33 cleanup done (REQ-518, REQ-AUD-03, REQ-460)
+081e390d3 test: REQ-1197 q1197r6 result, B04/B05 PASS, B06 FAIL, diagnostic re-walk submitted
+f69e1579f test: REQ-1457 walk 1 FAIL (env grant), walk 2 submitted
+83a39b30c test: REQ-1197 B06 walk row quotes what the page shows beside each missing asset label
+3c4b91312 agent: rc_install prep uses the installer's stamped release tag, not the dry-run key (REQ-1442)
+3448d2c78 agent: regenerate thin notebooks to pin the merged inspire_lib.py sha256 (REQ-1394, REQ-1408, REQ-586)
+da227996e test: REQ-1228 one-row walk for GET /api/app on a generated App, result NOT-WALKABLE on the Inspire App (REQ-1228)
+f2cf9aea0 test: REQ-434 value disclaimer walk (card, drawer, dialog, exports), run submitted (REQ-434)
+40a474dcc test: REQ-292 walk finds the Forecasting use case by search (REQ-292)
+409dc6571 test: REQ-292 review walk for First run vs Plan scope; run submitted (REQ-292)
+ebf036f09 test: REQ-1457 w1457xsr3 walk submitted, waiting (REQ-1457)
+d676c255b test: REQ-1197 q1197r5 Open MVP re-walk submitted, REQ-004 and REQ-022 waiting on runs
+547693331 test: q1442 result, REQ-1442 already on dev, install submitted (REQ-1442)
+b904078a7 agent: REQ-434 q434r2s progress, discovery run still running
+4458fc77f test: REQ-1457 w1457xsr2 install done, discovery session launched, waiting (REQ-1457)
+183ec1722 test: wksecr1sr3 MVP build resubmitted after granting App SP EXECUTE on the stage schema mask and filter functions (REQ-518, REQ-AUD-03, REQ-460)
+ad4637ef7 test: REQ-1457 w1457xsr1 interim result, installer run 175913210316098 waiting (REQ-1457)
+3fccbaf73 test: merge w669sr2 (REQ-669)
+c98c6c4ce test: merge w472r10sr3 (REQ-472)
+223747112 test: merge q471sr2 (REQ-471)
+d54fd59d5 test: merge q420r3 (REQ-420)
+f11f45be5 test: merge q393r1 (REQ-393)
+4210737c8 app: merge q1408 (REQ-1394, REQ-1408)
+87d82b648 app: merge q1260r2 (REQ-1260)
+e9800246b test: merge q1146 (REQ-1146)
+76350ba80 test: merge q1107r3 (REQ-0879, REQ-1107)
+88aab6a8d test: REQ-1457 w1457xs walker from br2 and interim result (REQ-1457)
+4394efb29 app: a no-page-left status reason keeps the page problem (REQ-1408, REQ-1394)
+0bcbd363a test: REQ-472 w472r10sr3 result points at the walk commit
+481728de1 test: REQ-472 w472r10sr3 walk rows a,b,d,e,f and D-33 cleanup
+5f408c3c5 app: merge REQ-089 quiet app-reads check for a gone built App (REQ-089)
+9539817a0 app: merge REQ-138 value totals skip a summary table without kpi_baseline instead of answering 500 (REQ-138)
+02a9d6aca test: w669sr2 result DONE line (REQ-669)
+aa46438f3 test: w669sr2 REQ-669 desktop and laptop live walk rows PASS (REQ-669)
+61f976c30 test: wksecr1sr2 MVP builds resubmitted after granting App SP the stage schema (REQ-518, REQ-AUD-03, REQ-460)
+be0fb63a2 test: REQ-527/543 rowwalk spec for the generated App with dry-run test; q1202r3 WAITING on Build MVP (REQ-1202)
+a8f5867ea test: REQ-1260 G21 cold preflight timing walk
+c681ea469 test: REQ-472 w472r10sr2 discovery done, walk run 173700624701419 submitted
+6c4b59bd0 test: REQ-1197 q1197r4 Build MVP walk read, REQ-004 and REQ-022 waiting on MVP build runs
+386e66a6b test: wksecr1sr1 REQ-518 and REQ-AUD-03 walk rows FAIL (walker route), MVP builds submitted for REQ-460 (REQ-518, REQ-AUD-03, REQ-460)
+4b25b207e test: w669sr1 WAITING two journey start walks for REQ-669 (REQ-669)
+bb9c60e96 test: REQ-472 w472r10sr1 waiting on discovery run 9326988160709
+e9ef235e3 test: REQ-1146 walk634 T-DASH-01 binds each dataset parameter to its default (empty MULTI list, NULL range) before running the SQL; the agent and its decided te
+d2a812b65 test: q1197r3 result, Build MVP walks submitted (REQ-1197, REQ-004, REQ-022)
+5365c79a4 app: merge REQ-089 quiet app-reads check for a gone built App (REQ-089)
+e444abcf3 test: w669s WAITING installer run for REQ-669 live walk (REQ-669)
+404a77eb2 test: live walk W03 expands every schema of --tables, not only the first (REQ-669)
+9e1b7941e test: wksecr1s continuation, REQ-518 and REQ-AUD-03 walks submitted (REQ-518, REQ-AUD-03, REQ-460)
+792afe7a9 test: REQ-472 w472r10s reinstalled App on my-aws, discovery start walk submitted
+f9acd9cd5 app: REQ-1260 the preflight source check reads the whole-catalog scope only when it builds an offer, one SQL less on the cold path
+134dd2610 test: REQ-138 q138r7 DONE line (REQ-138)
+ccd5338ff test: REQ-138 q138r7 cleanup done, result DONE (REQ-138)
+ec9949918 test: REQ-138 q138r7 walk rows J01-M01 PASS at 1440x900 and 1280x800 on my-adp (REQ-138)
+c4e724474 test: fixappreadsr6 DONE line (REQ-089)
+0f4bf082c test: fixappreadsr6 D-33 cleanup done, REQ-089 closed (REQ-089)
+bf1ff69dd test: fixappreadsr6 REQ-089 PASS at 1440x900 and 1280x800, cleanup pending (REQ-089)
+dfd720c82 test: fixappreadsr5 walk089 fixed for a use case with no value, waiting on run 835478863158314 (REQ-089)
+f7dae87d2 test: REQ-138 q138r6 walks failed on App name instead of URL, resubmitted on my-adp (REQ-138)
+3c185ff6e test: walk089 opens the value dialog through Calculate value when the use case has no value yet (REQ-089)
+148523054 test: REQ-138 q138r5 W03 root cause (own-object filter hides _inspire_ schema), walks resubmitted on my-adp (REQ-138)
+bce6b3ac2 test: REQ-420 Start page walker and q420r3 interim result (REQ-420)
+603d20ceb test: App principal walk grant plan carries USE CATALOG, USE SCHEMA, SELECT and READ METADATA (REQ-1116)
+d14ecfeea test: walk check B02s accepts the Build step App storage row (REQ-528)
+c12cb4e5e test: REQ-138 q138r4 install SUCCESS on my-adp, grants done, journey start walk submitted (REQ-138)
+95b21a90f test: fixappreadsr4 App service principal granted source-table read, walk resubmitted, waiting on run 644981183366467 (REQ-089)
+0f84dce40 test: REQ-1116 the App principal grant plan carries USE CATALOG, USE SCHEMA, SELECT and READ METADATA, so the Build MVP walk setup no longer stops the wizard at
+fb15771e2 app: committed root tree holds no reports folder (REQ-321)
+5fa15b41a app: previous alert recipients read through parseExactJson (REQ-248)
+52850d0e3 agent: restore the notebook size margin, 35 KB of banner comments and one dead helper cut (REQ-277)
+07ac5320d test: REQ-138 q138r3 fix verified, fixed build installing on my-adp (REQ-138)
+a5de383d6 test: fixappreadsr3 walk resubmitted after walker grant, waiting on run 738951155129693 (REQ-089)
+0d19bb650 test: REQ-277 fix277 result file
+8d5da0bde agent: cut 35388 bytes from the agent library to restore the notebook size margin (REQ-277)
+6855e1edf test: REQ-138 q138r3 result seeded from q138r2 (REQ-138)
+995e79dad test: B02s accepts the Build step App storage row as the decided-storage line and keeps full step texts (REQ-528b)
+606961a44 app: REQ-321 the committed root tree holds no reports/ folder, so the repo-root layout tests pass again
+ac2deaef7 app: run cards with no computed value say Not calculated instead of a dash (REQ-096)
+92b9bc568 app: REQ-138 value totals skip a summary table without kpi_baseline instead of answering 500 (REQ-138)
+68ab3458b test: walk089 opens the wizard via Start Use Case MVP when no live MVP exists; fixappreadsr2 waiting on walk run (REQ-089)
+ae28e310d test: B02s storage walk records step texts and closes wizard after the shot; wb1r4 result (REQ-528b)
+362988e65 app: read the kept alert recipients of the previous build through parseExactJson, the one JSON reader for agent JSON (REQ-248)
+18b78c107 test: REQ-277 result file
+3ae620bf8 app: REQ-277 the App shell's shell_redact.py carries the notebook's contract-examples redaction clause again; embed, notebooks and bundle regenerated
+15c604a5a test: fixappreadsr1 walk submitted, waiting on run 483356150449943 (REQ-089)
+0535e1650 test: Build MVP storage-step walk row B02s with fail-first dry-run test (REQ-528b)
+3c5ce016b test: REQ-138 q138r1 result: installer SUCCESS, walk submitted (REQ-138)
+38195ac73 test: fixappreads waiting on installer run 567189343199756 (REQ-089)
+58c327238 test: REQ-138 q138 result: fix already on dev, live install submitted
+9bec1cfcf app: app-reads answers 200 unknown for a gone built App when the page asks quiet (REQ-089)
+3500b5d58 test: update 4 stale decided-test expected values to the shipped behaviour (REQ-070, Step 16, D-C102-4)
+e57b7bba6 app: in-progress run cards show Not calculated (REQ-096)
+9f8dee1b4 test: update 4 stale decided-test expectations to shipped behaviour (REQ-070)
+e1f0a1d74 test: REQ-472 w472r10 rows carried over; row f results of run 596204114105869 lost with deleted workspace folders, reinstall started
+3d16c1496 test: REQ-472 w472r8 walker opens Advanced for the Value filter; rows a,d,e PASS, b not exercised; re-walk submitted
+1fc340440 test: REQ-472 w472r7 walker fixes (Value combobox, Data scope choice, page order), re-walk submitted
+eaa83f2d8 test: REQ-472 w472r6 root cause of failed review run, abdef walk submitted
+d21cbbed3 app: a source the App cannot read no longer stops Next on the Data step; the last step shows the refusal and access action (REQ-037)
+9e66a153d app: plan and submit refuse an alert recipient who is not a workspace user before the build starts (REQ-1457)
+84bc0c25b agent: the group_by variable may hold only the widget's value, so the Grouping the person asked for is the one the run uses (REQ-329)
+87c2367a5 agent: contract examples in a refusal reach the repair unredacted and a repeat refusal ignores frame line and row count (REQ-1427, REQ-1467)
+d24618293 agent: acceptance thresholds read through inspire_accepted count as read and a saved value wins, empty missed= with accepted=True is no missed, rules tell Genie
+087a94ab7 app: re-queue only rows marked auto or discover, so the value dialog open and close issue no extra PUT (REQ-449, REQ-472)
+8ff7fb3e2 test: REQ-472 a/b/d/e/f live walker and w472r3 result (WAITING discovery run)
+3fbcb85bb app: REQ-1466 demo replay answers an unrecorded optional folder probe as an empty 200, so Open the demo logs no 404
+1d8a701c5 app: every auto-calculated value gets the LLM review: re-queue values whose review failed or whose data changed, never a person's value (REQ-472)
+8de38ad72 infra: installer revokes the write privileges an older build left on the App for source catalogs (REQ-1468)
+b58bdc971 test: wksec install proof PASS, journey walk submitted (REQ-518, REQ-AUD-03, REQ-460)
+ca82e451e test: wksec walkers for REQ-518 and REQ-460, install in progress (REQ-518, REQ-460, REQ-AUD-03)
+35b3f84d6 agent: tell Genie not_applicable takes only the acceptance threshold widgets and VALUE_AT_STAKE_FORMULA never names value_at_stake (REQ-1467)
+5d61d783c app: hours input never rounds to 0 and an hours estimate that only mentions a column is marked assumed; rebuilt frontend dist (REQ-768)
+ac83b936b test: Alert tick plan test asserts the build list and the recipient refusal (REQ-1457)
+9ff349b55 test: first build with Alert ticked plans the alert step; mvp walk can tick Alert (REQ-1457)
+5d86e23fb test: REQ-800 scripted live lifecycle lane (install, discovery, goals, build, vibe change, App works, uninstall) with a step-plan test
+57432144f app: REQ-0048 ledger_publish --kinds adds Kind and Severity columns and a totals line
+0f0ece39b agent: REQ-294 merge guard fails a merge that drops lines a parent added to the agent notebook
+03abd20b2 agent: REQ-252 an App or dashboard not recorded as published is failed, even with no error text
+e885ca4e7 app: REQ-330 a raw tab-separated copy of the Genie rows is dropped from the answer text, so the Genie table is the one table
+f312095ec app: REQ-770 REQ-651 name Edit and value Edit share one face (pencil + Edit, bg-surface, text-text-primary), valueEdit test, dist rebuilt
+13275e3df agent: merge scratch/c98_devgreen4 (REQ-003 REQ-1454 REQ-1456), dist rebuilt
+11917c208 agent: merge scratch/c98_r017 (REQ-017-059)
+270f0b2cc app: rebuild frontend dist after the wizard and Request access fixes (REQ-1454)
+1db8301f1 app: REQ-017 REQ-059 trim MVP page copy, page-copy guard and header test (fail on dev, pass after); rebuilt frontend dist
+148f51493 app: merge fix768, value inputs not read from data are marked assumed and data inputs name the records or column read; rebuilt frontend dist (REQ-768)
+5c53184e6 app: REQ-768 value inputs name the data read or are marked assumed; scaled estimates marked assumed; fail-first live-path test
+846a57c69 agent: merge fixemb, regenerate stale discover and generate notebooks so the CI embed check passes (REQ-1454, REQ-071)
+64d09564c agent: regenerate stale discover and generate notebooks (REQ-1454, REQ-071)
+202b7719d infra: merge fix071, leak step scans commit messages only after dev, neutral fixture email (REQ-071, REQ-1454)
+157557f14 test: keep email shapes out of the leak-scan test files themselves (REQ-071)
+7d55c889a test: remove the leak-scan hits left in the diff against main (example.test emails, email-shaped run in the pdf worker) and read commit messages only for commit
+600fef800 test: merge c98_ft59, find and choose steps draw the same DOM (REQ-649)
+75e1fff8b app: merge c98_fix826 into dev, one refusal copy for plan and start (REQ-826)
+36e3d5c02 agent: merge c98_mergeA into dev (genie round 36 order, served_filter_problem fixture, cron zone, submit_walk; REQ-1454 REQ-1456 REQ-761 REQ-628)
+d9c02c675 agent: merge c98_devgreen3 into dev (REQ-095 REQ-1454)
+d8cfa1e96 agent: merge c98_ft55 into dev (REQ-628)
+5f1926d93 agent: merge c98_ft53 into dev (REQ-617)
+9bceb54d2 test: REQ-649 Links and Domains draw the same DOM after choose and find (REQ-1454, REQ-1458)
+3b6f582ce app: the wizard body keeps its bottom edge when a footer note shrinks it, so the last chosen option stays visible (REQ-003, REQ-1454, REQ-1456)
+6744a3559 app: a toggle the render itself caused is not a person's choice, so the grant SQL folds once Request access is offered (REQ-1454, REQ-1456)
+e73a027b0 agent: rebuild frontend dist after the REQ-095 ChoosePage click change (REQ-095, REQ-1454)
+7a5d62abd app: REQ-095 Value across runs panel closes on click, not mousedown (reuses c98_ft21 c5fda48ab source change; dist rebuild pending) (REQ-095, REQ-1454)
+17a355825 agent: keep the count_if rule sentence whole in GENIE_SQL_NESTING_RULE; the F.sum(condition) note follows it (REQ-1454, REQ-1456, round 36 test)
+a6b3f74c2 app: REQ-628 the stale-notebook publish error says go/inspire, not a bare Inspire (c44Brand 'backend messages and the API docs': red on origin/dev c707eb7af4, g
+f40780a3b test: ft53 result file (REQ-614 REQ-615 REQ-616 REQ-617 REQ-618)
+abe5df628 app: demo launch refuses a description too long for the 10,000-character job parameter limit, with a plain message (REQ-617)
+93b964d54 app: a launch refusal for unreadable tables keeps the read plan's unreadable list and grants, only its words change (REQ-826, REQ-406)
+588a260d2 app: merge scratch/c98_devgreen2 (served_filter_problem harness, REQ-628 text, notebook size cut) (REQ-1454, REQ-1456, REQ-1458)
+1b18366ac app: merge scratch/c98_merge2 (genie round-36, classic walk cluster, ft10, ft14), notebooks regenerated (REQ-1454, REQ-1456, REQ-1458)
+55b456185 app: plan/start and every launch path refuse unreadable tables with the Request Access copy (REQ-826, REQ-1454)
+acaa2fa28 app: regenerate notebooks and rebuild frontend dist after merging ft12 ft19 ft21 ft24 (REQ-1454, REQ-1458)
+2d2558f15 test: merge2 result, merges clean, gates pass, full backend suite pending (REQ-1454, REQ-1458)
+edf5697fb merge: ft21 into scratch/c98_merge3 (REQ-1454, REQ-1458); dist to be rebuilt; reports dropped
+e194dccf5 merge: ft24 into scratch/c98_merge3 (REQ-1454, REQ-1458); generated notebooks to be regenerated; reports dropped
+09b3c4029 merge: ft19 into scratch/c98_merge3 (REQ-1454, REQ-1458); reports dropped
+77bea0dbc merge: ft12 into scratch/c98_merge3 (REQ-1454, REQ-1458); reports dropped
+444e1fdad app: the not-this-build publish message names go/inspire, not the bare product name (REQ-628, REQ-1454)
+cd1a7367b test: offline App-check harness passes served_filter_problem to its shell_core stand-in (REQ-1454, REQ-1456)
+ba73e79be infra: keep the decided 5 minute App compute give-up until the owner picks 7a (REQ-1256, REQ-1454)
+1a2cd32ae agent: build status hides a page id in plural, quoted, capital and page_id spellings (REQ-237)
+c5fda48ab app: REQ-095 Value across runs panel closes on click, not mousedown, so the stats toggle click is not lost to a layout shift (REQ-095, REQ-616)
+eab299e9c merge: ft14 2b15877ff into scratch/c98_merge2 (REQ-1454, REQ-1458); reports dropped
+dea2eb3ef merge: ft10 587a0179e into scratch/c98_merge2 (REQ-1454, REQ-1458); reports dropped
+8821924eb merge: ft16 2b3b08c8c into scratch/c98_merge2 (REQ-1454, REQ-1458); reports dropped
+16d810602 merge: genie1fix 8d4f2ec88 into scratch/c98_merge2 (REQ-1454, REQ-1458); reports dropped
+78d2e483c app: walk note says excluded table or tables, not table(s) (pluralText guard, REQ-1454)
+b5ea5f254 test: REQ-667 pin the Risks part of the one-page executive summary
+b5d01d017 test: REQ-779 value box matches the Inspire score box in size, shape and top edge; ft19 result for REQ-776 to REQ-780 (REQ-1454, REQ-1458)
+2b3b08c8c test: walk submit can run on an ephemeral capped classic job cluster (REQ-761-c27, REQ-1454)
+72decca50 app: REQ-1454 REQ-1396 restore round 36 count_if sentence in GENIE_SQL_NESTING_RULE, SUM-BOOL clause as its own sentence after it
+c8f4b94d3 agent: rebuild frontend dist after the merges; notebooks, embed and bundle verified current (REQ-1454, REQ-1458, REQ-1262, REQ-1396)
+8957280fa agent: merge c98_hc8, one requests_stub with the full exception tree and Response (REQ-1454, REQ-1458)
+201991887 agent: merge c98_c1262, keep dev's 5-minute deploy give-up (REQ-1262)
+6abed2eaf agent: merge c98_revstale1 (REQ-1454, REQ-1458)
+587a0179e test: INS-AMR-02 the job schedule zone is the wizard zone and defaults to UTC (REQ-INS-AMR-02, REQ-1454)
+703370443 test: the requests stand-in carries the real exception tree so the ConnectTimeout path runs without requests installed (C78-SETUP-STUB-CONNECTTIMEOUT, REQ-1454,
+5778889ca app: installer waits up to 20 min for an App deployment (was 5); skip-pending test from tricrit2 un-skipped (REQ-1262)
+b47e9f603 infra: wait up to 30 min for App compute to reach ACTIVE with progress every 60 s (C78-INSTALL-COMPUTE-WAIT, REQ-0851, REQ-1256)
+641e9a3d6 app: picked tables are never excluded by the model; walk fails fast on a disabled Next and includes Excluded tables; C78-AUD03-W05-TECHTABLE, REQ-AUD-03
+7bec11f13 app: keep overall step at 3 cards and saved infographics out of overall rows (C72-SELECTALL-NO-INFOGRAPHIC C72-INFOGRAPHIC-NOT-IN-DOCLIST REQ-620 REQ-574)
+19c4e288f app: selection can make one infographic per use case; saved infographics listed and downloadable C72-SELECTALL-NO-INFOGRAPHIC C72-INFOGRAPHIC-NOT-IN-DOCLIST REQ
+492893bc8 test: revstale1 result SHA (REQ-1454)
+11c4e2b57 test: drop the stale _implement_app_check Shell.filters entry from the v166 shell list, revstale1 review result (REQ-1454, REQ-E2E-01, D-C98-1)
+e098fb28f test: journey walk bounds a disabled Next to a named 5 min wait instead of a silent 10 min hang (C79-JOURNEY-RED, REQ-1454)
+25d6a87c2 test: journey walk bounds a disabled Next to 5 min and names the step and page hint instead of a 10 min hang (C79-JOURNEY-RED, REQ-1088, REQ-1137)
+ac200ff7a test: cired4 result, CI 50036141036 (REQ-1396)
+389370b46 app: the Permission Required dialog keeps its grants readable while the access check is out (ISS-C85-02, REQ-406)
+84967f117 test: merge C98 fix403class person-scope matrix (C98-VALUE-403, REQ-1410, REQ-1283, REQ-1285, REQ-1299, REQ-1229)
+1a04601e9 test: C98-VALUE-403 person-scope matrix test and result; the 403 is the walk reading an unknown session id, not a check defect (REQ-1410, REQ-1283, REQ-1285, RE
+a3aeb06b6 test: cired3 round 2 result, CI 49991031437 (REQ-1396)
+e6e438ded test: v166 boundary list names implement_served_pages Shell.filters and Shell.pages (D-C98-4, REQ-1396)
+69c2c469c Merge scratch/c98_fixdemopub1: demo and Discover launch reuse a published notebook only when it pins this build; installer writes the publish signature (C97-DEM
+4a4a61d9b test: fixdemopub1 result final line (REQ-1396)
+7ed188b9f test: fixdemopub1 DEMO-START PASS on my-adp, result (REQ-1396)
+e5f4df4bb test: cired3 result, CI run 49986067120 (REQ-1396)
+6ec21d89d app: build the pdf worker digit-run plugin from parts and escape two digits so no 15-digit run is in the config or dist (REQ-1396)
+d2ee0b22f Merge scratch/c98_fix616x (REQ-616 value panel closes by X, Escape, outside click)
+7c531dc99 Merge scratch/c98_fixc8501 (ISS-C85-01 one shared OAuth-scope refusal regex, REQ-406)
+5f0491be9 app: rebuild frontend dist for the value dialog change (REQ-782-02)
+6496e2b93 app: value dialog formula bar default answers carry the scope; r594 pins the plain NO_ANSWERS form (REQ-782-02, C86-VALUE-RECORDS0)
+581d45f79 test: fix616x walk616m opens the panel deterministically; result with live walk blocked (REQ-616, C98-616-CLOSE)
+77367785c agent: merge dev 25cd1397e into cired3, regenerate notebooks, bundle and embed (REQ-1396)
+8e3a0081c app: Value across all runs panel closes by X, Escape and outside click, focus returns to the toggle (REQ-616, C98-616-CLOSE)
+7ed8d82bf test: ISS-C85-01 result (REQ-406)
+000b9d826 app: ISS-C85-01 one OAuth-scope refusal regex shared by apiRefusal, ucReads and the UC table read (REQ-406)
+5c4b930f1 app: REQ-1396 reuse the published notebook only when it is this build; installer signs the build (C97-DEMO-PUBLISH-403)
+d0448d2a8 Merge scratch/c98_fixc93t: App SP warehouse CAN_MANAGE in every install mode (C93-APPSP-WAREHOUSE, D-C97-6, REQ-113)
+3cf9b7715 test: C93-APPSP-WAREHOUSE schema-mode test expects the one App SP warehouse grant (D-C97-6, REQ-113)
+9bd23e284 app: merge dev into fixdemopub1 (REQ-1396)
+500496db0 app: ISS-C85-01 REQ-039 REQ-045 REQ-048 a 403 naming a missing OAuth scope is not a Permission Required on /implement/lakebase
+25cd1397e app: merge fixrev807 (REQ-806, C97-1410-403) approved by rev808
+76a1cca8d test: cired2 result WAITING on CI run (REQ-1396)
+213a760ad agent: exact JSON read at the docs/save error site; cired2 result (REQ-1396)
+315ea5d21 agent: the message that names the tables another principal owns goes through the one redaction (REQ-1396)
+12c0f80c6 test: REQ-806 REQ-1410 fixrev807 result
+a1318506b app: only the App token's own read can say the session table is missing; a 403 or other error is never no-session (fail closed) (REQ-1410)
+404e8f3f6 app: a missing __inspire_session with no launch record is no scope, not an unchecked-scope 403 (REQ-1410)
+a380705f6 app: REQ-806 list sentenceStrip.mjs in the embed and fresh-dist shared inputs so the App shell ships it
+8292469cb test: walk1396b result BLOCKED on chat endpoint (REQ-1396)
+455d231db agent: the App check passes the served filter check as a call so a shell without it still runs; v166 lists the served-page call sites (REQ-1396)
+35cb1d07a app: REQ-806 one linear sentence strip for the marker and schema sentences (source and tests only)
+9fca34309 app: REQ-806 Review of 600 use cases: linear disclaimer strip and document text (source and tests only)
+4eea82899 test: walk1396b DEMO-START PASS (REQ-1396)
+6b2cc3647 app: a read-plan refusal at the run check names the grants it needs as permissions, so Permission Required opens (REQ-406, REQ-407, REQ-408, REQ-409, REQ-1285)
+5195b9377 app: ISS-C85-02 REQ-406 REQ-407 REQ-408 REQ-409 a 403 run check in the wizard raises its grants so Permission Required opens
+584cfc3f4 app: regenerate thin notebooks and notebook copies stale after the REQ-1396 library fix (installer refused the build on INSPIRE_LIB_SHA256)
+16c9463ae app: a failed page read reaches the build only through the one redaction; v169 unrouted-site failure on dev fixed (REQ-1396)
+e70730c48 app: demo data generation accepts list-shaped chat model content, one helper for text normalisation (REQ-1396)
+033d744bc test: the pre-3.14 import check runs without FORCE_COLOR, which coloured the traceback it reads; reword a report line the catalog guard read as a three-part nam
+a6befd189 agent: regenerate the stale notebooks and bring the agent notebook back under the size margin by shortening comments (REQ-1396)
+0ebf40a6e test: remove the leak-scan hits from the diff against main: path, mixed-case emails, pricing URL, 19-digit run in the pdf worker (REQ-1396)
+7cbfd3585 test: cired1 result BLOCKED on time budget (REQ-1396)
+7b50928a4 app: REQ-1396 demo start reuses the installer-published notebook when the caller lacks Edit (C97-DEMO-PUBLISH-403)
+a7f20be9f test: walk1396a result BLOCKED (REQ-1396)
+d8a7db427 test: walk1396a result, installer retry (REQ-1396)
+09521eba2 test: C74-FIX616-CATALOG-LITERAL walk616_own takes the catalog from --catalog/env; guard fails on a planted literal (REQ-1007)
+b45a83e26 app: regenerate thin notebooks and notebook copies stale after the REQ-1396 library fix (installer refused the build on INSPIRE_LIB_SHA256)
+cccae5cdd test: cired1 result WAITING (REQ-1396)
+c3704b61d test: cired1 dev CI red triage, v169 fix carried from fix1396a (REQ-1396)
+1d7a22b16 app: demo data generation accepts list-shaped chat model content, one helper for text normalisation (REQ-1396)
+a7960c0a1 app: a failed page read reaches the build only through the one redaction; v169 unrouted-site failure on dev fixed (REQ-1396)
+c5dfcaeca test: fix1396a result report (REQ-1396)
+ed4160dc8 app: a failed page read reaches the build only through the one redaction; v169 unrouted-site failure on dev fixed (REQ-1396)
+e846b52a8 app: demo data generation accepts list-shaped chat model content, one helper for text normalisation (REQ-1396)
+bdf54958f test: B06 also requires Dashboard Published and an Alert not in error (REQ-E2E-01)
+dbbcb5246 test: mvp.mjs B05 reads the Build summary region instead of free text, adds B06 assets-green row, with fixture tests (REQ-E2E-01)
+09b029362 app: merge fix/c94_fixreview500: missing-table errors use one anchored check, column errors stay 5xx (C89-MISSINGTABLE-500, REQ-1444)
+43588c9bf app: merge fix/c94_fix585r9e R9 n-of-N label before launch with the no-election gate (REQ-585); reviewed by review16 APPROVED; premerge 13/13; reports dropped
+1c2348505 agent: record owned App on the caller before the install submit, drop installer-side record (C93-CLEANUP-COLLISION, REQ-0057)
+2d911409f app: REQ-806 the fill-in of the 600 row Review list makes 15 full rows per task, not 60 (C70-DOCSINFO-REQ806); source from fix 488c0f493, dist rebuilt on dev
+76ac6a9d3 test: walk W03 names a missing table checkbox by row state and leaves a fail dump (C93-W03-PICK-TIMEOUT, REQ-445)
+7afc082aa app: launch labelling runs when the wizard find path sends no table election, so n of N shows (REQ-585 R9)
+8921cadaf test: agent_shell fixture turns the viewer gate off itself, so f12/v211 pass without conftest; genie_refusal no longer chains an error to itself (C94-GENIE-TABL
+f3ba17da7 merge: fix/c93_fixgenrows1c 2b67cda76 into merge/c93_q5 (C93-GENAPP-ROWS0, REQ-634); dist, notebook bundle and embed regenerated; reports dropped
+873de09af merge: fix/c86_walk620f 006272fda into merge/c93_q5 (C86-DOCSAVE-FOLDER, REQ-620); journey_docs keeps both imports; reports dropped
+13eaa77b0 merge: fix/c89_fix593refusal 4129d7a2a into merge/c93_q5 (C87-593A-REFUSAL, REQ-593a); dist regenerated in last merge commit; reports dropped
+242b5c76c merge: fix/c90_acceptguard1 into merge/c93_q5 (C90-ACCEPT-DOUBLE, REQ-1364); reports dropped
+206dc643b test: restore T-DASH-01, alert and Genie checks in walk634, count visible rows only; REQ-634 C93-GENAPP-ROWS0
+0dc74d46e agent: Genie 403 keeps the waiting-for-access path, raw cause logged, GENIE_DENIED removed (C93-CHIP-GENIE403, REQ-313, REQ-314, REQ-800)
+ab66e663d app: Records counted sub-label reuses the volume term's own unit, not 'a year' (C86-VALUE-RECORDS0, REQ-0048)
+45a9046c8 test: fold walk634_gen into walk634 (openScreen, empty-state, nav check), one REQ-634 walk; REQ-634 C93-GENAPP-ROWS0
+0bbfced8b agent: Genie 403 'delegated credentials denied' shows a plain access message in the chip (C93-CHIP-GENIE403, REQ-800)
+9707331a3 test: fixe2e01k result, B05 blocked by a deleted App, fix 72c23f3ae (REQ-E2E-01)
+72c23f3ae app: a gateway 'App Not Available' HTML page is never shown as an error text; walk row B05 reads the Open MVP page data (REQ-E2E-01)
+dc4714d8c test: parse library and notebooks without same-quote nested f-strings so 3.11 loads (REQ-E2E-01, fixe2e01m)
+00de60308 app: Value Data step Records counted shows the scope rows before the plan exists (C86-VALUE-RECORDS0, REQ-0048)
+3317ac945 app: merge fixmissing500 (C89-MISSINGTABLE-500, REQ-1410)
+08932369c agent: highs1 result BLOCKED, no issues ledger with severities on this host (REQ-0048)
+2af9e751d app: merge trace1234 (REQ-1234)
+347735a02 app: Value across all runs button toggles its panel with aria-expanded, a second click closes it; walk616_noeffect measures any scroll container (REQ-616)
+311138b66 app: a fresh install with no session table answers empty instead of 500 (REQ-1410)
+dabad7829 test: walkdevr3 result, REQ-616 and REQ-AUD-03 blocked with evidence (REQ-616 REQ-AUD-03)
+7bcbff8f1 agent: merge REQ-1233 result-table companions read as is, no scope view (f72623785; CI 532189498165579 clean after repair, Opus reviewed)
+130fb7294 test: walkstartsync6 --once sends each start a single time so a clean row has no console 409 (REQ-1427)
+987405cd1 test: walk start rows count a repeat 409 'still queued' as running, and a walk job never retries (REQ-1427, REQ-1364)
+d2d69d9d2 test: W09 time-to-first-use-case walk counts the Monitoring board cards, not the Results rows (REQ-189)
+02521850d test: Classify guard counts readable tables only, --unreadable ones do not count (C90-W05-LINKS, REQ-593)
+09052c2f5 test: walk journey refuses a one-table scope, Classify needs two tables (C90-W05-LINKS, REQ-593)
+cfd6e555e app: the Start wizard is open again after the sign-in reload (REQ-1234, REQ-585 R9)
+1794e7a45 test: mvp walk picks Create a new App when the saved App target is gone (REQ-E2E-01, D-C90-03)
+07445c892 app: a missing __inspire_session table on a fresh install is no scope, not a 500 on run-figures and value/answers (REQ-1410)
+2b39ae85e app: one shared JSON-object reader (modelJson) for docTranslate, scopeDomains and wizPlanRoutes; plan/sort multi-object test (REQ-070, BUG-C91-PROPOSE-502)
+f72623785 app: REQ-1233 the result table's companions are read as is and get no App-owned scope view (a user-authorization App rewrote the segment cards' read, the App ch
+2f36f696a app: domains/propose reads the last JSON object of a self-correcting model reply instead of 502 (REQ-070, BUG-C91-PROPOSE-502)
+491c1c4d6 agent: regenerate notebooks for the library pin (REQ-E2E-01, D-C90-03)
+6d08c898f app: merge targets skip Apps another install created; build refuses page tables another principal owns (REQ-E2E-01, D-C90-03)
+7c11b860d test: merge fixdevgreen1, CI waits for settled UI before the unchanged asserts (REQ-1397, D-C90-02)
+8901c9dc8 test: fixe2e01h B04 desktop FAIL (foreign App collision), laptop rebuild running (REQ-E2E-01)
+dbdd6ef16 app: a repeat match/accept or match/start while its run still runs answers 409 with that run id and starts no second run (REQ-1364, C90-ACCEPT-DOUBLE)
+e30ea6e91 infra: merge C89-ASSETS-MANIFEST-CLOBBER into dev, the shared assets manifest is merged by file instead of overwritten (REQ-E2E-01)
+ba358d3de test: C90-DEVGREEN1 REQ-649 step tree captured once the step stops redrawing; result file
+919e938ae test: C90-DEVGREEN1 flake isolation, no assertion, threshold or expected value changed: busy spinner tests settle the page before the timed click, bare Build ro
+006272fda test: walk620 matches the real saved file names and waits 900s for 61 files, REQ-620 walk620l
+a364e2b5e test: C89-ASSETS-MANIFEST-CLOBBER result report (REQ-E2E-01)
+8bd68f603 app: C89-ASSETS-MANIFEST-CLOBBER merge the shared assets manifest by file instead of overwriting it (D-50, REQ-E2E-01)
+3ad5b2f82 test: fixe2e01g rows B01-B03 PASS, both MVP builds running past the earlier failure (REQ-E2E-01)
+4129d7a2a test: fix593refusal result names the fix commit (REQ-593a)
+1cd87349c test: fixe2e01g install of rc.10 on the scratch App, manifest clobber found (REQ-E2E-01)
+efcab15d5 test: fix593refusal result (REQ-593a, C87-593A-REFUSAL)
+5c8261d21 app: the Ask-for-SELECT line on an unreadable table wraps instead of clipping at 1280 (REQ-593a, C87-593A-REFUSAL)
+ba8a6c1c9 test: live walk row for the unreadable table on the Data step (REQ-593a, C87-593A-REFUSAL)
+63eebf9cd test: walk620 accepts the Re-generate docs label on a run that already has documents, REQ-620
+68d8901df app: rebuild frontend for the unreadable-table row (REQ-593a, C87-593A-REFUSAL)
+e21f599ea app: a table the person cannot read is never Accessible or tickable, even when the App reads it, and names who to ask for SELECT (REQ-593a, C87-593A-REFUSAL)
+0fb114c65 test: fixe2e01f result, rc.10 staged, install blocked by active App runs (REQ-E2E-01)
+e1d5e957d test: fixe2e01e result, MVP build failure root cause and fix (REQ-E2E-01)
+02540d99b app: a page of another use case that cannot be read no longer refuses this build's App check; the read error names its page and is set aside (REQ-E2E-01)
+88c4452d1 test: walks give the App CAN MANAGE on the run's business folder before saving documents, REQ-620
+85cfdc620 test: MVP walk starts a failed row (Rebuild MVP) and waits only for Open MVP (REQ-E2E-01)
+42fa66d51 app: docs/save logs the workspace's own answer to a refused folder create, REQ-620
+79365fc83 test: fixe2e01d B04 still waiting on MVP builds (REQ-E2E-01)
+1a8d010cb test: walk620h first walk R04/R05 FAIL, cause is a missing folder grant on the fixture, REQ-620
+522eb14de test: fixe2e01c E2E-01 install fixed and MVP walk B01-B03 PASS, B04 building (REQ-E2E-01)
+d2ab2b758 app: docs/save names a refused folder create instead of a bare 404 from the import, REQ-620
+813ba9697 test: MVP walk looks for the wizard final button All Good, Build it Now, not the dialog title (REQ-E2E-01, C77-MVP-WIZARD-STALL)
+0b8b9a58c test: walk620e R01-R02 PASS, walk620 R03 expects 3n+1 files, 502 body capture, REQ-620
+c5f8fcc29 app: Monitor Generate-data link is a 24 px target, Review type chips are icon cards, ui-flow footer probe needs shared columns (REQ-C65-005)
+01577104a test: walk620d first-pass analysis, REQ-620 R01-R04 (script fault, rerun submitted)
+a35464e58 test: merge mvpapp500d into dev, an App shell test covers the MVP App 500 path (REQ-1229, C82-MVPAPP-500)
+a282031b5 app: merge fix1229 into dev, an MVP App whose page reads only the result table is checked on its listed source instead of refused (REQ-1229, C82-MVPAPP-403)
+ed6ed52b4 app: merge fixinfogmb, each use case's infographic is listed by name in the Documents panel (C72-INFOGRAPHIC-NOT-IN-DOCLIST, REQ-574)
+b6f7e02ff app: REQ-1233 REQ-028 a which-is-first question is answered in a line, never with a table of rows
+b71a83a17 app: merge revci2 (REQ-1168, REQ-044, REQ-1011) into dev: reopened wizard keeps its draft, plain why text, decided-test env waits; reports/ kept off dev
+b4552de1f app: REQ-1229 viewer_gate probes the listed sources of an MVP App whose pages read only the result table (C82-MVPAPP-403); fail-first test, embeds regenerated
+1cd29617e app: merge fix044m into dev (REQ-044, REQ-1192); Opus APPROVE; CI 975486362707753 reds equal dev CI 659021728226523 (REQ-1011)
+d8241c422 test: REQ-1168 C80-DEVCI-RED c32Stab2 W1a-07 raises the launch answer wait by env (D-C80-R1); hostedRun import probe names imports the stdlib-only shell still m
+24f95472f app: C72-INFOGRAPHIC-NOT-IN-DOCLIST the use case row of Documents lists its own files (infographic, deck, brief) by name (REQ-574); carries 54f266b9f onto dev, 
+231cf9956 app: REQ-044 Genie-off reason hides UUIDs and Python paths (gateway refusal text, notebook run error); fail-first test planted
+0872887cd app: REQ-1011 C80-DEVCI-RED reopened wizard restores its draft without a second /api/me wait; walk812 wording without (s); showcase route scan skips walk fixtur
+78a717e21 test: guard every generated-App module against imports the Apps runtime does not install (C80-MVPAPP-500, REQ-634)
+c7841cd1b app: REQ-1011 C80-DEVCI-RED merge fixdevci1 fix commit (reports/ removed from root, tracked-root guard, premerge check)
+ed5020592 app: REQ-1011 C80-DEVCI-RED remove carried reports/ from dev, tracked-root guard test and premerge check, neutral fixture paths and walk comment
+284965033 test: fixgen500c result sha (REQ-445)
+fa4ccb1e2 test: fixgen500c result (REQ-445)
+e8548e7c7 test: the shell no-requests test binds the runner's test host (REQ-445)
+c906cb0ca test: fixgen500b result (REQ-445)
+c1e269ad9 app: shell HTTP client opens through Workspace.__init__ (offline gate) and the loopback test bypasses CI proxies, regenerated embed (REQ-445)
+76b662b2c agent: a 429 in the model probe of a launch is reported at once, so a rate limit never delays the launch past its answer window (REQ-070, REQ-803)
+e16432e50 test: REQ-C47-004 every built-in suggestion chip passes the topic guard
+26cb2dba4 test: session fixtures carry mayEdit like the backend, so REQ-441 Retry and the Monitor case-plan queue tests run again; REQ-608 REQ-441
+448edaae4 agent: merge dev into opus800 branch, regenerate frontend dist, notebook bundle and embedded shell; REQ-800 REQ-608
+5605a4c30 test: make the unreadable-assets-folder test environment-independent; REQ-1052, C75-PY7-ENV
+f55b1710d test: fix616d result file (REQ-616)
+f866ecb1e test: REQ-1042 guard fails when a catalog literal appears under reports/
+cc6a05991 test: gen500 result final line (REQ-445)
+2cfc0c677 test: gen500 result, root cause and fix of the generated App 500 (C66-C47004-CHIP, REQ-C47-004, C72-GENAPP-NODECISION, REQ-445)
+9fbc3df4e app: Archive on an already archived run says so, not Cancel it first (REQ-616 R04)
+e68c11860 test: fix616d walks: per-click NO-EFFECT outcome, Archive repro, overlay close, wait for Next (REQ-616)
+6dbc404f1 app: the generated App's shell reaches the workspace with the standard library, not requests or the SDK that the Apps runtime does not install (C66-C47004-CHIP,
+4cabca571 test: fix616c route walks and result file (REQ-616)
+65d6f035a test: fix616c own-data wizard walk, both paths, both viewports (REQ-616)
+88246e1b9 test: fix616b wizard walk, scoped to the dialog, results and rows (REQ-616)
+ad377d236 app: one unreadable MVP summary table no longer refuses the all-runs value totals (403 raised a blocking Permission Required over the Start wizard); REQ-800 W04
+de9a1e44d test: live walk ticks a table covered by the sticky selection banner (DOM click fallback, verifies the tick); REQ-800
+96217a458 test: live walk harness under app/scripts/live_walk; start phase stops after a failed wizard step, rows record value calls; REQ-800 REQ-608
+78455bf23 app: no write on load for a view-only user; a refused session names its real reason; REQ-608 C74-REVIEW-PUT-ONLOAD C74-VALUE-ANSWERS-403
+db5fd300e app: REQ-070 the not-in-demo list explains GET /api/run/launch/:p
+7fdcccf25 test: REQ-UPG-01 upgwalk result
+0015bb63f app: REQ-070 the test reset forgets the launch board and run-check cache; implement/submit joins a launch only once the page was told it is starting, so two pre
+0335ab268 app: REQ-070 dark tertiary text stays below secondary so the strength order holds (fixes themeContrast order test)
+634c234e2 app: REQ-UPG-01 Build panel offers Edit when totals say none but saved estimated answers exist
+63be14060 test: live walk harness with outcome check per click, laptop viewport and Start wizard routes (REQ-616)
+75efba03c test: REQ-UPG-01 upgwalk v3 run ids
+7a3db7553 test: REQ-UPG-01 upgwalk v2 run ids
+639aa0e91 test: REQ-UPG-01 upgwalk install proof and walk run ids
+5583fc409 app: merge upgrade value-measure fixes (upg8, upg9) into dev; REQ-UPG-01
+d4f0d30fe app: C72-VALUE-NODATA a model filter that empties a table with rows no longer reads as no records; an empty table still continues with a manual plan (REQ-102)
+7270d20d4 app: a provisional value with saved answers offers Edit and seeds the dialog from them (REQ-UPG-01, D-C73-2)
+6662cdbbc app: seed the saved hold back over the untouched default so measure rows show saved settings (REQ-UPG-01)
+4a951f4b3 app: merge bubble area lane into dev (REQ-812)
+77e5c3ecc app: merge gen labels lane into dev (C72-GENAPP-NODECISION REQ-445 REQ-540)
+98a2be49e test: the focus card check names the Snooze and Assign buttons by their shown labels (C72-GENAPP-NODECISION REQ-540)
+509ac7967 agent: the focus-designer prompt names the missing-data label after a colon so no stray capitalised word reads as a proper noun (C72-GENAPP-NODECISION REQ-540)
+4e7b891d8 app: value map bubble area proportional to yearly value, separate 24 px hit circle (REQ-812)
+b477d4c4d app: value map bubbles sized by the square root of value, leader labels, tick spacing; results order kept summary, tiles, value map (REQ-812, REQ-530, REQ-657)
+12c12d048 app: restore summary, figure tiles, then value map order REQ-812 REQ-530 REQ-657
+3f4084574 agent: Opus review of the One-by-One fix: regenerated shell, undo refreshes the value chip, one missing-data word and action list, year-safe numbers (C72-GENAPP
+75716e6a0 agent: every One-by-One card offers a decision on every step, answer numbers are rounded or 'not available', a decision refreshes the value chip (C72-GENAPP-NOD
+5bd6182c1 app: REQ-812 value map sized by value with leader labels and clean ticks; REQ-530 one run total, chart above prose
+0caf285ac app: grant the App CREATE SCHEMA on every picked catalog and revoke it on dropped ones (C71-INST-CREATESCHEMA, REQ-420)
+007370da0 app: REQ-608 Home Get Started declares its variant (hero primary, closing link secondary) so Home has exactly one filled primary; probe test covers Home and emp
+755508b0e app: REQ-793 launch answers inside the run-check bound; launch button follows by id and re-asks launch_pending
+ec52035f5 app: merge dev into lane, dist ours (REQ-793)
+2ea4030d3 infra: REQ-420 define REVOKE_YES as a single-name constant so the installer test loader resolves unrevoked_drops
+a4bb3c10d app: REQ-800 preflight bounds every probe by one 18 s budget and names a silent probe unknown
+b26c5de7d app: REQ-608 Review type filter as visible chips, with fail-first test
+598595de7 app: C70-INFOGRAPHIC-502 read list-of-parts model replies, ask again with room when cut, answer 200 with the use case's own pick instead of 502 (REQ-E2E-01)
+181f12027 test: REQ-0891 the demo walk fixture lists docs_42 in the run folder, since the Overview lists docs_<id> only when the run folder shows it (C70-DOCS-WSLIST-404)
+f99de2c25 app: REQ-590 first_use_case_at in step-results (firstUseCaseAt) with unit test, TTFUC report
+a1374901f agent: REQ-420 a dropped catalog not yet revoked stays in the granted record so a later confirmed run can revoke it
+2f0c3412a agent: merge origin/scratch/c70m1 into lane/c65_fix793, regenerate dist (REQ-793)
+246fd2ecd infra: merge lane/c69_samecat - schema mode grants read on a picked data catalog equal to the install catalog (REQ-0872, C69-INST-SCHEMA-SAMECAT)
+f1dfda14e infra: schema mode grants read on the picked data catalogs, including one equal to the install catalog (C69-INST-SCHEMA-SAMECAT, REQ-0872)
+2d28ddd25 app: Classify table model calls run 9 at a time, not 16, so a whole metastore still keeps its smaller schemas for the follow-up (REQ-793, C65-CLS5K)
+d30212089 app: Classify sorts a 5,000-table pick in its first request: table model calls run 16 at a time (REQ-793, C65-CLS5K)
+dd62fed26 app: the 5,000-table run check answers each ask inside 10 s and settles inside 45 s at live latencies (REQ-793, C65-CLS5K)
+703fe10e8 agent: merge MVP deploy fix (REQ-0854, C67-MVP-DEPLOY)
+efd344c96 app: regenerate frontend dist after C69 merges (C69-SNAPSHOT-COLS, REQ-513)
+3ac245387 app: merge Start page keeps one primary action (REQ-513)
+db6c9f867 app: pdf.js notice, worker served as .js, DocViewer reads through responseError with one FilePreview (REQ-574, REQ-620)
+303454e6f app: merge data step fix (C68-DATA-ACCESS-ALL, C68-DATA-EXPAND-SCHEMAS, REQ-0845, REQ-0853)
+141fa3df1 app: Start page secondary buttons use data-tone, not data-variant (REQ-513, REQ-608)
+9bc9575cb test: C67-MVP-BUILD-FAIL the v154 fixture session ids are synthetic digits so the release leak scan passes; no assertion changed (REQ-513 untouched)
+e1f7e0122 app: always merge SHOW SCHEMAS into the schema picker within the picker budget (C68-DATA-EXPAND-SCHEMAS, REQ-387, REQ-522)
+fc1ed95b9 app: the infographic picker's options set their own text direction, so an Arabic use case name is isolated on the Review page (REQ-574, REQ-620)
+0cf32b90e app: Start after a schema-mode install: the installer writes each agent notebook as a plain file beside the App and the App's auto-publish reads it when the shi
+69e9df128 app: define the permission-denied helper before the assets class, so a refused assets read says so instead of failing with a NameError (REQ-469, REQ-425)
+77420c0e6 app: infographic SVG download for all use cases and one, PDF View draws pages on canvas (REQ-574, REQ-620)
+08426ad4c test: REQ-324 Review busy-window test also holds the plan call it sends on arrival (no assertion change, D-C68-1)
+23defab18 app: the MVP App installs the packages its command runs, and a deploy error keeps its command or file name (C67-MVP-BUILD-FAIL, REQ-422 class)
+54a397a55 app: rebuild frontend dist on dev with the run-check answer asked again (REQ-793, C65-CLS5K)
+36dfce6c6 test: the wizard asks the run check again while it answers check_pending, and Next unlocks once it settles (REQ-793, C65-CLS5K)
+406812e22 app: the run check reuses a clear answer for 60 s, so entering Classify does not run the 5,000-table check again (REQ-793, C65-CLS5K)
+1056ab196 app: the wizard's run check answers within 20 s at any scope size and finishes in the background, with the wizard asking again (REQ-793, C65-CLS5K)
+06f23f410 app: REQ-619 d, REQ-806 background value run and row upgrades render as transitions, so a click on a 600 use case list is answered first (REQ-070)
+cc12ddd8a app: the catalog list answers after a short wait for grant reads; catalogs not read in time are listed without a verdict (REQ-471)
+119f6175d app: read the App principal's grants only for the catalogs it can list, since Unity Catalog throttles per-catalog permission reads (REQ-471, REQ-469, REQ-425)
+fa8b7994e app: Ask Genie question field and Send button sit on the answer column edges (REQ-535)
+654f1bf72 agent: merge Discover load-time NameError fix, schema-mode folder reads, loud installer stop, stream delta shapes (C66-AGENT-NAMEERR, C66-INST-SCHEMA-NOREAD, C6
+b45788efe app: merge wuae5 lane, REQ-C47-004 chip guard, REQ-812 value map labels, phone tour card placement
+f61577a79 app: REQ-812 value map UC labels never overlap, far ones get a leader line
+652b7fff4 app: REQ-C47-004 the topic guard accepts the App's own suggestion chips (a chip was refused as off topic)
+e5eeb16ee test: merge shell screenshot folder per run (lane/c66_req070 3a803646a) into dev (REQ-070)
+434dc2b8e app: merge catalog list read-ahead (lane/c66_catlist a74957e6c) into dev (REQ-471, C66-UGW-CATLIST)
+c7d54c8d4 app: merge REQ-608 UI flow fix (lane/c65_fix608 3a4d0abd1) into dev (REQ-608, C65-608-PROBE)
+a2d27e78a agent: bind implement_is_permission_denied before the load-time asset read, and give the App SP CAN_READ on its notebook and assets folders in schema mode (C66-
+a74957e6c app: start the App's catalog grant reads page by page while catalogs are listed (REQ-471, REQ-469, REQ-425)
+3a4d0abd1 app: REQ-608 Recent|Value segmented control 56px, 24px targets for stat chips, Change, totals header and Set rule; probe covers Start with runs and Build Set ru
+3a803646a test: REQ-070 appStylesRender screenshots go to a per-run mkdtemp folder, not fixed /tmp/app-style-shots (EACCES failed 26 shell tests on dev 605d4772e); guard 
+d9bdd66d9 app: the installer fails loudly when a notebook parameter is empty instead of ending SUCCESS with no deployment (C66-INST-NODEPLOY, REQ-590)
+bc8267d7f app: REQ-608 keep the Build pane scroll (D-C66-3), rebuild dist (REQ-608, C65-608-PROBE)
+5654d858e app: REQ-608 probe allow list of decided popups, primary links count, pinned-footer rule; Build pane no inner scroll (REQ-608, C65-608-PROBE)
+556ba1f13 app: REQ-608 buttons declare their variant, sort headers and archive cards sized, link and dark label contrast, probe test views by state (REQ-608, C65-608-PROB
+79400531a app: rebuild frontend dist for the launch_pending wizard poll (REQ-793, C65-RUNLAUNCH-SYNC)
+41ff54f51 app: REQ-608 WIP: Button always emits data-variant; probe test lists every failing rule per view (REQ-608, C65-608-PROBE)
+2319e9273 agent: read stream deltas of any content shape through one helper (C65-STREAM-DICTJOIN, REQ-590)
+b48a03b78 app: POST /api/run answers launch_pending within the run-check bound and the wizard asks again through the same helper (REQ-793, C65-RUNLAUNCH-SYNC)
+3f6e3aaa0 agent: merge dev into lane/c65_fix793 (REQ-793)
+2ea06bae2 test: WIP REQ-608 probe test from a stalled builder, not run green (REQ-608)
+07478fcd8 test: the wizard asks the run check again while it answers check_pending, and Next unlocks once it settles (REQ-793, C65-CLS5K)
+14d157792 app: the run check reuses a clear answer for 60 s, so entering Classify does not run the 5,000-table check again (REQ-793, C65-CLS5K)
+30350b18d app: the wizard's run check answers within 20 s at any scope size and finishes in the background, with the wizard asking again (REQ-793, C65-CLS5K)
+605d4772e Merge lane/c65_wuae3: access request names the App by its application id (REQ-795)
+5f349ffee app: REQ-795 name the App service principal by its application id in the Request for Access body (the API refuses its SCIM id with 'Service principal ID is miss
+c3a575f39 agent: REQ-574 a temperature refusal worded 'does not support the temperature parameter' is never read as a context overflow (test covers both wordings)
+d3a93de2c Merge lane/c65_mvpwait: re-seed the money rule after any whole-spec set, so Build turns on (REQ-070)
+2571b1399 agent: candidate-table MERGE names its source columns inside the subquery (REQ-590, C65-CAND-MERGE)
+cc65fd44d Merge lane/c65_a6flake: A6 measures the dialog after its scale-in ends (REQ-070, C65-A6-FLAKE)
+739ddc3e7 test: A6 loading-dialog height waits for the dialogEnter animation before measuring (REQ-070, C65-A6-FLAKE)
+2262e1282 Merge lane/c65_cls5k: run check answers a 5,000-table scope inside the proxy limit (REQ-793, C65-CLS5K)
+6b8ac07ae agent: run check answers a 5,000-table scope inside the proxy limit: policy reads in one rolling pool of 64, probes 12 at a time, rest policies start with the p
+47aea0f87 app: REQ-070 Build stays off under load: re-seed the money rule after any whole-spec set
+233fdf0f7 Merge lane/c65_f1dec: implement#5 F1 measures the footer row on every step (REQ-070, REQ-608)
+f51f0f430 test: REQ-070 REQ-608 implement#5 F1 measures the footer row, not the Next button
+046d3992d Merge lane/c65_wscale2: bounded table counts for ticked schemas (REQ-793)
+ec1c62bd3 Merge lane/c65_ci4fix: L6c transition-all, Monitor cannot-read text (REQ-070)
+f51bbc378 app: REQ-070 regenerate app/frontend/dist for the ValueCharts and MonitorPage fixes
+454e9b2ac app: REQ-070 REQ-593 Monitor says it cannot read a run once the read is refused, not Loading the run (businessWords test)
+c7c54e435 app: REQ-070 REQ-508 L6c value charts animate width, margin and path, not transition-all
+db65a88b2 app: REQ-793 table count of ticked schemas asked once per schema and at most 6 at a time (100 ticked schemas sent about 5,000 unbounded /api/tables calls)
+8631faa6f test: REQ-070 REQ-131 merge ci1 (access banner closes the App read dialog before Next; short history finds Build by its label) into dev
+1a38dbf8e test: REQ-070 KPI tile sizes read in one query inside the page; the drawer Saving timing starts after the record history has drawn
+98d27f012 test: REQ-070 wizard-fit walk waits until the dialog has left a step before measuring the next
+3153a0269 test: REQ-070 PDF theme test runs one wizard session per design and theme, each with its own time limit
+d232bebf8 app: REQ-070 Launch page opens Advanced Settings in the same commit as the refused folder check (layout effect, was a post-paint effect)
+4f4811113 test: short-history test finds the last-step Build button by its label (REQ-070, D-AMR-04)
+51badb0e4 test: access banner test closes the App read Permission Required dialog before Next (REQ-070, REQ-131)
+218f9983e test: REQ-593 REQ-615 REQ-C65-006 merge wk4 (REQ-593 todo pins; Python ports of the offline and scope walkers for serverless walks)
+e4af037f3 test: REQ-593a C47-S01 REQ-C65-006 merge id1 (every App-token use carries a named reason; person reads pinned) into dev
+ba46469e7 test: REQ-593a C47-S01 empty SP_KNOWN_READS; App-token uses checked per place of use with a named reason
+9673620ab test: REQ-593 D8 D10 D11 the Generate documents dialog from one use case, on the real screen and the real saved file name
+945e4fc52 test: REQ-615 Python walker (scope_walk.py, offline_walk.py) runs on serverless; pytest drives it against a fixture
+459c1fc8c app: REQ-594g REQ-C65-006 merge hi3 (value chart shapes move with inputs, short transition with reduced motion, use-case heading) into dev
+a651f1fd5 test: REQ-C65-006 merge vb2b, wk3 and vb4 pins (REQ-594 596 806 549 571 574 593c 593f 620 C47-005 593a 122 141 508 585 587 605 645 803) into dev
+6f8464dc5 app: REQ-594g value charts move with inputs, 300 ms transition off under reduced motion, use case heading
+290435696 test: REQ-484 REQ-C65-006 saved 1M value reaches the App settings the build makes
+000e8f08c app: REQ-443 REQ-C65-006 value run bar reuses BackgroundRunBar: Open, Stop, Dismiss (+tests)
+920c80e31 test: REQ-003 REQ-024 REQ-077 REQ-138 REQ-311 REQ-313 REQ-406 REQ-418 REQ-422 REQ-441 REQ-441a REQ-443 REQ-518 REQ-520 REQ-C65-006 merge wk1 pins into dev
+8a5584dac test: REQ-024 value figures bold and in-card at both desktop sizes
+0659721bf test: REQ-605 wait for the reflow, not a fixed 300 ms, in the Score/Value alignment test (flaky at CPU rate 4)
+b7a8e794a test: REQ-C47-005 REQ-571 REQ-C65-006 typed vibe or description reaches the built prompt and outranks defaults; infographic prompt teaches every concept
+9de1a2f6f test: REQ-549 REQ-571 REQ-574 REQ-593c REQ-593f REQ-620 REQ-C65-006 parse real PDF and PPTX bytes: sections, labels, infographic page, icons, catalog of all use
+891ebe7fd test: REQ-138 Monitor banner keeps raw grants behind Details
+e768b7be9 test: REQ-806 REQ-C65-001 a light use case row opens its reader on click, Enter or Space (fails on the source before 652070941)
+3fcbe11b0 test: REQ-528 REQ-599 C65-WIZRESET REQ-548 REQ-559 REQ-560 REQ-562 REQ-568 REQ-579 REQ-595 REQ-630 REQ-643 REQ-C65-006 merge wizard-reset harness fix and wk2 pi
+f871b6557 test: REQ-C65-006 REQ-595 REQ-627 REQ-630 live-screen proofs at 1440x900 and 1280x800 (both-failed MVP count, header mark, run box columns)
+4e89b4bbe test: REQ-655 REQ-658 REQ-660 REQ-662 REQ-663 REQ-665 REQ-C65-006 merge vb3 follow-up pins into dev
+9d42e89ce test: REQ-655 REQ-660 REQ-662 REQ-663 REQ-665 REQ-658 REQ-C65-006 real-UI geometry, wizard Next and PDF download asserts
+ce7e4f23e test: REQ-003 scroll half and REQ-441a/443 four workers + progress bar proven by UI tests
+232e50ead app: REQ-054 REQ-375 REQ-594g REQ-C65-006 a disabled Save says what is missing; pin the drawer close on a build start and the chart total moving with an input a
+8eed50bdd app: REQ-C65-006 C65-INSTALL-GRANT the installer drops a privilege the securable does not take (READ VOLUME on a catalog) and sends the rest, so the install no 
+841fd59f5 test: harness root always holds an element so the boot guard never reloads a wizard-only page (C65-WIZRESET, REQ-528, REQ-599)
+652070941 app: REQ-806 REQ-C65-001 a light use case row opens its reader on click, Enter or Space like a full row; clicking a use case past the first 20 did nothing until
+4072b50d3 test: REQ-579 REQ-764 REQ-C65-001 the Match Monitor order test waits for the boxes to re-sort once the step rows arrive, and the wizard-fits test measures a ste
+70ca17e29 test: RC7W-W1b-08 REQ-C65-001 the empty-run test waits for the refused run check to reach the Sales row before reading it; the check answers 300 ms after the ro
+cdf19663d app: REQ-619 REQ-806 REQ-C65-001 a Use cases row no longer prints a stray ')}' after its score box (left when the light-row change dropped its condition); the c
+07fa18182 test: REQ-803 REQ-C65-001 the three quick ticks are clicked 20 ms apart inside one page.evaluate, so they land inside the 300 ms debounce on a throttled 4 core 
+994ed220d app: REQ-806 the PDF layout measures text with one canvas for the whole build, not a new canvas and context per page
+7437ec080 app: REQ-806 the PDF worker gets its pages while the layout runs, and the text layer drops the style sheets without a regex
+890b503fc test: REQ-C65-001 the UI harness init scripts skip a frame that has no sessionStorage or localStorage (the recorder's MVP frames), which threw 'reading getItem'
+0b92e0603 app: REQ-806 the production build bundles the PDF worker as an ES module worker
+bbc7ce029 app: REQ-806 the 600 use case PDF draws its charts and writes its pages in a worker while the main thread lays out the next page
+33af0b0fa test: REQ-C65-001 the demo replay test finds the Review run cards by [data-run], which REQ-594m moved from the run button to its card; the old button[data-run] 
+55b73def8 app: REQ-806 the 600 use case PDF parses about a tenth of the page text: the repeated style sheet and the chart drawings are cut before layout
+a574832ed test: REQ-C65-001 Landing trackpad case polls once per stroke instead of per step (WIP, unproven under rate 12)
+39328c25c app: REQ-806 REQ-C65-001 the 600 use case PDF layout reads each one line text with one range, skips boxes that draw nothing, caches character widths and cleaned
+6296ac6b4 app: REQ-619 REQ-806 REQ-C65-001 the Use cases list of 600 use cases opens in about a second on 4 cores: light rows come in memoized chunks, fill in after 1.5 s
+2022f3e42 test: REQ-124 REQ-C65-001 the server job trigger hands the run picks to the scope check (fail-first); +1 src line exports triggerInspireNotebookJob as the test 
+7a5e91ea8 test: REQ-200 REQ-070 the unmet-ask text is checked through the real build when the App is not published; the c43 planted file is removed in a finally
+db27dff28 app: REQ-C65-001 the Start page loading view keeps the loaded view's wrappers so the Start New Discovery button is the same DOM node when the runs arrive (+9: m
+15e5f008b test: pin the empty Work list line of a zero-result run (REQ-297)
+18f1d8272 test: REQ-038 a built-in sample the person cannot read offers no grant statement, no can_grant and no Permission Required entry
+92de9d9cd test: REQ-C47-002 the readiness route returns history_reason when the data has less history than the use case needs
+3136429b3 app: REQ-457 REQ-435 Build waits for the default money rule, so a quick Standard build no longer sends a spec without one
+3bb6c9790 test: REQ-C47-WALK-B4 run check answers 200 with no capabilities when the probe is slow, not a 504 (+0 src, +9 test support/test)
+c2a6a4bd0 app: FX-94 REQ-482 the App preloads the Build and Runs pages with the other later pages, so #/build shows Loading your builds within 1 s
+b88d5a188 app: installer catalog read grant adds READ VOLUME so the walk identity grant script and the installer agree (REQ-822)
+1d2bcf96d test: REQ-631 pin the Red value, Green discovery cost, Blue score hex (Amr's colours), not only the METRIC_HEX they derive from
+5926861fa test: REQ-830 Match plan ticks every run by default, Select recommended ticks top 3
+cb0685c14 test: REQ-765 match-score label accepts go/inspire (D-C64-9, REQ-628); REQ-146 short-list test asserts the REQ-165 helper wording (D-C64-10)
+d0c55cbbd test: REQ-621 an infographic file is named infograph, the PDF catalog, per language
+b628083e5 test: REQ-753 the discover run calls the shortlist deep value after the candidate gates
+e75ce5fde test: REQ-632 run download offers Catalog Excel and Strategy PDF and PowerPoint
+689dd6e2a test: REQ-622 Excel Use cases sheet keeps its filter, frozen header and styled header
+581ea5989 test: REQ-628 allow the REQ-765 Inspire match score label as a named exception
+ed528bdca test: REQ-510 Review Overview 60-word cap counts outside the executive summary card, which REQ-811/808 decided and REQ-657 keeps first (fail before: 189 words)
+521397ba6 app: REQ-520 Review Overview executive summary lines capped at 72ch so wide screens stay under 85ch (+0)
+8a08742d0 test: REQ-577 Start button text pinned to the literal Start New Discovery, not the shared constant
+660dc9af2 test: REQ-525 the documents run is app-level, starts from the dialog and shows a bar when hidden (pins the background half; breaks fail it)
+3971d1b2e app: REQ-628 REQ-765 Match score label reads go/inspire match score, no bare product name
+7dd62d91c test: REQ-434 the value routes must send the full disclaimer constant, not any text with the word
+7241cd66d test: REQ-103 money_currency_split fixtures list their source tables so the REQ-518 viewer gate lets the money-rule tests run
+01374c843 test: REQ-370 the schema listing names the metric views it leaves out (Data Management one-line note)
+ba17e163f test: REQ-013 Settings Measurement shows target, gap and how each number is calculated (REQ-C64-002)
+210a81726 test: REQ-171 the catalog Excel carries a Filter column with the picked values per use case (fail-first: header and values pinned, not just the column count)
+9aab89bf8 app: REQ-668 unticking Show archived hides archived rows at once
+d4c6cff3e agent: REQ-765 Match score label reads "Inspire match score" (ledger wording), one constant in InspireScoreBadge
+e9f705c3e agent: repin the thin notebooks to the kinds5d lib (kinds5d)
+cd11b7a97 agent: fix App endpoint resource name injection (kinds5c)
+84c608737 test: REQ-765 c59 ft06a mark wording finding as todo (InspireScoreBadge.jsx:19)
+0d8c8ddfa test: REQ-822 REQ-829 c59 ft06c fail-first coverage
+46cd00a55 test: REQ-764 REQ-765 c59 ft06a fail-first coverage
+c97790876 agent: REQ-811 REQ-808 Overview executive summary tells the labelled story with $ figure and next step
+7068d3775 test: REQ-766 c59 ft06b fail-first coverage
+8409a66a4 test: REQ-314 REQ-315 REQ-319 REQ-326 REQ-327 fail-first tests (unt30)
+df87fddfe test: REQ-247 REQ-251 REQ-252 REQ-255 REQ-263 fail-first tests (unt27)
+c07927fb0 test: REQ-265 REQ-266 REQ-267 REQ-268 REQ-270 fail-first tests (unt28)
+8a7edd790 test: REQ-182 REQ-183 REQ-185 REQ-186 REQ-187 fail-first tests (unt24)
+78dbb5166 test: REQ-202 REQ-204 REQ-206 REQ-208 REQ-210 fail-first tests (unt25)
+2bd47993e test: REQ-128 REQ-138 REQ-139 REQ-140 REQ-144 fail-first tests (unt22)
+b03c5f3ef test: pin REQ-513 decision, current Start page kept (no A/B/C layout options); tests +22, src 0
+5879e71e7 test: REQ-198 REQ-291 REQ-316 REQ-342 REQ-343 tests for untested rows (src 0)
+b7457e7ee agent: restore camelCase detection in the identifier name check; ChurnScore is flagged, eBay, McDonald and 3.5 are not (REQ-175)
+90e25123d agent: the identifier name check flags only snake_case and dotted.identifier, not eBay, McDonald or 3.5 (REQ-175)
+e59909d50 app: w5u extract the duplicated Download/View problem alert into one FileProblem component (C49-LF-01, REQ-664); net src 0
+5c2e6aef8 agent: a use case name with an underscore or identifier-style token is flagged as jargon (REQ-175)
+359356811 test: REQ-553 render test: header shows the next-build nudge after a build (red on 6c51bff4e)
+f0eb6568f app: REQ-553 wire NextBuildNudge via Header in App (+11 src: App fed no nextBuild)
+812112946 test: REQ-553 App feeds the header next-build nudge (fails before wiring)
+f0a83c442 agent: a failed run gets one AI fix attempt that is logged (REQ-AUD-10)
+a7fbc59a9 agent: discovery-cost boxes wear the saved-green metric style (REQ-631)
+bf5b10a7f agent: docs money reads in the document language for ISO codes and the dialog preview (REQ-C47-CUJ-B-BUG-15, INS-AMR-34)
+03ab448f3 agent: regen frontend dist after the K11 KPI fit change; embed, pins and notebooks already current (REQ-C47-CUJ-C-F18, RC6-B-11)
+d550a11f7 test: embed check regen-hint test runs without a web build (REQ-C47-T4)
+6d1c16d44 test: re-pin REQ-526 D2 ltr hashes for F18 saved figure (D-L02-01)
+499a4127b app: original infographic KPI value shrinks to fit its box so the larger consultant-saved figure stays inside the page (RC6-B-11, REQ-C47-CUJ-C-F18)
+d1b79978b agent: final regen of dist, notebooks and pins after all integ47j picks incl. WALK-B2, T1, T4, T5 (REQ-C47-WALK-B2, REQ-C47-WALK-B4)
+deba018ff app: Runs step treats a pending run check as not ready, says still checking, offers Check again (REQ-C47-WALK-B4, D-C56-02)
+15b741f5a test: Runs step must not treat a pending run check as ready (REQ-C47-WALK-B4, D-C56-02) RED
+ebc5cad76 test: run check pending answer must not look ready (REQ-C47-WALK-B4, D-C56-02) RED
+3f0f350f3 app: planner plan subdomains pass the launch validator for chunked runs (REQ-C47-WALK-B2, INS-AMR-34)
+3ca8e64d5 agent: regenerate dist, generated notebooks and pins after the integ47j merges (REQ-120, REQ-256, REQ-C47-WALK-B4, T4)
+c4982acaa app: a run check answered pending keeps Next and Start off and says still checking, with Check again (REQ-C47-WALK-B4, D-C56-02)
+f9f42c6cf app: one consultant-cost-saved figure for docs model, strategy PDF/PPTX infographic and Excel Summary (REQ-C47-CUJ-C-F18, INS-AMR-34)
+2897af65d app: plan during a running build answers the running status, not 409 (REQ-C47-CUJ-C-F13, INS-AMR-34)
+4c2463ef9 app: samples.* source no longer blocks the build on 'Grant access first' (REQ-256, INS-AMR-34)
+a29e1da0e app: declare serving endpoint App resource (REQ-C47-CUJ-C-O06, INS-AMR-34)
+89e37268f agent: cap one build stage's Genie rounds at a shared 40 min budget (REQ-120)
+e2dfe5a52 app: regenerate embedded app shell and notebook pins after the 64 px switcher css change (REQ-168)
+c68f8d99e agent: merge c56_j2_phonehdr into integ47i (REQ-168 phone header)
+6e8e8cbc6 agent: merge c56_j1_embed into integ47i (embed, REQ-168)
+7aab3b9df app: phone header fits at 390 px: switcher min width 64 px instead of 96 px (REQ-168)
+9b89e9003 agent: integ47f merge BUG-15c (a51df6896084) into integ47e; b229 d4b8f18ccbc4 already contained (REQ-503, REQ-INS-AMR-28)
+a51df6896 app: localizeMoneyIn reads ISO-code prose money (USD 40, EUR 1,200, SAR 5 million) as well as symbols; test extended (REQ-503, BUG-15c)
+4f071cfd4 agent: Classify marks a catalog with schemas but no readable table as unreadable (REQ-649c)
+758f95398 app: an open avatar menu sits above the phone Ask panel, so Take the tour can be tapped (REQ-018)
+482f71f51 app: agent PDF and deck localize translated prose money (REQ-503, C47-CUJ-B-BUG-15)
+caa3acbbb test: agent PDF and deck keep no English-notation money in translated prose, ar/fr/ja (REQ-503, C47-CUJ-B-BUG-15)
+8fef4b188 app: tour from Ask returns to the screen; phone title keeps a min width (REQ-018, REQ-168)
+91e87046f test: C06 phone fail-first diagnostics (REQ-168, REQ-018, REQ-055)
+81602faaf app: REQ-649 a catalog listed without its tables keeps its counted tables
+2789fb663 app: tour from Ask returns to the screen; phone title keeps a min width (REQ-018, REQ-168)
+d4b8f18cc test: REQ-INS-AMR-28 focus-return test with diagnostics
+424ac2768 test: REQ-INS-AMR-28 target the details drawer in the focus-return test
+95ae86278 test: C06 phone fail-first diagnostics (REQ-168, REQ-018, REQ-055)
+2e8432fca test: REQ-INS-AMR-28 Escape returns focus to the opener after re-render (fail-first)
+6542c0526 app: translated prose prints money in the document language (REQ-503, C47-CUJ-B-BUG-15)
+ef3a786c8 app: translated prose prints money in the document language (REQ-503, C47-CUJ-B-BUG-15)
+e2e3911f4 test: translated prose keeps no English-notation money in ar/ja/fr (REQ-503, C47-CUJ-B-BUG-15)
+0e4a31fac agent: full regen after REQ-649 picks (b220)
+262b686d9 test: REQ-649 Include selected on a catalog includes all its tables (fails on dev)
+b8c8af574 app: REQ-649 Include selected on a catalog or schema includes every table under it
+d7f8e9593 agent: REQ-046 D-C52-33 card says v1 stays live (rc6dCard expected text); Runs pane Reading waits show BusyNote spinner (REQ-482)
+0915dc05d agent: REQ-400 statistics questions over use-case tables are in scope
+6a63dedb1 app: retry transient PDF font fetch failures and do not cache a failed font load (REQ-503, REQ-313)
+fa3af0541 agent: D-C52-33 Lakebase warning hides host/user without placeholder values; side-App card names the App and says vN stays live (REQ-046, REQ-235)
+cf0fadf0b agent: REQ-313 PDF font fetch reports a failed font load through responseError (D-C52-34)
+571cd7e81 test: c47_i46 retag 19 existing tests with the ids of the UNTESTED rows they already cover (REQ-212 REQ-334 REQ-496b-r REQ-516-note C47-CUJ-B-BUG-15/16/18/20/21
+1cb9223d4 agent: REQ-387 the Data step hides Inspire's own state schema (+2: configured INSPIRE_DATABASE name)
+fb4332183 agent: REQ-062 the decision list answers to its name in the vibe check (+2: alias on the records element)
+62b0235d7 test: REQ-062 a vibe naming the decision list finds a list the page titled its own way
+67e6dc8fe agent: REQ-611 Start run card label Discovery effort saved
+f5f8eb59f test: REQ-611 Start run card label must read Discovery effort saved (red on base)
+fa4295386 test: REQ-168 REQ-506 D-C52-14 phone header switcher title is not 0 px wide (screen and Ask open)
+c24391c90 agent: BUG-C52-CLASSIFY keep a business catalog's schemas when the model calls every one technical (REQ-587, D587-4)
+909dd6336 test: REQ-057 count the one Reopen button (the row's undo button reads Reopen)
+ca84c3d24 test: REQ-285 D-C52-30 merged fixture rows carry _inspire_choice:'merge'; REQ-057 selector
+1f06d5ba5 agent: REQ-285 REQ-057 status-only closed Work row and drawer say Reopen, not Unmerge (+6 src: row and drawer pick the undo word from the record's own choice)
+672b7e815 test: REQ-C47-CUJ-C-O06 the scripted created App reports its serving-endpoint resource back
+62787e1e1 agent: REQ-488 REQ-576 F24 run box wears value.box plus tint (net +0 src); test: REQ-C47-CUJ-C-O06 fixture sets agent models
+d262e00c5 agent: REQ-503 BUG-14b serve the PDF fonts as static files the installer copies from the assets (drops the /api/pdf-fonts route: route-policy guards)
+67cde9c94 agent: REQ-503 BUG-14b ship the PDF fonts in the assets, not the App zip (+49: /api/pdf-fonts route, assets font entries; dist drops 4.1 MB of woff)
+e4e5f57c1 test: INS-AMR-21 untested4 retag 24 ids and add REQ-593g-2 PPTX, REQ-501 re-run, REQ-C47-006, REQ-C47-CUJ-C-O06 tests
+856275278 test: BUG-15 ar/ja/fr DOCX and PDF carry no English compact money (REQ-503, D-C51-19), already fixed by pptx_money 6e2608b86
+975847f11 agent: REQ-503 BUG-14b embed a subset of a real Noto Sans (OFL) in the PDF text layer
+1c5b5857a test: REQ-C47-CUJ-C-O06 the scripted-App fixtures hold no model endpoints (no extra resource PATCH in their scripted answers)
+6108ec5a0 agent: REQ-C47-CUJ-C-O06 the App declares a CAN_QUERY serving_endpoint per settings.agent.models endpoint, from one shared helper
+559c9d9d2 test: REQ-C47-CUJ-C-O06 the job-resources stub in rc2 takes the new endpoint argument (stub signature only, no assertion changed)
+fbe695a75 agent: REQ-C47-CUJ-C-O06 the App declares its serving endpoint as a CAN_QUERY resource (+14: new resource helper and wiring)
+3504ca9d5 agent: RUN-3b keep the billing table name out of the source (REQ-459)
+65f47a393 test: retag existing tests with REQ-079, 500, 501, 556, 614, 222, AUD-02, AUD-07, AUD-12, 593g-2 (INS-AMR-21 batch 3, no assertion change)
+10c0231af test: INS-AMR-21 batch 2 untested features REQ-102 REQ-051 REQ-097 REQ-109 REQ-124 REQ-140 (tests and title tags only)
+b8612ba06 test: c52 b98 INS-AMR-21 regression tests for REQ-124, REQ-133, REQ-051, REQ-140, REQ-AUD-05, REQ-C47-CUJ-C-F10, REQ-C47-CUJ-C-F15, REQ-C47-CUJ-C-F19
+79968c4e8 test: INS-AMR-21 untested features REQ-024 REQ-052 REQ-089 REQ-296 REQ-407 REQ-601 REQ-BIG-01 (tests only)
+32961aa80 test: REQ-594m walkReviewRuns clicks only the run button (not the value info button inside the wrapper)
+227bd1dae test: REQ-594m D-C52-24 retarget run-list locators; dark text-secondary 4.5:1 on the success card
+7685f1252 test: INS-AMR-21 bugs batch 2 (REQ-AUD-10, INS-AMR-02 new; REQ-129, REQ-C47-001 retagged)
+9dea9a097 test: D-C52-16 Q12 b retarget 13 old shell tests to whole numbers (D-AMR-02/REQ-821b)
+b8148180f agent: REQ-488 REQ-576 REQ-631 i44 tint: Review value box keeps the 8% red token, run value boxes the pink tint class bg-db-red-tint (net 0)
+a8b061e96 test: REQ-023 D-C52-20 results harness takes ?manage=no (a person without CAN MANAGE)
+fa7293b6e test: REQ-023 D-C52-20 rename UI test mounts its own defaults so canManage is false
+c74d197c1 agent: REQ-023 D-C52-20 the session launcher may rename its use cases (+6: launcher rule, mayRename on the session row, pencil gate)
+ef29c4603 test: REQ-023 D-C52-20 launcher may rename use cases (fail-first)
+a9ddfc00c agent: REQ-488 REQ-576 REQ-594k value tint token (light pink, dark keeps 8% red for 4.5:1), empty DESCRIBE reads the portfolio use case statement without the do
+4c080b0ce agent: REQ-488 REQ-576 REQ-828 REQ-594k fix 5 integ40 frontend regressions (value box tint not raw red, saved box text 4.5:1 in dark, grid Request sent from any
+1da6dabb2 agent: REQ-768 regenerate value case-plan goldens on integ41 (no flat 1000000 default; only no_model_defaults amounts move, 30000 to 0; 0 src)
+612238916 agent: REQ-765 accepted Match run lists its tracking rows (empty results domains no longer hide them)
+ef0330b99 agent: b75 agent deck chart scales from the numeric projection, not localised text (REQ-503)
+5bfc1b781 test: b75 agent deck chart scale equals en in ja/ar/fr (REQ-503)
+7b40c076b agent: BUG-15 leak PPTX money in value story and formulas (REQ-503, D-C51-16, D-C51-19)
+6a05f350e test: BUG-15 leak PPTX money (REQ-503) fail-first c52i41PptxMoney
+06940ca21 agent: C47-I41-BUG-21b REQ-781 REQ-789 bulk worker reads the run currency per row, not once at build, +1: a worker built before the run list landed saved USD
+c81af9d0c agent: REQ-806 C36-W1a-01 faster run planner phrase/placement scan and linear chunk join (+8 src: indexes replace per-phrase arrays and per-run scans)
+f354646b6 agent: REQ-566 Word no-value use case that is not first in its domain: first chart 550 so page 33 (page 1 of use case 15, 74%) passes 75% (0 src)
+578df6740 agent: REQ-566 REQ-574 Word no-value use case second chart taller so its page 2 passes 75% (0 src)
+51f59c85d agent: REQ-566 REQ-574 Word use case charts sized with slack so page 1 holds head plus first chart (0 src)
+1cf0de808 agent: REQ-803 r5b classify ranks chat endpoints by served model, reasoning_effort low (D-AMR-10 a; ported to integ39, keeps r5 per-request endpoint-list memo)
+ad380aa6e app: REQ-AUD-12 REQ-594k C47-CUJ-B-GAPS-G18 Runs row counts the run documents (portfolio docs per run), ported from a344b7a80 onto integ39 (+3: n_docs on the ro
+78fc8f2b0 app: REQ-768 REQ-770 C47-CUJ-B-GAPS-G14 no flat 1000000 for a spend or revenue input with no basis: 0 and 'not known: set it'
+ec1618949 app: REQ-488 REQ-576 C47-CUJ-B-GAPS-G15 metric boxes keep their tint over .glass and bg-surface (important fill)
+471a2da73 test: REQ-488 REQ-576 C47-CUJ-B-GAPS-G15 value tile keeps red tint over glass (fail-first)
+a0db9c57b agent: REQ-AUD-01d goldens script is not a runnable entry script (drop shebang, redact.test.js ENTRY_SCRIPTS list stays), -1 src
+1b273bc80 agent: REQ-AUD-01d goldens generator follows integ39 (function response in implementApp, D-C50-09 REQ-594 skipped no_records), regenerate fixtures (0 net src; 1
+3a78d761e agent: REQ-AUD-01d L1 backend: shape2Yearly to lib/valueShape2, re-price discover rows on read, saved_at tie-break, goldens generator and fixtures
+975895d70 REQ-828: a grid Request that reached the owner for any leg reads Request sent (so Check Access Now and Try again show), refused legs still raise their grant
+dcb72ac07 REQ-828: fail-first UI test, a one-leg grid send must show Request sent and Check Access Now
+2c8c9bf4d agent: C47-CUJ-C-F20 follow-ups REQ-011 REQ-065: baked siblings drop every page of a shared App; after-share audience gets the siblings view (+6 src: two fixes)
+6a95b05bd agent: C47-CUJ-C-F20 shared App keeps the live siblings source on join (REQ-011, REQ-065)
+00aae6db8 app: run header Why? lists no zero kind row, only the kinds the run has (CUJ-B B12 reopen, REQ-609, D-C47-06)
+f4b41aec1 test: CUJ-B B12 REQ-609 header Why? no zero kind row (fail-first)
+f459b8a99 test: REQ-478 D-C52-04 _functions_with splits the notebook once (test-only speed-up; assertions, selection and timeout untouched)
+33020ef68 app: C47-I38-BUG-21 REQ-781 REQ-789 every run read (App list, Monitor run) records the run currency, +3: old AED run opened off the Results page fell back to US
+4b8a71b34 test: A24 REQ-763 typed use cases at laptop and phone widths, three rounds
+1b4f3b9eb test: A24 REQ-763 typed use cases in the Match wizard (fail-first probe)
+32a10b3b1 agent: REQ-145 C47-CUJ-C-C17 header actions icon-only in a narrow pane so they stay one row (+4 src: one class const, three spans)
+72e89f6a5 test: REQ-145 C47-CUJ-C-C17 use case header actions share one row at 390px
+51eae8eeb agent: REQ-628 the folder-access messages (9d95ada0b, C49-UPG-02) say go/inspire App, not a bare Inspire App; fail-first c44Brand 'backend messages and the API 
+bafa19007 test: re-pin REQ-526 render hashes (req526c midnight + req526d base: D2, D3, D4, C6, E6) after attribution review; hashes only, no assertion changed
+278e7e41a app: D-C50-09 REQ-594 empty-table case-plan answers 200 skipped no_records; valueBulk reads it as skipped, no Retry
+08886a33b app: REQ-503 C47-CUJ-B-BUG-15 a Japanese amount below 10k no longer prints the bare English-looking $0 (names the currency in the language, as Arabic and French
+d28d52465 test: C47-CUJ-B-BUG-15 REQ-503 translated documents print no money in English notation (fail-first)
+04da4fd1f app: REQ-503 C47-CUJ-B-BUG-15 LEAK a zero amount in another language reads 0 in that notation, not $0
+e0d181730 app: REQ-503 C47-CUJ-B-BUG-15 LEAK every document renderer prints money in the document language
+164728cc8 test: N-C50-01/REQ-544 and REQ-631 tighten i37 funit assertions (0 src)
+e19a707bf test: i37 funit retarget to recorded decisions: REQ-165 (045dea717), REQ-631 value red hero, N-C50-01/REQ-544 three-digit docs money, REQ-594m brief disclaimer 
+56361e2bc test: REQ-529 job name now go/inspire (D-AMR-02, REQ-628b: was ^Inspire AI - Databricks AI - 42, now ^go/inspire - Databricks AI - 42); docs note no longer says
+dc9b73c53 test: C47-P0-03 owner decisions update four old assertions, as strict as before (D-AMR-02) (rebased onto integ33 from a85970df5)
+8d295c2cf agent: REQ-593a C47-S01 v2 parse_metadata_snapshot casts bigint columns to int (App writes statement-API text; ArrowInvalid '0' str to int64 at Setup, run 40798
+1633d1fff agent: REQ-593a C47-S01 v2 DataLoader._snapshot defaults to None (loaders built without __init__ in rc2/rc13 read information_schema; +1)
+bb6452e44 agent: C47-S01 keep the REQ-593d launch line form; the log count reads through parseExactJson (req593ReadableTables source pin)
+f8a563376 agent: C47-S01 snapshot written after the pinned-folder and run checks (C49-UPG-02), no extra mkdirs when its folder exists (REQ-418 one probe), no JSON.parse f
+88fd5ef34 agent: REQ-593a C47-S01 v2 DataLoader reads the person's snapshot rows in Python, no SQL rewrite (D-C51-13; v120/v172 gates untouched; reuses 530224ae5 constant
+0c24576cc agent: REQ-593a C47-S01 revert the DataLoader snapshot reads (9b0feaf94, e8d071cc0 src only; tests kept) for the v2 redesign (-116)
+7e231865d agent: REQ-593a C47-S01 D-C50-10 remove the legacy run-again path (22_run_agent_version, PERSON_READS_FIRST_VERSION); a launch without the snapshot always refus
+c892b3158 agent: REQ-593a C47-S01 DataLoader reads metadata from the person's snapshot, new launches fail closed (+133: snapshot parser, SnapshotSpark, key join, refusal,
+7742748c7 test: REQ-593a C47-S01 fail-first T-S01-03/04/05/07 (loader reads metadata only from the person's snapshot, fail-closed launch)
+ef2e0539d agent: REQ-593a C47-S01 D-C50-10 remove the run-again version mechanism (22_run_agent_version); run-again takes a fresh person snapshot
+7da6b3bde agent: REQ-593a C47-S01 keep the launch source line, skip the snapshot on an empty listing
+22a85974a test: REQ-593a C47-S01 harness stubs for the launch snapshot (support files only, no assertion changes)
+c84805326 agent: REQ-593a C47-S01 read Discover metadata as the person, snapshot at launch (21_metadata_snapshot, 22_run_agent_version)
+715f7d987 agent: D-C50-07 REQ-821 map pin coordinates keep their precision (cellText, record decimal field); amounts still whole. +10 src: coordinate-column helper
+c4d1a9766 agent: REQ-510 scroll the open Review row back into view when the auto value run ends (+9: useEffect)
+c45ceb744 test: REQ-510 open Review row back in view after the auto value run (fail-first)
+4512f59e1 app: REQ-594k REQ-AUD-12 C47-CUJ-B-GAPS-G11 F18 fix duplicate counts in RunBoxes; Runs row uses the portfolio live MVP count
+1f4566548 app: REQ-594k REQ-AUD-12 C47-CUJ-B-GAPS-G11 F18 one definition of the effort-saved counts (live MVPs, documents) on Results, Start, Monitor and docs
+8fc70d741 agent: C47-CUJ-C-F20 App reads sibling use cases from a done-rows view granted by the build; ready_with_warnings counts (REQ-011/065), +28: view, grant, log, te
+3a1e5e2e8 agent: REQ-803 R4 cap message keeps the decided 'of this scope, so the run did not start' wording (personReads cut-list test)
+2449f1ad9 agent: REQ-803 R4 cap message keeps the decided wording (could not check ... take some tables off) and names the 5,000 limit; uniqueTables is O(n) (Set), it cos
+2d891aa0b agent: REQ-803 R4 over-cap scope answers at once with a cap message, no probe SQL (+5 src: cap message and early return; uniqueTables is O(n) now, it cost secon
+c4b3fdc33 Revert "agent: REQ-593a C47-S01 read Discover metadata as the person, snapshot at launch (21_metadata_snapshot, 22_run_agent_version)"
+59af90197 Revert "test: REQ-593a C47-S01 harness stubs for the launch snapshot (support files only, no assertion changes)"
+56047c8f6 Revert "agent: REQ-593a C47-S01 keep the launch source line, skip the snapshot on an empty listing"
+b6f8b6e49 Revert "agent: REQ-593a C47-S01 D-C50-10 remove the run-again version mechanism (22_run_agent_version); run-again takes a fresh person snapshot"
+61b1e443d Revert "test: REQ-593a C47-S01 fail-first T-S01-03/04/05/07 (loader reads metadata only from the person's snapshot, fail-closed launch)"
+fc82042be Revert "agent: REQ-593a C47-S01 DataLoader reads metadata from the person's snapshot, new launches fail closed (+133: snapshot parser, SnapshotSpark, key join, 
+ed31ccc47 Revert "agent: REQ-593a C47-S01 D-C50-10 remove the legacy run-again path (22_run_agent_version, PERSON_READS_FIRST_VERSION); a launch without the snapshot alwa
+d8c4c3a76 test: REQ-529 no company in the scan: launchSamplesScope fixture brands Starbucks/Costa -> Alpha/Beta, and the audit note says Databricks AI, not the old produc
+6317ba681 test: REQ-821 REQ-821b D-AMR-02 D-C47-06 the KPI line pins whole baselines rounded half up like e6c9fb01c (1234.5 -> 1,235, -0.125 -> -<1); old pins 1,234 / 2,5
+d4ad9db40 app: REQ-488 REQ-096 REQ-594i REQ-654 C47-CUJ-B-GAPS-G17 BUG-24 run cards past the list cap read their run value from more_runs (+9: more_runs, runValueIn)
+a26956c88 test: REQ-488 REQ-096 REQ-594i REQ-654 C47-CUJ-B-GAPS-G17 a run past the list cap has its run value in more_runs
+bbd008061 REQ-766 REQ-537: One by one Mark done sends seen (the row's _inspire_version)
+e927ada52 REQ-766 REQ-537: test One by one Mark done sends seen per record_key
+a25e3d0d9 REQ-587 REQ-587a REQ-804 REQ-648: launch restamps every pending-<domain> plan_id to the session id; start/defer/cancel/move take session_id and mine() matches (
+5ba25caf7 test: REQ-763 REQ-766 pin Match wizard use case list extraction, edit/remove/add and not-used phrases on real src/lib
+7a63ea0d1 test: REQ-178 a non-owner without MANAGE is refused on app-reads and grant-access before any side effect
+e8d071cc0 agent: REQ-593a C47-S01 D-C50-10 remove the legacy run-again path (22_run_agent_version, PERSON_READS_FIRST_VERSION); a launch without the snapshot always refus
+9b0feaf94 agent: REQ-593a C47-S01 DataLoader reads metadata from the person's snapshot, new launches fail closed (+133: snapshot parser, SnapshotSpark, key join, refusal,
+aced9582f test: REQ-593a C47-S01 fail-first T-S01-03/04/05/07 (loader reads metadata only from the person's snapshot, fail-closed launch)
+cb57e0526 agent: REQ-593a C47-S01 D-C50-10 remove the run-again version mechanism (22_run_agent_version); run-again takes a fresh person snapshot
+37441c6ad agent: REQ-593a C47-S01 keep the launch source line, skip the snapshot on an empty listing
+f98839905 test: REQ-593a C47-S01 harness stubs for the launch snapshot (support files only, no assertion changes)
+c1a953dab agent: REQ-593a C47-S01 read Discover metadata as the person, snapshot at launch (21_metadata_snapshot, 22_run_agent_version)
+3b1270ce3 test: PROBE-AMR-3 cite REQ-602 52505cee7 for the 16-table Lane8 fixture (coordinator 50 review)
+80ae2dea8 test: PROBE-AMR-4 wrapped planted cell taller than 3.2 line heights (fail-first); D3 light-gray comment names REQ-608
+5d430f66d app: REQ-165 doc notice templates keep their placeholders, English text pinned to the helper; pinned wording updated to your <mode> bar (+9: guards)
+278f4b23b app: REQ-165 one quality-bar count wording on the agent side (your <mode> bar, same as the App helper), docs/log/best-of-best sentences through _quality_bar_cou
+5677c3d06 app: REQ-489 REQ-165 C47-CUJ-B-GAPS-G16 one RUN_VALUE_LABEL ('Business value at stake') for the Start/Runs run card and the Results header
+3a2b6e9ac test: REQ-489 REQ-165 C47-CUJ-B-GAPS-G16 Start card value label equals Results label (fail-first)
+cf7466786 test: REQ-594k REQ-AUD-12 C47-CUJ-B-GAPS-G11 F18 every surface shows the same effort saved for one run
+453936460 test: REQ-AUD-12 REQ-594k C47-CUJ-B-GAPS-G11 overall saved expectation counts documents (the old expectation encoded the bug)
+eedd1b7ac app: REQ-AUD-12 REQ-594k C47-CUJ-B-GAPS-G11 all-runs band counts documents
+47109877f test: REQ-AUD-12 REQ-594k C47-CUJ-B-GAPS-G11 all-runs band counts documents
+e7ff666fd app: REQ-AUD-12 REQ-594k C47-CUJ-B-GAPS-G11 Start run box counts documents like the Results header
+c46cf8f29 test: REQ-AUD-12 REQ-594k C47-CUJ-B-GAPS-G11 Start run box and Results header show the same effort saved
+8e8117be8 test: REQ-165 b22 test mounts a step with use cases so ArrivingNow renders
+045dea717 REQ-165: Arriving now takes its final count from run figures, none while they load (net 0 src; +1 test)
+1f8577a61 agent: REQ-803 R1 write guard caches effective permissions 60 s for the run check only; a launch reads fresh (+14 src: cache; on integ34 where r2/r3 are present
+6942d58b0 test: REQ-803 R1 write-guard 60 s cache and launch-fresh route tests (fail first)
+a2d76a248 test: C47-P0-03 i32 residual UI tests follow owner decisions (D-AMR-02), tests only: implementKpi, launchEssentials, c44A11yProbe (rebased onto integ33 from 6bc
+f200b19a3 test: REQ-821b REQ-821 app shell whole.test.mjs one-decimal money assertions (D-AMR-02: old $2.24T, $2.39M, $3.79M, 1.34M, 1.23M, 0.1235; new $2.2T, $2.4M, $3.8
+3f706b6ed test: REQ-648 REQ-587 REQ-830 sync stale top-2-ticked run plan assertions to every run ticked (D-AMR-02: newer ask wins; old '2 Runs now, 4 Waits' / [true,true,
+55e7791a5 test: REQ-512c REQ-512d Review row layout bounding boxes at 1440/1280/390, no Build next on Review (already met on integ33)
+266a80226 test: REQ-192 REQ-147 zero-state note for flat zero charts when the run flagged nothing
+186454c69 test: REQ-059 jargon gate covers app_shell web src and docgen text (term list imported)
+f372826f1 test: REQ-AUD-01d UI proof that Results and Monitor fire the run review once for discover rows, never without them
+12a7cb563 fix: REQ-AUD-01d frontend fires the run review once when Discover-origin value rows exist (+8: the agent cannot trigger it)
+eb54bb12a REQ-165: Monitor shows 'Counting use cases...' until run-figures answers, stored bar only on failure (+4 src: loading state)
+d1c985c37 REQ-165: fail-first test, Monitor shows no stored quality count while run-figures loads
+511900c44 agent: REQ-803: classify reads less and lists the model endpoints once (+10 src: the second read now starts with the first)
+34571db36 test: CONTRADICTION-RESOLVED RC2-W4-05 / RC2-W4-09 re-pin money to three digits (REQ-544 C47-CUJ-B-BUG-10)
+c7cf85361 app: REQ-476 REQ-544 C47-CUJ-B-BUG-22 formula line keeps full precision, amount box rounds to three digits
+3783626cb agent: PROBE-AMR-3 REQ-608 I2 ValueInfo 'About this value' hit area 14x14 -> 24x24 (REQ-609 header probe); test: Lane8 domains harness 16 tables = 2 chunks (chu
+2e9957865 test: PROBE-AMR-2 in-repo ui-flow-review probe support/uiFlowProbe.js (D-AMR-12 Q1)
+af2472ed9 REQ-765 REQ-766: Match Accept carries inspire_match_score from the stored report onto the written use case (+1 src line per file: the accept row writer dropped 
+fefbe9cef test: REQ-628 hub document title reads 'Databricks go/inspire Use Cases Hub', D-AMR-02 CONTRADICTION (hub.test:143 was 'Databricks Inspire Use Cases Hub'; HUB_T
+37740c227 agent: REQ-594m the About this value info icon keeps a 40 px touch target on a phone (view.test:407); +2 src lines: ::before hit area like .row-ask; regen neede
+318b45cdf agent: C47-P0-03 REQ-806 mirrorOption reads the series list through a local so the main bundle never spells the map marker 'series.map' (kindlayouts_b:287); +1 
+78df6b550 app: REQ-652 a driver page never shows an empty explainer (C47-CUJ-B-GAPS-G13)
+bb02c8231 test: REQ-652 empty driver why gives a plain explainer (C47-CUJ-B-GAPS-G13)
+e2abc1926 app: REQ-808 REQ-810 REQ-820 exec summary slide keeps all five labels; only 'Where to start' is dropped first (was 'What go/inspire did')
+4e9a227b3 test: live drill harness (inventory, diff, grants, audit-run) for REQ-806 UP-*, UI-3..5, PV-1/2/4
+bec4845db agent: DOC-01 REQ-503 the raster PDF text layer opens 'BT 3 Tr ' on one line again (the Tf moved into each line, the test reads ' 3 Tr '); 0 src
+f8a1c73b2 test: REQ-AUD-01 D-C49-04 the demo walker also opens the full list before it looks for Open MVP (shortlist of 20 hides the MVP use cases); +4
+7a1f5a705 test: REQ-AUD-01 D-C49-04 the demo walker clicks Show all N before it counts and visits the Review rows (shortlist of 20); +2
+5233f0e59 REQ-579: test a Monitor match tile with a stored report (test only, from e03a13ce)
+17a24f853 REQ-803: run check R3, no serial or duplicated fixed work (+N: parallel starts, per-request memos, probe reuse)
+8ea5c94e3 REQ-803: run check reuses a fresh model answer and reports a 429 at once
+1d7a75135 app: C47-CUJ-C-F16 REQ-104 Build Now takes the free App name preflight suggests
+f563ab934 test: C47-CUJ-C-F16 REQ-104 Build Now takes the free App name preflight suggests
+588fd17df app: C47-CUJ-C-F19 REQ-594j persona grader drops temperature and reports the response text (-0 src net +3)
+0d6a3860f test: C47-CUJ-C-F19 REQ-594j persona grader body has no temperature and errors carry the response text
+1c6415d57 app: c49 REQ-503 REQ-806 C47-CUJ-B-BUG-20 wrap the Use cases with documents rows in one minmax(0,1fr) column so they cannot widen the phone page (that wider lay
+1f6b8da11 test: c49 REQ-503 REQ-806 C47-CUJ-B-BUG-20 phone Generate documents footer and Overview Documents page stay inside 390 px
+4317ffda5 app: C47-CUJ-B-BUG-21 REQ-781 REQ-789 REQ-790 REQ-792 run_currency falls back to the Discover job's currency widget (+38: bounded Jobs lookup, cached per sessio
+7ba78173e test: C47-CUJ-B-BUG-21 REQ-781 REQ-790 older run currency from job parameters
+8ce1a5970 app: REQ-631 infographic hero is value red in any currency: symbol or ISO code, not a $ prefix (c49 colors)
+ae6dd7aac test: REQ-631 infographic hero in AED, EUR and SAR is value red (c49 colors, fail-first)
+eb4bd9103 test: REQ-631 export colours: the waterfall chart keeps its gain, loss and total colours (c49 colors)
+75b4d3a1c app: REQ-631 PDF, PPTX and infographic colour by metric tag, not the theme accent (c49 colors)
+0e2c64b08 app: REQ-631 Excel colours: total value and year amounts red, score number blue (c49 colors)
+1aa1061a8 test: REQ-631 export colours: PDF, PPTX, infographic and Excel value red and score blue (c49 colors, fail-first)
+4abbf6026 test: C47-P0-03 REQ-803 D-AMR-02 skeleton carries the Start button: c29RunCard RC5-G-01 old 'count 0 in skeleton' now 'count 1 while loading and after'; start.u
+cb33a5f5b agent: REQ-110 REQ-111 REQ-506 phone header: hide user name, show 40px avatar so the menu stays reachable at 390 px
+5f23bccda test: REQ-110 REQ-111 REQ-506 phone header fits and avatar menu stays in the viewport at 390 px
+47c3da129 app: C47-CUJ-C-F13 REQ-267 read the App audience with the App token when the person is refused (+3 src)
+e175f0c89 test: C47-CUJ-C-F13 REQ-267 the App token reads the permission list a person is refused; unknown only when both refuse
+a5b766d52 test: C47-CUJ-B-BUG-19 REQ-587 each planned run keeps its own generation_log and clean-up deletes only its own plan folder (guard, passes on integ32)
+665c20977 agent: C47-P0-03 REGRESSION 7bc94e4d4 (REQ-544): macro chart axis labels use start-0, not physical left-0 (reviewBidi), net 0
+6e3a7444d agent: C47-P0-03 REQ-806 ValueBox Retry link is a 24 px tap target at 390 px (was 33x16, w56Narrow Review fits); src net 0, regen needed (frontend src)
+8f1235392 test: C47-P0-03 REQ-806 w63Scale600 clicks Show all 600 before waiting for row 600 (D-C49-04 shortlist of 20; budgets and assertions unchanged); +1
+fa3939a88 agent: C47-P0-03 REQ-594m Change run list: data-run sits on the run row, so the value line beside the button is still inside it (net 0)
+0f0672dc8 test: REQ-821 whole numbers: a DOUBLE cell reads without decimals (format.test.mjs:138), D-AMR-02 CONTRADICTION (C47-P0-03)
+9c3dc6aca test: REQ-821 decimal-to-whole shell test updates, D-AMR-02 CONTRADICTION (C47-P0-03)
+50a278822 test: C47-P0-03 REQ-821 app shell kpi/money/sums tests assert whole numbers (D-AMR-02), src 0
+b313a90b2 agent: REQ-594m no button nested in the Results run list button (C47-P0-03)
+d10a83692 test: REQ-821/821b number format and REQ-594m run line in value UI tests (C47-P0-03)
+b017881f0 app: C49-CI-08 REQ-553 REQ-AUD-07 NextBuildNudge icons use the 14 px scale size (req508L6cSharedSweepLint 'no icon-size': 12 is off ICON_SIZES 14/16/20/24). 0 s
+e7f711b1a app: C49-CI-08 REQ-628 'go/inspire keeps waiting' in the wizard load-stall note (c44Brand: no bare Inspire in App UI strings). 0 src; regen needed (app/frontend
+3590b9509 test: C49-CI-08 REQ-821b funit reds follow D-AMR-02: compact money and whole percents (c44NoDecimals, req507ValueStory L6 / WZ6-A / WZ6-D)
+355141d37 test: C49-CI-08 REQ-587b the Runs page subtitle says up to 2 runs run at a time (c38d02RunsEmpty; D-AMR-02)
+1914aef66 agent: REQ-044 Ask Genie-off text drops UUIDs, paths and tracebacks
+04a18b29b test: pin REQ-276, REQ-798, REQ-069, REQ-080, REQ-081 on the base (c47pin_* tests, no src)
+c1f067f2c test: pin the generated App shell asks REQ-029 REQ-030 REQ-043 REQ-050 REQ-056 REQ-061 REQ-085 REQ-086 REQ-218 REQ-219 REQ-233
+46f1a5f72 test: pin REQ-005, REQ-019, REQ-020, REQ-091, REQ-104 (c47pin tests, revert-proofed)
+0990bd908 test: pin REQ-014 REQ-015 REQ-016 REQ-018 REQ-026 REQ-027 REQ-055 (tour, help icons, header, Start page)
+370252c37 agent: REQ-AUD-02 suggested runs show estimated time to first results
+389411987 test: pins REQ-594b REQ-594e REQ-594f REQ-595e (value wizard and failure report)
+8077b3e03 test: REQ-045 REQ-046 REQ-047 REQ-048 REQ-062 pin tests for vibe add-column, unmet publish, removal, scheduled refresh, rebuild decisions
+4a377957c test: pin REQ-003 REQ-365 REQ-376 REQ-805 (UI: vibes above fold, profile picker, one-click links, Run all N selected)
+99f31ed03 test: pin REQ-009 REQ-283 REQ-441a (wizard split, picker scope, 4 bulk workers)
+ae81b54f6 test: REQ-643 route-table guard for the find-suitable-data path (every /api path the wizard asks for is a backend route); ALREADY-MET for the e2e walk (r593Data
+319830c80 test: REQ-664 mount the Generate docs dialog alone so the raw-folder guard is reached
+fb266d41a agent: REQ-664 refuse empty user segment in doc paths; dialog shows its problem inside (+7: guard + in-dialog alert)
+fd66273c0 REQ-165: Monitor reads run-figures like Review, without needing completed_on (-0 src)
+cee0cd89b test: C47-P0-03 REQ-619 req619FilterChunk clicks Show all 600 first (D-C49-04 shortlist of 20; assertions unchanged); +1
+70e9cb432 test: C47-P0-03 REQ-619 c25Scale600 opens Show all 600 first (D-C49-04 REQ-AUD-01 shortlist of 20 hides row 600; old: row 600 attached on open, new: click 'Show
+03d2331f0 test: C47-P0-03 metricViewFallback busy premise follows REQ-827 retry (D-AMR-02)
+7b482a390 agent: C47-P0-03 Results step fits 1440x900: result place cards keep the Recommended reason in the tooltip so the three 56 px cards (REQ-608 B5, b8048446b) sit 
+8406de71b test: REQ-337 REQ-330 C47-CUJ-B-GAPS-G8 content-block reply answers text only
+1712eb91d app: C47-CUJ-B-BUG-14 REQ-809 REQ-810 REQ-812 REQ-813 value map circles carry the UC id, 12px, placed clear of each other, following the tierPlot bubble y (+18:
+aeb22f4d2 test: C47-CUJ-B-BUG-01 merge test imports resolve from test/ui (REQ-587)
+7e1590227 test: move C47-CUJ-B-BUG-01 test into test/ui so the frontend suite runs it (REQ-587)
+c9fcac25a test: money locale test keys values by tracking id and checks the Arabic word (REQ-503, C47-CUJ-B-BUG-15)
+008618b94 test: Hebrew file name test uses the per use case layout that carries the language code (REQ-503, C47-CUJ-B-BUG-13)
+f31e6736c app: documents print money in the document language's notation (REQ-503, C47-CUJ-B-BUG-15)
+b6d14b14d agent: REQ-569 show AIx-UCx for stored Nx-Ux ids in the generated App
+936293287 test: REQ-569 red, generated App shows Nx-Ux ids from older sessions
+a9abf6031 agent: REQ-821/821b parity follow-up: stale-baseline scrub reads "<1 (", test strings follow whole numbers (C47-P0-03, D-C49-FIX-01)
+e6c9fb01c agent: REQ-821/821b parity: change text and KPI baseline whole numbers, "<1%"/"<1" below the shown precision (C47-P0-03, D-C49-FIX-01)
+c9c391f42 test: C47-P0-03 REQ-628 a06 widgets fixture label follows the owner decision (D-AMR-02): widget 14_session_id label '14. Inspire Session ID' -> '14. go/inspire 
+e9e4b4741 test: C47-REDO-03 v200 pins comment names every change (REQ-594m dashboard value_disclaimer widget, REQ-628 wording); each old pin recomputed after undoing it
+6d374eedf test: C47-P0-03 C47-REDO-03 REQ-628 REQ-594m python reds: owner/builds-as/widget-label/hash/disclaimer tests follow the owner decisions (D-AMR-02); app: groupin
+97a65cf3f test: REQ-821/821b number format and REQ-594m run line in value UI tests (C47-P0-03)
+fcd4f07e6 app: Hebrew is a document language (REQ-503, C47-CUJ-B-BUG-13)
+e71bae2d5 app: REQ-815 C47-CUJ-B-BUG-09 tier badges read at 4.5:1 or more in light and dark
+96192d58a app: REQ-544 C47-CUJ-B-BUG-10 wizard money rounds to three digits like the row and drawer
+b0ccb0354 test: REQ-806 authz forwarded-identity case/padding probe (c44AuthzHeaderProbe)
+f40ae340b agent: REQ-AUD-01c docs shortlist leads with K of N not yet calculated; tests for Monitor auto-value queue
+1103893cc app: C47-CUJ-C-F13 REQ-267 REQ-131 unreadable App audience answers 200 unknown; Build card says so in plain words (+14 src: route, card state)
+1c2ad2680 test: C47-CUJ-C-F13 REQ-267 REQ-131 Build page shows an unknown App audience in plain words with no console error
+9e03680d6 test: C47-CUJ-C-F13 REQ-267 REQ-131 app-reads answers 200 unknown when the App permission list is unreadable
+dfe008a16 REQ-511 (F12): hide the scroll progress ring below md so it cannot cover row text or buttons on a phone
+941997c65 REQ-511 (F12): fail-first UI test, scroll ring must not cover Review content on a 390 px phone
+ef8927134 REQ-587, REQ-587a, REQ-804, REQ-648: launch restamps plan_id with the new session id so two plans of one person never share a run id (+5 src: plan_id restamp wi
+279730539 REQ-825 REQ-826: a listed table the person's probe reports not found (no USE SCHEMA) is unreadable for the person (request person), not amber
+188c89246 test: C47-P0-03 REQ-821 REQ-821b REQ-628 backend tests follow the owner decisions (D-AMR-02), src 0
+19fb92a0c test: REQ-821b valueCardBoxes test 6 run total after the PUT (C47-P0-03)
+a4de6ddcb test: REQ-821 results value tracking cells show no decimals (C47-P0-03)
+cd2dcf366 test: REQ-821/821b number format and REQ-594m run line in value UI tests (C47-P0-03)
+80ff9b651 test: REQ-125 launchTableScope.ui search-filter run carries no label (D-AMR-02, same decision as the other G9' prefill tests)
+665089511 test: REQ-125 REQ-612 G9' label-prefill tests follow D-AMR-02 (rc13DataFilters, launchTableScope.ui); builds on c49_b6_labelsync
+873989ff2 test: REQ-125 REQ-612 backend rowGroups label test follows D-AMR-02 (old: filterValuesOf(filterOnly) = ['Northwind'], new: []; src already reads Row Groups only
+9738723c8 test: REQ-125 REQ-612 req612Label UI tests follow D-AMR-02 (old: '=' filter Northwind prefills the label; new: it does not, only Row Groups do; src already so s
+8cab8c217 Revert "agent: C47-P0-03 REDO-03 REQ-612 G9' label prefill reads typed filters and groups again (REQ-125 older ask loses, D-AMR-02); src +0/-0"
+90f533d64 test: C47-P0-03 REDO-03 REQ-166 REQ-764 tests follow the owner decisions (D-AMR-02)
+90e09bbff agent: C47-P0-03 REDO-03 REQ-764 REQ-579 RC7W-D2-02 Monitor boxes render again (report was out of scope after 24e351d04); REQ-482 'Loading the steps' spins; src
+e7a193ac6 agent: C47-P0-03 REDO-03 REQ-101 failure-choice tests list 'report'; C47-CUJ-C-F03 grant rows read in parallel (RC7W-W1a-07); src -1
+9b87f535e agent: C47-P0-03 REDO-03 REQ-612 G9' label prefill reads typed filters and groups again (REQ-125 older ask loses, D-AMR-02); src +0/-0
+66f436ad6 test: REQ-621 fx114 W5 failing Arabic file name comes from planFiles in the stub and the assertion
+8f7e0dbb9 test: REQ-621 REQ-662..665 fx114 W5 takes the Arabic Excel name from planFiles (partial selection adds _N_selected since C38-C03br3-05)
+7ffcced90 test: REQ-178 drop the REQ-408 coarsening pins (REQ-408 superseded by REQ-518; coarseGrants unused, C49-DEAD-01)
+68f3b044d test: pure grant-SQL guards for view-only audience, owner-only grants, schema-level reads (REQ-178 REQ-232 REQ-408)
+3d73736ee test: C47-CUJ-B-BUG-18 REQ-544 compact total in the C49 assertion
+00ac76551 app: C47-CUJ-B-BUG-18 REQ-544 REQ-435 reopen a calculated value with its saved plan
+363c3cdfc test: C47-CUJ-B-BUG-18 REQ-544 REQ-435 reopen uses the saved plan
+45548a676 test: REQ-AUD-01 results list opens on a value shortlist of 20 (Show all N); +20: shortlist helper and the banner
+37609004b test: C47-CUJ-B-BUG-14 REQ-809 REQ-810 REQ-812 REQ-813 value map circles carry the UC id (fail-first)
+12e1b1b12 agent: REQ-418 REQ-457 result table step: space-y-1 (run 509706473372325 left 563 > 557)
+0d29f16d1 agent: REQ-418 REQ-457 result table step fits 1440x900: main table and move note share a row, tighter spacing (+3: row wrapper)
+e3b679c83 test: REQ-608 docs#4 the 9-step Generate docs stepper is one row (C47-P0-03)
+7c5b68324 test: REQ-648 Active/Deferred tabs in req608S6 (runs#23-26), req608S7 (runs#32), req608Lane7 runs page (C47-P0-03)
+4c2e60351 test: REQ-658 Advanced button in six more Review UI tests (C47-P0-03)
+ca2fcedd2 test: REQ-658 Advanced button and REQ-628 go/inspire access copy in Review/Start-wizard UI tests (C47-P0-03)
+7068bfca2 test: REQ-830 d5RunsPlanStep draft selected flags after one untick (C47-P0-03)
+18c6198c2 test: REQ-830 d5RunsPlanStep T-587-UI-07/T-593-P4-01 and r593PlanWizard P4 assert every run ticked by default (C47-P0-03)
+3c086d086 REQ-473 D-AMR-02: wizardMoneySession asserts no money-method control on Measure instead of swallowing a click
+02b4c949e test: C49-CI-07 REQ-811 test_c28_ids expects the AIxxxUCyyy id form in prompts.json (D-AMR-02). Old: AI\d+-UC\d+; new: AI\d{3}UC\d{3}. Never-OLD-form assertion 
+4db8f03cc app: C47-CUJ-C-F10 REQ-131 keep go/inspire database schema wording in the own-schema note
+d01526cde app: C47-CUJ-C-F10 REQ-131 the own-schema note names you, not the App, as the one to grant CREATE SCHEMA
+d9ab2f87f test: C47-CUJ-C-F10 REQ-131 own-schema refusal asks for the grant for you, not the App
+e8aaef0c5 test: REQ-085 nyctaxi and tpcds-retail MVPs must record POST /api/my_work and answer My work 200
+b03a0cec3 test: REQ-800 uninstall leaves no App, job, schedule, build job, dashboard, space or notebook (behavioural)
+a8300ba4f test: REQ-546 REQ-547 REQ-550 pin tests (unrun: no node_modules on this host)
+f786db130 agent: REQ-553 REQ-554 REQ-AUD-07 dismissible next-build nudge in the header (+30: new component, 4 in Header)
+4a95e7923 test: REQ-666 REQ-563 infographic PDF pages are text and shapes, names searchable (already met on base)
+9e0c6c49b test: REQ-222 guard the v146 endpoint-refusal test against any network connect or DNS lookup
+fe449830f test: REQ-593a identity audit, SP token use held to an explicit allowlist and known-debt list
+a819a427e agent: REQ-829 ledger walk-verdict column and --check on --out ledger
+f3ae7cb19 REQ-825 REQ-826: test: the 403 run check test drives the real wizard (the check lives in StartWizard, wizStep never ran it)
+6b1083dfb REQ-825 REQ-826: Data step reads the 403 run check's unreadable tables (+1: shared show for the throw path)
+09b49d473 REQ-825 REQ-826: test: a 403 run check shows the Data step access note
+bef8cdba1 REQ-764 REQ-765: match/result reads the story-worded Accept step; Match box status follows the scored verdict
+3c69bf762 agent: REQ-258 sibling App with no name shows 'Use case (N)', never the raw use-case id (D-C49-03)
+72d553f83 agent: REQ-AUD-01 docs lead with a value shortlist (+30: PDF and PPTX first section past 20 use cases)
+e186bb40a test: REQ-AUD-01 docs value shortlist (fail-first)
+2043bbe1f app: C47-CUJ-C-F09 REQ-042 Check again on the source refusal re-runs the preflight (+3: control on both refusal sites)
+881738f79 test: C47-CUJ-C-F09 REQ-042 Check again on the source refusal re-runs preflight and clears it
+2e2943027 test: REQ-AUD-06 three-person CUJ (A builds, B runs and builds, C runs) with no cross-person grant
+1a3898431 REQ-604: scopeDomains logs the first 200 chars of an unparsable model reply (+1 src: diagnose intermittent 502)
+ef180a6ff REQ-619: a new filter, search or sort restarts the full-row chunking (+4: reset rowLimit when the list changes)
+4776faf4f REQ-619: fail-first test, clearing a search of 600 use cases mounts at most one chunk of full rows
+6a654086f agent: REQ-165 Monitor reads the live run figures Review reads (+5: second source for the count)
+4a9c2dedb test: REQ-165 Monitor and Review show one quality count
+df8f64606 app: the run currency is recorded with the launch and listed on every run (REQ-781, REQ-789, REQ-790, REQ-792, C47-CUJ-B-BUG-17)
+80c33c1fb test: the run currency is a server property of the run (REQ-781, REQ-789, REQ-790, REQ-792, C47-CUJ-B-BUG-17)
+5c7f0cc5b app: Bulk Calculate and auto-value save in the run currency (REQ-781, REQ-789, C47-CUJ-B-BUG-03)
+ab7ee6464 test: REQ-233 the App built after a Genie publish asks the published space and Ask Genie is on
+11e34dd62 fix: REQ-479 name each share recipient once; test Build grants with the person token when the App SP lacks the right
+7ecc3ee20 agent: REQ-AUD-02 mark the top-3 ranked runs as top-domain suggestions
+aaec17cbf test: REQ-AUD-02 fail-first mark for top-3 suggested runs
+9fa97b159 test: REQ-440 REQ-457 mvpMeasureValue test 1 follows REQ-821b (D-AMR-02)
+5f3921cb1 agent: REQ-258 use cases sharing a name in one App read Name (Subdomain) or Name, Name (2), never an id
+dd526ed39 test: REQ-258 same-name use cases in one App are told apart by subdomain or ordinal, never by id
+f8f00a2fe app: REQ-544 SEC-12 C47-CUJ-B-BUG-16 disable value-history Undo (with reason) when the session row says mayEdit false
+1f209ecf3 test: REQ-544 SEC-12 C47-CUJ-B-BUG-16 Undo disabled for a non-editor (fail-first)
+b62ce31b4 agent: C47-WALK-B1 D-AMR-04 REQ-E2E-01 the widget table emits period_grain from the decision cadence beside min_periods, the gate measures quarter and year (+13
+a48b2f387 test: C47-WALK-B1 D-AMR-04 REQ-E2E-01 the producer emits period_grain beside min_periods (fails before the fix)
+faa2ad112 test: C47-BUG-03 REQ-E2E-02 shared-deadline test follows the poll backoff
+987a8bcef test: REQ-488/505/576/631 run value box asserts value-red (owner decision D-AMR-02, REQ-631 newer than REQ-576)
+e6ef23252 test: C47-CUJ-B-BUG-14 REQ-812 REQ-815 find the badge row by use case name
+ef4ab1d44 app: C47-CUJ-B-BUG-14 REQ-812 REQ-813 REQ-814 value map positions bubbles with the tier plot normalisers so each sits in its tier band (+8: tierPlot axes, facts
+dc7ab4e86 test: C47-CUJ-B-BUG-14 REQ-812 REQ-813 value map bubble sits in its own tier band, badge equal (fail-first)
+1e0f6cac1 app: C47-CUJ-B-BUG-13 REQ-812 REQ-813 REQ-813a value map draws dashed tier curves and tier names Invest/Plan/Explore/Investigate on the left axis (+11: bands)
+c9582b0ce test: C47-CUJ-B-BUG-13 REQ-812 REQ-813 REQ-813a value map tier bands and names (fail-first)
+9e705b91c test: REQ-628 REQ-820 fix doubled slash in the label regex
+dd0af2218 test: REQ-628 REQ-820 executive summary label is 'What go/inspire did' in five stale tests
+f36c7b095 app: REQ-808 REQ-810 REQ-820 D03_pptx one-slide summary keeps the opportunity money and the next step
+4e9ed6094 app: C47-CUJ-B-BUG-12 REQ-544 REQ-813 value map lays out in container pixels so labels stay 12px on phones (+14: width observer)
+08f233788 test: C47-CUJ-B-BUG-12 REQ-544 REQ-813 value map tick labels at 390px
+671d1e577 app: REQ-503 C47-CUJ-B-BUG-11 overall document cards min-w-0 so Generate is reachable at 390px
+c57092015 test: c49 REQ-503 BUG-11 phone Generate: long names, card inside screen, trial click
+75c705130 test: c49 REQ-503 BUG-11 phone Generate button hit test
+87af03ef1 app: the launcher may undo Calculate value answers of a use case with no build yet (C47-CUJ-B-BUG-08, REQ-544)
+630e8cfca test: undo of Calculate value answers by the launcher of an unbuilt use case (C47-CUJ-B-BUG-08, REQ-544)
+28f8cca0f test: C47-CUJ-B-BUG-07 REQ-544 keep the fixture's other points inside the two axis extremes
+7bc94e4d4 app: REQ-544 C47-CUJ-B-BUG-07 round macro chart axis labels and aria text, body-size ticks (+3: HTML tick labels outside the scaled svg)
+185367589 test: C47-CUJ-B-BUG-07 REQ-544 macro chart axis labels rounded and body-sized
+949b4868f app: REQ-503 C47-CUJ-B-BUG-14b vector PDF no longer throws (-3: Unicode-layer lines misplaced in pdfFromVectorPages)
+bccdff3de test: REQ-503 C47-CUJ-B-BUG-14b English vector PDF builds
+54f07d0ee test: REQ-503 C47-CUJ-B-BUG-14 Russian sample letter is one the text holds
+7603e3ba2 app: REQ-503 C47-CUJ-B-BUG-14 PDF in a script the standard fonts can't draw is pictures with a Unicode text layer (+28: ToUnicode text layer, R2L)
+d5c18f7b8 test: REQ-503 C47-CUJ-B-BUG-14 Japanese and Russian PDF have no ? letters
+e91cbacd0 test: REQ-120 a Genie round past its time bound is stopped and reported timed out
+260302405 test: REQ-594d C47-CUJ-C-F05 empty Marketplace list says so (fails before fix)
+64f0d362b app: REQ-594d C47-CUJ-C-F04/F05 absolute workspace Request Access link, search-listings read, plain none line
+24a055ed7 test: REQ-594d C47-CUJ-C-F04/F05 absolute Request Access link and search-listings read (fails before fix)
+f75a7fd09 test: REQ-761-c27 C47-CI-05 page processes follow the test host (INSPIRE_PAGE_HOST), zero panel screenshot in a temp dir
+8f1c844fb test: REQ-141 money rule editor radio alignment and no right-side void at 1280x800
+4dca64c33 test: REQ-218 use case home shows no Could not fix text without a record set to it
+a54e57ac8 app: REQ-503 C47-CUJ-B-BUG-06 Bold data lead accent follows the chosen palette
+b0df60e3a test: REQ-503 C47-CUJ-B-BUG-06 every palette reaches PDF and deck colours
+10c2df95f app: C47-CUJ-B-BUG-05 REQ-503 REQ-570 deck font for a style without design fonts (Midnight)
+8c58cbbb0 test: C47-CUJ-B-BUG-05 REQ-503 REQ-570 deck for a non-design style (Midnight, Violet, dark, vibe)
+fa6af3240 app: C47-CUJ-B-BUG-04 REQ-544 REQ-448 usual-range note before save on kind step and Terms
+a2df5af3a test: C47-CUJ-B-BUG-04 REQ-544 REQ-448 range note before save (fail-first)
+85d3780dd REQ-803: the F3 test counts open checks again (a comment had swallowed the counter) and ends one on the response close
+8ae069320 REQ-803: the F3 test reads the parsed req.body (express.json already consumed the stream, so the end listener never fired and 0 checks were seen)
+c4fa7cb6c REQ-803: the F3 test drives the real wizard (the check lives in StartWizard)
+47eb684ce REQ-803: run check keeps effective-permissions reads to 8 in flight; wizard debounces the check and aborts the superseded one (+4: debounce timer and AbortContr
+0f9f177f5 REQ-803: fail-first tests for the run check burst (200 tables, 429 over 8 in flight) and the wizard's overlapping checks
+dcb06d8b5 REQ-803: Start button and wizard are there while the runs list loads (C47-SCALE-F7); +3: the loading skeleton carries the Start button and the wizard (dist not 
+8d343472f REQ-803: fail-first UI test, wizard opens while the runs list is unanswered (C47-SCALE-F7)
+64ac088d0 REQ-803: scan cache and candidate ledger MERGE retry a concurrent append (C47-SCALE-F5)
+7317c188b REQ-803: test scan cache and ledger MERGE retry on concurrent append (fail-first)
+e18198337 REQ-803: schema listing reads effective permissions at most 8 at a time (100 parallel drew 429)
+76700f898 test: REQ-593d d6RunPlans "no new widget" accepts the job-only keys the launch computes
+da75c04e0 test: REQ-830 d5 T-648-02 asserts every run selected; d6RunPlans names the offending key in "no new widget"
+4ff60bf76 test: REQ-830 c19 T-606-16 asserts every run ticked
+ca8494598 test: REQ-648 Runs page tabs and Next best run line in the r8 UI test (Q7 to Q10)
+904705f63 test: REQ-648 Runs page Active/Deferred tabs in d6bRunsPage
+17783086f test: REQ-830 every run plan item ticked by default (c19 T-606-18, d5 T-587-UI-07 footer)
+e1cef2022 test: REQ-587b run queue cap 2 per session in d6RunPlans, r8RunsQueue, c43QueueMove, d9RunsFix
+f5cc6a6a7 agent: C47-P0-03 REQ-E2E-01 page build reads result_table with .get so a page with no result table no longer raises KeyError
+84aa20cdf test: REQ-645 REQ-AUD-05 guard neutral RfA fallback wording and absent blame sentence
+15cfe89ba test: REQ-765 UI test fixtures: Discover rows carry inspire_score, Match scores compared order-independent (page sorts by inspire score)
+257d44ff1 fix: REQ-765 persist inspire_match_score in the tracking row so Match Results show the 0-10 badge (+2: two identical lib copies, +1 column each; needs embed/not
+3dd7508b5 test: REQ-755 c27 agent writer columns and table equal the App candidates route SELECT
+1ab143c54 test: REQ-129 first-pass generation prompt names the Data Filter label; compliant names carry 17 of 17 with 0 re-asked
+fa6f6ce87 test: REQ-018 template tour uses the use case's business terms and names what to do, where to start, how to track
+9fc9b7916 test: REQ-628 C47-P0-03 FX-105 notes fixture title follows the go/inspire rename (D-AMR-02)
+ae78e95b5 test: REQ-242 type the use case label in the samples scope test
+a6dc7eb81 test: REQ-242 use the current Focus-on-part-of-your-data flow and Start run in the samples scope test
+da6dd1638 test: a Data Filter and its label on a samples table reach 17_table_scope (REQ-242)
+285aea8bc test: REQ-763 Match wizard use case edit/remove/add reaches the draft
+b421b577a test: REQ-752-c27 header has score box and no value box
+cf30261f7 REQ-595a: phone Sort by select drives the Review sort state (+6: header row is hidden below md)
+a861155d6 REQ-595a: test: phone Sort by select (fail-first)
+21895bf88 test: v166 lists the reviewed App shell call implement_left_out_companions -> shell_sql.layout_contract (REQ-E2E-01) plus audit
+69735706b test: v162 charts start under the 3-row value disclaimer (REQ-594m)
+8254afa75 test: v163 v211 v212 copy reads go/inspire (REQ-628)
+b52ef4aee test: v130 launcher tag stays 'Inspire App' (REQ-628 kept exception)
+34f6bf8dd test: REQ-628 Genie prompt assertions say go/inspire (v148:184, v165:114, v221:85)
+4a9527537 agent: REQ-628 the per-part ask list in the Genie prompt says go/inspire like every other line (net 0 lines; +3 chars)
+6a14e4440 agent: REQ-806 shorten the metadata-is-data preamble sentence so BASE+HIGH stays under the v113 baseline (net 0 lines; -15 chars)
+246f1e650 agent: REQ-593d policied-table message interpolates constants, not a local (v172 gate) (src net 0)
+0f5884c5d app: C47-CUJ-C-F03 REQ-418 REQ-131 read the App's own grant rows too
+deab96ed0 test: C47-CUJ-C-F03 REQ-418 REQ-131 offer only the grants the App lacks (fail-first)
+6d9f28c92 test: REQ-782-02 formula bar shows on every value step (r594_valueDialog T-594-a-04)
+b9ca63f85 test: REQ-824 slow-ramp use cases lead with the projection chart (r594_valueDialog T-594-g-03)
+de22c521a test: REQ-821b compact figures keep one decimal (valueOverlap:46, valueWizardMeasure:62)
+9dcb5a45a test: REQ-594m run review has no revenue bound, no plausibility, no limit (valueRunReview, r594_plausibility, daws05RunReviewRoom)
+1ca2dc320 test: REQ-444-contract Results reads every run (all=1) on the real UI path
+eaef3bf75 test: REQ-115 installer installs only its own release when another release's files are present
+8e38af853 test: REQ-060 Fast pages (Lakebase) is the default storage in every access mode
+700cec8f3 test: REQ-064 top bar and Work column filter with the same label share one state
+1193821ee agent: C47-WALK-B1 D-AMR-04 REQ-E2E-01 short history blocks Build with the history needed vs held (+30: the readiness read of the time span and the one sentence
+23fa265ff agent: REQ-640 show the 'N found, merged to M' progress line on every multi-chunk pass (drop from > to); src +0/-0
+6077093e2 agent: REQ-450 slider commits its value on release: number, amount and running total change after the pointer leaves, not while dragging; +12: drag state in Con
+07dd3fbe8 test: REQ-450 fail-first slider number, kind amount and running total hold while dragging, change on release
+3cf1f9ae2 test: REQ-450 c32SliderOnRelease updated: OLD assert.ok(previews.length > before, 'a preview is asked while the mouse is still down'); NEW assert.equal(previews
+60b5db38a test: REQ-166 wizardStepCount no labels while loading
+3857cf8d2 agent: REQ-166 Build wizard step bar shows a loading line, not labels, until the spec and table are known (count never changes)
+5d007154a test: REQ-125 label prefill reads Row Groups only
+4597b14d9 test: REQ-101 update c43BuildFailOptions id list OLD: assert.deepEqual(choices.map((c) => c.id), ['smaller', 'technique', 'notebook', 'ask']); NEW: assert.deepE
+22af94836 agent: REQ-101 add Report this failure to build-fail options (opens existing Report issue dialog); +3: asked option and wiring
+0a4dc8eb8 test: C47-CUJ-C-F01 REQ-E2E-02 assert the opened wizard (step bar + body), not the read count
+9658fc09b app: C47-CUJ-C-F01 REQ-E2E-02 wizard keeps a slow context read and opens on its late answer
+a20dd5055 test: C47-CUJ-C-F01 REQ-E2E-02 late wizard context must still open the wizard (fail-first)
+810a4ce1f test: Monitor tile order follows REQ-764 (D-AMR-02: old assertion input order '1','2','3','4','5' and single 'Partly matched' in 2nd place; new: status order '1
+24e351d04 agent: Match Monitor tiles coloured and ordered green/blue/yellow/red (REQ-764; port of c33_match3 31bc09b03)
+6d86a4359 app: Merge into keeps subdomain names valid for launch (C47-CUJ-B-BUG-01, REQ-587)
+2057d90b7 agent: REQ-822 walk-identity grant script (+27: the fixture grant the audit found missing)
+6afaa19c7 agent: C47-BUG-04 PPTX summary keeps the story whole (notice to notes when it does not fit), value slide keeps the effort-saved line (REQ-593 D6, REQ-594 L7); +
+6df1be47a agent: REQ-594m no interactive element nested in the run row button (RunBoxes moved beside it; saved box stays clickable, other boxes still open the run). dist 
+854ee00b4 agent: REQ-803 Classify at 5,000 tables converges: halved batches and one catalog read per session (squash of scratch/w92-classifyread 3dc5684dc)
+c7425184a agent: REQ-E2E-02 SQL polls in short steps; one shared session list per person; session check reuse (squash of lane/c46_slow2 390812a38)
+0e23463ba agent: REQ-E2E-01 App check skips companions the run did not write (squash of lane/c46_uaebuild dea96e222)
+05d216565 agent: REQ-806 600 use case PDF in under 20 s (squash of scratch/w86-pdf600 912d4151c)
+d1da2b951 agent: REQ-806 treemap and sankey mirror in right to left (squash of scratch/w85-rtlcharts 3d84ed4f6)
+bab3d9443 agent: REQ-782-02 formula bar on every value step (squash of scratch/w84-valuewiz 8e74f41d5)
+5ef1bec5b agent: REQ-E2E-01 a schema fallback no longer blocks Build (squash of lane/c46_e2efix2 cca431315)
+0a4a43a06 agent: re-apply REQ-237 and REQ-593e agent changes lost in earlier squash merges
+8d2a3e097 agent: REQ-408b schema-level request when most tables are needed (squash of scratch/w81-grants 536641e83)
+0ff7aa7d7 agent: REQ-594m no revenue bound, three value disclaimers beside every headline number (squash of scratch/w80-disclaim 2ef4c89bc)
+dc4127e93 agent: REQ-587b two Discover jobs at once (squash of scratch/w79-two b4a15a6e3)
+99d392619 agent: REQ-E2E-02 REQ-806 Review lists only this run, wizard load timeout, 600 use case rows (squash of scratch/w82-crawl a513bb5cb)
+4a73255de agent: REQ-806 a killed run never stays running (squash of scratch/w78-reaper 63dd16e39)
+3ded0b2b7 agent: REQ-648 Runs page Active and Deferred tabs, next best run (squash of scratch/w75-runs648 57c8067cd)
+c58277a7f agent: REQ-AUD-04 access check on every wizard step after Data (squash of scratch/w71d-aud04 f85374f92)
+d366d3128 agent: REQ-313 REQ-326 REQ-260 REQ-441 access sweep, busy retry, plain publish, per-row Retry (squash of scratch/w68b-ledger a79977559)
+1618cf5a1 agent: REQ-593d REQ-593e only readable tables are profiled (squash of scratch/w77-593de 7e2313daf)
+a8da2df4b agent: REQ-658 Advanced button, REQ-700-c27 signal gap readout (squash of scratch/w76-658 a7aea6ea3)
+e0066e531 agent: REQ-812 REQ-803 guards (squash of scratch/w71c-ledger 1c020556b)
+e25bc9319 agent: REQ-609 REQ-629 guards (squash of scratch/w71b-consultant ffa744ff6)
+2972af848 agent: REQ-237 failed App never shows a page id (squash of scratch/w68-ledger 55f5333a4)
+acc438125 agent: REQ-180 REQ-149 gone catalog estimates and Lakebase pre-check (squash of scratch/w67b-ledger eeab444bc)
+33776e3d3 agent: REQ-123 schema create with plain refusal (squash of scratch/w67-ledger 2b348b541)
+ed26cf4dd agent: REQ-E2E-01 reads survive one expired sign-in (squash of scratch/w66-signin 95064f26a)
+29d5a7200 agent: REQ-806 ui tests choose the browser engine (squash of scratch/w64-browsers 884a0c177)
+8b482de48 agent: REQ-806 a resumed run never wipes earlier use cases (squash of scratch/w60-resume 7bb8ca303)
+f1832a3f7 agent: REQ-806 App shell reads right to left (squash of scratch/w57-rtl 09e161935)
+852363271 agent: REQ-806 every page fits 390 px with 24 px targets (squash of scratch/w56-mobile 2f908c02b)
+345dbdf0e agent: REQ-806 two tabs and two people guard (squash of scratch/w55-concurrency bb0e48fa6)
+66df94dca agent: REQ-826 REQ-801 launch refusal and failed App options (squash of scratch/w74-ledger 1414e5b55)
+c0e051673 agent: REQ-646 Launch page schema chip uses the schema icon (squash of scratch/w72-ledger 11e174ec3)
+b0185cca1 agent: REQ-806 PDF PPTX XLSX numbers reconcile guard (squash of scratch/w62-reconcile 52c429dd2)
+c3d9c9b31 agent: REQ-806 installer overwrites agent files in place (squash of scratch/w61-install 69bf5b7c8)
+b7d7d96bc agent: REQ-806 backend dependency advisories fixed (squash of scratch/w59-deps f45573cab)
+c0520bfd2 agent: REQ-806 catalog metadata is quoted as data in every prompt (squash of scratch/w58-injection 06272e6ca)
+0253cee84 agent: REQ-594j a value plan applies only to its own use case (squash of scratch/w53-valuedup f0ad31ffb)
+4585d9a1f agent: REQ-594j run totals count MVP builds by status (squash of scratch/w52-mvpcount fc78f0764)
+ded926657 agent: REQ-594j priorities match regardless of case and string form (squash of scratch/w51-priority 6ce49a5b5)
+26fbb3a3e agent: REQ-E2E-01 MVP gate lets a use case read its own companion table through a variable (squash of lane/c46_mvpbuild 672e7e1ec)
+d8719c206 agent: REQ-628 REQ-628b product name go/inspire in user-facing copy (squash of lane/c46_rename4 e7d4f5b9b)
+0dfe1a592 agent: docs: publish requirements REQ-800 to REQ-830 (squash of lane/c46_ledger 1a4050d58)
+91a1f5ad8 agent: REQ-823 PDF band uses hard colour stops so the strategy PDF stays under its size cap (squash of lane/c46_pdfsize e6ca2a581)
+09c17fb82 agent: REQ-806 production readiness page, 5 guard tests, no token-refresh reply body in logs (squash of lane/c46_prod 0cb3585fe)
+4d081b324 agent: REQ-803 classify follow-ups ask only about the picks (5,000 tables) (squash of lane/c46_scale f837b4977)
+77a74ebe3 agent: REQ-823 more colour in the PDF report (squash of lane/c46_colour 35b3d45b1)
+40a5530ba agent: grant read-back reads raw effective-permissions JSON so BROWSE is not lost by old SDK enums (REQ-822)
+8a98f83db test: REQ-822 BROWSE read-back (fails on old code)
+340d4ab76 agent: REQ-822 grant read-back works on old and new SDKs (squash of lane/c46_grantfix 0ebf6e7de)
+13960aed9 agent: keep REQ-608 docs#4 one-row step strip (decided newer than the wrap tests)
+1d2641e7b agent: REQ-646 schema glyph, ValueBox wrapper, installer test fake grants stub (squash of lane/c46_fix16 b5896902f)
+e849402e1 agent: REQ-803 catalog access row settles from its schemas (squash of lane/c46_access 0801366ab)
+a9cf4e0a9 agent: REQ-827 spinner on Check access now, REQ-824 terms chart columns follow chart order (squash of lane/c46_fixretry 85b858b84)
+ca5146c04 agent: REQ-822 installer grant read-back (squash of lane/c44_grants dfe72fd36)
+b8048446b agent: REQ-608 UI flow audit lanes 2 3 4 5 7 (squash of lane/c46_req608_L3 55cf9ba08)
+0d23dd92c agent: REQ-821b req526 render snapshot hashes (squash of lane/c46_integfix b9964a0ed)
+92c56d5c2 agent: REQ-824 value icons and lead chart (squash of scratch/w44-valuecharts 5e33ea317)
+3a5f4c773 agent: REQ-829 walk verdict and re-queue evidence gate (squash of scratch/w49-gate 90ec24e64)
+ee884ee3a agent: REQ-821b compact value figures (squash of scratch/w48-compact a5b59cbe6)
+0922f685d agent: REQ-830 all plan items ticked with select buttons (squash of scratch/w47-select 270138de1)
+715d0552e agent: REQ-827 REQ-828 503 retry and Check access now (squash of scratch/w46-retrycheck ce3933105)
+5ad2e74e7 agent: REQ-825 REQ-826 grid access states, Let Inspire read, Request Access (squash of scratch/w45-accessui 6cf7ab20c)
+2464d7d6b agent: squash scratch/w42-prompts (agent: prompt examples use REQ-811 ids AIxxxUCyyy (REQ-811))
+2ab1dee83 agent: squash scratch/w40-pptx60 (PPTX summary slide <= 60 words, REQ-593 D4-D6 + REQ-820)
+45158c4b6 agent: squash lane/c44_stale811 (REQ-811 ids in tests; owner approved; conflict with the budget removal resolved to the removal)
+74ecc273f agent: squash scratch/w37-allowlist (agent: dated audit allow-list for remaining advisories (REQ-806, SE-6))
+1508b05d1 agent: squash scratch/w35-budget (agent: remove the Discover time budget (REQ-787, REQ-274); -63 src)
+560f69340 agent: squash lane/c44_stale587 (test: c19 T-606-16 asserts the top 2 ticked (REQ-587 owner answer; own)
+e1a5f2b23 agent: squash scratch/w34-onepage (agent: REQ-820 executive summary fits one PDF page, one PPTX slide, on)
+bc8d5b447 agent: squash lane/c44_stale (test: update tests superseded by REQ-603/663/664/665/808/814/820 (owne)
+80135b48e agent: squash scratch/w22-partial (agent: REQ-594g draw the share of inputs read from data with its RAG d)
+97631bff4 agent: squash scratch/w20-release (test: scripted offline release folder check, release.py verify (REQ-80)
+c5d1ac462 agent: squash scratch/w17-cost (test: retry bounds and time-budget label for cost guardrails (REQ-806 )
+9bcf6f716 agent: squash scratch/w11-icons (agent: REQ-626 icon gaps: kinds, families and common domains resolve t)
+7d30bf1c6 agent: valueStory params keep the old shape without a unit (REQ-UPG-01); regen third party notices; c44Wave (a) tier names
+767d18c2a agent: squash lane/c44_py148 (REQ-811 run-seq claim tolerates writers without claim_run_seq; owned_table name for the metadata guard)
+fc6279f88 agent: squash scratch/w04-a11y (test: REQ-806 item 13 AX-1/AX-2 accessibility checks on main screens a)
+dfa35b594 agent: squash scratch/w01-prodplan (docs: REQ-806 production readiness test plan)
+1147b58c8 agent: squash lane/c44_units (REQ-451 units beside every value story input; plan prompt writes money with the run currency)
+39b17ae3a agent: squash lane/c44_ui317 (agent: REQ-607 the open build page asks the status for its run link (r)
+eb7d5a18d agent: squash lane/c44_nbsync (agent: bundle script also writes app/dbx_inspire_ai_agent.ipynb (REQ-1)
+754960000 agent: squash lane/c44_tier (REQ-813a REQ-814 REQ-815 tiers on the left axis, tier filter, tier badge; conflict with the wave chart resolved to the tier version
+b3695ea49 agent: squash lane/c44_slide (agent: REQ-809 REQ-812 portfolio slide panels no longer half overlap ()
+c16c8a3cd agent: squash lane/c44_pdfcat2 (agent: REQ-563 guide page text has no trailing ... (0 src))
+0394da2bc agent: squash lane/c44_ucid (test: REQ-811 id test lives under tests/unit so the py suite collects it)
+cfec95539 agent: squash lane/c44_prio (agent: priority graph labels clear each other by their text box (REQ-810))
+2e957e1fb agent: squash lane/c44_infog3 (agent: REQ-625 story cards: KPI chips replace the benefit text in a 2-column gri)
+6cbb65829 agent: squash lane/c44_be7 (agent: REQ-802 bulk Uninstall dialog shows errors through PlainMessage)
+96b3576e3 agent: REQ-625 REQ-593c infographic story cards (squash of lane/c43_infog2 1b70bfedc)
+57ae566ac agent: REQ-802 bulk Uninstall N Apps (squash of lane/c43_bulkundeploy db1fee3ce)
+6febf45ce agent: merge lane/c42b_scale (REQ-619 d: 600-row Use cases tab reuses unchanged row elements; src +4: element cache)
+0360335d0 hotfix: REQ-619 d reuse unchanged row elements so the 600-row Use cases tab re-renders cheaply (2.5-2.8 s -> 1.4-2.1 s)
+9e9d0b5be agent: merge lane/c42b_access (REQ-795..799: Request access answers via API first, Permissions steps, Try again re-reads; src +3: steps state)
+dc300b2b8 agent: merge lane/c42b_fx (REQ-103/783: offline FX averages for 15 top-50 currencies from World Bank 2025 + CBC; existing rates unchanged)
+1edd6188e agent: offline FX averages for 15 top-50 codes from World Bank and CBC (REQ-103)
+2b9616367 test: c42b REQ-795..798 acceptance tests for MVP App Request access
+b255d8cbd test: every common currency has a saved average with source and year (REQ-103)
+1d6eb36f9 agent: rebuild dist + regen for REQ-656 T-656-01 (17 default Excel columns)
+4ae94ac39 agent: REQ-656 T-656-01 drop value_status from default Excel columns (17 + 2 levels + filter <= 20)
+28fd37e86 test: older wizard step tests follow the decided REQ-608 step list (What people can do)
+043ef7e41 agent: every card amount outside 100K-100M shows the plain reason; header counts them (T-VAL-07, REQ-448)
+6960d7f51 agent: value Edit button keeps the name Edit button classes and 24px height while its Edit text meets 4.5:1 (REQ-770, T-651-01); colour and line height inline
+3ce73fff2 agent: value Edit button matches the name Edit button again (REQ-770); wait-state texts spin (busySweep). +2: Loader2 import and label span
+f5dcea1e7 agent: Docs sort second click reverses; content-visibility only on lists over 100 rows (REQ-619 d kept) +1: docs comparator restored
+b2f7d5d20 agent: fix 25 of 27 shell test failures: Drivers guide line capped at 80ch (REQ-520); test-env fixes for serverless (secure context, LNA, fonts, ANSI, tmp dir) 
+4923df2ae agent: discover_incremental_candidates defaults to true so live runs write provisional candidates (REQ-581 U3)
+d6e3c79ec agent: every AI-chosen infographic design carries the go/inspire link via one shared helper +6: link on concept pages (REQ-625)
+ff8ca5e17 agent: REQ-619 d render 600-row Use cases list faster with content-visibility on each row
+e9944aa94 test: REQ-391 labels read without the trailing colon (REQ-608 H3)
+cfb6ef7a3 test: record the REQ-753 deep_value call in the c36 base sequences
+1aac37e7d agent: value wizard keeps typed numbers (input handler no longer in capture phase), asks the case plan once for Last 12 months, kind page fits 1280x800 (REQ-753
+def0cf20a test: the use-case view carries the REQ-751 data journey (v120 key set synced)
+5bcd50c98 agent: register deep_value in the AI-log prompt set and stage map (REQ-753 follow-up; c36_flags seq test still open)
+038048648 agent: REQ-751 data journey Mermaid labels keep quotes from breaking the block (+0 src)
+a1dfceb8a agent: REQ-751 data journey (emission to decision) in use case docs
+07653b983 test: REQ-751 data journey in use case docs, none in executive part (fails on base)
+33e183472 test: sync REQ-604/602/640 and d8b-h to domains asked up to 6 at once (Amr decision)
+26854b077 test: sync REQ-658 Excel name to <business>_use_cases.xlsx (RC7W-W5-03, Amr decision)
+f708d6d4b agent: REQ-602 REQ-604 REQ-640 RC5-APX-05 domains chunks asked one at a time again so each carries every earlier name (pool limit 6 -> 1, net 0; req511 still op
+c82670ac1 agent: REQ-766 Match step lists Not used yet phrases with Add as use case
+42c917e76 test: REQ-766 Not used yet row in Match step (fail-first)
+def29ed19 agent: REQ-753 REQ-754-c27 deep value for every shortlisted use case
+cccdd37e1 test: REQ-753 REQ-754-c27 fail-first deep value tests
+51bfca567 agent: run plan selects the top 2, splits big domains to <=40 tables, derives hubs and signal from links, folds the list (C36-W1b-07, C36-W1b-08, C36-W1b-09)
+f59dd4ae4 agent: REQ-602 drop the 'takes about a minute' hint from Classify, Links, Domains waits (-1 net src; BusyNote hint prop orphaned and removed)
+2481819e0 agent: wizard grid rows get Try again beside Request (REQ-796, REQ-799)
+6235f43ca agent: REQ-AUD-04 Data step access note from the run check answer
+fb3b38f8a agent: REQ-766 spec_2 +8: details on each match use case, notUsed list, Inspire Match Score badge
+10ead13af agent: REQ-648 Runs page next best run card (+N: next best run card, +11 src)
+8536a68cc test: REQ-AUD-04 Data step access note (fails on base)
+4c262abb7 test: REQ-766 spec_2 fail-first (match details lost, badge label)
+50fc76a38 test: grid row Try again fails first (REQ-796, REQ-799)
+facc0f7d8 test: REQ-648 next best run card fail-first (chunk_03_3)
+aa21ab27a test: REQ-602 no time hint in Discover waits (fail-first)
+ed115bc4c agent: merge lane/r8_r608_lane4 REQ-608 implement#4/#5/#16
+69358ecde agent: merge lane/r8_spec_1 REQ-766 staged match narrowing + 0-10 match score
+afe17d1ba agent: REQ-608 lane 4 implement#4 B5, #5 F1, #16 H3
+6a3b85e2e agent: REQ-766 staged Match (table names, then columns of the final set) and 0-10 Inspire Match Score
+b74c51826 test: REQ-608 lane 4 fail-first for implement#4 B5, #5 F1, #16 H3
+fad44e880 test: REQ-766 fail-first staged Match table narrowing and 0-10 score
+38bd8d793 agent: merge lane/r8_xlsxlinks REQ-623 xlsx use-case links
+4f9e78da4 agent: REQ-560 RC7W-W7-01 demo list carries the build it was recorded on and the demo bar shows it (+2: manifest field and bar label)
+4e40843bd test: REQ-560 RC7W-W7-01 fix repo-relative path in the new test
+cae6675ea test: REQ-560 RC7W-W7-01 showcase manifest carries build and demo shows it
+b7db56ee4 agent: one-click Excel links every use-case ID to its App page (REQ-623)
+0360c4b06 test: repo ledger carries latest asks and release flow republishes it (REQ-701)
+cf1a52392 test: REQ-623 one-click workbook links use-case IDs (fails first)
+582b59f7a test: REQ-623 one-click workbook links use-case IDs (fails first)
+e5102bbb5 agent: Try again only re-checks whether the person can read the object now, never sends another request (REQ-795..798)
+49401b302 test: Try again only re-checks read access, never sends another request (REQ-795..798, review of 11efd99c6)
+11efd99c6 agent: Request access sends through the API; Try again beside it and per row; exact Permissions-page steps when the page must open (REQ-795..798)
+e0122b987 test: request access sends through the API, Try again beside it, exact steps when the Databricks page must open (REQ-795..798)
+ed00f9dbd agent: the run-currency picker shows on start-wizard step 1 only, not the standalone Launch page (net 0 src; REQ-789, REQ-510 L3 limits 60/12/1)
+336728d06 agent: REQ-791 REQ-793 Links wait: browser merge/filter by key not all-pairs, labels read counted (+12: key-set merge and togetherOf helpers)
+7ea59f497 test: R507-F1/F2 no-money check ignores the run-currency label (REQ-789)
+55e3bd2f7 test: REQ-791 REQ-793 Links wait: labels read counted, browser merge/filter not all-pairs (fail on f601578d8)
+819854d5d agent: a late catalog read is pending whatever L1 said; a follow-up that sorts nothing settles the rest (REQ-785, REQ-793)
+158235089 test: correct late-catalog assertion (REQ-785, REQ-793)
+0ee454409 test: late catalog reads must be pending; no stale partial note (REQ-785, REQ-793)
+6434c8be5 test: currency search/pick/Escape moved to start-wizard step 1; value flow asserts the run-currency label (REQ-781/783 under REQ-789)
+04239b252 agent: merge c36_currency (REQ-789/790/792 run currency on step 1, Path step 2, value dialogs show the run currency; +36 src: Path step, draft currency sync, la
+33721a5bd test: sync 10 wizard UI tests to the Path step (REQ-792)
+296e4980c test: sync 9 wizard UI tests to the Path step (REQ-792)
+8ca3bf98c agent: c36 run currency on step 1, path buttons on new step 2, currency label only in value dialogs (REQ-789/790/792, REQ-UPG-01)
+244db67fe test: c36 run-level currency acceptance (REQ-789, REQ-790, REQ-792, REQ-UPG-01)
+6d37ad151 agent: merge c35_links (REQ-791 Links: scope indexed once, 6,000 tables 154 s -> 260 ms; +33 src: partner index replaces the all-pairs scan)
+178e4152c agent: REQ-791 Links matching looks up candidate partners from a once-built index, not all table pairs (+27: the index and candidate lookup)
+d008f24cb agent: merge c35_classify (REQ-785..788 Classify pace, Stop and let me choose, unsure left out over 100 tables, no time budget; +N: feature)
+0544457f4 test: REQ-791 relationshipsAcross over 6,000 tables must return under 2 s, small-scope output pinned
+db605e58f agent: c35 Classify pace and Stop and let me choose, unsure left out over 100 tables, no time budget, business name first (REQ-785..788)
+596070a8a test: c35 classify pace, stop, unsure over 100, no time budget, business name first (REQ-785..788)
+18e668658 agent: merge c35_accept (REQ-579 Match Accept carries the session business name; +2 src: one session lookup)
+d6ffa63f8 agent: REQ-579 match/accept reads the session business name when Review sends no params
+e5d92db9e test: REQ-579 match/accept without params must carry the session business name
+1ac96d5ca agent: merge c35_step6 (REQ-782 formula bar caption counts stepper steps; 0 src)
+840547ee4 agent: formula bar step caption uses the stepper position (Each kind pages count as one step) (+0, REQ-782)
+6f9504b5c test: REQ-782 formula bar step number equals the stepper position of Your adjustments
+e4d720723 agent: c35 one run, one set of counts on every screen (RC7W-W3-05b, T-RES-09, REQ-766)
+fb7811ecd test: c35 one run, one set of counts on every screen (RC7W-W3-05b, REQ-766)
+c0dd34c89 agent: merge c34_dom3 (a catalog the person cannot USE reads as unreadable with 0 tables; Domains with 0 tables points back to Data; RC7W-D2-03, REQ-766)
+6dabc75a9 agent: a catalog the person cannot USE reads "You cannot read this catalog" in the classify tree with 0 tables, and Domains with 0 tables says "No readable tabl
+541f55868 agent: merge c34_upg2 (value totals tolerate a v1.6.0 use case table without merged_into; REQ-UPG-01, RC7-UPG-02)
+67f48794b agent: WIP dom3 REQ-766 root cause found, no code yet
+19010754a agent: value totals/estimates tolerate a use case table without merged_into (REQ-UPG-01, RC7-UPG-02)
+8049c5dd7 test: merge c34_ui9 (ui tests follow the decided wizard steps Your adjustments + Over time and cost, and the REQ-784 bulk Calculate button)
+534d0eff7 test: UI tests follow the 8-step value wizard (REQ-782) and the bulk Calculate button (REQ-784); WZ2-G no longer matches the px-1.5 class
+42a5aab2c agent: merge c34_bpersist (bulk Calculate stamps review like the card; value pill not truncated; REQ-784, RC7W-W3-10/09)
+5aee5516a agent: bulk Calculate saves like the card (review stamped, reload reads calculated); value pill not truncated (REQ-784, RC7W-W3-10, RC7W-W3-09)
+f1f375f5b agent: Domains step follows the server's partial answer (remaining tables asked again, in halves when none placed); +9: askDomains lib so a test can run it (RC7
+f54bb1ba4 agent: REQ-544 five-steps test follows T-VAL-04 (dialog closes on accept, history checked on reopen)
+b5cdbffbd agent: merge c34_fit (value wizard fits every step at 1440x900 and 1280x800, REQ-772/776/782)
+e316078ba agent: value wizard fits every step at 1440x900 and 1280x800 (REQ-772 REQ-776 REQ-782, WIP)
+163b5b5f6 agent: merge c34_bulk (Calculate value for the ticked use cases, REQ-784)
+b2cd678d7 agent: REQ-784 bulk Calculate value for the ticked use cases, back in the selection bar
+fed136c80 agent: merge c34_wz7b (adjustment rows keep their target, currency below Tune values, fx106 v4 page list; REQ-782/UPG-01)
+b140f3edc agent: keep adjustment rows as saved (REQ-782), Currency after Tune values (REQ-781), fx106 page list synced to v4 wireframe
+c4fd1f32d agent: merge c34_uifix (dir/start sides on new inputs, currency in range note; REQ-766)
+3dc2eac11 agent: REQ-766 ui stability: dir=auto on 4 text boxes, logical start classes, range note shows the currency symbol +3: rangeOf helper
+50303ee88 agent: merge c33_wz7 (value wizard v4 wiring: steps, formula bar, adjustments, REQ-772/776/782/UPG-01)
+7e1259f64 agent: v4 step flow in the value dialog: market, adjustments, economics pages, Formula bar with Edit (REQ-776 REQ-782 REQ-773 REQ-UPG-01)
+3f460c89f agent: merge c34_v999 (too_large flag past REQ-654 cap, RC7W-W9-03)
+cc1b2452e agent: merge c34_dedupe2 (one adjustmentText, REQ-782)
+b736d4d82 agent: saved use-case values past the REQ-654 cap load flagged too_large and never render as $999T+ (RC7W-W9-03)
+2fc38545f agent: merge c34_dedupe (wz5 adjustment rows in edit panel and How, REQ-777/782)
+1c8c363fb agent: merge lane 3dc8b65cb value wizard v4 story + edit panel adjustments (REQ-777/782)
+3dc8b65cb agent: c33_wz6 adjustments in the story, params and params page (REQ-773 REQ-782 REQ-UPG-01)
+54d413b8e agent: show Your adjustments in the value Edit panel and How we got this number (REQ-777, REQ-782, REQ-UPG-01) +20: two adjustment rows, before/after line, summ
+8c2a145df agent: merge lane e32e44dff value wizard v3/v4 (REQ-773/774/776/782)
+5470ecf2d agent: merge lane 3471fdcc2 value wizard v3/v4 (REQ-773/774/776/782)
+629ca8645 agent: merge lane 4b789f474 value wizard v3/v4 (REQ-773/774/776/782)
+9ef92a031 agent: c33_wz6 adjustment text helpers (REQ-782)
+4b789f474 agent: Your adjustments step table with server amounts and summary (REQ-782)
+3471fdcc2 agent: Marketplace read in place and the Public data sources card (REQ-773, REQ-774, REQ-UPG-01)
+954c5c30a agent: your-adjustments helper, and saved rows kept on reopen and re-plan (REQ-782, REQ-UPG-01)
+e32e44dff agent: REQ-773 REQ-776 REQ-UPG-01 FormulaBar: value as boxes with Edit per box (+66: new presentational component, not yet wired; imports wz3 lib/valueAdjustmen
+c109e4eec agent: c33_wz6 adjustment text helpers (REQ-782)
+df03bfad1 agent: merge c33_wz1 REQ-782 'Your adjustments' in the server value maths (+51 src: adjustment rows, before_adjustments)
+96a37bdde agent: REQ-782 REQ-UPG-01 your adjustments in yearlyOf (+51: kind and total rows, errors, yearly.adjustments)
+2f3f1415f agent: merge c33_cur2 REQ-783 searchable currency picker, top 50 currencies (+72 src: combobox with search, keyboard, Intl labels)
+35ea7809e agent: WIP REQ-783 searchable currency combobox, 50 major currencies first (+62: combobox with search, keyboard and Intl labels)
+e4e3cfd54 agent: merge c33_roi2 into int/rc11 (REQ-780 part 2: Expected ROI header card and wizard ROI row removed; -40 src)
+641956d3c agent: REQ-780 remove the ROI card from the Results header, the wizard ROI row and runRoi (-N src)
+20cd6bb92 agent: merge c33_cur1 into int/rc11 (REQ-781 currency everywhere; val2 CI fixes F26 x2 + c32 pill; +18 src: CurrencySelect shared by 3 pickers)
+f22ebf474 agent: REQ-781 currency picker on the Data step and the manual value; Edit panel on ModalDialog; value pill back in the flow
+938d3f081 agent: REQ-780 remove the ROI box from the use case row and card (src -27)
+9cc451ca2 agent: REQ-780 remove the ROI box from use case rows and cards
+1cf239b8a agent: REQ-779 value box top-aligned with the Inspire score box in the row (same size, radius, border)
+c36537276 agent: REQ-779 score and value cells in the use case row share one top edge (value box already matched the score box size, radius and border)
+d95a0d930 agent: REQ-771 a manual value missing its number, owner or reason answers 400, not 500
+67bc88127 agent: REQ-770/771 value Edit is the name pencil; panel with How I calculated it, Keep / Add manually / Recalculate (+79: new edit panel and manual value save)
+7c645a603 agent: value Edit is the name Edit; Edit opens Keep / Let me add manually / Recalculate (REQ-770, REQ-771)
+3871f7d04 agent: REQ-769 bulk value progress bar with running total box (+30: new progress component)
+107a87bde agent: REQ-768 value inputs priced from row count and numeric columns; fallback marked assumed (+6: count query always runs, facts in prompt)
+17c99c875 agent: all values at once shows 'n of N calculated' bar and a growing total box (REQ-769); +30: progress component, runProgress and its test
+ddc3425ec agent: value inputs come from the data read or a model proposal with a basis; defaults marked assumed (REQ-768) +14: row count and numeric columns in the plan p
+97a4a5add agent: merge c33_ui1 (11 ui reds: 8 synced to REQ-631, 1 to RC7W-W6-03 copy, ValueBox verb fit)
+2f140f1fe agent: REQ-631 ui tests assert the red value box and blue score box, W6-03 forecast sentence, row value box content fits (pt-9 to pt-[30px], net 0)
+19499664f agent: merge c33_fail1 (REQ-762 refused start stays on Review, RC7W-W1a-09/W2-04)
+6c6140720 agent: REQ-762 a refused plan launch stays on Review with the reason (RC7W-W1a-09, RC7W-W2-04); +3: the wizard threw nothing when every run failed
+d0797542f test: v169 platform_reply mutation targets the call site only (REQ-BIG-01 96a185eaa added a second 'did not answer' site for result chunks)
+ed6e778b5 agent: Runs page value box uses the value colour (REQ-631, RC7W-W4-10); +1 src: import
+e8011adc3 agent: value plan, anchor and review model calls ask temperature 0 so the same inputs give the same value (RC7W-W4-05, REQ-762); +0 src Co-authored-by: Isaac <n
+72c21986e agent: merge c32_fe1 (GI-4 REQ-561, a2 + RC6-DOC-06 REQ-666 test sync)
+324c07007 agent: review reason names no figure and the estimate line has one full stop (RC7W-W4-06, REQ-762); +2: prompt rule Co-authored-by: Isaac <no-reply@databricks.c
+86e6c0ced agent: value history shows You instead of a raw user id (RC7W-W4-08, REQ-762); +4: savedByText Co-authored-by: Isaac <no-reply@databricks.com>
+d1cdc570e test: sync infographic a2 and RC6-DOC-06 to REQ-666 vector PDF (requirements_ledger.md:902: no page-as-image rendering)
+ea2fe50c8 agent: value wizard asks the running total on slider release, not mid-drag (RC7W-W4-04, REQ-450, REQ-762); +11: pointer-held gate Co-authored-by: Isaac <no-repl
+274362e93 test: GI-4 (1) infographic draws no table chips (REQ-561: no document prints table names; ledger REQ-561 row)
+219468049 agent: Runs page finished run says Finished and shows its value box and the disclaimer (RC7W-W4-10, REQ-505, REQ-762); +15: value read per run Co-authored-by: I
+dfcc96446 agent: value wizard driver steps fit 1280x800 and 1440x900 again (REQ-496b FX-106, REQ-762); title row no longer squeezes the heading to a sliver, formula moves
+45113fc44 agent: merge c32_res1+res2 (W3-05 counts, W3-07 sort, W3-02/03/04 value box per REQ-631, W3-08 reason)
+58ff416f9 agent: RC7W-W3-08 below-bar rows show the plain-words reason the side panel has (REQ-485, T-RES-10; +1: QualityBarReason line)
+f199b84c1 agent: RC7W-W3-03/04/02 value box: pill in the flow under Per year, red value fill, one size with the score box (REQ-631, REQ-512, T-RES-03/05; src +1: metricSt
+8cbf0a907 agent: RC7W-W3-05 Overview footnote counts use cases the way Start and Review do: merged cards left out (REQ-165, T-RES-09; +2: import and export of unmergedSql
+a6d6e1cbf agent: RC7W-W3-07 second click on a column header reverses tied rows (REQ-512, +2: sortedColumn helper)
+67beb2260 agent: Documents panel says files are made on download (REQ-632, RC7W-W5-02); +1: copy sentence
+ef7f8a683 test: infographic story page has no table names (REQ-561)
+7d0ede5e6 agent: infographic prints no table names (REQ-561, T-DOC-13, RC7W-W5-01)
+ce45383c4 agent: RunsPlanStep keeps the read-check note above the plan while Start waits (REQ-762)
+3697767a0 agent: REQ-762 RC7W-W1a-09 the runs plan shows at once and drops unreadable tables when the check lands; no left-out hyphen in a comment (net -3 src)
+3fb72638b app: c32_pdf1 REQ-666 infographic and strategy chart PDF pages are vector text and shapes, not pictures (+196: svgOps.js SVG-to-PDF operators, no new dependency
+9aa1240ab test: c32_pdf1 REQ-666 fail-first, infographic and strategy PDF are vector text and shapes, no picture
+09d087929 agent: restore REQ-648 all runs ticked with merge offer in the run row, REQ-642 Filters pill, REQ-587 G1 typed plural refused (net -13 src)
+b516780b7 test: c32_wiz3 fail-first, restore decided wizard behaviours: all runs ticked with merge offer in the run row (REQ-648), seven pills (REQ-642), plural domain re
+f87d12902 test: sync stale wizard UI tests to the c32_wiz1 spec (six pills, top 2 ticked, merge offers, typed names accepted, no catalogs pre-ticked) (REQ-762, REQ-606)
+292c76787 agent: RC7W-W1a-09 leave unreadable tables out of every run before Review (REQ-762); +50: new read check step and Review line
+b5954d7d5 test: c32_wiz2 fail-first tests for RC7W-W1a-09, tables the person cannot read are left out before Review (REQ-762)
+3ad9dfedb agent: wizard defects RC7W-W1a-02/03/04/08, W1b-05/06 (REQ-606); +50: new draft keep/resume, review defaults and small-domain merge block (net src growth is new
+14011d2ce test: c32_wiz1 fail-first tests for wizard defects RC7W-W1a-02/03/04/08, W1b-05/06 (REQ-606)
+8242c1010 agent: big runs no longer fail with Inline byte limit exceeded (REQ-BIG-01)
+5edf95c26 agent: REQ-UPG-01 forward-compatible v1.6.0 sessions: manager sees unknown-launcher/empty-scope runs, build rows keep the saved use case id, Generate re-run adv
