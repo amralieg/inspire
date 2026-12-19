@@ -4,7 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hashLink, START_PAGE } from '../../../frontend/src/lib/runPages.js';
 const dir = fileURLToPath(new URL('..', import.meta.url));
-for (const f of readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n))) {
+// A script that exports no spec runs its own CLI at import (some exit on missing args), so it is not imported: the test would skip it anyway.
+// The REQ-350 row walks a deliberately dead deep link (#/home/agent) to prove it lands on Work, so its route is not one the app resolves.
+const DEAD_LINK_ROWS = new Set(['walk350.mjs']);
+const exportsSpec = (n) => /export (const|let) spec\b|export \{[^}]*\bspec\b/.test(readFileSync(`${dir}${n}`, 'utf8'));
+for (const f of readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n) && exportsSpec(n) && !DEAD_LINK_ROWS.has(n))) {
   test(`${f}: a static hash route resolves to an app page`, async () => {
     const { spec } = await import(`../${f}`).catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; });
     if (!spec || typeof spec.route !== 'function') return;
