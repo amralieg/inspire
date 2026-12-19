@@ -122,6 +122,24 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def ensure_node(env=None):
+    """REQ-1471: the serverless image has no npm (FileNotFoundError npm). When node or npm is missing, pip-install the
+    nodejs-wheel-binaries wheel (node, npm, npx) through the package proxy and return an env with its bin dir first on PATH."""
+    env = dict(os.environ if env is None else env)
+    if shutil.which("node", path=env.get("PATH")) and shutil.which("npm", path=env.get("PATH")):
+        return env
+    code, out = run([sys.executable, "-m", "pip", "install", "-q", "nodejs-wheel-binaries"], None)
+    if code:
+        print("node toolchain install failed: " + out[-500:])
+        return env
+    code, out = run([sys.executable, "-c", "import nodejs_wheel,os;print(os.path.join(os.path.dirname(nodejs_wheel.__file__),'bin'))"], None)
+    bindir = out.strip().splitlines()[-1] if code == 0 and out.strip() else ""
+    if bindir and os.path.isdir(bindir):
+        env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
+        print("node toolchain provisioned: " + bindir)
+    return env
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -144,7 +162,8 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
+    node_env = ensure_node() if suite in ("backend", "shell", "frontend") else None
+    if node_env is not None and not shutil.which("node", path=node_env.get("PATH")):
         print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
         use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)
@@ -175,11 +194,13 @@ def main(sha, suite, shard, files_globs, snapshot):
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
         if use != "backend":
-            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd)
+            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd, node_env)
             print("npm ci rc=%d" % code)
+            if code:
+                print(out[-2000:])
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
-        code, out = run(["node", "--test"] + extra + rel, cwd)
+        code, out = run(["node", "--test"] + extra + rel, cwd, node_env)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
