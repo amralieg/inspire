@@ -12,3 +12,4 @@ REQ-336 NOT-WALKABLE no product surface (CI leak gate); evidence run 28983483534
 REQ-071 NOT-WALKABLE no product surface (history leak gate); evidence run 289834835347744 my-aws, ledger_leak_gate_test 25 passed (visible).
 REQ-048 NOT-WALKABLE 30M run barred (D-NO30M); run 289834835347744 my-aws 47 passed overall, but c47pin_req048_scheduled_refresh_test per-file result not visible in captured output (unproven; rerun with -rA to confirm).
 Created Apps/jobs/alerts/dashboards/Genie spaces: none (D-33).
+DONE a738086bd
