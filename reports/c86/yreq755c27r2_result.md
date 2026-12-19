@@ -7,4 +7,4 @@ REQ-755-c27_desktop FAIL walk run 47228291104331 (my-aws), App inspire-c98-yreq7
 REQ-755-c27_laptop FAIL same run, 1280x800, same single failure, 0 console errors.
 Root cause lead: the agent DID record the skipped step in the same run (step ledger for the session: 27 ok, 1 skipped, flags discover_review_dedup=false), but the Monitor page text carries no 'skipped' word (RunStepper shows '(skipped)' only for a skipped phase, per-step skipped lives in the Every step dialog). So agent to App for skipped steps is not surfaced on the Monitor page itself. Not fixed here: needs a UI change plus a fresh install and walk, beyond this lane's budget; whether the Every step dialog shows it was not walked.
 Cleanup D-33 done: App inspire-c98-yreq755c27 deleting, installer folder c98yreq755c27, schema amr_ali_cat.y755_src, walks/yreq755c27r1_* and r2_* removed. Nothing refused.
-DONE caf944d62
+DONE ec3fd3716
