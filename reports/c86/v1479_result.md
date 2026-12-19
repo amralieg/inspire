@@ -10,4 +10,5 @@ REQ-1479 PASS 1280x800 same run 642473946138011 (and r3b run 685614500341336): s
 NOTE: run 642473946138011 state FAILED only because REQ-408 FAILED in the same walk (tableUrls expected 0); REQ-408 is not this row and is left to its owner. r4 run 439622732859145 FAILED on fixture only (walk SP lacked MANAGE on the r4 schema, dialog never opened); not product evidence. Copied text lists GRANT SELECT on t1 twice (observation, not a row).
 No Preview/Readiness/Validate/Repair/MVP/Generate clicked (L-gen, L-fix). No App created.
 D-33 cleanup done: dropped schemas c98_wk8_inst.c98_v1479r3_fx and amrali_wwi.c98_v1479r4_fx; deleted workspace folders c98v1479walks and c98v1479r4walks. Kept: schema amrali_wwi.c98_v1479r2_inst (the reused App's install schema) and the App itself (not created by this task). Refused deletes: none.
+HASH CHECK: npm run build of this branch (app/frontend identical to origin/dev) emits index-DCl4bUAC.js and index-BHxzpTyg.css; the walk's served assets were index-DCl4bUAC.js and index-BHxzpTyg.css: match.
 DONE 231b57244
