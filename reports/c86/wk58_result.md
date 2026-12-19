@@ -8,3 +8,4 @@ REQ-631 FAIL not walkable on this App: the Runs page has 0 run cards (walk631.mj
 Fixes: none to product code; all failures were in my first walk scripts (wrong row picked, single-chunk scope), corrected in app/scripts/live_walk/walk637.mjs, walk638.mjs, walk640.mjs, wk58lib.mjs.
 Cleanup (D-33): created no App, job, alert, dashboard or Genie space. Walk runs were one-time submits (no saved jobs). Left in place, not deleted: the installer's workspace folder /Users/<me>/c98wk58 and walk results folder c98wk58walks (own folders); the existing App inspire-c98-wk1 was updated in place, not created.
 Not worked on: REQ-631 live colour check (needs a run), exports (PDF, PPTX, Excel, infographic) colours.
+BLOCKED REQ-631 needs a completed run on inspire-c98-wk1 (Runs page has 0 runs)
