@@ -34,5 +34,6 @@ B02_wizard PASS (wizard stepped through for Target Customers with Highest Future
 B03_start PASS (Start Use Case MVP with Genie clicked)
 B04_open_mvp FAIL (cell stayed "Building…" for the walker's 15 min wait, 14:37-14:52Z; the build job run 448279639186322 (my-uae, "go/inspire - MVP - AI016UC002 ... v1") was still RUNNING at 14:57Z, one task inspire_notebook, so this is a slow build, not a product error yet)
 B05_mvp_page_data FAIL (consequence of B04: no Open MVP link yet), B06_mvp_assets_green FAIL (consequence of B04)
-Laptop (1280x800) mvp.mjs --no-start walk submitted via submit_walk.py (results folder walks_g1156sr3/g1156sr9_20261219T145746Z); it re-reads the MVP cell and covers B04-B06 once the build ends.
+Laptop (1280x800) mvp.mjs --no-start walk submitted via submit_walk.py as run 930421499250775 (my-uae) (results folder walks_g1156sr3/g1156sr9_20261219T145746Z); it re-reads the MVP cell and covers B04-B06 once the build ends.
 D-33 owed: App inspire-c98-g1156sr1 (my-uae), installer folder c98g1156sr1, installer job/run, schema inspire_walk_uae2.g1156sr3_fx, walk folders walks_g1156sr3, discovery job 861051175707097, MVP build job 448279639186322.
+WAITING 930421499250775 my-uae when the run is TERMINATED, export results.json from walks_g1156sr3/g1156sr9_20261219T145746Z, record laptop B01-B06 (if B04 is still Building, check MVP build run 448279639186322 on my-uae and rerun mvp.mjs --vp laptop --no-start once it ends); then D-33 cleanup
