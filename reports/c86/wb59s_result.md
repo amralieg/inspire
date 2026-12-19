@@ -1,0 +1,7 @@
+# wb59s result (REQ-799 REQ-AUD-04 REQ-AUD-05 REQ-AUD-07 REQ-AUD-08 REQ-AUD-10)
+Build: origin/dev 80ffe7d91 dry-run release v1.6.2-rc.9 (leak scan 0 hits), my-aws, scratch App inspire-c98-wb59, catalog amr_ali_cat, settings ~/rcset_wb59s.json (outside git), work /home/amr.ali/c98w/wb59s/it on Arclet inspire-w15.
+Installer run 741208211935875 submitted 09:36Z on my-aws (no protected-App run was active). No walk yet, so no row has a verdict.
+Builder results read: q799 and yreqaud04/10 say NOT-WALKABLE live as admin (all catalogs readable; walker rejects unreadable tables); yreqaud05 carries an older walk; yreqaud07 and 08 say DUPLICATE (REQ-504, REQ-019). Each still needs its own walk on this build: walkaud05.mjs and walkaud07.mjs exist on dev; REQ-799/AUD-04 need a page.route unreadable-table state; AUD-08 needs the Open App link on a built use case; AUD-10 needs a built MVP App.
+Created for D-33 (delete after walks): App inspire-c98-wb59, schema(s) and folder /Users/<me>/c98wb59 on my-aws, installer job run 741208211935875.
+Next: when the installer run is SUCCESS, read the App URL, check the served asset hash, grant the walk identity, then submit_walk.py (--base /Workspace/..., '--' before walk args) for walkaud05, walkaud07 at both viewports; compare page numbers with SQL; delete the App.
+WAITING 741208211935875 my-aws installer run must reach SUCCESS, then walk REQ-AUD-05 and REQ-AUD-07 on inspire-c98-wb59
