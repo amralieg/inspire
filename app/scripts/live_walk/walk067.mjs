@@ -14,7 +14,7 @@ for (const viewport of ['desktop', 'laptop']) {
     page.on('response', async (r) => {
       try {
         const u = new URL(r.url());
-        if (u.host === new URL(APP).host && /value|total|currenc|kpi|chart|summary/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) row.api.push({ path: u.pathname + u.search, status: r.status(), body: (await r.text()).slice(0, 3000) });
+        if (u.host === new URL(APP).host && /value|total|currenc|kpi|chart|summary/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) row.api.push({ path: u.pathname + u.search, status: r.status(), body: (await r.text()).slice(0, 60000) });
       } catch (e) { /* ignore */ }
     });
     try {
