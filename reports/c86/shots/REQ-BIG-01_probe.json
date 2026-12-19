@@ -1,0 +1,39 @@
+{
+ "assets": [
+  "index-Cvo2vtHT.js",
+  "index-BHxzpTyg.css",
+  "ImplementWizard-DhFHSPka.css"
+ ],
+ "url": "/#/home",
+ "defaultsStatus": 200,
+ "defaults": {
+  "agentVersion": "v1.6.2-rc.8",
+  "databricksHost": "https://8259555029405006.6.gcp.databricks.com",
+  "warehouseId": "2023d0a3a188bd24",
+  "inspireDatabase": "c98_wk8_inst._inspire",
+  "canManage": false,
+  "notebookPath": "/Shared/inspire-c98-w1410g/inspire_discover",
+  "isDatabricksApp": true,
+  "autoSetup": true,
+  "hasServiceToken": "***",
+  "hasServerPlatformAuth": true,
+  "envSkipsSetupWizard": true
+ },
+ "defaultsKeys": [
+  "agentVersion",
+  "databricksHost",
+  "warehouseId",
+  "inspireDatabase",
+  "canManage",
+  "notebookPath",
+  "isDatabricksApp",
+  "autoSetup",
+  "hasServiceToken",
+  "hasServerPlatformAuth",
+  "envSkipsSetupWizard",
+  "modelAccess",
+  "features",
+  "frontendBuild",
+  "build"
+ ]
+}
