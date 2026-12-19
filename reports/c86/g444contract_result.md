@@ -1,0 +1,5 @@
+REQ-444-contract PASS scratch/c98_g444contract@032ed6416 = origin/dev: no code change needed. Fix landed in 1ca2dc320 (ResultsPage.jsx:591 sends all:'1'; startTotals.test.js:136 and frontend/test/ui/req444ContractResultsAllRuns.ui.test.mjs assert it). Diff of ResultsPage.jsx between the walked build (92c9a45ed) and dev touches only execParas (REQ-806), not the runs query.
+Live proof is the earlier walk, not re-run: run 402767304765518 on my-uae (not my-gcp), build v1.6.2-rc.9, Results > Change run on a finished run: "RUNS (15)" = 15 rows, all=1 on both reads, 0 console errors, 0 4xx/5xx at 1440x900 and 1280x800; shots in reports/c86/q444contractr5_shots/ on origin/scratch/c98_q444contractr5. Not verified: served asset hash vs build (walker does not check it).
+Not done this session: no fresh test run (local node_modules missing, startTotals.test.js fails ERR_MODULE_NOT_FOUND; node suites on serverless are on hold) and no new my-gcp walk. The ledger row on dev still reads OPEN; I did not edit it, so the coordinator should flip it.
+D-33: created nothing this session (no App, job, alert, dashboard or Genie space).
+DONE 032ed6416
