@@ -31,3 +31,4 @@ REQ-593g-2 PASS 1280x800 (laptop) PDF+PPTX export: same clicks ("Re-generate doc
 Caveat: the walk proves the PDF and PPTX exports generate without errors; the projection card/chart content is proven by tests c34Req593f*.test.mjs on this branch, not by opening the generated files.
 Deleted (D-33): App inspire-c98-q593g2 (my-uae, DELETING), schema inspire_01.c98_q593g2 (dropped, confirmed gone). Left: walk folders under /Workspace/Users/amr.ali@databricks.com/walks/q593g2r{7,9,10}_*, ~/rcset_q593g2*.json (own files, not removed).
 No code change on this branch (docs only).
+DONE d1a6e6497
