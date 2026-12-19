@@ -1,0 +1,2 @@
+REQ-655 FIXED-ON-DEV e679c4fde (merged by e85041ee5; geometry pins 9d42e89ce/4e89b4bbe in app/frontend/test/ui/c26Sw3bValueScreens.ui.test.mjs: footer button same y on every step incl. last, Accept and save beside Back). Ledger row still OPEN for lack of a live walk; building scratch install for my-gcp walk.
+WAITING build-install my-gcp build release and install scratch App inspire-c98-q655, then walk
