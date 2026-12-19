@@ -1,2 +1,2 @@
 REQ-0868 NOT-WALKABLE scratch/c98_m0868r1 origin/dev 85941850f. Row is a Governor 02 process directive (2026-12-13): "Keep cls5k2 on Opus only for its gate-failed-twice task." It constrains one past builder session's model choice and has no product code, UI or test surface. origin/dev has no REQ-0868 commit and none is needed. The cls5k2 session finished (REQ-0875: DONE 2d28ddd25 on lane/c69_cls5k2), so the directive is moot (same finding as scratch/c98_m0868 80ffe7d91). No fix, no App installed, nothing to delete (D-33). Recommend closing the row as superseded by REQ-0875.
-DONE f713e1c94
+DONE caf5a023e
