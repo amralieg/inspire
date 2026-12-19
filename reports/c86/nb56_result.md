@@ -1,0 +1,2 @@
+REQ-446 BLOCKED coordination-only rule (ledger: final live campaign starts only after the full gate is green on the final SHA, W15b is done and 0 bugs are open). It is a campaign-start gate, not a product behaviour. No code or test in the repo covers it, so there is nothing to prove or fix on dev. The coordinator decides when the campaign starts. Earlier results: 6c46f8116, ec66af4a2.
+BLOCKED REQ-446 is a coordination-only process rule with no code path to fix or test
