@@ -1,10 +1,10 @@
-// REQ-529 walk: no screen of the installed App says "Genie Code" (any spelling); the AI wording reads "Databricks AI".
+// REQ-529 walk: no screen of the installed App shows the retired AI product name (any spelling, see the wording test); the AI wording reads "Databricks AI".
 // Usage: --session <discovery session id>. Visits Home, Start, Review list, Results (the Databricks AI instruction filter), a use case detail and the Build MVP dialog; the visible text of each is scanned.
 import { checks, main } from './rowwalk.mjs';
 import { APP } from './walklib.mjs';
 export const OLD = /genie[\s-]*code/i;
 export const spec = {
-  id: 'REQ-529', title: 'No screen says Genie Code; AI wording reads Databricks AI', needs: ['session'],
+  id: 'REQ-529', title: 'No screen shows the retired AI name; AI wording reads Databricks AI', needs: ['session'],
   route: () => '/#/home',
   async steps(page, a) {
     spec.texts = {};
