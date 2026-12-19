@@ -17,16 +17,18 @@ async function sql(statement) {
   return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+// The installer grants the App SP SELECT, USE SCHEMA and READ VOLUME on the whole catalog; table and schema REVOKEs do not remove an inherited catalog grant (v199r3 run 251199176927711: SHOW GRANTS still listed them, dialog never opened).
+const CAT_PRIVS = 'SELECT, USE SCHEMA, READ VOLUME';
+async function regrant() { const r = await sql(`GRANT ${CAT_PRIVS} ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); const s = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} ${s.state} ${s.error}`.trim(); }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
   const steps = [...TABLES.map((t) => `REVOKE ALL PRIVILEGES ON TABLE ${t} FROM ${q}`),
-    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`];
+    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`, `REVOKE ${CAT_PRIVS} ON CATALOG ${CAT} FROM ${q}`];
   facts.revoke = [];
   for (const st of steps) { const r = await sql(st); facts.revoke.push(`${r.state} ${st}${r.error ? ' :: ' + r.error : ''}`); }
   const shown = [];
-  for (const on of [`TABLE ${TABLES[0]}`, `SCHEMA ${sch}`]) {
+  for (const on of [`TABLE ${TABLES[0]}`, `SCHEMA ${sch}`, `CATALOG ${CAT}`]) {
     const r = await sql(`SHOW GRANTS ON ${on}`); shown.push({ on, state: r.state, error: r.error, rows: r.rows.filter((x) => x.join(' ').includes(REVOKE_SP)) });
   }
   facts.showGrantsAppSp = shown;
