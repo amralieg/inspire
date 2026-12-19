@@ -1,7 +1,7 @@
 // REQ-046: a vibe build with an unmet ask publishes what was met and lists each unmet ask (no whole-build hold).
 // Needs a finished discovery session. Usage (through submit_walk.py): walk046.mjs walk046 -- --session ID --uc N01-U01 --database cat.schema --warehouse ID [--max-min 45]
 // Rows: V01 first build publishes, V02 a vibe with one answerable ask and one ask no table can answer still builds a new version, V03 the status text says it is published with the unmet ask and names it, V04 the page shows that text (1440x900 and 1280x800, 0 console errors, 0 4xx/5xx).
-import { submitOrJoin } from './submitJoin.mjs';
+import { submitOrJoin, buildState } from './submitJoin.mjs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 
 const a = args();
@@ -18,8 +18,8 @@ async function api(method, path, body) {
 }
 const appName = `v046-${Date.now().toString(36)}`;
 const specOf = (vibes) => ({ use_case_id: a.uc, use_case_name: 'Unmet ask check', vibes, config: { warehouse_id: a.warehouse }, outputs: { app: true, app_name: appName, app_access: 'sp', dashboard: false, genie_space: false } });
-const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${db()}`); const l = r.json.latest || {}; return { st: String(r.json.status || r.json.state || l.status || ''), ver: Number(r.json.spec_version || l.spec_version || 0), text: JSON.stringify(r.json) }; };
-const waitVer = async (minVer) => { const t0 = Date.now(); for (;;) { const s = await statusOf(); if (s.st === 'failed') throw new Error(`build failed: ${s.text.slice(0, 400)}`); if (/^ready/.test(s.st) && s.ver >= minVer) return s; if (Date.now() - t0 > MAX_MS) throw new Error(`timed out at version ${s.ver} ${s.st}`); await sleep(15000); } };
+const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${db()}`); const l = r.json.latest || {}; return { st: String(r.json.status || r.json.state || l.status || ''), ver: Number(r.json.spec_version || l.spec_version || 0), text: JSON.stringify(r.json), msg: String(l.status_message || '').slice(0, 700) }; };
+const waitVer = async (minVer) => { const t0 = Date.now(); for (;;) { const s = await statusOf(); const b = buildState(s, minVer); if (b === 'failed') throw new Error(`build failed: ${s.msg}`); if (b === 'ready') return s; if (Date.now() - t0 > MAX_MS) throw new Error(`timed out at version ${s.ver} ${s.st}`); await sleep(15000); } };
 
 const UNMET = 'Show each customer the live weather forecast from an external weather service';
 const res = results(out, { walk: 'walk046', session: a.session, uc: a.uc });

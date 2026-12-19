@@ -6,3 +6,5 @@ export async function submitOrJoin(api, path, body) {
   if (isPreviewing409(r)) return { joined: true, r };
   throw new Error(`submit ${r.status} ${r.text}`);
 }
+// Status of the awaited build: a failed or ready build of an older spec version is stale, not the awaited one.
+export const buildState = (s, minVer) => (s.ver < minVer ? 'wait' : s.st === 'failed' ? 'failed' : /^ready/.test(s.st) ? 'ready' : 'wait');

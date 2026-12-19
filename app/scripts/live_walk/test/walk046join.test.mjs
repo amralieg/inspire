@@ -9,3 +9,10 @@ test('a 200 submits, any other error throws', async () => {
   await assert.rejects(submitOrJoin(async () => ({ status: 500, ok: false, text: 'boom' }), '/x', {}), /submit 500 boom/);
   await assert.rejects(submitOrJoin(async () => ({ status: 409, ok: false, text: 'other' }), '/x', {}), /submit 409/);
 });
+import { buildState } from '../submitJoin.mjs';
+test('a failed build of an older version is not the awaited build', () => {
+  assert.equal(buildState({ st: 'failed', ver: 1 }, 2), 'wait');
+  assert.equal(buildState({ st: 'failed', ver: 2 }, 2), 'failed');
+  assert.equal(buildState({ st: 'ready', ver: 2 }, 2), 'ready');
+  assert.equal(buildState({ st: 'ready', ver: 1 }, 2), 'wait');
+});
