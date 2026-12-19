@@ -9,4 +9,4 @@ q651r2: read results.json of walk run 158903960052589 (my-aws): rows REQ-651_des
 REQ-651 PASS 1440x900 build v1.6.2-rc.7, run 158903960052589, results.json rag PASS, 0 console errors, no 4xx/5xx
 REQ-651 PASS 1280x800 build v1.6.2-rc.7, run 158903960052589, results.json rag PASS, 0 console errors, no 4xx/5xx
 D-33 re-verified: databricks apps get inspire-c98-q651 (my-aws) returns "does not exist or is deleted"; no q651 App in apps list; no job objects were created. Left (not deleted, outside owned cleanup): workspace folders c98q651 and c98q651walks under the owner's user folder.
-DONE 56631a6bf
+DONE eccaee83d
