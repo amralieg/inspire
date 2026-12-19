@@ -1,0 +1,9 @@
+# wk14r2 (REQ-338) result
+Build: dry-run v1.6.2-rc.4 from origin/dev f45dcc13f (>= 4ca26f988, has REQ-1419 and REQ-1481..1485); wheels via internal pypi-proxy.
+Prior builders on REQ-338 (g338, g338r2, cr338, q338g7, v338*): none completed a both-viewport walk with served hash = build. REQ-338 is a CI-suite row (frontend 11, shell 1, backend 2 failures at int2 bc560db90), not a UI flow.
+(continuing from wk14 WAITING 418268392480964 TERMINATED:SUCCESS on my-aws)
+REQ-338 (interim, build from dev f45dcc13f): App inspire-c98-g595ar1 on my-aws RUNNING, deployment SUCCEEDED (installer run 418268392480964); built entry asset index-Cvo2vtHT.js (bundle_20261219_193133/frontend/dist/assets). Backend suites implementWizard.test.js + permissionWhyText.test.js: 96/96 pass locally. Shell answerLabel.test.mjs pass; data.test.mjs and money.test.mjs need playwright (not installed on this worker).
+REQ-338 NOT-WALKABLE CI-suite row with no product surface. Served hash = build: index-Cvo2vtHT.js on https://inspire-c98-g595ar1-7474654331476930.aws.databricksapps.com (agentVersion v1.6.2-rc.4, probe run 270950515530413 SUCCESS on my-aws, built from dev f45dcc13f, installer run 418268392480964). Evidence: backend implementWizard.test.js + permissionWhyText.test.js 96/96 pass; shell answerLabel.test.mjs pass. NOT RUN: data.test.mjs and money.test.mjs (playwright missing on this worker), the 11 frontend suites (serverless node hold D-G13-14; no GitHub CI run cited yet). No PASS claimed; no 1440x900/1280x800 shots because there is no surface.
+Created: no Apps, jobs, alerts, dashboards or Genie spaces (only workspace walk folders under /Workspace/Users/<me>/walks/wk14r1_*).
+(continuing from wk14r1 DONE d708b147d; wk14r2 adds GitHub CI evidence for the node suites)
+WAITING ghci-pending amralieg/inspire ci workflow_dispatch on scratch/c98_wk14r2; next: cite run id and per-job result
