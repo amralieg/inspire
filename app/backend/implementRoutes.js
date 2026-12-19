@@ -364,11 +364,11 @@ function registerImplementRoutes(app, deps) {
     return ((await describedRows(host, token, warehouseId, table, statementFor)) || []).map(I.parseImplementRow);
   }
 
-  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false) {
+  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false, parallel = false) {
     const table = I.implementTableName(catalog, schema);
     // REQ-569: one use case is read by the asked id, then by its other form when the session saved that one.
     if (!useCaseId) return implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, null, existing, lean));
-    return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)));
+    return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)), undefined, parallel);
   }
 
   // The build record is the App's own tracking table, so it is read as the App, as the Build page's status and history read it. The
@@ -1389,14 +1389,25 @@ function registerImplementRoutes(app, deps) {
           return { output: null, outputError: err.message || String(err), moved: null };
         }
       });
-      const [outputRead, useCaseRead, historyRead] = await Promise.all([
-        outputStage,
+      // REQ-1260: the source check needs only the use case and the history, so it starts when those two answer and runs beside the output check.
+      const specOf = (history, table) => {
+        const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {});
+        return I.withResultTable(sent, table || (sent.config && sent.config.result_table) || '');
+      };
+      const readsStage = Promise.all([
         probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
-        probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
+        probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId, false, true)),
       ]);
+      const sourcesStage = readsStage.then(async ([useCaseRead, historyRead]) => {
+        const useCaseNow = seen(useCaseRead, null);
+        const historyNow = seen(historyRead, []);
+        // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
+        const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, specOf(historyNow, resultTable), historyNow));
+        return { useCaseNow, historyNow, sourcesRead };
+      });
+      const [outputRead, early] = await Promise.all([outputStage, sourcesStage]);
       const { output, outputError, moved } = seen(outputRead, { output: null, outputError: 'the access check did not answer in time', moved: null });
-      const useCaseNow = seen(useCaseRead, null);
-      const historyNow = seen(historyRead, []);
+      const { useCaseNow, historyNow } = early;
       const outputDetail = output && (output.write.ok ? `${output.write.detail}; ${output.safety.detail}` : output.write.detail);
       const denied = !output && I.isReadDenied(outputError);
       const unchecked = denied
@@ -1411,10 +1422,11 @@ function registerImplementRoutes(app, deps) {
           : unchecked,
       };
       if (output && output.model) checks.model = output.model;
-      const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((historyNow[0] && historyNow[0].spec_json) || {});
-      const checkSpec = I.withResultTable(sent, moved ? moved.to : (resultTable || (sent.config && sent.config.result_table) || ''));
-      // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
-      const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
+      const checkSpec = specOf(historyNow, moved ? moved.to : resultTable);
+      // A moved result table renames the output only, so the early verdict stands unless the table moved; then the check runs again on the moved spec.
+      const sourcesRead = moved && moved.to !== resultTable && early.sourcesRead !== UNKNOWN
+        ? await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow))
+        : early.sourcesRead;
       const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];

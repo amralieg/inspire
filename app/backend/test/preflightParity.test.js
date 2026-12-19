@@ -175,3 +175,38 @@ test('REQ-1260: an unreadable source still reads the session for the whole-catal
   assert.equal(got.data.checks.sources.ok, false);
   assert.ok((seen.state.sessionReads || 0) >= 1, 'the offer reads the scope');
 });
+
+// REQ-1260: the source check needs only the use case and the build history, so it starts when those two answer and runs beside the output check, not after it.
+test('REQ-1260: the source check runs beside the output check, so the cold preflight is not their sum (must fail before the fix)', async () => {
+  const LATENCY = 300;
+  const waves = async (extra) => {
+    const { app, state } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, ...extra }));
+    const srv = await listen(app);
+    try {
+      const started = Date.now();
+      const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`);
+      const data = await resp.json();
+      return { data, elapsed: Date.now() - started, state };
+    } finally {
+      await srv.close();
+    }
+  };
+  const slow = await waves({ sqlLatencyMs: LATENCY });
+  assert.equal(slow.data.checks.sources.ok, true, slow.data.checks.sources.detail);
+  const fast = await waves({});
+  assert.deepEqual(slow.data.checks, fast.data.checks, 'the latency changes no verdict');
+  // Output check (wave 1) and use case + history reads (wave 1) overlap; the source check (wave 2) follows only the reads. Three waves of SQL is the sequential cost.
+  assert.ok(slow.elapsed < 2.5 * LATENCY, `the cold preflight took ${slow.elapsed} ms at ${LATENCY} ms per statement; it must stay under ${2.5 * LATENCY} ms`);
+});
+
+test('REQ-1260: the parallel id lookup keeps the asked form when it has rows and falls back to the other form when it has none (must-keep)', async () => {
+  const { eitherIdFound } = require('../lib/useCaseLookup');
+  const reads = [];
+  const rowsFor = (held) => async (id) => { reads.push(id); return held[id] ? [{ use_case_id: id }] : []; };
+  const both = await eitherIdFound('N01-U01', rowsFor({ 'N01-U01': 1, 'AI01-UC01': 1 }), undefined, true);
+  assert.equal(both.id, 'N01-U01');
+  const other = await eitherIdFound('N01-U01', rowsFor({ 'AI01-UC01': 1 }), undefined, true);
+  assert.equal(other.id, 'AI01-UC01');
+  assert.equal(other.rows.length, 1);
+  assert.equal(reads.length, 4, 'both forms are read at once');
+});
