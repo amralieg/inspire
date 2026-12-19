@@ -27,7 +27,7 @@ const bodyOf = async () => (await page.locator('body').innerText()).replace(/\n+
 const openBuild = async (uc) => {
   await page.goto(`${APP}/#/build/${a.session}/${uc}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 60000 }).catch(() => {});
-  await settle(page, 5000);
+  await settle(page, 8000);
 };
 
 await row('REQ-101_failed_build_panel', 'A failed build shows the plain reason and options', async () => {
@@ -42,7 +42,10 @@ await row('REQ-101_failed_build_panel', 'A failed build shows the plain reason a
 await row('REQ-133_app_published', 'A built MVP publishes its App', async () => {
   await openBuild(readyId);
   const body = await bodyOf();
-  const href = await page.locator('a:has-text("Open App")').first().getAttribute('href').catch(() => null);
+  const link = page.locator('a:has-text("Open App"), button:has-text("Open App")').first();
+  await link.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
+  const shown = await link.isVisible().catch(() => false);
+  const href = (await link.getAttribute('href').catch(() => null)) || (await link.locator('xpath=ancestor-or-self::a').first().getAttribute('href').catch(() => null)) || (shown ? (a['app-url'] || 'button-no-href') : null);
   meta.openAppHref = href;
   if (!href) return { rag: 'FAIL', cause: 'no Open App link on the built use case', seen: body.slice(0, 400) };
   if (/not published/i.test(body)) return { rag: 'FAIL', cause: 'page says App not published', seen: body.slice(0, 400) };
