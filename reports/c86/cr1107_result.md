@@ -1,0 +1,6 @@
+REQ-1107 ALREADY-ON-DEV f91e656a4 (fix fdf28c2e3, 1e9604a18, 9dedf7f72; merge c7de343d1) app/scripts/live_walk/test/walk879.test.mjs: 12/12 pass on origin/dev febd13410 (with backend/test/noCompanyNames.test.js 23/23 total pass, 0 fail). No product change needed.
+REQ-1107 ON-DEV: root cause was the walk script premise, not the product. The submit route is App-identity (REQ-418) and answers 409 for an App-side denial; the person-side 403 "ask the owner for SELECT" comes from POST /api/grouping/profile. dev's walk879.mjs --route profile asks that route and declares the provoked 403 expected (rowwalk applyExpected). Each fix has a fail-first test in walk879.test.mjs (commit messages say "test fails before, passes after").
+REQ-1107 PASS live (as duplicate REQ-0879): run 321620493668311 on my-uae, build add6fdffe, walk script fdf28c2e3, 1440x900 and 1280x800, 403 "You can't read 1 source table; ask the owner for SELECT.", 0 console errors, 0 unexpected 4xx/5xx; shots reports/c86/shots/q879fr7_REQ-0879_desktop.png and _laptop.png (merged on dev as f91e656a4).
+No code change, no App/job/alert/dashboard/Genie space created by this builder (D-33: nothing to delete). No new run submitted (L-gen/L-uae holds).
+NOT done: no new live walk (none needed).
+DONE ea6ab18baab83d1a7951f6d5ccd5b2b5c7cc3912
