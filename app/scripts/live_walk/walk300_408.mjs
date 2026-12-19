@@ -17,12 +17,12 @@ async function sql(statement) {
   return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
 }
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); const c = await sql(`GRANT SELECT ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} ${c.state} ${c.error}`.trim(); }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
   const steps = [...TABLES.map((t) => `REVOKE ALL PRIVILEGES ON TABLE ${t} FROM ${q}`),
-    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`];
+    `REVOKE SELECT ON SCHEMA ${sch} FROM ${q}`, `REVOKE SELECT ON CATALOG ${CAT} FROM ${q}`]; // SHOW GRANTS lists inherited catalog grants too, so revoke there as well
   facts.revoke = [];
   for (const st of steps) { const r = await sql(st); facts.revoke.push(`${r.state} ${st}${r.error ? ' :: ' + r.error : ''}`); }
   const shown = [];
