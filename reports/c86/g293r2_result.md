@@ -7,3 +7,7 @@ Run 7053366542174 (my-gcp) INTERNAL_ERROR: installer task failed in step_create_
 Resubmitting once on my-aws (installer, scratch App inspire-c98-g293r1, catalog amr_ali_cat), per the g293r1 infrastructure rule.
 Build: dry-run release v1.6.2-rc.9 from branch head, leak scan 0 hits; settings ~/rcset_g293r1.json and work ~/c98w/g293r1/it (Arclet-local, uncommitted); scratch App inspire-c98-g293r1, catalog amr_ali_cat, folder c98g293r1, warehouse 7c313dcbcd3119c1.
 Installer run 91275265658762 submitted on my-aws.
+Run 91275265658762 (my-aws) INTERNAL_ERROR: installer failed creating App inspire-c98-g293r1: 'Workspace 7474654331476930 has reached the maximum limit of 100 apps.' Infrastructure quota, not a product failure (my-gcp failed the same way earlier). my-gcp and my-aws each hold about 98-100 apps of other builders.
+Resubmitted once on my-uae (99 of 100 apps, one slot free): dry-run release v1.6.2-rc.9 from branch head b44ee48, leak scan 0 hits; scratch App inspire-c98-g293r2, catalog amrali_semunity, folder c98g293r2, warehouse 0ece1cdc84e98661; settings ~/rcset_g293r2.json and work ~/c98w/g293r2/it (Arclet-local, uncommitted).
+Installer run 1040111161714199 submitted on my-uae.
+WAITING 1040111161714199 my-uae check the installer run result; if SUCCESS confirm App inspire-c98-g293r2 RUNNING with no active job of its service principal, then walk REQ-293 (peer-comparison discovery, money vibe rebuild) at 1440x900 and 1280x800; D-33 cleanup of App, jobs, schema at the end
