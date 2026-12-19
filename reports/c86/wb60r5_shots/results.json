@@ -1,0 +1,35 @@
+{
+ "walk": "REQ-AUD-12",
+ "title": "Results: discovery effort saved opens to hours that match SQL",
+ "app": "https://inspire-c98-wb60-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T09:25:06.783Z",
+ "rows": [
+  {
+   "id": "REQ-AUD-12_desktop",
+   "viewport": "desktop",
+   "title": "Results: discovery effort saved opens to hours that match SQL",
+   "failures": [],
+   "shot": "shots/REQ-AUD-12_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-AUD-12_laptop",
+   "viewport": "laptop",
+   "title": "Results: discovery effort saved opens to hours that match SQL",
+   "failures": [],
+   "shot": "shots/REQ-AUD-12_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T09:26:14.365Z"
+}
