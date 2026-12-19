@@ -99,8 +99,10 @@ async function row662(page) {
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  await dialog.locator('[data-doc-scope="each"]').click();
-  for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  const scope = dialog.locator('[data-doc-scope="each"]'); // hidden when a single use case is selected (one document per use case already)
+  if (await scope.count()) await scope.click();
+  for (const k of ['pptx', 'pdf', 'xlsx', 'docx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  { const inf = dialog.locator('[data-doc-kind="infographic"]'); if (await inf.count() && (await inf.getAttribute('aria-checked')) !== 'true') await inf.click(); }
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
   let clicks = 0;
