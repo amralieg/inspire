@@ -1,0 +1,8 @@
+REQ-1170 DEV origin/dev 484920d7a already holds the fix (merge train D 3814bbfd0; walker B05 fix 02a90608f); live proof pending
+Build: dry-run v1.6.2-rc.9 from origin/dev 484920d7a, leak scan 0 hits, nothing published. Install: scratch App inspire-c98-h1170s on my-gcp, catalog c98_wk8_inst (schema of own), installer run 267535530724440 submitted 11:59Z. Settings ~/rcset_h1170s.json, work ~/c98w/h1170s/it (venv there for drive_install.py).
+Next: when the installer run is SUCCESS, confirm App RUNNING, walk mvp.mjs rows B01-B06 at 1440x900 and 1280x800 (per-layout MVP builds), then D-33 delete App inspire-c98-h1170s and its schema.
+Known from q1170g7: B06 FAIL (built MVPs deliver no Dashboard or Alert), product finding, open.
+WAITING 267535530724440 my-gcp check installer run result with databricks jobs get-run, then start the walk
+Installer run 267535530724440 TERMINATED:SUCCESS on my-gcp; App inspire-c98-h1170s RUNNING at https://inspire-c98-h1170s-8259555029405006.gcp.databricksapps.com (App SP b97cefad-d8e1-4a9a-81cf-7ad831ff0fef; granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA on the fixture catalog).
+Discover walk submitted 12:11Z: journey.mjs --phase start, tables fx.{customers,orders,payments,products}, run 72606924539869 my-gcp, results /Workspace/Users/amr.ali@databricks.com/walks/h1170sr1_20261219T121057Z.
+WAITING 72606924539869 my-gcp when SUCCESS: export results folder, read session id from results.json; when its Discover run ends submit journey --phase review --session ID, then mvp.mjs --session ID --vp desktop (uc A) and --vp laptop (a different --uc B) rows B01-B06, re-read with --no-start; then D-33 delete App inspire-c98-h1170s, its jobs, walk folders h1170sr1_* and the schema of own
