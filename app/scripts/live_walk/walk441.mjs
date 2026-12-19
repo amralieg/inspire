@@ -4,6 +4,10 @@
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 export const RUNNING = /A value run is going: \d+ of \d+/;
+// Opening Results starts an automatic value run for the shortlist (valueBulkRun.jsx, auto: true); while it runs the bar's Calculate
+// button is disabled and relabelled with RUNNING, so the walk must wait for the idle label before it ticks and clicks (q784r2: click timeout).
+export const IDLE_CALC = /^Calculate value for \d+$/;
+export const ALL_OPTION = /^All \d+, from the defaults/;
 export const spec = {
   id: 'REQ-441', title: 'Bulk Calculate value for several ticked use cases, with live progress', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -13,12 +17,17 @@ export const spec = {
     const boxes = page.getByRole('checkbox', { name: UC_SELECT });
     for (let i = 0; i < n; i++) await boxes.nth(i).check();
     const bar = page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
-    await bar.getByRole('button', { name: new RegExp(`^Calculate value for ${n}$`) }).click();
+    const calc = bar.getByRole('button', { name: new RegExp(`^Calculate value for ${n}$`) });
+    await calc.waitFor({ timeout: 600000 }); // the automatic run on opening Results has ended
+    await calc.click();
     const dlg = page.locator('[role=dialog]');
-    if (await dlg.count()) await dlg.getByRole('button', { name: /^Calculate \d+/ }).click(); // some already hold a value: keep the safe default
+    if (await dlg.count()) { // the auto run already valued some: take "All N, from the defaults" so this click really starts a run
+      await dlg.getByText(ALL_OPTION).click();
+      await dlg.getByRole('button', { name: /^Calculate \d+/ }).click();
+    }
     a.sawRunning = await page.getByText(RUNNING).first().waitFor({ timeout: 30000 }).then(() => true, () => false);
     // the run ends when the bar offers Calculate again
-    await bar.getByRole('button', { name: /^Calculate value for \d+$/ }).waitFor({ timeout: 600000 });
+    await bar.getByRole('button', { name: IDLE_CALC }).waitFor({ timeout: 600000 });
   },
   async expect(page, a) {
     const c = checks();
