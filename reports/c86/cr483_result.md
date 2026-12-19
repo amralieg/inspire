@@ -1,3 +1,3 @@
 REQ-483 ON-DEV: fix commits on origin/dev 09f5438c6 and fc6a47de1 (Build never disabled by app read access; owned tables granted with the person's permissions), 7859d5c7d (FX-69c grant order), b125117fa (App read check ignores the admins group; users = account users). Test backend/test/appReadsUser.test.js: 13 tests, 13 pass on dev 6e18ce464; with b125117fa^ lib files restored it is 12 pass / 1 fail (the REQ-483 admins and users case), so the test is fail-first. appReadsUser.test.js + fx69cGrantOrder.test.js: 18/18 pass. noCompanyNames.test.js: 11/11 pass. Notebook copies cmp-identical. No code change, no UI change, no live walk (NOT-WALKED; prior live evidence in reports/c86/q483n_result.md and fix483r14 rows on dev).
 Created: no Apps, jobs, alerts, dashboards or Genie spaces (D-33 nothing to delete).
-DONE_PLACEHOLDER
+DONE 4025f7b3a
