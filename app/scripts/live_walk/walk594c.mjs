@@ -19,17 +19,22 @@ export const spec = {
     const shot = async (tag) => { await page.screenshot({ path: `${out}/shots/REQ-594c_${vp}_${tag}.png` }).catch(() => {}); };
     const heading = async () => (await dlg.first().locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => null)) || '';
     const next = dlg.getByRole('button', { name: /^Next/ });
-    // reach the Kinds page
+    const loaded = () => dlg.first().locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
+    // reach the Kinds page (the plan names each kind for the use case, so Brand perception and External factor are the LAST TWO kinds, as walk594cde finds them; wait for the plan to load first)
     for (let i = 0; i < 12; i++) {
+      await loaded();
       if (await dlg.getByRole('checkbox', { name: /^Include / }).count()) break;
       for (let w = 0; w < 40 && (await next.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       if (!(await next.count())) break;
       await next.first().click().catch(() => {}); await page.waitForTimeout(1500);
     }
+    await loaded();
     SEEN.kinds = await dlg.getByRole('checkbox', { name: /^Include / }).evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')));
-    for (const label of ['Include Brand perception', 'Include External factor']) {
-      const cb = dlg.getByRole('checkbox', { name: label });
-      if (await cb.count()) { if (!(await cb.isChecked())) await cb.check({ force: true }).catch(() => {}); SEEN[label] = await cb.isChecked(); } else SEEN[label] = 'missing';
+    const n = SEEN.kinds.length;
+    SEEN.brand = n >= 7 ? SEEN.kinds[n - 2].replace(/^Include /, '') : null; SEEN.external = n >= 7 ? SEEN.kinds[n - 1].replace(/^Include /, '') : null;
+    for (const label of [SEEN.kinds[n - 2], SEEN.kinds[n - 1]].filter(Boolean)) {
+      const cb = dlg.getByRole('checkbox', { name: label, exact: true });
+      if (await cb.count()) { if (!(await cb.isChecked())) await cb.check({ force: true }).catch(() => {}); SEEN[label] = await cb.isChecked(); }
     }
     await shot('kinds');
     SEEN.ticked = await dlg.getByRole('checkbox', { name: /^Include / }).evaluateAll((l) => l.filter((e) => e.checked).map((e) => e.getAttribute('aria-label')));
@@ -38,21 +43,20 @@ export const spec = {
       for (let w = 0; w < 40 && (await next.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       if (!(await next.count())) break;
       await next.first().click().catch(() => {}); await page.waitForTimeout(1500);
-      const pg = await heading(); const txt = (await dlg.first().innerText().catch(() => '')).replace(/\s+/g, ' ');
-      SEEN.pages.push({ pg, txt: txt.slice(0, 160) }); await shot(`p${i + 1}_${pg.replace(/\W+/g, '_')}`);
+      await loaded(); const pg = await heading(); const title = await dlg.first().locator('[data-kind-title]').first().innerText().catch(() => ''); const txt = (await dlg.first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+      SEEN.pages.push({ pg, title, txt: txt.slice(0, 160) }); await shot(`p${i + 1}_${pg.replace(/\W+/g, '_')}`);
       if (/^Terms/i.test(pg) || /terms/i.test(pg)) break;
     }
     console.log('REQ594c', JSON.stringify(SEEN));
   },
   async expect() {
     const c = checks();
-    c.ok(SEEN.kinds?.includes('Include Brand perception'), `no Brand perception kind: ${JSON.stringify(SEEN.kinds)}`);
-    c.ok(SEEN.kinds?.includes('Include External factor'), `no External factor kind: ${JSON.stringify(SEEN.kinds)}`);
-    c.ok(SEEN['Include Brand perception'] === true, 'Brand perception not ticked');
-    c.ok(SEEN['Include External factor'] === true, 'External factor not ticked');
+    c.ok((SEEN.kinds?.length || 0) >= 7, `Kinds step lists fewer than 7 kinds (no Brand perception / External factor): ${JSON.stringify(SEEN.kinds)}`);
+    c.ok(SEEN.brand && SEEN[`Include ${SEEN.brand}`] === true, 'Brand perception (second last kind) not ticked');
+    c.ok(SEEN.external && SEEN[`Include ${SEEN.external}`] === true, 'External factor (last kind) not ticked');
     const joined = JSON.stringify(SEEN.pages);
-    c.ok(/driver:brand/i.test(joined) || /Brand perception/i.test(joined), `no Brand perception driver page: ${joined.slice(0, 400)}`);
-    c.ok(/driver:external/i.test(joined) || /External factor/i.test(joined), `no External factor driver page: ${joined.slice(0, 400)}`);
+    c.ok(SEEN.pages.some((p) => p.title && p.title === SEEN.brand), `no own page titled ${SEEN.brand} (Brand perception): ${joined.slice(0, 300)}`);
+    c.ok(SEEN.pages.some((p) => p.title && p.title === SEEN.external), `no own page titled ${SEEN.external} (External factor): ${joined.slice(0, 300)}`);
     c.ok(/market/i.test(joined), `no Market and public data page: ${joined.slice(0, 400)}`);
     return c.failures;
   },

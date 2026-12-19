@@ -11,3 +11,9 @@ test('REQ-594c: walk594c opens the wizard through Recalculate when the row is al
   assert.match(src, /name: \/\^Recalculate\$\//);
   assert.ok(src.indexOf('Recalculate$') < src.indexOf('Include '), 'Recalculate is clicked before the Kinds page is read');
 });
+test('REQ-594c: walk594c waits for the plan to load and finds Brand perception / External factor as the last two kinds (the kind label is the use case model name, never a fixed string)', () => {
+  const src = readFileSync(new URL('walk594c.mjs', dir), 'utf8');
+  assert.match(src, /data-wizard-loading/);
+  assert.doesNotMatch(src, /'Include Brand perception'/);
+  assert.match(src, /kinds\[n - 2\]/);
+});
