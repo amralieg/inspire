@@ -69,7 +69,7 @@ test('T-592-UI-02: a known rate with an unknown price says "$ saved unknown"; a 
 test('T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail on the base)', async () => {
   const mount = (app) => {
     mountRuns({ 42: { hit_pct: 60, saved_usd: 0.42 } })(app);
-    app.get('/api/inspire/session', (_req, res) => res.json({ session: null }));
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Example Business', completed_percent: 40, processing_status: 'running', completed_on: null } }));
     app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
     app.get('/api/inspire/match/result', (_req, res) => res.json({ state: 'none' }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ ok: true }));
