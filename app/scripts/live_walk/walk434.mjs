@@ -3,6 +3,7 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
+const STEP_LIMIT = 20;
 const SHORT = 'Estimated, not promised';
 const out = () => { const i = process.argv.indexOf('--out'); return (i > 0 && process.argv[i + 1]) || process.env.WALK_OUT || '.'; };
 const shot = (page, id) => { mkdirSync(`${out()}/shots`, { recursive: true }); return page.screenshot({ path: `${out()}/shots/${id}_${page.viewportSize().width}.png` }).catch(() => {}); };
@@ -41,12 +42,16 @@ export const spec = {
     let seen = 0;
     try {
       await dlg.waitFor({ timeout: 30000 });
-      for (let i = 0; i < 8 && !seen; i++) {
+      // Pages: data, kinds, one per ticked kind, market, adjustments, economics, story, terms (REQ-434 q434f1: 8 clicks was too few, and a Next still disabled while the plan loads must be waited for, not treated as the end).
+      for (let i = 0; i < STEP_LIMIT && !seen; i++) {
         seen = await dlg.locator('[data-value-disclaimer]').count();
         if (seen) break;
         const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();
-        if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
-        await next.click().catch(() => {}); await page.waitForTimeout(6000);
+        if (!(await next.count())) break;
+        let ok = false;
+        for (let w = 0; w < 30 && !ok; w++) { ok = await next.isEnabled().catch(() => false); if (!ok) await page.waitForTimeout(3000); }
+        if (!ok) break;
+        await next.click().catch(() => {}); await page.waitForTimeout(3000);
       }
     } catch (e) { fail('REQ-434-DIALOG', `value dialog did not open: ${String(e.message).split('\n')[0]}`); }
     this.dialog = seen;
