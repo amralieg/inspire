@@ -1,0 +1,2 @@
+REQ-0961 NOT-WALKABLE scratch/c98_q0961 7a5a087ae row is a bookkeeping ask ("log the installer missed-grant recurrence as an issue with its severity"); origin/dev 7a5a087ae already satisfies it: ledger row REQ-0961 exists, type issue, severity High, status DONE (app/docs/requirements/ledger.md:1269). No earlier REQ-0961 commits (git log origin/dev --grep REQ-0961 is empty). No code change, no UI behaviour to walk, no App/job created (D-33: nothing to delete).
+DONE 7a5a087ae
