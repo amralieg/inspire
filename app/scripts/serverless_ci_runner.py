@@ -160,6 +160,14 @@ def init_git(root):
     return True
 
 
+def no_files_message(root, use, files_globs, suite):
+    """The run error must say why nothing was selected: the suite actually used, the globs, how many files the suite has unfiltered, what the snapshot holds."""
+    base = SUITE_ROOT[use][0]
+    top = sorted(os.listdir(root))[:20] if os.path.isdir(root) else []
+    return "no test files selected: suite=%s used=%s globs=%r unfiltered=%d base=%s base_exists=%s root_entries=%s" % (
+        suite, use, files_globs, len(collect(root, use)), base, os.path.isdir(os.path.join(root, base)), top)
+
+
 def main(sha, suite, shard, files_globs, snapshot):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
@@ -178,7 +186,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
-        raise RuntimeError("no test files selected")
+        raise RuntimeError(no_files_message(root, use, files_globs, suite))
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")

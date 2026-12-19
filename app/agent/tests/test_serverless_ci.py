@@ -205,3 +205,19 @@ def test_ensure_node_installs_the_node_wheel_when_node_is_unusable(monkeypatch):
     monkeypatch.setitem(_s.modules, "nodejs_wheel", types.SimpleNamespace(__file__="/x/nodejs_wheel/__init__.py"))
     assert runner.ensure_node(install=lambda: (calls.append(1), (0, ""))[1]) is True
     assert calls == [1]
+
+
+def test_empty_selection_error_names_the_suite_globs_and_snapshot_contents(tmp_path, monkeypatch):
+    """REQ-1470: runs 971229597755346 / 871995844622989 only said 'no test files selected'; the cause must be in the run error."""
+    import tarfile, sys as _s
+    runner = _s.modules["serverless_ci_runner"]
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / "readme.txt").write_text("hi")
+    snap = tmp_path / "snap.tgz"
+    with tarfile.open(snap, "w:gz") as tf:
+        tf.add(tmp_path / "x", arcname="x")
+    monkeypatch.setattr(runner, "ensure_node", lambda install=None: True)
+    with pytest.raises(RuntimeError) as e:
+        runner.main("abc", "backend", "1/1", "", str(snap))
+    msg = str(e.value)
+    assert "suite=backend" in msg and "unfiltered=0" in msg and "base_exists=False" in msg and "'x'" in msg
