@@ -8,3 +8,10 @@ Blocker re-check: FileNotFoundError did not reproduce; dry-run build run again f
 Fixture: schema c98_c104w75c1_src (customers, products, orders, events) created in an existing writable catalog on my-uae; cleanup owed.
 Dry-run release v1.6.2-rc.9 of branch head built and leak-scanned clean (0 hits); the FileNotFoundError does not reproduce (app/dbx_inspire_ai_agent.ipynb present, bundle-agent-notebook leaves no diff). Installer run 226863804606620 on my-uae, scratch App inspire-c98-c104w75c1.
 SETUP-SKIP PASS build v1.6.2-rc.9 dry-run (branch head 667d9979e), App https://inspire-c98-c104w75c1-3642885996758754.14.azure.databricksapps.com, serverless walk run 492141727148046 my-uae: envSkipsSetupWizard=true, no wizard text on home, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, served assets index-BWby2VSo.js and index-BHxzpTyg.css
+Fixture grants (own schema only): App service principal USE CATALOG, USE SCHEMA, SELECT, READ METADATA; walk identity USE CATALOG, USE SCHEMA, SELECT. First Discover-start walk 201550200790018 FAILED at W03 (App SP could not read schema); fixed by those grants.
+Cleanup owed (D-33): App inspire-c98-c104w75c1, schema c98_c104w75c1_src, install catalog c98_c104w75c1_inst if created, walk folders under walks/c104w75c1r1_*.
+REQ-099 BLOCKED walk not yet started: needs finished Discover run, then built MVP App for Save spinner
+REQ-101 BLOCKED walk not yet started: needs finished Discover run and Build page
+REQ-104 BLOCKED walk not yet started: needs finished Discover run and Build page
+REQ-125 BLOCKED walk not yet started: needs finished Discover run, Implement step
+WAITING 784472128394356 my-uae when SUCCESS: read JOURNEY_SESSION from its log (folder walks/c104w75c1r1_20261219T062514Z), when that Discover session finishes run journey.mjs --phase review --session ID --wait, then walk REQ-099 REQ-101 REQ-104 REQ-125 at 1440x900 and 1280x800, then D-33 cleanup
