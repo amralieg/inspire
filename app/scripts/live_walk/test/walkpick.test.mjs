@@ -75,3 +75,7 @@ test('stillLoading is true while the MVP wizard says Loading the steps and false
   assert.equal(stillLoading('Use case value / Calculate now / Next'), false);
   assert.equal(stillLoading(undefined), false);
 });
+test('stillLoading is true while the wizard footer says Checking access (REQ-440)', () => {
+  assert.equal(stillLoading('1. How to build / Back / Checking access…'), true);
+  assert.equal(stillLoading('Use case value / Calculate now / Next'), false);
+});
