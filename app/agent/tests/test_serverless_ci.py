@@ -186,3 +186,25 @@ def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
     assert ci.init_git(str(tmp_path))
     out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
     assert out.returncode == 0 and "a.txt" in out.stdout
+
+
+def test_a_node_file_that_cannot_exec_counts_as_no_node(tmp_path, monkeypatch):
+    """REQ-594i: runs 751373584684737 and 1060006220393839 died with Errno 8 'node' because shutil.which found a node that cannot exec."""
+    bad = tmp_path / "node"
+    bad.write_text("not a binary, no shebang\n")
+    bad.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert ci.node_usable() is False
+
+
+def test_a_working_node_counts_as_node(tmp_path, monkeypatch):
+    good = tmp_path / "node"
+    good.write_text("#!/bin/sh\necho v1\n")
+    good.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert ci.node_usable() is True
+
+
+def test_path_without_node_drops_only_the_directory_of_the_broken_node():
+    assert ci.path_without_node("/a:/bad:/b", "/bad/node") == "/a:/b"
+    assert ci.path_without_node("/a:/b", None) == "/a:/b"

@@ -17,7 +17,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, drop_mentioning, drop_unimportable, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, drop_mentioning, drop_unimportable, init_git, node_usable, parse_shard, path_without_node, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"

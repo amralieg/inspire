@@ -117,6 +117,23 @@ def summarize(code, out, junit_path=None):
     return "\n".join(lines)
 
 
+def node_usable():
+    """REQ-594i: shutil.which finds a node file that cannot exec on some serverless images (Errno 8); only a node that runs --version counts."""
+    exe = shutil.which("node")
+    if not exe:
+        return False
+    try:
+        return subprocess.run([exe, "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def path_without_node(path, exe):
+    """REQ-594i: the py suite's skipif(which("node") is None) tests must skip, not exec the broken node, so its directory leaves PATH."""
+    bad = os.path.dirname(exe) if exe else None
+    return os.pathsep.join(d for d in path.split(os.pathsep) if d and d != bad)
+
+
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -144,7 +161,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     use = suite
-    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
+    if suite in ("backend", "shell", "frontend") and not node_usable():
         print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
         use = "py"
     mine = shard_files(collect(root, use, files_globs), i, n)
@@ -161,6 +178,8 @@ def main(sha, suite, shard, files_globs, snapshot):
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
         env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
+        if use != suite:
+            env["PATH"] = path_without_node(env.get("PATH", ""), shutil.which("node"))
         for attempt in (1, 2):
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",
                              "--junitxml=" + junit] + mine, root, env)
