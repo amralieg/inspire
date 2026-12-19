@@ -1,2 +1,5 @@
 REQ-644 step1: origin/dev already holds the fix (0fa2e5503 shared count cache + skip flag; c7fccc2bb one scope-counts read), merged by e809d3919; test r593DataWire "REQ-644 catalog list and scope counts read once per wizard" in app/frontend/test/ui/r593DataWire.ui.test.mjs. No code change needed.
 Live walk on my-aws: building dry-run release v1.6.2-rc.9 from dev 357905845 and installing as scratch App inspire-c98-q644 (schema in amr_ali_cat).
+Install: dry-run release v1.6.2-rc.9 built from dev 357905845; installer job submitted on my-aws as scratch App inspire-c98-q644 (catalog amr_ali_cat, own schema). Settings ~/rcset_q644s.json, folder ~/c98w/q644s (not persisted).
+Cleanup owed (D-33): App inspire-c98-q644, installer job/run, schema created in amr_ali_cat, workspace folder /Users/<me>/c98q644.
+WAITING 331068925996739 my-aws when the installer run is SUCCESS, open App inspire-c98-q644, walk the Data step Next/Back twice (count GET /api/catalogs = 1) at 1440x900 and 1280x800, screenshots, then delete everything created
