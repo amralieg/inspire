@@ -5,4 +5,5 @@ q655r3: journey start walk run 138255841806975 (my-gcp) SUCCESS, 12 rows PASS (J
 q655r4: Discover run 493463126505992 SUCCESS; no active job of App SP; walk655 submitted, results folder /Workspace/Users/amr.ali@databricks.com/c98q655r3walks/q655r4_20261219T062827Z. Created, to delete before DONE (D-33): App inspire-c98-q655, schema c98_wk8_data.c98_q655, workspace folders c98q655r3walks and c98q655r2, walk runs.
 REQ-655_desktop PASS build 80ca1b37b, App https://inspire-c98-q655-8259555029405006.gcp.databricksapps.com, 1440x900, walk run 1086275768452012 my-gcp: opened last value wizard step (Terms and accept), Back and Accept and save at same footer y, console=0 page=0 bad responses=0, shot reports/c86/q655r5_shots/REQ-655_desktop.png
 REQ-655_laptop PASS build 80ca1b37b, same App, 1280x800, walk run 1086275768452012 my-gcp: same step, Back and Accept and save at same footer y (seen in screenshot), console=0 page=0 bad=0, shot reports/c86/q655r5_shots/REQ-655_laptop.png
-q655r5: walk rows recorded; cleanup (D-33) of App inspire-c98-q655, schema c98_wk8_data.c98_q655, folders c98q655r3walks and c98q655r2 in progress.
+q655r5 D-33 cleanup: App inspire-c98-q655 delete accepted (state DELETING), schema c98_wk8_data.c98_q655 deleted, workspace folders c98q655r3walks and c98q655r2 deleted; nothing refused.
+DONE ffa292f56
