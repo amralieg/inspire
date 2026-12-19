@@ -25,3 +25,12 @@ D-33: App inspire-c98-qe2e01f1 on my-aws no longer exists ("does not exist or is
 DONE 697932f70
 r5 (this session): earlier r5 rows stand (B01-B03 PASS; B04 FAIL on MVP build run 819561644240029 TypeError, REQ-1481 class; B05/B06 BLOCKED on it). No new walk submitted (the build already failed; rerun barred). D-33: App inspire-c98-qe2e01f1 already gone. App inspire-c98-qe2e01f1r3 (r3 install) is still ACTIVE on my-aws: my delete attempt was denied by the auto-mode classifier, quoted in full: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." Skipped, listed for Amr: databricks apps delete inspire-c98-qe2e01f1r3 --profile my-aws. No job, alert, dashboard or Genie space made. Not worked on: REQ-1481 generator fix, other REQ rows.
 DONE 615188ec0
+r5 (19:00Z, continuation of r4 brief): walk runs 864860904199696 (not readable now: get-run returns no body) and 492149587636775 (laptop, my-aws, App inspire-c98-qe2e01f1r3, session 179770241434476322), results qe2e01f1r3_20261219T180320Z (desktop) and qe2e01f1r3_20261219T180417Z (laptop); both TERMINATED:SUCCESS, results.json rows below.
+B01_list_build_mvp PASS desktop+laptop (shots/B01_list_build_mvp_{desktop,laptop}_light.png, in the results folders above)
+B02_wizard PASS desktop+laptop (wizard opens and steps through)
+B03_start PASS desktop+laptop (Start Use Case MVP with Genie clicked)
+B04_open_mvp FAIL desktop+laptop: MVP cell stayed "Building…" for 1560 s, never offered Open MVP (walk.log 18:19-18:30Z); same class as the earlier r5 finding (MVP build failing in the generated notebook, REQ-1481 class), not a walker fault.
+B05_mvp_page_data FAIL desktop+laptop: no Open MVP page ("Open MVP did not reach a build page") because of B04.
+B06_mvp_assets_green FAIL desktop+laptop: no MVP assets, because of B04.
+D-33: App inspire-c98-qe2e01f1r3 NOT deleted by me: another walk (run 1002965046576921, "live walk qe2e01f1r3", mvp.mjs --no-start, session 179770241434476322) is RUNNING against it right now, and the earlier r5 delete attempt was denied by the auto-mode classifier. Skipped, listed for Amr: databricks apps delete inspire-c98-qe2e01f1r3 --profile my-aws, after run 1002965046576921 ends. I created no job, alert, dashboard or Genie space. Not worked on: REQ-1481 generator fix, other REQ rows, no new walk (re-run of a failed build is barred).
+DONE PENDING
