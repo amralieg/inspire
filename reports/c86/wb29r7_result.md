@@ -26,3 +26,4 @@ D-33 cleanup done and re-checked on my-aws: App inspire-c98-wb29 deleted (get: d
 DONE 5a82add60
 wb29r7: all three runs (116764240167732, 42765223981316, 214785477359404) were already read and recorded by wb29r6 above (REQ-171 PASS, REQ-104 FAIL on the readiness error). Re-checked on my-aws: App inspire-c98-wb29 does not exist, no wb29 schema left in amr_ali_cat; nothing of this brief left to delete, nothing created by wb29r7.
 Open and not proven (no new run submitted): REQ-0844 BLOCKED (needs an App with a low INSPIRE_PICKER_BUDGET_MS and a CANCELED SHOW SCHEMAS in history); REQ-104 FAIL (product: MVP readiness raises the unread-settings RuntimeError; rerun only after a fix lands, per the readiness rule REQ-1427). REQ-0843 PASS, REQ-125 PASS, REQ-141 PASS, REQ-171 PASS as above.
+DONE a90cc4ce5
