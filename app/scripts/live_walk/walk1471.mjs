@@ -55,7 +55,8 @@ export const spec = {
       c.ok(n === 24, `clipboard text holds ${n} GRANT statements, expected 24`);
       c.ok(t.includes(a['app-sp']) && t.includes('walk_table_23'), 'clipboard text lacks the principal or the last statement');
     }
-    console.log(`REQ-1471 scroll=${JSON.stringify(m)} copied=${copied.length} label=${label}`);
+    a.entry = await page.evaluate(() => [...document.querySelectorAll('script[type=module]')].map((x) => x.src.split('/').pop()).join(','));
+    console.log(`REQ-1471 entry=${a.entry} scroll=${JSON.stringify(m)} copied=${copied.length} label=${label}`);
     return c.failures;
   },
 };

@@ -12,3 +12,9 @@ Run 1089778902626961 (my-gcp) FAILED: root cause infrastructure, 'Workspace has 
 Resubmit: dry-run v1.6.2-rc.9 of origin/dev 56d14ea0e, my-uae, catalog amrali_wwi, scratch App inspire-c98-v1471r1, installer run 1023824996554558 submitted 14:17Z.
 Resources to delete (D-33): scratch App inspire-c98-v1471r1, installer folder c98v1471r1 on my-uae, installer folder c98v1471 and any schema it made on my-gcp (check).
 
+
+v1471r2 (continues v1471r1): installer run 1023824996554558 on my-uae SUCCESS; App inspire-c98-v1471r1 RUNNING, build v1.6.2-rc.9 dry-run of origin/dev 56d14ea0e; no job of the App service principal active before the walk.
+Walk: new one-row walk app/scripts/live_walk/walk1471.mjs (raises the Permission Required dialog with 24 GRANT statements via the product's own raisePermissions, wraps navigator.clipboard.writeText, clicks Copy, scrolls the statement box). Serverless runs 902342411992492 and 103205663493420 on my-uae, both SUCCESS. Served entry chunk index-DCl4bUAC.js is in the installed bundle's frontend/dist/assets (asset hash = build).
+REQ-1471 PASS 1440x900 build v1.6.2-rc.9/56d14ea0e, https://inspire-c98-v1471r1-3642885996758754.14.azure.databricksapps.com, run 103205663493420: clicked Advanced (open), scrolled [data-permission-box] (scrollHeight 1232 > clientHeight 224, overflow auto, scrolled to 1008), clicked Copy: clipboard text held 24 GRANT SELECT statements naming the App principal and the last table, button read Copied; 0 console errors, 0 page errors, 0 4xx/5xx; shot reports/c86/shots/REQ-1471_1440x900.png
+REQ-1471 PASS 1280x800 same build, run and clicks, same numbers; shot reports/c86/shots/REQ-1471_1280x800.png
+Scope note: REQ-1471 on dev is the serverless CI node/npm gap (no UI); this walk closes the brief's gap (Copy text, scrollable statement box); node suites stay on GitHub CI under the hold.
