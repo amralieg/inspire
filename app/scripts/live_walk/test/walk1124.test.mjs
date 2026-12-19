@@ -26,3 +26,11 @@ test('REQ-1124: a walk row records the served asset file names', async () => {
   const page = { evaluate: async (fn) => { globalThis.document = { querySelectorAll: () => [{ src: 'https://h/assets/index-AbC.js?x=1' }, { href: 'https://h/assets/index-Q.css' }, { src: 'https://h/assets/index-AbC.js' }] }; try { return fn(); } finally { delete globalThis.document; } } };
   assert.deepEqual(await servedAssets(page), ['index-AbC.js', 'index-Q.css']);
 });
+test('REQ-1124 REQ-1151: a walk row records the sha256 of each served asset body (unhashed names like app.js cannot identify a build)', async () => {
+  const { servedShas } = await import('../rowwalk.mjs');
+  const bodies = { 'https://h/assets/app.js': 'abc', 'https://h/assets/index.css': '' };
+  const page = { evaluate: async (fn, arg) => { globalThis.document = { querySelectorAll: () => [{ src: 'https://h/assets/app.js?x=1' }, { href: 'https://h/assets/index.css' }] }; globalThis.fetch = async (u) => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(bodies[u.split('?')[0]]).buffer }); try { return await fn(arg); } finally { delete globalThis.document; delete globalThis.fetch; } } };
+  const shas = await servedShas(page);
+  assert.equal(shas['app.js'], 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(shas['index.css'], 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+});

@@ -53,6 +53,20 @@ export async function servedAssets(page) {
   return [...new Set(names)];
 }
 
+// sha256 of every served asset body, by file name: an unhashed name (app.js) cannot identify a build, its bytes can.
+export async function servedShas(page) {
+  return page.evaluate(async () => {
+    const urls = [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => e.src || e.href);
+    const out = {};
+    for (const u of new Set(urls)) {
+      const buf = await (await fetch(u)).arrayBuffer();
+      const d = await crypto.subtle.digest('SHA-256', buf);
+      out[u.split('/').pop().split('?')[0]] = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return out;
+  }).catch(() => ({}));
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
@@ -74,6 +88,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     if (row.failures.length) { row.pageUrl = page.url(); row.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 1500); row.stepsSeen = await page.locator('[data-scope-step],[data-step-go]').evaluateAll((l) => l.map((e) => e.getAttribute('data-scope-step') || `go:${e.getAttribute('data-step-go')}`)).catch(() => []); }
     row.served = await servedAssets(page);
+    row.servedSha = await servedShas(page);
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
     const seen = applyExpected(log, spec.expectedBad);
