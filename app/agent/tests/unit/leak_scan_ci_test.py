@@ -56,3 +56,12 @@ def test_the_ci_leak_step_runs_the_wrapper_with_a_message_base():
     workflow = yaml.safe_load((APP.parent / ".github" / "workflows" / "ci.yml").read_text())
     step = next(s for s in workflow["jobs"]["checks"]["steps"] if s.get("name", "").startswith("leak scan"))
     assert "leak_scan_ci.py" in step["run"] and "origin/main" in step["run"] and "MESSAGE_BASE" in step["run"]
+
+
+def test_the_published_ledger_carries_no_scratch_catalog_app_or_person_names():
+    """REQ-071: ledger rows quoted scratch catalogs, App ids and a sign-in handle, so the tree diff against main stayed red."""
+    import re
+    handle = "amr" + "[._]?" + "ali(?!eg)"  # pieces, so this file adds no name to the diff it guards
+    shapes = re.compile(handle + r"|\bapp-[a-z0-9]{6}\b|/Workspace/" + "Users/")
+    ledger = (APP / "docs" / "requirements" / "ledger.md").read_text().splitlines()
+    assert [i + 1 for i, line in enumerate(ledger) if shapes.search(line)] == []

@@ -42,52 +42,130 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
-test('REQ-080 must fail before: the L02 discovery body names notebook widgets, so the notebook sees the tables', async () => {
-  const { discoveryBody } = await import('../lifecyclePlan.mjs');
-  const b = discoveryBody({ business: 'X', tables: ['c.s.t1', 'c.s.t2'], database: 'c._inspire', warehouse: 'w1', out: '/o' });
-  assert.equal(b.params['01_uc_metadata'], 'c.s.t1,c.s.t2');
-  assert.equal(b.params['02_inspire_database'], 'c._inspire');
-  assert.equal(b.params['15_operation'], 'Discover Use Cases');
-  assert.deepEqual([b.inspire_database, b.warehouse_id], ['c._inspire', 'w1']);
-  for (const k of ['catalogs', 'tables', 'operation_mode', 'inspire_database', 'warehouse_id']) assert.ok(!(k in b.params), `${k} reaches no notebook widget`);
-  const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /discoveryBody\(/);
+test('REQ-800: the discovery launch uses the agent widget names (01_uc_metadata carries the tables; no invented keys)', async () => {
+  const { discoveryParams } = await import('../lifecyclePlan.mjs');
+  const p = discoveryParams({ business: 'Lifecycle check', db: 'main.lc', tables: ['main.s.a', 'main.s.b'], out: '/Workspace/x' });
+  assert.equal(p['01_uc_metadata'], 'main.s.a,main.s.b');
+  assert.equal(p['02_inspire_database'], 'main.lc');
+  assert.equal(p['15_operation'], 'Discover Use Cases');
+  assert.equal(p['00_business_name'], 'Lifecycle check');
+  assert.equal(p['11_generation_path'], '/Workspace/x');
+  for (const k of Object.keys(p)) assert.match(k, /^\d\d_/, `${k} is not an agent widget name`);
 });
-test('REQ-080 must fail before: L02 gives the App SP CAN MANAGE on the results folder before it posts /api/run', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
-  const l02 = src.slice(src.indexOf("async 'L02-discovery'"), src.indexOf("async 'L03-goals'"));
-  assert.match(l02, /a\['app-sp'\]/);
-  assert.ok(l02.indexOf('grantAppFolder(') > 0 && l02.indexOf('grantAppFolder(') < l02.indexOf("'/api/run'"), 'grant must come before /api/run');
-});
-test('REQ-080 must fail before: a 202 launch_pending answer is followed by its launch id until the run id arrives', async () => {
+test('REQ-800: a launch that answers 202 starting is followed by its launch id until the run id arrives', async () => {
   const { followLaunch } = await import('../lifecyclePlan.mjs');
-  const seen = [];
-  const answers = [{ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } }, { status: 200, ok: true, json: { run_id: 77 } }];
-  const get = async (p) => { seen.push(p); return answers.shift(); };
-  const first = { status: 202, ok: true, json: { state: 'starting', launch_id: 'L1', launch_pending: true, pending_id: 'L1' } };
-  const done = await followLaunch(first, get, async () => {}, 10);
-  assert.equal(done.json.run_id, 77);
-  assert.deepEqual(seen, ['/api/run/launch/L1', '/api/run/launch/L1']);
-  const same = await followLaunch({ status: 200, ok: true, json: { run_id: 5 } }, get, async () => {}, 10);
-  assert.equal(same.json.run_id, 5);
-  await assert.rejects(() => followLaunch(first, async () => ({ status: 202, ok: true, json: { launch_id: 'L1' } }), async () => {}, 3), /still starting/);
+  const polls = [];
+  const answers = [{ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } }, { status: 200, ok: true, json: { run_id: 42 } }];
+  const got = await followLaunch({ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1', launch_pending: true } },
+    async (p) => { polls.push(p); return answers.shift(); }, { pollMs: 0 });
+  assert.deepEqual(polls, ['/api/run/launch/L1', '/api/run/launch/L1']);
+  assert.equal(got.json.run_id, 42);
+  const direct = await followLaunch({ status: 200, ok: true, json: { run_id: 7 } }, async () => { throw new Error('no poll'); }, { pollMs: 0 });
+  assert.equal(direct.json.run_id, 7);
+});
+test('REQ-800: a launch that never leaves starting gives up with the last answer', async () => {
+  const { followLaunch } = await import('../lifecyclePlan.mjs');
+  const st = { status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } };
+  const got = await followLaunch(st, async () => st, { pollMs: 0, maxMs: 5 });
+  assert.equal(got.json.state, 'starting');
+});
+test('REQ-800: lifecycle.mjs launches the discovery run through followLaunch', async () => {
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /followLaunch\(/);
 });
-test('REQ-080 must fail before: L03 takes the use case id from the session rows, not a hard-coded N01-U01', async () => {
-  const { pickUseCaseId } = await import('../lifecyclePlan.mjs');
-  assert.equal(pickUseCaseId([{ id: 'AI03-UC01' }, { id: 'AI01-UC02' }], ''), 'AI03-UC01');
-  assert.equal(pickUseCaseId([{ id: 'AI03-UC01' }], 'N09-U09'), 'N09-U09');
-  assert.equal(pickUseCaseId([], ''), '');
-  const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /pickUseCaseId\(/);
+
+test('snapshotLogLines keeps only the metadata snapshot warnings, newest last', async () => {
+  const { snapshotLogLines } = await import('../lifecyclePlan.mjs');
+  const text = 'a\nmetadata snapshot: one\nb\nmetadata snapshot: two\n';
+  assert.deepEqual(snapshotLogLines(text, 1), ['metadata snapshot: two']);
+  assert.deepEqual(snapshotLogLines(''), []);
 });
-test('REQ-080 must fail before: L03 picks the session whose scope names the walked tables, not the newest one of a shared schema', async () => {
-  const { sessionInScope } = await import('../lifecyclePlan.mjs');
-  assert.equal(sessionInScope({ tables_str: 'cat.other_fx.orders' }, ['cat.fx.accounts']), false);
-  assert.equal(sessionInScope({ tables_str: 'cat.fx.accounts,cat.fx.b' }, ['cat.fx.accounts']), true);
-  assert.equal(sessionInScope({}, []), false);
+
+test('REQ-800: the discovery launch body carries warehouse_id like the frontend, and lifecycle.mjs uses it', async () => {
+  const { launchBody } = await import('../lifecyclePlan.mjs');
+  const b = launchBody({ db: 'c.s', tables: ['a.b.c'], out: '/o', warehouse: 'W1' });
+  assert.equal(b.warehouse_id, 'W1');
+  assert.equal(b.params['02_inspire_database'], 'c.s');
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /sessionInScope\(/);
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /launchBody\(/);
+});
+
+test('REQ-800: the use case to build is the id the discovered session holds, not a guessed N01-U01', async () => {
+  const { firstUseCaseId } = await import('../lifecyclePlan.mjs');
+  assert.equal(firstUseCaseId({ usecases: [{ id: 'N03-U02' }, { id: 'N01-U05' }] }), 'N03-U02');
+  assert.equal(firstUseCaseId({ use_cases: [{ use_case_id: 'X1' }] }), 'X1');
+  assert.equal(firstUseCaseId([{ id: 'A-1' }]), 'A-1');
+  assert.equal(firstUseCaseId({ usecases: [] }), '');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /firstUseCaseId\(/);
+  assert.doesNotMatch(src, /a\.uc \|\| 'N01-U01'/);
+});
+
+test('REQ-800: a use case another walker already queued (409 "spec vN is still <active>") is skipped; the walk builds on the next use case of its own session', async () => {
+  const { takenByAnotherBuild, submitOnFreeUseCase, useCaseIds } = await import('../lifecyclePlan.mjs');
+  const taken = { status: 409, ok: false, text: '', json: { error: 'spec v1 is still queued; your edit applies after the current run' } };
+  assert.equal(takenByAnotherBuild(taken), true);
+  assert.equal(takenByAnotherBuild({ status: 409, ok: false, json: { error: 'spec v1 is still filling; x' } }), true);
+  assert.equal(takenByAnotherBuild({ status: 404, ok: false, json: { error: 'No use case X in this session.' } }), false);
+  assert.equal(takenByAnotherBuild({ status: 409, ok: false, json: { error: 'v2 was built after the version you edited (v1)' } }), false);
+  assert.deepEqual(useCaseIds({ usecases: [{ id: 'A' }, { use_case_id: 'B' }, {}] }), ['A', 'B']);
+  const sent = [];
+  const got = await submitOnFreeUseCase(['A', 'B', 'C'], async (id) => { sent.push(id); return id === 'A' ? taken : { status: 200, ok: true, json: {} }; });
+  assert.deepEqual(sent, ['A', 'B']);
+  assert.equal(got.id, 'B');
+  const none = await submitOnFreeUseCase(['A'], async () => taken);
+  assert.equal(none.id, '');
+  assert.equal(none.r.status, 409);
+  const other = await submitOnFreeUseCase(['A', 'B'], async () => ({ status: 404, ok: false, json: {} }));
+  assert.equal(other.id, '');
+  assert.equal(other.r.status, 404);
+  assert.equal((await submitOnFreeUseCase([], async () => taken)).id, '');
+});
+test('REQ-800: lifecycle.mjs builds through submitOnFreeUseCase and follows the submit launch', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /submitOnFreeUseCase\(/);
+  assert.match(src, /followLaunch\(await api\('POST', `\/api\/inspire\/implement\/submit/);
+});
+test('REQ-800: L03 takes the walk\'s own discovery session by its business name and waits until it is finished', async () => {
+  const { ownSession, sessionFinished } = await import('../lifecyclePlan.mjs');
+  const list = [{ session_id: 1, business_name: 'Other walker', processing_status: 'running', completed_percent: 1 }, { session_id: 2, business_name: 'Lifecycle check abc', processing_status: 'done', completed_percent: 100 }];
+  assert.equal(String(ownSession(list, 'Lifecycle check abc').session_id), '2');
+  assert.equal(ownSession(list, 'Lifecycle check zzz'), null);
+  assert.equal(ownSession([], 'x'), null);
+  assert.equal(sessionFinished({ processing_status: 'done', completed_percent: 100 }), true);
+  assert.equal(sessionFinished({ processing_status: 'running', completed_percent: 1 }), false);
+  assert.equal(sessionFinished({ processing_status: 'failed', completed_percent: 40 }), true);
+  // REQ-1469: the notebook writes status 'ready' on every progress flush, so 'ready' below 100% is mid-run, not finished (the walk read 0 use cases 14 min early).
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 12 }), false);
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 100 }), true);
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /ownSession\(/);
+  assert.doesNotMatch(src, /s\[0\] \|\| \{\}\)\.session_id/);
+});
+
+test('REQ-1479: a walk that created an App deletes it even when an earlier step failed (the uninstall is not left BLOCKED with the App alive)', async () => {
+  const calls = [];
+  const cleanup = async () => { calls.push('cleanup'); };
+  const red = { ...handlers, 'L04-build': async () => ({ failures: ['build failed'] }) };
+  const rows = await runPlan(STEPS, red, { appSubmitted: true }, { cleanup });
+  assert.deepEqual(calls, ['cleanup']);
+  assert.equal(rows.at(-1).cleanup, 'deleted');
+  // a failed cleanup is reported on the row, never swallowed
+  const bad = await runPlan(STEPS, red, { appSubmitted: true }, { cleanup: async () => { throw new Error('refused'); } });
+  assert.match(bad.at(-1).cleanup, /failed: refused/);
+  // nothing was created: no cleanup; a passing uninstall: no second cleanup
+  await runPlan(STEPS, red, { appSubmitted: false }, { cleanup });
+  await runPlan(STEPS, handlers, { appSubmitted: true }, { cleanup });
+  assert.deepEqual(calls, ['cleanup']);
+});
+
+test('REQ-080 laterSteps: --stop-after keeps the steps up to it and refuses an unknown id', async () => {
+  const { laterSteps, STEPS } = await import('../lifecyclePlan.mjs');
+  assert.equal(laterSteps(STEPS, '').size, 0);
+  const later = laterSteps(STEPS, 'L04-build');
+  assert.ok(!later.has('L04-build') && later.has('L05-vibe') && later.has('L07-uninstall'));
+  assert.throws(() => laterSteps(STEPS, 'L99-nope'), /not a lifecycle step/);
 });

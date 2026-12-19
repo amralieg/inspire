@@ -1327,14 +1327,14 @@ ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
 class DeployedSettingsTest(unittest.TestCase):
-    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True, create=(409, "App already exists")):
+    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
         calls, deployed, polls = [], [], {"n": 0}
         defaults = list(defaults) if defaults is not None else None
 
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
-                return Resp(create[0], {}, create[1])
+                return Resp(409, {}, "App already exists")
             if path == "/api/2.0/workspace/import":
                 return Resp(imported[0], {}, imported[1])
             if method == "POST" and path == "/api/2.0/apps/inspire-ai/deployments":
@@ -1385,13 +1385,51 @@ class DeployedSettingsTest(unittest.TestCase):
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
 
-    def test_existing_app_is_updated_in_place_when_the_workspace_is_at_the_app_limit(self):
-        # REQ-080: at 100 Apps the create call answers the limit, not "already exists"; the existing App must still be updated.
-        limit = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
-        calls, deployed, out, error = self.deploy([WANTED_YAML], create=(400, limit))
-        self.assertIsNone(error)
-        self.assertIn("App exists: inspire-ai", out)
-        self.assertEqual(deployed, ["d1"])
+    def test_app_limit_refusal_on_an_existing_app_updates_it_in_place(self):
+        """REQ-1419: the create answers the 100-App limit; the App already exists, so the install carries on instead of failing."""
+        def api(method, path, body=None):
+            if method == "POST" and path == "/api/2.0/apps":
+                return Resp(400, {}, "Workspace 1 has reached the maximum limit of 100 apps.")
+            return Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                return {"name": "inspire-ai", "url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": setup.app_description("v1.4.0"),
+                        "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+            return {"Resources": []}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/Shared/inspire-ai/dbx_inspire_ai_agent", "SP_NAME": "inspire-ai-sp",
+               "APP_NAME": "inspire-ai", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        self.assertIn("App exists: inspire-ai", out.getvalue())
+
+    def test_app_limit_refusal_on_a_missing_app_still_fails(self):
+        def api(method, path, body=None):
+            return Resp(400, {}, "reached the maximum limit of 100 apps") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                raise RuntimeError("404")
+            return {"Resources": []}
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "APP_NAME": "inspire-ai", "SOURCE_FOLDER": "/Workspace/x", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "sp", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "Create failed"):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
 
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
@@ -1418,7 +1456,7 @@ class DeployedSettingsTest(unittest.TestCase):
             finally:
                 setup.write_app_yaml_deploy, setup.time = saved, clock
             message = str(caught.exception)
-            self.assertIn(f"did not reach ACTIVE after 5 minutes (still {stays}", message, stays)
+            self.assertIn(f"did not reach ACTIVE after 30 minutes (still {stays}", message, stays)
             self.assertEqual("after the installer asked it to start" in message, started, stays)
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
@@ -1491,9 +1529,11 @@ class DeployedSettingsTest(unittest.TestCase):
         self.assertIn("the App says it has no warehouse or database", error)
 
     def test_a_deployment_that_never_finishes_fails_instead_of_saying_deployed(self):
-        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=99)
+        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=999)
         self.assertEqual(deployed, ["d1"])
-        self.assertIn("The App inspire-ai was still deploying after 5 minutes", error)
+        self.assertIn("The App inspire-ai was still deploying after 20 minutes", error)
+        self.assertIn("Still waiting for the deployment (2 min, ", said)
+        self.assertEqual(said.count("Still waiting for the deployment"), 10)
         self.assertNotIn("Deployed ✅", said)
 
     def test_a_refused_app_yaml_save_stops_before_any_deploy(self):

@@ -26,7 +26,8 @@ export function planProblems(steps = STEPS) {
 
 // Run the plan: handlers[id](ctx) returns { ok, failures[], detail }. A throw or a missing handler is a FAIL; once a step is red every later step is BLOCKED
 // (a vibe change on a failed build proves nothing). Refuses to run an incomplete plan.
-export async function runPlan(steps, handlers, ctx = {}) {
+/** REQ-1479 (D-33): opts.cleanup deletes the App the walk created when the uninstall step did not pass (an earlier red step leaves it BLOCKED); the outcome is on the uninstall row. */
+export async function runPlan(steps, handlers, ctx = {}, opts = {}) {
   const bad = planProblems(steps);
   if (bad.length) throw new Error(`lifecycle plan incomplete: ${bad.join('; ')}`);
   const rows = [];
@@ -41,44 +42,84 @@ export async function runPlan(steps, handlers, ctx = {}) {
     rows.push({ id: s.id, title: s.title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: r.detail || '' });
     if (failures.length) stop = s.id;
   }
+  const un = rows.find((r) => r.id === 'L07-uninstall');
+  if (un && un.rag !== 'PASS' && ctx.appSubmitted && opts.cleanup) {
+    try { await opts.cleanup(ctx); un.cleanup = 'deleted'; } catch (e) { un.cleanup = `failed: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
+  }
   return rows;
 }
 
-// REQ-080: the body L02 posts to /api/run. The server passes `params` to the notebook as widget keys (inspireJobParams.js), so the table list
-// must sit under 01_uc_metadata, the database under 02_inspire_database and the operation under 15_operation; the warehouse and database
-// also ride at the top level, where requestedInspireDb reads them. Plain names (catalogs, tables, operation_mode) reach no widget and the
-// notebook fails "UC Metadata is required when discovering use cases".
-export function discoveryBody({ business, tables, database, warehouse, out }) {
-  return {
-    inspire_database: database, warehouse_id: warehouse,
-    params: { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '15_operation': 'Discover Use Cases', '11_generation_path': out },
-  };
+/** The /api/run params of the discovery launch, keyed by the agent's own widget names (01_uc_metadata is required; an unknown key is dropped by the agent). */
+/** The POST /api/run body, as the frontend sends it: params plus warehouse_id (without it the App reads the metadata snapshot on its default warehouse, which the person may not be able to use). */
+export function launchBody({ warehouse, ...rest }) {
+  return { params: discoveryParams(rest), warehouse_id: warehouse };
 }
 
-// REQ-080: /api/run answers 202 {state:'starting', launch_id} when the workspace is slow; GET /api/run/launch/:id resolves to the same status and body the start would have had.
-export async function followLaunch(first, get, sleep, tries = 40) {
+export function discoveryParams({ business, db, tables, out }) {
+  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out };
+}
+
+/** POST /api/run answers 202 { state: 'starting', launch_id } while the workspace is slow; follow GET /api/run/launch/:id until it holds the run (mirrors frontend/src/lib/launchPoll.js). send(path) returns { status, ok, json, text }. */
+export async function followLaunch(first, send, { pollMs = 2000, maxMs = 600000 } = {}) {
+  const t0 = Date.now();
   let r = first;
-  for (let i = 0; r.status === 202 && i < tries; i++) {
-    const id = r.json.launch_id || r.json.pending_id;
-    if (!id) break;
-    await sleep(3000);
-    r = await get(`/api/run/launch/${id}`);
+  while (r && r.json && r.json.state === 'starting' && r.json.launch_id && Date.now() - t0 < maxMs) {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    r = await send(`/api/run/launch/${encodeURIComponent(r.json.launch_id)}`);
   }
-  if (r.status === 202) throw new Error(`launch still starting after ${tries} checks: ${r.text || JSON.stringify(r.json).slice(0, 200)}`);
   return r;
 }
 
-// REQ-080: the use case id the build steps use. An id the caller named (--uc) wins; otherwise the first use case the discovery session really holds
-// (its row id), because a fixed default such as N01-U01 is not an id every session has ("No use case ... in this session").
-export function pickUseCaseId(rows, named = '') {
-  if (named) return String(named);
-  const first = (Array.isArray(rows) ? rows : []).find((r) => r && r.id);
-  return first ? String(first.id) : '';
+/** The App log lines that name why a launch could not write its metadata snapshot (the 502 hides the cause): the last few "metadata snapshot:" warnings. */
+export function snapshotLogLines(text, max = 5) {
+  return String(text || '').split('\n').filter((l) => /metadata snapshot:/.test(l)).slice(-max).map((l) => l.trim().slice(0, 300));
 }
 
-// REQ-080: the install schema is shared by every walk on a profile, so the newest session is not always this walk's. It is the one whose scope names every walked table.
-export function sessionInScope(row, tables) {
-  const text = JSON.stringify(row || {});
-  const want = (Array.isArray(tables) ? tables : []).filter(Boolean);
-  return want.length > 0 && want.every((t) => text.includes(t));
+/** The id of the first use case the discovered session holds (GET /api/inspire/usecases rows carry it as `id`); '' when there is none. Ids are not always N01-U01, so a build step must use the session's own. */
+export function firstUseCaseId(json) {
+  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
+  const u = list[0] || {};
+  return String(u.id || u.use_case_id || '');
+}
+
+/** Every use case id the discovered session holds, in order. */
+export function useCaseIds(json) {
+  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
+  return list.map((u) => String((u && (u.id || u.use_case_id)) || '')).filter(Boolean);
+}
+
+/** True when a submit was turned away by the one-build-at-a-time 409 "spec vN is still <active>". This walk sends one first submit per use case, so a use case that answers it
+ *  already holds a version another walker queued on the shared Inspire database (SEC-07: every caller of an App uses the App's own database, so walkers see each other's
+ *  sessions); the walk builds on the session's next use case instead of waiting on a build that is not its own. */
+export function takenByAnotherBuild(r) {
+  const msg = String((r && r.json && r.json.error) || (r && r.text) || '');
+  return !!r && r.status === 409 && /spec v\d+ is still (queued|filling|previewing|building_outputs|checking)\b/.test(msg);
+}
+
+/** Submit the first build on the first use case no other walker holds. submit(id) returns { status, ok, json, text }; returns { id, r } for the use case built, or { id: '', r } with the last refusal. */
+export async function submitOnFreeUseCase(ids, submit) {
+  let last = { status: 0, ok: false, json: {}, text: 'no use case id' };
+  for (const id of ids) {
+    last = await submit(id);
+    if (last.ok || !takenByAnotherBuild(last)) return { id: last.ok ? id : '', r: last, tried: id };
+  }
+  return { id: '', r: last, tried: '' };
+}
+
+/** The discovery session this walk started: the shared Inspire database lists every walker's sessions, so match the unique business name the walk sent, never the first row. */
+export function ownSession(list, business) {
+  return (Array.isArray(list) ? list : []).find((s) => s && String(s.business_name || '') === String(business)) || null;
+}
+
+/** A session is finished when it reports 100%, or a terminal status (done, complete, finished, failed). 'ready' is not terminal: the notebook writes it on every progress flush (REQ-1469). */
+export function sessionFinished(se) {
+  return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
+}
+
+/** REQ-080: ids of the steps after `stopAfter` (all steps run when it is empty); an unknown step id throws, so a typo never runs the whole plan. */
+export function laterSteps(steps, stopAfter) {
+  if (!stopAfter) return new Set();
+  const i = steps.findIndex((s) => s.id === stopAfter);
+  if (i < 0) throw new Error(`--stop-after ${stopAfter} is not a lifecycle step`);
+  return new Set(steps.slice(i + 1).map((s) => s.id));
 }

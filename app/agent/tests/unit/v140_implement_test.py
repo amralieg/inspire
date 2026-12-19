@@ -2993,6 +2993,7 @@ def test_not_found_errors_are_recognised_and_others_are_not(agent_ns):
     coded = RuntimeError("boom")
     coded.error_code = "NOT_FOUND"
     assert found(coded)
+    assert found(RuntimeError("Path (/Users/x/app_source) doesn't exist."))  # REQ-330 REQ-331: workspace file read of a missing App source dir
     assert not found(RuntimeError("PERMISSION_DENIED")) and not found(RuntimeError("QUOTA_EXCEEDED: 50 apps"))
 
 

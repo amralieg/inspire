@@ -28,7 +28,8 @@ export const spec = {
     }
     // REQ-543: the tour (help defaults to Show me around) opens by itself and has at most 5 stops.
     const tour = page.locator('[data-tour-on]');
-    if (await c.visible(tour, 'REQ-543: the guided tour does not start after Make it yours')) {
+    // The .tour wrapper holds only position:fixed children (zero box, never "visible"): wait on the Next button inside it.
+    if (await c.visible(tour.locator('[data-tour-next]'), 'REQ-543: the guided tour does not start after Make it yours')) {
       let stops = 1;
       for (; stops <= 12; stops++) {
         const next = page.locator('[data-tour-next]');

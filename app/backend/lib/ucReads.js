@@ -297,11 +297,13 @@ function readPermissions(req, names) {
   const person = req && req.dbTokenKind === P.PERSON_TOKEN ? String((RP.forwardedPerson(req.headers) || '')).trim() : '';
   const principal = person || String(process.env.DATABRICKS_CLIENT_ID || '').trim();
   const permission = PM.permissionRequired({ statements: PM.readStatementsFor(names, principal), principal,
-    why: `${person ? 'You' : 'The go/inspire App'} cannot read ${names.join(', ')} yet.` });
+    why: `${person ? 'You' : 'The go/inspire App'} cannot read ${PM.tablesText(names)} yet.` });
   return { request: person ? 'person' : 'inspire', permissions: permission ? [permission] : [] };
 }
 
 const unreadableRefusal = (req, message, names) => ({ status: 403, message, unreadable: names, ...readPermissions(req, names) });
+// A workspace file is not a Unity Catalog object: its refusal names the file and carries no grants (a GRANT on a path is not a statement anyone can run).
+const unreadableFileRefusal = (message, names) => ({ status: 403, message, unreadable: names });
 
 async function runReadPlan(dbFetch, req, reads) {
   const none = { refusal: null, skipped: [], unchecked: [], scope: null, warnings: [], uncheckedWarnings: [] };
@@ -312,7 +314,7 @@ async function runReadPlan(dbFetch, req, reads) {
   const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads, listingsOf(req));
   if (plan.unchecked.length) console.warn(`run read check: not checked: ${plan.unchecked.join('; ')}`);
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
-  if (plan.files.length) return { ...none, refusal: unreadableRefusal(req, runUnreadableText(plan.files), plan.files) };
+  if (plan.files.length) return { ...none, refusal: unreadableFileRefusal(runUnreadableText(plan.files), plan.files) };
   if (plan.unreadable.length && !plan.entries.length) {
     return { ...none, refusal: { ...unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable), kind: 'tables' } }; // kind: a launch words it as the scope refusal (server.js launchTablesRefusal)
   }
@@ -642,6 +644,7 @@ module.exports = {
   ucMetadataParts,
   discoverReads,
   listingsOf,
+  readableListing,
   unreadableReads,
   runUnreadableText,
   runUnreadableTablesText,

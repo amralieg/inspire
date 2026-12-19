@@ -1,5 +1,6 @@
 const I = require('./inspireImplement');
 const P = require('./requestPerson');
+const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
 const { permissionRequired } = require('./permissions');
@@ -14,6 +15,12 @@ const POLICY_PAGE_CAP = 20;
 function policyIsRowOrMask(policy) {
   const p = policy && typeof policy === 'object' ? policy : {};
   return ROW_OR_MASK_POLICY_TYPES.includes(p.policy_type) || Boolean(p.row_filter) || Boolean(p.column_mask);
+}
+
+// REQ-418: a native row filter (ALTER TABLE SET ROW FILTER) or column mask (SET MASK) shows on the table's own info, not in the ABAC policy list.
+function tableInfoIsPolicied(info) {
+  const t = info && typeof info === 'object' ? info : {};
+  return Boolean(t.row_filter) || (Array.isArray(t.columns) && t.columns.some((c) => c && c.mask));
 }
 
 function policyPath(table, pageToken = '') {
@@ -104,6 +111,33 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return done.flat();
   }
 
+  // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
+  // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
+  // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
+  async function listedInfo(req, table) {
+    const token = P.forwardedTokenOf(req);
+    const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
+    if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
+    try {
+      const got = await readableListing(listingsOf(req), dbFetch, req.dbHost, token, catalog, schema);
+      const want = `${catalog}.${schema}.${rest.join('.')}`.toLowerCase();
+      return (got.items || []).find((t) => t && `${catalog}.${schema}.${t.name}`.toLowerCase() === want) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function nativePolicied(req, app, table) {
+    try {
+      const info = await listedInfo(req, table);
+      if (info) return tableInfoIsPolicied(info);
+      const resp = await dbFetch(req.dbHost, app, `/api/2.1/unity-catalog/tables/${encodeURIComponent(table)}`);
+      return resp.ok && tableInfoIsPolicied(parseExactJson((await resp.text()) || '{}'));
+    } catch {
+      return false;
+    }
+  }
+
   // { unreadable, policied }: whether the App could read the table's ABAC policies, and whether the table has a row filter or column mask.
   async function abacRead(req, app, table) {
     try {
@@ -124,7 +158,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied };
+      return { unreadable: false, policied: policied || await nativePolicied(req, app, table) };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };
@@ -284,7 +318,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       err.audienceUnknown = resp.status === 403;
       throw err;
     }
-    return I.appAudience(parseExactJson((await resp.text()) || '{}')).map((p) => p.name);
+    return I.appGrantees(I.appAudience(parseExactJson((await resp.text()) || '{}')));
   }
 
   // The one derivation the card, Check again and Grant share for the service principal: the live plan of each table for the

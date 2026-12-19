@@ -361,7 +361,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           <>
             <StepQuestion question="Does the wider market change what this is worth?" explainer="Market factors and public economic data can raise or lower your value. Keep the ones that apply." example="a price index that moves what each record is worth, or a public growth rate" />
             {showsFactors(plan, answers) && <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />}
-            {hasMacro && <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />}
+            <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
           </>
         )}
         {page === 'adjustments' && <StepQuestion question="Is there anything we did not consider?" explainer="Add a factor from your business that go/inspire cannot see in the data. It changes the value by an amount or a percentage." example="a signed contract worth 50,000 a year, or a 10% price rise next year" />}
