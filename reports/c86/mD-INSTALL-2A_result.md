@@ -1,0 +1,3 @@
+# mD-INSTALL-2A
+D-INSTALL-2A DUPLICATE scratch/c98_mD-INSTALL-2A 85941850f superseded by REQ-424 (same ask: install-time live chat call as the App's service principal, stops with the exact admin step). Fix 512886a47 is an ancestor of origin/dev (App self-check in backend/lib/modelAccess.js + server.js, installer reads it in installer/inspire_setup.py; tests backend/test/modelSelfCheck.test.js and installer/test/test_model_access_worlds.py). REQ-424 ledger: DONE, walked live 1440+1280 PASS on build v1.6.2-rc.9 (run q424sr2, commit ab8e4d3f2/346fa67e5). The D-INSTALL-2A row is a stale OPEN duplicate; the coordinator can mark it DONE via REQ-424. No code change, no App or job created (nothing to delete).
+DONE 85941850f
