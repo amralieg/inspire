@@ -32,3 +32,4 @@ REQ-595b PASS walk run 877214609545969 my-uae, 1440x900 and 1280x800: stopped ru
 REQ-595c PASS walk run 5592750001743, both viewports: one "Build failed" banner "The build stopped" with one choice ("Try again"); console=0 bad=0.
 REQ-595d PASS walk run 952720045819951, both viewports: one "Report issue" button opens one dialog "Report this issue"; console=0 bad=0.
 Lines added/removed this session: src 0/0, tests 0/0, live walk scripts +21/0 (mvp.mjs --stop-after, openbuild.mjs).
+D-33 cleanup DONE on my-uae: App inspire-c98-c104w100r2c1 deleted, schema amrali_wwi.c98_c104w100r2c1_src DROP CASCADE SUCCEEDED, workspace folder c98c104w100r2c1 (walk results, screenshots, scripts) deleted. Installer and walk job runs are one-shot submit runs, nothing to delete. The build job run was cancelled by the stop step.
