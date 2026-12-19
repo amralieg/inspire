@@ -54,3 +54,7 @@ test('REQ-512 walk: a missing Expand/Collapse button fails with the node name an
   const page = { getByRole: () => loc, locator: () => ({ evaluateAll: async () => ['Expand other_src', 'Collapse c [aria-hidden]'] }) };
   await assert.rejects(() => expandIfCollapsed(page, 'c', { timeout: 5 }), (e) => /no Expand or Collapse button for c after/.test(e.message) && /Collapse c \[aria-hidden\]/.test(e.message) && !/\n/.test(e.message));
 });
+test('c104w91r8: an unqualified table name is refused by name (orders read as a catalog waited 120 s for Expand orders)', () => {
+  assert.match(tablesProblem(['c.s.customers', 'orders', 'products']), /not qualified: orders, products/);
+  assert.equal(tablesProblem(['c.s.customers', 'c.s.orders']), '');
+});
