@@ -33,7 +33,8 @@ async function row(id, title, fn) {
   note(`${r.rag} ${id} ${viewport} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
   return r;
 }
-const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
+const titleRe = (title) => new RegExp(`^Select\\s+${title.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: titleRe(title) }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
 let uc = a.uc || '';
 await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async () => {
   await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
@@ -43,6 +44,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
+  meta.checkboxNames = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
 });
 const storageOnly = !!a['storage-only'];
 const noStart = !!a['no-start'] || storageOnly;
