@@ -1,0 +1,5 @@
+REQ-1364 FIXED-ON-DEV dbdd6ef16 (ancestor of origin/dev 3814bbfd0; walk-start 409 handling 987405cd1; walk-job no-retry 130fb7294 via REQ-1434): step 1, no new code needed. Test app/backend/test/c35Accept.test.js: with backend/lib/matchRoutes.js at the parent of dbdd6ef16 2 fail / 2 pass (the two C90-ACCEPT-DOUBLE tests red); on origin/dev 4 pass / 0 fail (local targeted run, 1 test file; node suites are not run serverless, per the CI hold).
+REQ-1364 NOT-WALKABLE-LIVE: the accept row cannot reach the 409 guard from the walker. q1364r3 walk run 861662491823121 (my-uae) got 403 from the launcher guard on all 4 sends because walkstartsync6.mjs --row accept sent no --session the walker user launched. That is a walker input gap, not a product defect. Rows R07 genie and R08 implement already PASS at 1440x900 and 1280x800 (REQ-1434, walkstartsync7); R00/R01 PASS (walkstartsync3). The passing fail-first test on dev is the proof for R06.
+Lines added/removed: src 0/0, tests 0/0 (result file only).
+D-33: nothing created on any workspace (no App, job, alert, dashboard or Genie space); local clone only.
+DONE 3814bbfd0
