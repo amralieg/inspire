@@ -243,3 +243,14 @@ def test_a_bare_test_name_selects_its_test_file_in_every_suite(tmp_path):
     assert collect(str(tmp_path), "backend", "req178Grants") == ["app/backend/test/req178Grants.test.js"]
     assert len(collect(str(tmp_path), "frontend", "liveSideVersion.ui")) == 1
     assert len(collect(str(tmp_path), "py", "rc2_fix_page_copy,req227_status_words")) == 2
+def test_dropping_files_that_mention_a_module_stays_fast_on_a_large_test_folder(tmp_path):
+    """REQ-1460, REQ-229: run 847021714287339 never reached the drop on the real 900-file folder (per-pair regexes took minutes)."""
+    import time
+    for k in range(600):
+        (tmp_path / ("t%03d_test.py" % k)).write_text("import os\nfrom t%03d_test import x\n" % (k - 1 if k else 0))
+    (tmp_path / "t000_test.py").write_text("import psycopg\n")
+    sel = ["t%03d_test.py" % k for k in range(600)]
+    start = time.time()
+    kept, dropped = ci.drop_mentioning(str(tmp_path), sel, "psycopg")
+    assert not kept and len(dropped) == 600
+    assert time.time() - start < 10
