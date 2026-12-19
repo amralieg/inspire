@@ -18,7 +18,9 @@ export const spec = {
     page.__res = { denied: await post(page, a, a.denied), readable: await post(page, a, a.readable) };
   },
   async expect(page, a) {
-    const c = checks(); const r = page.__res || {};
+    const c = checks();
+    const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /assets\/index-/.test(u)));
+    console.log(`[served assets] ${served.join(',')}`); const r = page.__res || {};
     c.ok(r.denied?.status === 403, `denied table answered ${r.denied?.status}, expected 403 ${JSON.stringify(r.denied?.body || {}).slice(0, 200)}`);
     const perms = r.denied?.body?.permissions;
     c.ok(Array.isArray(perms) && perms.length > 0, 'denied answer carries no permissions payload');

@@ -91,6 +91,44 @@ test('group-counts: a refusal of the count that explains an empty list answers 4
   assert.ok(Array.isArray(body.permissions) && body.permissions.length > 0, 'the payload is present');
 });
 
+// REQ-314 (hb04 live walk): information_schema hides a table the person cannot read, so the type lookup returns no row rather than an error.
+// That is not "unknown type" (HTTP 400, "not usable"): the same read the person would make is refused, so the answer is 403 with the payload.
+test('group-counts on a table information_schema hides from the person answers 403 with the Permission Required payload, not 400 not usable (REQ-314)', async () => {
+  const made = makeApp({ forwardedToken: PERSON, forwardedEmail: PERSON_EMAIL, statements: { 'information_schema.tables': { rows: [] } }, sqlErrors: { 'LIMIT 0': DENIED } });
+  const srv = await listen(made.app);
+  let resp;
+  let body;
+  try {
+    resp = await fetch(`${srv.url}/api/inspire/implement/group-counts?warehouse_id=wh1`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: TABLE, columns: ['region'], filters: [], window: {} }),
+    });
+    body = await resp.json();
+  } finally {
+    await srv.close();
+  }
+  assert.equal(resp.status, 403, JSON.stringify(body));
+  assert.ok(Array.isArray(body.permissions) && body.permissions.length > 0, 'the payload is present');
+});
+
+test('group-counts on a table that is hidden and also unreadable for a non-denial reason keeps the 400 not usable answer (must-exclude)', async () => {
+  const made = makeApp({ forwardedToken: PERSON, forwardedEmail: PERSON_EMAIL, statements: { 'information_schema.tables': { rows: [] } }, sqlErrors: { 'LIMIT 0': '[TABLE_OR_VIEW_NOT_FOUND] The table or view cannot be found.' } });
+  const srv = await listen(made.app);
+  let resp;
+  let body;
+  try {
+    resp = await fetch(`${srv.url}/api/inspire/implement/group-counts?warehouse_id=wh1`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: TABLE, columns: ['region'], filters: [], window: {} }),
+    });
+    body = await resp.json();
+  } finally {
+    await srv.close();
+  }
+  assert.equal(resp.status, 400, JSON.stringify(body));
+  assert.equal(body.permissions, undefined);
+});
+
 // One row per route family that reads a table the person picked. The denial names the table, so every row must answer 403 with the payload.
 const FAMILIES = [
   ['Build: picked table columns', 'GET', `/api/inspire/implement/columns?table=${encodeURIComponent(TABLE)}&warehouse_id=wh1`, null],

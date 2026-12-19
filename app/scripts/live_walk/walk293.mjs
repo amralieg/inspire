@@ -24,6 +24,8 @@ export const spec = {
   },
   async expect(page) {
     const c = checks();
+    const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /assets\/index-/.test(u)));
+    console.log(`[served assets] ${served.join(',')}`);
     if (!(await c.visible(page.locator('[data-scope-part=grouping]'), 'Data groups step [data-scope-part=grouping] not shown', 60000))) return c.failures;
     const line = (await page.locator('[data-scope-part=grouping] [data-grouping-peer-entity]').first().textContent({ timeout: 15000 }).catch(() => '')) || '';
     console.log(`peer line: ${line}`);
