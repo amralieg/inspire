@@ -11,4 +11,7 @@ REQ-330 FIXED origin/dev e885ca4e7 (fix landed; live walk not yet PASS/FAIL)
 To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, the MVP App/jobs/Genie space from the build, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106. Nothing created by this session.
 
 Lines added/removed: src 0/0, tests 0/0.
-WAITING 538675474825756 my-aws re-read B04 with mvp.mjs --session 1797659637118944260 --vp desktop --no-start (submit_walk.py, my-aws, --base /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2, -- before walk args); if Open MVP take the MVP App URL, run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = that URL (SQL = 3000), then D-33 cleanup. If the run is still going after 90 min total, cancel it and rerun with --uc on an orders use case.
+
+Continuation (kreq330 session 2): run 538675474825756 (my-aws) is still RUNNING at 77 min (run_duration 4622045 ms, end_time 0). Not yet at the 90 min cancel threshold. No code change; REQ-330 FIXED on origin/dev e885ca4e7, live walk not yet PASS/FAIL.
+Lines added/removed: src 0/0, tests 0/0.
+WAITING 538675474825756 my-aws re-read B04 with mvp.mjs --session 1797659637118944260 --vp desktop --no-start (submit_walk.py, my-aws, --base /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2, -- before walk args); if Open MVP take the MVP App URL, run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = that URL (SQL = 3000), then D-33 cleanup. If the run is still going after 90 min total (start 1797661553945 ms), cancel it and rerun with --uc on an orders use case.
