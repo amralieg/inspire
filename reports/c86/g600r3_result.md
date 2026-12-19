@@ -22,3 +22,4 @@ REQ-600 FAIL desktop find (Let Inspire decide): Next stayed disabled on the tree
 REQ-600 overall: choose path PASS at both viewports; find path FAIL/unproven. No code change, no product defect confirmed.
 D-33 cleanup on my-uae: deleted App inspire-c98-g600 (state DELETING), workspace folders c98g600 and g600walks (incl. screenshots). The installer was a one-off submitted run (job 283369005566055 does not exist), nothing to delete. No other asset was created in this session. Local copies in the Arclet work folder only.
 Lines added/removed: src 0/0, tests 0/0.
+DONE 6ad3f0185
