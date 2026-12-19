@@ -1,0 +1,50 @@
+name: req338
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  NODE_VERSION: "25"
+  TZ: UTC
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+  FORCE_COLOR: "0"
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/backend
+      - run: node --test --test-reporter=spec backend/test/implementWizard.test.js backend/test/permissionWhyText.test.js backend/test/implementTrustNow.test.js
+        working-directory: app
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/backend
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/frontend
+      - uses: ./.github/actions/playwright
+        with:
+          working-directory: app/frontend
+      - run: node --test --test-reporter=spec --test-concurrency=3 --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs test/ui/access.ui.test.mjs test/ui/buildStart.ui.test.mjs test/ui/catalogPicker.ui.test.mjs test/ui/drawerFocus.ui.test.mjs test/ui/grantThenCheckAgain.ui.test.mjs test/ui/implementFeedback.ui.test.mjs test/ui/implementTower.ui.test.mjs test/ui/userAppReads.ui.test.mjs test/ui/wizardFold.ui.test.mjs
+        working-directory: app/frontend
+  appshell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node --test --test-reporter=spec test/words.test.mjs
+        working-directory: app/agent/agent/app_shell/web
