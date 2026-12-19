@@ -1,0 +1,9 @@
+REQ-230 BLOCKED code on dev: implement_plain_change_text (app/agent/agent/inspire_lib.py) keeps catalog.schema.table exact (D-NAMES); live proof pending install
+REQ-232 BLOCKED code on dev: 935f434c7 (Settings write as the App) and 68f3b044d (grant-SQL guards); live proof pending install
+REQ-238 BLOCKED code on dev: implement_use_case_root / implement_use_case_table treat __candidate and __v<N> as the use case; live proof pending install
+REQ-1471 BLOCKED on dev at 9e9873b69 (serverless CI refuses npm suites with a clear message, b27a6ed39); a new serverless node run is barred by the CI hold, proof via GitHub CI owed
+SETUP-SKIP PASS build v1.6.2-rc.9-dry, App inspire-c98-c104w89r5c1 on my-uae, walk run 419697250328507: /api/defaults envSkipsSetupWizard=true, no Setup Wizard text, assets index-DI01s6Qu.js, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, shots SETUP-SKIP_desktop.png and SETUP-SKIP_laptop.png
+DISCOVER-START PASS journey.mjs --phase start (run 477818096089317) rows J01-J02, W01-W09, M01 all PASS at 1440x900, 0 console errors, 0 4xx/5xx; Discover session 1797663221004432710, run 262122101166052 on schema c98_c104w89_src (4 tables); App SP granted USE SCHEMA, SELECT, READ METADATA on that schema only (my own fixture)
+Rows REQ-230, REQ-232 and REQ-238 stay BLOCKED: no walk script exists for them and each needs a finished Discover plus a built MVP App (agent, Settings Save, side-App Genie Agent); not walkable on the Inspire App itself. REQ-1471 stays BLOCKED: serverless node-suite runs barred by CI hold, GitHub CI proof owed.
+D-33 cleanup deferred (App, schema c98_c104w89_src, workspace folder c98c104w89r5c1, walk folders under /Workspace/Users/<me>/walks) because the continuation needs them.
+WAITING 262122101166052 my-uae when the Discover run ends: open session 1797663221004432710, pick a use case, Build MVP, then walk REQ-230/232/238 at 1440x900 and 1280x800 (write the walk script); then D-33 cleanup
