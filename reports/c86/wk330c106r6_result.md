@@ -1,0 +1,52 @@
+# wk330c106r2 (continues wk330c106; REQ-330 live walk) result
+
+Dev tip walked: 18c9caed5. Branch scratch/c98_wk330c106 from origin/dev.
+
+Earlier attempts (origin/scratch/c98_q330, q330n, q330g7, q330g7r1): all NOT-WALKABLE on a bare installer App. The check needs a delivered MVP App with a built Genie space and Genie rows (discovery + MVP build), so this walk builds one. Unit proof f12_genie_answer_test.py = 16 passed on q330n.
+
+Setup state (work folder ~/c98w/wk330c106, Arclet inspire-w14; paths are not in git):
+- Settings ~/rcset_wk330c106.json (profile my-aws, warehouse 7c313dcbcd3119c1, schema amr_ali_cat.c98_wk330c106_inst, scratch App inspire-c98-wk330c106, workspace folder c98wk330c106). SDK venv it/venv.
+- Dry-run release v1.6.2-rc.8 built from dev 18c9caed5 (it/work/v1.6.2-rc.8-dry; assets extracted to it/assets for rc_release --assets).
+- Installer job submitted on my-aws: run 85349484241184 (05:13Z).
+
+Next steps for the continuing session:
+1. Read run 85349484241184 (databricks runs get --run-id 85349484241184 --profile my-aws); if SUCCESS: databricks apps get inspire-c98-wk330c106 --profile my-aws must show RUNNING; prove setup wizard skipped (defaults endpoint) and served asset hash = build.
+2. Launch discovery + one MVP build on a fixture (walk script lifecycle.mjs or journey.mjs; fixture with a payment-method orders table, 3000 rows, as mvpapp_reqs.mjs expects), then run mvpapp_reqs.mjs --rows 330 --vp desktop and laptop against the delivered MVP App via submit_walk.py (my-aws, --base /Workspace/Users/amr.ali@databricks.com/walks, '--' before the walk's own args). Compare the answer's order count with SQL.
+3. D-33 cleanup: App inspire-c98-wk330c106, any MVP App/jobs/dashboard/Genie space, schema amr_ali_cat.c98_wk330c106_inst.
+
+REQ-330 WAITING (no PASS/FAIL yet; install not yet read)
+
+Continuation wk330c106r2: installer run 85349484241184 TERMINATED SUCCESS (my-aws, v1.6.2-rc.8 dry-run from dev 18c9caed5). App inspire-c98-wk330c106 RUNNING at https://inspire-c98-wk330c106-7474654331476930.aws.databricksapps.com. Prior work folder was on another Arclet and is gone; rebuilding fixture next.
+Fixture (my-aws): amr_ali_cat_02.c98_wk330c106_data.orders (3000 rows; card/cash/online 1000 each) and customers (400). Grants done: walk SP read + CREATE SCHEMA on amr_ali_cat_02 and amr_ali_cat; App SP read on amr_ali_cat_02, create/modify on both. Discovery start walk (journey.mjs --phase start) submitted: run 1086752233338443, results /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2/wk330c106r1_20261219T053023Z.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, any MVP App/jobs/Genie space, workspace folders walks_wk330c106r2, c98wk330c106.
+REQ-330 not yet PASS/FAIL (needs discovery, MVP build, then mvpapp_reqs.mjs --rows 330 at desktop and laptop; compare order count with SQL = 3000).
+
+Continuation wk330c106r2: run 1086752233338443 (my-aws) FAILED: journey.mjs W04/W06/W07/W08 got 409 POST /api/run/check, W09_launch click timeout. Root cause (walk results.json badBodies): the App service principal held MODIFY, CREATE TABLE and CREATE SCHEMA on the source catalog amr_ali_cat_02 (granted by r1 setup); the product refuses a run when the App can write to source data ("go/inspire only reads customer data"), correct behaviour, not a product bug. Fix: REVOKE MODIFY, CREATE TABLE, CREATE SCHEMA ON CATALOG amr_ali_cat_02 FROM the App SP; SELECT/USE/READ METADATA kept (SHOW GRANTS confirmed). The App writes only to the install catalog amr_ali_cat.
+Resubmitted the same discovery start walk (journey.mjs --phase start) on my-aws: run 313946166776811, results /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2/wk330c106r2_20261219T054037Z.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, any MVP App/jobs/Genie space, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106.
+REQ-330 not yet PASS/FAIL.
+WAITING 313946166776811 my-aws read the walk result (databricks jobs get-run-output on its task run); if SUCCESS take the session id from results.json, wait for the discovery job, then run mvp.mjs --session <id> --vp desktop, then mvpapp_reqs.mjs --rows 330 against the MVP App (desktop and laptop); if W0x still 409, read badBodies for the next grant to fix
+
+Continuation wk330c106r3: run 313946166776811 (my-aws) FAILED at W03 only: it was submitted without --tables ("needs at least 2 tables ... got 0"). J01, J02, W01, W02 PASS: the 409 grant fix from r2 held (no 409 at the check step yet; W04 onward was BLOCKED by W03). Infrastructure fine, walker args error, not a product bug.
+Resubmitted journey.mjs --phase start with --tables amr_ali_cat_02.c98_wk330c106_data.orders,amr_ali_cat_02.c98_wk330c106_data.customers on my-aws: run 154527397698494, results /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2/wk330c106r3_20261219T055035Z.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, any MVP App/jobs/Genie space, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106.
+REQ-330 not yet PASS/FAIL.
+
+Continuation wk330c106r4: run 154527397698494 (my-aws) SUCCESS: J01, J02, W01-W09, M01 PASS, no 409 (grants held). JOURNEY_SESSION=1797659637118944260; discovery job run 631950403705225 TERMINATED SUCCESS (my-aws).
+Submitted mvp.mjs --session 1797659637118944260 --vp desktop --wait-min 4 on my-aws: run 907057025762986, results /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2/wk330c106r4_20261219T061031Z.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, the MVP App/jobs/Genie space from the build, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106.
+REQ-330 not yet PASS/FAIL.
+WAITING 907057025762986 my-aws read the mvp walk results.json (B04 MVP App URL); if the build is still running re-read the row with mvp.mjs --session 1797659637118944260 --vp desktop --no-start; when built run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = the MVP App URL (submit_walk.py, -- before walk args), compare the order count with SQL = 3000, then D-33 cleanup
+
+Continuation wk330c106r5: run 907057025762986 (my-aws, mvp.mjs) SUCCESS as a job but rows B03-B06 FAIL: B03_start timed out (20 s click on "All Good, Build it Now": the button was still disabled on the last wizard step, trace showed "Checking access"), so no MVP build was ever started; B04 ended "Build MVP", B05/B06 followed. B01, B02 PASS. The first use case is "Segment Customers by Value" (customers, 400 rows).
+Walker fix (mvp.mjs, no product code): B03 now waits up to 150 s for the final button to enable and records meta.finalState (button count, disabled, last 700 chars of the dialog) and meta.allUcs. Resubmitted mvp.mjs --session 1797659637118944260 --vp desktop --wait-min 4 on my-aws: run 545293177452127, results /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2/wk330c106r5_20261219T062330Z.
+If finalState shows the App cannot read its sources, grant the App SP the missing privilege and resubmit; if the UC reads only customers, rerun with --uc <a use case that reads orders> because REQ-330 asks for orders by payment method.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, the MVP App/jobs/Genie space from the build, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106.
+REQ-330 not yet PASS/FAIL.
+WAITING 545293177452127 my-aws read results.json (meta.finalState, B03/B04 rows, meta.allUcs); if B04 Open MVP take the MVP App URL then run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = the MVP App URL (submit_walk.py, -- before walk args), compare the order count with SQL = 3000, then D-33 cleanup
+
+Continuation wk330c106r6: walk run 545293177452127 (my-aws, mvp.mjs) SUCCESS as a job. B01, B02, B03 PASS (the final wizard button enabled after the access check; the build started). B04 FAIL "MVP cell ended as Building..." after 278 s, so B05/B06 FAIL (no Open MVP page yet). Not a product failure yet: the MVP build job run 538675474825756 ("go/inspire - MVP - AI064UC001 Segment Customers by Value - v1", my-aws, started 06:25Z) is still RUNNING at 06:34Z (inspire_notebook task). The only use case offered is "Segment Customers by Value", which reads customers (400 rows); REQ-330 asks for orders by payment method, so after the build check whether the MVP's Genie space covers orders; if not, a use case over orders is needed (no other UC is offered by this discovery).
+Next: when run 538675474825756 ends, re-read the row with mvp.mjs --session 1797659637118944260 --vp desktop --no-start (submit_walk.py, my-aws, --base /Workspace/Users/amr.ali@databricks.com/walks_wk330c106r2, -- before walk args), take the MVP App URL, run mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = that URL, compare the order count with SQL = 3000, then D-33 cleanup.
+To delete at the end (D-33): App inspire-c98-wk330c106, schema amr_ali_cat.c98_wk330c106_inst, schema amr_ali_cat_02.c98_wk330c106_data, the MVP App/jobs/Genie space from the build, workspace folders walks_wk330c106r1, walks_wk330c106r2, c98wk330c106.
+REQ-330 not yet PASS/FAIL.
+WAITING 538675474825756 my-aws re-read B04 with mvp.mjs --session 1797659637118944260 --vp desktop --no-start; if Open MVP take the MVP App URL then mvpapp_reqs.mjs --rows 330 --vp desktop then laptop with WALK_APP = that URL (SQL = 3000), then D-33 cleanup
