@@ -1,0 +1,4 @@
+REQ-1408 FIXED origin/dev 0c118ff2a already satisfies the row: fix 4394efb29 (implement_short_reason keeps the "page <id>:" problem, inspire_lib.py:32192) is an ancestor of origin/dev via merge 4210737c8; fail-first test rc2_fix_genie_grouping_test.py::test_a_no_page_left_reason_keeps_the_page_problem_that_set_every_page_aside (earlier builder, branch scratch/c98_q1408). Nothing left to fix; no App or job created (D-33: nothing to delete).
+REQ-1408 NOT-WALKABLE the reason shows only when every page of a built App is set aside; the UI cannot cause it on demand. The serverless test run on dev is the proof.
+Proof run: serverless py suite, test file rc2_fix_genie_grouping_test.py, sha 0c118ff2ace99510603f7b2ce829a4500a86e9fb, run id 770225322851523 on my-aws.
+WAITING 770225322851523 my-aws read the run result (serverless_ci.py output / get-run); if the test file passes write "DONE 0c118ff2a" with the run id, if it fails record FAIL with the error line
