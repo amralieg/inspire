@@ -10,5 +10,5 @@ Continued from origin/scratch/c98_qtes (3cabffce, DONE, not on dev). Fix cherry-
 - Lines: src +13 -2, tests +7 -0.
 - Not done: slot_run.sh (the 40 min wrapper) is a coordinator-side tool outside the repo; the coordinator must give its full py gate a budget above 72 min or call serverless_ci.py with the new default. No xdist added (no benchmark shows a gain).
 
-D-GATES FIXED scratch/c98_xdgates e13bab823cacc7e9ca81f138dad6032db4f7d699 serverless_ci.py py budget 5400 s; fail-first test passes; live walk NOT-WALKABLE (CI script, no UI, no App created)
-DONE e13bab823cacc7e9ca81f138dad6032db4f7d699
+D-GATES FIXED scratch/c98_xdgates 848f6179097eb54707f74e0ba562136f8abf7f93 serverless_ci.py py budget 5400 s; fail-first test passes; live walk NOT-WALKABLE (CI script, no UI, no App created)
+DONE 848f6179097eb54707f74e0ba562136f8abf7f93
