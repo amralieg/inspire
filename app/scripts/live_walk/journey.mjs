@@ -140,7 +140,21 @@ async function wizard(ctx, launchRun) {
     await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     await waitNextEnabled(page, b, 'domains grouping');
+    if (a['stop-after'] !== 'domains') return;
+    // REQ-647: tiles 5 per row, Remove/Merge/Split icon buttons per tile, a + Add domain tile, Remove all, no "Domain actions" button
+    const g = await page.evaluate(() => {
+      const t = [...document.querySelectorAll('[data-wiz-step=domains] [data-domain]')];
+      const tops = t.map((e) => Math.round(e.getBoundingClientRect().top));
+      const perRow = tops.filter((x) => x === tops[0]).length;
+      const names = (e) => [...e.querySelectorAll('button')].map((x) => x.getAttribute('aria-label') || x.innerText.trim());
+      return { tiles: t.length, perRow, tileButtons: t.map((e) => names(e).filter((n) => /^(Remove|Merge|Split) /.test(n)).map((n) => n.split(' ')[0]).sort().join('+')), add: document.querySelectorAll('[data-wiz-step=domains] [data-domain-add] button[aria-label="Add domain"]').length, domainActions: [...document.querySelectorAll('button')].filter((x) => /Domain actions/.test(x.getAttribute('aria-label') || x.innerText)).length };
+    });
+    const removeAll = await page.getByRole('button', { name: 'Remove all', exact: true }).count();
+    meta.domainsStep = { ...g, removeAll };
+    const ok = g.tiles >= 1 && g.perRow <= 5 && (g.tiles < 5 || g.perRow === 5) && g.tileButtons.every((x) => x === 'Merge+Remove+Split') && g.add === 1 && removeAll === 1 && g.domainActions === 0;
+    return { domainsStep: meta.domainsStep, rag: ok ? 'PASS' : 'FAIL' };
   }, { settle: 3000 });
+  if (a['stop-after'] === 'domains') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
