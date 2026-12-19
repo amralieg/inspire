@@ -1,4 +1,0 @@
-REQ-220 FIXED scratch/c98_m220@8e6c7589c already on origin/dev (landed in e80ada8d6, rc.2 squash): PermissionHost shows one dialog per distinct grant list; raises from BuildNext, OutputFolderCheck and LaunchPage go through permissionBus; closing grep shows the only <PermissionRequired> render is PermissionHost.jsx. frontend/test/permissionBus.test.mjs 8/8 pass. No new code needed.
-REQ-220 live walk (1440x900, 1280x800) on my-gcp: scratch App inspire-c98-m220, build v1.6.2-rc.9 dry-run from 8e6c7589c, installer run 271130459551169, schema in c98_inst1410g. Not yet walked.
-Cleanup (D-33) pending: App inspire-c98-m220 and the installer's schema to delete after the walk.
-WAITING 271130459551169 my-gcp when the run ends SUCCESS, confirm App inspire-c98-m220 is up, walk the Build route at both viewports (expect 1 Permission Required dialog; click Close), screenshots per viewport, delete the App and schema, then write DONE
