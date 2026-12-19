@@ -9,6 +9,8 @@ const seen = {};
 const money = (s) => { const m = /\$([\d.,]+)\s*([KM]?)/.exec(String(s)); return m ? Number(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6 }[m[2]] || 1) : NaN; };
 const SPECS = {
   aud08: {
+    // The one 400 is a refusal the page handles: a leftover walk use case names a source table that was since dropped ("is not usable ... could not read this table's type"); declared, not hidden (named in the result).
+    expectedBad: ['400 POST /api/grouping/profile'],
     id: 'REQ-AUD-08', title: 'Run page: each built App has an Open App link to its own App URL', needs: [], route: () => '/#/run',
     async steps(page) { await page.waitForTimeout(8000); seen.body = (await page.locator('body').innerText()).replace(/\s+/g, ' '); seen.links = await page.locator('a:has-text("Open App")').evaluateAll((l) => l.map((a) => a.href)); ev('openAppLinks', seen.links); ev('text', seen.body.slice(0, 700)); },
     async expect() { const c = checks(); c.ok(seen.links.length > 0, `no Open App link on the Run page: ${seen.body.slice(0, 300)}`); c.ok(seen.links.every((h) => /^https:\/\/[^/]+\.databricksapps\.com/.test(h)), `an Open App link is not an App URL: ${seen.links.join(',')}`); return c.failures; },
@@ -19,7 +21,7 @@ const SPECS = {
     async expect() { const c = checks(); if (!c.ok(seen.m, `the OVERALL SAVED strip is missing or reads differently: ${seen.body.slice(0, 300)}`)) return c.failures; const shown = money(seen.m[1]); const calc = Number(seen.m[2].replace(/,/g, '')) * Number(seen.m[3].replace(/,/g, '')); ev('shownVsCalc', { shown, calc }); c.ok(Math.abs(shown - calc) / calc < 0.01, `shown ${seen.m[1]} but ${seen.m[2]} h x $${seen.m[3]}/h = ${calc}`); return c.failures; },
   },
   563: {
-    id: 'REQ-563', title: 'A run with documents offers a Download; the PDF is a real PDF', needs: [], route: () => '/#/home',
+    id: 'REQ-563', title: 'A run with documents offers a Download; the PDF is a real PDF', needs: [], route: () => '/#/start',
     async steps(page) {
       await page.waitForTimeout(8000);
       const card = page.locator('div,section,article').filter({ hasText: /[1-9]\d* documents/ }).filter({ has: page.getByRole('button', { name: /^Download/ }) }).last();
