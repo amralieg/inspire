@@ -10,23 +10,27 @@ export const spec = {
     const settle = (ms) => page.waitForTimeout(ms);
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     console.log('ASSETS', (await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()))).join(' '));
-    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 120000 }).catch(() => {});
-    await settle(3000);
-    const col = page.locator('div:has(> div > span:text-is("Catalogs"))').first();
-    // catalog rows are <button title=name> toggles (the box is a styled div), not input checkboxes
-    const boxes = col.locator('button[title]:has(span.font-mono)');
-    const n = await boxes.count();
-    console.log('CATALOG_BOXES', n);
     const maxFlagged = Number(a.max || 6); let flagged = 0;
-    for (let i = 0; i < n && flagged < maxFlagged; i++) {
-      const box = boxes.nth(i);
-      const name = ((await box.getAttribute('title').catch(() => '')) || '').trim();
-      if (a.catalog && name !== a.catalog) continue;
-      await box.click({ force: true }).catch(() => {}); await settle(1500);
-      // the access check answers slowly at the laptop viewport: poll up to 10 s for the flag before unticking
-      const flag = page.locator('[data-inspire-access-help],[data-catalog-partial]');
-      await flag.first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
-      if (await flag.count()) { console.log('FLAGGED', name); flagged++; if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
+    // the first page load can precede the server's access probe (cold cache: desktop found 0 flagged catalogs in 84 ticks, v248r6): rescan once after a reload
+    for (let attempt = 0; attempt < 2 && !flagged; attempt++) {
+      if (attempt) { console.log('RELOAD no catalog flagged on the first pass'); await page.reload({ waitUntil: 'load' }).catch(() => {}); }
+      await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 120000 }).catch(() => {});
+      await settle(attempt ? 8000 : 3000);
+      const col = page.locator('div:has(> div > span:text-is("Catalogs"))').first();
+      // catalog rows are <button title=name> toggles (the box is a styled div), not input checkboxes
+      const boxes = col.locator('button[title]:has(span.font-mono)');
+      const n = await boxes.count();
+      console.log('CATALOG_BOXES', n);
+      for (let i = 0; i < n && flagged < maxFlagged; i++) {
+        const box = boxes.nth(i);
+        const name = ((await box.getAttribute('title').catch(() => '')) || '').trim();
+        if (a.catalog && name !== a.catalog) continue;
+        await box.click({ force: true }).catch(() => {}); await settle(1500);
+        // the access check answers slowly at the laptop viewport: poll up to 10 s for the flag before unticking
+        const flag = page.locator('[data-inspire-access-help],[data-catalog-partial]');
+        await flag.first().waitFor({ state: 'attached', timeout: attempt ? 4000 : 10000 }).catch(() => {});
+        if (await flag.count()) { console.log('FLAGGED', name); flagged++; if (a.catalog) break; } else await box.click({ force: true }).catch(() => {});
+      }
     }
     const partial = page.getByRole('button', { name: 'Show the missing grant' }).first();
     if (await partial.count()) { await partial.click(); await settle(2500); }
