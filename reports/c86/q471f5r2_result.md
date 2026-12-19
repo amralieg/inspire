@@ -8,3 +8,4 @@ Walk submitted: walk471.mjs run 1116218057004696 on my-gcp, results folder /Work
 REQ-471_desktop PASS 1440x900, build v1.6.2-rc.9-dry from dev fb6fad74e, App https://inspire-c98-q471f5-8259555029405006.gcp.databricksapps.com on my-gcp, walk471.mjs run 1116218057004696, Data step catalog list loaded (83 catalogs), console 0, page errors 0, no 4xx/5xx, screenshot reports/c86/q471f5r2_shots/REQ-471_desktop.png
 REQ-471_laptop PASS 1280x800, same build/App/run, 83 catalogs, console 0, page errors 0, no 4xx/5xx, screenshot reports/c86/q471f5r2_shots/REQ-471_laptop.png
 D-33 cleanup: App inspire-c98-q471f5 deleted and workspace folder /Workspace/Users/amr.ali@databricks.com/c98q471f5 deleted (both verified gone on my-gcp). Skipped (destructive): schema objects the installer created in catalog amrali_wwi.
+DONE c84aa9fe6
