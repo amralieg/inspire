@@ -78,3 +78,16 @@ test('must fail: the build step uses the id of a use case the discovery found, n
   assert.equal(firstUseCaseId({ usecases: [] }), '');
   assert.equal(firstUseCaseId({}), '');
 });
+
+// REQ-189: a walk longer than the OAuth token lifetime must keep calling the App; the job refreshes the token file and the walk re-reads it per call.
+import { walkToken } from '../lifecyclePlan.mjs';
+test('must fix: walkToken re-reads the refreshed token file on every call, falls back to WALK_TOKEN', () => {
+  let file = 'tok-1';
+  const read = () => file;
+  const env = { WALK_TOKEN: 'start', WALK_TOKEN_FILE: '/x' };
+  assert.equal(walkToken(env, read), 'tok-1');
+  file = 'tok-2\n';
+  assert.equal(walkToken(env, read), 'tok-2');
+  assert.equal(walkToken({ WALK_TOKEN: 'start' }, read), 'start');
+  assert.equal(walkToken(env, () => { throw new Error('gone'); }), 'start');
+});
