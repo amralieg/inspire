@@ -1,0 +1,3 @@
+# q768: REQ-768 (value numbers relatable to data, value progress, Edit value wizard)
+REQ-768 FIXED-ON-DEV origin/dev f039e503e already contains the fix: 5d61d783c (hours input never 0), 148f51493 (value inputs name the data read or are marked assumed), fc67d31ff + 7e27c4988 (unbased revenue or spend total is 0 / keeps model figure marked assumed). Step 1: no new code needed. Prior live walk (fix768csr6, 1440x900 and 1280x800 PASS) predates 7e27c4988, so a fresh walk on dev is run.
+REQ-768 INSTALL-STARTED my-aws scratch App inspire-c98-q768 from origin/dev f039e503e (build+install running in background, log ~/c98w/q768/it/install.log)
