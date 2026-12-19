@@ -21,4 +21,5 @@ REQ-099 BLOCKED not walked: Build MVP started on session 1797661661556957978 (wa
 REQ-101 BLOCKED not walked: needs a failing Build MVP and the Build page; the current build is still running
 REQ-104 BLOCKED not walked: needs the built App Build page with sibling use cases
 Cleanup owed (D-33): App inspire-c98-c104w75c1, schema c98_c104w75c1_src, walk folders walks_c104w75c1r4s*, walks_c104w75c1r4sr1_* (laptop, laptop2, mvp).
-WAITING 958326419675466 my-uae when the MVP build job ends: export nothing, walk REQ-099 REQ-101 REQ-104 at 1440x900 and 1280x800 on App inspire-c98-c104w75c1 (journey.mjs/mvp.mjs --no-start on session 1797661661556957978), then D-33 cleanup
+MVP build 958326419675466 my-uae SUCCESS; walks mvp.mjs --no-start desktop run 212496821595135, laptop run 1112060632211032: B04_open_mvp and B05_mvp_page_data PASS on both viewports; B06 FAIL on both (Dashboard, Alert not green; not one of these rows).
+REQ-104 PASS (Build custom path) walk104.mjs run on my-uae, App inspire-c98-c104w75c1 build v1.6.2-rc.9, 1440x900 and 1280x800: Build next on use case AI013UC001 lists sibling rows each with a highlighted Build Now and a Build custom, Build custom opens the wizard; 0 console errors, 0 bad responses, shots REQ-104_desktop.png REQ-104_laptop.png; result folder walks_c104w75c1r4sr2_104/c104w75c1r4sr2_20261219T123040Z
