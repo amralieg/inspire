@@ -23,4 +23,4 @@ REQ-1223 copied-label-feedback FAIL both viewports: after the Copy click the but
 REQ-300 FAIL and REQ-408 FAIL both viewports: walker flags console error "403 POST /api/run/check" (the intended permission-required response that opens the dialog) as a bad response; REQ-300 also fails on copyDone=0. REQ-408 rows red on the same 403 gate. The Request access button was pressed and returned sent:true to the owner (REQ-408 flow works). Walker bug candidate: walk300_408.mjs should whitelist the expected 403 of /api/run/check.
 D-33 cleanup done and re-checked (get returns does not exist): App inspire-c98-v1223 (my-aws); schemas amr_ali_cat.c98_v1223_fx and amr_ali_cat_02.c98_v1223_fx2; workspace folders c98v1223walks, c98v1223 and /Shared/inspire-c98-v1223 on my-aws and my-gcp; no v1223/c98 jobs remain on my-aws. Nothing refused. Local scratch folder ~/c98w/v1223r3 kept (outside the cleanup rule).
 Not worked: a re-walk to settle the Copied label (needs a post-click screenshot added to the walker first), the walker 403 whitelist fix, the ledger row (REQ-1223 on dev concerns Monitor link size, not this dialog).
-DONE 6bab340b4
+DONE d31855c3a
