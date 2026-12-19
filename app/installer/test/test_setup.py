@@ -1508,7 +1508,11 @@ class AppUrlTest(unittest.TestCase):
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
+                if exists in ("limit", "limit_missing"):
+                    return Resp(400, {}, "Workspace 1 has reached the maximum limit of 100 apps.")
                 return Resp(409, {}, "App already exists") if exists else Resp(200, {"name": "inspire-ai", "url": "Unavailable"})
+            if method == "GET" and path == "/api/2.0/apps/inspire-ai" and exists == "limit_missing":
+                return Resp(404, {}, "RESOURCE_DOES_NOT_EXIST")
             if path == "/api/2.0/apps/inspire-ai/update":
                 return Resp(update[0], {}, "PERMISSION_DENIED: not a manager of the App" if update[0] >= 400 else "")
             return Resp(200, {"deployment_id": "d1"})
@@ -1548,6 +1552,15 @@ class AppUrlTest(unittest.TestCase):
         updates = [body for method, path, body in calls if (method, path) == ("POST", "/api/2.0/apps/inspire-ai/update")]
         self.assertEqual(updates, [{"update_mask": "description", "app": {"description": "go/inspire v1.3.1", "name": "inspire-ai"}}])
         self.assertIn("App description: ✅ go/inspire v1.3.1", said)
+
+    def test_an_existing_app_is_updated_in_place_when_the_workspace_is_at_the_app_limit(self):
+        _, said = self.deploy(exists="limit")
+        self.assertIn("App exists: inspire-ai", said)
+        self.assertNotIn("Create failed", said)
+
+    def test_a_create_refused_at_the_app_limit_for_a_missing_app_still_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "maximum limit of 100 apps"):
+            self.deploy(exists="limit_missing")
 
     def test_an_app_already_on_this_release_is_not_updated(self):
         calls = []
