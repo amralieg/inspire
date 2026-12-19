@@ -5,4 +5,4 @@ REQ-595d FIXED f039e503e (origin/dev, no code change needed) already on dev: c66
 
 Installer run 473342918748685 on my-gcp: SUCCESS. App inspire-c98-q595d RUNNING. Report issue needs a built use case; the fresh App has none, so a probe walk (probe595d.mjs) is being submitted on my-gcp to find one.
 
-WORKING probe walk submitted on my-gcp to find a built use case for the REQ-595d walk, ETA 20 min
+WAITING 32763015348327 my-gcp read probe595d.txt in /Workspace/Users/amr.ali@databricks.com/walks/q595dr3_20261219T060655Z; if a built use case exists walk walkwkui618.mjs --session ID --uc UC at 1440x900 and 1280x800 for REQ-595d, else record NOT-WALKABLE (Report issue only renders on a built use case, test proof on dev bf2622d3d); then D-33 delete App inspire-c98-q595d (cleanup)
