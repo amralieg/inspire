@@ -10,4 +10,11 @@ REQ-546 PENDING ui tests run 322097870808117 my-gcp (screen: tests only, walk at
 REQ-572 PENDING backend 872642716268823 + ui 322097870808117 my-gcp (walk at final build)
 REQ-574 PENDING backend run 872642716268823 my-gcp
 Infra note: my-adp runs 839281884074939 (backend) and 44636274907620 (frontend) INTERNAL_ERROR before any test: 'node' Exec format error / 'npm' not found on the serverless image; not a product failure; resubmitted once on my-gcp. No App, job or schema created (D-33 nothing to delete).
-WAITING 872642716268823,322097870808117 my-gcp read both run outputs, write final lines for REQ-546, REQ-572, REQ-574, REQ-593a, fix any FAIL with a fail-first test, push
+devp11r2: runs 872642716268823 and 322097870808117 (my-gcp) FAILED in infra, no test reached: task 818418204895091 'OSError Exec format error: node' (backend), task 941518764879635 "FileNotFoundError: 'npm'" (frontend); same on my-adp earlier. Root cause: serverless_ci_runner.py checked only shutil.which('node'). Fixed in 04e59d82c (node_usable/ensure_node installs nodejs-wheel-binaries); fail-first tests in app/agent/tests/test_serverless_ci.py, 23 passed after. Note: commit message cites REQ-1470 loosely.
+Local note: noCompanyNames.test.js hangs here (cancelled, event loop resolved) on node v24; not run to completion locally, coordinator CI covers it.
+No App, job or schema created (D-33 nothing to delete). Per Governor 17 no new runs on my-gcp; resubmitted on my-adp.
+REQ-593a PARTIAL py part PASS (run 100551675929470); backend part pending run 971229597755346 my-adp
+REQ-574 PENDING backend run 971229597755346 my-adp
+REQ-572 PENDING backend 971229597755346 + ui 871995844622989 my-adp (walk at final build)
+REQ-546 PENDING ui run 871995844622989 my-adp (walk at final build)
+WAITING 971229597755346,871995844622989 my-adp read both outputs, write final lines for REQ-546, REQ-572, REQ-574, REQ-593a, fix any FAIL with a fail-first test, push
