@@ -47,4 +47,4 @@ Not worked on: REQ-531 live compare; a Dashboard and Alert in the MVP.
 ## wkx6r10 (continues wkx6r9)
 wkx6r9 had already read runs 990451381092677 and 702087661590131 and finished the D-33 cleanup; the WAITING line in the brief was stale. Re-verified at wkx6r10 start on my-aws by get/list: App inspire-c98-wkx6 and App inspire-live-walk-reference gone; jobs 548536316410143, 787351295257557, 744115348068291, 668303041923127, 274006540409889 gone; no c98_wkx6 schemas in amr_ali_cat. One leftover found and deleted (own installer upload folder): /Workspace/Users/amr.ali@databricks.com/inspire-install-c98-wkx6 (verified gone by list). No new runs submitted, no code changed.
 Open rows carried from wkx6r9, not fixed here: REQ-595b B06 FAIL (MVP App SP has no read on the fixture tables; Dashboard and Alert "Not in this MVP"); REQ-531 BLOCKED (ledger defines no live check). Not worked on: REQ-531 live compare; a Dashboard and Alert in the MVP.
-DONE 6a4dd9f02
+DONE e1d4efdfe
