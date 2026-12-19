@@ -14,7 +14,7 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
   };
   let m = mark(log);
   await page.goto(`${APP}/#/${a.session ? `build/${a.session}` : `demo/${demo}/build`}`, { waitUntil: 'domcontentloaded' }); await settle(page, 8000);
-  const btn = page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
+  const btn = page.getByRole('button', { name: /^((Re)?build MVP|Change choices and build again)/i }).first();
   const found = await btn.waitFor({ timeout: 30000 }).then(() => true, () => false);
   await row('open_build', m, found, `Build MVP button ${found ? 'shown' : 'missing'}`);
   if (found) {
