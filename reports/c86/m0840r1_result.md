@@ -1,2 +1,2 @@
 REQ-0840 DUPLICATE scratch/c98_m0840r1 85941850f REQ-0840 is a coordinator-rollover relay of the same ask as REQ-0839 ("Check inspire, arca guard might have shut it down, revive it all and make sure it is delivering"); both rows are operational asks with no code defect, so there is no fix, test or walk (NOT-WALKABLE). Carried by REQ-0839 (row 1149). Prior attempt: f8a0ebc6b on scratch/c98_m0840 reached the same conclusion. Created nothing to delete (D-33).
-DONE 7eab0bdd5
+DONE 0d0f7366a
