@@ -9,3 +9,4 @@ Installer run 473342918748685 on my-gcp: SUCCESS. App inspire-c98-q595d RUNNING.
 REQ-595d NOT-WALKABLE: probe run 32763015348327 (my-gcp, SUCCESS) on the fresh App showed only the landing page (links=[], no session or built use case), so Report issue (rendered only on a built use case) cannot be reached in the UI. Proof is the passing tests on dev bf2622d3d (access, selfService, req520_p3), fix on dev via c66ba0250 and 556ba1f13. No code change on this branch.
 D-33 cleanup: App inspire-c98-q595d deleted on my-gcp (delete accepted, state DELETING). No jobs, alerts, dashboards or Genie spaces created.
 
+DONE bcd191c99
