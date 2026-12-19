@@ -1,0 +1,12 @@
+# c104w01r4 result (continues c104w01r3) (build: dry-run v1.6.2-rc.9 of origin/dev d136a950c)
+BUILD PASS dry-run release (leak scan 0 hits, 4 release files) built from origin/dev d136a950c on a worker; settings JSON and assets kept outside git
+INSTALL RUNNING installer run 536343037193829 on my-gcp for scratch App inspire-c98-c104w01r1, catalog c98_wk8_inst (existing), workspace folder c98c104w01r1
+FINDING catalog amrali_wwi on my-gcp holds only the Inspire metadata schema (_inspire: 17 tables); schemas default and q0874n_inst have 0 tables; so a Discover run on it has no business tables to pick. Existing data on my-gcp: c98_data1410g.fx (4 tables), c98_proofoutcome1.src (2 tables). Decision pending the wizard's own table list on the installed App.
+INSTALL FAIL run 536343037193829 (my-gcp): infrastructure, installer step create_app_and_find_sp raised "App compute did not reach ACTIVE after 5 minutes (still STARTING)"; the App compute is ACTIVE now. Resubmitting the same install (same profile, since the data catalog lives there) from a rebuilt release of the same origin/dev d136a950c.
+INSTALL RUNNING installer run 841110420805961 on my-gcp (resubmit of the same dry-run v1.6.2-rc.9 release, scratch App inspire-c98-c104w01r1, catalog c98_wk8_inst, workspace folder c98c104w01r1); the previous run 536343037193829 failed on App compute still STARTING (infrastructure)
+INSTALL PASS installer run 841110420805961 TERMINATED SUCCESS on my-gcp
+GRANT walk identity given USE SCHEMA and SELECT on scratch fixture schema c98_data1410g.fx (my-gcp); the App SP already held the read grants there
+APP inspire-c98-c104w01r1 RUNNING (compute ACTIVE) on my-gcp, url https://inspire-c98-c104w01r1-8259555029405006.gcp.databricksapps.com
+WALK SUBMITTED journey.mjs --phase start --tables c98_data1410g.fx.customers (wizard skip check, Data step table list, smallest Discover launch) run 65205302474414 on my-gcp, results folder c104w01r4_20261218T212701Z under the walks base
+NOT YET WALKED REQ-179, REQ-192, REQ-197, REQ-210, REQ-214 (need the Discover run to finish; REQ-192/197/210/214 also need a built MVP to rebuild); D-33 cleanup of the App not yet done
+WAITING 65205302474414 my-gcp when TERMINATED: fetch results (databricks workspace export-dir <results folder> <local> --profile my-gcp), record the wizard-skip and Data-step table rows, read the session id from results.json, then journey.mjs --phase review --session <id> --wait, then walk REQ-179/192/197/210/214 at 1440x900 and 1280x800; D-33 cleanup of App inspire-c98-c104w01r1 at the end
