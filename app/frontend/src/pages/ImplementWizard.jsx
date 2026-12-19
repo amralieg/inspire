@@ -2488,9 +2488,9 @@ export default function ImplementWizard({
             {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}
           </div>
         )}
-        {missingSourcePick(missingTables) && (
+        {missingSourcePick(missingTables, steps) && (
           <button data-variant="secondary" type="button" data-pick-replacement="" className="self-start text-xs font-semibold text-primary underline"
-            onClick={() => { changeStep(missingSourcePick(missingTables).step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables).label}</button>
+            onClick={() => { const pick = missingSourcePick(missingTables, steps); if (pick.build) chooseBuild(pick.build); changeStep(pick.step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables, steps).label}</button>
         )}
         <div className="flex items-center justify-between gap-3">
           <button data-variant="secondary"

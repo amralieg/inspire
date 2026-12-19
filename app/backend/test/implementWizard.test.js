@@ -829,6 +829,11 @@ test('the Implement page shows lost tables from a refused re-run first, else onl
   assert.equal(w.lostTablesText(undefined), '');
   // REQ-240: a blocked preview offers the Data step's picker; no missing table offers nothing.
   assert.deepEqual(w.missingSourcePick([{ table: 'main.s.pax', reason: 'not found', primary: true }]), { label: 'Choose a replacement table', step: 'data' });
+  const gone = [{ table: 'main.s.pax', reason: 'not found', primary: true }];
+  const std = w.wizardSteps('mvp', null, { ...w.NO_SCOPE_STEPS, build: w.BUILD_STANDARD });
+  const adv = w.wizardSteps('mvp', null, { ...w.NO_SCOPE_STEPS, build: w.BUILD_ADVANCED });
+  assert.equal(w.missingSourcePick(gone, std).build, w.BUILD_ADVANCED, 'Standard has no Data step, so the pick switches to Advanced');
+  assert.equal(w.missingSourcePick(gone, adv).build, undefined, 'Advanced already shows the Data step');
   assert.equal(w.missingSourcePick([]), null, 'a preview with no missing table offers no picker');
   assert.equal(w.missingSourcePick(undefined), null);
   // REQ-240: a replacement already used as a source is refused; a new table, or the table's own name, is allowed.
