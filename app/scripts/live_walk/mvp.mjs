@@ -121,7 +121,15 @@ if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice
 });
 if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(0); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
-  await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
+  // REQ-288: the final button can be present but disabled (App name clash re-flagged after the free-name click, or the access check re-running); take the wizard's free name again until it is enabled, and record why when it never is.
+  const fin = dlg.getByRole('button', { name: FINAL_BUTTON }).first();
+  for (let w = 0; w < 20 && !(await fin.isEnabled().catch(() => false)); w++) {
+    const again = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
+    if (await again.count()) { await again.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1; }
+    await page.waitForTimeout(3000);
+  }
+  meta.finalBtn = { enabled: await fin.isEnabled().catch(() => null), alerts: (await dlg.locator('[role=alert]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 300), tail: (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(-400) };
+  await fin.click({ timeout: 30000 });
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
