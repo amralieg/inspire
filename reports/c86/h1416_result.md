@@ -3,3 +3,4 @@ REQ-1416 DUPLICATE scratch/c98_h1416 32288d39c (origin/dev, no code change) the 
 Parent row: REQ-445. Superseded row: REQ-1416. Not walkable: no UI behaviour to prove.
 0 lines src, 0 tests, no install, no live walk, no App/job/dashboard/schema created (nothing to delete under D-33).
 NOT WORKED ON: REQ-445 R04 per-use-case value and R05 uninstall verdict, Medium or lower issues.
+DONE 4ee2cae41
