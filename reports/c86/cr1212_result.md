@@ -1,3 +1,3 @@
-REQ-1212 ALREADY-ON-DEV 242ff9139 app/agent/tests/unit/v209_infra_install_verdict_test.py, 7 passed 0 failed (pytest, run on origin/dev febd13410); noCompanyNames.test.js run, see below.
+REQ-1212 ALREADY-ON-DEV 242ff9139 app/agent/tests/unit/v209_infra_install_verdict_test.py, 7 passed 0 failed (pytest, run on origin/dev febd13410); noCompanyNames.test.js 11 passed 0 failed.
 REQ-1212 ON-DEV: the row is a walkwiz9 status relay (install SUCCESS, grants confirmed, wizard-skip unproven), not a defect. Its one open point is closed by 242ff9139 (an ancestor of origin/dev): an install counts as ready only when the installer run succeeded and /api/defaults says envSkipsSetupWizard true, else infra_install.py exits non-zero. That commit added the test above, which was red before it (infra_install.py did not exist at 242ff9139^). Live walk PASS already recorded on dev (56d14ea0e, c104w22sr7, both viewports). No code change, no App/job/dashboard created, nothing to delete, no new run, nothing walked.
-DONE aabe4c52e98fe9a9950331af3c51f7fcfa628a99
+DONE 6cb7a3c23
