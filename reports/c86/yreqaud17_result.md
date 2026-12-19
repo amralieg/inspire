@@ -1,3 +1,3 @@
 # yreqaud17 result
 REQ-AUD-17 NOT-WALKABLE scratch/c98_yreqaud17 327664c63 Row is a coordinator reporting rule (Amr 23-24 Nov: "ETA done" means all work and features and bugs finished, deployed live, every scenario tested and green; an unknown ETA must be worked out, not reported as unknown). It changes no Inspire app behaviour: no code site, no fail-first test, no UI to walk. origin/dev at 327664c63 has no REQ-AUD-17 commit (git log --grep). The "done" half is already in the ledger header (a REQ is DONE only when on the integration branch, tests green and walked live); the earlier attempt origin/scratch/c98_qaud17 ended NOT-WALKABLE with the same reasoning (DONE 0f55d2633). No earlier brief branch c104w108r2 exists on the remote. Lines added/removed: src 0/0, tests 0/0. Created assets (apps, jobs, dashboards): none, nothing to delete.
-DONE c32c5cf97
+DONE 2e4f741b5
