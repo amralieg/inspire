@@ -463,3 +463,9 @@ def test_archive_from_a_subdirectory_still_snapshots_the_whole_tree(tmp_path):
     with tarfile.open(dest) as tf:
         names = tf.getnames()
     assert "app/agent/tests/test_a.py" in names
+
+def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
+    """D-GATES: a 40-50 min budget killed the full py gate at 41% (exit 143); every other suite keeps the 50 min default."""
+    assert _args().timeout > 72 * 60
+    assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
+    assert _args("--timeout", "600").timeout == 600
