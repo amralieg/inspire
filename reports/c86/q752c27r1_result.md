@@ -3,4 +3,4 @@ REQ-752-c27_desktop PASS build v1.6.2-rc.8 (installer run 992000329094358), App 
 REQ-752-c27_laptop PASS same build and run, 1280x800: 1 score box (8.3), 0 value boxes, action row under the name, 0 console errors, 0 4xx/5xx; screenshot /Workspace/Users/amr.ali@databricks.com/walks/q752c27r1_20261219T023108Z/shots/REQ-545_laptop.png
 NOTE walk used the read-only demo header (no Vibe or Uninstall buttons by design); served asset hash vs build was NOT compared (the installer run SUCCESS is the only build evidence); no built-session header walked.
 D-33 deleted: App inspire-c98-q752c27 (my-gcp, owned_cleanup.py --execute). Not deleted: shared install schema c98_wk8_inst._inspire (shared with other installs, not mine to drop); workspace folders /Users/amr.ali@databricks.com/c98q752c27, /Shared/inspire-ai/apps/inspire-c98-q752c27 and the walk results folder above (rm outside owned cleanup, skipped); the one-off walk and installer job runs are finished and left no jobs.
-DONE b0a3409b3
+DONE e60cabc42
