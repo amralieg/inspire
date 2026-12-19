@@ -17,4 +17,11 @@ REQ-593a PARTIAL py part PASS (run 100551675929470); backend part pending run 97
 REQ-574 PENDING backend run 971229597755346 my-adp
 REQ-572 PENDING backend 971229597755346 + ui 871995844622989 my-adp (walk at final build)
 REQ-546 PENDING ui run 871995844622989 my-adp (walk at final build)
-WAITING 971229597755346,871995844622989 my-adp read both outputs, write final lines for REQ-546, REQ-572, REQ-574, REQ-593a, fix any FAIL with a fail-first test, push
+devp11r3: runs 971229597755346 (backend) and 871995844622989 (frontend) on my-adp FAILED with `RuntimeError: no test files selected` (task runs 319329288055475, 746235370646974; files="", shard 1/1); no test executed. node/npm were not the cause this time (the 04e59d82c runner ran). Locally collect finds 599 backend / 587 frontend files in `git archive` of the same tree, so the cause on serverless is not visible in the Jobs API output; the error carried no detail.
+Fix 881c5c682: the empty-selection error now names suite, globs, unfiltered file count, base dir existence and snapshot top-level entries (fail-first test test_empty_selection_error_names_the_suite_globs_and_snapshot_contents; 24 passed after, 1 failed before). Resubmitted once on my-aws, sha 881c5c682.
+REQ-546 PENDING ui run 946857613320846 my-aws (walk at final build)
+REQ-572 PENDING backend 387620037275751 + ui 946857613320846 my-aws (walk at final build)
+REQ-574 PENDING backend run 387620037275751 my-aws
+REQ-593a PARTIAL py part PASS (run 100551675929470, 22 passed); backend part pending run 387620037275751 my-aws
+No App, job or schema created (D-33 nothing to delete).
+WAITING 387620037275751,946857613320846 my-aws read both run errors/outputs; if still "no test files selected" read the new diagnostic line and fix the root cause with a fail-first test; else write final lines for REQ-546, REQ-572, REQ-574, REQ-593a
