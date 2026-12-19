@@ -4,3 +4,4 @@ Step 3: not walked. The acceptance check needs a built MVP App (earlier walks fo
 REQ-506 NOT-WALKABLE 3814bbfd0 already on dev (SHAs above); needs a built MVP App plus Amr's wireframe pick; proof is GitHub CI run 50438524472
 Created nothing needing D-33 cleanup (no App, job, schema, dashboard or Genie space).
 Lines: added 0 src, 0 tests.
+DONE 39ccb4437
