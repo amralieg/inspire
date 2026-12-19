@@ -11,3 +11,4 @@ REQ-779 PASS walk779.mjs (fixed walker) on discovered session, serverless run 78
 REQ-751 PASS journey_docs.mjs on discovered session, serverless run 958133771481462 my-uae: 42/42 rows PASS (0 console errors, 0 4xx/5xx), 3 overall docs and 5 single-use-case docs generated and downloaded; the generated Word doc for the use case contains the section "Technical architecture and data journey" (step table: Databricks capability and tables per step); results in walks/c104w50r4b_20261219T002908Z
 REQ-759 BLOCKED not code: process ask (auditor verdict per typed comment), no screen or API to walk; needs a coordinator decision (OUT or SUPERSEDED)
 D-33 CLEANUP deleted on my-uae: App inspire-c98-c104w50r1 (gone from apps list), installer job, discovery job, and 9 walk jobs (11 jobs total, each re-checked "does not exist" for 3 samples); nothing refused. Lines added/removed: 0 src, 0 tests this builder; walker spec edits earlier (f4b9ca932).
+DONE 3106648b6
