@@ -209,3 +209,16 @@ def test_submit_posts_the_classic_cluster_when_asked():
     api = FakeApi()
     ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
     assert "new_cluster" in api.posts[0][1]["tasks"][0]
+
+
+def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
+    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    for suite in ("shell", "frontend"):
+        assert "GitHub-CI-only" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
+    assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
+    assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
+    assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
