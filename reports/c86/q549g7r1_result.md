@@ -7,4 +7,5 @@ Local targeted run (one file, builder allowed): node --test app/frontend/test/c6
 Created no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete).
 REQ-549 PASS b27a6ed39 dev already delivers it (fix 8a386a189, test 9de1a2f6f); live docs walk run 663293701736101 my-aws PASS; byte tests 6/6 pass locally; serverless frontend suite refused by REQ-1471 policy (run 142952002157186)
 Governor 17 (D-C105-11): serverless node suites on hold; proof moved to GitHub CI. Draft PR #22 (amralieg/inspire, scratch/c98_q549g7r1 to dev, do not merge) triggered ci run 50440890018.
-WAITING 50440890018 github read the ci run (gh run view 50440890018 -R amralieg/inspire); if the frontend job passes c65Wk3Docs, write DONE with the run id, then close PR #22
+GitHub CI run 50440890018 was cancelled by concurrency (superseded by the push of d74791f72), not a test failure; the live run is 50440956340 (queued, sha d74791f72).
+WAITING 50440956340 github read the ci run (gh run view 50440956340 -R amralieg/inspire); if the frontend unit job containing c65Wk3Docs passes, write DONE with the run id and close PR #22
