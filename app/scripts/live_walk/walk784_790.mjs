@@ -25,6 +25,7 @@ export const spec = {
         const rc = dlg(page).getByRole('button', { name: /^Recalculate$/ });
         if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
         const label = dlg(page).locator('[data-run-currency]');
+        await label.first().waitFor({ timeout: 15000 }).catch(() => {}); // the label renders after the dialog's currency fetch
         c.ok(await label.count() > 0, 'no run currency label [data-run-currency] in the value dialog');
         console.log(`REQ-790 label: ${(await label.first().innerText().catch(() => '')).trim()}`);
         c.ok((await dlg(page).getByRole('combobox', { name: /Currency/i }).count()) === 0, 'value dialog has a Currency combobox');
