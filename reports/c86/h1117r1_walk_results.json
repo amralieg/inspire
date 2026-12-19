@@ -1,0 +1,140 @@
+{
+ "walk": "journey-mvp",
+ "session": "1797671867261702510",
+ "app": "https://inspire-c98-wb05-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T10:27:06.020Z",
+ "rows": [
+  {
+   "id": "B01_list_build_mvp",
+   "title": "Review list shows a Build MVP button",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B01_list_build_mvp_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 27
+  },
+  {
+   "id": "B02_wizard",
+   "title": "Build MVP wizard opens and steps through (Catch Unusual Order Amounts)",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B02_wizard_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 35
+  },
+  {
+   "id": "B03_start",
+   "title": "Start Use Case MVP with Genie",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B03_start_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 7
+  },
+  {
+   "id": "B04_open_mvp",
+   "title": "MVP builds and the row offers Open MVP",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "MVP cell ended as \"Building…\"",
+   "shot": "shots/B04_open_mvp_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 1560
+  },
+  {
+   "id": "B05_mvp_page_data",
+   "title": "The Open MVP page renders the built use case data, not an empty shell",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B05_mvp_page_data_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 2
+  },
+  {
+   "id": "B06_mvp_assets_green",
+   "title": "The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B06_mvp_assets_green_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 2
+  }
+ ],
+ "meta": {
+  "session": "1797671867261702510",
+  "buildButtons": 10,
+  "ucs": [
+   "all",
+   "Catch Unusual Order Amounts",
+   "Rank Customers by Future Order Value",
+   "Group Customers by Buying Habits",
+   "Spot Channels Heading Toward Revenue Decline",
+   "Find Causes of Weekly Revenue Drops",
+   "Favor Channels That Keep Customers",
+   "Schedule Promotions on Weak Order Days",
+   "Call Customers Likely to Stop Ordering",
+   "Time Follow-Ups After First Orders",
+   "Plan Daily Order Revenue Targets"
+  ],
+  "uc": "Catch Unusual Order Amounts",
+  "wizardTrace": [
+   {
+    "k": 0,
+    "moved": true,
+    "nextDisabled": false,
+    "alerts": "",
+    "text": "at answers Ask. Always built. You pick where it goes on the next step. / Dashboard / Decision list, trend and run health. / Alert / Emails you when the latest run has rows to act on. Genie writes the check. / Back / Next"
+   },
+   {
+    "k": 1,
+    "moved": true,
+    "nextDisabled": false,
+    "alerts": "",
+    "text": "e / App look: Style A, Sidebar, the Default palette and Light mode / Change / Creating the use case schema inspire_01._inspire_live_walk_ai010uc004 in the background. You can keep going; Build waits for it. / Back / Next"
+   },
+   {
+    "k": 2,
+    "moved": true,
+    "nextDisabled": null,
+    "alerts": "",
+    "text": "pire_01._inspire_live_walk_ai010uc004 in the background. You can keep going; Build waits for it. / Back / Checking the source tables, where results go and the App's access, 7 s so far / Checking access / Checking access…"
+   }
+  ],
+  "wizardText": "START USE CASE MVP WITH GENIE / Catch Unusual Order Amounts / Details / Domain Commerce / Subdomain Sales Orders / Technique Anomaly Detection / 1. How to build / 2. What / 3. Look / 4. Build / Step 4 of 4 / Step 4 of 4 / go/inspire found 2,000 rows to work with in adb_fe_uae_01.c98_wb05_fx.orders. / The MVP: Genie Agent, App, the result table and the notebook that fills it. / Value of this use ca",
+  "afterStart": "go/inspire / v1.6.2-rc.5 / 01 / Start / 02 / Monitor / 03 / Review / 04 / Build / 05 / Run / Live walk / inspire_test_nonadmin / AI: ready / Review / THIS RUN / Live walk Use Cases Catalog / Live walk / · Completed Dec 19, 2026 09:34 / · / Refresh / Download / AVG GO/INSPIRE SCORE / 7.0 / VALUE CALC",
+  "mvpCell": "Building…"
+ },
+ "finished": "2026-12-19T10:54:18.206Z"
+}
