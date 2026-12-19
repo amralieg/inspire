@@ -23,6 +23,19 @@ export async function checkSpec(page, spec, a = {}) {
   return { failures };
 }
 
+// A spec that deliberately probes a refused endpoint lists it in spec.expectedBad (e.g. '403 POST /api/run/check'): each entry leaves badResponses once, with one matching 'Failed to load resource' console line. Anything else still fails the row.
+export function applyExpectedBad(log, expected) {
+  if (!expected || !expected.length) return log;
+  const bad = [...log.badResponses]; const cons = [...log.consoleErrors];
+  for (const e of expected) {
+    const i = bad.indexOf(e); if (i < 0) continue;
+    bad.splice(i, 1);
+    const status = e.split(' ')[0];
+    const j = cons.findIndex((c) => c.startsWith('Failed to load resource') && c.includes(`status of ${status}`)); if (j >= 0) cons.splice(j, 1);
+  }
+  return { ...log, badResponses: bad, consoleErrors: cons };
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
@@ -33,7 +46,8 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   const browser = await lib.launch();
   let red = 0;
   for (const viewport of a.viewport ? [a.viewport] : SCREENS) {
-    const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
+    const { context, page, log: rawLog } = await lib.openContext(browser, { viewport, theme: 'light' });
+    let log = rawLog;
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
     try {
@@ -44,6 +58,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
     Object.assign(row, log);
+    log = applyExpectedBad(log, spec.expectedBad); Object.assign(row, log);
     row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
     if (row.rag !== 'PASS') red++;
     console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')}`);
