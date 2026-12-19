@@ -22634,6 +22634,22 @@ def implement_boolean_sum_problems(cells) -> list:
                                 "F.when(condition, 1).otherwise(0)")
     return problems
 
+def implement_dataframe_schema_problems(cells) -> list:
+    # REQ-1485: spark.createDataFrame(rows) infers each column's type from its values, so a column that is all None or an empty list
+    # stops with PySparkValueError CANNOT_DETERMINE_TYPE. Every DataFrame built from Python rows is given an explicit schema.
+    problems = []
+    for label, source in cells:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and _implement_called_name(node) == "createDataFrame"
+                    and len(node.args) < 2 and not any(k.arg == "schema" or k.arg is None for k in node.keywords)):
+                problems.append(f"{label} line {node.lineno} calls createDataFrame without a schema, so Spark infers the types and stops with "
+                                "CANNOT_DETERMINE_TYPE when a column is all None: pass an explicit schema, "
+                                "createDataFrame(rows, schema), a StructType or a DDL string of every column")
+    return problems
+
 def implement_denial_catch_problems(cells) -> list:
     problems = []
     for label, source in cells:
@@ -64280,6 +64296,7 @@ class JobLauncher:
                 + implement_value_formula_problems(cells) + implement_ai_categories_problems(cells)
                 + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
+                + implement_dataframe_schema_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
                 + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
@@ -64452,6 +64469,13 @@ class JobLauncher:
             self.logger.warning(f"[PREVIEW REPEAT STOP] {uc_id}: {error[:600]}")
             self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
             return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
+        # REQ-1485: a notebook with a cell that does not parse as Python is never submitted: the run would stop on the SyntaxError.
+        unparsed = implement_unparseable_cell_problems(self._implement_genie_cells(notebook_path, "to check that every cell parses before the run") or [])
+        if unparsed:
+            error = ("go/inspire did not run this notebook: " + "; ".join(unparsed))[:1500]
+            self.logger.warning(f"[PREVIEW SYNTAX STOP] {uc_id}: {error[:600]}")
+            self._implement_emit(uc_id, "Preview run", error, "ended_error", {"spec_version": key[2]})
+            return {"status": "failed", "launched": False, "syntax_blocked": True, "error": error}, None, None
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
         tags = self._implement_tags(spec_nb, key, notebook_path)
         scheduled = implement_job_parameters(widget_names, spec, "full", key[0])
