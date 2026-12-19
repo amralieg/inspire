@@ -31,4 +31,5 @@ mtrKr3: run 904202256387408 (py, my-aws) INTERNAL_ERROR, infra, second in a row 
 mtrKr3 checks on the merged tree: bundle-agent-notebook.mjs no diff; notebooks cmp-identical 5849808 B; noCompanyNames 11/11; appReadsUser + req529DatabricksAiWording 16 pass 0 fail; walkvalueinputs 5/5; req481MonitorDisclaimer 1/1.
 D-33: no App, job, schema or grant created by this builder.
 mtrKr3 submitted on tip 5ba60e112: py serverless 458680302365298 my-aws (the 5 red py files plus test_serverless_ci.py), GitHub CI ci.yml run 50505627243 (node suites). Not submitted: serverless node suites (D-G13-14 hold), anything on my-adp, my-uae, my-gcp.
+L-fix (15:35Z) noted: no Preview, Validate, Repair or MVP step for AI016UC001, AI016UC002 or AI015UC001 was started by this builder; any such step is BLOCKED on REQ-1481.
 WAITING 458680302365298 my-aws read it with serverless_ci.py output and read GitHub CI run 50505627243 (gh run view 50505627243 -R amralieg/inspire); failures also red on dev run 50469573386 are named; then write DONE <sha>
