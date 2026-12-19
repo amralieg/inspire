@@ -1,0 +1,4 @@
+REQ-596 FIXED-ON-DEV scratch/c98_yreq596 3814bbfd0 origin/dev already satisfies the row; no code change. Landed on dev (ancestors verified): f8d81c3b5 (capability check), 1115deb13 + 3ac2abd31 (no Permission Required dialog on load), d0ac07497 + f56c97084 (check only after asset choice; ImplementWizard.jsx:1151-1161 assetsChosen gate). Present at dev 3814bbfd0: app/backend/lib/capabilityCheck.js, app/frontend/test/capabilityBlocks.test.mjs.
+REQ-596 PASS prior live walks on dev: c104w11 (commit 3b055444d, all five rows PASS incl. REQ-596) and r4 walk 804426442613716 at both viewports; q596f1 result (357905845) reached the same conclusion.
+No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No run submitted (serverless node CI hold). Lines added/removed: 0 src, 0 tests. Not worked: a fresh re-walk (earlier PASS walks stand).
+DONE 3814bbfd0
