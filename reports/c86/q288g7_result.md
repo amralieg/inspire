@@ -3,4 +3,4 @@ Serverless proof: the shell suite is refused on serverless by design (REQ-1471, 
 NOT-WALKABLE: row/drawer/batch Unmerge exist only in the generated entity-matching MVP shell; a fresh install has no discovery session or Build MVP result tables (proved by q288r1, installer run 436517723796516 on my-aws). No walk done (REQ-AUD-16: walk is the last step on the final build).
 D-33: created no App, job, alert, dashboard or Genie space; nothing to delete.
 Not worked on: live walk, any code change (none needed).
-DONE 1c2bffb07
+DONE a0665fedd
