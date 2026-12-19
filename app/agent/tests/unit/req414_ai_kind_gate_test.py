@@ -56,11 +56,11 @@ def load_fixture(name):
         return json.load(handle)["tables"]
 
 
-def detect(ns, tables, log=False):
+def detect(ns, tables, log=False, fk_graph=None):
     cls = ns["DatabricksInspire"]
     obj = cls.__new__(cls)
     obj.logger = logging.getLogger("req414")
-    found = obj.detect_supported_kinds(metadata_of(tables), {}, log=log)
+    found = obj.detect_supported_kinds(metadata_of(tables), fk_graph or {}, log=log)
     return {k["kind"] for k in found}
 
 
@@ -201,3 +201,14 @@ def test_a_technique_added_only_to_the_registry_shows_in_both_lookups(ns, monkey
     assert "Registry Probe" in {label for _key, label, _aliases, _methods in families}
     assert values["Registry Probe"] == "value_registry_probe"
     assert "Watch and Act" in values and "Watch and Act" in {label for _k, label, _a, _m in families}
+
+
+def test_one_rich_schema_proposes_all_eleven_ai_kinds(ns):
+    """REQ-414 live walks saw 4 of 11 kinds because the fixture was thin. A schema with a labelled outcome, an action target, an
+    owner, a case id, free text, a status, money, a time and an entity name next to a dimension table it joins to proposes every AI kind."""
+    tables = {"cases": ["case_id", "customer_id", "created_at", "due_at", "case_status", "handled_by_team", "offer_outcome",
+                        "complaint_text", "billed_amount", "city"],
+              "customers": ["customer_id", "customer_name", "signup_date", "customer_tier", "city"]}
+    fk_graph = {"c.s.cases": [("customer_id", "c.s.customers", "customer_id")]}
+    missing = set(AI_KINDS) - detect(ns, tables, fk_graph=fk_graph)
+    assert not missing, sorted(missing)
