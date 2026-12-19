@@ -37,3 +37,5 @@ B06_mvp_assets_green FAIL desktop no built MVP (run 797798417759250)
 B04_open_mvp FAIL laptop 1280x800 MVP build failed, no Open MVP (build run 775694488490707; cause: LLM 429 input tokens per minute)
 B05_mvp_page_data FAIL laptop no built MVP (run 775694488490707)
 B06_mvp_assets_green FAIL laptop no built MVP (run 775694488490707)
+h1170sr7 D-33 on my-gcp: DELETED App inspire-c98-h1170s (confirmed "does not exist or is deleted"), jobs 251607638268911 461606443843455 170524739013225 1083162876195199 12233921803275 27750254856336 (0 jobs of the App SP remain), walk folders h1170sr1_*, h1170sr3_*, h1170sr4mvp*, h1170sr5mvp*, folder /Workspace/Shared/inspire-c98-h1170s, Genie space 01f1fbaf583e1f64acdda9088d7c1c48 (went with its folder).
+h1170sr7 D-33 SKIPPED (permission denied, not retried): `databricks schemas delete c98_wk8_inst._inspire_live_walk_ai018uc002 --force` and `..._ai018uc008 --force` -> "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]". Both schemas hold only this task's MVP result tables; left for Amr/coordinator to drop.
