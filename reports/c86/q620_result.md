@@ -1,0 +1,2 @@
+REQ-620 satisfied on origin/dev f039e503e by earlier commits: efbe40cb8 (PDF catalog, infographic), 19c4e288f + 7bec11f13 (Each-use-case infographic, listed and downloadable), d2ab2b758/42fa66d51 (docs/save folder errors); live walk620 on this row recorded R04/R05 PASS by walk620m (ledger REQ-1366, 2026-12-16). No code change needed (step 1). Fresh live proof on current dev: in progress (build + install on my-gcp).
+WAITING none build-in-progress
