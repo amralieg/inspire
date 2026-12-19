@@ -1,0 +1,2 @@
+REQ-067 ON-DEV 0cbee9dd8 test app/agent/tests/unit/v296_genie_money_parity_test.py (also money_currency_split_test.py, v166_app_shell_boundary_test.py): 111 passed on dev 4ca26f988 (pytest, local); fix commits 0cbee9dd8 f151ab47f 53f468dad 603057533 d37f2fab8 are ancestors of dev; parity test was added with the fix commits (red on their parents). Live walk not run (no App create/install allowed); no Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE 4ca26f988
