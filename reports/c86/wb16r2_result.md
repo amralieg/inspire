@@ -15,4 +15,4 @@ REQ-210 BLOCKED d3e8b1a94 372115841497468 no-screenshot precondition missing: ne
 REQ-223 BLOCKED d3e8b1a94 372115841497468 no-screenshot precondition missing: needs a built MVP App with merged records to Unmerge in the record panel; a fresh App has none; building it takes >5 min per REQ-1088 and the MVP build was not in this brief; smoke PASS on App https://inspire-c98-wb16-7474654331476930.aws.databricksapps.com (now deleted)
 D-33 cleanup done: App inspire-c98-wb16 deleted (my-aws, confirmed "does not exist"); folders c98wb16 (my-aws, my-gcp) and walks/wb16r1_* deleted; schema c98_wb16_inst and installer jobs not found (already gone). Refused deletes: none.
 NOT worked on: the 6 row walks (need a built MVP App); product code unchanged.
-DONE PLACEHOLDER
+DONE 60626bb77
