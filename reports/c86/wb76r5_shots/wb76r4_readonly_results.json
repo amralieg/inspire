@@ -1,0 +1,91 @@
+{
+ "walk": "journey-mvp",
+ "session": "1797686580307973962",
+ "app": "https://inspire-c98-wb76-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T14:04:03.541Z",
+ "rows": [
+  {
+   "id": "B01_list_build_mvp",
+   "title": "Review list shows a Build MVP button",
+   "viewport": "laptop",
+   "theme": "light",
+   "shot": "shots/B01_list_build_mvp_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 32
+  },
+  {
+   "id": "B04_open_mvp",
+   "title": "MVP builds and the row offers Open MVP",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "MVP cell ended as \"Building…\"",
+   "shot": "shots/B04_open_mvp_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 258
+  },
+  {
+   "id": "B05_mvp_page_data",
+   "title": "The Open MVP page renders the built use case data, not an empty shell",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B05_mvp_page_data_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 2
+  },
+  {
+   "id": "B06_mvp_assets_green",
+   "title": "The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state",
+   "viewport": "laptop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B06_mvp_assets_green_laptop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 2
+  }
+ ],
+ "meta": {
+  "session": "1797686580307973962",
+  "buildButtons": 13,
+  "ucs": [
+   "all",
+   "Answer Order Questions for Sales Owners",
+   "Catch Unusual Order Amounts",
+   "Returned Order Value Band Review",
+   "Flag Weekly Order Failure Spikes",
+   "Prioritize Customers by Future Spend",
+   "Plan Daily Order Revenue",
+   "Stop Duplicate Orders",
+   "Schedule Promotions on Slow Order Days",
+   "Call Customers Overdue for Reorder",
+   "Hold Orders Likely to Fall through",
+   "Find What Moved Weekly Revenue",
+   "Fix Weak Repeat Purchase Cohorts",
+   "Watch Early Signals of Revenue Dips",
+   "Group Customers by Buying Pattern"
+  ],
+  "uc": "Flag Weekly Order Failure Spikes",
+  "mvpCell": "Building…"
+ },
+ "finished": "2026-12-19T14:08:56.903Z"
+}
