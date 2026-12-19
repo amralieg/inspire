@@ -9,3 +9,4 @@ Local after merge: personReads + req418NativeListing + spIdentity 21/21 pass.
 
 REQ-1389 PENDING GitHub CI of the merged branch: frontend browser suite 2/4 (launchReads) must pass (it passed on the prior run)
 REQ-418 PENDING GitHub CI of the merged branch: backend node suite personReads and req418NativeListing must pass (13/13 on dev and 21/21 locally)
+WAITING 50477815627 github-ci next: when the run finishes read frontend browser suite 2/4 (launchReads) and backend node suite (personReads, req418NativeListing); if both pass record REQ-1389 and REQ-418 PASS with raw counts; the repoRoot, goldens, removed-tab and leak-check reds are builder-branch baseline, record them as such
