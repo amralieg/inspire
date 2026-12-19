@@ -1,6 +1,6 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--smoke] [--stop-after STEP]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
@@ -107,8 +107,14 @@ const handlers = {
 
 const res = results(out, { walk: 'lifecycle', tables: ctx.tables, database: ctx.db });
 // --smoke: only the read-only install check runs (health, defaults, assets); every later step is NOT-RUN. Proves the job, token and App reach; starts no run and builds nothing.
-const smokeOnly = (r) => (r.id === STEPS[0].id ? r : { ...r, rag: 'NOT-RUN', cause: '--smoke' });
-const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx);
+// --stop-after STEP (REQ-080): steps after STEP are NOT-RUN and the built App stays, so a second walk can open its pages; the cleanup is then L07 or owned_cleanup.py (D-33).
+const lastRun = a.smoke ? 0 : (a['stop-after'] ? STEPS.findIndex((s) => s.id === a['stop-after']) : STEPS.length - 1);
+if (lastRun < 0) throw new Error(`--stop-after ${a['stop-after']} is not a lifecycle step`);
+const later = new Set(STEPS.slice(lastRun + 1).map((s) => s.id));
+const skipped = (r) => (later.has(r.id) ? { ...r, rag: 'NOT-RUN', cause: a.smoke ? '--smoke' : `--stop-after ${a['stop-after']}` } : r);
+const noop = Object.fromEntries(STEPS.filter((s) => later.has(s.id)).map((s) => [s.id, async () => ({ asserted: s.asserts })]));
+const rows = (await runPlan(STEPS, { ...handlers, ...noop }, ctx)).map(skipped);
+writeFileSync(`${out}/lifecycle_ctx.json`, JSON.stringify({ session: ctx.session, uc: ctx.uc, database: ctx.db, warehouse: ctx.wh, appName: ctx.appName, version: ctx.version }));
 for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}`); }
 res.save();
 writeFileSync(`${out}/lifecycle.txt`, rows.map((r) => `${r.id} ${r.rag} ${r.failures.join('; ') || r.detail}`).join('\n') + '\n');
