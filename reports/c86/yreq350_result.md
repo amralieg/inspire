@@ -1,0 +1,4 @@
+REQ-350 NOT-WALKABLE scratch/c98_yreq350 3814bbfd0 Already satisfied on origin/dev 3814bbfd0: REQ-506 (644203329) removed the side rail and Agent page; closing grep "grep -rn AGENT_PAGE_SHOWN app/agent/agent/app_shell/web/src" returns 0 hits, so no site is left to patch. No code change, so no new fail-first test; existing test is app/agent/agent/app_shell/web/test/agentHidden.test.mjs (q350f1 ran it 8 of 8 pass at 357905845).
+REQ-350 test re-run here: NOT run, playwright is not installed on this Arclet (ERR_MODULE_NOT_FOUND); no serverless node-suite run submitted (CI hold D-G13-14). Cite q350f1 result and GitHub CI for the pushed branch.
+REQ-350 live walk NOT-WALKABLE: needs a generated App from a full Discover + MVP build; q350r3 and q350f5 found none on any profile. No App, job, alert, dashboard or Genie space created; nothing to delete under D-33. Lines added/removed: src 0/0, tests 0/0.
+DONE 3814bbfd0
