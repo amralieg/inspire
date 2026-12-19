@@ -1,0 +1,6 @@
+REQ-331 ALREADY-ON-DEV e80ada8d6 app/agent/tests/unit/rc2_choice_guard_test.py + app/agent/tests/unit/f20_grouping_repair_test.py, 20 passed, 0 failed (local pytest, 2 files, origin/dev 6e18ce464)
+REQ-331 ON-DEV: implement_choice_pinned, implement_choice_changes and implement_choice_refusal in inspire_lib.py pin the person's Grouping, scope and measure. A fill that moves a pinned choice is refused with "could not group by <columns>", so a repair never swaps the chosen grouping for Global grouping.
+Fail-first: e80ada8d6^ has no implement_choice_changes (git grep count 0 in that tree), so the guard tests cannot pass there. rc2_choice_guard_test.py::test_a_group_by_change_is_refused_and_names_the_grouping and f20_grouping_repair_test.py cover the must-fail case; test_a_fill_that_keeps_every_pinned_choice_is_not_refused covers must-keep.
+Closing grep (origin/dev): git grep -n "implement_choice_changes(" -- app/agent/agent/inspire_lib.py gives the definition (line 19234) and one call site (line 63666), the only place a fill is read.
+No code changed: no notebook regen, no UI build. noCompanyNames test run from app/. NOT-WALKED: the row needs a Genie failure mid-repair, which a scratch App cannot force. No Apps, jobs, alerts, dashboards or Genie spaces created.
+Not done: no new test added, existing tests cover it. The ledger row text is left to the coordinator.
