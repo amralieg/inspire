@@ -35,4 +35,4 @@ REQ-754-c27_desktop PASS build v1.6.2-rc.3 (branch base 5b80897da), App https://
 REQ-754-c27_laptop PASS same build, App and run, 1280x800, same clicks and checks, 0 console errors, 0 4xx/5xx; shot reports/c86/shots_q754c27/REQ-754-c27_laptop.png
 q754c27r4sr9 progress: walk results exported and recorded; D-33 cleanup next.
 D-33 cleanup done on my-adp: deleted App inspire-c98-q754c27, installer job 40671390438656, workspace folder /Users/amr.ali@databricks.com/c98q754c27, and every q754c27 walks folder (10 folders, listing shows 0 left). Read back: app list 0 matches, job and folder 'does not exist'. Not deleted: App-created Inspire session rows (1797651422059238568, 1797656778475160410) in the scratch schema, which the deleted App owned; they sit in the existing shared scratch schema amrali_semunity and were not dropped (no destructive step on assets outside this task).
-DONE a22bd0bff
+DONE f713bdd86
