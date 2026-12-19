@@ -40,3 +40,15 @@ def test_app_privileges_match_the_backend_source_needs():
     needs = (APP / "backend" / "lib" / "implementNeeds.js").read_text()
     wanted = set(re.findall(r"\['(USE CATALOG|USE SCHEMA|SELECT|READ METADATA)'", needs))
     assert set(gw.APP_READ) == wanted
+
+
+def test_app_plan_also_gives_manage_so_the_app_can_grant_its_own_apps():
+    """REQ-1151: the lifecycle walk's Build step makes a new App whose service principal go/inspire must give SELECT on the source
+    table; it can only do that holding MANAGE or ownership there (inspire_lib implement_grants), else the build ends 'App not
+    published: the App could not be given read access to 1 source table'. The --app plan prints that MANAGE grant too."""
+    assert gw.app_manage_plan("app-sp", ["cat_a"]) == ["GRANT MANAGE ON CATALOG `cat_a` TO `app-sp`"]
+
+
+def test_main_app_flag_prints_the_manage_grant(capsys):
+    assert gw.main(["--app", "app-sp", "cat_a"]) == 0
+    assert "GRANT MANAGE ON CATALOG `cat_a` TO `app-sp`" in capsys.readouterr().out
