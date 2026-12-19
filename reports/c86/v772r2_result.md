@@ -1,0 +1,7 @@
+# v772 result (REQ-772)
+Branch scratch/c98_v772 from origin/dev 56d14ea0e. Build v1.6.2-rc.9 dry-run into existing scratch App inspire-c98-c104w15 (my-aws), reused per D-C109-1.
+Note: the ledger row for REQ-772 is the value-wizard redesign; the brief's gap (Copy button clipboard text, scrollable statement box in the permission dialog) comes from REQ-300 code (PermissionRequired.jsx). Both are walked.
+WAITING none my-aws release build and install running (~/c98w/v772/it/go.sh); next: walk wizard and permission dialog at 1440x900 and 1280x800
+v772r1: v772's run state was UNKNOWN and its build folder was gone; rebuilt v1.6.2-rc.9 dry-run (my-aws) and reinstalled into scratch App inspire-c98-c104w15.
+Installer run 412745631983297 (my-aws) FAILED: "Failed to create app inspire-c98-c104w15. Workspace has reached the maximum limit of 100 apps." Root cause (product): at the 100-App cap the create call answers with the limit instead of "already exists", so reinstalling over an existing App failed. Fix: step_create_app_and_find_sp reuses an App that GET reports (one create site; closing grep clean). Test test_an_existing_app_is_reused_when_the_workspace_is_at_its_app_limit failed before, passes after; app/installer/test 141 passed.
+v772r2: v772r1's installer failure (App limit) is fixed on this branch (10694b976). Rebuilt v1.6.2-rc.9 dry-run (my-aws) from this branch and reinstalling into scratch App inspire-c98-c104w15 (settings rcset_v772r2.json, work ~/c98w/v772r2).
