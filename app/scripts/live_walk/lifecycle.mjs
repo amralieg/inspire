@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, jobRunsVerdict, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, jobRunsVerdict, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, discoverySessionTimeoutDetail, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { ownRunFolder } from './fixture.mjs';
 
@@ -57,7 +57,8 @@ const handlers = {
     return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
   },
   async 'L03-goals'() {
-    const own = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return ownSession(r.json.sessions, ctx.business); }, 300000);
+    let seen = [];
+    const own = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); seen = r.json.sessions; return ownSession(seen, ctx.business); }, 300000).catch((e) => { throw /^timed out/.test(e.message) ? new Error(discoverySessionTimeoutDetail(seen, ctx.business, ctx.runId)) : e; });
     ctx.session = ctx.session || String(own.session_id || '');
     const sess = await until(`session ${ctx.session} to finish`, async () => { const r = await api('GET', `/api/inspire/session?${dbq()}`); const se = r.json.session || {}; return sessionFinished(se) ? r : null; }, 1800000).catch(async () => api('GET', `/api/inspire/session?${dbq()}`));
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);

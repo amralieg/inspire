@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan, timeoutDetail } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, timeoutDetail, discoverySessionTimeoutDetail } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -210,3 +210,12 @@ test('must fix: jobRunsVerdict reads status runs.runs, SUCCESS seen, FAILED bad,
   assert.deepEqual(jobRunsVerdict({}), { bad: false, seen: false, error: '' });
 });
 
+
+test('discoverySessionTimeoutDetail names the launcher-only run and the real job error source (REQ-189: L03 timed out when the discovery job failed on a missing grant)', () => {
+  const d = discoverySessionTimeoutDetail([{ business_name: 'other' }], 'Lifecycle check x', '728878812103404');
+  assert.match(d, /^timed out waiting for discovery session "Lifecycle check x"/);
+  assert.match(d, /1 sessions listed/);
+  assert.match(d, /only launches the discovery job/);
+  assert.match(d, /inspire_task/);
+  assert.match(discoverySessionTimeoutDetail(undefined, 'b', ''), /0 sessions listed.*run unknown/);
+});

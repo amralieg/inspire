@@ -111,6 +111,12 @@ export function ownSession(list, business) {
   return (Array.isArray(list) ? list : []).find((s) => s && String(s.business_name || '') === String(business)) || null;
 }
 
+/** L03 timeout detail (REQ-189): the L02 run id is only the launcher notebook; the discovery job it starts can fail (for example a missing CREATE TABLE grant for the App service principal) and then no session is ever written. Say so, with what the session list held, instead of a bare "timed out". */
+export function discoverySessionTimeoutDetail(list, business, runId) {
+  const n = Array.isArray(list) ? list.length : 0;
+  return `timed out waiting for discovery session "${business}": ${n} sessions listed, none with that business name; run ${runId || 'unknown'} only launches the discovery job, so read the job run it printed (task inspire_task) for the real error`;
+}
+
 /** A session is finished when it reports 100%, or a terminal status (done, complete, finished, failed). 'ready' is not terminal: the notebook writes it on every progress flush (REQ-1469). */
 export function sessionFinished(se) {
   return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
