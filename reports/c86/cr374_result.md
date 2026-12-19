@@ -4,4 +4,4 @@ REQ-374 ON-DEV: Discover drops or flags a use case whose measure or price driver
 REQ-374 1440x900 NOT-WALKED no screenshot: Discover LLM-judge behaviour on a constant-price table, not a screen; no walk script exists; the judge answer is fixed in the unit tests.
 REQ-374 1280x800 NOT-WALKED same reason.
 APP: none (no code commit; lines added/removed src 0, tests 0). No App, job, alert, dashboard or Genie space created; nothing to delete (D-33).
-DONE PLACEHOLDER
+DONE 3468d2f1b
