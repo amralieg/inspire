@@ -120,6 +120,19 @@ async function wizard(ctx, launchRun) {
   if (a['stop-after'] === 'links') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
     await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
+    if (a['row-groups']) { // REQ-588 (REQ-125): Row Groups on a categorical column: Load groups lists its distinct values as tick boxes; the caller compares them with SELECT DISTINCT by SQL
+      const col = String(a['row-groups']);
+      for (const n of [/^Focus on part of your data/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
+      await page.getByRole('radio', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
+      await page.getByLabel('Search column names', { exact: true }).fill(col); await settle(page, 4000);
+      await page.getByRole('button', { name: new RegExp(`^Load groups on ${col}`) }).first().click();
+      await page.locator('[data-group-value]').first().waitFor({ state: 'visible', timeout: 60000 });
+      const groups = await page.locator('[data-group-value]').evaluateAll((l) => l.map((x) => x.dataset.groupValue));
+      const openToList = /Open to list tables/i.test(await text(page));
+      meta.rowGroups = { column: col, groups, openToListTables: openToList };
+      writeFileSync(`${out}/row_groups.json`, JSON.stringify(meta.rowGroups));
+      if (!a.filters) return { column: col, groups: groups.length, openToListTables: openToList, rag: groups.length > 0 && !openToList ? 'PASS' : 'FAIL' };
+    }
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
@@ -146,6 +159,7 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
+    meta.runDefaults = await page.locator('[data-run-row]').evaluateAll((l) => l.map((r) => ({ id: r.dataset.runRow, mode: r.querySelector('[data-run-mode]')?.dataset.runMode || null }))); // REQ-587a: the plan as the planner presents it, before the walk changes any tick
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
