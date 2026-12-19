@@ -1,0 +1,2 @@
+REQ-1012 DUPLICATE scratch/c98_m1012 80ffe7d91 Row asks to merge fix/c74_ci070 (3c26e58cc) and upgwalk (7fdcccf25, 634c234e2) into dev. All three are ancestors of origin/dev (80ffe7d91): merged by 983264abd (chore: merge fix/c74_ci070 into dev; REQ-070) and 6f5923feb (chore: merge scratch/c74_upgwalk into dev; REQ-UPG-01), checked with git merge-base --is-ancestor. Superseded by REQ-1017 (same ask, status DONE). No code change, no live walk: NOT-WALKABLE (a merge-bookkeeping row, no UI). No App, job or other asset created, nothing to delete (D-33).
+DONE 2d4b30d9d
