@@ -15,3 +15,4 @@ REQ-481_monitor_1280 PASS shot REQ-481_1280_monitor.png
 REQ-481_review_1440 PASS clicked Why? and full text required by walker; shot REQ-481_1440_review.png
 REQ-481_review_1280 PASS shot REQ-481_1280_review.png
 Note: I could not view the PNGs myself (image reader rejected them; files are valid PNGs of the right size); PASS comes from results.json assertions.
+D-33 cleanup done on my-gcp: App inspire-c98-q481f5 deleted, workspace folders c98q481f5 and c98q481f5w deleted; jobs list shows no job named q481f5 or c98 (installer and walk runs were one-time runs). Nothing refused.
