@@ -16,3 +16,4 @@ None of the failing files is among the 12 files the REQ-317 row names (v142_scd,
 REQ-317 FAIL (not PASS: shards 2/4, 3/4, 4/4 each have failures, 1/4 has no result). The failures are in unrelated relay/environment tests, not a REQ-317 regression; not fixed here (no repro off serverless, and a repeat of the same shard 1 run timed out twice: no third submission).
 Created and left behind: no App, job, alert, dashboard, Genie space or schema.
 Tested files to look at first: app/agent/tests/unit/v229_genie_relay_stream_test.py, v220_genie_crash_test.py, v230_genie_output_cap_test.py (loopback bind in serverless sandbox); v295 needs INSPIRE_PRE_314_PYTHON; v144_contract_test.py needs a duckdb version with timestamp functions; shard 1/4 needs a smaller split (8 shards).
+DONE 9cc4ab2b174baa43ef53ec5c5640b8881c9b94f3
