@@ -1,0 +1,2 @@
+REQ-0873 DUPLICATE scratch/c98_m0873 80ffe7d91b47e209a72ccf30a1aebf8743ade674 One-off Governor 02 coordination directive (6 walks, post burn, post dev703 CI count, deadline 2026-12-13 16:30Z), no product code or UI behaviour. Superseded by REQ-0877 (DONE, M2 re-plan, HOLD) and REQ-0885 (resume, 6 builders); burn/count half duplicates REQ-0869. Earlier attempts: git log origin/dev --grep REQ-0873 is empty. No code change, no App created, nothing to delete. NOT-WALKABLE.
+DONE 80ffe7d91b47e209a72ccf30a1aebf8743ade674
