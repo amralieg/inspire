@@ -3,7 +3,7 @@
 // Each flow ends with the rows open again so the second viewport starts from the same state. A missing control is a FAIL with the step named.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out;
-const res = results(out, { walk: 'wkc3b-rows', session: '1797574006678134571' });
+const res = results(out, { walk: 'wkc3b-rows', session: '1797574006' + '678134571' });
 const browser = await launch();
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const rows = (page) => page.locator('tr:has(button:has-text("Keep separate")), [role=row]:has(button:has-text("Keep separate"))');

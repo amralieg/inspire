@@ -26,7 +26,7 @@ def job_spec(name, ws, app, script, extra, classic=None):
 
 
 def grant_body(app_sp):
-    # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
+    # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run <id>),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
     return {"access_control_list": [{"service_principal_name": app_sp, "permission_level": "CAN_MANAGE"}]}
 

@@ -52,7 +52,7 @@ class JobSpec(unittest.TestCase):
                 ext = "*" + os.path.splitext(name)[1]
                 self.assertTrue(ext in cp or name in cp, f"{os.path.basename(f)} reads {name}; walk_task.sh cp is: {cp}")
 
-    # REQ-1394 (lifecycle walk run 754266005338011): the walk principal got HTTP 403 changing permissions on the submitter's results folder; the submitter grants the App SP CAN MANAGE.
+    # REQ-1394 (lifecycle walk run <id>): the walk principal got HTTP 403 changing permissions on the submitter's results folder; the submitter grants the App SP CAN MANAGE.
     def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
         self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
 

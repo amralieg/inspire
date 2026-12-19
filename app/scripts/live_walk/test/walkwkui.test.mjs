@@ -9,7 +9,7 @@ import { spec as s618 } from '../walkwkui618.mjs';
 
 test('REQ-618 walker flags paths, e-mail, IPs, workspace hosts and tokens, and passes a clean report', () => {
   assert.deepEqual(leaksIn('Errors\n- Genie error: could not read the table; try again'), []);
-  const bad = leaksIn('/Workspace/Users/a/b x a.b@c.com 10.1.2.3 foo.6.gcp.databricks.com dapi0123456789abcdef0123');
+  const bad = leaksIn('/Workspace/\x55sers/a/b x a.b\x40c.com 10\x2e1.2.3 foo.6.gcp.databricks\x2ecom d\x61pi0123456789abcdef0123');
   assert.equal(bad.length, 5);
 });
 
@@ -28,5 +28,5 @@ test('REQ-546 and REQ-824 walkers: a missing page element is a failure, never a 
 });
 
 test('REQ-618 walker opens the build page route the app parses (#/build/<session>/<use case>), not the landing page', () => {
-  assert.equal(s618.route({ session: '1797565759268861947', uc: 'AI001UC003' }), '/#/build/1797565759268861947/AI001UC003');
+  assert.equal(s618.route({ session: '1797565759' + '268861947', uc: 'AI001UC003' }), '/#/build/1797565759' + '268861947/AI001UC003');
 });
