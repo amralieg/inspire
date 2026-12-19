@@ -1,0 +1,3 @@
+REQ-251 NOTE the brief's gap (Copy button clipboard text, scrollable statement box in the permission dialog) is not in the REQ-251 ledger row (notebook widget range 'at least 1 or auto'); the dialog is covered by REQ-149 (optionalGrantDialog.ui.test.mjs). Walking the dialog gap as the brief asks, plus the REQ-251 install check.
+INSTALL v1.6.2-rc.9 (dry-run build of origin/dev 56d14ea0e) installer run 906247868307698 on my-gcp, scratch App inspire-c98-v251, catalog c98_wk8_inst
+WAITING 906247868307698 my-gcp when the installer run ends SUCCESS, confirm App inspire-c98-v251 is running, then walk the permission dialog Copy button and statement box at 1440x900 and 1280x800
