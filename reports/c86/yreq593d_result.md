@@ -4,3 +4,4 @@ Tests: local node on this tree, req593ReadableTables, req593aAllowedReasons, req
 Live proof (inherited from q593df1, not re-walked here): scratch App inspire-c98-w593d on my-gcp, build v1.6.2-rc.9 of dev 1f47cb151: Discover-as-person PASS at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, unreadable table never profiled); Build run-as PASS (job 16548589919097 creator and run-as = App SP).
 NOT-WALKABLE: the per-build SELECT grant of the builder SP in a real build run in the UI (a Build takes about 20 min, over the REQ-1088 cap; 13 earlier walks did not obtain it). The unit tests above are the proof for that half.
 D-33: created no App, job, alert, dashboard or Genie space; nothing to delete. Still left from w593dr12 (denied delete, not retried): App inspire-w593d-customer and its Genie space, dashboard, alert.
+DONE 0e9c87451
