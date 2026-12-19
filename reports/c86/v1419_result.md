@@ -1,0 +1,4 @@
+REQ-1419 note: the ledger row on origin/dev is the backend 403 follow-ups (already closed NOT-WALKABLE on c98_g1419); this brief walks the Permission Required dialog Copy clipboard text and scrollable statement box with app/scripts/live_walk/walk1419.mjs (commit de1e35b8c).
+Build: origin/dev 56d14ea0e, dry-run release v1.6.2-rc.8 (work /home/amr.ali/c98w/v1419r2/work/v1.6.2-rc.8 on inspire-w16), settings ~/rcset_v1419r2.json.
+Install: installer run 194525288473813 on my-gcp, App inspire-c98-c104w46 (reused, nothing created).
+WAITING 194525288473813 my-gcp when the run is SUCCESS: confirm served asset hash = build, then python3 app/scripts/live_walk/submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/<me>/c98v1419r2 walk1419.mjs v1419r2 -- (both viewports); copy shots to reports/c86/shots/REQ-1419_<viewport>.png; on FAIL fix with a fail-first test
