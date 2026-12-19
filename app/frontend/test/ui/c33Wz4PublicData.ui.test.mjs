@@ -67,15 +67,3 @@ test('C47-CUJ-C-F05 Marketplace source says plainly when no listing fits, and no
   assert.match(Pick({ listings: [], get: () => {}, warehouseId: 'w', onPick: () => {} }), /data-marketplace-none[^>]*>No Marketplace listing fits/);
   assert.ok(!Pick({ listings: [{ id: 'l0', state: 'request_access', url: 'https://example.com/l0' }], get: () => {}, warehouseId: 'w', onPick: () => {} }).includes('data-marketplace-none'));
 });
-
-test('WZ4-H the Public data sources card is reachable on the market step (REQ-774)', async () => {
-  const step = await load(FILE, 'default');
-  const noop = () => {};
-  const base = { onPlan: noop, onPage: noop, get: () => new Promise(() => {}), post: noop, warehouseId: 'w', page: 'macro:offer' };
-  const none = step({ ...base, plan: { economic_factors: [] } });
-  assert.match(none, /data-wizard-page="macro:sources"/);
-  assert.ok(none.includes('Public data sources'));
-  const some = step({ ...base, plan: { economic_factors: [{ id: 'f1', label: 'Price index' }] } });
-  assert.match(some, /data-wizard-page="macro:offer"/);
-  assert.ok(some.includes('See the public data sources'));
-});

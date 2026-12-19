@@ -1,7 +1,6 @@
 // C87-593A-REFUSAL (REQ-593a): on the Data step (Let me choose), a table the signed-in person cannot read stays listed, is not Accessible, cannot be ticked, and says who to ask for SELECT.
 // Usage: --catalog C --schema S --unreadable C.S.T (a table the walk identity cannot read) [--readable C.S.T2 (one it can)].
 import { checks, main } from './rowwalk.mjs';
-import { expandSchemaName } from './walkpick.mjs';
 export const spec = {
   id: 'R01_593a_refusal', title: 'Data step: unreadable table is marked, not tickable, names who to ask', needs: ['catalog', 'schema', 'unreadable'],
   route: () => '/#/home',
@@ -20,7 +19,7 @@ export const spec = {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }).click(); await settle(3000);
-    await page.getByRole('button', { name: expandSchemaName(a.schema) }).click(); await settle(4000);
+    await page.getByRole('button', { name: new RegExp(`Expand .*${a.schema}$`) }).click(); await settle(4000);
   },
   async expect(page, a) {
     const c = checks();

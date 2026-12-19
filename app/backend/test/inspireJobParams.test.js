@@ -142,14 +142,6 @@ test('discovery type keeps its two modes, maps the legacy values, defaults to St
     'a mistyped Standard never reaches the notebook as the default');
 });
 
-test('a run with no business name is refused before any job starts, and a typed name wins (REQ-1478)', () => {
-  for (const params of [{}, { '00_business_name': '' }, { '00_business_name': '   ' }, { '00_business_name': null }]) {
-    assert.throws(() => sanitizeInspireNotebookJobParams({ ...params }), (err) => err.statusCode === 400 && /Business Name is required/.test(err.message),
-      `no run starts with ${JSON.stringify(params)}`);
-  }
-  assert.equal(sanitizeInspireNotebookJobParams({ '00_business_name': '  Retail  ' })['00_business_name'], 'Retail', 'the typed name is kept, trimmed');
-});
-
 test('strategic context is trimmed and capped at the agent limit in bytes', () => {
   const params = { '10_strategic_context': '  {"strategy": []}  ' };
   validateStrategicContextParams(params);

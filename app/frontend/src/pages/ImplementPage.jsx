@@ -1531,11 +1531,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       }
       // REQ-406: a check shows its refusal inline (Check again, See the grant) and never opens Permission Required; only a grant action raises.
       const readsUrl = `/api/inspire/implement/app-reads?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`;
-      let got = await apiPostJson(readsUrl, { action, quiet: true }, { raise: action === 'grant' });
+      let got = await apiPostJson(readsUrl, { action }, { raise: action === 'grant' });
       // RC7W-W6-02: a slow read check answers { state: 'checking' } inside the proxy limit; the page asks again until it has the answer.
       for (let n = 0; got.state === 'checking' && n < 20; n += 1) {
         await new Promise((done) => setTimeout(done, 3000));
-        got = await apiPostJson(readsUrl, { action, quiet: true }, { raise: action === 'grant' });
+        got = await apiPostJson(readsUrl, { action }, { raise: action === 'grant' });
       }
       setReadsResult({ ...got, version: latest?.spec_version, action });
       if (got.objects) setViewerReads({ version: latest?.spec_version, tables: got.tables || [], user: got.mode === 'user', permissions: got.permissions || [] });

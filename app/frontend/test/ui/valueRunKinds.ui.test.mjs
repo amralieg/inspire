@@ -66,24 +66,3 @@ test('Review: the header shows the total, saved, the hours chip and from 2 MVPs,
     await ui.close();
   }
 });
-
-// REQ-096: a run still in progress has no computed value, so its card says "Not calculated" (the run-state badge stays separate), never a dash or "running".
-test('REQ-096 an in-progress run card shows Not calculated in its value box, and keeps its run-state badge', async () => {
-  const ui = await openUi('app', { ...REVIEW_STATE, sessions: REVIEW_STATE.sessions.map((r) => (r.session_id === '51' ? { ...r, completed_on: null, completed_percent: 40 } : r)) }, '', { mount });
-  const { page } = ui;
-  try {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
-    await page.locator('[data-run="42"] [data-run-value-total]').waitFor({ timeout: 20000 });
-    await page.getByRole('button', { name: /Show .* more/ }).click(); // the run in progress sorts last
-    const card = page.locator('[data-run="51"]');
-    assert.notEqual(await card.locator('[data-run-status]').getAttribute('data-run-status'), 'finished', 'run 51 is in progress');
-    const badge = card.locator('[data-run-value] [data-run-value-state="not-calculated"]');
-    assert.equal((await badge.innerText()).trim(), 'Not calculated');
-    const box = (await card.locator('[data-metric="value"]').innerText()).toLowerCase();
-    assert.ok(!/running|loading/.test(box), `the value box does not show run state: ${box}`);
-    assert.deepEqual(ui.pageErrors.filter((e) => !/status of 500/.test(e)), []);
-  } finally {
-    await ui.close();
-  }
-});

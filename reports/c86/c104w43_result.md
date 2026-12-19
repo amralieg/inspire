@@ -1,9 +1,0 @@
-# c104w43 result (build v1.6.2-rc.9 dry-run from origin/dev d136a950c, installer run 222695432684122 SUCCESS on my-adp, App https://inspire-c98-c104w43-7405617889454112.12.azure.databricksapps.com, SP 677ed049-5f75-4503-9481-fe8604a4898a)
-SETUP-SKIP PASS served assets index-BWby2VSo.js/index-BHxzpTyg.css; /api/defaults envSkipsSetupWizard=true, no Setup Wizard text; 1440x900 and 1280x800, 0 console, 0 page errors, 0 4xx/5xx; walk run 332640572911088; shots reports/c86/c104w43_shots/SETUP-SKIP_{desktop,laptop}.png
-REQ-580 BLOCKED (pending) no screen; check is the Discover run log on the installed build with Table Election = All Tables (phrase "no classification; every table in scope is used; labels from rules"); Discover is launched by walk run 869572642502043
-REQ-586 BLOCKED (pending) check on the installed build: the two notebooks inspire_discover / inspire_generate exist and the Discover job run carries the launch tags; same Discover run
-REQ-588 BLOCKED (pending) needs the wizard Data step (Row Groups, pane split) and a use case (MoneyRuleEditor, build wizard, FX API) on the installed App
-REQ-594 BLOCKED (pending) needs a use case's value dialog (formula footer, projection, T&C tick box, marketplace, no 20M cap)
-REQ-595 BLOCKED (pending) needs Review list (sort by value) and a failed MVP build (count, Report issue dialog); walkc65006.mjs exists
-Created and to delete before DONE (D-33): App inspire-c98-c104w43, installer job run 222695432684122, walk runs 332640572911088 and 869572642502043, workspace folders c98c104w43, grants on the fixture schema to the App SP.
-WAITING 869572642502043 my-adp when it ends: fetch results.json from /Workspace<home>/c98c104w43/walks/c104w43jstart_20261218T210820Z, take the session id and Discover run id, then walk 580/586 (run log, notebooks, tags), journey.mjs --phase review --session <id> (594, 595a, 588), walkc65006.mjs (595b-e), rewrite the rows above, D-33 cleanup, DONE

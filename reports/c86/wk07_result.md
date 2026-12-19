@@ -1,2 +1,0 @@
-REQ-101 IN-PROGRESS build v1.6.2-rc.7-dry from dev f45dcc13f installed onto existing App inspire-c98-c104w67 (my-gcp), installer run 660999006974286 SUCCESS, App RUNNING; served entry hash Cvo2vtHT = built Cvo2vtHT (discovery walk run 1024175317893527, both viewports); row walk submitted as run 811616378672013 (walkwk07.mjs)
-WAITING 811616378672013 my-gcp read results.json from /Workspace<home>/c98wk07walks/wk07_20261219T194741Z, write the PASS/FAIL row with shots to reports/c86/shots/REQ-101_<viewport>.png, fix with a fail-first test if red

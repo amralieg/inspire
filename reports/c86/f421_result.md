@@ -1,2 +1,0 @@
-REQ-421 NOT-WALKABLE already fixed on origin/dev f8b593a78, no code change: app/agent/tests/unit/v120_metadata_only_guard_test.py run from app/agent on f8b593a78 = 72 passed in 856s (pytest -q, full file; the guard-still-catches-planted-violations cases are in that file). Prior no-repro: REQ-1126 (3c3abc2c3, 72 passed), scratch/c98_q421 4b8715de2. Test-only guard, no UI surface, so no App walk. Created nothing to delete (no App, job, alert, dashboard, Genie space).
-DONE aac4eb547

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
 import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
 import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
-import { axisTicks, bubbleRadius, estimateWidth, hitRadius, placeTags } from '../../lib/valueMapTags';
+import { axisTicks, bubbleRadius, hitRadius, placeTags } from '../../lib/valueMapTags';
 import { runValueTotal } from '../../lib/runValueTotal';
 import { docValuesOf } from '../../lib/docgen/docValues';
 import { stakeShort } from '../../lib/targetKpi';
@@ -59,9 +59,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
   const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain color is never the only signal (W65)
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
-  // REQ-1123: the tag width is measured in the real 12px bold font of the page, so a wide font or a long id never overlaps its neighbour.
-  const measure = useMemo(() => { try { const g = document.createElement('canvas').getContext('2d'); g.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; return (t) => g.measureText(t).width || estimateWidth(t); } catch { return estimateWidth; } }, []);
-  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true, measure });
+  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true });
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (

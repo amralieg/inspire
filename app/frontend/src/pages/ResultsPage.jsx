@@ -1251,8 +1251,7 @@ export default function ResultsPage({
   })();
   const summaryParagraphs = executiveSummaryOf(results);
   // REQ-811: the Overview tells the labelled story the documents tell (REQ-808), from the use cases, their values and the agent's summary.
-  const execParas = useMemo(() => (view === 'overview' && summaryParagraphs.length && builtUseCases.length ? // REQ-806: the full document model of every use case is built only where the Overview shows it, never before the first paint of another view
-     execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs }), { runTotal: runValueTotal(valueTotals) }) : summaryParagraphs), [view, results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
+  const execParas = useMemo(() => (summaryParagraphs.length && builtUseCases.length ? execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs }), { runTotal: runValueTotal(valueTotals) }) : summaryParagraphs), [results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const domainsSummary = typeof results?.domains_summary === 'string' ? results.domains_summary.trim() : '';
 
   // Auto-load artifacts to discover notebook paths and document previews (server PAT counts as auth)

@@ -1,5 +1,0 @@
-REQ-147 ALREADY-ON-DEV 4e54a9aed app/agent/tests/unit/rc2_zero_money_test.py + rc13_zero_state_test.py: 19 passed, 0 failed on origin/dev 43b998d47 (pytest, local, 2 files)
-REQ-147 ON-DEV: fix 4e54a9aed (zero-money publish: rule_finds_nothing checks money measures only; an empty scope publishes the zero state), with gap fixes e29f8a058, f84d0ecbf, c80244df8, 02aca8611, c8f2292b8 and 266a80226 (zero-state note). Root cause matches the row: all-zero money charts blocked on a nonzero tested-record count, so the App failed after 3 Genie rounds.
-Fail-first: the commit message records 3 of 6 tests red on base. My re-check on the pre-fix tree errors at fixture setup (Shell.viewer_gate absent), so that run proves no behaviour; a revert of the fix on current dev conflicts. Not re-proved here.
-NOT-WALKED: no live App walk, no code change, no APP commit. The row's 583-vs-569 row count and TABLE_OR_VIEW_NOT_FOUND on the results table in preview runs are not covered by 4e54a9aed; not investigated in this session.
-DONE 5075670e4

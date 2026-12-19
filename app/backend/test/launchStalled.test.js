@@ -72,23 +72,3 @@ test('/api/defaults answers inside its budget when the App manager read stalls, 
   assert.equal(got.data.managerPending, true);
   assert.ok(!Object.hasOwn(got.data, 'installerDataCatalogs'));
 });
-
-// REQ-0843 / REQ-0844: expanding a schema on a cold warehouse. SHOW SCHEMAS never ends; the answer still comes within ONE picker budget
-// (not the SHOW SCHEMAS wait plus the state probe's), and the statement the picker stopped waiting for is cancelled on the warehouse.
-test('expanding a schema on a cold warehouse answers within one budget and cancels the SHOW SCHEMAS it stopped waiting for', async () => {
-  S.reset({ holdFetch: stalledGrants, ucSchemas: { inspire_kinds_rc7: ['a', 'b'] },
-    respond: (u, method) => {
-      if (u.pathname === '/api/2.0/sql/statements' && method === 'POST') return { data: { statement_id: 'cold1', status: { state: 'RUNNING' } } };
-      if (u.pathname === '/api/2.0/sql/statements/cold1' && method === 'GET') return { data: { statement_id: 'cold1', status: { state: 'RUNNING' } } };
-      if (u.pathname === '/api/2.0/sql/statements/cold1/cancel') return { data: {} };
-      return null;
-    } });
-  process.env.INSPIRE_PICKER_BUDGET_MS = '1000';
-  const got = await within(S.request('GET', '/api/catalogs/inspire_kinds_rc7/schemas?warehouse_id=wh1', { person: PERSON }), 8000);
-  const took = Date.now() - S.state.calls.find((c) => /^SHOW SCHEMAS/.test(c.statement)).at; // from the SHOW SCHEMAS submit, not the server start
-  assert.equal(got.status, 200, got.text.slice(0, 300));
-  assert.ok(took < 1700, `one budget (1000 ms) covers SHOW SCHEMAS and the probe together, took ${took} ms`);
-  const cancelled = () => S.state.calls.some((c) => c.method === 'POST' && c.path === '/api/2.0/sql/statements/cold1/cancel');
-  for (let i = 0; i < 80 && !cancelled(); i += 1) await new Promise((r) => setTimeout(r, 100));
-  assert.ok(cancelled(), 'the SHOW SCHEMAS still running when the budget ended is cancelled');
-});

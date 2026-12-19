@@ -124,18 +124,6 @@ test('RC11K-K16-02: the visibility check of the listed runs starts before the st
   assert.ok(scopeRead < runRead, `the listed runs' scope read (call ${scopeRead}) comes before the run-state read (call ${runRead})`);
 });
 
-test('REQ-1389: the currencies of the listed runs are read before the starting-run state read, not after the visibility checks (one fewer serial round on the runs list)', async () => {
-  S.reset({ notebookPresent: true, runStates: { 706: 'PENDING' }, sessionList: [{ session_id: '6002', business_name: 'Beta', completed_percent: 100, create_at: '2026-11-01T09:00:00Z', business_runs: 1, business_rank: 1 }] });
-  await launch('7006', 706, 'Delta');
-  S.state.calls.length = 0;
-  assert.deepEqual((await list()).map((s) => s.session_id), ['7006', '6002']);
-  const at = (test) => S.state.calls.findIndex(test);
-  const currencyRead = at((c) => /currency FROM/.test(c.statement || '') && /currency <> ''/.test(c.statement || ''));
-  const runRead = at((c) => c.path === '/api/2.1/jobs/runs/get');
-  assert.ok(currencyRead >= 0 && runRead >= 0, `calls: ${S.state.calls.map((c) => c.path).join(' ')}`);
-  assert.ok(currencyRead < runRead, `the listed runs' currency read (call ${currencyRead}) comes before the run-state read (call ${runRead})`);
-});
-
 // C38-C08r1-01: a two-plan Match session read running 50% for good: plan 1 ended, plan 2 stayed queued because the App's timer cannot launch
 // (RC7W-W2-08) and the owner's visit to the runs list never moved the queue. The list is that visit.
 const planRow = (sid, n, status, job, owner = 'reader@example.com') => ({ plan_id: `m-${sid}-${n}`, session_id: sid, status, job_run_id: job, owner, updated_at: '2026-11-02T10:00:00Z',

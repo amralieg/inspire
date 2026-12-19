@@ -332,19 +332,6 @@ def test_the_app_service_principal_gets_and_on_uninstall_loses_the_settings_tabl
     assert not (left or {}).get("sql"), "Uninstall leaves no grant behind"
 
 
-def test_a_per_user_app_service_principal_gets_read_and_modify_on_its_settings_table_only(agent_ns):
-    # REQ-232: Settings Save on a per-user published App was a 403 because the App held no MODIFY on its own settings table.
-    from v150_app_owners_access_test import Catalog
-    spark = Catalog(schema=[("entity_id", "string"), ("priority_tier", "string")])
-    inst = _inspire(agent_ns, spark)
-    ran = []
-    warnings = inst._implement_app_write_grants("main.inspire.churn_out", "sp-7", {}, [], ran, settings=True, per_user=True)
-    granted = [s for s in spark.statements if s.startswith("GRANT") and " ON TABLE " in s]
-    assert warnings == [] and granted == ["GRANT SELECT ON TABLE `main`.`inspire`.`churn_out_assumptions` TO `sp-7`",
-                                          "GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out_assumptions` TO `sp-7`"]
-    assert not any("churn_out`" in s and "MODIFY" in s for s in granted), "result-table MODIFY stays decisions-only (D-PERUSER)"
-
-
 def test_a_wizard_assumption_outside_its_declared_range_is_refused_before_anything_runs(agent_ns):
     inst = _inspire(agent_ns, FakeSpark())
     inst._implement_value_summary = lambda table, uc: {"assumptions": [{"name": "WEEKS_LEFT", "kind": "number", "value": 12, "low": 1, "high": 52}]}

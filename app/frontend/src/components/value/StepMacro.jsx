@@ -121,10 +121,8 @@ export function PublicDataSources({ sources = [], loaded = [], table, listings =
   );
 }
 
-export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, warehouseId, page: pageIn, onPage }) {
+export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, warehouseId, page, onPage }) {
   const factors = plan?.economic_factors || [];
-  // REQ-774: a plan without economic factors still shows the Public data sources card (nothing else on this page applies to it).
-  const page = factors.length || pageIn !== 'macro:offer' ? pageIn : 'macro:sources';
   const [targetId, setTargetId] = useState(factors[0]?.id);
   const target = factors.find((f) => f.id === targetId) || factors[0];
   const [sources, setSources] = useState([]);
@@ -182,12 +180,6 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     return (
       <div data-wizard-page="macro:sources">
         <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} />
-        {factors.length > 0 && (
-          <div className="mt-2 flex gap-2">
-            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Use public data</button>
-            <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:offer')}>Back</button>
-          </div>
-        )}
       </div>
     );
   }
@@ -199,7 +191,6 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
           <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Use public data</button>
-          <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:sources')}>See the public data sources</button>
           {keep}
         </div>
       </div>

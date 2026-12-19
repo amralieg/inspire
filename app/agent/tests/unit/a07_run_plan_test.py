@@ -192,19 +192,3 @@ def test_without_the_line_nothing_changes(agent_ns, tmp_path, quiet_root_logger)
     assert not any("__inspire_run_plans" in c[0] for c in base.spark.calls) and base.run_plan is None and base.atomic_writer.statuses == []
     assert [c[0] for c in base.ai_agent.calls] == [c[0] for c in other.ai_agent.calls]
     assert base.ai_agent.calls, "the smoke run must reach the LLM"
-
-
-def test_match_plan_with_a_typed_business_name_and_no_tables_is_usable(agent_ns, tmp_path, quiet_root_logger):
-    """REQ-1484: the Match start writes the user's business name (several words) as domain and core_tables [] (a Match run has no tables);
-    the agent used to reject it with 'domain must be one word; core_tables must be a list ... (at least one)'."""
-    obj = _obj(agent_ns, tmp_path, _row(_good_plan(run_type="Match", domain="Walk Retail", core_tables=[])))
-    obj.run()
-    assert obj.run_plan_error == ""
-    assert obj.run_plan["domain"] == "Walk Retail" and obj.run_plan["core_tables"] == []
-
-
-def test_discover_plan_still_needs_one_word_domain_and_a_table(agent_ns, tmp_path, quiet_root_logger):
-    for over in ({"domain": "Walk Retail"}, {"core_tables": []}):
-        obj = _obj(agent_ns, tmp_path, _row(_good_plan(**over)))
-        with pytest.raises(Exception):
-            obj.run()

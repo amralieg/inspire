@@ -1,5 +1,0 @@
-REQ-277 ALREADY-ON-DEV 6e18ce464 (fixes: 3ae620bf8 shell redaction, a6f784242 duplicate defs, d69eee3a9 R149 text, 287340fba/9afd8bcc0 Lakebase/plural/redaction). Local runs on dev head, 3 files per run: v230_app_publish_honesty + rc3_build_warnings + v166_names_bound_once 23 passed; v168_count_noun + v168_plural_text + v130_outputs 67 passed; v168_agreement + v168_released_text + v140_implement 559 passed; v151_hub_write_grants + v218_lakebase_filters + v172_message_interpolation_gate 58 passed, 12 skipped. 0 failures. The two decided-test conflicts q277g7r2 reported (v230 other_widgets..., rc3 w1_w2) now pass; no test edited.
-Existing tests cover each class (Lakebase text, count noun, action sentence, redaction binding, per-part reason), so no new test added. No app or agent change, so no notebook regeneration.
-Not covered: the full 14,541-test suite was not rerun (coordinator's serverless run); sandbox-loopback failures (v229, v220, v230_genie_output_cap, v295, req753_754, v144 duckdb, v141) are runner infrastructure, listed by q277g7r2, not product. NOT-WALKED (no UI row).
-D-33: no App, job, alert, dashboard or Genie space created.
-DONE be9ace567

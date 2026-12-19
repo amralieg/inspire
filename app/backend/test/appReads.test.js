@@ -401,21 +401,3 @@ test('Check answers a plain message, never a 502, when the platform cannot read 
     });
   }
 });
-
-// REQ-089: the page's check asks quiet; a built App that is gone answers a plain 200 (no console 404), a caller that does not ask keeps the 404.
-test('Quiet check answers 200 unknown when the built App is gone; without quiet it stays 404', async () => {
-  const w = workspace();
-  w.overrides.responses = { 'GET /api/2.0/apps/riverside-assets': [{ error_code: 'RESOURCE_DOES_NOT_EXIST' }, 404] };
-  await withApp(w.overrides, async (url) => {
-    const quiet = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check', quiet: true });
-    assert.equal(quiet.status, 200, JSON.stringify(quiet.data));
-    assert.equal(quiet.data.state, 'unknown');
-    assert.match(quiet.data.text, /^go\/inspire could not read the App riverside-assets/);
-    assert.equal((await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' })).status, 404);
-  });
-  const w5 = workspace();
-  w5.overrides.responses = { 'GET /api/2.0/apps/riverside-assets': [{ error_code: 'X' }, 503] };
-  await withApp(w5.overrides, async (url) => {
-    assert.equal((await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check', quiet: true })).status, 500);
-  });
-});

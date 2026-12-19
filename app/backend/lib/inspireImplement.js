@@ -163,11 +163,6 @@ const IMPLEMENT_VARIANT_COLUMNS = IMPLEMENT_COLUMNS.filter(([, t]) => t === 'VAR
 const IMPLEMENT_NOT_AVAILABLE =
   'Start Use Case MVP with Genie needs the go/inspire Database: set it in Settings, then try again.';
 
-// REQ-1457: the one sentence for an alert recipient who is not a workspace user; the agent refuses with the same words.
-function alertRecipientsRefusal(emails) {
-  return `${emails.join(', ')} ${emails.length === 1 ? 'is not a user' : 'are not users'} of this workspace, and an alert emails only workspace users; change the alert recipients`;
-}
-
 function badRequest(message, statusCode = 400) {
   const err = new Error(message);
   err.statusCode = statusCode;
@@ -3616,15 +3611,6 @@ function appAudience(acl) {
   return [...people.values()];
 }
 
-// The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
-// no grant can name: a new App is always shared with it (CAN_MANAGE), so asking for grants for it left every non-admin person reading
-// "the App cannot read part of its data" (REQ-483). The notebook reads the audience the same way (implement_app_audience).
-function appGrantees(audience) {
-  const names = (audience || []).filter((p) => !(p.type === 'group' && str(p.name).toLowerCase() === 'admins'))
-    .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
-  return [...new Set(names)];
-}
-
 // What each principal still needs on each App object, checked live. Service-principal and user-authorization Apps share this path.
 function appReadsLeftFor(record, principals, rows, aliasesOf = {}) {
   return record.tables.map((t, i) => {
@@ -4272,7 +4258,6 @@ module.exports = {
   implementNotebookImpact,
   implementHasBuiltNotebook,
   IMPLEMENT_ALERT_TIER_SETS,
-  alertRecipientsRefusal,
   IMPLEMENT_ALERT_OPERATORS,
   IMPLEMENT_ALERT_THRESHOLD_BASES,
   IMPLEMENT_ALERT_BASELINE_DIRECTIONS,
@@ -4544,7 +4529,6 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
-  appGrantees,
   appReadsLeftFor,
   appReadsGrantableFor,
   scopeGrantStatements,

@@ -20,16 +20,12 @@ const RESULTS_MAX_BYTES = results.length * 1.05;
 
 let warehouse;
 let inspire;
-const flight = { now: 0, max: 0, delayMs: 0 }; // REQ-1389: statements in flight at once, and an optional warehouse round time
 test.before(async () => {
   warehouse = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => { body += c; });
-    req.on('end', async () => {
+    req.on('end', () => {
       const sql = String((body ? JSON.parse(body) : {}).statement || '');
-      flight.now += 1; flight.max = Math.max(flight.max, flight.now);
-      if (flight.delayMs) await new Promise((r) => setTimeout(r, flight.delayMs));
-      flight.now -= 1;
       let columns = ['x'];
       let rows = [];
       if (/results_json, completed_on/.test(sql)) { columns = ['results_json', 'completed_on', 'session_id', 'generation_path']; rows = [[results, '2026-12-01', '806000600806', '']]; }
@@ -66,26 +62,6 @@ test('REQ-806: /usecases of 600 rows answers inside the bar', async () => {
   assert.equal(got.status, 200);
   assert.equal(got.body.count, 600);
   assert.ok(got.ms < SERVER_MS, `usecases took ${got.ms} ms (bar ${SERVER_MS})`);
-});
-
-test('REQ-1389: /usecases reads the sessions\' Data Filters scope and the latest build scope in one round, not one after the other', async () => {
-  flight.max = 0; flight.delayMs = 150;
-  try {
-    const got = await timed('usecases');
-    assert.equal(got.status, 200);
-    assert.equal(got.body.count, 600);
-    assert.ok(flight.max >= 2, `the two scope reads overlap: at most ${flight.max} statement(s) in flight at once`);
-  } finally { flight.delayMs = 0; }
-});
-
-test('REQ-1389: /usecases of one session reads its rows and both scopes in the same warehouse round (3 statements in flight, one round after the visibility check)', async () => {
-  flight.max = 0; flight.delayMs = 150;
-  try {
-    const got = await timed('usecases');
-    assert.equal(got.status, 200);
-    assert.equal(got.body.count, 600);
-    assert.ok(flight.max >= 3, `rows and the two scope reads overlap: at most ${flight.max} statement(s) in flight at once`);
-  } finally { flight.delayMs = 0; }
 });
 
 test('REQ-806: the disclaimer strip of long text with no sentence mark is linear, and still removes the agent marker sentence as before', () => {

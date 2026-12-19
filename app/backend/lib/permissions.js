@@ -3,12 +3,6 @@ const { IMPLEMENT_READ_NEEDS, IMPLEMENT_SOURCE_NEEDS } = require('./implementNee
 // AUTO-4: `steps` are the commands and Share steps an admin copies on their own (Copy steps); `instructions` are plain notes, shown once.
 // SEC-01 (W3): every dialog payload passes here and keeps its statements as given: read grants stay table-level, never widened to the schema
 // or catalog (this reverses REQ-408). `wholeCatalogs` and `exact` are kept as accepted, ignored options for existing callers.
-// REQ-546: a reason line names up to three tables and counts the rest; the dialog's merged, scrollable list holds every table once.
-function tablesText(names, max = 3) {
-  const list = (names || []).map((n) => String(n));
-  return list.length <= max ? list.join(', ') : `${list.length} tables`;
-}
-
 function permissionRequired({ statements, instructions, steps, principal = '', why = '', wholeCatalogs = [], exact = false } = {}) {
   const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
   const list = [...new Set(named)];
@@ -62,7 +56,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
   const permissions = [];
   if (found.app_unreadable) {
     const offer = found.app_unreadable;
-    const names = tablesText(offer.tables.map((t) => t.table || t));
+    const names = offer.tables.map((t) => t.table || t).join(', ');
     const principal = offer.app.id || appId;
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
     const permission = permissionRequired({ statements: offer.grants, principal: offer.app.name || principal,
@@ -71,7 +65,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load
   }
   if (found.missing && found.missing.length) {
-    const names = tablesText(found.missing.map((m) => m.table));
+    const names = found.missing.map((m) => m.table).join(', ');
     const statements = found.missing.flatMap((m) => appReadStatements(m.table, appId));
     const permission = permissionRequired({ statements, principal: appId,
       why: `Discover reads ${names} as the go/inspire App, which cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
@@ -86,5 +80,5 @@ function builderPermission(catalog, builderGrant, builder) {
     why: `go/inspire cannot write to this schema yet. Your data owner grants it:` });
 }
 
-module.exports = { tablesText, folderPermission, permissionRequired, readStatements, readStatementsFor, appReadStatements, appReadPermissions,
+module.exports = { folderPermission, permissionRequired, readStatements, readStatementsFor, appReadStatements, appReadPermissions,
   builderPermission };

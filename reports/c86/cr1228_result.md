@@ -1,5 +1,0 @@
-REQ-1228 ALREADY-ON-DEV 43b998d47 app/agent/tests/unit/v141_app_shell_test.py: test_app_info_strips_sql_and_reports_options PASS (GET /api/app answers 200); file total 112 passed, 1 failed (test_a_renamed_column_is_fixed_once_by_the_model_and_the_fix_is_kept, a page-data self-fix test, not the /api/app route; not touched)
-REQ-1228 ON-DEV: shell_core.app_info is served on route GET app after the viewer gate; the row's own note names a stale deployed shell as the cause. The likely dev fix is 6dbc404f1 (shell reaches the workspace with the standard library, not requests or the SDK the Apps runtime lacks; it added tests to the same file). I did not reproduce the original 500 or prove that commit is the cause. Existing test already covers the route's 200, so no new test and no code change (no APP commit).
-Live walk: NOT-WALKED (no code change; scratch Apps not created per D-C109-1; no run submitted).
-Ran: python -m pytest on the one file from the repo root. noCompanyNames, notebook cmp and bundle checks not run: no app or agent file changed.
-DONE cc3a0724c

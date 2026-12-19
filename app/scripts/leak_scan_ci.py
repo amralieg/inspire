@@ -4,8 +4,8 @@
 Usage: python3 leak_scan_ci.py SCANNER WORKSPACE DIFF_BASE [MESSAGE_BASE]
 The scanner (a repository secret) diffs the tree against one base and also reads the message of every commit after that base. Against
 origin/main that is the whole history of dev, which can never be rewritten, so every dev push was red. This wrapper runs the scanner
-against DIFF_BASE and, when MESSAGE_BASE differs, again against MESSAGE_BASE, which then decides every section (REQ-071: the
-added lines of dev were scanned at their own push, so dev is no longer re-read against main). Fail closed: a run that exits non-zero with no
+against DIFF_BASE for the tree sections (added lines, untracked files, digit numbers: unchanged) and, when MESSAGE_BASE differs, runs it
+again against MESSAGE_BASE and takes only the commit-message section from that run. Fail closed: a run that exits non-zero with no
 counted hit, or whose output has no section at all, fails.
 """
 import re
@@ -32,25 +32,23 @@ def run(scanner, workspace, base):
 
 
 def verdict(scanner, workspace, diff_base, message_base=None):
-    """Return (passed, text). With a MESSAGE_BASE that differs, that run supplies every section (tree and messages): lines and commits
-    already on dev were scanned at their own push and cannot be rewritten. Without one, the DIFF_BASE run decides."""
+    """Return (passed, text): the tree sections of the DIFF_BASE run plus the message section of the MESSAGE_BASE run."""
     code, out = run(scanner, workspace, diff_base)
+    found = sections(out)
+    tree_hits = sum(n for name, n in found if MESSAGES not in name)
+    message_hits = sum(n for name, n in found if MESSAGES in name)
+    counted = tree_hits + message_hits  # what the DIFF_BASE run itself counted, kept for the fail-closed check
     text = out
     if message_base and message_base != diff_base:
         code2, out2 = run(scanner, workspace, message_base)
         found2 = sections(out2)
         if code2 not in (0, 1) or not any(MESSAGES in name for name, _ in found2):
             return False, out + f"\nleak_scan_ci: the scan against {message_base} did not report commit messages (exit {code2})\n{out2}"
-        hits = sum(n for _, n in found2)
-        text += f"\nleak_scan_ci: tree and commit messages after {message_base}: {hits} hit(s) (history already on dev is not read)\n" + out2
-        if code2 != 0 and hits == 0:
-            return False, text + "\nleak_scan_ci: the scanner failed without a counted hit\n"
-        return hits == 0, text
-    found = sections(out)
-    hits = sum(n for _, n in found)
-    if not found or (code != 0 and hits == 0):
+        message_hits = sum(n for name, n in found2 if MESSAGES in name)
+        text += f"\nleak_scan_ci: commit messages after {message_base}: {message_hits} hit(s) (history already on dev is not read)\n" + out2
+    if not found or (code != 0 and counted == 0):
         return False, text + "\nleak_scan_ci: the scanner failed without a counted hit\n"
-    return hits == 0, text
+    return tree_hits + message_hits == 0, text
 
 
 def main(argv):

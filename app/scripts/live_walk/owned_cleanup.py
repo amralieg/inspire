@@ -7,9 +7,9 @@ A dry-run list is printed before any delete. Never select assets by prefix, glob
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME   # dry run: prints the plan only
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME --execute
 """
-import argparse, contextlib, os, re, subprocess, sys
+import argparse, os, re, subprocess, sys
 
-PROTECTED = re.compile(r"^(inspire-live-walk-sales|inspire-c98-mvp-)")
+PROTECTED = re.compile(r"^inspire-live-walk-sales")
 WILDCARD = re.compile(r"[*?\[\]{}\s]")
 DELETE_COMMANDS = {"app": ["apps", "delete"], "job": ["jobs", "delete"], "schema": ["schemas", "delete"],
                    "genie": ["genie", "trash-space"], "dashboard": ["lakeview", "trash"], "alert": ["alerts", "delete"]}
@@ -58,22 +58,6 @@ def run(requested, owned, delete, execute=False, log=print):
             delete(name)
             log(f"  deleted {name}")
     return keep, refused
-
-
-@contextlib.contextmanager
-def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=print):
-    """REQ-1479: a walk or install deletes only an App it created itself, in a finally path, even when it fails.
-    exists(name) is read before the body runs: an App that already exists is never recorded, so it is never deleted.
-    keep_on_success keeps a created App when the body succeeds (an install that a later walk uses); a failure always cleans up."""
-    existed = bool(exists(name))
-    failed = True
-    try:
-        yield not existed
-        failed = False
-    finally:
-        if not existed and exists(name) and (failed or not keep_on_success):
-            record(ledger, name)
-            run([name], owned_names(ledger), delete, True, log)
 
 
 def main(argv=None):

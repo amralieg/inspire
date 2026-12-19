@@ -1,3 +1,0 @@
-# nb93 result (REQ-1389)
-REQ-1389 FIXED b6b3508ef test app/backend/test/c806ReviewLoadTime.test.js fail-before pass-after (before: "at most 2 statement(s) in flight at once", 8 pass 1 fail; after: 9/9 pass; with noCompanyNames 20/20). /usecases of one session starts both scope reads with the rows read, one warehouse round fewer. Ported from c98_g1389r6/c98_nb02 fix, which was never on dev (grep scopeReads on dev: none). Live 3000 ms bar not re-walked (no App create or install allowed); coordinator walk decides the ledger row. Node suites: GitHub CI for this branch. Ledger untouched.
-DONE 30db2e22c

@@ -1,5 +1,0 @@
-FIXED 6e37db7be test/ui/c47ValueMapPhoneLabels.ui.test.mjs C47-B12 (RunValuePanel bars column had flex-1 with zero basis beside the total box, 7px wide at 390px, its nowrap legend spilled 23px; basis-60 wraps it below; test fails before, passes after)
-STALE test/ui/c29RunCard.ui.test.mjs GR-5 1 (asserts the value box of a deferred run says "deferred"; e57b7bba6 REQ-096 on 18 Dec deliberately shows "Not calculated" there and keeps the run state in its own badge, which the same test checks via data-run-status; test not edited)
-OPEN test/ui/c59_ft06a_req765_same_cuj.ui.test.mjs REQ-765 (race: the auto value run bar shows Stop while running, Dismiss when finished; the test snapshots buttons at two uncontrolled moments; passes 5/5 locally on dev, failed on CI 4/4 shards 3 under load; needs a test that waits for the run to settle, not edited)
-OPEN test/ui/w63Scale600.ui.test.mjs REQ-806 (long task 1038-1244 ms vs 1000 ms limit only under CPU contention; passes alone on dev twice; the fill-in is already chunked, so this is a load-sensitive threshold)
-DONE 604344a00

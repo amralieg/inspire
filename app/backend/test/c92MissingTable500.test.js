@@ -146,9 +146,9 @@ test('(b) must keep: a person who did not launch an unknown session still gets 4
   await creatorFlow(true, async ({ app, read }) => {
     await fetch(`${app.url}/api/run`, { method: 'POST', headers: PERSON_HEADERS, body: JSON.stringify({ params: { ...LAUNCH_PARAMS, '14_session_id': '1001' } }) });
     for (const path of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
-      assert.equal((await read(path, '2002', OTHER)).status, 200, `${path} unknown session`);
+      assert.equal((await read(path, '2002', OTHER)).status, 403, `${path} unknown session`);
       assert.equal((await read(path, '1001', OTHER)).status, 403, `${path} someone else's session`);
-      assert.equal((await read(path, '2002', PERSON)).status, 200, `${path} unknown session, even for a launcher of another`);
+      assert.equal((await read(path, '2002', PERSON)).status, 403, `${path} unknown session, even for a launcher of another`);
     }
   });
 });

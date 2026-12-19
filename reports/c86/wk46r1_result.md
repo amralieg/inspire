@@ -1,7 +1,0 @@
-# wk46 result (REQ-336, REQ-046, REQ-048, REQ-071)
-Build: dry-run v1.6.2-rc.9 from origin/dev f8b593a78 (branch scratch/c98_wk46); release in work/wk46/release, leak scan 0 hits.
-Install: App inspire-c98-c104w15 on my-aws, installer run 570497771842371 submitted 20:22Z (existing App, updated in place).
-Plan: after install SUCCESS: databricks apps get (RUNNING), served hash = built hash, walk REQ-046 card (v2 published with unmet asks; v1 stays live) at 1440x900 and 1280x800; REQ-336, REQ-071 (history and CI leak gates) and REQ-048 (30M run, D-NO30M) are NOT-WALKABLE candidates, evidence = python unit tests run on serverless my-aws.
-Install check: install run 570497771842371 SUCCESS; apps get inspire-c98-c104w15 = RUNNING on my-aws (deployment 01f1fbea29f71b2f8841900e43914527). Served hash vs build: pending the walk output (prints script srcs).
-REQ-046 walk (walk046.mjs, session 1797660699437198173, AI069UC001 v4 ready_with_warnings, 1 unmet ask in SQL) submitted as run 48833838755158 on my-aws, results folder /Workspace<home>/walks/wk46r1_20261219T203143Z. Node pin test backend/test/rc6dCard.test.js: prove on GitHub CI for this branch (serverless node hold; no node_modules on worker).
-WAITING 48833838755158 my-aws export results folder, read results.json and walk.log: REQ-046 PASS/FAIL per viewport with served hash vs build, then write REQ-046 line, REQ-336/REQ-071/REQ-048 NOT-WALKABLE lines (python leak tests on my-aws serverless, D-NO30M for 048), then DONE

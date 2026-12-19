@@ -47,7 +47,7 @@ test('a readiness or output check call that fails goes on with a note, and only 
   assert.ok(W.readinessText(uncounted, { table: 'main.s.orders' }).split(/\s+/).length <= 20);
   assert.equal(W.outputUncheckedText('main.inspire.out', { message: 'timeout' }), 'go/inspire could not check that you can write main.inspire.out (timeout). You can go on; the build checks it again.');
   const page = source('pages/ImplementWizard.jsx');
-  assert.equal((page.match(/if \(checkCallRefused\(e\)\) throw e;/g) || []).length, 1, 'only a refusal stops each check');
+  assert.equal((page.match(/if \(checkCallRefused\(e\)\) throw e;/g) || []).length, 2, 'only a refusal stops each check');
   assert.match(page, /uncountedReadiness\(/);
   assert.match(page, /outputUncheckedText\(/);
 });

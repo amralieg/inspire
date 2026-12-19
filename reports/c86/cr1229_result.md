@@ -1,4 +1,0 @@
-REQ-1229 ON-DEV: fix a282031b5 (code b4552de1f, merged into dev); viewer_gate (app/agent/agent/app_shell/server/shell_core.py) probes the listed sources when no page names them but the App reads SQL; still 403 when nothing is listed or no page reads anything. Closing grep: the only "does not list the tables it reads" site is that one raise in viewer_gate. Test app/agent/tests/test_sec02_at1_inside_gate.py: 10 passed on origin/dev 43b998d47; with shell_core.py and app_shell.b64 restored to b4552de1f^ it is 2 failed, 8 passed (the two C82-MVPAPP-403 tests are red before the fix, green after). noCompanyNames.test.js 11 pass, 0 fail; app/agent/agent and app/ dbx_inspire_ai_agent.ipynb cmp-identical; bundle-agent-notebook.mjs leaves no diff. No code change needed, so no APP commit.
-Live walk: NOT-WALKED (no App created or installed; fix already on dev, test covers it).
-App/job/alert/dashboard/Genie space created: none.
-DONE a39977170
