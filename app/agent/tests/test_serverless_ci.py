@@ -222,3 +222,18 @@ def test_runner_has_no_bare_npm_call_outside_ensure_node():
     src = open(os.path.join(SCRIPTS, "serverless_ci_runner.py")).read()
     assert 'run(["npm", "ci", "--no-audit", "--no-fund"], cwd)' not in src
     assert "ensure_node(" in src
+
+
+def test_failed_npm_ci_stops_the_run_and_surfaces_the_npm_error(tmp_path, monkeypatch):
+    """REQ-1471: a failed `npm ci` must not fall through to node --test (which only reports a missing package); the error carries rc and npm's output."""
+    runner = _load_runner()
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (1, "npm error code E403\nnpm error 403 Forbidden - GET registry"))
+    with pytest.raises(RuntimeError) as e:
+        runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})
+    assert "npm ci rc=1" in str(e.value) and "E403" in str(e.value)
+
+
+def test_successful_npm_ci_returns_quietly(tmp_path, monkeypatch):
+    runner = _load_runner()
+    monkeypatch.setattr(runner, "run", lambda cmd, cwd, env=None: (0, "added 300 packages"))
+    runner.install_node_deps(str(tmp_path), {"PATH": "/usr/bin"})

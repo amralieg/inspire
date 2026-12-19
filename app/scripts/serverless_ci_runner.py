@@ -140,6 +140,14 @@ def ensure_node(env=None):
     return env
 
 
+def install_node_deps(cwd, env):
+    """REQ-1471: `npm ci` must succeed before node --test; a failure raises with rc and npm's output (the run error field is the only text a failed task returns)."""
+    code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd, env)
+    print("npm ci rc=%d" % code)
+    if code:
+        raise RuntimeError("npm ci rc=%d in %s\n%s" % (code, cwd, out[-3000:]))
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -194,10 +202,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
         if use != "backend":
-            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd, node_env)
-            print("npm ci rc=%d" % code)
-            if code:
-                print(out[-2000:])
+            install_node_deps(cwd, node_env)
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
         code, out = run(["node", "--test"] + extra + rel, cwd, node_env)
