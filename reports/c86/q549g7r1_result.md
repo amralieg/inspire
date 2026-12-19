@@ -1,0 +1,9 @@
+# q549g7r1 result (continues q549g7) (REQ-549)
+Step 1: origin/dev b27a6ed39 already satisfies REQ-549. Fix: 8a386a189 (UC PDF page keeps value box above footer, T-DOC-09/14), test 9de1a2f6f (parses real PDF and PPTX bytes), merge 32725cdd4 (live docs walk PASS on rc.7, run 663293701736101 on my-aws, 1440x900 and 1280x800, 0 console errors). Earlier branches c98_q549 (92c9a45ed) and c98_q549n (86ad7a2fa) reached the same finding; no code change.
+Proof run: serverless frontend suite, c65Wk3Docs.test.mjs (both REQ-549 tests), sha b27a6ed395526c2791a7179cc053d30f7a29f98e, run 142952002157186 on my-aws.
+Created no Apps, jobs, alerts, dashboards or Genie spaces besides the CI run (D-33: nothing to delete).
+Run 142952002157186 (my-aws) FAILED with no test executed: runner refused suite frontend ("REQ-1471: GitHub-CI-only, needs npm ci and playwright; serverless installs no packages"). Policy refusal, not infrastructure; resubmitting on my-adp would hit the same refusal, so not resubmitted.
+Local targeted run (one file, builder allowed): node --test app/frontend/test/c65Wk3Docs.test.mjs at b27a6ed39: 6 tests, 6 pass, 0 fail, including both REQ-549 tests (PDF bytes full catalog; PPTX bytes one slide per use case). No code change; no fix needed.
+Created no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete).
+REQ-549 PASS b27a6ed39 dev already delivers it (fix 8a386a189, test 9de1a2f6f); live docs walk run 663293701736101 my-aws PASS; byte tests 6/6 pass locally; serverless frontend suite refused by REQ-1471 policy (run 142952002157186)
+DONE b27a6ed39
