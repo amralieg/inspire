@@ -8,7 +8,9 @@ const INSTALLER = path.resolve(__dirname, '..', '..', 'installer', 'inspire_setu
 const INSTALLER_LOADER = String.raw`
 import ast as _ast, re as _re, types as _types
 def _assigned(n):
-    return [t.id for t in n.targets if isinstance(t, _ast.Name)] if isinstance(n, _ast.Assign) else []
+    if not isinstance(n, _ast.Assign):
+        return []
+    return [x.id for t in n.targets for x in _ast.walk(t) if isinstance(x, _ast.Name) and isinstance(x.ctx, _ast.Store)]
 def load_installer(tree, body, ns, path):
     defs = {n.name: n for n in tree.body if isinstance(n, _ast.FunctionDef)}
     consts = {name: n for n in tree.body for name in _assigned(n)}
@@ -220,7 +222,10 @@ assert patched == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_
                    ("PATCH", "/api/2.0/permissions/directories/77", manage),
                    ("GET", "/api/2.0/workspace/get-status?path=/Shared/inspire-ai/assets", None),
                    ("PATCH", "/api/2.0/permissions/directories/77", {"access_control_list": [
-                       {"service_principal_name": "SP", "permission_level": "CAN_READ"}, {"group_name": "users", "permission_level": "CAN_READ"}]})], patched
+                       {"service_principal_name": "SP", "permission_level": "CAN_READ"}, {"group_name": "users", "permission_level": "CAN_READ"}]}),
+                   ("POST", "/api/2.0/workspace/mkdirs", {"path": "/Users/amr@x/inspire_output"}),
+                   ("GET", "/api/2.0/workspace/get-status?path=/Users/amr@x/inspire_output", None),
+                   ("PATCH", "/api/2.0/permissions/directories/77", manage)], patched
 assert shared_calls == [("POST", "/api/2.0/workspace/mkdirs", {"path": "/Shared/demos"}),
                         ("GET", "/api/2.0/workspace/get-status?path=/Shared/demos", None),
                         ("PATCH", "/api/2.0/permissions/directories/99", manage)], shared_calls
