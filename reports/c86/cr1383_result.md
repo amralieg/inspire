@@ -4,4 +4,4 @@ REQ-1383 ALREADY-ON-DEV 2f36f696a app/backend/test/scopeDomains.test.js: 7 pass 
 Fail-first check: with scopeDomains.js restored from 2f36f696a^ the test "BUG-C91-PROPOSE-502: a reply that corrects itself ..." FAILS (6 pass / 1 fail); on origin/dev 7 pass / 0 fail. No new test needed, one already covers it.
 Closing grep: every model-JSON reader (scopeDomains, wizPlanRoutes, docTranslate) uses backend/lib/modelJson.js.
 noCompanyNames.test.js: 11 pass / 0 fail. No agent or UI change: notebooks and frontend untouched. No live walk (NOT-WALKED: no code change, G20 allows my-aws only); no App, job or alert created.
-DONE f96613cc3
+DONE 1aba91417
