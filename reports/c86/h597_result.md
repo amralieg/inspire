@@ -1,0 +1,4 @@
+# h597 (REQ-597)
+Step 1: origin/dev already satisfies the A7 part of REQ-597 (locked picker rows name the missing grant and who gives it): fix commits 3e3633ce4, 785dfad1b; live walk PASS on both viewports in c104w11r4 (3b055444d, run 288163845574835, my-gcp). Picker files (CatalogGrid.jsx, RunsPlanStep.jsx) unchanged since the walked build c0272a6931ab. No code change needed.
+Step 3: dry-run v1.6.2-rc.1 of origin/dev c873f7c8a (leak scan 0 hits, nothing published) built on a worker; installer for scratch App inspire-c98-h597 on my-aws submitted, run 442395230360111, catalog amr_ali_cat, schema c98_h597_inst.
+WAITING 442395230360111 my-aws when SUCCESS: confirm served asset hash, run the refusal walk (fixture + walk scripts in app/scripts/live_walk, as c104w11r3) at 1440x900 and 1280x800 for the locked-row text, record PASS/FAIL, then D-33 delete App inspire-c98-h597 and the fixture schema
