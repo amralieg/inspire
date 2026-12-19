@@ -4,3 +4,4 @@ UNRESOLVED_COLUMN: not reproduced; no failing run found on my-aws, my-gcp, my-ua
 INSUFFICIENT_PERMISSIONS: not reproduced; prior builder q1469ns found walk ACL and fixture infra only. Not worked further.
 Not run: embed.py write (npm missing on this Arclet; the embedded shell is unchanged by this fix). D-33: no Apps, jobs, alerts or schemas created.
 Post-rebase proof: my-aws run 934275049296373 on 9cf1c0c5a, 28 passed, new test PASSED. UNRESOLVED_COLUMN and INSUFFICIENT_PERMISSIONS stay unreproduced (no failing run to fix from).
+DONE c09e3fcb8a5e9968f982e7d0440760d46775f974
