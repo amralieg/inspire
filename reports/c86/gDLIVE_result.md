@@ -1,0 +1,5 @@
+# gDLIVE (D-LIVE, Medium)
+D-LIVE FIXED-ON-DEV cbd61fded (rule landed in e80ada8d6, an ancestor of origin/dev; implemented as REQ-241 P64). One rule: backend liveAppOf (app/backend/lib/inspireImplement.js) and frontend liveAppVersion/sideAppVersion (app/frontend/src/lib/implementWizard.js), read by implementControl.liveVersion. Fail-first tests exist: app/backend/test/implementLiveVersion.test.js. No new code needed, no earlier D-LIVE-named commit on dev.
+Node test run: NOT run here (local checkout has no node_modules; serverless node suites are on hold, D-G13-14). GitHub CI on dev: latest run 50490503240 pending, prior runs cancelled, so no green run to cite.
+Live walk: NOT DONE. It needs two real published builds on a scratch App (v6 live, v7 side App; hours). The earlier walk c104w29 was also BLOCKED for this reason. No App, job or asset was created, so nothing to delete (D-33).
+BLOCKED live proof not started: needs a my-gcp scratch install plus two published builds, no run submitted; coordinator to dispatch it as its own long lane
