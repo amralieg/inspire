@@ -38,3 +38,18 @@ Root cause (product): app/frontend/src/components/match/MatchMonitorBoxes.jsx po
 Fix: poll while state is "none" too, bounded to 20 polls (5 min) so a non-Match run stops asking. Test: frontend/test/c38d02MatchBox.test.mjs, new REQ-579 case fails on the old component (1 fail) and passes now (6 pass). Closing grep: the same "running"-only pattern also exists in MatchResultsPanel.jsx:74 (Review panel, opened after a run exists; not changed, not the REQ-579 row).
 REQ-579_desktop FAIL (before fix) run 710757586865160 build v1.6.2-rc.8 d3e8b1a94, first file MatchMonitorBoxes.jsx; fix needs a new build installed to re-walk
 REQ-579_laptop FAIL (before fix) same run
+
+## h587r4 (second session, same branch)
+Run 710757586865160 (my-uae, Match run walk, both viewports) FAILED on "Monitor shows no [data-match-boxes]"; no infrastructure error (0 console errors, 0 page errors, 0 4xx/5xx). Read its walk.log, results.json and the SQL tables:
+- match/start worked: __inspire_match_input holds the 3 input rows of session 179768586830724433, but __inspire_session holds NO row for it (the agent writes it after it starts; the run was still "getting ready").
+- Root cause (product): app/frontend/src/pages/MonitorPage.jsx rendered <MatchMonitorBoxes> only when `session` (GET /api/inspire/session) was set, so a Match run showed no boxes until the agent wrote its session row. REQ-579 asks for the boxes from the start.
+- Twin note: another session pushed 35d6348f9 to this branch minutes earlier and blamed "inputs written after the run starts". SQL says otherwise (match/start inserts the inputs before launching; the 3 rows existed, the session row did not), so its polling change is not the cause here; it is kept (bounded 20 polls, tests pass) and both fixes are rebased together. Closing grep for the gate: one MatchMonitorBoxes render site.
+- Fix: the gate is `sessionId && !showcase`; the component already renders nothing when match/result says state none. Closing grep: one render site of MatchMonitorBoxes (MonitorPage.jsx).
+- Test: app/frontend/test/ui/c98MatchBoxesNoSessionRow.ui.test.mjs (new file; the decided c33 test is untouched). Before the fix: 1 fail (no boxes, TimeoutError); after: 2 pass. c33WizC3MonitorResults.ui.test.mjs: 6 pass. noCompanyNames 11 pass, notebook cmp ok, bundle no diff.
+REQ-579_desktop FAIL (before fix) run 710757586865160 my-uae, product cause above, fix on this branch, needs re-walk on an installed build
+REQ-579_laptop FAIL (before fix) same run
+
+Both fixes together: 14 pass (c98MatchBoxesNoSessionRow 2, c33WizC3MonitorResults 6, c38d02MatchBox 6); npm run build done, dist regenerated; notebook cmp ok.
+Grant made by me: SELECT on schema _inspire of the scratch catalog to the signed-in admin, to read the run's tables.
+Not done: no new build installed and no re-walk submitted (a twin session works this branch; two installs on one App would collide). D-33 list still open: App inspire-c98-wb25, schema c98_wb25_src, folder c98wb25, Discover jobs, Match run jobs.
+BLOCKED twin session also writes this branch (35d6348f9); fix rebased on it, install and Match re-walk not started: coordinator picks one session to install and walk
