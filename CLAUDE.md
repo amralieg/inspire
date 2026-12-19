@@ -74,6 +74,8 @@ ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, d
 
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
+Behaviour checks and AMBER (REQ-671, Amr 2 Dec): a walk row that is AMBER on an explicit owner ask (a feature never seen, a line not shown) is never left OPEN without a re-queue: the coordinator queues a builder for it the same day and records the new brief in the row. "Same path" and streaming checks run behaviour, not text presence: diff the DOM or component tree of both paths step by step, and record timing (the first item shown before the last chunk answers, progress moves n of N, the dedupe line "X found, merged to Y" appears, ready only at the end). A stepper label or a string found on the page is not evidence for either.
+
 ## 4. Release flow
 
 1. Build from `dev`; stamp the release tag into the installer.
