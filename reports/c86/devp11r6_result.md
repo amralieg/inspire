@@ -23,3 +23,4 @@ REQ-572 PASS (tests; walk at final build) backend c28Vibe + c28InfogRoute 16/16 
 REQ-574 PASS backend c28InfogRoute (16/16 above) sha 3e9e8dbe6; CI run 50444896965 backend job: 4776 pass, 7 fail, none in c28InfogRoute
 REQ-593a PASS req593aAllowedReasons, req593a_identity, personReads: 16/16 local on 3e9e8dbe6 plus py part run 100551675929470 (22 passed); personReads failure on CI was a stale base, fixed on dev
 No App, job or schema created (D-33 nothing to delete). Not worked on: the unrelated CI failures above; walks of REQ-546/572 (final build).
+DONE ebaf844d3
