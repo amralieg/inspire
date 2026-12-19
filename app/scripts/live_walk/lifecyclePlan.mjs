@@ -72,3 +72,12 @@ export function walkToken(env, read) {
   if (env.WALK_TOKEN_FILE) { try { const t = String(read(env.WALK_TOKEN_FILE)).trim(); if (t) return t; } catch { /* file not readable: use the start token */ } }
   return env.WALK_TOKEN || '';
 }
+
+// REQ-189: the build's job runs, read from the implement/status body (runs.runs[].state). /implement/live lists only ACTIVE runs and carries no result,
+// so reading it can never see SUCCESS. bad = a run FAILED/TIMEDOUT/CANCELED or the list is unreadable; seen = at least one run SUCCESS.
+export function jobRunVerdict(body) {
+  const r = body && body.runs;
+  if (!r || r.ok === false) return { bad: true, seen: false, why: `runs unreadable: ${(r && r.error) || 'absent'}` };
+  const states = (Array.isArray(r.runs) ? r.runs : []).map((x) => String(x.state || ''));
+  return { bad: states.some((x) => /^(FAILED|TIMEDOUT|CANCELED|INTERNAL_ERROR)$/.test(x)), seen: states.includes('SUCCESS'), why: states.join(',') || 'no runs' };
+}

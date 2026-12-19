@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId, jobRunVerdict } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -90,4 +90,12 @@ test('must fix: walkToken re-reads the refreshed token file on every call, falls
   assert.equal(walkToken(env, read), 'tok-2');
   assert.equal(walkToken({ WALK_TOKEN: 'start' }, read), 'start');
   assert.equal(walkToken(env, () => { throw new Error('gone'); }), 'start');
+});
+
+test('must fix: the job verdict reads finished runs from the status body, not the active-only live list (REQ-189)', () => {
+  assert.deepEqual(jobRunVerdict({ runs: { ok: true, runs: [{ state: 'SUCCESS' }] } }), { bad: false, seen: true, why: 'SUCCESS' });
+  assert.equal(jobRunVerdict({ runs: { ok: true, runs: [{ state: 'SUCCESS' }, { state: 'FAILED' }] } }).bad, true);
+  assert.equal(jobRunVerdict({ runs: { ok: true, runs: [] } }).seen, false);
+  assert.equal(jobRunVerdict({ runs: { ok: false, error: 'HTTP 403', runs: [] } }).bad, true);
+  assert.equal(jobRunVerdict({}).bad, true);
 });
