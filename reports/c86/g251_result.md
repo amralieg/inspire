@@ -1,0 +1,3 @@
+REQ-251 FIXED scratch/c98_g251 d28e84d1d already on origin/dev: fix 90f5aec72 (agent: 'at least 1 or auto' range read, not repaired), landed in merge train D 3814bbfd0. tests/unit/p73_placeholder_default_test.py: 7 passed on dev; the REQ-251 test (test_an_or_auto_alternative_on_a_numeric_range_is_read_not_repaired) errors with the pre-fix notebook and passes with the fix.
+REQ-251 NOT-WALKABLE the defect is the agent notebook's range normalisation of a Genie widget (lookback_days 'at least 1 or auto'), not a UI screen; the passing test on dev is the proof. No App, job or other asset was created, so there is nothing to delete (D-33).
+DONE d28e84d1d
