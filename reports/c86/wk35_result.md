@@ -1,3 +1,3 @@
 # wk35 result (REQ-671)
 REQ-671 NOT-WALKABLE process rule (coordinator re-queues a builder after an AMBER walk; behavioural checks), no user-visible surface; app/docs/audit/W72_rows.md line 55 classes it OUT (process, not product code). Evidence on dev f45dcc13f: app/agent/tests/unit/ledger_walk_gate_test.py 4 passed (python -m pytest, via uv), and node --test backend/test/repoLedger.test.js 4 passed (ledger row REQ-671 present, live-walk rules in CLAUDE.md); gate code is app/scripts/ledger_publish.py walk_gate_failures. No PASS claimed. Not done: the step-1 release build and install onto inspire-c98-wkc4 (no surface to walk, so it would prove nothing for this row); App inspire-c98-wkc4 on my-gcp already exists and has an active deployment. No Apps, jobs, alerts, dashboards or Genie spaces created.
-DONE 6249a1e71
+DONE 1ecfbda92
