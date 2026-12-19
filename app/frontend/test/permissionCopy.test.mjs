@@ -27,6 +27,14 @@ test('each statement is copied on its own line, each ending with a semicolon, ac
   assert.equal(copyText(permissions), `${GRANT};\nGRANT USE SCHEMA ON SCHEMA \`main\`.\`s\` TO \`admins\`;`);
 });
 
+test('REQ-418: a statement that two permission entries both carry is copied once', () => {
+  const permissions = [
+    { statements: [GRANT, 'GRANT SELECT ON TABLE `main`.`s`.`items` TO `app`'], principal: 'app' },
+    { statements: [GRANT, 'GRANT SELECT ON TABLE `main`.`s`.`items` TO `app`;'], principal: 'app' },
+  ];
+  assert.equal(copyText(permissions), `${GRANT};\nGRANT SELECT ON TABLE \`main\`.\`s\`.\`items\` TO \`app\`;`);
+});
+
 test('a required grant has a short heading for its grantee, never the repeated Ask your admin sentence', () => {
   assert.equal(grantAsk({ statements: [GRANT], principal: 'owner@example.com' }), 'For owner@example.com');
   assert.equal(grantAsk({ statements: [GRANT] }), 'For your admin');
