@@ -2823,6 +2823,8 @@ _NOTEBOOK_WIDGET_NAMES = [
     "inspire_implement_use_case",
     "inspire_implement_spec_version",
 ]
+# REQ-1469: params the App sets on the job run only (no widget is created for them); the launcher forwards them to the child run it starts.
+_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot"]
 
 # COMMAND ----------
 
@@ -74045,7 +74047,7 @@ def main():
             import uuid as _jl_uuid
             _generated_sid = str((_jl_uuid.uuid4().int >> 64) & 9223372036854775807)
             _job_widgets = {}
-            for _wn in _NOTEBOOK_WIDGET_NAMES:
+            for _wn in _NOTEBOOK_WIDGET_NAMES + _JOB_ONLY_PARAM_NAMES:
                 try:
                     _job_widgets[_wn] = dbutils.widgets.get(_wn)
                 except Exception:
