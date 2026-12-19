@@ -1,0 +1,6 @@
+REQ-175 PASS (earlier, not redone) q175r5 build base 2cc83c01e, Review rows R01-R03 PASS at both viewports; walker fix 0fe1660f2 is on scratch/c98_q175r5, not on dev. No change here.
+REQ-189 WAITING-ON-OTHER lifecycle walk run 957431522186054 on my-uae (q189r15) was still RUNNING when checked; not duplicated here. No change here.
+REQ-300 FAIL-NOT-WALKED already on dev (0e0e70ed5, test 48fb98449); dialog not reachable on an installed build (c104w33: run/check returned 409, no dialog). Not walked here.
+REQ-302 NOT-WALKED already on dev (5a1aa683a, test 7/7); the record drawer exists only in a generated MVP App, which needs discovery plus an MVP build. Not walked here.
+Install check (c104w77c1r1): App inspire-c98-c104w77c1 ACTIVE/SUCCEEDED on my-aws, build v1.6.2-rc.9 (assets index-BWby2VSo.js); walk run 655811908473901 (journey --phase start, 1440x900) rows J01-M01 all PASS, 0 console errors, 0 4xx/5xx (one aborted POST /api/run/check on navigation), no setup wizard shown (home reached directly). Discover launched on the 4 fixture tables, session 1797663533106748411, Monitor 1% Running.
+WAITING discover-session-1797663533106748411 my-aws when the Discover job finishes (Monitor shows Succeeded): walk REQ-175/189/300/302 at 1440x900 and 1280x800 on the session, then D-33 cleanup (App inspire-c98-c104w77c1, schema amr_ali_cat.c98_c104w77c1_src, walk folder)
