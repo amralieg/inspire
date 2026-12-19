@@ -2,4 +2,5 @@ REQ-046 FIXED-ON-DEV scratch/c98_q046g7 b27a6ed39 vibe build publishes what was 
 REQ-046 NOT-WALKABLE now: the walk needs a built version spec (REQ-AUD-16: walk is the last step on the final build); proof is the backend test run below.
 SERVERLESS PROOF SUBMITTED run 939829895954637 my-adp suite=py sha b27a6ed395526c2791a7179cc053d30f7a29f98e files v163_hold_gate_test.py, v143_vibes_test.py, v152_mvp_vibe_test.py
 D-33: no App, job, alert, dashboard or Genie space created by this session (the run is a runs/submit job that ends itself).
-WAITING 939829895954637 my-adp read the run result (serverless_ci.py output tail); if all 3 files pass write "REQ-046 PASS b27a6ed39 run 939829895954637" and DONE b27a6ed39, else FAIL with the failing test line
+REQ-046 PASS b27a6ed39 serverless run 939829895954637 my-adp SUCCESS: 116 passed in 35.69s (v163_hold_gate_test.py incl. test_the_asked_ask_genie_panel_publishes_and_lists_the_unmet_ask and test_a_structural_app_failure_stops_the_build_and_is_never_listed_as_an_unmet_ask, v143_vibes_test.py, v152_mvp_vibe_test.py); fix commit 4c1b652f5. No node suite run (hold D-C105-11). Live walk NOT-WALKABLE now (needs a built version spec).
+DONE b27a6ed39
