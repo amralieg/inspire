@@ -1,3 +1,4 @@
 # yreq610 result (REQ-610)
 Branch scratch/c98_yreq610 from origin/dev 327664c63. No source change. Lines added/removed: src 0/0, tests 0/0.
 REQ-610 DUPLICATE scratch/c98_yreq610 327664c63 Re-verified on origin/dev, agrees with q610 result (08b04d386). B (average Inspire score in Review header) is live: avgInspireScore is used in ResultsPage.jsx and ResultsBusiness.jsx, and it passed the live walk in c104w46r10. D (Overview use-case table) was removed on Amr's later ask REQ-657 (ledger row 1043): no OverviewTable component remains in app/frontend/src. E (Excel with every column) is superseded by REQ-656 (row 1042, "15-20 col max"). Live proof: NOT-WALKABLE for D and E (the Overview table no longer exists by decision); B already PASS. No App, job or catalog object created, nothing to delete (D-33).
+DONE e0d542c6b
