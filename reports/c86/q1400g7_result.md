@@ -1,0 +1,2 @@
+REQ-1400 DUPLICATE scratch/c98_q1400g7 f039e503e superseded by REQ-1407: the REQ-1400 ledger row (app/docs/requirements/ledger.md line 1717 on origin/dev f039e503e) is a coordinator status note ("walkaud03d WAITING ... Next walkaud03e"), not a defect. REQ-1407 (line 1725, DONE) records the same AUD-03 walk (walkaud03e) 8/8 PASS, 0 console errors, 0 4xx/5xx. Earlier builder branch scratch/c98_q1400 reached the same conclusion. No code change, nothing created, no D-33 cleanup needed.
+DONE f039e503e
