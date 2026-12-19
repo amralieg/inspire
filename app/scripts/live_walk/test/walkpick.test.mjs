@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, listedUc } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -92,4 +92,8 @@ test('REQ-1170 must-fail: the old suffix pattern resolves to 2 buttons (strict m
 test('REQ-1170 must-keep: expandSchemaName picks exactly the named schema', async () => {
   assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').count()), schemaGrid), 1);
   assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').getAttribute('aria-label')), schemaGrid), 'Expand cat.fx');
+});
+test('REQ-435 listedUc keeps a listed use case and falls back to the first listed row when the named one left the list', async () => {
+  assert.equal(await expectOn(spec((p) => listedUc(p, 'Basket size')), results), 'Basket size');
+  assert.equal(await expectOn(spec((p) => listedUc(p, 'Recover Lapsed Customer Revenue')), results), 'Churn model');
 });

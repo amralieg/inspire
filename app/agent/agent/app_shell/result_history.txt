@@ -823,7 +823,7 @@ def inspire_decimals_to_float(data, schema):
 
 def inspire_decimals_read(pdf, schema):
     """REQ-1473: Spark Connect's toPandas() returns a DECIMAL column as Python Decimal objects, and pandas stops a float * Decimal with
-    'unsupported operand type(s) for *'. A DECIMAL column with a scale becomes float64, one without a scale a nullable Int64."""
+    'unsupported operand types for *'. A DECIMAL column with a scale becomes float64, one without a scale a nullable Int64."""
     fields = getattr(schema, "fields", None) or []
     for field in fields:
         kind = field.dataType

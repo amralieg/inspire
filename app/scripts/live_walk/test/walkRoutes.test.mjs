@@ -68,3 +68,11 @@ test('importing a walk script never ends the process, even with no --catalog or 
   assert.equal(r.status, 0, `the import ended the process with ${r.status}: ${(r.stderr || '').slice(0, 200)}`);
   assert.match(r.stdout, /imported/);
 });
+
+test('REQ-485: no walker opens #/results/<session>; the app resolves a run on #/review/<session> and #/results lands on #/home with no rows', async () => {
+  const { hashLink: link } = await import('../../../frontend/src/lib/runPages.js');
+  assert.equal(link('#/results/123'), null);
+  assert.equal(link('#/review/123')?.sessionId, '123');
+  const bad = readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n)).filter((n) => /goto\([^)]*#\/results\/\$\{/.test(readFileSync(new URL(`../${n}`, import.meta.url), 'utf8')));
+  assert.deepEqual(bad, []);
+});
