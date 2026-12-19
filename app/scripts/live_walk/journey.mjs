@@ -4,8 +4,9 @@ import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
+import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
+import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -91,11 +92,11 @@ async function wizard(ctx, launchRun) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: expandSchemaName(SCH) }).click(); await settle(page, 3000);
     for (const sc of expansions(TABLES).schemas.filter((x) => x !== `${CAT}.${SCH}`)) { // REQ-669: every other schema among --tables is collapsed too
       const [c2, s2] = sc.split('.');
       if (c2 !== CAT) { await page.getByRole('button', { name: `Expand ${c2}`, exact: true }).click(); await settle(page, 3000); }
-      await page.getByRole('button', { name: new RegExp(`Expand .*${s2}$`) }).first().click(); await settle(page, 3000);
+      await page.getByRole('button', { name: expandSchemaName(s2) }).first().click(); await settle(page, 3000);
     }
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     { const text = async (pg) => scopedGridText(await gridRows(pg), CAT, SCH, TABLES); const unreadable = appCannotReadProblem(CAT, SCH, await text(page)); if (unreadable) throw new Error(unreadable); } // C93-INSTALL-NOREADGRANT: text here is only the walk's own CAT.SCH and TABLES rows, so another amber catalog cannot fail W03
@@ -107,7 +108,14 @@ async function wizard(ctx, launchRun) {
     const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
     if (moved.length) { note(`W04_classify: included ${moved.length} excluded ${moved.length === 1 ? 'table' : 'tables'}: ${moved.join(', ')}`); await settle(page, 1500); }
   });
-  await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]')); });
+  await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]'));
+    if (!a['stop-after']) return;
+    // REQ-639: the Links step is never blank: it shows a summary line, "Found N links in M tables" or "No links found in M tables"
+    const sum = page.locator('[data-wiz-links-summary]'); await sum.waitFor({ state: 'visible', timeout: 180000 });
+    const t = (await sum.innerText()).trim(); meta.linksSummary = t;
+    return { linksSummary: t, rag: /^(Found \d+ links? in \d+ tables|No links found in \d+ tables)/.test(t) ? 'PASS' : 'FAIL' };
+  });
+  if (a['stop-after'] === 'links') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
     await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
@@ -191,11 +199,9 @@ async function openReview(ctx) {
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');
   meta.ucTitles = t;
-  const calc = ctx.page.getByRole('button', { name: /^Calculate value/ });
-  meta.rowsOfferingCalculate = await calc.count();
-  if (!meta.rowsOfferingCalculate) return t[0];
-  const label = await calc.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e ? e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, '') : ''; });
-  return label || t[0];
+  const { uc, offersCalculate } = await pickReviewRow(ctx.page, t);
+  meta.rowsOfferingCalculate = offersCalculate ? 1 : 0;
+  return uc;
 }
 // the smallest element holding both this row's checkbox and its buttons
 const rowOf = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
@@ -218,6 +224,12 @@ async function reviewScreens(ctx, uc, writes = true) {
   await row(ctx, 'R01_list', 'Review: use case list opens', async () => { await openReview(ctx); return { count: (await ucTitles(page)).length }; });
   await row(ctx, 'R02_detail', `Review: use case detail (${uc})`, async () => {
     await page.getByText(uc, { exact: true }).first().click(); await settle(page, 3000);
+    if (!a['expect-filter']) return;
+    // REQ-171: read the use case page's Data Filters text (drawer line or detail section), scroll it into view so the row's screenshot shows it
+    const sel = page.locator('[data-data-filters], [data-use-case-data-filters]');
+    const texts = await sel.allInnerTexts(); meta.dataFilters = texts;
+    const problem = dataFiltersProblem(texts, a['expect-filter']); if (problem) throw new Error(problem);
+    await sel.first().scrollIntoViewIfNeeded().catch(() => {}); await settle(page, 500);
   });
   await page.keyboard.press('Escape').catch(() => {});
   await row(ctx, 'R03_value', writes ? 'Value: Calculate value on the use case, accept and save' : 'Value: dialog first page (read only)', async () => {
@@ -258,7 +270,7 @@ if (phase === 'review') {
         last = jl;
         if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
       }
-      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
+      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated|Finished/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
     await openReview(ctx0);
     const uc = await pickUc(ctx0);
