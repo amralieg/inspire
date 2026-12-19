@@ -1,0 +1,17 @@
+# rvQ: Opus diff review of merge train Q (origin/scratch/c98_mtrQr1 at 4f6f463dd, base d3e8b1a94, excluding reports/ and dist/; 25 files, +411 -149)
+
+F1 High app/frontend/src/components/results/UseCaseRow.jsx:106 (commit 452682e23, REQ-516) removes <QualityBarReason> from the Results row, which breaks the decided test RC7W-W3-08 (REQ-485, T-RES-10) at app/frontend/test/c32ResBoxes.test.mjs:24-27 ("the Results row shows the below-bar reason under the chip"); that file is not in the diff, so it fails at the train tip (local run: node --test test/c32ResBoxes.test.mjs -> pass 3 fail 1). The new REQ-516 test req516ReviewRows.ui.test.mjs:264 asserts the opposite (0 reason paragraphs in the row), so the two requirements conflict. Fix: drop 452682e23 from the train (restore the row reason, delete test 7), or have Amr record a decision that REQ-516 supersedes REQ-485's row reason; changing the c32 assertion is a decided-test change and needs that decision first.
+F2 Low app/scripts/live_walk/walk473.mjs:64 the result paths use a.out with no default or check, so a run without --out writes to "undefined/shots/...". Fix: exit with a usage line when --out is missing, as the rowwalk-based walks do.
+F3 Low app/scripts/live_walk/walk558.mjs:44 guards main() with its own process.argv check, but rowwalk main() already does that (rowwalk.mjs:87), and walk495/walk594d call main() without one. Fix: call main(spec, import.meta.url) the same way in all three.
+
+Checks passed:
+- (1) Tests: no assertion, threshold or expected value is removed or weakened in the diff. Only additions: p73 closed-range test, useCaseAssetsWalk, c33 REQ-099 Save, c47pin REQ-091 render at 1440x900 and 1280x800, req516 test 7, walk495 and walk558 tests. valueWizardSupport gains an optional putDelay (default 0, so earlier behaviour is unchanged).
+- (2) 3000 ms bar: untouched. All 11 diff lines matching 3000 are Playwright waits (waitForTimeout(3000), settle(page, 3000), timeout 30000) in the live-walk scripts.
+- (3) inspire_lib.py:21833 REQ-271: only a one-sided range takes the ", or auto/empty" alternative. This puts back the dev behaviour that the rc3 and v230 decided tests expect ("0 to 1, or empty" is sent back). Local: p73 + rc3 + v230 = 28 passed (v230 re-run with sqlglot installed; the first run's 1 failure was ModuleNotFoundError sqlglot, an environment gap). genie_rule_parts exists (lib:11543).
+- (3/6) inspire_lib.py:22366: removes a second copy of _implement_widget_read and _implement_group_by_substitutes. It matched the kept copy (lib:22339, 22353) except for blank lines, so no behaviour changes and a dead duplicate is gone.
+- (3) ValueEditPanel REQ-099: reuses the existing SaveButton (data-saving, spinner, disabled while busy), guards double clicks with if (busy) return, and clears the error before each save. No duplicate implementation.
+- (4) Leak gate: node --test backend/test/noCompanyNames.test.js passes 11/11. A grep of the added lines for local paths, tokens, emails and workspace hosts found nothing. Test fixtures use generic column names and workspace.example.com.
+- (5) Notebooks at the tip: app/agent/agent/dbx_inspire_ai_agent.ipynb and app/dbx_inspire_ai_agent.ipynb are byte-identical (cmp), 5,849,112 B (under 6,000,000). Both inspire_lib.py copies have sha256 1e1afcdc...fb1c, which matches INSPIRE_LIB_SHA256 in all 4 discover and generate notebooks.
+- Not run: frontend UI suites (c33, c47pin, req516), held to 3 test files per local run; the coordinator's GitHub CI covers them.
+
+CHANGES 1 Critical/High findings
