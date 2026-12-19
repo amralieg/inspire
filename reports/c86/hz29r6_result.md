@@ -10,3 +10,4 @@ REQ-AUD-11 NOT-WALKABLE process gate on REQ-563 (show executive PDFs before ship
 REQ-0844 NOT-WALKABLE cancel of a SHOW SCHEMAS still running needs a cold warehouse; evidence dev 77dfb9587, backend/test/launchStalled.test.js 7 of 7 subtests pass incl. "cancels the SHOW SCHEMAS it stopped waiting for"
 REQ-AUD-08 re-check hz29r6: still BLOCKED, same cause (no built use case on any App, no App may be created, Preview/Validate/Repair/MVP held by L-gen); no step of this session can clear it. First thing to do once a built use case exists: update it from the App and walk both viewports.
 Created no App, job, alert, dashboard or Genie space this session (D-33 nothing to delete). No new run submitted. Not worked: ledger flips (coordinator), AUD-08.
+BLOCKED REQ-AUD-08 needs a built use case (no App may be created, MVP held by L-gen); other 8 rows final (5 PASS, 3 NOT-WALKABLE); tip d93833787
