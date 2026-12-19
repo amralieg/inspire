@@ -11,6 +11,12 @@ export const STEPS = [
 ];
 export const REQUIRED = STEPS.map((s) => s.id);
 
+// REQ-189: the discovery launch body, keyed by the notebook's own widget names (inspire_lib.py: 00_business_name, 01_uc_metadata, 02_inspire_database, 11_generation_path, 15_operation).
+// Plain names (tables, catalogs, inspire_database) reach no widget: the notebook then fails "UC Metadata is required when discovering use cases".
+export function discoveryParams({ business, database, tables, out }) {
+  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '15_operation': 'Discover Use Cases', '11_generation_path': out };
+}
+
 // Problems in a plan: a required step missing, an unknown or duplicate step, a step that asserts nothing, steps out of order. [] means complete.
 export function planProblems(steps = STEPS) {
   const out = [];

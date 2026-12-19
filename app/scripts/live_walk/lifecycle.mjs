@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,7 +45,10 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await api('POST', '/api/run', { params: { '00_business_name': a.business || 'Lifecycle check', inspire_database: ctx.db, warehouse_id: ctx.wh, operation_mode: 'Discover Use Cases', catalogs: ctx.tables[0].split('.')[0], tables: ctx.tables.join(','), generation_path: a.out } });
+    // A 202 with launch_pending means the launch is still starting: ask again with the same body (that joins the launch, no second run starts).
+    const body = { params: discoveryParams({ business: a.business, database: ctx.db, tables: ctx.tables, out: a.out }) };
+    let l = await api('POST', '/api/run', body);
+    for (let n = 0; l.status === 202 && l.json.launch_pending && n < 40; n++) { await sleep(Number(l.json.retry_after_ms) || 3000); l = await api('POST', '/api/run', body); }
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
     ctx.runId = l.json.run_id;

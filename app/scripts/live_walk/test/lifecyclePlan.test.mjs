@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, discoveryParams } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -41,4 +41,16 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
+});
+
+test('REQ-189 must fail: the discovery launch body only uses widget names the notebook reads, and carries the tables', async () => {
+  const { readFileSync } = await import('node:fs');
+  const lib = readFileSync(new URL('../../../agent/agent/inspire_lib.py', import.meta.url), 'utf8');
+  const widgets = new Set([...lib.matchAll(/dbutils\.widgets\.(?:text|dropdown|combobox|multiselect)\(\s*"(\d\d_[a-z_]+)"/g)].map((m) => m[1]));
+  const p = discoveryParams({ business: 'B', database: 'c.s', tables: ['c.s.t1', 'c.s.t2'], out: '/x' });
+  for (const k of Object.keys(p)) assert.ok(widgets.has(k), `${k} is not a notebook widget`);
+  assert.equal(p['01_uc_metadata'], 'c.s.t1,c.s.t2');
+  assert.equal(p['15_operation'], 'Discover Use Cases');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes('discoveryParams(') && src.includes('launch_pending'), 'L02 must use discoveryParams and re-ask on a 202 launch_pending');
 });
