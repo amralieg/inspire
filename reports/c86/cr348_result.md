@@ -11,4 +11,4 @@ Earlier serverless proof on dev history: py run 33742335736715 (my-aws) SUCCESS 
 Ledger SHAs 63c6b4d01, 0c3ee452b, 17d2323ce are not ancestors of dev (rebased); the behaviour is present and tested on dev.
 No fail-first test added: the named files already cover the behaviour. No App, job, alert, dashboard or Genie space created (D-33). Not worked on: full 27-file suite on serverless (D-G13-14 hold applies to node only; the full py suite is the coordinator's CI run).
 
-DONE 31ecc00ddd47611a9a529637bcc9a82b15d377d6
+DONE 148c06f2bad7db330372df6fdfe45ff4da9cdd6e
