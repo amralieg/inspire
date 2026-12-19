@@ -51,3 +51,4 @@ B05_mvp_page_data FAIL desktop+laptop (same runs): cascade of B04, "Open MVP did
 B06_mvp_assets_green FAIL desktop+laptop (same runs): cascade of B04. Not judged on the product.
 Not rerun: rebuilding the same use case would hit the same Decimal error, and the REQ-1481 hard stop is in force. Not worked on: other REQ rows, a fix for the Decimal class.
 D-33 cleanup done (r5g): App inspire-c98-qe2e01f1 and its MVP build job 682796161395417 deleted on my-aws. Caveat: other lineages (r6, r33) also referenced this App; their later walks will find it gone.
+DONE 4aa6e4b12
