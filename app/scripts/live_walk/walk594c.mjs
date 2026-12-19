@@ -10,7 +10,7 @@ export const spec = {
     const out = a.out; const vp = a.viewport || page.viewportSize().width;
     const dlg = page.locator('[role=dialog]');
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await dlg.first().waitFor({ state: 'visible', timeout: 20000 });
     const shot = async (tag) => { await page.screenshot({ path: `${out}/shots/REQ-594c_${vp}_${tag}.png` }).catch(() => {}); };
     const heading = async () => (await dlg.first().locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => null)) || '';

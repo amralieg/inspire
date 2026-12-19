@@ -10,7 +10,7 @@ export const spec = {
   async steps(page) {
     const n = (globalThis.__w594 = { steps: [], changed: null, panel: '' });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 90000 });
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
     const d = dlg(page); await d.first().waitFor({ timeout: 20000 });
     n.panel = (await d.first().innerText()).replace(/\s+/g, ' ').slice(0, 600);
     const rc = d.getByRole('button', { name: /^Recalculate$/ });

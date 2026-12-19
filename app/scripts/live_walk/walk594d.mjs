@@ -34,7 +34,7 @@ export const spec = {
     if (!a.session) return;
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
     for (let i = 0; i < 6 && !(await d.locator('[data-wizard-page^="macro:"]').count()); i++) {
       await d.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});

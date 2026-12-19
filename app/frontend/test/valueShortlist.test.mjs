@@ -1,7 +1,7 @@
 // REQ-AUD-01 (D-C49-04): the default results list is a value shortlist of at most 20; every use case stays reachable.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { valueShortlist } from '../src/lib/valueShortlist.js';
+import { valueShortlist, orderByShownValue } from '../src/lib/valueShortlist.js';
 
 const idOf = (uc) => uc.id;
 const ucs = (n) => Array.from({ length: n }, (_, i) => ({ id: `U${i + 1}`, inspire_score: String(i % 10) }));
@@ -40,4 +40,10 @@ test('0 calculated: the top 20 by score, all flagged; all 30 are still in the fu
   assert.equal(Math.min(...r.shortlist.map((e) => Number(e.uc.inspire_score))), 3);
   assert.equal(r.total, list.length);
   assert.equal(valueShortlist(ucs(12), {}, idOf).shortlist.length, 12);
+});
+
+test('REQ-595a: rows are ordered by the value the column shows, rows with none keep the shortlist order after them', () => {
+  const entries = ['A', 'B', 'C', 'D', 'E'].map((id) => ({ uc: { id } }));
+  const shown = { A: 57300, B: 60000, C: null, D: 6100000, E: null };
+  assert.deepEqual(orderByShownValue(entries, (uc) => shown[uc.id]).map((e) => e.uc.id), ['D', 'B', 'A', 'C', 'E']);
 });

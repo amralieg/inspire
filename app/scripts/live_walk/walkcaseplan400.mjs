@@ -9,7 +9,7 @@ export const spec = {
     const d = page.locator('[role=dialog]');
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await d.waitFor({ timeout: 20000 });
     a.responses = []; page.on('response', (r) => { if (/value|plan/i.test(new URL(r.url()).pathname)) a.responses.push(`${r.status()} ${new URL(r.url()).pathname}`); });
     const filter = d.getByRole('radio', { name: /filter/i }).first();

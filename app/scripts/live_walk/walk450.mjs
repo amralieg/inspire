@@ -9,7 +9,7 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 90000 });
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
     else await page.getByRole('checkbox', { name: UC_SELECT }).first().evaluate((c) => { let e = c; for (let i = 0; i < 4 && e.parentElement; i++) e = e.parentElement; e.scrollIntoView(); });
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 60000 });
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 60000 });
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 30000 });
     // REQ-771: Edit value on an already valued use case opens the summary panel (Keep / Let me add manually / Recalculate); Recalculate opens the wizard.
     const rc = d.getByRole('button', { name: 'Recalculate', exact: true });

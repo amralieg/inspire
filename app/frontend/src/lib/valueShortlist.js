@@ -11,3 +11,11 @@ export function valueShortlist(useCases, calculatedById, trackingIdOf, cap = 20)
     .slice(0, Math.max(0, cap - have.length)).map((uc) => ({ uc, notYetCalculated: true }));
   return { shortlist: [...have.slice(0, cap).map((uc) => ({ uc, notYetCalculated: false })), ...fill], total: useCases.length };
 }
+
+// REQ-595a: the shortlist is chosen by saved totals, but the Value a year column shows more (a measured MVP value, a rounded total). The rows that show a value go first,
+// highest shown value first (stable); the rows that show none keep the shortlist order (calculated, then by score), so the column never reads out of order.
+export const orderByShownValue = (entries, shownAmountOf) => {
+  const shown = entries.map((e, i) => ({ e, i, a: shownAmountOf(e.uc) }));
+  const withValue = shown.filter((x) => x.a != null).sort((x, y) => (y.a - x.a) || (x.i - y.i));
+  return [...withValue, ...shown.filter((x) => x.a == null)].map((x) => x.e);
+};

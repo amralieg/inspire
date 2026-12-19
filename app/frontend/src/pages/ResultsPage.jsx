@@ -121,7 +121,7 @@ import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPa
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress } from '../lib/valueBulk';
-import { valueShortlist } from '../lib/valueShortlist';
+import { valueShortlist, orderByShownValue } from '../lib/valueShortlist';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
 import { builtOnly } from '../lib/uninstallMany';
@@ -853,7 +853,7 @@ export default function ResultsPage({
   const notCalculatedShown = shortlisted.shortlist.filter((e) => e.notYetCalculated).length;
   if (shortlistOn) {
     const keep = new Set(shortlisted.shortlist.map((e) => e.uc));
-    filteredUseCases = colSort?.key === 'value' && colSort.dir === 'desc' ? shortlisted.shortlist.map((e) => e.uc) : filteredUseCases.filter((uc) => keep.has(uc));
+    filteredUseCases = colSort?.key === 'value' && colSort.dir === 'desc' ? orderByShownValue(shortlisted.shortlist, (uc) => valueAmountOf(uc)).map((e) => e.uc) : filteredUseCases.filter((uc) => keep.has(uc));
   }
   // REQ-441: pick cards and calculate their value from the defaults. Not in the demo (no ledger) and not without a database and warehouse.
   const bulkOn = !showcase && Boolean(inspireDb && warehouseId && selectedSessionId);

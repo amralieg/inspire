@@ -9,7 +9,7 @@ export const spec = {
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: /^Next/ }).first().click().catch(() => {});
     await page.waitForTimeout(8000);

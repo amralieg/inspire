@@ -21,7 +21,7 @@ for (const viewport of ['desktop', 'laptop']) {
   const openReview = async () => { await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000); await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 }); };
   await snap('V103_rates', 'Value dialog pages: rates table and offline note', async (r) => {
     await openReview();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click(); await dlg(page).waitFor({ timeout: 20000 });
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click(); await dlg(page).waitFor({ timeout: 20000 });
     const rc = dlg(page).getByRole('button', { name: /^Recalculate$/ }); if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
     let all = '';
     for (let k = 0; k < 8; k++) {

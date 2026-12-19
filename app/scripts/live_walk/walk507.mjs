@@ -12,7 +12,7 @@ export const spec = {
     const log = (a.seen = []);
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[data-use-case-row]').getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
     const rc = d.getByRole('button', { name: /^Recalculate$/ });
     if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
