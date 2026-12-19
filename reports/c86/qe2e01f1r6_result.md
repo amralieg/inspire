@@ -28,4 +28,10 @@ B04_open_mvp FAIL desktop+laptop: build run 819561644240029 FAILED with the Type
 B05_mvp_page_data BLOCKED on B04 (no MVP page exists)
 B06_mvp_assets_green BLOCKED on B04 (no MVP assets exist)
 D-33: App inspire-c98-qe2e01f1 confirmed gone (databricks apps list --profile my-aws shows only inspire-c98-qe2e01f1r3). No job, alert, dashboard or Genie space made by r6. Skipped (destructive, previous delete denied by the auto-mode classifier "Reason: [Destructive or Unwanted Actions]"; not retried), listed for Amr: databricks apps delete inspire-c98-qe2e01f1r3 --profile my-aws. Not worked on: REQ-1481 generator fix (owned by its own row), other REQ rows. No code change, so no tests run.
+r6 re-read of r33 runs 785409705748269 (desktop) and 881833057501744 (laptop), both TERMINATED:SUCCESS on my-aws, session 1797685148421567050:
+B01_list_build_mvp PASS desktop+laptop (runs 785409705748269/881833057501744, MVP cell present, 3 Build MVP buttons, console clean)
+B04_open_mvp FAIL desktop+laptop: MVP cell ended as "Building…" after 194s at 15:25Z; App inspire-c98-qe2e01f1 no longer exists (databricks apps get: does not exist or is deleted), so the build job is gone and cannot finish; consistent with the REQ-1481 L-gen hold above
+B05_mvp_page_data FAIL desktop+laptop (Open MVP did not reach a build page, follows B04)
+B06_mvp_assets_green FAIL desktop+laptop (follows B04)
+D-33: App inspire-c98-qe2e01f1 already deleted; no job, alert, dashboard or Genie space created by this session. No code change, no tests run. Not worked on: REQ-1481 generator fix, other REQ rows.
 DONE dc7bb173a
