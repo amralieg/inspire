@@ -1,0 +1,6 @@
+REQ-353 PASS origin/dev b27a6ed39: part (1) 'a data value' inside a column call landed as 87369dc73 (agent) and 660c9418f (test); part (2) one-value column never offered as Grouping landed as 677cd390c (runScope.js groupingChoices, app/frontend/test/groupingOneValue.test.mjs, 2 fail before the fix, 5 pass after); all on dev (git merge-base --is-ancestor). No new fix needed.
+REQ-353_desktop PASS 1440x900 live walk run 39545526535797 (my-gcp, q353nr9), build v1.6.2-rc.9 code 677cd390c, offered all,mode,region, one-value column source_system absent, 0 console errors, 0 4xx/5xx, screenshot REQ-353_desktop.png.
+REQ-353_laptop PASS 1280x800 same run 39545526535797, offered all,mode,region, 0 console errors, 0 4xx/5xx, screenshot REQ-353_laptop.png.
+Re-check on dev b27a6ed39 in this session: groupingOneValue.test.mjs 5 pass 0 fail; noCompanyNames 11 pass; notebook cmp ok. No serverless run submitted: SERVERLESS CI HOLD (node suites) is in force, so the proof for the node suite is the local run plus the q353nr9 live walk.
+D-33: this session created no App, job, alert, dashboard or Genie space. The q353nr9 cleanup (App inspire-c98-q353n, schema c98_wk8_data.q353nr1, walk folders) is recorded done in its result file. Ledger row REQ-353 still reads HANDOFF/OPEN: the coordinator should set it Done citing run 39545526535797.
+DONE b27a6ed39
