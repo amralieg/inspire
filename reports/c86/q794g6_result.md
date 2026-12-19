@@ -1,1 +1,2 @@
 REQ-794 NOT-WALKABLE scratch/c98_q794g6 11d51e68a process ask, not a feature: ledger row is Amr's 2026-12-04 "also start attack the whole ledger now, give me an ETA for all ledger done"; no code path or UI to click. origin/dev already records the verdict in f78510580 (c104w61: PASS, not code) and the prior attempt q794f5 (8fce24218) reached the same result; answered by the coordinator heartbeat ETA. No code or test change; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE 2b22a1e45
