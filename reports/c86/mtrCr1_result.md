@@ -36,5 +36,6 @@ D-33: I created no App, job, alert, dashboard or Genie space besides the py run 
 mtrCr1 continuation (tip of mtrC 23527c2854e0f618246fbf9c2aac3b501611ed94, result doc d7b37c38d)
 py run 485432923728192 my-uae: PASS 30/30 (test_serverless_ci.py).
 Re-checks on this branch: noCompanyNames pass 11 fail 0; bundle-agent-notebook.mjs leaves no diff; both notebook copies cmp-identical.
-Backend serverless run: NOT SUBMITTED (hold D-G13-14); node suites proven on GitHub CI instead, see run cited below if dispatched.
+Backend serverless run: NOT SUBMITTED (hold D-G13-14); node suites proven on GitHub CI instead, GitHub CI run 50453875667 on scratch/c98_mtrCr1 (workflow_dispatch ci.yml, result pending).
 D-33: no App, job, alert, dashboard or Genie space created by mtrCr1.
+WAITING 50453875667 github-ci read the GitHub CI run result (gh run view 50453875667 --repo amralieg/inspire); then append failures also red on dev and write DONE 7325251b18d43e9cb89ef07918da2ec04b82d7a3's successor sha
