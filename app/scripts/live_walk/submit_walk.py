@@ -31,6 +31,12 @@ def grant_body(app_sp):
     return {"access_control_list": [{"service_principal_name": app_sp, "permission_level": "CAN_MANAGE"}]}
 
 
+def walk_extra(extra, app_sp):
+    # REQ-515: the lifecycle walk makes its own output folder and needs --app-sp to give the App CAN MANAGE there (run 112857149589844 died at L02 without it);
+    # the submitter already holds the id for --grant-app-sp, so it hands the same id to the walk unless the caller passed one.
+    return list(extra) + (["--app-sp", app_sp] if app_sp and "--app-sp" not in extra else [])
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", required=True)
@@ -52,7 +58,7 @@ if __name__ == "__main__":
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
     classic = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version} if a.classic_node_type else None
-    spec = job_spec(a.name, ws, a.app, a.script, a.extra, classic)
+    spec = job_spec(a.name, ws, a.app, a.script, walk_extra(a.extra, a.grant_app_sp), classic)
     f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump(spec, f); f.close()
     out = subprocess.run(["databricks", "jobs", "submit", "--no-wait", "--json", "@" + f.name, "--profile", a.profile, "-o", "json"],
                          capture_output=True, text=True)
