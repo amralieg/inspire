@@ -1327,14 +1327,14 @@ ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
 class DeployedSettingsTest(unittest.TestCase):
-    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
+    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True, create=(409, "App already exists")):
         calls, deployed, polls = [], [], {"n": 0}
         defaults = list(defaults) if defaults is not None else None
 
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
-                return Resp(409, {}, "App already exists")
+                return Resp(create[0], {}, create[1])
             if path == "/api/2.0/workspace/import":
                 return Resp(imported[0], {}, imported[1])
             if method == "POST" and path == "/api/2.0/apps/inspire-ai/deployments":
@@ -1354,7 +1354,7 @@ class DeployedSettingsTest(unittest.TestCase):
                 polls["n"] += 1
                 done = deployed and polls["n"] >= polls_to_succeed
                 state = {"deployment_id": deployed[-1] if deployed else "", "status": {"state": "SUCCEEDED" if done else "IN_PROGRESS"}}
-                return {"url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": "go/inspire v1.4.0",
+                return {"name": "inspire-ai", "url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": "go/inspire v1.4.0",
                         "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES), "service_principal_client_id": "SPNEW",
                         "service_principal_name": "app-sp", **({"active_deployment": state} if done else {"pending_deployment": state})}
             if path.startswith("/api/2.0/apps/inspire-ai/deployments/"):
@@ -1415,6 +1415,31 @@ class DeployedSettingsTest(unittest.TestCase):
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def test_an_existing_app_is_reused_when_the_workspace_is_at_its_app_limit(self):
+        limit = (400, "Failed to create app inspire-ai. Workspace has reached the maximum limit of 100 apps.")
+        calls, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], create=limit)
+        self.assertIn("App exists: inspire-ai", said)
+        self.assertNotIn("Create failed", str(error))
+
+    def test_a_missing_app_at_the_app_limit_still_fails_the_create(self):
+        def api(method, path, body=None):
+            return Resp(400, {}, "reached the maximum limit of 100 apps")
+
+        def api_get(path):
+            if path.startswith("/api/2.0/apps/"):
+                raise RuntimeError("404")
+            return {"Resources": []}
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/x", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh",
+               "NOTEBOOK_PATH": "/n", "SP_NAME": "sp", "APP_NAME": "inspire-ai", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        try:
+            with self.assertRaises(RuntimeError) as caught, contextlib.redirect_stdout(io.StringIO()):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("Create failed", str(caught.exception))
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
