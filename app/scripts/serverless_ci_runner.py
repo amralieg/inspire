@@ -83,6 +83,14 @@ def shard_files(files, i, n):
     return sorted(files)[i - 1::n]
 
 
+def _wants(path, glob_):
+    """A glob matches the path or basename; a bare test name (no wildcard) also matches its test file (name_test.py, test_name.py, name.test.js)."""
+    base = os.path.basename(path)
+    if fnmatch.fnmatch(path, glob_) or fnmatch.fnmatch(base, glob_):
+        return True
+    return not any(c in glob_ for c in "*?[") and re.fullmatch(r"(test_)?%s(_test|\.test)?\.(py|js|mjs)" % re.escape(glob_), base) is not None
+
+
 def collect(root, suite, files_globs=""):
     base, patterns = SUITE_ROOT[suite]
     found = set()
@@ -91,7 +99,7 @@ def collect(root, suite, files_globs=""):
     found = {os.path.relpath(p, root) for p in found if "node_modules" not in p}
     if files_globs:
         wanted = [g for g in files_globs.split(",") if g]
-        found = {p for p in found if any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(os.path.basename(p), g) for g in wanted)}
+        found = {p for p in found if any(_wants(p, g) for g in wanted)}
     return sorted(found)
 
 

@@ -115,6 +115,9 @@ class Cli:
 
 
 def archive(repo, sha, dest):
+    # `git archive` from a subfolder snapshots only that subtree: always archive from the work tree root.
+    top = subprocess.run(["git", "-C", repo, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    repo = top.stdout.strip() if top.returncode == 0 and top.stdout.strip() else repo
     with open(dest, "wb") as out:
         a = subprocess.Popen(["git", "-C", repo, "archive", sha], stdout=subprocess.PIPE)
         g = subprocess.Popen(["gzip"], stdin=a.stdout, stdout=out)

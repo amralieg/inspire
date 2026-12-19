@@ -209,3 +209,37 @@ def test_a_signal_death_also_drops_files_that_import_a_sibling_test_module_that_
     sel = ["v197_a_test.py", "v198_b_test.py", "v199_c_test.py"]
     kept, dropped = ci.drop_mentioning(str(tmp_path), sel, "psycopg")
     assert kept == ["v199_c_test.py"] and dropped == ["v197_a_test.py", "v198_b_test.py"]
+
+
+def test_archive_from_a_subfolder_still_snapshots_the_whole_repo(tmp_path):
+    """REQ-1460, REQ-229: runs on my-aws got a 270-entry snapshot of app/scripts only (--repo defaults to '.'), so no tests existed: 'no test files selected'."""
+    import subprocess
+    import tarfile
+    top = tmp_path / "r"
+    (top / "sub").mkdir(parents=True)
+    (top / "root.txt").write_text("x")
+    (top / "sub" / "in.txt").write_text("y")
+    git = ["git", "-C", str(top), "-c", "user.email=a@b.c", "-c", "user.name=n"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "."], check=True)
+    subprocess.run(git + ["commit", "-qm", "m"], check=True)
+    sha = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    dest = tmp_path / "s.tgz"
+    ci.archive(str(top / "sub"), sha, str(dest))
+    with tarfile.open(dest) as tf:
+        names = tf.getnames()
+    assert "root.txt" in names and "sub/in.txt" in names
+
+
+def test_a_bare_test_name_selects_its_test_file_in_every_suite(tmp_path):
+    """REQ-1460, REQ-232, REQ-241: backend run 350322691759730 and frontend run 812171277099367 passed bare names (req178Grants, liveSideVersion.ui) that matched nothing."""
+    from serverless_ci_runner import collect
+    for rel in ("app/backend/test/req178Grants.test.js", "app/backend/test/req178GrantsMore.test.js",
+                "app/frontend/test/ui/liveSideVersion.ui.test.mjs", "app/agent/tests/unit/rc2_fix_page_copy_test.py",
+                "app/agent/tests/unit/test_req227_status_words.py"):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("")
+    assert collect(str(tmp_path), "backend", "req178Grants") == ["app/backend/test/req178Grants.test.js"]
+    assert len(collect(str(tmp_path), "frontend", "liveSideVersion.ui")) == 1
+    assert len(collect(str(tmp_path), "py", "rc2_fix_page_copy,req227_status_words")) == 2
