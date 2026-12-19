@@ -10,3 +10,4 @@ Continuation wk36r2: installer run 832905001375380 = TERMINATED:SUCCESS on my-gc
 Hash check: exported deployed frontend/dist/index.html references assets/index-Cvo2vtHT.js and assets/index-BHxzpTyg.css = the repo build's index.html. The served URL needs OAuth and no token was minted, so the HTTP-served hash was not fetched.
 REQ-701 NOT-WALKABLE repo-docs row, no product surface, so no browser walk or screenshots at either viewport. Evidence: `node --test backend/test/noCompanyNames.test.js backend/test/repoLedger.test.js` from app/ = 15 tests, 15 pass, 0 fail; cmp of the two agent notebooks identical. No code changed, so no bundle or frontend rebuild.
 Created for this walk (D-33): none (no App, job, alert, dashboard or Genie space created; no run submitted in this session).
+DONE 2381764d4
