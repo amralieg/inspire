@@ -16,3 +16,4 @@ REQ-607 BLOCKED not walked: the session stayed at discovery (Review shows MVPS L
 REQ-614 PASS (pre-walk evidence, no UI) dry-run of dev 8e6c7589c: work-folder assets are hard links to the shared cache (inode 17882374, 13 links), no -b scratch folder left
 REQ-612 PASS: see row above (walk612 run 973846383554870)
 D-33 cleanup on my-aws: deleted App inspire-c98-wb47 (apps list shows none), schema amr_ali_cat_02.c98_wb47_fx (DROP SCHEMA CASCADE SUCCEEDED), installer folder /Users/amr.ali@databricks.com/c98wb47s (gone); no job named for wb47 remained; the App discovery job 447308297342260 ended TERMINATED:SUCCESS. Kept: walk result folders under /Workspace/Users/amr.ali@databricks.com/walks (evidence screenshots). Session rows in amr_ali_cat._inspire.__inspire_usecases for session 1797672504258566420 left in the shared table (not dropped). Not done: REQ-607 MVP walk.
+DONE a86d42f76
