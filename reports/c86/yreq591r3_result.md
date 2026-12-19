@@ -7,3 +7,4 @@ Lines added/removed: src 0/0, tests 0/0.
 r3 (continues yreq591r2): read r2's result; run 281642996508132 was already read and the PASS row, D-33 cleanup and push were done by r2. Nothing new was run.
 REQ-591 PASS (1440x900) | BLOCKED (1280x800): the scratch App was deleted by D-33 cleanup, and D-C109-1 forbids creating an App; the existing Apps (e.g. my-gcp inspire-c98-*) belong to other builders and are not mine to install onto; walkc104w51.mjs --launch is desktop-only anyway. Code is on dev (agent 6f024b2b7, e13a88b67, bbb5d21bd; tests T-591-A-01); the coordinator can assign a 1280x800 pass on an App it names.
 Lines added/removed: src 0/0, tests 0/0.
+DONE 8e5d5fd96
