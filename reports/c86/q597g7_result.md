@@ -1,0 +1,5 @@
+# q597g7: REQ-597 (High)
+REQ-597 FIXED-ON-DEV scratch/c98_q597g7 b27a6ed39 origin/dev already carries the fixes: 3e3633ce4 (A7 picker locked rows name the missing grant and owner), 785dfad1b (merge), 269cca5d4 (A9 viewer rows name table owner), c9164ef66 (A9/A10/SEC-01 grouped grants), 49a24c900 and 863448ef5 (AT2 inline schema grant), 7ae4d6922 (B1 warehouse CAN_MANAGE). No code change needed. Earlier builders: q597 (NOT-WALKABLE d21cbbed3), q597n (BLOCKED, no non-admin principal, REQ-758 / DECISION-597-Q1); c104w11r4 walked the A7 refusal on both viewports, PASS (run 288163845574835, my-gcp, read only).
+Live walk of the full least-privilege path is NOT-WALKABLE: every my-* profile is workspace admin, so it would pass trivially. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). Not worked: live non-admin walk.
+Serverless proof: backend suite (modelAccess, launchModelAccess, implementAppWarehouse tests) on my-aws, run 937384025349212, sha b27a6ed395526c2791a7179cc053d30f7a29f98e.
+WAITING 937384025349212 my-aws read the run result (databricks jobs get-run-output --profile my-aws), append PASS/FAIL line, write DONE b27a6ed39
