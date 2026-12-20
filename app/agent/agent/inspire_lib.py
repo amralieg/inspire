@@ -37741,6 +37741,7 @@ class DatabricksInspire:
                 self.logger.info(f"Generate mode: preserving existing session directory {self.session_output_dir}.")
 
             self._ensure_output_directories()
+            self._grant_app_output_folder()
         except Exception as e:
             self.logger.error(f"Failed to create workspace directories: {redact_error(e)}")
         try:
@@ -38426,6 +38427,23 @@ class DatabricksInspire:
             self.logger.warning(f"{inspire_plural(len(failed_dirs), 'output directory', 'output directories')} could not be pre-created; each artifact writer recreates its parent folder before writing: {failed_dirs}")
         else:
             self.logger.info(f"Successfully ensured all output directories.")
+
+    def _grant_app_output_folder(self) -> list:
+        """REQ-025/REQ-097: the go/inspire App saves the run's strategy document and other documents into docs_<session id> under the run's
+        output folder, so its service principal gets CAN_MANAGE there when the run makes the folder: the person never opens or shares it.
+        A refusal is a warning in the log; the run goes on."""
+        principal = self._implement_inspire_principal()
+        if not principal:
+            return []
+        folder = self.session_output_dir
+        try:
+            found = self._implement_api("GET", "/api/2.0/workspace/get-status", query={"path": folder})
+            self._implement_grant("directories", found["object_id"], [{"type": "service_principal", "name": principal}], "CAN_MANAGE")
+        except Exception as error:
+            warning = f"the go/inspire App could not be given CAN MANAGE on the run folder {folder}, so it cannot save the strategy document there: {redact_error(error)[:300]}"
+            self.logger.warning(warning)
+            return [warning]
+        return []
 
     @staticmethod
     def _require_use_cases(rows, step: str, language: str):

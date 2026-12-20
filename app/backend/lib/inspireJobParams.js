@@ -208,6 +208,15 @@ function withReadableTables(params, tables) {
   return params;
 }
 
+/** REQ-025/REQ-097: the App's own principal id goes to every Discover job, so the run grants it CAN MANAGE on the run folder it makes and the App
+ * can always save the strategy document there. A client value never survives; an empty id leaves the param unset. */
+function withAppPrincipal(params, clientId) {
+  delete params[IMPLEMENT_INSPIRE_CLIENT_PARAM];
+  const id = String(clientId || '').trim();
+  if (id) params[IMPLEMENT_INSPIRE_CLIENT_PARAM] = id;
+  return params;
+}
+
 /** REQ-593a: the snapshot path the launch wrote; a client value never survives, and an empty path leaves the param unset. */
 function withMetadataSnapshot(params, path) {
   delete params[METADATA_SNAPSHOT_PARAM];
@@ -695,6 +704,7 @@ module.exports = {
   withChosenTableScope,
   withReadableTables,
   withMetadataSnapshot,
+  withAppPrincipal,
   previewScopesOf,
   validateRelationshipParams,
   parseMaybeJson,
