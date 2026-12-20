@@ -757,6 +757,7 @@ class GrantPlanTest(unittest.TestCase):
     def grant(self, data, listed=("main", "sales", "finance", "samples", "system", "inspire_lakebase"), rights=None, owners=None, catalog="main",
               admin="metastore-admins", fail=None, api=None, lakebase=LAKEBASE, schema_mode=False,
               notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None):
+        self.database_create = mock.MagicMock(return_value=getattr(self, "create_result", (True, "CREATE on the Lakebase database: ✅")))
         out = io.StringIO()
         # REQ-456: what a fresh App service principal holds on the catalog: its only group is account users, and the Inspire principal holds its own grants
         fresh = {"account users": ("USE_CATALOG",), "SP": ("USE_CATALOG", "BROWSE", "CREATE_SCHEMA"), **(fresh or {})}
@@ -812,7 +813,7 @@ class GrantPlanTest(unittest.TestCase):
         ctx["DATA_ALL_PICKED"] = data_all
         self.ctx = ctx  # kept even when the step raises, so a stop can be inspected
         with contextlib.redirect_stdout(out), mock.patch.object(setup, "LAKEBASE_POLL_S", 0), \
-                mock.patch.object(setup, "_lakebase_database_create", return_value=(True, "CREATE on the Lakebase database: ✅")):  # REQ-149: its own tests are in test_req149_database_create
+                mock.patch.object(setup, "_lakebase_database_create", self.database_create):  # REQ-149: the GRANT itself is tested in test_req149_database_create
             setup.step_grant_permissions(ctx)
         self.ctx = ctx
         # REQ-456: the account users grants have their own tests; the plan lists below are the App principal's
@@ -1207,6 +1208,25 @@ class LakebaseSetupTest(unittest.TestCase):
         self.assertEqual([c[1] for c in calls if c[1] == ENDPOINT_PATH], [ENDPOINT_PATH] * 3, "the catalog waits for the endpoint")
         self.assertIn(("PATCH", PROJECT_GRANT_PATH, {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}]}), calls)
         self.assertIn(f"CAN_MANAGE on Lakebase project {LAKEBASE['project']}, so the Apps Implement builds can read Lakebase: ✅", said)
+
+    def test_the_install_runs_the_lakebase_database_grant_once_for_the_app_identity_when_lakebase_is_ready(self):
+        """REQ-149: the real call site; with the guard removed or disabled this fails."""
+        api, _ = lakebase_api(catalog=((200, {"status": BOUND["spec"]}),))
+        self.grant([], listed=("main",), api=api)
+        self.database_create.assert_called_once()
+        args = self.database_create.call_args.args
+        self.assertEqual((args[1], args[2]), ("SP", LAKEBASE))
+
+    def test_the_lakebase_database_grant_is_not_run_when_lakebase_is_not_ready(self):
+        api, _ = lakebase_api(make_catalog=REFUSED_CATALOG)
+        self.grant([], listed=("main",), api=api)
+        self.database_create.assert_not_called()
+
+    def test_a_refused_lakebase_database_grant_puts_its_line_in_the_summary(self):
+        self.create_result = (False, "SP could not be given CREATE on the Lakebase database (boom)")
+        api, _ = lakebase_api(catalog=((200, {"status": BOUND["spec"]}),))
+        self.grant([], listed=("main",), api=api)
+        self.assertEqual(self.ctx["LAKEBASE_SUMMARY"], "⚠️ SP could not be given CREATE on the Lakebase database (boom)")
 
     def test_a_reinstall_creates_nothing_and_grants_again(self):
         api, calls = lakebase_api(catalog=((200, {"status": BOUND["spec"]}),))

@@ -1937,13 +1937,14 @@ def _lakebase_project_access(api, sp, project):
     )
 
 
-def _lakebase_psycopg():
-    """psycopg for the one database statement the install runs; None when the notebook lacks it (nothing is installed at run time)."""
-    try:
-        import psycopg
-        return psycopg
-    except ImportError:
-        return None
+def _lakebase_driver():
+    """The Postgres driver the notebook already ships (psycopg2 on serverless; psycopg when present), or None. Nothing is installed at run time."""
+    for name in ("psycopg2", "psycopg"):
+        try:
+            return __import__(name)
+        except ImportError:
+            continue
+    return None
 
 
 def _lakebase_database_create(ctx, sp, lakebase, connect=None):
@@ -1954,7 +1955,7 @@ def _lakebase_database_create(ctx, sp, lakebase, connect=None):
     fallback = (f"Lakebase owner can run GRANT CREATE ON DATABASE {lakebase['database']} TO \"{sp}\", or run this installer again; "
                 f"{LAKEBASE_DELTA}")
     if connect is None:
-        driver = _lakebase_psycopg()
+        driver = _lakebase_driver()
         if driver is None:
             return False, f"The installer cannot reach Lakebase from this notebook. A {fallback}"
         connect = driver.connect
@@ -1974,9 +1975,14 @@ def _lakebase_database_create(ctx, sp, lakebase, connect=None):
         return False, f"Databricks gave the installer no Lakebase connection ({_lakebase_said(token if host else found)}). A {fallback}"
     quote = lambda name: '"' + str(name).replace('"', '""') + '"'
     try:
-        with connect(host=host, port=5432, dbname=lakebase["database"], user=me, password=str((token.json() or {}).get("token") or ""),
-                     sslmode="require", connect_timeout=30, autocommit=True) as conn, conn.cursor() as cur:
+        conn = connect(host=host, port=5432, dbname=lakebase["database"], user=me, password=str((token.json() or {}).get("token") or ""),
+                       sslmode="require", connect_timeout=30)
+        try:
+            conn.autocommit = True
+            cur = conn.cursor()
             cur.execute(f"GRANT CREATE ON DATABASE {quote(lakebase['database'])} TO {quote(sp)}")
+        finally:
+            conn.close()
     except Exception as exc:
         return False, f"{sp} could not be given CREATE on the Lakebase database ({' '.join(str(exc).split())[:200]}). A {fallback}"
     return True, f"CREATE on the Lakebase database {lakebase['database']} for {sp}, so Implement copies each App's data into Lakebase: ✅"

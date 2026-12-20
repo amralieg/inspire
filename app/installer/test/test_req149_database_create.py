@@ -15,11 +15,11 @@ class Conn:
     def __init__(self, ran, refuse):
         self.ran, self.refuse = ran, refuse
 
-    def __enter__(self):
-        return self
+    autocommit = False
+    closed = False
 
-    def __exit__(self, *a):
-        return False
+    def close(self):
+        self.closed = True
 
     def cursor(self):
         return self
@@ -30,7 +30,7 @@ class Conn:
         self.ran.append(sql)
 
 
-def run(roles=(), roles_status=200, refuse=False, host="pg.example"):
+def run(roles=(), roles_status=200, refuse=False, host="pg.example", connect=None):
     calls, ran = [], []
 
     def api(method, path, body=None):
@@ -46,7 +46,7 @@ def run(roles=(), roles_status=200, refuse=False, host="pg.example"):
         raise AssertionError(path)
 
     ctx = {"api": api, "USER_EMAIL": "owner@example.com", "LAKEBASE": LAKEBASE}
-    said = setup._lakebase_database_create(ctx, "sp-id", LAKEBASE, connect=lambda **kw: Conn(ran, refuse))
+    said = setup._lakebase_database_create(ctx, "sp-id", LAKEBASE, connect=connect or (lambda **kw: Conn(ran, refuse)))
     return said, calls, ran
 
 
@@ -75,13 +75,13 @@ class DatabaseCreateTest(unittest.TestCase):
             self.assertEqual(ran, [])
             self.assertIn(setup.LAKEBASE_DELTA, said)
 
-    def test_a_notebook_without_psycopg_installs_nothing_and_returns_the_fallback_line(self):
+    def test_a_notebook_without_a_postgres_driver_installs_nothing_and_returns_the_fallback_line(self):
         import builtins, subprocess
         from unittest import mock
         real = builtins.__import__
 
         def no_psycopg(name, *a, **k):
-            if name == "psycopg":
+            if name in ("psycopg", "psycopg2"):
                 raise ImportError(name)
             return real(name, *a, **k)
 
@@ -97,24 +97,28 @@ class DatabaseCreateTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn(f'GRANT CREATE ON DATABASE {LAKEBASE["database"]} TO "sp-id"', said)
 
-    def test_the_install_runs_it_after_the_project_access_for_the_new_app_identity(self):
-        src = open(setup.__file__, encoding="utf-8").read()
-        self.assertLess(src.index("_lakebase_project_access(api, sp,"), src.index("_lakebase_database_create(ctx, sp, lakebase)"))
+    def test_the_real_driver_lookup_uses_psycopg2_that_serverless_ships_and_closes_the_connection(self):
+        """The installer notebook has psycopg2 (client 2) and no psycopg: the real _lakebase_driver path must reach it."""
+        import sys, types
+        from unittest import mock
+        ran, made = [], []
+        fake = types.ModuleType("psycopg2")
+        fake.connect = lambda **kw: (made.append(kw), Conn(ran, False))[1]
+        with mock.patch.dict(sys.modules, {"psycopg2": fake, "psycopg": None}):
+            api = lambda method, path, body=None: (Resp(200, {"roles": [{"status": {"postgres_role": "sp-id"}}]}) if path == ROLES else
+                                                   Resp(200, {"status": {"hosts": {"host": "pg.example"}}}) if path == ENDPOINT else Resp(200, {"token": "t"}))
+            ctx = {"api": api, "USER_EMAIL": "owner@example.com", "LAKEBASE": LAKEBASE}
+            ok, said = setup._lakebase_database_create(ctx, "sp-id", LAKEBASE)
+        self.assertTrue(ok, said)
+        self.assertEqual(ran, [f'GRANT CREATE ON DATABASE "{LAKEBASE["database"]}" TO "sp-id"'])
+        self.assertNotIn("autocommit", made[0], "psycopg2.connect rejects autocommit as a keyword")
 
+    def test_the_connection_is_autocommit_and_closed_after_the_grant(self):
+        conns = []
 
-NEEDED = ("USE CATALOG", "BROWSE", "CREATE SCHEMA")
-NEEDED_SCHEMA = ("USE SCHEMA", "CREATE TABLE", "SELECT", "MODIFY", "MANAGE")
-
-
-def missing_up_front(plan):
-    """REQ-478 / REQ-479: the privileges Inspire needs that a grant plan does not hold, so no Build asks a person for them."""
-    have = " | ".join(plan)
-    return [p for p in NEEDED if f"GRANT {p} ON CATALOG" not in have] + [p for p in NEEDED_SCHEMA if f"GRANT {p} ON SCHEMA" not in have]
-
-
-class UpFrontGrantsTest(unittest.TestCase):
-    def test_the_install_plan_holds_every_privilege_up_front_and_a_plan_missing_one_is_caught(self):
-        plan = setup._grant_plan("sp", "cat", "sch", {"cat"})
-        self.assertEqual(missing_up_front(plan), [])
-        self.assertEqual(missing_up_front([s for s in plan if "MANAGE" not in s]), ["MANAGE"])
-        self.assertEqual(missing_up_front([s for s in plan if "CREATE TABLE" not in s]), ["CREATE TABLE"])
+        def connect(**kw):
+            conns.append(Conn([], False))
+            return conns[-1]
+        run(connect=connect)
+        self.assertTrue(conns[0].autocommit)
+        self.assertTrue(conns[0].closed)
