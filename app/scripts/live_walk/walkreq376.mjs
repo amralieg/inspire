@@ -1,12 +1,12 @@
 // REQ-376: in the Link dialog each column pair is added at once on Link (no Done / Add link step), several pairs in a row, all kept after Close.
 // Usage: [--tables cat.sch.t1,cat.sch.t2]; the two tables must have columns to pair (default fixture: orders.customer_id/amount/order_id, customers.customer_id/full_name/city).
 import { checks, main } from './rowwalk.mjs';
-import { driveToFilters, openByHand, tablesOf } from './walk121lib.mjs';
+import { driveToFilters, tablesOf } from './walk121lib.mjs';
 export const PAIRS = [['customer_id', 'customer_id'], ['amount', 'full_name'], ['order_id', 'city']]; // [orders column, customers column]
 export const spec = {
   id: 'REQ-376', title: 'Link several column pairs; each is added at once, no Done step', needs: [],
   route: () => '/#/home',
-  async steps(page, a) { await driveToFilters(page, a); await openByHand(page); await page.locator('[data-relationships]').waitFor({ timeout: 30000 }); },
+  async steps(page, a) { await driveToFilters(page, a, 'links'); },
   async expect(page, a) {
     const c = checks(); const [t1, t2] = tablesOf(a).map((t) => t.split('.').pop()); // customers, orders
     await page.locator('[data-list="source"]').getByRole('button', { name: t2, exact: true }).click();

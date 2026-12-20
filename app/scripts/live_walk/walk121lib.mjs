@@ -12,7 +12,7 @@ async function next(page, label) {
   await b.click(); await settle(page, 2500);
 }
 
-export async function driveToFilters(page, a) {
+export async function driveToFilters(page, a, until = 'filters') {
   const tables = tablesOf(a); const [cat, sch] = tables[0].split('.');
   await page.getByRole('button', { name: 'Get Started' }).first().click({ timeout: 20000 }); await settle(page, 3000);
   await page.getByRole('button', { name: 'Start New Discovery' }).first().click({ timeout: 20000 }); await settle(page, 2000);
@@ -31,6 +31,7 @@ export async function driveToFilters(page, a) {
   const all = page.getByRole('button', { name: 'Select all', exact: true }).first();
   if (await all.count()) await all.click().catch(() => {});
   await next(page, 'classify'); await page.locator('[data-wiz-step=links]').waitFor({ timeout: 60000 });
+  if (until === 'links') { await page.locator('[data-wiz-join-add]').click({ timeout: 90000 }); await page.locator('[data-relationships]').waitFor({ timeout: 90000 }); return tables; }
   await next(page, 'links'); await page.locator('[data-wiz-step=filters]').waitFor({ timeout: 60000 });
   return tables;
 }

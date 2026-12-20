@@ -1,11 +1,11 @@
 // REQ-371: Relationships are two lists side by side, Source tables and Target tables (the tables picked in the UC step); the person picks one table in each, then a Link button between them.
 // Usage: [--tables cat.sch.t1,cat.sch.t2]. Drives the wizard to Filters, opens "Set filters by hand".
 import { checks, main } from './rowwalk.mjs';
-import { driveToFilters, openByHand, tablesOf } from './walk121lib.mjs';
+import { driveToFilters, tablesOf } from './walk121lib.mjs';
 export const spec = {
   id: 'REQ-371', title: 'Relationships: Source and Target lists side by side, pick one table each, Link between them', needs: [],
   route: () => '/#/home',
-  async steps(page, a) { await driveToFilters(page, a); await openByHand(page); await page.locator('[data-relationships]').waitFor({ timeout: 30000 }); },
+  async steps(page, a) { await driveToFilters(page, a, 'links'); },
   async expect(page, a) {
     const c = checks(); const [t1, t2] = tablesOf(a).map((t) => t.split('.').pop());
     const src = page.locator('[data-list="source"]'); const tgt = page.locator('[data-list="target"]');

@@ -14,8 +14,13 @@ export const spec = {
     c.ok(n >= 2, `expected the column in ${tables.length} tables, found ${n} rows`);
     for (const t of tables) {
       c.ok((await page.getByRole('button', { name: `Row filter on ${col} in ${t}` }).count()) === 1, `Row filter missing for ${col} in ${t}`);
-      c.ok((await page.getByRole('button', { name: `Load groups on ${col} in ${t}` }).count()) === 1, `Load groups missing for ${col} in ${t}`);
     }
+    // Load groups is offered for a text column only: search one (default city in customers).
+    const tcol = a.textcol || 'city'; const ttab = a.texttable || tables[0];
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill(tcol); await page.locator(`[data-column-hit="${tcol}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
+    c.ok((await page.getByRole('button', { name: `Row filter on ${tcol} in ${ttab}` }).count()) === 1, `Row filter missing for ${tcol} in ${ttab}`);
+    c.ok((await page.getByRole('button', { name: `Load groups on ${tcol} in ${ttab}` }).count()) === 1, `Load groups missing for ${tcol} in ${ttab}`);
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill(col.slice(0, -2)); await page.locator(`[data-column-hit="${col}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
     await page.getByRole('button', { name: `Row filter on ${col} in ${tables[0]}` }).click();
     c.ok((await page.getByRole('group', { name: `New row filter on ${col} in ${tables[0]}` }).count()) === 1, 'Row filter did not open the filter on that table');
     return c.failures;

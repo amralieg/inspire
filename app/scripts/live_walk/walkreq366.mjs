@@ -4,7 +4,7 @@ import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-366', title: 'Start page: run shows its saved profile, Download profile works, disabled without one', needs: ['withprofile', 'noprofile'],
   route: () => '/#/home',
-  async steps(page) { await page.getByRole('button', { name: 'Get Started' }).first().click({ timeout: 20000 }); await page.getByRole('button', { name: 'Start New Discovery' }).first().waitFor({ timeout: 60000 }); },
+  async steps(page) { await page.getByRole('button', { name: 'Get Started' }).first().click({ timeout: 20000 }); await page.getByRole('button', { name: 'Start New Discovery' }).first().waitFor({ timeout: 60000 }); await page.getByRole('button', { name: 'View all runs' }).first().click({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(4000); },
   async expect(page, a) {
     const c = checks();
     const withP = page.locator(`[data-run="${a.withprofile}"]`); const noP = page.locator(`[data-run="${a.noprofile}"]`);
