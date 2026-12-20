@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [dev]
   workflow_dispatch:
+    inputs:
+      full:
+        description: run every suite at full fan-out (dev pushes always do); default is the per-merge gate
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -29,10 +34,40 @@ env:
     weasyprint==70.0
 
 jobs:
+  plan:
+    name: plan suites and shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.p.outputs.full }}
+      backend: ${{ steps.p.outputs.backend }}
+      frontend: ${{ steps.p.outputs.frontend }}
+      frontend_unit: ${{ steps.p.outputs.frontend_unit }}
+      shell: ${{ steps.p.outputs.shell }}
+      python: ${{ steps.p.outputs.python }}
+      installer: ${{ steps.p.outputs.installer }}
+      frontend_shards: ${{ steps.p.outputs.frontend_shards }}
+      frontend_unit_shards: ${{ steps.p.outputs.frontend_unit_shards }}
+      shell_shards: ${{ steps.p.outputs.shell_shards }}
+      python_shards: ${{ steps.p.outputs.python_shards }}
+      python_count: ${{ steps.p.outputs.python_count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: p
+        # REQ-1474: a scratch dispatch or pull request is a merge gate (changed suites only, fewer shards); dev runs everything
+        run: |
+          git fetch -q origin dev
+          git diff --name-only origin/dev...HEAD > "$RUNNER_TEMP/changed.txt" || : > "$RUNNER_TEMP/changed.txt"
+          python3 .github/scripts/ci_plan.py "${{ github.event_name }}" "${{ github.ref }}" "${{ inputs.full || 'false' }}" "$RUNNER_TEMP/changed.txt"
+
   backend:
+    needs: plan
+    if: needs.plan.outputs.backend == 'true'
     name: backend node suite
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,13 +94,15 @@ jobs:
         working-directory: app
 
   frontend:
-    name: frontend browser suite ${{ matrix.shard }}/4
+    needs: plan
+    if: needs.plan.outputs.frontend == 'true'
+    name: frontend browser suite ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.plan.outputs.frontend_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,17 +119,19 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           working-directory: app/frontend
-      - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/4 --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'
+      - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/${{ strategy.job-total }} --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'
         working-directory: app/frontend
 
   frontend-unit:
-    name: frontend unit suite ${{ matrix.shard }}/6
+    needs: plan
+    if: needs.plan.outputs.frontend_unit == 'true'
+    name: frontend unit suite ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: ${{ fromJSON(needs.plan.outputs.frontend_unit_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -110,17 +149,19 @@ jobs:
         with:
           working-directory: app/frontend
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer poppler-utils  # c29PageFill2 renders Word with soffice, pdftoppm, pdftotext
-      - run: node --test --test-reporter=spec --test-concurrency=3 --test-shard=${{ matrix.shard }}/6 --test-timeout=120000 'test/*.test.mjs'
+      - run: node --test --test-reporter=spec --test-concurrency=3 --test-shard=${{ matrix.shard }}/${{ strategy.job-total }} --test-timeout=120000 'test/*.test.mjs'
         working-directory: app/frontend
 
   app-shell-web:
-    name: app_shell web suite ${{ matrix.shard }}/4
+    needs: plan
+    if: needs.plan.outputs.shell == 'true'
+    name: app_shell web suite ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.plan.outputs.shell_shards) }}
     defaults:
       run:
         working-directory: app/agent/agent/app_shell/web
@@ -136,16 +177,18 @@ jobs:
         with:
           working-directory: app/agent/agent/app_shell/web
       - run: npm run -s build
-      - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/4 --test-timeout=120000 'test/*.test.mjs'
+      - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/${{ strategy.job-total }} --test-timeout=120000 'test/*.test.mjs'
 
   python-unit:
-    name: python unit ${{ matrix.shard }}/10
+    needs: plan
+    if: needs.plan.outputs.python == 'true'
+    name: python unit ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: ${{ fromJSON(needs.plan.outputs.python_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -166,7 +209,7 @@ jobs:
         working-directory: app/agent
         env:
           SHARD: ${{ matrix.shard }}
-          SHARDS: "10"
+          SHARDS: ${{ needs.plan.outputs.python_count }}
           INSPIRE_PRE_314_PYTHON: ${{ steps.serverless-compat.outputs.python-path }}
         run: |
           mapfile -t files < <(python - <<'PY'
@@ -190,6 +233,8 @@ jobs:
           python -m pytest -q -rfE -p no:cacheprovider --timeout=600 --durations=0 --durations-min=0.05 -o faulthandler_timeout=25 "${files[@]}"
 
   installer:
+    needs: plan
+    if: needs.plan.outputs.installer == 'true'
     name: installer suite
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -204,6 +249,7 @@ jobs:
       - run: python -m pytest -q -rfE -p no:cacheprovider --timeout=900 app/installer/test app/scripts/live_walk/test
 
   checks:
+    needs: plan
     name: notebook, size, embed and leak checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -287,8 +333,8 @@ jobs:
   gate:
     name: release gate
     if: always()
-    needs: [backend, frontend, frontend-unit, app-shell-web, python-unit, installer, checks]
+    needs: [plan, backend, frontend, frontend-unit, app-shell-web, python-unit, installer, checks]
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo '${{ toJSON(needs) }}' | python3 -c "import json,sys; n=json.load(sys.stdin); bad=[k for k,v in n.items() if v['result']!='success']; print('failed:', bad or 'none'); sys.exit(1 if bad else 0)"
+          echo '${{ toJSON(needs) }}' | python3 -c "import json,sys; n=json.load(sys.stdin); bad=[k for k,v in n.items() if v['result'] not in (('success',) if k=='plan' else ('success','skipped'))]; print('failed:', bad or 'none'); sys.exit(1 if bad else 0)"
