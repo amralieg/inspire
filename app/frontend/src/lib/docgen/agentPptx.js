@@ -273,7 +273,8 @@ function guide(d, m) {
 function portfolio(d, m) {
   const T = m.T;
   const s = d.new('portfolio', T('doc_portfolio_glance'));
-  d.text(s, 0.6, 0.15, 12.13, 0.55, T('doc_portfolio_glance'), { size: S.heading, color: C.ink, bold: true, anchor: 'middle' });
+  d.text(s, 0.6, 0.08, 12.13, 0.5, T('doc_portfolio_glance'), { size: S.heading, color: C.ink, bold: true, anchor: 'middle' });
+  d.rect(s, 0.6, 0.62, 0.6, 0.05, C.gold); // the header's gold accent, as on every other slide
   s.addImage({ data: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(portfolioChartSvg('matrix', m.ranked, { w: 1290, h: 625 }))))}`, x: 0.215, y: 0.75, w: 12.9, h: 6.25, objectName: 'overview:priority_graph' });
   s.addNotes([T('doc_per_domain'), ...m.domains.map((x) => `${x.name}: ${x.useCases.length}`), T('doc_quality_distribution'), ...m.qualityRows.map(([, n, name]) => `${name}: ${n}`)].join('\n'));
 }

@@ -51,3 +51,28 @@ test('REQ-1539: the PDF executive summary page names the top domains with their 
   const page = agentPdfPages(ARGS).find((p) => p.kind === 'exec');
   assert.match(textOf(page.svg), /Top domains: Sales \(2 use cases\), Ops \(1 use case\)/);
 });
+
+test('REQ-1539: the PPTX executive slide shows all five sections (scope, top domains, top use cases, value, next step)', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
+  const xs = await Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => zip.file(f).async('string')));
+  const slide = xs.find((x) => /name="summary:text"/.test(x));
+  const text = [...slide.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join(' ');
+  assert.match(text, /The opportunity\./, 'value');
+  assert.match(text, /What go\/inspire did\./, 'scope');
+  assert.match(text, /Top domains: Sales/, 'top domains');
+  assert.match(text, /Where to start\./, 'top use cases');
+  assert.match(text, /Next step\./, 'next step');
+});
+
+test('REQ-1538: a non-English run without translated purpose text still has the PDF diagram', () => {
+  const pages = agentPdfPages({ ...ARGS, language: 'French' });
+  const boxes = pages.flatMap((p) => [...p.svg.matchAll(/<svg[^>]*width="(\d+)" height="(\d+)"[^>]*data-chart="matrix"/g)]);
+  assert.equal(boxes.length, 1, 'the diagram page exists');
+});
+
+test('REQ-1537: the PPTX diagram slide keeps the header accent', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
+  const xs = await Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => zip.file(f).async('string')));
+  const own = xs.find((x) => /name="overview:priority_graph"/.test(x));
+  assert.ok((own.match(/<p:sp>/g) || []).length >= 2, 'a title and the gold accent');
+});
