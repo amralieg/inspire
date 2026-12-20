@@ -731,3 +731,22 @@ def test_t61402_a_dry_run_keeps_a_out_and_report_and_drops_b_and_the_scratch(rel
         assert (work / kept).exists(), kept
     with pytest.raises(SystemExit):
         release.prune_dry("v1.6.2-rc.6")
+
+
+def _third_party_lines():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "release", "reviewed_leak_lines.json")
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name_still_fails(release_tool):
+    release_tool.settings["extra_leak_pattern"] = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+    lines = _third_party_lines()
+    assert len(lines) == len(set(lines)) and all(line.strip() for line in lines)
+    assert "reviewed_leak_lines" not in release_tool.settings  # the reviewed file in the repo is read by the scan itself
+    release = release_tool.load("rc_release")
+    listed = _release(release_tool.root / "work" / "r1" / "release", "\n".join(lines))
+    assert release.leak_scan(listed, "notes") == []
+    planted = _release(release_tool.root / "work" / "r2" / "release", "write to someone@secret-host.io today")
+    hits = release.leak_scan(planted, "notes")
+    assert len(hits) == 1 and "someone@secret-host.io" in hits[0]
