@@ -18,7 +18,7 @@ async function api(method, path, body) {
   return { status: r.status, ok: r.ok, json, text };
 }
 const dbq = () => q({ session_id: a.session, inspire_database: a.database, warehouse_id: a.warehouse, use_case_id: a.uc });
-const spec = (extra = {}) => ({ use_case_id: a.uc, use_case_name: 'Row 1469 check', vibes: 'Show the top accounts by risk', config: { warehouse_id: a.warehouse }, outputs: { app: false, dashboard: false, genie_space: false, ...extra } });
+const spec = (extra = {}) => ({ use_case_id: a.uc, use_case_name: 'Row 1469 check', vibes: 'Show the top accounts by risk', config: { warehouse_id: a.warehouse }, removed_outputs: { dashboard: 'keep', genie_space: 'keep', app: 'keep', alert: 'keep' }, outputs: { app: false, dashboard: false, genie_space: false, ...extra } });
 const BAD = [['no step reads params', 'REQ-1469'], ['InspireOutcomeMissing', 'REQ-1470'], ['VALUE_AT_STAKE_FORMULA', 'REQ-1470'], ['UNRESOLVED_COLUMN', 'REQ-1469'], ['INSUFFICIENT_PERMISSIONS', 'REQ-1469']];
 const res = results(out, { walk: 'walk1469', session: a.session, uc: a.uc });
 const row = (id, title, failures, detail) => { const r = { id, title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail }; res.rows.push(r); note(`${r.rag} ${id} ${failures.join(' | ')} ${detail || ''}`); };
