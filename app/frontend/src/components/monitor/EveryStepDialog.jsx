@@ -6,6 +6,7 @@ import ModalDialog from '../ModalDialog';
 import Button from '../ui/Button';
 import { PlainMessage } from '../TechnicalDetails';
 import { stageProgressOf, stepCategory } from '../../lib/monitorState';
+import { stageLabel } from '../../lib/runPhases';
 import { splitTechnical } from '../../lib/plainText';
 import { aiWording } from '../../lib/aiWording';
 import { nameOfUseCase } from '../../lib/useCaseFields';
@@ -84,7 +85,7 @@ export default function EveryStepDialog({
 
             {/* Individual stages */}
             {stageNames.map((name) => {
-              const allStageSteps = isStaleSession ? [] : steps.filter((s) => (s.stage_name || 'Pipeline') === name);
+              const allStageSteps = isStaleSession ? [] : steps.filter((s) => (stageLabel(s.stage_name) || 'Pipeline') === name);
               const { state, settled: done, total, percent: pct } = stageProgressOf(allStageSteps, stepsLive);
               const errors = allStageSteps.filter((s) => stepCategory(s.status, stepsLive) === 'error').length;
               const active = stageFilter === name;
