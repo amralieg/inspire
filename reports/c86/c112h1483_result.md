@@ -1,0 +1,3 @@
+REQ-1483 ON-DEV: a06feaa7c (REQ-1469, merged to dev in 45faa449b/febd13410) test app/agent/tests/unit/g1469d_generated_run_failures_test.py::test_a_missing_count_is_unknown_and_a_bad_count_is_a_clear_value_error pass on dev 84d185847 (must-fail: "many", True, nan, -1 raise ValueError; None records unknown, no invented number). Cause of the None: the generated-notebook prompt now tells the run to pass None when it did not measure the count. Added guard test_a_measured_count_is_kept_including_zero (must-keep: 0, 5, 2.5 recorded) pass.
+Lines: src +0/-0, tests +7/-0. Pre-push: noCompanyNames 11/11 pass, notebook cmp ok, bundle leaves no diff. No serverless or node CI needed (python unit test only). No live walk needed; no App, job or dashboard created.
+DONE ceea3dfed
