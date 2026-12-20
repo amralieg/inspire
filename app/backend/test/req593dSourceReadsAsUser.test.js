@@ -89,3 +89,58 @@ test('REQ-593d: no App-identity route reads source columns or eligible counts wi
   const helper = src.slice(src.indexOf('async function measuredYearlyOf'), src.indexOf('const got = await mapLimit(ids, 4, oneOf)'));
   assert.doesNotMatch(helper, /sqlRows\(req\.dbHost, req\.dbToken, warehouseId, asked\)/);
 });
+
+// PUT /value/answers is an App-identity route; its estimate (estimateYearly, a helper) reads the source columns, the table type and a money sample.
+// Every one of those reads goes out with the signed-in person's token, and with no person token no figure is saved.
+const PUT_ANSWERS = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U01', table: ORDERS,
+  answers: { currency: 'USD', attribution_pct: 100, money: { value: { method: 'fixed', amount: 5, currency: 'USD' } } } };
+
+async function putAnswers(made, body = PUT_ANSWERS) {
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/value/answers`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'person@example.com' }, body: JSON.stringify(body) });
+    return { status: resp.status, data: await resp.json().catch(() => ({})) };
+  } finally {
+    await srv.close();
+  }
+}
+const putSourceReads = (made) => made.sqlCalls.filter((c) => /information_schema|AS eligible|stake/i.test(c.sql) && /orders/i.test(`${c.sql} ${JSON.stringify(c.parameters || '')}`) && !/__inspire/.test(c.sql));
+
+test('REQ-593d: PUT /value/answers reads the source type, columns and money sample with the person token, never the App token', async () => {
+  const made = makeApp({ session: SESSION, columns: COLUMNS, forwardedToken: PERSON, tokenKind: 'app',
+    statements: { 'MAX(version)': { rows: [{ latest: null }] }, 'AS sampled': { rows: [{ currency: 'USD', stake: '500', sampled: '100', eligible: '10000', days: '90' }] } } });
+  const got = await putAnswers(made);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  const reads = putSourceReads(made);
+  assert.ok(reads.length >= 2, `source reads happened: ${JSON.stringify(made.sqlCalls.map((c) => `${c.token}: ${c.sql.slice(0, 60)}`))}`);
+  assert.deepEqual(reads.filter((c) => c.token !== PERSON).map((c) => `${c.token}: ${c.sql.slice(0, 80)}`), [], 'a source read went out with the App token');
+});
+
+test('REQ-593d: PUT /value/answers with no person token reads no source table and saves no figure', async () => {
+  const made = makeApp({ session: SESSION, columns: COLUMNS, forwardedToken: '', tokenKind: 'app', statements: { 'MAX(version)': { rows: [{ latest: null }] } } });
+  const got = await putAnswers(made);
+  assert.equal(got.status, 401, JSON.stringify(got.data));
+  assert.deepEqual(putSourceReads(made), [], 'the App token never reads the source table');
+  assert.ok(!made.sqlCalls.some((c) => /^INSERT/i.test(c.sql)), 'no figure was saved');
+});
+
+test('REQ-593d: PUT /value/answers for a person who cannot read the table saves no figure', async () => {
+  const denied = '[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table main.s.orders.';
+  const made = makeApp({ session: SESSION, columns: COLUMNS, forwardedToken: PERSON, tokenKind: 'app', statements: { 'MAX(version)': { rows: [{ latest: null }] } },
+    sqlDeniedFor: { [PERSON]: { 'information_schema.columns': denied } } });
+  const got = await putAnswers(made);
+  assert.notEqual(got.status, 200, JSON.stringify(got.data));
+  assert.ok(!putSourceReads(made).some((c) => c.token === APP_TOKEN), 'no source read fell back to the App principal');
+  assert.ok(!made.sqlCalls.some((c) => /^INSERT/i.test(c.sql)), 'no figure was saved');
+});
+
+// Class guard over helpers: every source-reading function (columnsStatement, tableTypeStatement, eligibleSql, moneyYearlySampleSql) that estimateYearly
+// and the value helpers reach reads with a person token, not req.dbToken.
+test('REQ-593d: estimateYearly and appReadToken read the source with the person token (closing scan over helpers)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'implementRoutes.js'), 'utf8');
+  const from = src.indexOf('async function estimateYearly');
+  const body = src.slice(from, src.indexOf('const estimateFailure', from));
+  assert.doesNotMatch(body, /req\.dbToken/);
+  const helper = src.slice(src.indexOf('function appReadToken'), src.indexOf('function appReadToken') + 300);
+  assert.match(helper, /personTokenOf\(req\)/);
+});

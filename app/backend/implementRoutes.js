@@ -274,8 +274,9 @@ function registerImplementRoutes(app, deps) {
   const nextVersionOf = (history) => Math.max(0, ...history.map((r) => Number(r.spec_version) || 0)) + 1;
   // SEC-02: on a person route req.dbToken is the person's own token, so a SOURCE table read goes with it (appReadToken); a tracking read of an
   // __inspire_* table, a model call or an App-owned object goes with appTokenOf(req) (Design item 2).
+  // REQ-593d: the signed-in person's token on every route, so an App-identity route (PUT /value/answers) never reads a source table as the App.
   function appReadToken(req) {
-    const token = req.dbToken;
+    const token = P.personTokenOf(req);
     if (token) return token;
     const { error, ...details } = RP.noPersonTokenBody(req.policyKey);
     throw Object.assign(I.badRequest(error, 401), { details });
@@ -2885,16 +2886,18 @@ function registerImplementRoutes(app, deps) {
     if (!table) throw I.badRequest('Name the use case table to estimate the value on.');
     const asked = String(money.value.currency || '').trim().toUpperCase();
     if (driven && asked && asked !== driven.currency) throw I.badRequest(`The value from the data is in ${asked} but the answer currency is ${driven.currency}; use one currency for both.`);
+    // REQ-593d: the source reads (type, columns, money sample) run as the signed-in person; with no person token there is no figure.
+    const sourceToken = appReadToken(req);
     const scopes = await launchScopesOf(req, warehouseId, req.body?.table_scope);
     await refuseMetricView(req, warehouseId, table);
-    const columns = GP.scopedColumns(await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table))), scopes, table);
+    const columns = GP.scopedColumns(await I.readPickedTable(table, () => sqlRows(req.dbHost, sourceToken, warehouseId, I.columnsStatement(table))), scopes, table);
     const dateColumn = VY.dateColumnOf(columns);
     // c25_nodate (RC7-B-03 class): no date column, or a text date where no value parses, is no dead end: the period the person gave or one assumed year scales the sample.
     const period = VY.periodOf(req.body?.period_days);
     const textDate = dateColumn ? VY.isTextDate(columns, dateColumn) : false;
     const made = GP.moneyYearlySampleSql(table, money.value, dateColumn, scopes, answers.lost_filter ?? null, textDate, period.days);
     if (!made) throw I.badRequest('Name the value: a fixed amount, one column, or an equation over the table columns, with one currency.');
-    const found = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, made.sql, made.parameters, { rowLimit: 100, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }));
+    const found = sqlResultToObjects(await executeSql(req.dbHost, sourceToken, warehouseId, made.sql, made.parameters, { rowLimit: 100, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }));
     const entries = found.map((r) => ({ kind: 'money', unit: String(r.currency ?? ''), amount: Number(r.stake) })).filter((e) => e.unit && e.amount > 0);
     const basis = found[0] || {};
     // RC6-B-08: a date kept as text where no value parses gives no days: the period scales the sample, never a SQL error or a wrong number.
