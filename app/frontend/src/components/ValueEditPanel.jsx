@@ -24,6 +24,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const cur = unit || DEFAULT_CURRENCY; // REQ-789: the run's currency, a label only
   const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
   const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
+  const missing = !ok ? `Fill in ${[!(Number.isFinite(Number(f.amount)) && f.amount.trim() !== '') && 'the number', !f.by.trim() && 'by whom', !f.reason.trim() && 'the reason'].filter(Boolean).join(', ')}.` : '';
   const save = async () => {
     if (busy) return;
     setBusy(true);
@@ -69,7 +70,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          {manual ? <SaveButton busy={busy} disabled={!ok} onClick={save} className={`${BTN} inline-flex items-center gap-1.5 disabled:opacity-50`}>Save</SaveButton> : (
+          {manual ? <SaveButton busy={busy} disabled={!ok} why={missing} onClick={save} className={`${BTN} inline-flex items-center gap-1.5 disabled:opacity-50`}>Save</SaveButton> : (
             <>
               <button data-variant="secondary" type="button" onClick={onKeep} className={BTN}>Keep this number</button>
               {onSave && <button data-variant="secondary" type="button" onClick={() => setManual(true)} className={BTN}>Let me add manually</button>}
