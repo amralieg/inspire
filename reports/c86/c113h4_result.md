@@ -1,3 +1,6 @@
-REQ-1225 PENDING ancestor check OK: fix state 43b998d47/2819149d4/24d4969e0 are ancestors of origin/dev (cbf3f0faf, the fix812m break, is absent: dev never carried it); earlier builder fail-first evidence: cr1225_result.md (19 UI tests pass). Live walk + CI pending.
-REQ-271 PENDING ancestor check OK: f8b593a78 and 6e18ce464 are ancestors of origin/dev; 36 + 68 pytest pass per f271/cr271dr1 results. CI + no-UI note pending.
-WAITING ci-dispatch github next: dispatch ci on scratch/c98_c113h4 and read it
+REQ-1225 PENDING ancestor check PASS: 43b998d47, 2819149d4, 24d4969e0 are ancestors of origin/dev (cbf3f0faf, the fix812m break, is absent from the repo: dev never carried it). Earlier fail-first evidence: cr1225_result.md (19 UI tests pass). GitHub CI run 50579289839 (workflow_dispatch on scratch/c98_c113h4) was still in progress, with failures so far in "backend node suite" and "frontend unit suite 4/6" not yet attributed to c22Ui6/w65 tests. Live walk NOT done.
+REQ-271 PENDING ancestor check PASS: f8b593a78 and 6e18ce464 are ancestors of origin/dev; 36 + 68 pytest pass per f271/cr271dr1 results. No UI path: the python unit jobs of run 50579289839 are its proof; not all had finished.
+Own release build (dry-run, my-aws) not installed: npm needs NPM_CONFIG_REGISTRY=https://npm-proxy.cloud.databricks.com/ and --assets must be the extracted tar folder. Coordinator then pointed to App inspire-c98-wb72 (current dev); live walk not started before the time budget ran out.
+c113f4 rows REQ-013 REQ-014 REQ-017: NOT walked.
+Created: no Apps, jobs, alerts, dashboards or Genie spaces.
+WAITING 50579289839 github next: read failed jobs of CI run 50579289839 for c22Ui6/w65A11y/v163/v190/v195, then walk REQ-1225/271/013/014/017 on inspire-c98-wb72 at 1440x900 and 1280x800
