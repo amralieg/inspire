@@ -238,5 +238,17 @@ class ReleasePinsTheSplitAgent(unittest.TestCase):
         self.assertEqual(embed.ASSETS.get("result_history", ("",))[0], HISTORY[0], "result_history ships as a pinned notebook asset")
 
 
+class RepoThinNotebooksPinTheRepoLib(unittest.TestCase):
+    """The checked-in thin notebooks pin the sha256 of the checked-in inspire_lib.py, in both the agent folder and app/."""
+
+    def test_every_repo_thin_notebook_pins_the_sha256_of_its_inspire_lib(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        for folder in (root / "agent" / "agent", root):
+            lib = (folder / "inspire_lib.py").read_bytes()
+            for name in ("inspire_discover.ipynb", "inspire_generate.ipynb"):
+                pins = notebook_pin((folder / name).read_text(encoding="utf-8"))
+                self.assertEqual(pins, [hashlib.sha256(lib).hexdigest()], f"{folder.name}/{name} pin is the sha256 of its inspire_lib.py")
+
+
 if __name__ == "__main__":
     unittest.main()
