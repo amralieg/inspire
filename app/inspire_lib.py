@@ -8747,6 +8747,18 @@ class DeepEvidence:
         row = first.asDict() if hasattr(first, "asDict") else dict(first or {})
         return None if row.get("k") is None else int(_deep_signal_number(row.get("k")) or 0)
 
+    def varying_group_count(self, table, column, group, scopes=None):
+        """How many groups hold more than one distinct non-null value of `column` in the rows the signal check reads; None when it cannot be read."""
+        if self.is_policied(table):
+            return None
+        g, c = inspire_quote_identifier(group), inspire_quote_identifier(column)
+        sql = (f"SELECT COUNT(*) AS k FROM (SELECT {g} FROM {inspire_scoped_read_source(table, scopes)} WHERE {g} IS NOT NULL "
+               f"GROUP BY {g} HAVING COUNT(DISTINCT {c}) > 1) AS varying_groups")
+        rows = self._read("signal_values", table, sql, budget="signal", scopes=scopes)
+        first = rows[0] if rows else None
+        row = first.asDict() if hasattr(first, "asDict") else dict(first or {})
+        return None if row.get("k") is None else int(_deep_signal_number(row.get("k")) or 0)
+
     @staticmethod
     def _loss_row(row) -> dict:
         return row.asDict() if hasattr(row, "asDict") else dict(row or {})
@@ -43978,9 +43990,15 @@ Start your response with the CSV header line: use_case_id,domain
                               str(item.get("statement") or "").strip()))
         table = str(record.get("table") or "").strip()
         roles = record.get("columns") if isinstance(record.get("columns"), dict) else {}
+        within = set(named)
         for role in driver_roles:
             value = roles.get(role)
             named.extend((table, str(column or "").strip(), "") for column in (value if isinstance(value, list) else [value]))
+            if role == "levers":
+                within.update((table, str(column or "").strip(), "") for column in (value if isinstance(value, list) else [value]))
+        groups = roles.get("group")
+        group = str((groups[0] if isinstance(groups, list) and groups else groups) or "").strip()
+        within = {key[:2] for key in within}
         failures = []
         for name_table, column, statement in dict.fromkeys(named):
             if not name_table or not column or self._column_is_personal(name_table.split("."), column) or _is_key_like_column(column):
@@ -43996,6 +44014,20 @@ Start your response with the CSV header line: use_case_id,domain
             if observed is not None and observed < minimum:
                 failures.append(f"{column} holds {inspire_plural(observed, 'distinct value')} in {name_table}, and the use case needs at least "
                                 f"{minimum} {what}" + (f" to show {statement}" if statement else " to show its effect"))
+                continue
+            # REQ-374: a driver that varies across the table but holds one value inside every group (one price per product) cannot show an effect
+            # within the groups the use case fits on, so it is dropped like a constant column.
+            if group and group != column and (name_table, column) in within:
+                try:
+                    varying = deep.varying_group_count(name_table, column, group, scopes)
+                except SparkWorkCancelled:
+                    raise
+                except Exception as error:
+                    self.logger.warning(f"[SIGNAL-CHECK] could not count the groups where {column} varies in {name_table}, so it is not "
+                                        f"checked within groups: {redact_error(error, max_chars=160)}")
+                    varying = None
+                if varying is not None and varying < 1:
+                    failures.append(f"{column} holds one value inside every {group} in {name_table}, so its effect within a {group} cannot be measured")
         return failures
 
     def _run_data_signal_check(self, use_cases: list, schema_details: list) -> tuple:
