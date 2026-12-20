@@ -5,7 +5,7 @@ import { contrast, bestInk, DISCLAIMER } from './core.js';
 import { LB } from '../docLabels.js';
 import { paletteOf } from './palette.js';
 import { ucParts, paginate } from '../pptxParts.js';
-import { METRIC_HEX } from '../../metricStyle.js';
+import { METRIC_HEX, metricInk } from '../../metricStyle.js';
 
 const NOT_YET = 'not calculated yet';
 const hex = (c) => String(c).replace('#', '').toUpperCase();
@@ -96,7 +96,7 @@ export function buildDesignDeck(pptx, m, theme) {
   [[m.total.nWithValue ? m.total.text : NOT_YET, 'estimated value a year'], [S(m.total.n), 'use cases'], [S(nDom), 'domains'], ...(dm.saved ? [[dm.saved.text, 'discovery cost saved']] : [])].forEach(([v, l], i, all) => {
     const bw = all.length > 3 ? 2.9 : 3.1; const x = 0.8 + i * (all.length > 3 ? 3.05 : 3.4);
     if (P.masthead || P.edge) box(cover, x, 4.6, bw - 0.2, 0.03, P.coverInk); else box(cover, x, 4.6, bw, 1.7, P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card, { round: true });
-    text(cover, v, { x: x + 0.15, y: 4.8, w: bw - 0.3, h: 0.8, fontSize: all.length > 3 ? 28 : 32, bold: true, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: i === 3 ? METRIC_HEX.saved : i ? P.coverInk : METRIC_HEX.value, font: face });
+    text(cover, v, { x: x + 0.15, y: 4.8, w: bw - 0.3, h: 0.8, fontSize: all.length > 3 ? 28 : 32, bold: true, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: i === 3 ? metricInk('saved', (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card)) : i ? P.coverInk : METRIC_HEX.value, font: face });
     text(cover, l, { x: x + 0.15, y: 5.65, w: bw - 0.3, h: 0.4, fontSize: 14, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: P.coverMuted });
   });
 

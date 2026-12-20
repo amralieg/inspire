@@ -15,7 +15,7 @@ import { svgToOps } from './svgOps.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
 import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
-import { METRIC_HEX, SAVED_INK } from '../metricStyle.js';
+import { METRIC_HEX, METRIC_TEXT, SAVED_INK } from '../metricStyle.js';
 
 // The agent's _PDF_CSS (6a7361a39) without the @page rules, which the page box below replaces; html is the page root .ap.
 const AGENT_PDF_CSS = `
@@ -539,7 +539,7 @@ const heading = (section, eyebrow, title) => {
   };
 };
 function statsTable(items, b, extra = '', width = CW, big = extra === 'big') {
-  const cells = items.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
+  const cells = items.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_TEXT[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
   const cw = width / Math.max(1, items.length) - 20;
   const vs = big ? F.title : F.heading;
   const h = 16 + Math.max(...items.map(([v, l]) => textH(v, vs, cw, 1.15, { bold: true }) + 2 + textH(l, F.label, cw, 1.25)));
@@ -860,7 +860,7 @@ function sections(m) {
 const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return clipText(x, n); };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
 const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
-const igTile = (b, name, v, l, mt) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
+const igTile = (b, name, v, l, mt) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v"${mt ? ` style="color:${METRIC_TEXT[mt]}"` : ''}>${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
 const igBox = (b, T, k, name, text, gfx, attr = `data-ig="${k}"`) => `<div class="igbox" ${attr}><div class="ighd">${igIco(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}${gfx ? `<div class="iggfx">${gfx}</div>` : ''}</div>`;
 function infographicPage(m, b) {
   const T = m.T; const top = m.top || [];
@@ -889,7 +889,7 @@ function openerPage(d, m, b) {
   const subtitle = docJoin(d.subdomains.slice(0, 5).map(([n]) => n), m.language);
   const chips = d.subdomains.slice(0, 12).map(([n, c]) => `<span class="chip">${b.html(n)} <b>${c}</b></span>`).join('');
   const tiles = [...(d.value && d.value.amount > 0 ? [[d.value.text, T('value_year'), 'value']] : []), ...d.stats];
-  const cells = tiles.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
+  const cells = tiles.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_TEXT[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
   const label = T(m.groupLabelKey);
   const firstSentence = (t) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return clipText(x, 150); };
   const dcard = (v) => {

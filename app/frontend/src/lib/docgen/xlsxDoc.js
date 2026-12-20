@@ -4,7 +4,7 @@ import { EXCEL_COLUMNS, DEFAULT_EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
 import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js';
 import { portfolioChartSvg } from './designs/ucCharts.js';
-import { METRIC_HEX } from '../metricStyle.js';
+import { METRIC_HEX, SAVED_INK } from '../metricStyle.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
 import { moneyText } from '../valueWizard.js';
 import { VALUE_CAVEATS } from '../valueLabels.js';
@@ -122,7 +122,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const got = model.consultant; // REQ-631: the discovery cost saved, the same figure the other exports show, in green
   if (got) {
     Object.assign(sum.getCell('A10'), { value: 'Discovery cost saved', font: { bold: true } });
-    Object.assign(sum.getCell('B10'), { value: got.amount, numFmt: MONEY, font: { bold: true, color: { argb: `FF${tone('saved')}` } }, alignment: { horizontal: 'left' } });
+    Object.assign(sum.getCell('B10'), { value: got.amount, numFmt: MONEY, font: { bold: true, color: { argb: `FF${SAVED_INK.slice(1)}` } }, alignment: { horizontal: 'left' } });
   }
   sum.getCell('A11').value = 'Top 10 by score'; sum.getCell('A11').font = { bold: true, size: 12 };
   ['ID', 'Use case', 'Domain', 'Score', 'Value (USD)'].forEach((h, i) => { const c = sum.getCell(12, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(i === 3 ? tone('score') : i === 4 ? tone('value') : headFill); });

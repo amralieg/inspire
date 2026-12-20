@@ -6,6 +6,8 @@ import { bestInk } from './docgen/designs/core.js';
 export const METRIC_HEX = { score: '#1D4ED8', value: '#C62A14', saved: '#22C55E' };
 // Text on white or sand needs 4.5:1: the saved green is a fill colour, so text uses this shade (REQ-593 D1).
 export const SAVED_INK = '#166534';
+// REQ-631: METRIC_HEX is for fills and bars; any figure drawn as TEXT on a light ground uses METRIC_TEXT (saved green swapped for the readable shade).
+export const METRIC_TEXT = { ...METRIC_HEX, saved: SAVED_INK };
 // REQ-631: the same figures on a dark or bold card fill use these lighter tones; metricInk picks whichever of the two reads better on bg.
 const METRIC_ON_DARK = { score: '#9DBBFF', value: '#FF9C8A', saved: '#86EFAC' };
 export const metricInk = (kind, bg) => bestInk(bg, kind === 'saved' ? SAVED_INK : METRIC_HEX[kind], METRIC_ON_DARK[kind]);

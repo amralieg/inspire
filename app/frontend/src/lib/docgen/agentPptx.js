@@ -10,7 +10,7 @@ import { linesOf as wrapLines } from './agentPdf.js';
 import { portfolioChartSvg } from './designs/ucCharts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
-import { METRIC_HEX, metricInk } from '../metricStyle.js';
+import { METRIC_HEX, METRIC_TEXT, metricInk } from '../metricStyle.js';
 import { withDocLanguage } from '../valueWizard.js';
 import { VALUE_BRIEF } from '../valueLabels.js';
 
@@ -147,7 +147,7 @@ class Deck {
   }
   tile(s, x, y, w, h, value, label, { fill = C.sand, valueSize = 24, name, color = C.teal, metric } = {}) {
     this.rect(s, x, y, w, h, fill, { radius: 0.12, name });
-    this.text(s, x + 0.1, y + 0.04, w - 0.2, h * 0.56, String(value), { size: valueSize, color: metric ? METRIC_HEX[metric] : color, bold: true, align: 'center', anchor: 'middle' });
+    this.text(s, x + 0.1, y + 0.04, w - 0.2, h * 0.56, String(value), { size: valueSize, color: metric ? METRIC_TEXT[metric] : color, bold: true, align: 'center', anchor: 'middle' });
     this.text(s, x + 0.1, y + h * 0.58, w - 0.2, h * 0.4, label, { color: C.muted, align: 'center' });
   }
   chip(s, x, y, w, label, fill, color) {
@@ -566,7 +566,7 @@ function infographicSlide(d, m) {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.25, y + 0.2, 0.6, color, icon);
     d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.6, T(key), { size: S.heading, color, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.25, y + 0.9, w - 0.5, 0.55, String(num), { size: S.display, color: mt ? METRIC_HEX[mt] : C.teal, bold: true, anchor: 'middle', name: `infographic:${key}` });
+    d.text(s, x + 0.25, y + 0.9, w - 0.5, 0.55, String(num), { size: S.display, color: mt ? METRIC_TEXT[mt] : C.teal, bold: true, anchor: 'middle', name: `infographic:${key}` });
     d.text(s, x + 0.25, y + 1.45, w - 0.5, 0.35, lab, { color: C.muted });
     d.text(s, x + 0.25, y + 1.85, w - 0.5, h - 1.95, text, { color: C.ink });
   });
