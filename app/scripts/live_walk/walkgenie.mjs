@@ -4,7 +4,7 @@ import * as lib from './walklib.mjs';
 import { SCREENS } from './rowwalk.mjs';
 import { judgeHeads } from './genieheads.mjs';
 
-const Q = ['How many records need attention, and which is first?', 'Show a table of 5 customer records with their name, match score and status.', 'Which record should I fix first?'];
+const Q = ['How many records need attention, and which is first?', 'Show a table of the 5 records that need attention first, with their status.', 'Which record should I fix first?'];
 const LEAK = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?:\/[\w.-]+){2,}|Traceback|site-packages|\.py\b/i;
 
 async function ask(page, q) {
