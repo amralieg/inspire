@@ -19471,7 +19471,7 @@ def implement_retable_cells(exported: str, swaps, owned_titles) -> tuple:
     notebook = json.loads(exported)
     code = []
     for cell in notebook.get("cells") or []:
-        if cell.get("cell_type") != "code" or implement_cell_title(cell) in owned_titles:
+        if not isinstance(cell, dict) or cell.get("cell_type") != "code" or implement_cell_title(cell) in owned_titles:
             continue
         text = implement_cell_text(cell)
         for swap in swaps:
@@ -64263,7 +64263,7 @@ class JobLauncher:
             return []
         told = []
         for index, cell in enumerate(notebook["cells"], 1):
-            if cell.get("cell_type") != "code" or implement_cell_title(cell) in self._IMPLEMENT_INSPIRE_CELLS:
+            if not isinstance(cell, dict) or cell.get("cell_type") != "code" or implement_cell_title(cell) in self._IMPLEMENT_INSPIRE_CELLS:
                 continue
             fixed, dropped = implement_drop_scope_filters(implement_cell_text(cell), row_scope, row_columns)
             if not dropped:
@@ -64290,7 +64290,8 @@ class JobLauncher:
             self.logger.warning(f"[IMPLEMENT-CELLS] {path} could not be read {purpose}: {redact_error(error)}")
             return None
         return [(f"cell {index}", implement_cell_text(cell)) for index, cell in enumerate(notebook.get("cells") or [], 1)
-                if cell.get("cell_type") == "code" and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
+                if isinstance(cell, dict) and cell.get("cell_type") == "code"
+                and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
 
     def _implement_grouping(self, use_case: dict, spec: dict, key: tuple, cache: dict) -> dict:
         uc_id = str(key[1])
@@ -65931,7 +65932,7 @@ class JobLauncher:
 
     def _implement_cell_texts(self, exported: str) -> list:
         notebook = json.loads(exported)
-        return [implement_cell_text(cell) for cell in notebook.get("cells") or [] if cell.get("cell_type") == "code"
+        return [implement_cell_text(cell) for cell in notebook.get("cells") or [] if isinstance(cell, dict) and cell.get("cell_type") == "code"
                 and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
 
     def _implement_notebook_before_text(self, uc_id: str, exported):
