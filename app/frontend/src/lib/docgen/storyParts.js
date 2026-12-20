@@ -57,10 +57,11 @@ export function execSummaryParas(model, { statements = true, runTotal = null } =
   const nValued = runTotal ? runTotal.n : same.length; const totalCur = runTotal ? runTotal.currency : cur;
   const share = total > 0 ? Math.min(100, Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100)) : 0;
   const out = [];
-  out.push(total > 0
+  const topDomains = domains.length ? ` Top domains: ${domains.slice(0, 3).map((d) => `${d.domain} (${plural(d.count, 'use case', 'use cases')}${d.value ? `, ${d.value.text} a year` : ''})`).join(', ')}.` : '';
+  out.push((total > 0
     ? `The opportunity. ${name} can capture ${moneyText(totalCur, total, model.language)} a year from ${plural(nValued, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
       + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
-    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
+    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`) + topDomains);
   const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());
   const story = (outside.length ? summary.join(' ').split(/(?<=[.!?])\s+/).filter((s) => !outside.some((o) => s.toLowerCase().includes(o))) : summary).join(' ');
   if (story) out.push(`The story. ${story}`);
