@@ -53,3 +53,17 @@ test('REQ-353: the Data groups walker picks the Advanced build on the How step; 
   assert.match(src, /data-build-choice="advanced"/);
   assert.ok(src.indexOf('data-build-choice="advanced"') < src.indexOf('data-scope-part=grouping'), 'Advanced must be chosen before the step is looked for');
 });
+test('REQ-263: walk263 finds the MVP wizard by the mixed-case title the DOM holds (hasText ignores CSS uppercase)', () => {
+  const src = readFileSync(new URL('../walk263.mjs', import.meta.url), 'utf8');
+  const m = src.match(/filter\(\{ hasText: (\/[^/]+\/)([a-z]*) \}\)/);
+  assert.ok(m, 'walk263 must filter the dialog by hasText');
+  const re = new RegExp(m[1].slice(1, -1), m[2]);
+  assert.ok(re.test('Start Use Case MVP with Genie: Spot Regional Customer Concentration'), 'dialog locator must match the DOM title case');
+});
+test('REQ-485: no walker opens #/results/<session>; the app resolves a run on #/review/<session> and #/results lands on #/home with no rows', async () => {
+  const { hashLink: link } = await import('../../../frontend/src/lib/runPages.js');
+  assert.equal(link('#/results/123'), null);
+  assert.equal(link('#/review/123')?.sessionId, '123');
+  const bad = readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n)).filter((n) => /goto\([^)]*#\/results\/\$\{/.test(readFileSync(new URL(`../${n}`, import.meta.url), 'utf8')));
+  assert.deepEqual(bad, []);
+});

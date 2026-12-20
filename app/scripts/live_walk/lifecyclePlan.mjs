@@ -26,7 +26,8 @@ export function planProblems(steps = STEPS) {
 
 // Run the plan: handlers[id](ctx) returns { ok, failures[], detail }. A throw or a missing handler is a FAIL; once a step is red every later step is BLOCKED
 // (a vibe change on a failed build proves nothing). Refuses to run an incomplete plan.
-export async function runPlan(steps, handlers, ctx = {}) {
+/** REQ-1479 (D-33): opts.cleanup deletes the App the walk created when the uninstall step did not pass (an earlier red step leaves it BLOCKED); the outcome is on the uninstall row. */
+export async function runPlan(steps, handlers, ctx = {}, opts = {}) {
   const bad = planProblems(steps);
   if (bad.length) throw new Error(`lifecycle plan incomplete: ${bad.join('; ')}`);
   const rows = [];
@@ -40,6 +41,10 @@ export async function runPlan(steps, handlers, ctx = {}) {
     for (const k of s.asserts) if (!asserted.has(k) && !failures.length) failures.push(`assertion ${k} was not checked`);
     rows.push({ id: s.id, title: s.title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: r.detail || '' });
     if (failures.length) stop = s.id;
+  }
+  const un = rows.find((r) => r.id === 'L07-uninstall');
+  if (un && un.rag !== 'PASS' && ctx.appSubmitted && opts.cleanup) {
+    try { await opts.cleanup(ctx); un.cleanup = 'deleted'; } catch (e) { un.cleanup = `failed: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
   }
   return rows;
 }
@@ -106,7 +111,42 @@ export function ownSession(list, business) {
   return (Array.isArray(list) ? list : []).find((s) => s && String(s.business_name || '') === String(business)) || null;
 }
 
-/** A session is finished when it reports 100%, or a terminal status (done, ready, complete, finished, failed). */
+/** A session is finished when it reports 100%, or a terminal status (done, complete, finished, failed). 'ready' is not terminal: the notebook writes it on every progress flush (REQ-1469). */
 export function sessionFinished(se) {
-  return Number((se || {}).completed_percent) >= 100 || /^(done|ready|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
+  return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
+}
+
+// REQ-515: a build wait that times out names the last status body it saw, so a red L04 says what status it sat in instead of "timed out".
+export function timeoutDetail(what, last) {
+  return `timed out waiting for ${what}; last status: ${last == null ? 'none read' : JSON.stringify(last).slice(0, 300)}`;
+}
+
+// REQ-515: a 401/403 on a poll is a lost sign-in, never "still building"; name it at once instead of polling an empty body for the whole wait.
+export function authLost(r) {
+  return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
+}
+// REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
+export function appServedVerdict(statusBody, version) {
+  const a = (statusBody || {}).app_status;
+  if (!a) return ['the status body has no app_status'];
+  if (a.ok === false) return [`the built App is unreadable: ${a.error || ''}`];
+  const f = [];
+  if (a.app_state !== 'RUNNING') f.push(`App state ${a.app_state || 'unknown'}, not RUNNING`);
+  if (a.deployment_state !== 'SUCCEEDED') f.push(`deployment ${a.deployment_state || 'unknown'}, not SUCCEEDED`);
+  if (Number(a.spec_version) !== Number(version)) f.push(`the App serves version ${a.spec_version}, not the vibe's ${version}`);
+  return f;
+}
+/** REQ-189: the reason a build failed, from the status body's own messages (status_message, error, run state_message) and never its spec_json. */
+export function buildFailureDetail(body) {
+  const found = [];
+  const walk = (v, key) => {
+    if (!v || typeof v !== 'object' || key === 'spec_json') return;
+    for (const [k, x] of Object.entries(v)) {
+      if (typeof x === 'string' && x && /^(status_message|error|state_message|message|reason)$/.test(k)) found.push(`${k}: ${x.slice(0, 300)}`);
+      else walk(x, k);
+    }
+  };
+  walk(body || {}, '');
+  const st = String((body || {}).status || ((body || {}).latest || {}).status || '');
+  return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
 }

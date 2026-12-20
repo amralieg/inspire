@@ -18,8 +18,8 @@ const GRANTS = [
 const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
 const REBUILD = 'The App inspire-fwa-batch-a-walk-fraud reads inspire_kinds_rc7._inspire.sales_transactions directly, so its viewers cannot see that data. A rebuild reads them through the App views.';
 
-async function openLaunch(checkPermissions) {
-  const ui = await openUi('launch', { ...STATE, checkPermissions });
+async function openLaunch(checkPermissions, overrides = {}) {
+  const ui = await openUi('launch', { ...STATE, checkPermissions, ...overrides });
   const { page, made } = ui;
   await page.getByPlaceholder(BUSINESS).fill('Acme');
   await page.locator('button[title="main"]').click();
@@ -116,6 +116,31 @@ test('Copy steps copies the folder Share step and CLI line, and Copy still copie
     await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
     await until(async () => (await page.evaluate(() => navigator.clipboard.readText())) === GRANTS.map((s) => `${s};`).join('\n'),
       'Copy copies the GRANT statements only');
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-230: the access check can come back after the person has pressed Copy. That must not fold the Advanced section: a folded section hides
+// the button, so the Copied label is gone (it is not in the accessibility tree) and the person cannot see that the copy worked.
+test('Copied stays visible when the access offer arrives after the Copy click (REQ-230)', async () => {
+  const permission = { statements: GRANTS, principal: APP };
+  const { ui, page } = await openLaunch([permission], { accessCheck: { offered: true, destinations: ['owner@example.com'], reason: '' } });
+  try {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/api/access-request/check', async (route) => { await held; await route.continue(); });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    const dialog = await openDialog(page);
+    const advanced = dialog.locator('details[data-permission-advanced=""]');
+    assert.equal(await advanced.evaluate((el) => el.open), true, 'the SQL is open while the check is out');
+    await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
+    await until(async () => (await dialog.getByRole('button', { name: 'Copied' }).count()) === 1, 'the button says Copied');
+    release();
+    await dialog.getByRole('button', { name: 'Request access' }).waitFor({ timeout: 15000 });
+    await page.waitForTimeout(800);
+    assert.equal(await advanced.evaluate((el) => el.open), true, 'Advanced stays open after Copy, once the offer arrives');
+    assert.equal(await dialog.getByRole('button', { name: 'Copied' }).count(), 1, 'the Copied label is still shown 800 ms later');
   } finally {
     await ui.close();
   }

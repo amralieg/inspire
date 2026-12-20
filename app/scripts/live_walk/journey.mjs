@@ -7,7 +7,7 @@ import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from '.
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
+import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -106,9 +106,26 @@ async function wizard(ctx, launchRun) {
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
-  await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next('W03_data'); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000);
+  await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => {
+    // REQ-603 (--check603): /api/relationships must fire on its own once Classify finishes, with no click on Next.
+    const rel = []; if (a.check603) page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/relationships') rel.push(Date.now()); });
+    await next('W03_data'); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000);
+    if (a.check603) {
+      const t0 = Date.now(); while (!rel.length && Date.now() - t0 < 180000) await page.waitForTimeout(1000);
+      meta.req603 = { relationshipsCalls: rel.length, onClassifyStep: await page.locator('[data-wiz-step=tree]').count() > 0, waitedMs: Date.now() - t0 };
+      note(`REQ-603: ${JSON.stringify(meta.req603)}`);
+      if (!rel.length || !meta.req603.onClassifyStep) throw new Error(`REQ-603: /api/relationships not requested while on Classify (${JSON.stringify(meta.req603)})`);
+    }
     const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
     if (moved.length) { note(`W04_classify: included ${moved.length} excluded ${moved.length === 1 ? 'table' : 'tables'}: ${moved.join(', ')}`); await settle(page, 1500); }
+  });
+  await row(ctx, 'REQ-603_classify_links', 'REQ-603: Classify has Select all / Deselect all and the Links read started by itself (no click) before Next', async () => {
+    await visible(page.locator('[data-wiz-step=tree]'));
+    await page.getByRole('button', { name: 'Select all', exact: true }).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.getByRole('button', { name: 'Deselect all', exact: true }).first().waitFor({ state: 'visible', timeout: 15000 });
+    const t0 = Date.now(); while (!ctx.relAsked && Date.now() - t0 < 90000) await page.waitForTimeout(1000);
+    if (!ctx.relAsked) throw new Error('REQ-603: /api/relationships was not asked after Classify finished, before Next');
+    return { detail: `relationships asked ${ctx.relAsked}x before Next` };
   });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]'));
     if (!a['stop-after']) return;
@@ -142,7 +159,21 @@ async function wizard(ctx, launchRun) {
     await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     await waitNextEnabled(page, b, 'domains grouping');
+    if (a['stop-after'] !== 'domains') return;
+    // REQ-647: tiles 5 per row, Remove/Merge/Split icon buttons per tile, a + Add domain tile, Remove all, no "Domain actions" button
+    const g = await page.evaluate(() => {
+      const t = [...document.querySelectorAll('[data-wiz-step=domains] [data-domain]')];
+      const tops = t.map((e) => Math.round(e.getBoundingClientRect().top));
+      const perRow = tops.filter((x) => x === tops[0]).length;
+      const names = (e) => [...e.querySelectorAll('button')].map((x) => x.getAttribute('aria-label') || x.innerText.trim());
+      return { tiles: t.length, perRow, tileButtons: t.map((e) => names(e).filter((n) => /^(Remove|Merge|Split) /.test(n)).map((n) => n.split(' ')[0]).sort().join('+')), add: document.querySelectorAll('[data-wiz-step=domains] [data-domain-add] button[aria-label="Add domain"]').length, domainActions: [...document.querySelectorAll('button')].filter((x) => /Domain actions/.test(x.getAttribute('aria-label') || x.innerText)).length };
+    });
+    const removeAll = await page.getByRole('button', { name: 'Remove all', exact: true }).count();
+    meta.domainsStep = { ...g, removeAll };
+    const ok = g.tiles >= 1 && g.perRow <= 5 && (g.tiles < 5 || g.perRow === 5) && g.tileButtons.every((x) => x === 'Merge+Remove+Split') && g.add === 1 && removeAll === 1 && g.domainActions === 0;
+    return { domainsStep: meta.domainsStep, rag: ok ? 'PASS' : 'FAIL' };
   }, { settle: 3000 });
+  if (a['stop-after'] === 'domains') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
@@ -155,6 +186,27 @@ async function wizard(ctx, launchRun) {
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
   }, { settle: 2000 });
+  if (a.strategy) await row(ctx, 'W08b_strategy', 'Wizard: Review, More settings, Goals, Strategy (optional) built by hand (REQ-470)', async () => {
+    // REQ-470: the Strategy section walked as a business user does: open, one pillar > one goal with a KPI, a key result and a sponsor; the header says Set; a Clear strategy empties it again.
+    const more = page.locator('[data-wiz-advanced] summary'); if (await page.locator('[data-wiz-advanced]').getAttribute('open') === null) await more.click();
+    await page.getByRole('button', { name: /^Goals/, exact: false }).first().click().catch(() => {});
+    const section = page.getByTestId('launch-strategy'); await section.waitFor({ timeout: 20000 });
+    const toggle = section.getByRole('button', { name: /Strategy \(optional\)/ });
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const NAME = 'Name, in your own words'; const long = 'Customer loyalty and retention across every region and every channel we serve';
+    await section.getByRole('button', { name: /Pillar/ }).first().click(); await section.getByPlaceholder(NAME).first().fill(long);
+    await section.getByTitle(/Add a goal under this pillar/).click(); await section.getByPlaceholder(NAME).nth(1).fill('Win loyalty');
+    await section.getByRole('button', { name: 'KPI', exact: true }).click(); await section.getByPlaceholder('KPI name, e.g. Repeat purchase rate').fill('Repeat purchase rate');
+    await section.getByPlaceholder('Unit, e.g. %').fill('%'); await section.locator('select').filter({ hasText: 'Direction' }).selectOption('increase');
+    await section.getByRole('button', { name: 'Key result', exact: true }).click(); await section.getByPlaceholder('e.g. Raise repeat purchase rate from 18% to 24%').fill('Raise repeat purchase rate from 18% to 24%');
+    await section.getByRole('button', { name: 'Sponsor', exact: true }).click(); await section.getByPlaceholder('Role, e.g. Chief Customer Officer').fill('Chief Customer Officer');
+    await settle(page, 1000);
+    const head = await toggle.innerText(); const setNow = /Set/.test(head);
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.getByRole('button', { name: /Clear strategy/ }).first().click().catch(() => {}); await settle(page, 800);
+    const cleared = !/Set/.test(await toggle.innerText());
+    return { header: head.replace(/\s+/g, ' ').slice(0, 80), setNow, cleared, sideways, rag: setNow && cleared && sideways <= 0 ? 'PASS' : 'FAIL' };
+  });
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
@@ -185,6 +237,7 @@ const cellLoop = async (fn) => {
   for (const [viewport, theme] of CELLS) {
     const ctx = await openContext(browser, { viewport, theme });
     watchValue(ctx);
+    ctx.relAsked = 0; ctx.page.on('request', (r) => { if (/\/api\/relationships/.test(r.url())) ctx.relAsked += 1; }); // REQ-603: the Links read is asked on its own
     ctx.bodies = []; // response bodies of every 4xx/5xx of the App, kept as evidence (never filtered)
     ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
     try { await fn(ctx); } catch (e) { note(`cell ${viewport}/${theme} crashed ${e.message.slice(0, 200)}`); }
@@ -259,7 +312,7 @@ if (phase === 'review') {
   const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
   watchValue(ctx0);
   ctx0.bodies = []; ctx0.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx0.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
-  ctx0.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /use.?case|results|session/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); (meta.api ||= []).push(u.pathname); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}.json`, b.slice(0, 400000)); } } catch (e) { /* body gone */ } });
+  ctx0.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /use.?case|results|session/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); (meta.api ||= []).push(u.pathname); if (u.pathname.endsWith('/api/inspire/session')) { try { meta.lastSession = JSON.parse(b).session || meta.lastSession; } catch (e) { /* not JSON */ } } writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}.json`, b.slice(0, 400000)); } } catch (e) { /* body gone */ } });
   {
     if (a.wait) {
       // wait for the Discover run: poll the Monitor until the job line leaves Running/Queued/Pending
@@ -273,7 +326,8 @@ if (phase === 'review') {
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
         if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
         last = jl;
-        if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
+        const end = discoverEnd(jl, meta.lastSession); // REQ-357: no run id in the URL means no job line, so a finished session ends the wait
+        if (end) { meta.discoverEnd = end; break; }
       }
       await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }

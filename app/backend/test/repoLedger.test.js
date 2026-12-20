@@ -35,3 +35,25 @@ test('CLAUDE.md live-walk section makes the live walk the last step before handi
   assert.match(s3, /last (thing|step) before (you )?hand/i);
   assert.match(s3, /every feature and bug/i);
 });
+
+// REQ-AUD-17: what an ETA means lives in the repo rule file.
+test('CLAUDE.md live-walk section states what an ETA means', () => {
+  const claude = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  const s3 = claude.split(/^### Live walks/m)[1].split(/^## /m)[0];
+  assert.match(s3, /REQ-AUD-17[^\n]*deployed live, every scenario tested and all green/);
+  assert.match(s3, /unknown with the missing input/);
+});
+
+// REQ-671: an AMBER on an explicit owner ask is re-queued the same day; same-path and streaming checks run behaviour, not text presence.
+test('CLAUDE.md live-walk section requires a same-day re-queue on AMBER and behaviour checks (DOM diff, timing)', () => {
+  const claude = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  const s3 = claude.split(/^### Live walks/m)[1].split(/^## /m)[0];
+  assert.match(s3, /REQ-671/);
+  assert.match(s3, /AMBER/);
+  assert.match(s3, /re-queue/);
+  assert.match(s3, /same day/);
+  assert.match(s3, /DOM/);
+  assert.match(s3, /timing/);
+  assert.match(s3, /not text presence/);
+  assert.match(s3, /REQ-461/, 'must-keep: the built-App check stays');
+});

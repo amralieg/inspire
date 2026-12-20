@@ -1,7 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--outputs dashboard,alert: tick those wizard output cards] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow } from './mvpChecks.mjs';
-import { alertEmailValue } from './alertEmail.mjs';
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow, alertRecipient, wizardLoading } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -46,6 +45,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   const v = mvpListRow({ labels: meta.buildButtons && !a.uc ? ['Build MVP'] : labels, named: !!a.uc, noStart: !!a['no-start'] });
   if (v.rag !== 'PASS') throw new Error(v.cause);
   meta.alreadyBuilt = !!v.alreadyBuilt;
+  meta.ucs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((c) => c.getAttribute('aria-label').replace(/^Select /, '')));
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
 });
@@ -65,7 +65,7 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
       if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
       const mail = dlg.getByLabel(/Email recipients/).first();
-      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(alertEmailValue(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
+      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(alertRecipient(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
     stepsSeen.push({ radios: await dlg.locator('[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.closest('label')?.innerText || e.parentElement?.innerText || '').map((t) => t.replace(/\s+/g, ' ').trim())), text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
     // REQ-E2E-01 (--outputs dashboard,alert): tick those output cards so B06 has a Dashboard and an Alert to check.
@@ -102,6 +102,7 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
         meta.pickedSchema = `${cat}.${sch}`; await page.waitForTimeout(1500);
       }
     }
+    for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
@@ -131,6 +132,23 @@ if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () =
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
+// REQ-595 (c104w100r2c1r2): --stop-after starts the build above, then stops it from the build page so the run holds one stopped build; the walk ends here.
+if (a['stop-after']) {
+  await row('B03s_stop_build', 'Stop the started build from its build page', async () => {
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.goto(`${APP}/#/build/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+    const stop = page.getByRole('button', { name: /Stop the build/ }).first();
+    for (let k = 0; k < 24 && !(await stop.count()); k++) { await page.waitForTimeout(10000); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 3000); }
+    meta.buildPageText = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
+    if (!(await stop.count())) throw new Error('no "Stop the build" button appeared on the build page');
+    await stop.click(); await page.waitForTimeout(3000);
+    const ok = page.getByRole('dialog').getByRole('button', { name: /Stop/ }).last();
+    if (await ok.count()) await ok.click();
+    await page.waitForTimeout(15000);
+    meta.afterStop = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
+  });
+  res.meta = meta; res.save(); await browser.close(); process.exit(0);
+}
 await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
   await page.keyboard.press('Escape').catch(() => {});
   const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000; let label = '';
@@ -162,7 +180,7 @@ let mvpPage;
 await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
   mvpPage = await readMvpPage();
   if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
-  return mvpPageData(mvpPage);
+  return mvpPageData({ ...mvpPage, uc });
 });
 await row('B06_mvp_assets_green', 'The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state', async () => {
   if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };

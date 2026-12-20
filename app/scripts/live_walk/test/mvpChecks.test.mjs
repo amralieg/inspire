@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
+import { alertRecipient, wizardLoading, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
 const WARN = 'Notebook: No data yet / Too few usable rows / registry monitoring (0)';
 const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Dashboard Published / Genie Agent Live / Alert OK / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
 // The pre-fix check: a free-text match anywhere on the page plus a numbers floor.
@@ -144,4 +144,31 @@ test('B06 reads the plural Alerts tile label as the alert state', () => {
   for (const state of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `${base} / Alerts / ${state}` }).rag, 'PASS', state);
   assert.match(mvpAssetsGreen({ body: `${base} / Alerts / Check failed` }).cause, /Check failed/);
   assert.match(mvpAssetsGreen({ body: `${base} / Alerts / 0` }).cause, /not green: Alert$/);
+});
+
+test('B02 a bare --alert-email flag types a valid address, never the text "true"', () => {
+  for (const v of [true, 'true', '', undefined]) assert.match(alertRecipient(v), /^[^@\s]+@[^@\s]+\.[^@\s]+$/);
+  assert.equal(alertRecipient('a@b.co'), 'a@b.co');
+});
+test('B02 a wizard still loading its steps is not read as "no Next button"', () => {
+  assert.equal(wizardLoading('Prioritize / Loading the steps\u2026 / The use case did not load in time. / Try again'), true);
+  assert.equal(wizardLoading('1. How to build / 2. What / Back / Next'), false);
+});
+
+test('B05 REQ-1170: the session-wide banner naming another use case building does not fail the opened, built use case', () => {
+  const body = 'Build summary / 1 MVP building now Answer Sales and Payment Questions / Recommend Next Product to Each Customer / score 5.3 / Open App / MVP READY WITH WARNINGS';
+  const summary = '1 MVP building now Answer Sales and Payment Questions';
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Recommend Next Product to Each Customer' }).rag, 'PASS');
+  // the banner names the opened use case itself, or no use case is given: still a failure
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Answer Sales and Payment Questions' }).rag, 'FAIL');
+  assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
+  // the opened use case has no card with Open App: still an empty shell
+  assert.equal(mvpPageData({ summary, alerts: [], body: 'Build summary / ' + summary, uc: 'Recommend Next Product to Each Customer' }).rag, 'FAIL');
+});
+
+test('B06 asks only for the assets the build header lists as delivered (REQ-1197)', () => {
+  const page = 'Build / 2 Genie Agents, 2 Apps delivered / Show use cases with / Dashboard 0 / Genie Agent 2 / Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
+  assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
 });

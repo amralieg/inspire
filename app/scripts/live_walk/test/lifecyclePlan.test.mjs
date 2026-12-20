@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, timeoutDetail } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -137,8 +137,65 @@ test('REQ-800: L03 takes the walk\'s own discovery session by its business name 
   assert.equal(sessionFinished({ processing_status: 'done', completed_percent: 100 }), true);
   assert.equal(sessionFinished({ processing_status: 'running', completed_percent: 1 }), false);
   assert.equal(sessionFinished({ processing_status: 'failed', completed_percent: 40 }), true);
+  // REQ-1469: the notebook writes status 'ready' on every progress flush, so 'ready' below 100% is mid-run, not finished (the walk read 0 use cases 14 min early).
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 12 }), false);
+  assert.equal(sessionFinished({ processing_status: 'ready', completed_percent: 100 }), true);
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.match(src, /ownSession\(/);
   assert.doesNotMatch(src, /s\[0\] \|\| \{\}\)\.session_id/);
+});
+
+test('REQ-1479: a walk that created an App deletes it even when an earlier step failed (the uninstall is not left BLOCKED with the App alive)', async () => {
+  const calls = [];
+  const cleanup = async () => { calls.push('cleanup'); };
+  const red = { ...handlers, 'L04-build': async () => ({ failures: ['build failed'] }) };
+  const rows = await runPlan(STEPS, red, { appSubmitted: true }, { cleanup });
+  assert.deepEqual(calls, ['cleanup']);
+  assert.equal(rows.at(-1).cleanup, 'deleted');
+  // a failed cleanup is reported on the row, never swallowed
+  const bad = await runPlan(STEPS, red, { appSubmitted: true }, { cleanup: async () => { throw new Error('refused'); } });
+  assert.match(bad.at(-1).cleanup, /failed: refused/);
+  // nothing was created: no cleanup; a passing uninstall: no second cleanup
+  await runPlan(STEPS, red, { appSubmitted: false }, { cleanup });
+  await runPlan(STEPS, handlers, { appSubmitted: true }, { cleanup });
+  assert.deepEqual(calls, ['cleanup']);
+});
+
+test('REQ-515 must fail before: a build timeout names the last status it saw', () => {
+  assert.match(timeoutDetail('first build', { status: 'building', spec_version: 1 }), /timed out waiting for first build; last status: .*"building"/);
+  assert.match(timeoutDetail('first build', null), /last status: none read/);
+});
+
+test('REQ-515 must fail before: a 401 on a poll is named at once; the walk reads the refreshed token file', async () => {
+  const { authLost } = await import('../lifecyclePlan.mjs');
+  const { currentToken } = await import('../walkToken.mjs');
+  assert.match(authLost({ status: 401, text: '' }), /walk token refused \(401\)/);
+  assert.equal(authLost({ status: 200, text: '{}' }), '');
+  assert.equal(currentToken({ WALK_TOKEN: 'old', WALK_TOKEN_FILE: '/f' }, () => 'new\n'), 'new');
+  assert.equal(currentToken({ WALK_TOKEN: 'old', WALK_TOKEN_FILE: '/f' }, () => { throw new Error('x'); }), 'old');
+  assert.equal(currentToken({ WALK_TOKEN: 'old' }), 'old');
+});
+
+// REQ-189: L06 judged the vibe from implement/app-look, the wizard's static look catalog, which never holds a vibe. The built App is judged from the status body's app_status.
+test('REQ-189 must fix: appServedVerdict needs a running App whose deployment succeeded on the vibe version', async () => {
+  const { appServedVerdict } = await import('../lifecyclePlan.mjs');
+  const ok = { app_status: { ok: true, app_state: 'RUNNING', deployment_state: 'SUCCEEDED', spec_version: 2 } };
+  assert.deepEqual(appServedVerdict(ok, 2), []);
+  assert.equal(appServedVerdict({ app_status: { ...ok.app_status, spec_version: 1 } }, 2).length, 1);
+  assert.equal(appServedVerdict({ app_status: { ...ok.app_status, app_state: 'CRASHED' } }, 2).length, 1);
+  assert.equal(appServedVerdict({ app_status: { ...ok.app_status, deployment_state: 'FAILED' } }, 2).length, 1);
+  assert.equal(appServedVerdict({ app_status: { ok: false, error: 'the App no longer exists' } }, 2).length, 1);
+  assert.equal(appServedVerdict({}, 2).length, 1);
+});
+
+// REQ-189: a failed build was reported as the first 300 characters of the status body, which is the spec, so the cause was never visible.
+test('REQ-189 must fix: buildFailureDetail names the failure messages, never the spec', async () => {
+  const { buildFailureDetail } = await import('../lifecyclePlan.mjs');
+  const body = { latest: { status: 'failed', status_message: 'job 7 failed: TABLE_OR_VIEW_NOT_FOUND', spec_json: { config: { ai_endpoint: '' } } }, runs: { runs: [{ state: 'FAILED', state_message: 'cluster quota' }] } };
+  const d = buildFailureDetail(body);
+  assert.match(d, /TABLE_OR_VIEW_NOT_FOUND/);
+  assert.match(d, /cluster quota/);
+  assert.doesNotMatch(d, /ai_endpoint/);
+  assert.equal(buildFailureDetail({ status: 'failed' }), 'no failure message in the status body (status failed)');
 });

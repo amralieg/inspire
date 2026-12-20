@@ -414,3 +414,34 @@ test('REQ-171: each planned run gets the row filters of its own tables and the l
   assert.deepEqual(of('p-1'), { use_case_label: 'q171c', 'main.dom1.a': scope['main.dom1.a'] });
   assert.deepEqual(of('p-2'), { use_case_label: 'q171c', 'main.dom2.b': scope['main.dom2.b'] });
 });
+
+// REQ-578: two Apps share one __inspire_run_plans table (every scratch App of a workspace points at the same inspire database), and each App's timer launches the queued rows
+// it reads. Reading 'queued' and launching was not atomic, so one Start made two job runs of one session and plan; both wrote the same staging table of the match tracking swap
+// and the run failed. The launcher now claims the row (queued -> running, one conditional write) and only the claimant launches.
+test('REQ-578: two Apps ticking one run plan table launch a queued run once', async () => {
+  const db = store([row(1, 'queued')]);
+  const claimAware = (sql, body) => {
+    if (/^\s*UPDATE\b/i.test(sql) && /AND status = 'queued'/.test(sql)) {
+      const hit = db.rows.find((r) => r.plan_id === paramOf(body, 'plan_id') && r.status === 'queued');
+      if (!hit) return S.sqlResult(['num_affected_rows'], [['0']]);
+      hit.status = 'running';
+      return S.sqlResult(['num_affected_rows'], [['1']]);
+    }
+    return db.hook(sql, body);
+  };
+  const one = fakeDeps({ hook: claimAware, rows: db.rows }, { launchMs: 100 });
+  const two = fakeDeps({ hook: claimAware, rows: db.rows }, { launchMs: 100 });
+  const { createRunPlans } = load();
+  await Promise.all([createRunPlans(one.deps).tick(CTX(() => ({ headers: {} }))), createRunPlans(two.deps).tick(CTX(() => ({ headers: {} })))]);
+  assert.equal(one.launched.length + two.launched.length, 1, 'one job run for one plan, whichever App ticked first');
+  assert.equal(db.rows[0].status, 'running');
+  assert.ok(/^\d+$/.test(String(db.rows[0].job_run_id)), 'the claimant wrote the job run id');
+});
+
+test('REQ-578: a busy platform hands the claimed run back to the queue', async () => {
+  const db = store([row(1, 'queued')]);
+  const f = fakeDeps(db);
+  f.deps.launchRun = async () => ({ status: 503, body: { error: 'busy' } });
+  await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
+  assert.equal(db.rows[0].status, 'queued', 'a busy launch stays queued for the next tick');
+});
