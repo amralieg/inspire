@@ -2081,53 +2081,47 @@ export default function ResultsPage({
                   )}
 
                   {/* Technique filter */}
-                  {techniques.length > 0 && (
-                    <select
-                      aria-label="Technique"
-                      value={filterTechnique}
-                      onChange={(e) => setFilterTechnique(e.target.value)}
-                      className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
-                    >
-                      <option value="all">All Techniques</option>
-                      {techniques.map((t) => (
-                        <option dir="auto" key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    aria-label="Technique"
+                    value={filterTechnique}
+                    onChange={(e) => setFilterTechnique(e.target.value)}
+                    className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
+                  >
+                    <option value="all">All Techniques</option>
+                    {techniques.map((t) => (
+                      <option dir="auto" key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
 
-                  {kindOptions.length > 0 && (
-                    <select
-                      aria-label="Kind"
-                      value={filterKind}
-                      onChange={(e) => setFilterKind(e.target.value)}
-                      className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
-                    >
-                      <option value="all">All Kinds</option>
-                      {kindOptions.map((family) => (
-                        <optgroup key={family.value} label={family.label}>
-                          <option value={family.value}>{`All ${family.label} (${family.count})`}</option>
-                          {family.kinds.map((k) => (
-                            <option key={k.value} value={k.value}>{`${k.label} (${k.count})`}</option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    aria-label="Kind"
+                    value={filterKind}
+                    onChange={(e) => setFilterKind(e.target.value)}
+                    className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
+                  >
+                    <option value="all">All Kinds</option>
+                    {kindOptions.map((family) => (
+                      <optgroup key={family.value} label={family.label}>
+                        <option value={family.value}>{`All ${family.label} (${family.count})`}</option>
+                        {family.kinds.map((k) => (
+                          <option key={k.value} value={k.value}>{`${k.label} (${k.count})`}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
 
                   {/* Quality filter */}
-                  {qualities.length > 0 && (
-                    <select
-                      aria-label="Quality"
-                      value={filterQuality}
-                      onChange={(e) => setFilterQuality(e.target.value)}
-                      className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
-                    >
-                      <option value="all">All Quality</option>
-                      {qualities.map((q) => (
-                        <option dir="auto" key={q} value={q}>{q}</option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    aria-label="Quality"
+                    value={filterQuality}
+                    onChange={(e) => setFilterQuality(e.target.value)}
+                    className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
+                  >
+                    <option value="all">All Quality</option>
+                    {qualities.map((q) => (
+                      <option dir="auto" key={q} value={q}>{q}</option>
+                    ))}
+                  </select>
 
                   {/* Databricks AI instruction (has / no) */}
                   <select
