@@ -159,6 +159,7 @@ TECHNICAL_CONTEXT = {
         "strategy_alignment_batch_size": 8,
         "ai_call_context_fill_max": 0.45,
         "ai_concurrency_floor": 4,
+        "llm_stage_concurrency": 8,  # REQ-1535: calls in flight at once inside one stage loop (deep value, full text); every call still passes the shared AIMD limit (global_max_parallelism)
         "model_fallback_chain": [
             {"type": "thinker", "size": "large"},
             {"type": "worker", "size": "large"},
@@ -304,6 +305,7 @@ PROMPT_STORY_TITLES = {
     "BUSINESS_CONTEXT_WORKER_PROMPT": ("Business Understanding", "Understanding Business Priorities"),
     "GENERAL_INSTRUCTION_INTERPRETER_PROMPT": ("Business Understanding", "Interpreting Generation Instructions"),
     "FILTER_BUSINESS_TABLES_PROMPT": ("Data Preparation", "Selecting Business Tables"),
+    "deep_value": ("Use Case Prioritization", "Valuing the Shortlisted Use Cases"),  # REQ-1558
     "BASE_USE_CASE_GEN_PROMPT": ("Use Case Design", "Generating Use Cases"),
     "MATCH_BREAKDOWN_PROMPT": ("Use Case Design", "Matching Use Cases"),
     "MATCH_PIECES_PROMPT": ("Use Case Design", "Matching Use Cases"),
@@ -333,6 +335,7 @@ PROMPT_STORY_STARTED_MESSAGES = {
     "BUSINESS_CONTEXT_WORKER_PROMPT": "go/inspire has started understanding business priorities and strategic goals",
     "GENERAL_INSTRUCTION_INTERPRETER_PROMPT": "go/inspire has started interpreting generation instructions",
     "FILTER_BUSINESS_TABLES_PROMPT": "go/inspire has started inspecting business tables for relevance",
+    "deep_value": "go/inspire has started valuing the shortlisted use cases",
     "BASE_USE_CASE_GEN_PROMPT": "go/inspire has started generating business use cases",
     "MATCH_BREAKDOWN_PROMPT": "go/inspire has started breaking your use cases into pieces",
     "MATCH_PIECES_PROMPT": "go/inspire has started matching your use cases to the data",
@@ -474,6 +477,7 @@ def _validate_runtime_config():
         "full_text_batch_size": (1, 100),
         "ai_call_context_fill_max": (0.1, 0.95),
         "ai_concurrency_floor": (1, 20),
+        "llm_stage_concurrency": (1, 32),
     }
     for key, (lo, hi) in _bounds.items():
         val = _rt.get(key)
@@ -6216,6 +6220,58 @@ def inspire_retry_wait(attempt: int, error=None, base: float = 5.0, cap: float =
         return min(float(asked.group(1) or asked.group(2)), float(cap))
     wait = min(float(base) * (2 ** max(int(attempt) - 1, 0)), float(cap))
     return min(wait + random.uniform(0, wait * 0.25), float(cap))
+
+INSPIRE_PROGRESS_STEP_SECONDS = 120  # REQ-1558: a long stage writes a progress step at least this often
+
+def inspire_call_with_backoff(call, *args, attempts: int = 6, base: float = 2.0, cap: float = 60.0, **kwargs):
+    """REQ-1535: one LLM call that waits and tries again on a throttle (429, rate limit) with exponential backoff and jitter
+    (a Retry-After in the error wins); any other error, and a throttle after the last attempt, is raised as it is."""
+    for attempt in range(1, max(1, int(attempts)) + 1):
+        try:
+            return call(*args, **kwargs)
+        except Exception as error:
+            if attempt >= attempts or _classify_runtime_error(error) != "throttled":
+                raise
+            time.sleep(inspire_retry_wait(attempt, error, base=base, cap=cap))
+
+def inspire_stage_workers(items: int) -> int:
+    """REQ-1535: how many calls one stage loop keeps in flight: the configured llm_stage_concurrency, never above the shared limit."""
+    runtime = TECHNICAL_CONTEXT["runtime"]
+    return max(1, min(int(items), int(runtime.get("llm_stage_concurrency", 1)), int(runtime.get("global_max_parallelism", 20))))
+
+def inspire_run_bounded(items, work, label: str, logger=None, progress=None):
+    """REQ-1535: work(item) for every item with at most inspire_stage_workers(len(items)) in flight; results in item order, a failed
+    item comes back as its exception. `progress(done, total)` is called from a ticker thread every INSPIRE_PROGRESS_STEP_SECONDS
+    (REQ-1558) so a long stage never goes silent."""
+    items = list(items)
+    if not items:
+        return []
+    state = {"done": 0}
+    lock = threading.Lock()
+    stop = threading.Event()
+
+    def one(item):
+        try:
+            return work(item)
+        finally:
+            with lock:
+                state["done"] += 1
+
+    def tick():
+        while not stop.wait(INSPIRE_PROGRESS_STEP_SECONDS):
+            try:
+                progress(state["done"], len(items))
+            except Exception:
+                pass
+    ticker = threading.Thread(target=tick, name=f"{label}-progress", daemon=True) if progress else None
+    if ticker:
+        ticker.start()
+    try:
+        return ParallelExecutor.execute_parallel([(one, (item,)) for item in items], max_workers=inspire_stage_workers(len(items)),
+                                                 task_name=label, logger=logger, thread_name_prefix=label.replace(" ", ""),
+                                                 return_exceptions=True)
+    finally:
+        stop.set()
 
 WAIT_HEARTBEAT_LOG_SECONDS = 60
 
@@ -39016,7 +39072,8 @@ class DatabricksInspire:
             tables_by.setdefault(f"{c}.{s}.{t}".lower(), {})[col.lower()] = str(dtype).upper()
         merged = getattr(self, "merged_business_context", None) or {}
         fields = ("Solution", "Business Value", "High Level Design")
-        for start in range(0, len(selected), size):
+        def fetch(start):
+            """One batch's LLM answer (REQ-1535: batches are independent, so they run together); the answers are applied below in batch order."""
             batch = selected[start:start + size]
             try:
                 payload = []
@@ -39025,7 +39082,8 @@ class DatabricksInspire:
                     payload.append({"No": uc.get("No"), "Name": uc.get("Name"), "Statement": uc.get("Statement"),
                                     "Tables Involved": uc.get("Tables Involved"), "columns": own,
                                     **{f: uc.get(f) for f in fields}})
-                raw = self.ai_agent.run_worker(
+                raw = inspire_call_with_backoff(
+                    self.ai_agent.run_worker,
                     step_name=f"FullText_{start // size + 1}", worker_prompt_path="USE_CASE_FULL_TEXT_PROMPT",
                     prompt_vars={"business_name": getattr(self, "business_name", "") or "",
                                  "business_context": merged.get("business_context") or "",
@@ -39037,7 +39095,16 @@ class DatabricksInspire:
                 for item in self._parse_json_array_items(inspire_llm_answer(raw, "Full text"), "full text"):
                     if isinstance(item, dict) and str(item.get("No", "")).strip() not in answers:
                         answers[str(item.get("No", "")).strip()] = item
+                return answers
             except Exception as error:
+                return error
+
+        starts = list(range(0, len(selected), size))
+        fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger)
+        for start, answers in zip(starts, fetched):
+            batch = selected[start:start + size]
+            if isinstance(answers, Exception):
+                error = answers
                 secrets = re.findall(r"(?i)\b(?:token|secret|password|passwd|api[_-]?key)\s*[=:]\s*([^\s,;'\"]+)", str(error))
                 for uc in batch:
                     kept[uc.get("No")] = f"full_text_failed: {redact_error(error, secrets=secrets)}"
@@ -41893,6 +41960,17 @@ Start your response with the CSV header line: use_case_id,domain
         return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank)
 
     def _deduplicate_use_cases(self, all_use_cases: list, rank=None) -> list:
+        """REQ-1557: the global dedup runs once per set of use cases. Use cases the global dedup already compared with each other in this
+        run (self._dedup_reviewed_keys, set only when its one-shot call succeeded) are not sent again: the elite pass hands it a subset of
+        the survivors, which holds no duplicate pair the first call left. A use case the dedup never saw is still reviewed."""
+        reviewed = getattr(self, "_dedup_reviewed_keys", None)
+        if reviewed and all_use_cases and all(use_case_key(uc) in reviewed for uc in all_use_cases):
+            self.logger.info(f"[DEDUP-ONCE FIRED] {inspire_plural(len(all_use_cases), 'use case')} already went through the global dedup in this "
+                             f"run; the review is not run again")
+            return all_use_cases
+        return self._deduplicate_use_cases_run(all_use_cases, rank=rank)
+
+    def _deduplicate_use_cases_run(self, all_use_cases: list, rank=None) -> list:
         """
         Global deduplication: attempts to deduplicate ALL use cases in one LLM call
         using the thinker model (highest-capability model) for best cross-domain
@@ -41961,6 +42039,7 @@ Start your response with the CSV header line: use_case_id,domain
                 unique_use_cases = self._request_dedup("Deduplicate_Global", prompt_vars, all_use_cases, "Global Deduplication",
                                                        rank=rank, start_from_model=thinker_endpoint)
                 self.logger.info(f"✅ Received and parsed the global dedup response")
+                self._dedup_reviewed_keys = set(getattr(self, "_dedup_reviewed_keys", None) or ()) | {use_case_key(uc) for uc in all_use_cases}
                 return unique_use_cases
 
             except Exception as e:
@@ -49428,12 +49507,26 @@ Only include entries for subdomains that need renaming. Start your response with
     def _deep_value_shortlist(self, use_cases) -> None:
         """REQ-753, REQ-754-c27: one value call per shortlisted use case, kind or not; adds uc["Deep Value"] when the answer holds."""
         call = getattr(getattr(self, "ai_agent", None), "_call_ai_query", None)
+        use_cases = list(use_cases or [])
+        total = len(use_cases)
+        stage, step = PROMPT_STORY_TITLES["deep_value"]  # REQ-1558: its own stage and step, not "unattributed"
         done = 0
-        for uc in use_cases or []:
-            deep = inspire_deep_value(uc, call) if call is not None else None
-            if deep:
-                uc["Deep Value"], done = deep, done + 1
-        self.logger.info(f"[DEEP-VALUE FIRED] a deep value on {done} of {inspire_plural(len(use_cases or []), 'shortlisted use case')}")
+        with self._pipeline_step(stage, step, f"go/inspire is valuing {inspire_plural(total, 'shortlisted use case')}") as run:
+            if call is not None and total:
+                # REQ-1535: one value call per use case, several in flight, a throttle waits and tries again
+                def value(uc):
+                    return inspire_deep_value(uc, lambda **kw: inspire_call_with_backoff(call, **kw))
+
+                def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
+                    self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
+                                               message=f"go/inspire has valued {finished} of {count} shortlisted use cases",
+                                               step_id=run.step_id)
+                results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
+                for uc, deep in zip(use_cases, results):
+                    if isinstance(deep, dict) and deep:
+                        uc["Deep Value"], done = deep, done + 1
+            run.finish("ended_success", f"go/inspire has valued {done} of {total} shortlisted use cases")
+        self.logger.info(f"[DEEP-VALUE FIRED] a deep value on {done} of {inspire_plural(total, 'shortlisted use case')}")
 
     def _kind_metadata_from_details(self, details) -> tuple:
         metadata, graph = {}, {}
