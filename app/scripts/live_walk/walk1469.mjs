@@ -41,7 +41,7 @@ if (!readOnly) {
 }
 const t0 = Date.now();
 for (;;) { const s = await statusOf(); if (DONE.test(s.st)) { finished = s; break; } if (Date.now() - t0 > MAX_MS) break; await sleep(10000); }
-if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); guard.done(target); note('the version is still building: kept for the --read-only follow-up, which uninstalls it'); return 2; }
+if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); if (!a.keep && !readOnly) guard.handoff(target); note('the version is still building: handed off in the ledger for the --read-only follow-up, which uninstalls it'); return 2; }
 const body = JSON.stringify(finished.r.json);
 const live = await api('GET', `/api/inspire/implement/live?${dbq()}`);
 const all = body + live.text;
@@ -52,14 +52,17 @@ row('R01_status', 'REQ-1469 readiness and preview finish: the version is built a
   ...states.filter((s) => !/SUCCESS/.test(s)).map((s) => `run ${s}`),
   ...BAD.filter(([m, r]) => r === 'REQ-1469' && all.includes(m)).map(([m]) => `output contains "${m}"`)], `status ${finished.st}, runs ${states.length} ${[...new Set(states)].join(',')}, message ${String((finished.r.json.latest || {}).status_message || '').slice(0, 300)}, steps ${(finished.r.json.steps || []).length}`);
 row('R02_anomaly', 'REQ-1470 the notebook defines VALUE_AT_STAKE_FORMULA: no InspireOutcomeMissing', BAD.filter(([m, r]) => r === 'REQ-1470' && all.includes(m)).map(([m]) => `output contains "${m}"`), '');
-if (!a.keep && /^ready/.test(finished.st)) {
+// REQ-1534: a --read-only run uninstalls only a version a WAITING run handed off (ledger); any other version is another run's and stays.
+const mayUninstall = !readOnly || guard.owns(target);
+if (!a.keep && /^ready/.test(finished.st) && !mayUninstall) { row('R03_cleanup', 'D-33 the version is uninstalled', [], 'NOT-RUN: --read-only on a version this walk did not build'); res.rows[res.rows.length - 1].rag = 'NOT-RUN'; }
+if (!a.keep && /^ready/.test(finished.st) && mayUninstall) {
   const u = await api('POST', `${UNINSTALL_PATH}?${dbq()}`, {});
   let s = null; const t1 = Date.now();
   while (u.ok && Date.now() - t1 < 180000) { s = await statusOf(); if (/uninstalled|failed/.test(s.st)) break; await sleep(10000); }
-  if (u.ok && s && /uninstalled/.test(s.st)) guard.done(target);
+  if (u.ok && s && /uninstalled/.test(s.st)) { guard.done(target); guard.release(target); }
   row('R03_cleanup', 'D-33 the version is uninstalled', u.ok && s && /uninstalled/.test(s.st) ? [] : uninstallFailure(u, s ? s.st : ''), '');
 }
 res.save();
-return res.rows.every((r) => r.rag === 'PASS') ? 0 : 1;
+return res.rows.every((r) => r.rag === 'PASS' || r.rag === 'NOT-RUN') ? 0 : 1;
 });
 process.exit(guard.exitCode(code));

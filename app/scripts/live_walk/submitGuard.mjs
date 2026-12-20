@@ -3,7 +3,7 @@
 // A second signal while the sweep runs joins the sweep; it never aborts it.
 // A submit is recorded only after its answer is 2xx: a refused submit (403 on another run's session, 409 while a build runs) built nothing of this walk's, so it is never uninstalled.
 // An uninstall that fails is appended to a per-user leak ledger (retry: node submitGuard.mjs --retry) and turns the walk's exit code non-zero.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync, openSync, closeSync, unlinkSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { UNINSTALL_PATH } from './walk1469States.mjs';
@@ -28,6 +28,28 @@ export function leakLedger(env = process.env) {
   return join(d, 'walk_uninstalls.jsonl');
 }
 
+// REQ-1534: the ledger also holds handoffs ({kind:'handoff'}): a WAITING walk's still-building version, which only a --read-only follow-up of the same target may uninstall.
+// Rows with no kind are leaks. Every read-modify-write holds an exclusive lock file beside the ledger (the same idea as owned_cleanup._locked), stale after 30 s.
+const rowsOf = (ledger) => (existsSync(ledger) ? readFileSync(ledger, 'utf8').split('\n').filter(Boolean) : []);
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+export function locked(ledger, fn) {
+  const lock = ledger + '.lock'; const t0 = Date.now();
+  for (;;) {
+    try { closeSync(openSync(lock, 'wx')); break; } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { if (Date.now() - statSync(lock).mtimeMs > 30000) unlinkSync(lock); } catch { /* released meanwhile */ }
+      if (Date.now() - t0 > 40000) throw new Error(`ledger lock ${lock} not released`);
+      sleepSync(25);
+    }
+  }
+  try { return fn(); } finally { try { unlinkSync(lock); } catch { /* already gone */ } }
+}
+const isHandoff = (line) => { try { return JSON.parse(line).kind === 'handoff'; } catch { return false; } };
+const sameTarget = (line, t) => { try { const r = JSON.parse(line); return r.kind === 'handoff' && KEYS.every((k) => (r[k] || '') === (t[k] || '')); } catch { return false; } };
+export const recordHandoff = (ledger, t) => locked(ledger, () => { if (!rowsOf(ledger).some((l) => sameTarget(l, t))) appendFileSync(ledger, JSON.stringify({ ...t, kind: 'handoff' }) + '\n'); });
+export const hasHandoff = (ledger, t) => locked(ledger, () => rowsOf(ledger).some((l) => sameTarget(l, t)));
+export const removeHandoff = (ledger, t) => locked(ledger, () => writeFileSync(ledger, rowsOf(ledger).filter((l) => !sameTarget(l, t)).map((l) => l + '\n').join('')));
+
 export function createGuard({ uninstall, log = console.log, exit = process.exit, proc = process, ledger = leakLedger() } = {}) {
   const pending = new Map();
   const recorded = new Set();
@@ -50,6 +72,11 @@ export function createGuard({ uninstall, log = console.log, exit = process.exit,
     exitCode(code) { return leaked && !code ? 1 : code; },
     note(target) { if (target && target.session_id && target.use_case_id) pending.set(keyOf(target), target); },
     done(target) { pending.delete(keyOf(target)); },
+    // a WAITING walk leaves its build for the --read-only follow-up, on record in the ledger (survives a crash of either walk).
+    handoff(target) { guard.done(target); recordHandoff(ledger, target); },
+    // a --read-only walk may uninstall only a target a WAITING walk handed off.
+    owns(target) { return hasHandoff(ledger, target); },
+    release(target) { removeHandoff(ledger, target); },
     runAll() {
       if (!sweep) {
         sweep = (async () => {
@@ -58,7 +85,7 @@ export function createGuard({ uninstall, log = console.log, exit = process.exit,
               if (recorded.has(k)) continue;  // a second sweep (a signal after the walk's own) logs and records a target once
               recorded.add(k); leaked += 1;
               log(`  FAILED to uninstall ${t.session_id}/${t.use_case_id}: ${e && e.message}; kept in ${ledger} (retry: node submitGuard.mjs --retry)`);
-              try { appendFileSync(ledger, JSON.stringify(t) + '\n'); } catch (w) { log(`  could not write ${ledger}: ${w && w.message}`); }
+              try { locked(ledger, () => appendFileSync(ledger, JSON.stringify(t) + '\n')); } catch (w) { log(`  could not write ${ledger}: ${w && w.message}`); }
             }
           }
         })().finally(() => { sweep = null; });
@@ -91,13 +118,15 @@ export function appUninstaller(api) {
 // node submitGuard.mjs --retry [ledger]: uninstalls every target a walk failed to uninstall (WALK_APP and WALK_TOKEN or WALK_TOKEN_FILE set); keeps the ones that fail again.
 export async function retryLedger(ledger, uninstall, log = console.log) {
   if (!existsSync(ledger)) return [];
-  const left = [];
-  for (const line of readFileSync(ledger, 'utf8').split('\n').filter(Boolean)) {
+  const failed = []; const cleared = [];
+  for (const line of locked(ledger, () => rowsOf(ledger))) {
+    if (isHandoff(line)) continue;  // a handoff is a build still running: never a leak
     const t = JSON.parse(line);
-    try { await uninstall(t); log(`  uninstalled ${t.session_id}/${t.use_case_id}`); } catch (e) { left.push(line); log(`  FAILED again ${t.session_id}/${t.use_case_id}: ${e && e.message}`); }
+    try { await uninstall(t); cleared.push(line); log(`  uninstalled ${t.session_id}/${t.use_case_id}`); } catch (e) { failed.push(line); log(`  FAILED again ${t.session_id}/${t.use_case_id}: ${e && e.message}`); }
   }
-  writeFileSync(ledger, left.map((l) => l + '\n').join(''));
-  return left;
+  // rows added or released while the retry ran stay: only the lines this retry uninstalled are dropped
+  locked(ledger, () => writeFileSync(ledger, rowsOf(ledger).filter((l) => !cleared.includes(l)).map((l) => l + '\n').join('')));
+  return failed;
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href && process.argv[2] === '--retry') {
