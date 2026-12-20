@@ -1937,6 +1937,61 @@ def _lakebase_project_access(api, sp, project):
     )
 
 
+LAKEBASE_PSYCOPG = "psycopg[binary]==3.3.6"
+
+
+def _lakebase_psycopg():
+    """psycopg for the one database statement the install runs; installed on the spot when the notebook lacks it, None when it cannot be."""
+    try:
+        import psycopg
+        return psycopg
+    except ImportError:
+        pass
+    try:
+        import subprocess, sys
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", LAKEBASE_PSYCOPG], check=True, capture_output=True, timeout=300)
+        import psycopg
+        return psycopg
+    except Exception:
+        return None
+
+
+def _lakebase_database_create(ctx, sp, lakebase, connect=None):
+    """REQ-149/REQ-478: the identity Implement builds as holds CREATE on the Lakebase database from the install on (the one privilege the
+    Lakebase copy needs, so no Build ever stops on 'permission denied for database'). Returns (ok, one plain line)."""
+    api, me = ctx["api"], ctx["USER_EMAIL"]
+    roles = f"/api/2.0/postgres/{lakebase['branch']}/roles"
+    fallback = (f"Lakebase owner can run GRANT CREATE ON DATABASE {lakebase['database']} TO \"{sp}\", or run this installer again; "
+                f"{LAKEBASE_DELTA}")
+    listed = api("GET", roles)
+    if listed.status_code != 200:
+        return False, f"Databricks refused to read the Lakebase roles ({_lakebase_said(listed)}). A {fallback}"
+    held = {str(((r.get("status") or {}).get("postgres_role")) or "") for r in (listed.json() or {}).get("roles") or []}
+    if sp not in held:
+        made = api("POST", f"{roles}?role_id={urllib.parse.quote(sp)}", {"spec": {"identity_type": "SERVICE_PRINCIPAL", "postgres_role": sp,
+                                                                              "auth_method": "LAKEBASE_OAUTH_V1"}})
+        if made.status_code not in (200, 201) and "ALREADY_EXISTS" not in str(made.text):
+            return False, f"Databricks refused to create the Lakebase role of {sp} ({_lakebase_said(made)}). A {fallback}"
+    found = api("GET", f"/api/2.0/postgres/{lakebase['endpoint']}")
+    host = _lakebase_endpoint_host(found.json() or {}) if found.status_code == 200 else ""
+    token = api("POST", "/api/2.0/postgres/credentials", {"endpoint": lakebase["endpoint"]})
+    if not host or token.status_code != 200:
+        return False, f"Databricks gave the installer no Lakebase connection ({_lakebase_said(token if host else found)}). A {fallback}"
+    if connect is None:
+        driver = _lakebase_psycopg()
+        if driver is None:
+            return False, f"The installer cannot reach Lakebase from this notebook. A {fallback}"
+        connect = driver.connect
+    quote = lambda name: '"' + str(name).replace('"', '""') + '"'
+    try:
+        with connect(host=host, port=5432, dbname=lakebase["database"], user=me, password=str((token.json() or {}).get("token") or ""),
+                     sslmode="require", connect_timeout=30, autocommit=True) as conn, conn.cursor() as cur:
+            cur.execute(f"GRANT CREATE ON DATABASE {quote(lakebase['database'])} TO {quote(sp)}")
+    except Exception as exc:
+        return False, f"{sp} could not be given CREATE on the Lakebase database ({' '.join(str(exc).split())[:200]}). A {fallback}"
+    return True, f"CREATE on the Lakebase database {lakebase['database']} for {sp}, so Implement copies each App's data into Lakebase: ✅"
+
+
 def _app_folder_access(api, folder, sp, level="CAN_MANAGE"):
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
@@ -2611,6 +2666,11 @@ def step_grant_permissions(ctx):
             print(f"  {'' if granted else '⚠️ '}{granted_said}")
             if not granted and not ctx.get("LAKEBASE_NOTE"):
                 ctx["LAKEBASE_NOTE"] = granted_said
+            if lakebase_ready and granted:
+                created, created_said = _lakebase_database_create(ctx, sp, lakebase)
+                print(f"  {'' if created else '⚠️ '}{created_said}")
+                if not created and not ctx.get("LAKEBASE_NOTE"):
+                    ctx["LAKEBASE_NOTE"] = created_said
         ctx["LAKEBASE_SUMMARY"] = (f"⚠️ {ctx['LAKEBASE_NOTE']}" if ctx.get("LAKEBASE_NOTE") else
                                    f"Apps that Implement builds read Lakebase: project {lakebase['project']}, catalog `{lakebase['catalog']}` ✅")
         print(f"  {_app_folder_access(api, ctx['APP_FOLDER'], sp)}")

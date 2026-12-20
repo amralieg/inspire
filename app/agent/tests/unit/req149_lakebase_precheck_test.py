@@ -47,3 +47,12 @@ def test_a_builder_who_can_create_or_whose_schema_exists_passes(agent_ns):
     precheck = agent_ns["implement_lakebase_create_precheck"]
     assert precheck(Cursor(can_create=True, schema_exists=False), "inspire_app", BUILDER) is None
     assert precheck(Cursor(can_create=False, schema_exists=True), "inspire_app", BUILDER) is None, "an existing schema needs no CREATE"
+
+
+def test_the_fallback_line_for_a_refused_database_create_is_one_plain_line_without_the_raw_error_or_the_statement(agent_ns):
+    refusal = agent_ns["implement_lakebase_refusal"](RuntimeError("permission denied for database databricks_postgres"), BUILDER)
+    line = agent_ns["implement_lakebase_fallback"](str(refusal), refusal.statement)
+    assert "\n" not in line
+    assert "permission denied for database" not in line.lower()
+    assert "GRANT" not in line, "the statement belongs under Permission Required, not in the Build log line"
+    assert "Permission Required" in line and "reads Delta tables" in line, "the line names the fallback"
