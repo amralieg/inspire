@@ -40,8 +40,8 @@ async function openColumns(mount) {
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   await ui.page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
   for (const n of PICKED) await ui.page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-  await ui.page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-  const dialog = ui.page.getByRole('dialog', { name: /Generate documents/ });
+  await ui.page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+  const dialog = ui.page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'columns'; i += 1) await next(dialog);
   return { ui, dialog };

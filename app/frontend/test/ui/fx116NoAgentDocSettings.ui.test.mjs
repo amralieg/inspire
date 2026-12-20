@@ -1,4 +1,4 @@
-// FX-116 (REQ-503): the documents are made in the App by the Generate docs wizard, so the run's document settings go (DRY): Advanced
+// FX-116 (REQ-503): the documents are made in the App by the Strategy Docs wizard, so the run's document settings go (DRY): Advanced
 // Settings has no Generation Options (PDF Catalog, Presentation, Excel), a launch sends no `09_generation_options`, Assets has no
 // "rebuild the documents" actions, and their components are gone. Old run files (a Discover PDF or workbook) still list in Assets.
 import test from 'node:test';

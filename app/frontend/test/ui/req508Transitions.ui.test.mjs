@@ -2,7 +2,7 @@
 // dialogs (dialog-enter) already move. What still jumps with no motion at 0289c7e85:
 //   X1 the Review reader (ReviewReader.jsx:13-14, a fixed <aside> with no drawer-enter), it pops in;
 //   X2 the steps of the Calculate value wizard (CalculateValueDialog.jsx:250-267 swaps the step body with no enter motion);
-//   X3 the pages of the Generate docs wizard (GenerateDocsDialog.jsx:92 swaps [data-docs-page] with no enter motion).
+//   X3 the pages of the Strategy Docs wizard (GenerateDocsDialog.jsx:92 swaps [data-docs-page] with no enter motion).
 // Contract: each of these fires a CSS animation (an animationstart event) on the newly shown panel or its wrapper, at least 120 ms long
 // (--dur-fast), using the existing motion tokens. Reduced motion is handled by index.css's prefers-reduced-motion block (must-keep, F27 rule 6).
 import test from 'node:test';
@@ -27,13 +27,13 @@ const watch = (page, selector) => page.evaluate((sel) => {
 const seen = (page) => page.evaluate(() => window.__enter);
 const moved = (list) => list.some((a) => a.ms >= 120);
 
-test('X0 (must-keep, proves the probe): opening the Generate docs dialog is seen as its dialog-enter animation', async () => {
+test('X0 (must-keep, proves the probe): opening the Strategy Docs dialog is seen as its dialog-enter animation', async () => {
   const { ui, page, row } = await openReview();
   try {
     await watch(page, '[role="dialog"]');
     await row('N01-U02').getByRole('checkbox').first().check();
-    await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).getByRole('button', { name: /^Generate docs for 1/ }).click();
-    await page.getByRole('dialog', { name: 'Generate documents' }).waitFor({ timeout: 10000 });
+    await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).getByRole('button', { name: /^Strategy Docs for 1/ }).click();
+    await page.getByRole('dialog', { name: 'Strategy Docs' }).waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
     const a = await seen(page);
     assert.ok(a.some((x) => x.name === 'dialogEnter' && x.ms >= 120), `dialogEnter is seen, saw ${JSON.stringify(a)}`);
@@ -73,13 +73,13 @@ test('X2: each step of the Calculate value wizard enters with motion', async () 
   } finally { await ui.close(); }
 });
 
-test('X3: each page of the Generate docs wizard enters with motion', async () => {
+test('X3: each page of the Strategy Docs wizard enters with motion', async () => {
   const { ui, page, row } = await openReview();
   try {
     await row('N01-U02').getByRole('checkbox').first().check();
     const bar = page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
-    await bar.getByRole('button', { name: /^Generate docs for 1/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Generate documents' });
+    await bar.getByRole('button', { name: /^Strategy Docs for 1/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Strategy Docs' });
     await dialog.locator('[data-docs-page="documents"]').waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
     await watch(page, '[data-docs-page]');

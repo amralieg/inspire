@@ -1,5 +1,5 @@
 """REQ-1476: a fresh install gives the App's service principal CAN_MANAGE on the installing person's inspire_output folder (created if missing),
-so Generate docs save does not 404, with no grant by hand. The other grants of the step stay as they were."""
+so Strategy Docs save does not 404, with no grant by hand. The other grants of the step stay as they were."""
 import unittest
 
 import support

@@ -1,4 +1,4 @@
-// FX-114 (REQ-503): "✦ Generate docs" shows in the selection toolbar when one or more use cases are selected, and is hidden when none is.
+// FX-114 (REQ-503): "✦ Strategy Docs" shows in the selection toolbar when one or more use cases are selected, and is hidden when none is.
 // It opens a multi-page wizard (approved wireframe v2: "do not stuff too many things in one page, split into pages inside the wizard"):
 // Documents, Layout and language, What to include, Style and color (live SVG preview), Excel columns (only when Excel is chosen), Review and
 // generate. Files are made in the browser (runtime A) and saved through POST /api/inspire/docs/save (FX-115, mocked here), one per planned
@@ -57,7 +57,7 @@ async function openResults(mount, viewport = { width: 1440, height: 900 }) {
   return ui;
 }
 const pick = async (page, names) => { for (const n of names) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check(); };
-const genButton = (page) => page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ });
+const genButton = (page) => page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ });
 const on = async (loc) => (await loc.getAttribute('aria-checked')) === 'true';
 const currentPage = async (dialog) => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
 const next = (dialog) => dialog.getByRole('button', { name: /^Next/ }).click();
@@ -72,12 +72,12 @@ const poll = async (check, what, timeout = 30000) => {
 async function openWizard(page) {
   await pick(page, PICKED.map((p) => p.name));
   await genButton(page).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   return dialog;
 }
 
-test('W1: Generate docs shows only while one or more use cases are selected', async () => {
+test('W1: Strategy Docs shows only while one or more use cases are selected', async () => {
   const ui = await openResults(backend().mount);
   const { page } = ui;
   try {
@@ -86,9 +86,9 @@ test('W1: Generate docs shows only while one or more use cases are selected', as
     await pick(page, ['Predict churn']);
     await bar.waitFor();
     await genButton(page).waitFor();
-    assert.match((await genButton(page).innerText()).trim(), /^Generate docs for 1$/);
+    assert.match((await genButton(page).innerText()).trim(), /^Strategy Docs for 1$/);
     await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).uncheck();
-    await poll(async () => (await genButton(page).count()) === 0, 'Generate docs hidden again');
+    await poll(async () => (await genButton(page).count()) === 0, 'Strategy Docs hidden again');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -355,8 +355,8 @@ test('W8: each saved file downloads from the wizard, from memory (REQ-664/665)',
   }
 });
 
-// REQ-664: a file that cannot be read shows its problem above the Generate documents dialog, never behind it.
-test('W9: a download problem inside the Generate documents dialog shows above the dialog (REQ-664)', async () => {
+// REQ-664: a file that cannot be read shows its problem above the Strategy Docs dialog, never behind it.
+test('W9: a download problem inside the Strategy Docs dialog shows above the dialog (REQ-664)', async () => {
   const be = backend();
   const ui = await openResults(be.mount);
   const { page } = ui;
@@ -378,14 +378,14 @@ test('W9: a download problem inside the Generate documents dialog shows above th
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return Boolean(hit && el.contains(hit));
     });
-    assert.ok(onTop, 'REQ-664: the download problem is above the Generate documents dialog, not hidden behind it');
+    assert.ok(onTop, 'REQ-664: the download problem is above the Strategy Docs dialog, not hidden behind it');
   } finally {
     await ui.close();
   }
 });
 
-// C49-LF-01: the problem is shown inside the Generate documents dialog, once (no toast behind it).
-test('W10: a View problem shows inside the Generate documents dialog, not as a separate toast (C49-LF-01)', async () => {
+// C49-LF-01: the problem is shown inside the Strategy Docs dialog, once (no toast behind it).
+test('W10: a View problem shows inside the Strategy Docs dialog, not as a separate toast (C49-LF-01)', async () => {
   const be = backend();
   const ui = await openResults(be.mount);
   const { page } = ui;

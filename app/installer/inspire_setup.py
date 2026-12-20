@@ -2002,14 +2002,14 @@ OWN_OUTPUT_FOLDER_NAME = "inspire_output"  # the backend's default output folder
 
 
 def _own_inspire_output_access(api, person, sp):
-    """REQ-1476: Generate docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
+    """REQ-1476: Strategy Docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
     for the installing person and gives the principal CAN_MANAGE on it (the same grant helper as every other folder), instead of a 404 on save."""
     if not person or "/" in person or person in (".", ".."):
-        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Generate docs may not save until {sp} has Can Manage on that folder"
+        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Strategy Docs may not save until {sp} has Can Manage on that folder"
     folder = f"/Users/{person}/{OWN_OUTPUT_FOLDER_NAME}"
     made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
     if made.status_code != 200:
-        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Generate docs may not save there. "
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Strategy Docs may not save there. "
                 f"A workspace admin can create it and give {sp} Can Manage on it")
     return _app_folder_access(api, folder, sp)
 

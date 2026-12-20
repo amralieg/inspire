@@ -1,5 +1,5 @@
 // REQ-441, REQ-512: the toolbar above the rows while one or more are ticked: the same three actions the row carries, for the whole selection.
-// REQ-784 (reverses REQ-467): Calculate value for the ticked use cases is back, from the defaults like the card's Calculate; Build MVP and Generate docs open their wizard for the ticked use cases (a queue, "1 of N", for the MVP wizard).
+// REQ-784 (reverses REQ-467): Calculate value for the ticked use cases is back, from the defaults like the card's Calculate; Build MVP and Strategy Docs open their wizard for the ticked use cases (a queue, "1 of N", for the MVP wizard).
 export function ValueBulkBar({ shown, selected, onSelectAll, onClear, onGenerate = null, allDocsMade = false, onBuild = null, onCalculate = null, calcBusy = '', onUninstall = null, uninstallCount = 0 }) {
   if (selected < 1) return null;
   const all = shown > 0 && selected === shown;
@@ -11,7 +11,7 @@ export function ValueBulkBar({ shown, selected, onSelectAll, onClear, onGenerate
       <span className="me-2 font-semibold tabular-nums">{selected} selected</span>
       {onBuild && <button data-variant="secondary" type="button" onClick={onBuild} className={primary}>Build MVP for {selected}</button>}
       {onCalculate && <button data-variant="secondary" type="button" onClick={onCalculate} disabled={Boolean(calcBusy)} title={calcBusy || undefined} className={`${action} disabled:cursor-not-allowed disabled:opacity-50`}>{calcBusy || `Calculate value for ${selected}`}</button>}
-      {onGenerate && <button data-variant="secondary" type="button" onClick={onGenerate} className={action}>{allDocsMade ? 'Re-generate docs' : 'Generate docs'} for {selected}</button>}
+      {onGenerate && <button data-variant="secondary" type="button" onClick={onGenerate} className={action}>{allDocsMade ? 'Update Strategy Docs' : 'Strategy Docs'} for {selected}</button>}
       {onUninstall && uninstallCount > 0 && <button data-variant="secondary" type="button" onClick={onUninstall} className={action}>Uninstall {uninstallCount} Apps</button>}
       <span className="ms-auto flex items-center gap-1">
         {!all && <button data-variant="secondary" type="button" onClick={() => onSelectAll(true)} className={ghost}>Select all</button>}
