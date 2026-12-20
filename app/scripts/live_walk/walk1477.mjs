@@ -39,9 +39,7 @@ for (const viewport of ['desktop', 'laptop']) {
   await page.locator('[data-use-case-row]').first().waitFor({ timeout: 90000 }).catch(() => {});
   await settle(page, 2000);
   if (viewport === 'desktop' && !uc) {
-    const key = await page.locator('[data-use-case-row]').first().getAttribute('data-row-key').catch(() => null);
-    const txt = await page.locator('[data-use-case-row]').first().innerText().catch(() => '');
-    uc = (txt.match(/[A-Z]{2}\d+UC\d+/) || [key])[0];
+    uc = await page.locator('[data-use-case-id]').first().getAttribute('data-use-case-id').catch(() => null);
   }
   shots[viewport] = `shots/REQ-1477_${viewport}_review.png`;
   await page.screenshot({ path: `${out}/${shots[viewport]}` }).catch(() => {});
