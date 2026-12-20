@@ -484,3 +484,10 @@ def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
                   archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
     assert api.posts == [] and api.calls == []
+
+
+def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
+    """REQ-1475: the shipped v140_implement_test.py names psycopg only in a string; running the real drop on it must keep it."""
+    unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit")
+    kept, dropped = ci.drop_mentioning(unit, ["v140_implement_test.py"], "psycopg")
+    assert kept == ["v140_implement_test.py"] and dropped == []
