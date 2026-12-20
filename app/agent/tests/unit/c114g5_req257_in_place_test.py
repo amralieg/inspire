@@ -1,5 +1,7 @@
 """REQ-257: Unmerge, a per-record owner clear and a per-row Reopen update the row in place. records/act returns the written rows in the list's
 own row shape, so the web patches them and no list reload follows the action."""
+import json
+
 from v141_app_shell_test import call
 from v144_app_data_test import EDITOR, current
 from v211_genie_agent_test import AgentWorkspace, FakeLLM, agent_shell
@@ -32,3 +34,11 @@ def test_a_merge_returns_its_choice_so_the_merge_tab_row_can_show_unmerge(tmp_pa
     out = _act(tmp_path, after, {"action_status": "Done"}, "done")
     (row,) = out["rows"]
     assert row["_inspire_status"] == "Done" and row["_inspire_choice"] == "merge" and row["_inspire_version"] == "104"
+
+
+def test_an_act_asks_for_its_rows_in_the_url_query_so_the_posted_body_stays_the_plain_registry_write(tmp_path):
+    after = current("k1", "action", "a@example.com", {"action_status": "Done"}, version="105")
+    s, ws, _made = agent_shell(tmp_path, ws=AgentWorkspace(llm=FakeLLM([]), current=[after]))
+    body = {"page": "n01_u05", "record_keys": ["k1"], "seen": {"k1": "101"}, "values": {"action_status": "Done"}, "action": "done"}
+    status, out = s.handle("POST", "records/act", {"rows": "1"}, EDITOR, json.dumps(body).encode())
+    assert status == 200 and out["rows"][0]["_inspire_version"] == "105", out

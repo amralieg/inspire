@@ -2949,7 +2949,7 @@ class Shell:
             if route == ("POST", "records"):
                 return 200, self.records(headers, data)
             if route == ("POST", "records/act"):
-                return 200, self.record_act(headers, data)
+                return 200, self.record_act(headers, dict(data, rows=True) if query.get("rows") == "1" else data)
             if route == ("POST", "records/undo"):
                 return 200, self.undo(headers, data)
             if route == ("POST", "records/draft"):
