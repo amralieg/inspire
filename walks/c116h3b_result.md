@@ -1,0 +1,17 @@
+c116h3b: REQ-1478 proof and REQ-1470 fix. Base origin/dev a3b8dc173, branch scratch/c98_c116h3b.
+
+(a) REQ-1478. Test named for it: app/backend/test/inspireJobParams.test.js "a run with no business name is refused before any job starts, and a typed name wins (REQ-1478)" (fix 9fed84970, from c112h1478).
+ Serverless run NOT possible: `python3 app/scripts/serverless_ci.py --profile my-aws --sha a3b8dc173 --suite backend --files test/inspireJobParams.test.js --no-wait` printed: "NOT SUBMITTED: REFUSED suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time (MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof". No run id exists.
+ What exists: local node run on a3b8dc173, 26/26 pass in that file. GitHub CI on dev: run 50609880954 (a3b8dc173) pending when read; run 50608295647 (de0ec3642) has a "backend node suite" failure whose log was not readable while the run was in progress, so which backend test failed is unknown. Proof by CI stays open until a green "backend node suite" job on a commit that is an ancestor of origin/dev.
+
+(b) REQ-1470 root cause. implement_value_formula_problems (a notebook that writes value_at_stake needs a top-level VALUE_AT_STAKE_FORMULA) ran only inside _implement_cell_problems, called only in the Genie round loop and only when Genie had not stopped (`cell_problems = [] if stopped else check_cells()`). Routes that reached a preview launch without it:
+ 1. Genie stopped: cell checks skipped, then the loop goes on to the preview.
+ 2. A re-preview of a stored notebook (refill False): the Genie section is skipped, so no cell check at all; the `unrunnable` gate was `... if refill else []`.
+ 3. Unreadable notebook (_implement_genie_cells returns None): the check returns [] (left open, see below).
+ Proven by test, not by the failed runs: the five failed runs' jobs are deleted, so their route cannot be read back. Fail-first on a3b8dc173: the stopped route and both stored-notebook cases fail (3 of 4 tests), all 4 pass after.
+ The failing runs' names ("<UC> preview validation", "readiness preview", "readiness probe") are not produced by any submitter in dev code (the App's previews are named by _implement_job_name, e.g. dbx_inspire_ai_...), so some of the five runs may come from a harness outside this repo; the fix covers the App's own routes only.
+ Correction to the first sweep: the three "preview" runs of job 584831546594956 were all SUCCESS (normal previews), not a repeated failure.
+Fix: new _implement_formula_problems(path) and one line in _implement_fill_and_preview: unrunnable = unrunnable or self._implement_formula_problems(notebook_path), so every route reaching the preview launch there is checked, stopped or not, refill or not. Closing grep: _implement_preview( is called at 4 sites: that gate (all fill and stored routes, now guarded), the checkpoint restore (restores a notebook whose earlier run wrote rows, so it had a formula), the grouping proof (same notebook after a written preview), and the definition itself, whose decided unit tests (v215 ..._not_launched_again_unchanged) launch a formula-less notebook on purpose, so the guard is not put inside it.
+Not covered: an unreadable notebook (export fails) still passes as before (fail open, like the other cell checks).
+Tests: app/agent/tests/test_req1470_preview_needs_value_formula.py (4 tests; 3 fail on a3b8dc173, 4 pass after).
+Files: app/agent/agent/inspire_lib.py, dbx_inspire_ai_agent.ipynb (both copies), app/inspire_lib.py. Lines: src +7/-0, tests +46/-0.

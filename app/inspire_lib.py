@@ -63823,6 +63823,9 @@ class JobLauncher:
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
             unrunnable = [p for p in problems if p.startswith(IMPLEMENT_UNRUNNABLE_CHECKS)] if refill else []
+            # REQ-1470: the cell check above is skipped when Genie stopped and never runs for a re-preview of a stored notebook (no refill), so a
+            # notebook with no usable VALUE_AT_STAKE_FORMULA reached a preview run and stopped with InspireOutcomeMissing; check it on every route.
+            unrunnable = unrunnable or self._implement_formula_problems(notebook_path)
             if unrunnable:
                 error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
                 self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
@@ -64223,6 +64226,10 @@ class JobLauncher:
             self.logger.warning(f"[IMPLEMENT-SCOPE-REPAIR FIRED] {uc_id}: Genie's last round kept a row condition outside the chosen scope, so "
                                 f"go/inspire {'; '.join(told)}")
         return told
+
+    def _implement_formula_problems(self, path: str) -> list:
+        """REQ-1470: the value formula check alone, for a notebook about to be launched on a route that skips the full cell check."""
+        return implement_value_formula_problems(self._implement_genie_cells(path, "to check its value formula before the preview run") or [])
 
     def _implement_genie_cells(self, path: str, purpose: str):
         try:
