@@ -255,3 +255,22 @@ def test_req336_range_cli_refuses_the_push_on_a_hit_and_without_names_file(tmp_p
     assert lp.main(["--check-range", f"{base}..HEAD"]) == 1
     monkeypatch.setattr(lp, "CUSTOMER", lp.private_names(None))
     assert lp.main(["--check-range", f"{base}..HEAD"] ) == 1, "fail closed with no names file"
+
+
+def test_req336_range_script_refuses_a_planted_name_and_passes_a_clean_range(tmp_path):
+    """The script CI and premerge-check.sh both run: refuses on a planted name, passes a clean range, fails closed with no names file."""
+    import subprocess
+    repo, base = _range_repo(tmp_path)
+    script = str(APP / "scripts" / "range_leak_check.sh")
+
+    def run(rng, names=_NAMES.name):
+        env = {k: v for k, v in os.environ.items() if k != "INSPIRE_LEDGER_PRIVATE_NAMES"}
+        if names:
+            env["INSPIRE_LEDGER_PRIVATE_NAMES"] = names
+        return subprocess.run(["bash", script, rng], cwd=repo, env=env, capture_output=True, text=True)
+
+    bad = run(f"{base}..HEAD")
+    assert bad.returncode == 1 and "fabrikam" in bad.stdout.lower(), bad.stdout + bad.stderr
+    assert run("HEAD..HEAD").returncode == 0
+    assert run(f"{base}..HEAD", names="").returncode == 1
+    assert "range_leak_check.sh" in (APP / "scripts" / "premerge-check.sh").read_text()

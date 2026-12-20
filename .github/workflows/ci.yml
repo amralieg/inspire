@@ -242,6 +242,27 @@ jobs:
             if git cat-file -e "$before^{commit}" 2>/dev/null; then MESSAGE_BASE="$before"; else MESSAGE_BASE=origin/main; fi
           fi
           python app/scripts/leak_scan_ci.py "$scan" "$GITHUB_WORKSPACE" origin/main "$MESSAGE_BASE"
+      - name: private names in every commit of the range (REQ-336)
+        env:
+          PRIVATE_NAMES: ${{ secrets.INSPIRE_LEDGER_PRIVATE_NAMES }}
+        run: |
+          if [ -z "$PRIVATE_NAMES" ]; then
+            if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+              echo "::warning::range leak check skipped: repository secrets are not available to pull requests from forks"
+              exit 0
+            fi
+            echo "::error::INSPIRE_LEDGER_PRIVATE_NAMES secret is missing"
+            exit 1
+          fi
+          git fetch -q origin dev
+          names="$RUNNER_TEMP/private_names.txt"
+          printf '%s\n' "$PRIVATE_NAMES" > "$names"
+          range=origin/dev..HEAD
+          if [ "${{ github.event_name }}" = push ] && [ "${{ github.ref }}" = refs/heads/dev ]; then
+            before="${{ github.event.before }}"
+            if git cat-file -e "$before^{commit}" 2>/dev/null; then range="$before..${{ github.sha }}"; fi
+          fi
+          INSPIRE_LEDGER_PRIVATE_NAMES="$names" bash app/scripts/range_leak_check.sh "$range"
       - if: ${{ !cancelled() }}
         name: notebook parses and both copies are identical
         working-directory: app/agent/tests
