@@ -143,3 +143,57 @@ class TeardownLedger(unittest.TestCase):
     def test_walk_job_runs_the_teardown_in_a_finally(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "walk_job.py")).read()
         self.assertIn("owned_cleanup.teardown_guard(", src)
+
+
+class WalkSafety(unittest.TestCase):
+    # REQ-1534 rework: teardown never deletes the App being walked or an asset that existed before the walk; the child stops first.
+    def setUp(self):
+        import owned_cleanup as oc
+        self.oc = oc
+        self.ledger = os.path.join(tempfile.mkdtemp(), "l.txt")
+        self.deleted = []
+        self.deleters = {k: (lambda i, k=k: self.deleted.append((k, i))) for k in oc.DELETE_COMMANDS}
+
+    def test_the_app_being_walked_is_never_deleted_even_when_recorded(self):
+        self.oc.record_asset(self.ledger, "app", "inspire-c98-walked")
+        self.oc.record_asset(self.ledger, "app", "inspire-c98-built")
+        self.oc.teardown(self.ledger, self.deleters, log=lambda m: None, walked_app="inspire-c98-walked")
+        self.assertEqual(self.deleted, [("app", "inspire-c98-built")])
+
+    def test_walked_app_name_comes_from_the_url_host(self):
+        self.assertEqual(self.oc.walked_app_name("https://inspire-c98-walked-1234567890123.4.azure.databricksapps.com/"), "inspire-c98-walked")
+        self.assertEqual(self.oc.walked_app_name(""), "")
+
+    def test_an_asset_that_existed_before_the_walk_is_never_deleted(self):
+        self.oc.record_asset(self.ledger, "app", "inspire-c98-preexisting")
+        self.oc.record_asset(self.ledger, "job", "5")
+        self.oc.record_asset(self.ledger, "job", "6")
+        existing = self.oc.snapshot({"app": lambda: ["inspire-c98-preexisting"], "job": lambda: ["5"]}, log=lambda m: None)
+        self.oc.teardown(self.ledger, self.deleters, log=lambda m: None, existing=existing)
+        self.assertEqual(self.deleted, [("job", "6")])
+
+    def test_a_failing_snapshot_raises_so_the_caller_deletes_nothing(self):
+        def boom(): raise RuntimeError("list denied")
+        with self.assertRaises(RuntimeError):
+            self.oc.snapshot({"job": boom}, log=lambda m: None)
+
+    def test_the_child_is_stopped_before_the_teardown_runs(self):
+        order = []
+        self.oc.record_asset(self.ledger, "job", "1")
+        deleters = {"job": lambda i: order.append("delete")}
+        with self.oc.teardown_guard(self.ledger, deleters, log=lambda m: None, stop=lambda: order.append("stop")):
+            pass
+        self.assertEqual(order, ["stop", "delete"])
+
+    def test_stop_child_kills_a_child_that_ignores_sigterm(self):
+        import subprocess
+        p = subprocess.Popen(["bash", "-c", "trap '' TERM; echo up; while true; do :; done"], stdout=subprocess.PIPE, text=True, start_new_session=True)
+        p.stdout.readline()  # the trap is installed once it prints
+        self.oc.stop_child(p, grace=1)
+        self.assertIsNotNone(p.poll())
+        p.stdout.close()
+
+    def test_walk_job_wires_snapshot_walked_app_and_stop_in_the_parent(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "walk_job.py")).read()
+        for needle in ("owned_cleanup.snapshot(", "walked_app_name(app)", "stop_child(p)", "start_new_session=True"):
+            self.assertIn(needle, src)

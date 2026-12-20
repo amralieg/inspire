@@ -2,6 +2,7 @@
 // Usage: (no args) starts one Match run through POST /api/inspire/match/start with three input use cases (once, reused by both screens), opens #/monitor/<session>/<run>.
 // Or --session <id> [--run <id>] to look at a Match run that already exists. The run id and session id are printed (MATCH_RUN / MATCH_SESSION) so the owner can cancel the run (D-33).
 import { checks, main } from './rowwalk.mjs';
+import { recordSessionStatus } from './assetLedger.mjs';
 export const STATUS = ['matched', 'partly matched', 'not matched', 'matching', 'waiting'];
 export const CASES = [
   { name: 'Reduce stock-outs', description: 'Predict which products will run out in the next two weeks.' },
@@ -33,6 +34,7 @@ export const spec = {
       console.log(`MATCH_SESSION ${started.session_id} MATCH_RUN ${started.run_id} start_status ${started.status || 'given'} ${started.error || ''}`);
     }
     if (!started.session_id) throw new Error(`match/start gave no session: ${started.status} ${started.error || ''}`);
+    await recordSessionStatus(page, { session: started.session_id }).catch(() => []); // REQ-1534: the run this walk started is torn down with it
     await page.goto(`${new URL(page.url()).origin}/#/monitor/${started.session_id}${started.run_id ? `/${started.run_id}` : ''}`, { waitUntil: 'domcontentloaded' });
     await page.reload({ waitUntil: 'domcontentloaded' });
   },

@@ -76,3 +76,10 @@ test('REQ-879: the provoked 403 is not a bad response, any other 4xx/5xx or cons
   assert.deepEqual([other.badResponses, other.consoleErrors], [['500 GET /api/x'], ['boom']]);
   assert.equal(applyExpected({ ...log, badResponses: [] }, spec.expectedBad).consoleErrors.length, 1, 'no declared response seen: nothing removed');
 });
+test('REQ-1534: an accepted submit (2xx) records the build assets it created in the walk ledger', async () => {
+  const { mkdtempSync, readFileSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  const ledger = join(mkdtempSync(join(tmpdir(), 'w879-')), 'l.txt'); process.env.WALK_ASSET_LEDGER = ledger;
+  const page = { locator: () => ({ first: () => ({ waitFor: async () => {} }) }), evaluate: async () => ({ status: 200, error: '', created: { history: [{ dashboard_id: 'd9', job_id: 4 }] } }) };
+  try { await spec.steps(page, { unreadable: 'c.s.t' }); } finally { delete process.env.WALK_ASSET_LEDGER; }
+  assert.deepEqual(readFileSync(ledger, 'utf8').trim().split('\n').sort(), ['dashboard:d9', 'job:4']);
+});

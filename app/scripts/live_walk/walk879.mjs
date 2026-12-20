@@ -6,6 +6,7 @@
 // Takes the first run with a use case, swaps its primary table for that table and posts /api/inspire/implement/submit from the page;
 // a 202 'starting' is followed to its settled answer (GET /api/run/launch/:id); the refusal comes before any job is created. FAIL when the status is not 403 or the text lacks the wording (a 409 "missing" text is reported as it is).
 import { checks, main } from './rowwalk.mjs';
+import { recordFromStatus } from './assetLedger.mjs';
 let seen = {};
 const FOLLOW_MS = 3000; // 60 follows: the launch check ends within 50 s (launchDeadline.js)
 // A session whose newest spec is still running answers 409 "spec vN is still filling; your edit applies after the current run" before any table is read: it says nothing about the table, so the walk tries the next session.
@@ -59,11 +60,15 @@ export const spec = {
           const f = await fetch(`/api/run/launch/${j.launch_id}`); status = f.status; j = null; try { j = await f.json(); } catch { /* not json */ }
         }
         if (gate(status, j?.error || j?.message)) { gated += 1; continue; }
-        return { session: id, useCase: uc.id, primary: uc.primary_table, status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
+        // REQ-1534: an accepted submit (2xx) creates build assets; return the status answer so the walk records them for teardown.
+        let created = null;
+        if (status < 300) { const sq = new URLSearchParams({ session_id: String(id), inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, use_case_id: String(uc.id) }); created = await fetch(`/api/inspire/implement/status?${sq}`).then((x) => x.json()).catch(() => null); }
+        return { session: id, useCase: uc.id, primary: uc.primary_table, status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length, created };
       }
       return { none: true, sessionsStatus: s.status, listed: list.length, gated };
     }, { unreadable: a.unreadable, route: a.route || 'submit', gateSrc: GATE.source, stamp: Date.now().toString(36), followMs: FOLLOW_MS });
-    console.log('submit probe', JSON.stringify(seen).slice(0, 600));
+    if (seen && seen.created) recordFromStatus(seen.created);
+    console.log('submit probe', JSON.stringify({ ...seen, created: undefined }).slice(0, 600));
   },
   async expect() { return judge(seen); },
 };

@@ -2,6 +2,7 @@
 // Usage (submit_walk.py): walk1468.mjs q1468vr2 -- --database cat.schema --warehouse ID --tables c.s.t1,c.s.t2 [--max-min 4]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { args, APP } from './walklib.mjs';
+import { recordFromLaunch } from './assetLedger.mjs';
 
 const a = args();
 const TOKEN = process.env.WALK_TOKEN || '';
@@ -17,7 +18,7 @@ const rows = [];
 const row = (id, ok, detail) => { rows.push({ id, verdict: ok ? 'PASS' : 'FAIL', detail }); console.log(id, ok ? 'PASS' : 'FAIL', detail); };
 const h = await api('GET', '/api/health'); row('health', h.status === 200, `status ${h.status}`);
 const c = await api('POST', '/api/run/check', { params }); row('run-check', c.status === 200 && (c.json.permissions || []).length === 0 && !c.json.check_pending, `status ${c.status} ${JSON.stringify(c.json).slice(0, 300)}`);
-const l = await api('POST', '/api/run', { params }); row('run-launch', l.status < 300 && !!l.json.run_id, `status ${l.status} run ${l.json.run_id || ''} ${l.text.slice(0, 200)}`);
+const l = await api('POST', '/api/run', { params }); recordFromLaunch(l.json); row('run-launch', l.status < 300 && !!l.json.run_id, `status ${l.status} run ${l.json.run_id || ''} ${l.text.slice(0, 200)}`);
 if (l.json.run_id) {
   const t0 = Date.now(); let s = {};
   while (Date.now() - t0 < (Number(a['max-min']) || 4) * 60000) { s = (await api('GET', `/api/run/${l.json.run_id}`)).json; if (['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(s.life_cycle_state)) break; await sleep(15000); }

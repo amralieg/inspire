@@ -3,6 +3,7 @@
 // Steps: open Review, Build MVP on row N, step the wizard to its last step, press Build it Now twice in the same tick (two clicks dispatched in the page), count answers of /implement/submit.
 // Expect: exactly one answer is 2xx and none is a second 2xx; a second press is either not sent (button disabled) or refused with 409.
 import { main } from './rowwalk.mjs';
+import { recordSessionStatus } from './assetLedger.mjs';
 
 const FINAL = /All Good, Build it Now/;
 const answers = [];
@@ -31,6 +32,7 @@ export const spec = {
     await final.first().evaluate((el) => { el.click(); el.click(); });
     for (let w = 0; w < 40 && !answers.length; w++) await page.waitForTimeout(500);
     await page.waitForTimeout(6000); // a second answer, if any, arrives within this window
+    await recordSessionStatus(page, { session: a.session }).catch(() => []); // REQ-1534: the build this press started is torn down with the walk
   },
   async expect() {
     const ok = answers.filter((s) => s >= 200 && s < 300).length;

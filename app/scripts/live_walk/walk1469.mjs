@@ -4,6 +4,7 @@
 // Usage (submit_walk.py): walk1469.mjs wk53r5 -- --session ID --uc AI045UC005 --database cat.schema --warehouse ID [--max-min 4] [--read-only: no submit, only read status] [--keep: no uninstall]
 import { args, results, APP } from './walklib.mjs';
 import { currentToken } from './walkToken.mjs';
+import { recordFromStatus, recordFromLaunch } from './assetLedger.mjs';
 import { runStatesOf, UNINSTALL_PATH, uninstallFailure, waitingDetail, noVersion, noVersionDetail, statusRefused } from './walk1469States.mjs';
 
 const a = args();
@@ -22,7 +23,7 @@ const spec = (extra = {}) => ({ use_case_id: a.uc, use_case_name: 'Row 1469 chec
 const BAD = [['no step reads params', 'REQ-1469'], ['InspireOutcomeMissing', 'REQ-1470'], ['VALUE_AT_STAKE_FORMULA', 'REQ-1470'], ['UNRESOLVED_COLUMN', 'REQ-1469'], ['INSUFFICIENT_PERMISSIONS', 'REQ-1469']];
 const res = results(out, { walk: 'walk1469', session: a.session, uc: a.uc });
 const row = (id, title, failures, detail) => { const r = { id, title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail }; res.rows.push(r); note(`${r.rag} ${id} ${failures.join(' | ')} ${detail || ''}`); };
-const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || (r.json.latest || {}).status || '').toLowerCase() }; };
+const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); recordFromStatus(r.json); return { r, st: String(r.json.status || (r.json.latest || {}).status || '').toLowerCase() }; };
 const DONE = /^(ready|ready_with_warnings|failed|uninstalled)/;
 
 let finished = null;
@@ -30,6 +31,7 @@ let readOnly = Boolean(a['read-only']);
 if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); process.exit(1); } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
 if (!readOnly) {
   const s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
+  recordFromLaunch(s.json);
   row('R00_submit', 'implement/submit without an App is accepted', s.ok ? [] : [`submit ${s.status} ${s.text.slice(0, 300)}`], `status ${s.status}`);
   if (!s.ok) { res.save(); process.exit(1); }
 }

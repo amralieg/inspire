@@ -81,14 +81,37 @@ def record_asset(ledger, kind, ident):
     record(ledger, f"{kind}:{ident}")
 
 
-def teardown(ledger, deleters, log=print):
+def walked_app_name(app_url):
+    """The name of the App being walked, from its URL host (`<name>-<workspace id>.<domain>`); '' when it cannot be read."""
+    host = re.sub(r"^https?://", "", str(app_url or "")).split("/")[0].split(".")[0]
+    return re.sub(r"-\d{6,}$", "", host)
+
+
+def snapshot(listers, log=print):
+    """REQ-1534: the `kind:id` entries that exist before the walk starts. listers maps kind -> callable returning the ids that exist now.
+    Raises when a lister fails: a teardown without a snapshot would be unsafe, so the caller skips it."""
+    seen = set()
+    for kind, lister in listers.items():
+        seen.update(f"{kind}:{ident}" for ident in lister())
+    log(f"  snapshot: {len(seen)} assets exist before the walk")
+    return seen
+
+
+def teardown(ledger, deleters, log=print, existing=frozenset(), walked_app=""):
     """Deletes every `kind:id` the ledger holds, once each, never stopping at one failure. deleters maps kind -> delete(id).
-    A shared walk App, an unknown kind and a wildcard id are refused. Returns the (kind, id) pairs that could not be deleted."""
+    A shared walk App, the App being walked (walked_app), anything in `existing` (the snapshot taken before the walk), an unknown kind
+    and a wildcard id are refused. Returns the (kind, id) pairs that could not be deleted."""
     failed = []
     for entry in dict.fromkeys(sorted(owned_names(ledger))):
         kind, _, ident = entry.partition(":")
         if kind not in deleters or not ident or WILDCARD.search(ident) or (kind == "app" and PROTECTED.match(ident)):
             log(f"  REFUSED {entry}: unknown kind, empty or wildcard id, or a shared App")
+            continue
+        if kind == "app" and walked_app and ident == walked_app:
+            log(f"  REFUSED {entry}: the App being walked")
+            continue
+        if entry in existing:
+            log(f"  REFUSED {entry}: existed before the walk started")
             continue
         try:
             deleters[kind](ident)
@@ -100,12 +123,33 @@ def teardown(ledger, deleters, log=print):
 
 
 @contextlib.contextmanager
-def teardown_guard(ledger, deleters, log=print):
-    """REQ-1534: whatever the body recorded in the ledger is deleted when it ends: pass, fail or kill (finally; SIGTERM raises SystemExit)."""
+def teardown_guard(ledger, deleters, log=print, existing=frozenset(), walked_app="", stop=None):
+    """REQ-1534: whatever the body recorded in the ledger is deleted when it ends: pass, fail or kill (finally; SIGTERM raises SystemExit).
+    stop() runs first, in the parent, so the walk child is gone before anything is deleted (a SIGKILL of the child still cleans up)."""
     try:
         yield
     finally:
-        teardown(ledger, deleters, log)
+        if stop:
+            try:
+                stop()
+            except Exception as e:
+                log(f"  stop failed: {e}")
+        teardown(ledger, deleters, log, existing, walked_app)
+
+
+def stop_child(proc, grace=10):
+    """Ends the walk child and its process group: SIGTERM, then SIGKILL after `grace` seconds. Safe on a finished child."""
+    import signal
+    if proc is None or proc.poll() is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+    except ProcessLookupError:
+        pass
 
 
 def cli_deleters(profile):

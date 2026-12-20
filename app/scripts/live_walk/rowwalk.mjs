@@ -2,6 +2,7 @@
 // expect() returns the list of failures: a missing expected element is a failure, so the row is FAIL (never a silent PASS). Pure of walklib so a node test can drive it on a fixture page.
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { trackPage } from './assetLedger.mjs';
 
 export const SCREENS = ['desktop', 'laptop']; // 1440x900 and 1280x800
 
@@ -64,6 +65,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   for (const viewport of a.viewport ? [a.viewport] : SCREENS) {
     const { context, page, log: rawLog } = await lib.openContext(browser, { viewport, theme: 'light' });
     let log = rawLog;
+    trackPage(page);
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
     try {

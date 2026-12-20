@@ -8,6 +8,7 @@ import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCas
 import { currentToken } from './walkToken.mjs';
 import { ownRunFolder } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
+import { recordFromStatus, recordFromLaunch } from './assetLedger.mjs';
 
 const a = args();
 const out = a.out;
@@ -29,11 +30,11 @@ const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.wa
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
-const submit = async (spec, more = {}) => (ctx.appSubmitted = true, followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p)));
-const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
+const submit = async (spec, more = {}) => { ctx.appSubmitted = true; const l = await followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p)); recordFromLaunch(l.json); return l; };
+const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); recordFromStatus(r.json); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s.body; if (s.st === 'failed') throw new Error(`${what} failed: ${buildFailureDetail(s.body)}`); return built(s.st) && s.ver >= minVer ? s : null; }); } catch (e) { throw /^timed out/.test(e.message) ? new Error(timeoutDetail(what, last)) : e; } };
-const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const st = runStatesOf(r.json); return { r, bad: st.some((x) => /^(FAILED|TIMEDOUT|CANCELED)/.test(x)) || !r.ok, seen: st.includes('SUCCESS') }; };
+const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); recordFromStatus(r.json); const st = runStatesOf(r.json); return { r, bad: st.some((x) => /^(FAILED|TIMEDOUT|CANCELED)/.test(x)) || !r.ok, seen: st.includes('SUCCESS') }; };
 
 const handlers = {
   async 'L01-install'() {
@@ -54,6 +55,7 @@ const handlers = {
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));
     }
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
+    recordFromLaunch(l.json);
     ctx.runId = l.json.run_id;
     return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
   },

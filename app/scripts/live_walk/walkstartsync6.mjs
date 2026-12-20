@@ -4,6 +4,7 @@
 // --once sends each start one time (a repeat 409 is the designed guard but shows as a console 409, so a clean row walks the first start alone).
 // Each start is sent from the signed-in page twice: the first must answer 202; a repeat answering 409 passes only when its body says the run is already running.
 import { checks, main } from './rowwalk.mjs';
+import { recordSessionStatus } from './assetLedger.mjs';
 export const LIMIT_MS = 55000;
 // 'queued': the one-build-at-a-time guard answers 409 "spec vN is still queued" while the version this walk just started is not built yet.
 const RUNNING = /already|running|in progress|in flight|started|queued/i;
@@ -61,6 +62,7 @@ export const spec = {
         if (!/starting|running|pending|queued/i.test(p.text)) break; await page.waitForTimeout(5000);
       }
     }
+    if (a.session) await recordSessionStatus(page, { session: a.session }).catch(() => []); // REQ-1534: record what the starts created for teardown
   },
   async expect(page, a) {
     const c = judge(a.sends || []);
