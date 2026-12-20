@@ -96,8 +96,12 @@ def fetch_tarball(url, dest_dir):
     """Download an npm tarball and extract it; returns the extracted `package` folder."""
     os.makedirs(dest_dir, exist_ok=True)
     tgz = os.path.join(dest_dir, "pkg.tgz")
-    with urllib.request.urlopen(url, timeout=120) as r, open(tgz, "wb") as f:
-        shutil.copyfileobj(r, f)
+    req = urllib.request.Request(url, headers={"User-Agent": "npm/10.9.0 node/v24.0.0 linux", "Accept": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r, open(tgz, "wb") as f:
+            shutil.copyfileobj(r, f)
+    except Exception as e:  # name the URL: a bare "HTTP Error 404" does not say which download failed
+        raise RuntimeError("download %s failed: %s" % (url, e)) from None
     with tarfile.open(tgz) as tf:
         tf.extractall(dest_dir)
     return os.path.join(dest_dir, "package")
