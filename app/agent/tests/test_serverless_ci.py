@@ -484,3 +484,10 @@ def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
                   archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
     assert api.posts == [] and api.calls == []
+
+
+def test_a_long_abort_trace_does_not_push_the_signal_name_out_of_the_dropped_error():
+    """REQ-1475: Python 3.14 prints a long faulthandler trace; the rc and signal lead the detail and must survive the cut."""
+    detail = "rc=-6 signal=SIGABRT " + "Binary file frame\n" * 400
+    err = ci.dropped_error(["test_bad.py"], "abortmod", detail, True)
+    assert "SIGABRT" in err and "rc=-6" in err and "Binary file frame" in err and len(err) < 2200
