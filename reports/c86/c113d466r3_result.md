@@ -5,4 +5,4 @@ Cleanup: no App/job/alert/dashboard/Genie space created by this branch.
 Served hash check PASS: run 1044119027725538 (hz13_hash, laptop 1280x800) served index-B2nBWDIc.js and index-CSziZayJ.css = the deployed build's dist/index.html. First 1280x800 run 521729562879359 FAILED (missing --grant-folder, my mistake); resubmitted.
 1280x800 re-walk PASS: run 450319490627182 my-aws, App inspire-c98-wb23, session 1797722436254758031: D02_overall_make "3 files ready", D03_single_make "5 files ready", D04_list and 11 downloads PASS, no console/page errors, no 4xx/5xx; results at /Workspace/Users/amr.ali@databricks.com/walks_c113d466r3/c113d466r3b_20261220T042120Z. 1440x900 earlier on run 260150566091171 (same session). Served hash = build: index-B2nBWDIc.js (run 1044119027725538).
 Created assets (D-33): none beyond walk output folders in the workspace; no App, job, alert, dashboard or Genie space left.
-DONE X
+DONE 92605d2db
