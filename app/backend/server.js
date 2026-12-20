@@ -23,7 +23,7 @@ const { stripAiDemoDisclaimerHtml, stripDisclaimerDeep } = require('./stripAiDis
 const { TEMPLATE_META } = require('./lib/demoDataService');
 const { triggerDemoDataPipeline } = require('./lib/demoDataPipeline');
 const { unreachableMessage } = require('./lib/unreachable');
-const { resolveInspireAppServicePrincipalId } = require('./lib/inspireSpGrants');
+const { resolveInspireAppServicePrincipalId, ownServicePrincipalId } = require('./lib/inspireSpGrants');
 const {
   inspireReleaseLabel,
   inspireJobEnvironments,
@@ -39,6 +39,7 @@ const {
   spillLargeParams,
   withReadableTables,
   withMetadataSnapshot,
+  withAppPrincipal,
 } = require('./lib/inspireJobParams');
 const { SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
@@ -3151,6 +3152,8 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     withReadableTables(params, (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables);
     // REQ-593a: the metadata the job loads is read here with the same person token, after the check above passed; the job never reads it as its own principal.
     withMetadataSnapshot(params, '');
+    // REQ-025/REQ-097: the run grants the App CAN MANAGE on the folder it makes, so the strategy document always saves.
+    withAppPrincipal(params, ownServicePrincipalId());
     // An empty listing is nothing to read (see scopeToProbe); the job itself refuses a launch that holds neither the list nor a snapshot.
     // C49-UPG-02: the snapshot is written once the pinned notebook folder and the run checks passed (beforeJob), so a refused launch writes nothing there.
     const snapshot = !params['20_readable_tables'] ? null : async () => {
