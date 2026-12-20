@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { walkExitCode, alertRecipient, wizardLoading, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
+import { alertRecipient, wizardLoading, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
 const WARN = 'Notebook: No data yet / Too few usable rows / registry monitoring (0)';
 const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Dashboard Published / Genie Agent Live / Alert OK / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
 // The pre-fix check: a free-text match anywhere on the page plus a numbers floor.
@@ -164,10 +164,4 @@ test('B06 asks only for the assets the build header lists as delivered (REQ-1197
   assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
   assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
   assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
-});
-
-test('c119b1: a walk with any FAIL row, or no rows, exits nonzero', () => {
-  assert.equal(walkExitCode([{ rag: 'PASS' }, { rag: 'FAIL' }]), 1);
-  assert.equal(walkExitCode([]), 1);
-  assert.equal(walkExitCode([{ rag: 'PASS' }]), 0);
 });

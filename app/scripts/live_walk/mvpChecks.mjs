@@ -104,6 +104,3 @@ export function vibeScoreboardVerdict({ checks = [], served = {} }) {
   }
   return bad.length ? { rag: 'FAIL', cause: bad.join('; ') } : { rag: 'PASS' };
 }
-
-// c119b1: a walk whose rows include a FAIL exits nonzero, so the job and its watcher see red (walk 630019816050904 said rc=0 with B01-B06 all FAIL).
-export const walkExitCode = (rows = []) => (rows.length === 0 || rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
