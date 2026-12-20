@@ -23293,9 +23293,51 @@ def implement_value_formula_problems(cells) -> list:
                     f"InspireOutcomeMissing: {rule}"]
     return []
 
+IMPLEMENT_SETTINGS_CHECK = "settings read"
+
+def implement_declared_setting_names(controls) -> list:
+    """REQ-1469: the settings the Run controls cell declares for the notebook (the ones the settings guard expects a step to read)."""
+    tree = _implement_cell_tree(controls or "")
+    for node in tree.body if tree is not None else []:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "INSPIRE_RUN" for t in node.targets):
+            try:
+                run = ast.literal_eval(node.value)
+            except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+                return []
+            if not isinstance(run, dict) or not run.get("settings_read"):
+                return []
+            names = [str(s["name"]) for s in run.get("settings") or [] if isinstance(s, dict) and s.get("name")]
+            return [n for n in dict.fromkeys(names) if n not in INSPIRE_SCOPE_SETTINGS and n != INSPIRE_CAPACITY_SETTING]
+    return []
+
+def implement_unread_setting_problems(cells, controls) -> list:
+    """REQ-1469: the build-time twin of inspire_check_settings_read. A notebook whose functions read none of a setting the App declares
+    for it (by its own name, or through inspire_accepted) stops its preview or readiness run with "Settings: no step of this notebook
+    reads ..."; this refuses it before any run, so it goes back to Genie instead of failing a job."""
+    names = implement_declared_setting_names(controls)
+    if not names:
+        return []
+    read = set()
+    for _label, source in cells:
+        tree = _implement_cell_tree(source)
+        for function in ast.walk(tree) if tree is not None else ():
+            if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            inner = list(ast.walk(function))
+            read.update(n.id for n in inner if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load))
+            read.update(n.attr for n in inner if isinstance(n, ast.Attribute))
+            if any(isinstance(n, ast.Name) and n.id == "inspire_accepted" for n in inner):
+                read.update(n.value for n in inner if isinstance(n, ast.Constant) and isinstance(n.value, str))
+    unread = [name for name in names if name not in read]
+    if not unread:
+        return []
+    return [f"{IMPLEMENT_SETTINGS_CHECK}: {IMPLEMENT_SETTINGS_UNREAD_MARK} {', '.join(unread)}, so a value an owner saves for "
+            f"{'it' if len(unread) == 1 else 'them'} in the App would change nothing and the run stops there: read each one, by its own "
+            "name, inside the step it controls, when that step runs"]
+
 IMPLEMENT_CATEGORIES_CHECK = "AI categories"
 INSPIRE_AI_CATEGORIES_NAME = "AI_CATEGORIES"
-IMPLEMENT_UNRUNNABLE_CHECKS = (IMPLEMENT_FORMULA_CHECK, IMPLEMENT_CATEGORIES_CHECK)
+IMPLEMENT_UNRUNNABLE_CHECKS = (IMPLEMENT_FORMULA_CHECK, IMPLEMENT_CATEGORIES_CHECK, IMPLEMENT_SETTINGS_CHECK)
 
 def _implement_writes_ai_facts(tree) -> bool:
     return any((isinstance(node, ast.Constant) and node.value == INSPIRE_AI_FACTS)
@@ -64303,6 +64345,7 @@ class JobLauncher:
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
                 + implement_value_formula_problems(cells) + implement_ai_categories_problems(cells)
                 + implement_group_by_rejection_problems(cells)
+                + implement_unread_setting_problems(cells, self._implement_controls_source(path))
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_dataframe_schema_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
@@ -64311,6 +64354,10 @@ class JobLauncher:
                 + implement_grouping_problems(cells, grouping)
                 + implement_source_read_problems(cells, sources) + implement_join_key_problems(cells, joins)
                 + implement_row_filter_problems(cells, row_scope, row_columns))
+
+    def _implement_controls_source(self, path: str) -> str:
+        owned = (getattr(self, "_implement_owned_cells", None) or {}).get(path)
+        return implement_cell_text(owned[1]) if owned and len(owned) > 1 and owned[1] else ""
 
     def _implement_unread_feedback(self, path: str, outcome: dict) -> str:
         said = " ".join(str(outcome.get("text") or "").split())

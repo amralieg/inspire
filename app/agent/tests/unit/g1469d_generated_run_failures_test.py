@@ -58,3 +58,29 @@ def test_a_cell_that_rejects_the_chosen_grouping_is_refused(agent_ns, source):
 
 def test_a_cell_that_only_reads_the_grouping_is_kept(agent_ns):
     assert agent_ns["implement_group_by_rejection_problems"]([("cell 4", GROUP_FINE)]) == []
+
+
+# REQ-1469 (c112h1469): a notebook that reads none of the settings the App declares for it stops its preview or readiness run with
+# "Settings: no step of this notebook reads ..."; the build refuses it before any run and sends it back to Genie.
+def _controls(names, settings_read=True):
+    run = {"settings": [{"name": name, "kind": "number"} for name in names], "settings_read": settings_read}
+    return "INSPIRE_RUN = " + repr(run) + "\n"
+
+
+READS_BY_NAME = "min_auc = float(dbutils.widgets.get('min_auc'))\n\ndef run_use_case():\n    return {'status': 'stopped' if min_auc > 0.9 else 'written'}\n"
+READS_NOTHING = "def run_use_case():\n    return {'status': 'written'}\n"
+LISTS_ONLY = "def run_use_case():\n    return {'na': ['min_auc']}\n"
+READS_ACCEPTED = "def run_use_case():\n    return inspire_accepted('min_auc', 0.8)\n"
+
+
+def test_a_notebook_that_reads_no_declared_setting_is_refused_before_any_run(agent_ns):
+    check = lambda source, names=("min_auc",), read=True: agent_ns["implement_unread_setting_problems"](
+        [("cell 3", source)], _controls(names, read))
+    for source in (READS_NOTHING, LISTS_ONLY):
+        [problem] = check(source)
+        assert agent_ns["IMPLEMENT_SETTINGS_UNREAD_MARK"] in problem and "min_auc" in problem, problem
+    assert check(READS_BY_NAME) == [] and check(READS_ACCEPTED) == []
+    assert check(READS_NOTHING, read=False) == [], "a notebook the guard does not apply to is never refused"
+    assert check(READS_NOTHING, names=("run_scope", "act_now_capacity")) == [], "the Run controls read these themselves"
+    assert check(READS_NOTHING, names=()) == []
+    assert agent_ns["implement_unread_setting_problems"]([("cell 3", READS_NOTHING)], "not python (") == []
