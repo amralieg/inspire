@@ -81,7 +81,17 @@ class RunStampedCleanup(unittest.TestCase):
         self.assertEqual(self.gone, [])
 
 
-class CiWaiterCancelsItsRun(unittest.TestCase):
+class PrivateLedger(unittest.TestCase):
+    """c124f5c finding 8: run_assets() writes to a temp ledger, never the real per-user one."""
+    def setUp(self):
+        import owned_cleanup
+        path = os.path.join(tempfile.mkdtemp(), "ledger.tsv")
+        real = owned_cleanup.run_ledger
+        owned_cleanup.run_ledger = lambda: path
+        self.addCleanup(setattr, owned_cleanup, "run_ledger", real)
+
+
+class CiWaiterCancelsItsRun(PrivateLedger):
     def test_a_failing_wait_cancels_the_submitted_run(self):
         import serverless_ci
         posts = []
@@ -99,7 +109,7 @@ class CiWaiterCancelsItsRun(unittest.TestCase):
 
 
 # REQ-1534 review fixes (c124f5b): gate, ledger lock, second signal.
-class GateKilledCancelsItsShards(unittest.TestCase):
+class GateKilledCancelsItsShards(PrivateLedger):
     def test_keyboard_interrupt_cancels_every_unfinished_shard_and_no_finished_one(self):
         import serverless_ci
         posts, ids = [], iter(range(100, 200))
@@ -118,7 +128,12 @@ class GateKilledCancelsItsShards(unittest.TestCase):
             if len(calls) > 2:
                 raise KeyboardInterrupt
             return False, False, {}
-        serverless_ci.submit = lambda args, a: next(ids)
+        def fake_submit(args, a, assets=None, key=str):  # the real submit registers the run itself (c124f5c finding 9)
+            rid = next(ids)
+            if assets:
+                assets.register("run", key(rid))
+            return rid
+        serverless_ci.submit = fake_submit
         serverless_ci.poll_state = fake_poll
         serverless_ci.time.sleep = lambda s: None
         try:
@@ -178,3 +193,109 @@ class SecondSignalDuringCleanup(unittest.TestCase):
         self.assertEqual(proc.returncode, 128 + signal.SIGTERM)
         with open(out) as h:
             self.assertEqual(sorted(h.read().split("\n")[:-1]), sorted("%s %s" % k for k in KINDS))
+
+
+
+# REQ-1534 review c124f5b round 2: bounded CLI deletes, unique stamps, no untracked window after a submit, loud deploy cancel.
+LIVE_WALK = os.path.join(APP, "scripts", "live_walk")
+
+
+class SweepCliCallsAreBounded(PrivateLedger):
+    def fake_cli(self, body):
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "databricks"), "w") as h:
+            h.write("#!/bin/sh\n" + body + "\n")
+        os.chmod(os.path.join(d, "databricks"), 0o755)
+        old = os.environ["PATH"]
+        os.environ["PATH"] = d + os.pathsep + old
+        self.addCleanup(os.environ.__setitem__, "PATH", old)
+        return d
+
+    def test_a_hung_delete_times_out_and_stays_in_the_ledger(self):
+        import time
+        from owned_cleanup import RunAssets, cli_deleter
+        self.fake_cli("exec sleep 30")  # exec: the timeout kill reaches the hung call itself
+        ledger = os.path.join(tempfile.mkdtemp(), "l.tsv")
+        t0 = time.time()
+        with RunAssets("run-h", cli_deleter("p", timeout=1), ledger, lambda m: None) as a:
+            a.register("job", "j1")
+        self.assertLess(time.time() - t0, 15)
+        with open(ledger) as h:
+            self.assertEqual(h.read(), "run-h\tjob\tj1\n")
+
+    def test_the_child_gets_default_signals_while_the_sweep_ignores_them(self):
+        from owned_cleanup import cli_deleter
+        d = self.fake_cli('grep SigIgn /proc/self/status > "$(dirname "$0")/sigign"')
+        old = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            cli_deleter("p")("job", "j1")
+        finally:
+            signal.signal(signal.SIGTERM, old)
+        with open(os.path.join(d, "sigign")) as h:
+            mask = int(h.read().split()[1], 16)
+        self.assertFalse(mask & (1 << (signal.SIGTERM - 1)), "SIGTERM is still ignored in the child")
+
+
+class StampsAreUnique(PrivateLedger):
+    def test_two_runs_with_the_same_prefix_never_share_a_stamp(self):
+        from owned_cleanup import run_assets
+        a, b = run_assets("ci-abc-1", lambda r: None), run_assets("ci-abc-1", lambda r: None)
+        self.assertNotEqual(a.run_id, b.run_id)
+        self.assertTrue(a.run_id.startswith("ci-abc-1-"))
+
+
+class NoUntrackedWindowAfterSubmit(unittest.TestCase):
+    def test_a_sigterm_between_submit_and_register_still_cancels_the_run(self):
+        d = tempfile.mkdtemp()
+        out = os.path.join(d, "deleted.txt")
+        script = textwrap.dedent('''
+            import os, signal, sys
+            sys.path.insert(0, %r)
+            from owned_cleanup import RunAssets
+            with RunAssets("run-w", lambda k, i: open(%r, "a").write(k + " " + i + "\\n"), %r, lambda m: None) as a:
+                with a.submitting():
+                    os.kill(os.getpid(), signal.SIGTERM)  # lands after the submit answer, before register
+                    a.register("run", "r1")
+                import time; time.sleep(5)
+        ''') % (LIVE_WALK, out, os.path.join(d, "l.tsv"))
+        proc = subprocess.run([sys.executable, "-c", script], timeout=30)
+        self.assertEqual(proc.returncode, 128 + signal.SIGTERM)
+        with open(out) as h:
+            self.assertEqual(h.read(), "run r1\n")
+
+    def test_submit_registers_the_run_it_created(self):
+        import serverless_ci
+        from owned_cleanup import RunAssets
+        ledger = os.path.join(tempfile.mkdtemp(), "l.tsv")
+
+        class Api:
+            def me(self): return "u"
+            def mkdirs(self, p): pass
+            def exists(self, p): return True
+            def import_notebook(self, p, f): pass
+            def post(self, path, body): return {"run_id": 4242}
+        args = serverless_ci.parse_args(["--profile", "p", "--sha", "a" * 40, "--suite", "py", "--repo", "."])
+        real = serverless_ci.preflight
+        serverless_ci.preflight = lambda *a: None
+        try:
+            assets = RunAssets("run-s", lambda k, i: None, ledger, lambda m: None)
+            self.assertEqual(serverless_ci.submit(args, Api(), lister=lambda r, s: [], assets=assets, key=lambda r: "p:%s" % r), 4242)
+        finally:
+            serverless_ci.preflight = real
+        with open(ledger) as h:
+            self.assertEqual(h.read(), "run-s\trun\tp:4242\n")
+
+
+class DeployCancelIsLoud(unittest.TestCase):
+    def run_bash(self, setup):
+        with open(os.path.join(APP, "scripts", "deploy-inspire-full.sh")) as h:
+            text = h.read()
+        snippet = text[text.index('RUN_IN_FLIGHT=""'):text.index("trap cancel_in_flight_run EXIT")]
+        return subprocess.run(["bash", "-c", "DB=(false)\n" + snippet + setup + "\ncancel_in_flight_run"],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
+
+    def test_a_failed_cancel_is_printed(self):
+        self.assertIn("cancel of run 55 failed", self.run_bash("RUN_IN_FLIGHT=55").stderr)
+
+    def test_a_run_whose_answer_arrived_before_RUN_IN_FLIGHT_is_still_cancelled(self):
+        self.assertIn("cancel of run 66 failed", self.run_bash("echo '{\"run_id\": 66}' > \"$RUN_ANSWER\"").stderr)

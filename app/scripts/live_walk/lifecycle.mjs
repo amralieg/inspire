@@ -34,9 +34,10 @@ const targetNow = () => ({ session_id: ctx.session, inspire_database: ctx.db, wa
 // REQ-1534: a failed step, a crash or SIGTERM/SIGINT still uninstalls what this walk built (the L07 step and runPlan's cleanup are the happy and red paths).
 const guard = createGuard({ uninstall: appUninstaller(api) }).install();
 const submit = async (spec, more = {}) => {
-  if (!spec.uninstall) guard.note(targetNow());
   ctx.appSubmitted = true;
-  const r = await followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p));
+  // only a 2xx answer means this walk built the version; a refused submit (403, 409) is never uninstalled
+  const noted = (answer) => { if (!spec.uninstall) guard.noteAnswer(targetNow(), answer); return answer; };
+  const r = await followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }).then(noted), (p) => api('GET', p));
   if (spec.uninstall && r.ok) guard.done(targetNow());
   return r;
 };
@@ -140,4 +141,4 @@ const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntrie
 for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}${r.cleanup ? ` cleanup ${r.cleanup}` : ''}`); }
 res.save();
 writeFileSync(`${out}/lifecycle.txt`, rows.map((r) => `${r.id} ${r.rag} ${r.failures.join('; ') || r.detail}`).join('\n') + '\n');
-process.exit(rows.every((r) => r.rag === 'PASS' || r.rag === 'NOT-RUN') ? 0 : 1);
+process.exit(guard.exitCode(rows.every((r) => r.rag === 'PASS' || r.rag === 'NOT-RUN') ? 0 : 1));

@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createGuard, guarded, targetOf } from '../submitGuard.mjs';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+const TMP = mkdtempSync(join(tmpdir(), 'guard-'));
+process.env.WALK_LEAK_LEDGER = join(TMP, 'leaks.jsonl');  // never the real per-user ledger
+const { createGuard, guarded, targetOf, retryLedger } = await import('../submitGuard.mjs');
 
 const T = (n) => ({ session_id: 's' + n, use_case_id: 'u' + n, inspire_database: 'c.s', warehouse_id: 'w' });
 const quiet = () => {};
@@ -42,4 +50,67 @@ test('target parsing: query and body, and an uninstall submit is not recorded', 
   assert.equal(g.pending.size, 0);
   g.noteRequest('/api/inspire/implement/submit?session_id=s&use_case_id=u', '{}');
   assert.equal(g.pending.size, 1);
+});
+
+// REQ-1534 review c124f5b: a refused submit is never recorded; a failed uninstall is recorded for a retry and fails the walk.
+test('only a 2xx submit answer is recorded (fetch answer and a page response)', () => {
+  const g = createGuard({ uninstall: async () => {}, log: quiet });
+  g.noteAnswer(T(1), { ok: false, status: 403 }); g.noteAnswer(T(2), { ok: false, status: 409 });
+  assert.equal(g.pending.size, 0);
+  g.noteAnswer(T(3), { ok: true, status: 200 });
+  assert.equal(g.pending.size, 1);
+  const page = new EventEmitter(); g.watchPage(page);
+  const resp = (status, uc) => ({ ok: () => status >= 200 && status < 300, request: () => ({ method: () => 'POST', url: () => `/api/inspire/implement/submit?session_id=s&use_case_id=${uc}`, postData: () => '{}' }) });
+  page.emit('response', resp(403, 'a')); page.emit('response', resp(409, 'b'));
+  assert.equal(g.pending.size, 1);
+  page.emit('response', resp(200, 'c'));
+  assert.equal(g.pending.size, 2);
+});
+
+test('a failed uninstall goes to the leak ledger once, makes the exit code non-zero, and --retry clears it', async () => {
+  const ledger = join(TMP, 'one.jsonl');
+  const g = createGuard({ uninstall: async () => { throw new Error('down'); }, log: quiet, ledger });
+  g.note(T(1));
+  assert.equal(g.exitCode(0), 0);
+  await guarded(g, async () => 0); await g.runAll();
+  assert.equal(readFileSync(ledger, 'utf8').trim().split('\n').length, 1);
+  assert.equal(JSON.parse(readFileSync(ledger, 'utf8')).use_case_id, 'u1');
+  assert.equal(g.exitCode(0), 1); assert.equal(g.exitCode(2), 2);
+  const gone = [];
+  assert.deepEqual(await retryLedger(ledger, async (t) => { gone.push(t.use_case_id); }, quiet), []);
+  assert.deepEqual(gone, ['u1']); assert.equal(readFileSync(ledger, 'utf8'), '');
+});
+
+// drives walk1469.mjs against a local fake App: records every uninstall call.
+async function walk1469(submitStatus, buildStatus, extra = []) {
+  const calls = [];
+  const srv = createServer((req, res) => {
+    calls.push(`${req.method} ${req.url.split('?')[0]}`);
+    const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (req.url.includes('/implement/submit')) return send(submitStatus, submitStatus < 300 ? { status: 'accepted' } : { detail: 'another build owns this session' });
+    if (req.url.includes('/implement/status')) return send(200, { status: buildStatus, spec_version: 1 });
+    return send(200, {});
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const out = mkdtempSync(join(TMP, 'out-'));
+  const here = dirname(fileURLToPath(import.meta.url));
+  const child = spawn(process.execPath, [join(here, '..', 'walk1469.mjs'), '--out', out, '--session', 's1', '--uc', 'u1', '--database', 'c.s', '--warehouse', 'w', ...extra],
+    { env: { ...process.env, WALK_APP: `http://127.0.0.1:${srv.address().port}`, WALK_TOKEN: 't', WALK_LEAK_LEDGER: join(out, 'leaks.jsonl') }, stdio: 'ignore' });
+  const code = await new Promise((r) => child.on('exit', r));
+  srv.close();
+  return { code, calls };
+}
+
+test('walk1469: a refused submit (403, 409) never uninstalls the version another run built', async () => {
+  for (const st of [403, 409]) {
+    const r = await walk1469(st, 'ready');
+    assert.equal(r.code, 1);
+    assert.deepEqual(r.calls.filter((c) => !/submit|status/.test(c)), [], `submit ${st} must call nothing else: ${r.calls}`);
+  }
+});
+
+test('walk1469: WAITING (exit 2) keeps the still-running build for the --read-only follow-up', async () => {
+  const r = await walk1469(200, 'running', ['--max-min', '0.001']);
+  assert.equal(r.code, 2);
+  assert.deepEqual(r.calls.filter((c) => !/submit|status/.test(c)), [], `nothing is uninstalled: ${r.calls}`);
 });

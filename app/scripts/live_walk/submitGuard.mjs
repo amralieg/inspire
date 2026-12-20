@@ -1,6 +1,11 @@
 // REQ-1534: every walk that submits a build (POST /api/inspire/implement/submit) uninstalls what it built when it ends: normal end, a failed step, SIGTERM or SIGINT.
 // One guard per walk. note() records a submitted (session, use case); runAll() runs the product's own uninstall path once per target and never deletes an App itself (D-C109-1).
 // A second signal while the sweep runs joins the sweep; it never aborts it.
+// A submit is recorded only after its answer is 2xx: a refused submit (403 on another run's session, 409 while a build runs) built nothing of this walk's, so it is never uninstalled.
+// An uninstall that fails is appended to a per-user leak ledger (retry: node submitGuard.mjs --retry) and turns the walk's exit code non-zero.
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { UNINSTALL_PATH } from './walk1469States.mjs';
 
 export const SUBMIT_RE = /\/api\/inspire\/implement\/submit/;
@@ -16,21 +21,45 @@ export function targetOf(url, postData) {
   return { target: t, uninstall: Boolean(body.spec && body.spec.uninstall) };
 }
 
-export function createGuard({ uninstall, log = console.log, exit = process.exit, proc = process } = {}) {
+export function leakLedger(env = process.env) {
+  if (env.WALK_LEAK_LEDGER) return env.WALK_LEAK_LEDGER;
+  const d = join(tmpdir(), `run_assets_${process.getuid ? process.getuid() : 0}`);
+  mkdirSync(d, { recursive: true });
+  return join(d, 'walk_uninstalls.jsonl');
+}
+
+export function createGuard({ uninstall, log = console.log, exit = process.exit, proc = process, ledger = leakLedger() } = {}) {
   const pending = new Map();
+  const recorded = new Set();
+  let leaked = 0;
   let sweep = null;
   const keyOf = (t) => KEYS.map((k) => t[k] || '').join('|');
   const guard = {
     pending,
     // a submit that is itself an uninstall is not a build; a target with no session or use case cannot be uninstalled.
     noteRequest(url, postData) { const { target, uninstall: un } = targetOf(url, postData); if (!un) guard.note(target); },
+    // resp is the submit's own answer ({ ok } from fetch, or a Playwright response with ok()): only a 2xx means this walk built the version.
+    noteAnswer(target, resp) { const ok = resp && (typeof resp.ok === 'function' ? resp.ok() : resp.ok); if (ok) guard.note(target); },
+    // a browser walk: record a submit from the page only once its response is 2xx.
+    watchPage(page) {
+      page.on('response', (resp) => { const r = resp.request(); if (r.method() === 'POST' && SUBMIT_RE.test(r.url()) && resp.ok()) guard.noteRequest(r.url(), r.postData() || ''); });
+      return page;
+    },
+    get leaked() { return leaked; },
+    // the walk's own exit code, made non-zero when an uninstall failed.
+    exitCode(code) { return leaked && !code ? 1 : code; },
     note(target) { if (target && target.session_id && target.use_case_id) pending.set(keyOf(target), target); },
     done(target) { pending.delete(keyOf(target)); },
     runAll() {
       if (!sweep) {
         sweep = (async () => {
           for (const [k, t] of [...pending]) {
-            try { await uninstall(t); pending.delete(k); log(`  uninstalled ${t.session_id}/${t.use_case_id}`); } catch (e) { log(`  FAILED to uninstall ${t.session_id}/${t.use_case_id}: ${e && e.message}`); }
+            try { await uninstall(t); pending.delete(k); log(`  uninstalled ${t.session_id}/${t.use_case_id}`); } catch (e) {
+              if (recorded.has(k)) continue;  // a second sweep (a signal after the walk's own) logs and records a target once
+              recorded.add(k); leaked += 1;
+              log(`  FAILED to uninstall ${t.session_id}/${t.use_case_id}: ${e && e.message}; kept in ${ledger} (retry: node submitGuard.mjs --retry)`);
+              try { appendFileSync(ledger, JSON.stringify(t) + '\n'); } catch (w) { log(`  could not write ${ledger}: ${w && w.message}`); }
+            }
           }
         })().finally(() => { sweep = null; });
       }
@@ -57,4 +86,24 @@ export function appUninstaller(api) {
     const r = await api('POST', `${UNINSTALL_PATH}?${qs}`, {});
     if (!r.ok) throw new Error(`uninstall ${r.status} ${String(r.text || '').slice(0, 200)}`);
   };
+}
+
+// node submitGuard.mjs --retry [ledger]: uninstalls every target a walk failed to uninstall (WALK_APP and WALK_TOKEN or WALK_TOKEN_FILE set); keeps the ones that fail again.
+export async function retryLedger(ledger, uninstall, log = console.log) {
+  if (!existsSync(ledger)) return [];
+  const left = [];
+  for (const line of readFileSync(ledger, 'utf8').split('\n').filter(Boolean)) {
+    const t = JSON.parse(line);
+    try { await uninstall(t); log(`  uninstalled ${t.session_id}/${t.use_case_id}`); } catch (e) { left.push(line); log(`  FAILED again ${t.session_id}/${t.use_case_id}: ${e && e.message}`); }
+  }
+  writeFileSync(ledger, left.map((l) => l + '\n').join(''));
+  return left;
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href && process.argv[2] === '--retry') {
+  const { currentToken } = await import('./walkToken.mjs');
+  const app = (process.env.WALK_APP || '').replace(/\/$/, '');
+  const api = async (method, path, body) => { const r = await fetch(app + path, { method, headers: { Authorization: `Bearer ${currentToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); return { ok: r.ok, status: r.status, text: (await r.text()).slice(0, 300) }; };
+  const left = await retryLedger(process.argv[3] || leakLedger(), appUninstaller(api));
+  process.exit(left.length ? 1 : 0);
 }

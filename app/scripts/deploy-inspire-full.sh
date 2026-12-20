@@ -74,14 +74,18 @@ rm -rf "$RELEASE_DIR"
 python3 "$APP_ROOT/installer/release.py" build --assets "$INSPIRE_ASSETS_DIR" --out "$RELEASE_DIR" --tag "$TAG"
 
 # REQ-1534: submit a one-time run and wait for it; a killed script (TERM, INT) or any exit before the run ends cancels it instead of leaving it consuming compute.
+# The submit answer goes to RUN_ANSWER first, so a signal between the answer and RUN_IN_FLIGHT still finds the run id; a failed cancel is printed.
 RUN_IN_FLIGHT=""
-cancel_in_flight_run() { if [ -n "$RUN_IN_FLIGHT" ]; then "${DB[@]}" jobs cancel-run "$RUN_IN_FLIGHT" >/dev/null 2>&1 || true; fi; }
+RUN_ANSWER="$(mktemp)"
+in_flight_id() { if [ -n "$RUN_IN_FLIGHT" ]; then echo "$RUN_IN_FLIGHT"; elif [ -s "$RUN_ANSWER" ]; then python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['run_id'])" "$RUN_ANSWER" 2>/dev/null; fi; }
+cancel_in_flight_run() { local rid; rid="$(in_flight_id)"; if [ -n "$rid" ]; then "${DB[@]}" jobs cancel-run "$rid" >/dev/null 2>&1 || echo "cancel of run $rid failed: cancel it with: databricks jobs cancel-run $rid" >&2; fi; rm -f "$RUN_ANSWER"; }
 trap cancel_in_flight_run EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 submit_and_wait() {  # $1 = request json file, $2 = timeout in seconds
   local rid state deadline=$((SECONDS + $2))
-  rid="$("${DB[@]}" jobs submit --json "@$1" --no-wait -o json | python3 -c "import json, sys; print(json.load(sys.stdin)['run_id'])")"
+  "${DB[@]}" jobs submit --json "@$1" --no-wait -o json > "$RUN_ANSWER"
+  rid="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['run_id'])" "$RUN_ANSWER")"
   RUN_IN_FLIGHT="$rid"
   while :; do
     state="$("${DB[@]}" jobs get-run "$rid" -o json | python3 -c "import json, sys; s = json.load(sys.stdin)['state']; print(s.get('life_cycle_state', ''), s.get('result_state', ''))")"
@@ -91,7 +95,7 @@ submit_and_wait() {  # $1 = request json file, $2 = timeout in seconds
     if [ "$SECONDS" -ge "$deadline" ]; then echo "run $rid did not finish in $2 s"; return 1; fi
     sleep 15
   done
-  RUN_IN_FLIGHT=""
+  RUN_IN_FLIGHT=""; : > "$RUN_ANSWER"
   if [ "$state" = "TERMINATED SUCCESS" ]; then return 0; fi
   echo "run $rid ended: $state"; return 1
 }

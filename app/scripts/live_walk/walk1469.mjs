@@ -35,13 +35,13 @@ let readOnly = Boolean(a['read-only']);
 if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); return 1; } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
 if (!readOnly) {
   const s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
-  if (!a.keep) guard.note(target);
+  if (!a.keep) guard.noteAnswer(target, s);  // a refused submit (403, 409) built nothing of this walk's: never uninstalled
   row('R00_submit', 'implement/submit without an App is accepted', s.ok ? [] : [`submit ${s.status} ${s.text.slice(0, 300)}`], `status ${s.status}`);
   if (!s.ok) { res.save(); return 1; }
 }
 const t0 = Date.now();
 for (;;) { const s = await statusOf(); if (DONE.test(s.st)) { finished = s; break; } if (Date.now() - t0 > MAX_MS) break; await sleep(10000); }
-if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); return 2; }
+if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); guard.done(target); note('the version is still building: kept for the --read-only follow-up, which uninstalls it'); return 2; }
 const body = JSON.stringify(finished.r.json);
 const live = await api('GET', `/api/inspire/implement/live?${dbq()}`);
 const all = body + live.text;
@@ -62,4 +62,4 @@ if (!a.keep && /^ready/.test(finished.st)) {
 res.save();
 return res.rows.every((r) => r.rag === 'PASS') ? 0 : 1;
 });
-process.exit(code);
+process.exit(guard.exitCode(code));

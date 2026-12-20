@@ -7,7 +7,7 @@ A dry-run list is printed before any delete. Never select assets by prefix, glob
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME   # dry run: prints the plan only
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME --execute
 """
-import argparse, atexit, contextlib, fcntl, os, re, signal, subprocess, sys, threading
+import argparse, atexit, contextlib, fcntl, os, re, signal, subprocess, sys, threading, uuid
 
 PROTECTED = re.compile(r"^(inspire-live-walk-sales|inspire-c98-mvp-)")
 WILDCARD = re.compile(r"[*?\[\]{}\s]")
@@ -158,9 +158,12 @@ class RunAssets:
             refuse_app_create(asset_id)
         if kind not in STAMPED_KINDS:
             raise ValueError("unknown asset kind %r" % kind)
+        row = [self.run_id, kind, str(asset_id)]
         with _locked(self.ledger):
+            if row in _read_rows(self.ledger):  # registered already (a submit wrapper, then its waiter): one row, one delete
+                return
             with open(self.ledger, "a", encoding="utf-8") as handle:
-                handle.write("%s\t%s\t%s\n" % (self.run_id, kind, asset_id))
+                handle.write("\t".join(row) + "\n")
 
     def release(self, kind, asset_id):
         """The asset is already gone (for example a run that finished): drop its row without deleting."""
@@ -177,6 +180,18 @@ class RunAssets:
         finally:
             for sig, old in saved.items():
                 signal.signal(sig, old)
+
+    @contextlib.contextmanager
+    def submitting(self):
+        """REQ-1534: wrap a submit and its register(): a TERM or INT that arrives in between is held until the id is in the ledger, so the sweep sees it."""
+        if threading.current_thread() is not threading.main_thread():
+            yield
+            return
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
+        try:
+            yield
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, old)
 
     def _on_signal(self, signum, _frame):
         self.log("signal %s: cleaning up run %s" % (signum, self.run_id))
@@ -203,6 +218,20 @@ CLI_DELETE = {"dashboard": ["lakeview", "trash"], "genie": ["genie", "trash-spac
               "job": ["jobs", "delete"], "run": ["jobs", "cancel-run"]}
 
 
+CLI_TIMEOUT_S = 120
+
+
+def _default_signals():
+    """In the child: the sweep ignores TERM and INT; a hung databricks call must still stop on them."""
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, signal.SIG_DFL)
+
+
+def cli(cmd, timeout=CLI_TIMEOUT_S):
+    """One databricks call with default signals and a timeout; a timeout raises, so its sweep row fails and stays in the ledger."""
+    return subprocess.run(cmd, check=True, timeout=timeout, preexec_fn=_default_signals)
+
+
 def run_ledger():
     """One known per-user ledger for in-flight runs, so a run kept after a failed cancel can be swept with --sweep-run and no temp dir leaks per run."""
     import tempfile
@@ -214,6 +243,7 @@ def run_ledger():
 def run_assets(stamp, cancel, log=print):
     """REQ-1534: RunAssets for in-flight runs; cancel(run_id) cancels one. A failed cancel prints the ledger and the sweep command."""
     ledger = run_ledger()
+    stamp = "%s-%s" % (stamp, uuid.uuid4().hex[:8])  # a reused pid (or the same sha) never shares a stamp, so it never sweeps a dead process's rows
 
     def logged(msg):
         log(msg)
@@ -222,12 +252,12 @@ def run_assets(stamp, cancel, log=print):
     return RunAssets(stamp, lambda kind, rid: cancel(rid), ledger, logged)
 
 
-def cli_deleter(profile):
+def cli_deleter(profile, timeout=CLI_TIMEOUT_S):
     def delete(kind, asset_id):
         prof = profile
         if kind == "run" and ":" in asset_id:  # a gate's run rows are "<profile>:<run id>"
             prof, _, asset_id = asset_id.rpartition(":")
-        subprocess.run(["databricks", *CLI_DELETE[kind], asset_id, "--profile", prof], check=True)
+        cli(["databricks", *CLI_DELETE[kind], asset_id, "--profile", prof], timeout)
     return delete
 
 
@@ -250,7 +280,7 @@ def main(argv=None):
         return 1 if sweep_ledger(args.ledger, args.sweep_run, cli_deleter(args.profile)) else 0
     if not args.kind or not args.profile:
         ap.error("--kind and --profile are required to clean up")
-    delete = lambda name: subprocess.run(["databricks", *DELETE_COMMANDS[args.kind], name, "--profile", args.profile], check=True)
+    delete = lambda name: cli(["databricks", *DELETE_COMMANDS[args.kind], name, "--profile", args.profile])
     run(args.names, owned_names(args.ledger), delete, args.execute)
     return 0
 

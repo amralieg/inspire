@@ -9,7 +9,7 @@
 The repo is private and no token may reach a job, so the submitter uploads `git archive S` as one workspace file
 (skipped when the SHA folder already exists) and the runner notebook copies it to a run-local folder.
 """
-import argparse
+import argparse, contextlib
 import json
 import os
 import re
@@ -166,7 +166,8 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-def submit(args, api, archiver=archive, lister=tree_paths):
+def submit(args, api, archiver=archive, lister=tree_paths, assets=None, key=str):
+    """assets: REQ-1534 the run is registered as key(run id) with TERM and INT held from the POST to the register, so a signal never leaves it untracked."""
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
@@ -183,7 +184,11 @@ def submit(args, api, archiver=archive, lister=tree_paths):
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))
-    return api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
+    with assets.submitting() if assets else contextlib.nullcontext():
+        rid = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
+        if assets:
+            assets.register("run", key(rid))
+    return rid
 
 
 def poll_state(api, run_id):
@@ -242,8 +247,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, assets):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
         try:
-            rid = submit(args, apis[prof])
-            assets.register("run", "%s:%s" % (prof, rid))
+            rid = submit(args, apis[prof], assets=assets, key=lambda r, p=prof: "%s:%s" % (p, r))
             runs.append({"suite": suite, "profile": prof, "run_id": rid, "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
@@ -322,12 +326,13 @@ def main(argv=None, api=None):
     api = api or Cli(args.profile)
     with ci_assets("ci-%s-%d" % (args.sha[:8], os.getpid()), api) as assets:  # entered before submit: a TERM during submit is already handled
         try:
-            run_id = submit(args, api)
+            run_id = submit(args, api, assets=assets)
         except ValueError as e:
             print("NOT SUBMITTED: %s" % e, file=sys.stderr)
             return 2
         print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
         if args.no_wait:
+            assets.release("run", run_id)
             return 0
         ok, st = wait_cleaned(api, run_id, None, assets)
     print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
