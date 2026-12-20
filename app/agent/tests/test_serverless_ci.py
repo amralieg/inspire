@@ -484,3 +484,19 @@ def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
                   archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
     assert api.posts == [] and api.calls == []
+
+
+def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_the_rest():
+    """REQ-1471 guard through the CLI entry point: refused suites never create a run (must-fail), runnable ones still submit (must-keep)."""
+    backend_pkgs = TREE + ["app/backend/package.json"]
+    for suite, tree in (("shell", TREE), ("frontend", TREE), ("backend", backend_pkgs)):
+        api = FakeApi()
+        with pytest.raises(ValueError, match="GitHub-CI-only"):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
+        assert api.posts == [] and api.calls == []
+    for suite, tree in (("py", TREE), ("backend", TREE)):  # backend without declared packages, and py: runnable
+        api = FakeApi()
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                  archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
+        assert api.posts, suite
