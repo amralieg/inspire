@@ -1,11 +1,10 @@
 // Shared by the value wizard row walks (REQ-650, REQ-651, REQ-653): open the value dialog on the first use case of a Review session and visit its pages.
 // Read only: never presses Accept and save.
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, VALUE_BTN, valueButtonOfUc } from './walkpick.mjs';
 
 export async function openValueDialog(page, a) {
   await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-  if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
-  await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+  await (a.uc ? valueButtonOfUc(page, a.uc) : page.getByRole('button', { name: VALUE_BTN }).first()).click();
   const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
   const recalc = d.getByRole('button', { name: /^Recalculate$/ });
   if (await recalc.count()) await recalc.click();

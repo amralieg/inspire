@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, listedUc } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, listedUc, valueButtonOfUc } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -96,4 +96,14 @@ test('REQ-1170 must-keep: expandSchemaName picks exactly the named schema', asyn
 test('REQ-435 listedUc keeps a listed use case and falls back to the first listed row when the named one left the list', async () => {
   assert.equal(await expectOn(spec((p) => listedUc(p, 'Basket size')), results), 'Basket size');
   assert.equal(await expectOn(spec((p) => listedUc(p, 'Recover Lapsed Customer Revenue')), results), 'Churn model');
+});
+
+// REQ-650-WALK: the named use case's own value button is pressed, not the first one on the page (the title click opened a drawer over the list).
+const twoRows = '<div><div><input type="checkbox" aria-label="Select all"><div><input type="checkbox" aria-label="Select Churn model"><button id="a">Edit value</button></div><div><input type="checkbox" aria-label="Select Basket size"><button id="b">Calculate value</button></div></div></div>';
+test('REQ-650-WALK must-fail: the page-wide first button is the other row', async () => {
+  assert.equal(await expectOn(spec((p) => p.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().getAttribute('id')), twoRows), 'a');
+});
+test('REQ-650-WALK must-keep: valueButtonOfUc picks the named row button', async () => {
+  assert.equal(await expectOn(spec((p) => valueButtonOfUc(p, 'Basket size').getAttribute('id')), twoRows), 'b');
+  assert.equal(await expectOn(spec((p) => valueButtonOfUc(p, 'Churn model').getAttribute('id')), twoRows), 'a');
 });
