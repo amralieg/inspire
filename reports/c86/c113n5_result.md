@@ -1,0 +1,4 @@
+REQ-118 PARTIAL fix 6bccea573 (key-measure check, test app/agent/tests/unit/rc14_key_measure_test.py 3 pass per earlier builders) is an ancestor of origin/dev; live walk at 1440x900 and 1280x800 and GitHub CI run still to do
+REQ-109 PARTIAL copy-before-Start offer present in app/frontend/src/components/startWizard/StartWizard.jsx on origin/dev (ledger cites LIVE-PASS f80540dd9, not in this clone); live walk at both viewports and GitHub CI run still to do
+Blocker for walks: only reusable App is inspire-c98-f460r12 (my-aws), whose service principal has Build MVP runs 908573295662107 and 222214371613788 running for f460r18; walk starts once both end.
+WAITING 908573295662107,222214371613788 my-aws then confirm no job of the App service principal is running and walk REQ-109 (pick samples.* table, copy offered before Start) and REQ-118 (discover use case key measure) at both viewports
