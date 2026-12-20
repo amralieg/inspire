@@ -103,14 +103,15 @@ def download_diagnostics(url):
     base, path = m.group(1), (m.group(2) or "")
     lines.append("pip index host=%s path-segments=%s" % (base, [seg[:12] for seg in path.split("/") if seg][:5]))
     pkg = "express"
-    for label, target in (("index root", base + "/"), ("pip index", idx.rstrip("/") + "/pytest/"), ("/npm/", base + "/npm/" + pkg),
-                          ("/" + pkg, base + "/" + pkg), ("/repository/npm/", base + "/repository/npm/" + pkg),
-                          ("/api/npm/npm/", base + "/api/npm/npm/" + pkg), ("index-path/../npm", base + path.rsplit("/", 2)[0] + "/npm/" + pkg)):
+    pkg = "express"
+    cands = ["/npm/v1/", "/npm/v1/simple/", "/npm/v1/registry/", "/npmjs/v1/", "/npm/registry/", "/registry/v1/", "/node/v1/", "/npm/v1/-/ping", "/v1/npm/"]
+    for c in cands:
+        target = base + c + pkg
         try:
             with urllib.request.urlopen(urllib.request.Request(target, headers={"Accept": "application/json"}), timeout=30) as r:
-                lines.append("%s -> %s" % (label, r.status))
+                lines.append("%s -> %s %s" % (c, r.status, r.read(80)))
         except Exception as e:
-            lines.append("%s -> %s" % (label, str(e)[:80]))
+            lines.append("%s -> %s" % (c, str(e)[:60]))
     code, out = run([sys.executable, "-m", "pip", "download", "-q", "--no-deps", "-d", tempfile.mkdtemp(), "nodejs-wheel-binaries"], "/")
     lines.append("pip download nodejs-wheel-binaries rc=%d %s" % (code, out.strip()[-300:]))
     return "\n".join(lines)
