@@ -1,0 +1,6 @@
+D-LEAK-1 PASS (with one SHA caveat) at origin/dev 09d906fd38904737ea745ccbcc1b432f2dc35102
+(1) git merge-base --is-ancestor 096356b57 origin/dev -> "fatal: Not a valid object name 096356b57": that SHA does not exist in the public repo (history was likely rewritten). The same fix, "hotfix: the ledger publisher refuses to publish without the private names file; republish with names masked", is 16a55b910; git merge-base --is-ancestor 16a55b910 origin/dev -> ANCESTOR (exit 0).
+(2) node --test backend/test/noCompanyNames.test.js (from app/) -> "ℹ tests 11 / ℹ pass 11 / ℹ fail 0".
+    python -m pytest -q agent/tests/unit/ledger_leak_gate_test.py (the gate the row names, from app/) -> "39 passed in 1.00s".
+(3) No new test needed: the gate already has fail-first cases that plant a company name, email, host, home path and token (test_must_fail_planted_leak_is_caught, test_req071_owner_handle_and_catalog_variants_are_masked, test_sanitizer_removes_every_planted_leak), a clean-input pass case (test_must_keep_public_text_passes) and test_publish_refuses_without_the_private_names_file for the D-LEAK-1 cause itself.
+NOT DONE: history still holds the leaked publish; removing it needs a dev force-push that only Amr can allow.
