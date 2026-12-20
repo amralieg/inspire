@@ -17,3 +17,4 @@ STALE backend inspireSetup 'installer gives the app service principal volumes...
 STALE backend repoRoot (2 tests): builder branches carry reports/ at the root by design; green on dev once the folder is removed at merge
 OPEN python unit 9/10 test_serverless_ci required_file_dropped and python unit 8/10 v162_app_warehouse o06: both pass alone locally; shard pollution not reproduced (shard needs psycopg etc.); bisect needs CI
 OPEN frontend unit 4/6 liveWalkDryRun (272 s file-level timeout); frontend browser 4/4 w63Scale600 REQ-806 (1011 ms task on a throttled CPU, timing); not reproduced
+WAITING 50566996072 github read failed jobs when the run completes (CI dispatched on scratch/c98_c111ci2fer3 at ffa27cee8; remaining OPEN rows need the run's shard output)
