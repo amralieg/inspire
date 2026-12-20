@@ -9,6 +9,7 @@ here, script, out, app = sys.argv[1:5]
 # The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
 sys.path.insert(0, here)
 from walk_token import TokenFile
+from walk_assets import list_jobs_as_dicts, new_walk_scope, track_created
 
 extra = sys.argv[5:]
 w = WorkspaceClient()
@@ -41,10 +42,24 @@ def scrub(text):
 env = {**os.environ, "WALK_TOKEN": tok, "WALK_TOKEN_FILE": tokfile.path, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
 t0 = time.time()
 ansi = re.compile(r"\x1b\[[0-9;]*m")
-p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],
-                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
-lines = [scrub(ansi.sub("", line)) for line in p.stdout]
-rc = p.wait()
+ledger = os.path.join(tempfile.mkdtemp(), "walk_assets.jsonl")
+t0_ms = int(t0 * 1000)
+scope = new_walk_scope(w, ledger=ledger)
+p = None
+# REQ-1534: whatever the walk made (dashboards, Genie spaces, alerts, jobs) is deleted when it ends: pass, fail or kill.
+with scope:
+    try:
+        p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+        lines = [scrub(ansi.sub("", line)) for line in p.stdout]
+        rc = p.wait()
+    finally:
+        if p is not None and p.poll() is None:
+            p.terminate()
+        try:
+            track_created(scope, list_jobs_as_dicts(w), t0_ms)
+        except Exception as exc:  # noqa: BLE001  a failed listing must not hide the walk's own result
+            print(f"walk cleanup could not list the jobs it created: {exc}")
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "walk.log"), "w") as fh:
     fh.write("".join(lines))

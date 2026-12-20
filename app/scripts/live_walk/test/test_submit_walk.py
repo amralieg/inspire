@@ -76,3 +76,30 @@ class JobSpec(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+from owned_cleanup import RunScope  # noqa: E402
+from submit_walk import wait_run  # noqa: E402
+
+
+class WalkRunCleanup(unittest.TestCase):
+    # REQ-1534 part 2: a killed submit_walk left its serverless walk job running and unlabelled.
+    def test_run_name_carries_the_run_id(self):
+        self.assertTrue(job_spec("n", "/Workspace/x", "https://app", "s.mjs", [], run_id="r7")["run_name"].endswith(" r7"))
+
+    def test_a_raise_while_waiting_cancels_the_submitted_run(self):
+        live = {55}
+        scope = RunScope({"walk_run": lambda rid: live.discard(int(rid))}, run_id="r7", log=lambda m: None)
+        def state(_):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            with scope:
+                wait_run(scope, 55, state)
+        self.assertEqual(live, set())
+
+    def test_a_run_seen_finishing_is_not_cancelled(self):
+        live = {55}
+        scope = RunScope({"walk_run": lambda rid: live.discard(int(rid))}, run_id="r7", log=lambda m: None)
+        with scope:
+            self.assertEqual(wait_run(scope, 55, lambda _: "TERMINATED"), "TERMINATED")
+        self.assertEqual(live, {55})
