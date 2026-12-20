@@ -3,3 +3,4 @@ Lines: src +44 -18 (inspire_lib.py, mirrored in both notebooks and app/inspire_l
 Live walk: not needed to close; a generated notebook with a top-level group_by rejection is refused before any run.
 WAITING 50571840442 github wait for the run, then write DONE <sha> if green
 Continuation c112h1482r1: CI run 50571840442 failed only on (a) stale generated notebooks (fixed: regenerated discover/generate notebooks) and (b) req508Lint L6c small-text in UseCaseRow.jsx, already fixed on current dev (branch rebased onto dev eac1b606c).
+WAITING 50573401828 github wait for ci.yml on 098eb1b1f; if green write DONE <sha>, else read the failed job with a Haiku subagent
