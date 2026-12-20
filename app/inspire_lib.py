@@ -103,6 +103,10 @@ TECHNICAL_CONTEXT = {
         "signal_min_lead_weeks": 8,
         "signal_min_process_steps": 3,
         "value_min_share_of_total": 0.01,
+        "strict_use_case_threshold": 100,  # REQ-1547..1549 (D-C122-7): above this many use cases dedupe, scoring and every filter step run strict
+        "strict_score_keep_share": 0.75,  # strict scoring cut: the top share of the scored use cases (by Inspire Score) is kept
+        "strict_value_min_share_of_total": 0.02,  # strict value-share floor (the normal floor is value_min_share_of_total)
+        "strict_dup_object_overlap": 0.6,  # strict dedupe: two use cases with the same verb family, tables and technique family are one decision when this share of their decision-object words is shared
         "genie_regen_parallelism": 10,
         "scoring_split_retry_rounds": 2,
         "pass1_temperature": 0.25,
@@ -441,6 +445,10 @@ def _validate_runtime_config():
         "signal_min_lead_weeks": (1, 520),
         "signal_min_process_steps": (2, 100),
         "value_min_share_of_total": (0.0, 1.0),
+        "strict_use_case_threshold": (1, 100000),
+        "strict_score_keep_share": (0.05, 1.0),
+        "strict_value_min_share_of_total": (0.0, 1.0),
+        "strict_dup_object_overlap": (0.1, 1.0),
         "genie_regen_parallelism": (1, 50),
         "scoring_split_retry_rounds": (0, 4),
         "pass1_temperature": (0.0, 1.0),
@@ -38995,8 +39003,7 @@ class DatabricksInspire:
             twin = None if id(uc) in kept_ids or uc.get("merged_into") else self._closest_dedup_twin(uc, kept, sig)
             if twin is not None:
                 uc["merged_into"] = twin["No"]
-                self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc
-                store.merge_into(store._row(self._g7_run_id(), *self._ledger_fields(uc)), twin["No"])
+                self._record_ledger_merge(uc, twin)
 
     @staticmethod
     def _closest_dedup_twin(loser, kept, sig):
@@ -39549,6 +39556,13 @@ class DatabricksInspire:
                         if "{generation_instructions_section}" in template else "")
         return len(USER_DIRECTIVE_SUPREMACY_PREAMBLE) + len(template) + len(instructions)
 
+    @staticmethod
+    def _strict_goal_note(strict: bool, section: str) -> str:
+        if not strict:
+            return section
+        return (section + "\n\n### STRICT FILTER (a large portfolio)\nAnswer YES only when the use case directly serves the goal above; "
+                "when in doubt answer NO. The user's explicit input wins: a use case the user named is always YES.")
+
     def _filter_use_cases_by_goal_alignment(self, use_cases: list, stage: str = "goal_alignment") -> list:
         """Hard filter: keep only use cases the LLM judges (YES) to follow the user's Generation Instructions, given verbatim.
         Runs whenever the instructions are not empty (REQ-613); logs the funnel stage either way.
@@ -39588,6 +39602,8 @@ class DatabricksInspire:
         avg_row = max(1, sum(len(_row(uc)) for uc in use_cases) // len(use_cases))
         batch_size = max(1, int((context_limit * 0.85 - base_prompt_size) / avg_row))
 
+        strict = self._strict_portfolio(n_in)  # D-C122-7: a large portfolio is judged strictly; a user-named use case stays
+
         def _classify(batch_label: str, batch: list, skip_cache: bool) -> dict:
             if _is_thread_cancelled():
                 raise Exception(f"[GoalFilter_{batch_label}] Aborted: parent task cancelled/timed out")
@@ -39595,7 +39611,7 @@ class DatabricksInspire:
             response_raw = self.ai_agent.run_worker(
                 step_name=f"Goal_Alignment_Filter_{batch_label}",
                 worker_prompt_path="GOAL_ALIGNMENT_FILTER_PROMPT",
-                prompt_vars={"generation_instructions_section": self._get_generation_instruction_for_prompt("GOAL_ALIGNMENT_FILTER_PROMPT"),
+                prompt_vars={"generation_instructions_section": self._strict_goal_note(strict, self._get_generation_instruction_for_prompt("GOAL_ALIGNMENT_FILTER_PROMPT")),
                              "use_cases_table": use_cases_table},
                 response_schema=None,
                 timeout_override=120,
@@ -39618,8 +39634,9 @@ class DatabricksInspire:
         per_task_timeout = self._scoring_task_timeout(120, base_prompt_size + avg_row * min(batch_size, len(use_cases)))
         verdicts, unverified = self._score_with_split_retry(use_cases, _classify, batch_size, "GoalFilter", per_task_timeout)
 
-        filtered = [uc for uc in use_cases if verdicts.get(str(uc.get("No", ""))) == "YES"]
-        removed = [uc for uc in use_cases if verdicts.get(str(uc.get("No", ""))) == "NO"]
+        named = self._user_input_ids(use_cases)  # user input wins at every size: a card the user named or requested is never removed
+        filtered = [uc for uc in use_cases if verdicts.get(str(uc.get("No", ""))) == "YES" or id(uc) in named]
+        removed = [uc for uc in use_cases if verdicts.get(str(uc.get("No", ""))) == "NO" and id(uc) not in named]
         if removed:
             self.logger.info(f"\n🎯 GOAL FILTER RESULTS:")
             self.logger.info(f"   ✅ ALIGNED (kept): {inspire_plural(len(filtered), 'use case')}")
@@ -40653,15 +40670,26 @@ class DatabricksInspire:
         """A use case whose key measure (its first KPI) has no rows and no measurable variant is left out of the final list,
         with a reason in the run summary. A user-named or user-requested use case is never left out."""
         protected = self._user_protected_use_cases(use_cases)
-        dropped = []
+        strict = self._strict_portfolio(len(use_cases))  # D-C122-7: strict = any unmeasurable key measure, not only one with no rows
+        candidates = []
         for uc in use_cases:
             kpis = [spec for spec in uc.get("KPIs") or [] if isinstance(spec, dict)]
             key = implement_pick_kpi(kpis)[0] or {}
             if (id(uc) in protected or self._user_named(uc) or uc.get("user_request")
-                    or key.get("computable") is not False or "matches no rows" not in str(key.get("unmeasurable_reason") or "")):
+                    or key.get("computable") is not False
+                    or (not strict and "matches no rows" not in str(key.get("unmeasurable_reason") or ""))):
                 continue
+            candidates.append((uc, key))
+        if strict:  # the user's asked count wins over the strict drop
+            allowed = {id(uc) for uc in self._cut_within_user_count(
+                use_cases, sorted((uc for uc, _ in candidates), key=lambda uc: self._finite_or(uc.get("Inspire Score"), float("-inf"))))}
+            candidates = [(uc, key) for uc, key in candidates if id(uc) in allowed]
+        dropped = []
+        for uc, key in candidates:
             name = " ".join(str(uc.get("Name") or uc.get("usecase") or "").split())
-            uc["selection_drop_reason"] = f"left out: {name}, its measure {key.get('name')} has no rows"
+            uc["selection_drop_reason"] = (f"left out: {name}, its measure {key.get('name')} has no rows"
+                                           if "matches no rows" in str(key.get("unmeasurable_reason") or "")
+                                           else f"left out: {name}, its measure {key.get('name')} cannot be measured")
             self._ai_gate().register(uc["selection_drop_reason"])
             dropped.append(uc)
         if dropped:
@@ -40691,13 +40719,14 @@ class DatabricksInspire:
 
     def _drop_low_stake_use_cases(self, use_cases: list) -> list:
         deep = getattr(self, "deep_evidence", None)
-        floor = TECHNICAL_CONTEXT["runtime"]["value_min_share_of_total"]
+        rt = TECHNICAL_CONTEXT["runtime"]
+        floor = rt["strict_value_min_share_of_total"] if self._strict_portfolio(len(use_cases or [])) else rt["value_min_share_of_total"]
         if deep is None or floor <= 0 or not use_cases:
             return use_cases
         protected = self._user_protected_use_cases(use_cases)
         totals, in_scope, low = {}, {}, {}
         for uc in use_cases:
-            if uc.get("user_request") or id(uc) in protected:
+            if uc.get("user_request") or id(uc) in protected or self._user_named(uc):
                 continue
             shares = [share for share in (self._kpi_scope_share(deep, spec, totals, in_scope) for spec in uc.get("KPIs") or []
                                           if isinstance(spec, dict)) if share is not None]
@@ -41788,7 +41817,7 @@ Start your response with the CSV header line: use_case_id,domain
         id_col = max(counts, key=lambda i: (counts[i], -i))
         return id_col, 0 if cls._dedup_id_key(cls._csv_cell_text(rows[0], id_col)) in known else 1
 
-    def _parse_dedup_response(self, response_raw: str, all_use_cases: list, context_label: str, rank=None) -> list:
+    def _parse_dedup_response(self, response_raw: str, all_use_cases: list, context_label: str, rank=None, strict: bool = False) -> list:
         """
         Parse LLM dedup response CSV and return filtered use cases.
         Shared by global and per-domain dedup (DRY).
@@ -41835,6 +41864,8 @@ Start your response with the CSV header line: use_case_id,domain
         if not ids_to_keep:
             raise ValueError(f"[{context_label}] CSV contains no use case IDs of the reviewed set")
 
+        if strict:
+            ids_to_keep |= self._strict_dedup_restore(all_use_cases, ids_to_keep, context_label)
         kept_requests = {uc.get('user_request') for uc in all_use_cases if uc['No'] in ids_to_keep}
         for request_id in sorted({uc.get('user_request') for uc in all_use_cases} - kept_requests - {None, ''}):
             member = min((uc for uc in all_use_cases if uc.get('user_request') == request_id), key=rank or self._final_rank_key)
@@ -41920,13 +41951,13 @@ Start your response with the CSV header line: use_case_id,domain
         return groups
 
     def _request_dedup(self, step_name: str, prompt_vars: dict, use_cases: list, context_label: str, rank=None,
-                       start_from_model: str = None) -> list:
+                       start_from_model: str = None, strict: bool = False) -> list:
         return self._run_recoverable(lambda: self._request_dedup_with_reask(step_name, prompt_vars, use_cases, context_label,
-                                                                            rank=rank, start_from_model=start_from_model),
+                                                                            rank=rank, start_from_model=start_from_model, strict=strict),
                                      lambda _keep: True)
 
     def _request_dedup_with_reask(self, step_name: str, prompt_vars: dict, use_cases: list, context_label: str, rank=None,
-                                  start_from_model: str = None) -> list:
+                                  start_from_model: str = None, strict: bool = False) -> list:
         response_raw = self.ai_agent.run_worker(
             step_name=step_name,
             worker_prompt_path="REVIEW_USE_CASES_PROMPT",
@@ -41935,7 +41966,7 @@ Start your response with the CSV header line: use_case_id,domain
             start_from_model=start_from_model
         )
         try:
-            return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank)
+            return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank, strict=strict)
         except ValueError as e:
             self.logger.warning(f"[DEDUP-REASK FIRED] [{context_label}] the keep-list answer is unusable "
                                 f"({redact_error(e)}); asking the LLM once more with the cache bypassed")
@@ -41947,7 +41978,73 @@ Start your response with the CSV header line: use_case_id,domain
             start_from_model=start_from_model,
             skip_cache=True
         )
-        return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank)
+        return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank, strict=strict)
+
+    def _strict_portfolio(self, n) -> bool:
+        """D-C122-7: above strict_use_case_threshold use cases the dedupe, the scoring cut and every filter step run strict."""
+        return int(n or 0) > TECHNICAL_CONTEXT["runtime"]["strict_use_case_threshold"]
+
+    def _strict_note(self, strict: bool, section: str) -> str:
+        if not strict:
+            return section
+        return (section + "\n\n### STRICT REVIEW (a large portfolio)\nThis portfolio is large, so review it STRICTLY: merge EVERY near-duplicate pair "
+                "(the same decision, the same data and the same kind of method, however it is worded) and remove a use case ONLY when it is "
+                "a duplicate of one you keep. Never remove a distinct use case. The user's explicit input wins: keep every use case the "
+                "user named.")
+
+    def _near_duplicate(self, a: tuple, b: tuple) -> bool:
+        """a and b are _uc_decision_key results. The same decision (_same_decision), or one decision reworded: the same verb family, the
+        same non-empty table set and technique family, and most decision-object words shared."""
+        if self._same_decision(a, b):
+            return True
+        (sa, _), (sb, _) = a, b
+        if not sa[0] or sa[0] != sb[0] or not sa[2] or sa[2] != sb[2] or sa[3] != sb[3]:
+            return False
+        return _feedback_jaccard(set(sa[1]), set(sb[1])) >= TECHNICAL_CONTEXT["runtime"]["strict_dup_object_overlap"]
+
+    def _strict_dedup_restore(self, all_use_cases: list, ids_to_keep: set, context_label: str) -> set:
+        """Strict dedupe: a use case the review removed is put back only when it is clearly not a duplicate: no kept use case shares a table
+        with it. The review's other merges (another wording, another verb, another table set) stand. A user-named
+        use case is always put back."""
+        kept = [uc for uc in all_use_cases if uc['No'] in ids_to_keep]
+        keys = {id(uc): self._uc_decision_key(uc) for uc in all_use_cases}
+
+        def related(a, b) -> bool:
+            return bool(set(a[0][2]) & set(b[0][2]))
+
+        restored = {uc['No'] for uc in all_use_cases if uc['No'] not in ids_to_keep
+                    and (self._user_named(uc) or not any(related(keys[id(uc)], keys[id(k)]) for k in kept))}
+        if restored:
+            self.logger.info(f"[{context_label}] [STRICT-DEDUP] restored {inspire_plural(len(restored), 'use case')} the review removed "
+                             f"without a kept use case on the same tables: {sorted(restored)[:20]}")
+        return restored
+
+    def _strict_dedup_merge(self, kept: list, rank=None) -> list:
+        """Strict dedupe: of every near-duplicate group the strongest use case stays (the user-named and user-protected ones always stay).
+        A merged use case names the twin it was merged into in merged_into."""
+        rank = rank or self._final_rank_key
+        protected = self._user_protected_use_cases(kept)
+        keys = {id(uc): self._uc_decision_key(uc) for uc in kept}
+        winners = []
+        for uc in sorted(kept, key=rank):
+            twin = None if (id(uc) in protected or self._user_named(uc)) else next(
+                (w for w in winners if self._near_duplicate(keys[id(uc)], keys[id(w)])), None)
+            if twin is None:
+                winners.append(uc)
+            else:
+                self._carry_user_request(twin, uc)
+                uc["merged_into"] = twin["No"]
+                self._record_ledger_merge(uc, twin)
+        keep_ids = {id(w) for w in winners}
+        if len(winners) < len(kept):
+            self.logger.info(f"[STRICT-DEDUP] merged {inspire_plural(len(kept) - len(winners), 'near-duplicate use case')} into the stronger twin")
+        return [uc for uc in kept if id(uc) in keep_ids]
+
+    def _record_ledger_merge(self, loser: dict, twin: dict):
+        store = self._scan_store()
+        if store is not None:
+            self.__dict__.setdefault("_g7_merged_cards", {})[str(loser.get("No"))] = loser
+            store.merge_into(store._row(self._g7_run_id(), *self._ledger_fields(loser)), twin["No"])
 
     def _deduplicate_use_cases(self, all_use_cases: list, rank=None) -> list:
         """REQ-1557: the global dedup runs once per set of use cases. Use cases the global dedup already compared with each other in this
@@ -41960,7 +42057,14 @@ Start your response with the CSV header line: use_case_id,domain
             self.logger.info(f"[DEDUP-ONCE FIRED] {inspire_plural(len(all_use_cases), 'use case')} already went through the global dedup in this "
                              f"run; the review is not run again")
             return all_use_cases
-        return self._deduplicate_use_cases_run(all_use_cases, rank=rank)
+        return self._deduplicate_use_cases_strict(all_use_cases, rank=rank)
+
+    def _deduplicate_use_cases_strict(self, all_use_cases: list, rank=None) -> list:
+        """Review dedupe; above strict_use_case_threshold use cases it also merges every near-duplicate pair and removes nothing that is not a duplicate."""
+        kept = self._deduplicate_use_cases_run(all_use_cases, rank=rank)
+        if not self._strict_portfolio(len(all_use_cases)) or not discover_flag_on("discover_review_dedup"):
+            return kept
+        return self._strict_dedup_merge(kept, rank)
 
     def _deduplicate_use_cases_run(self, all_use_cases: list, rank=None) -> list:
         """
@@ -42017,10 +42121,12 @@ Start your response with the CSV header line: use_case_id,domain
                     )
                     return self._deduplicate_use_cases_by_domain_parallel(all_use_cases, rank=rank)
 
+                strict = self._strict_portfolio(len(all_use_cases))
+                strict_kw = {"strict": True} if strict else {}  # the argument is passed only for a large portfolio: at 100 or fewer the call is unchanged
                 prompt_vars = {
                     "use_case_markdown": use_case_markdown,
                     "total_count": len(all_use_cases),
-                    "generation_instructions_section": self._get_generation_instruction_for_prompt("REVIEW_USE_CASES_PROMPT"),
+                    "generation_instructions_section": self._strict_note(strict, self._get_generation_instruction_for_prompt("REVIEW_USE_CASES_PROMPT")),
                 }
 
                 self.logger.info(
@@ -42029,7 +42135,7 @@ Start your response with the CSV header line: use_case_id,domain
                 )
 
                 unique_use_cases = self._request_dedup("Deduplicate_Global", prompt_vars, all_use_cases, "Global Deduplication",
-                                                       rank=rank, start_from_model=thinker_endpoint)
+                                                       rank=rank, start_from_model=thinker_endpoint, **strict_kw)
                 self.logger.info(f"✅ Received and parsed the global dedup response")
                 # only the cards the dedup KEPT count as reviewed: a dropped card that comes back later was never kept apart from its twin
                 self._dedup_reviewed_keys = set(getattr(self, "_dedup_reviewed_keys", None) or ()) | {use_case_key(uc) for uc in unique_use_cases}
@@ -42067,6 +42173,7 @@ Start your response with the CSV header line: use_case_id,domain
         self.logger.info(f"🔄 Starting domain-level parallel deduplication for {inspire_plural(len(all_use_cases), 'use case')}...")
 
         domain_use_cases = self._dedup_groups(all_use_cases)
+        strict = self._strict_portfolio(len(all_use_cases))
 
         self.logger.info(f"📊 Grouped use cases into {inspire_plural(len(domain_use_cases), 'dedup group')}")
 
@@ -42092,13 +42199,13 @@ Start your response with the CSV header line: use_case_id,domain
                 prompt_vars = {
                     "use_case_markdown": use_case_markdown,
                     "total_count": len(domain_ucs),
-                    "generation_instructions_section": self._get_generation_instruction_for_prompt("REVIEW_USE_CASES_PROMPT"),
+                    "generation_instructions_section": self._strict_note(strict, self._get_generation_instruction_for_prompt("REVIEW_USE_CASES_PROMPT")),
                 }
 
                 self.logger.info(f"⏳ [{domain_name}] Waiting for LLM response...")
 
                 deduplicated = self._request_dedup(f"Deduplicate_Domain_{domain_name}", prompt_vars, domain_ucs,
-                                                   f"Domain:{domain_name}", rank=rank)
+                                                   f"Domain:{domain_name}", rank=rank, **({"strict": True} if strict else {}))
                 return deduplicated
 
             except Exception as e:
@@ -43436,6 +43543,32 @@ Start your response with the CSV header line: use_case_id,domain
             self._record_fallback_outcome(mode, "high_tier", high_tier)
         return high_tier
 
+    def _strict_score_cut(self, selected: list) -> list:
+        """D-C122-7: above strict_use_case_threshold use cases the scoring step keeps only the top strict_score_keep_share of them by Inspire Score
+        (ties stay). A user-named, user-requested or user-protected use case is never cut. At or below the threshold nothing changes."""
+        if not self._strict_portfolio(len(selected)):
+            return selected
+        protected = self._user_protected_use_cases(selected)
+        pool = [uc for uc in selected if id(uc) not in protected and not self._user_named(uc) and not uc.get("user_request")]
+        if not pool:
+            return selected
+        ranked = sorted((self._finite_or(uc.get("Inspire Score"), float("-inf")) for uc in pool), reverse=True)
+        keep = max(1, _inspire_math.ceil(len(pool) * TECHNICAL_CONTEXT["runtime"]["strict_score_keep_share"]))
+        floor = ranked[keep - 1]
+        cut = sorted((uc for uc in pool if self._finite_or(uc.get("Inspire Score"), float("-inf")) < floor),
+                     key=lambda uc: self._finite_or(uc.get("Inspire Score"), float("-inf")))
+        cut = self._cut_within_user_count(selected, cut)  # the user's asked count wins over the strict cut
+        for uc in cut:
+            uc["selection_removed"] = "strict_score"
+            uc["selection_drop_reason"] = f"Inspire Score {uc.get('Inspire Score')} is under the strict cut ({floor}) for a portfolio of more than {TECHNICAL_CONTEXT['runtime']['strict_use_case_threshold']} use cases"
+        if cut:
+            self.logger.info(f"[STRICT-SCORE FIRED] {inspire_plural(len(selected), 'use case')} is above the strict threshold: kept the top "
+                             f"{inspire_plural(len(pool) - len(cut), 'scored use case')} (Inspire Score {floor} or more), cut {len(cut)}")
+        cut_ids = {id(uc) for uc in cut}
+        kept = [uc for uc in selected if id(uc) not in cut_ids]
+        self._log_funnel_stage("strict_score", len(selected), len(kept), {"strict_score": len(cut)})
+        return kept
+
     def _select_scored_use_cases(self, scored_use_cases: list, schema_details: list, context: dict) -> tuple:
         """Selection after combined scoring, identical in structure for every quality mode:
         unscored UCs are excluded; the mode's label filter keeps only acceptable labels (no recovery
@@ -43493,6 +43626,7 @@ Start your response with the CSV header line: use_case_id,domain
                     self.logger.info(f"   ⚠️ {uc.get('No', 'Unknown')}: {uc.get('Name', 'Unknown')} | Quality: {uc.get('Quality')} | {uc_summary}")
             self._log_funnel_stage("quality_filter", len(candidates), len(selected),
                                    dict(Counter(str(uc.get("Quality")) for uc in rejected)))
+            selected = self._strict_score_cut(selected)
             selected = self._apply_best_of_best_selection(selected, schema_details, context)
 
             n_before_picks = len(selected)
@@ -45102,6 +45236,10 @@ Start your response with the CSV header line: use_case_id,domain
             pass
         log_print(f"\n🏅 ULTRA HIGH ELITE SELECTION: absolute bar over {inspire_plural(len(candidates), 'scored use case')} (no quota, no cap)")
 
+        kept_candidates = self._strict_score_cut(candidates)  # D-C122-7: above the threshold the elite path cuts by Inspire Score too
+        kept_ids = {id(uc) for uc in kept_candidates}
+        score_cut = [uc for uc in candidates if id(uc) not in kept_ids]
+        candidates = kept_candidates
         pool, outside = self._build_elite_candidate_pool(candidates, rt)
         if pool and user_domains:
             pool = self._assign_to_user_domains(pool, user_domains, "English")
@@ -45149,7 +45287,7 @@ Start your response with the CSV header line: use_case_id,domain
             )
         except Exception:
             pass
-        return final, pool + outside
+        return final, pool + outside + score_cut
 
     _BEST_OF_BEST_FIELDS = ("best_of_best", "best_of_best_rank", "best_of_best_score", "best_of_best_reason")
     _ELITE_JUDGE_FIELDS = ("elite_assessment", "elite_score", "elite_status", "selection_drop_reason")
@@ -45286,6 +45424,11 @@ Start your response with the CSV header line: use_case_id,domain
                 use_cases = use_cases + [uc]
         return use_cases
 
+    def _user_input_ids(self, use_cases: list) -> set:
+        """ids of the cards the user's input protects before any pinning ran: named, serving a request, or protected by a count or domain."""
+        protected = self._user_protected_use_cases(use_cases)
+        return {id(uc) for uc in use_cases if id(uc) in protected or self._user_named(uc) or uc.get("user_request")}
+
     def _user_protected_use_cases(self, use_cases: list) -> dict:
         protected = {}
         for request in self._user_use_case_requests().values():
@@ -45312,6 +45455,22 @@ Start your response with the CSV header line: use_case_id,domain
         for uc in use_cases:
             groups.setdefault(str(uc.get("Business Domain") or "").strip().lower(), []).append(uc)
         return list(groups.values())
+
+    def _cut_within_user_count(self, use_cases: list, cut: list) -> list:
+        """The strict cuts never take a catalog under the count the user asked for: of `cut` (worst first) only as many leave as keep
+        every count group at its asked minimum. Without a user count the cut stands."""
+        count = self._user_use_case_count()
+        if count is None or not cut:
+            return cut
+        group_of = {id(uc): index for index, members in enumerate(self._user_count_groups(use_cases, count)) for uc in members}
+        sizes = Counter(group_of.values())
+        allowed = []
+        for uc in cut:
+            if sizes[group_of[id(uc)]] - 1 < count["low"]:
+                continue
+            sizes[group_of[id(uc)]] -= 1
+            allowed.append(uc)
+        return allowed
 
     def _over_user_count(self, use_cases: list, count) -> bool:
         return (count is not None and count["high"] is not None
