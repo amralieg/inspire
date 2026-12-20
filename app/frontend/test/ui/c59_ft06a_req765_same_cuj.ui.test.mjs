@@ -17,6 +17,8 @@ async function shape(results) {
   const { page } = ui;
   const list = page.getByRole('region', { name: 'Use case list' });
   await list.locator('[data-use-case-row]').first().waitFor({ timeout: 20000 });
+  // The background value run starts on its own after load; compare the page once it has finished (Dismiss, not Stop), never mid-run.
+  await page.waitForFunction(() => ![...document.querySelectorAll('[data-value-bg] button')].some((b) => b.textContent.trim() === 'Stop'), null, { timeout: 30000 });
   const out = {
     rows: await list.locator('[data-use-case-row]').count(),
     regions: (await page.locator('[role="region"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || ''))).sort(),
