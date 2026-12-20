@@ -19,7 +19,8 @@ const base = { inspire_database: a.database, warehouse_id: a.warehouse, session_
 
 // same rule as frontend/src/lib/liveUseCases.js isPlaceholderName: a name under 5 chars or a field word is not a use case.
 const placeholder = (n) => { const t = String(n ?? '').replace(/\s+/g, ' ').trim(); return t.length < 5 || /^(?:name|use case|use_case|usecase|title|type|id|domain|example|sample|placeholder|tbd|todo|n\/?a|none|null|undefined|untitled)$/i.test(t); };
-const ucNames = (rj) => [...(rj.use_cases || []), ...(rj.scored_use_cases || [])].map((u) => u && (u.name ?? u.Name)).concat((rj.rows || []).map((r) => r && r.Name)).filter((n) => !placeholder(n));
+const arr = (v) => (Array.isArray(v) ? v : []);
+const ucNames = (rj) => [...arr(rj.use_cases), ...arr(rj.scored_use_cases)].map((u) => u && (u.name ?? u.Name)).concat(arr(rj.rows).map((r) => r && r.Name)).filter((n) => !placeholder(n));
 
 const sess = await api(`/api/inspire/session?${q(base)}`);
 const stepsRes = await api(`/api/inspire/steps?${q(base)}`);
