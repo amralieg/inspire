@@ -1,0 +1,4 @@
+# c112e2e result (REQ-E2E-01, D-G21-7)
+Install: dry-run v1.6.2-rc.9 built from origin/dev 84d185847 on my-aws; installer run 437914730550863 SUCCESS onto existing App inspire-c98-qe2e01f1r12 (https://inspire-c98-qe2e01f1r12-7474654331476930.aws.databricksapps.com), App RUNNING, deployment SUCCEEDED 02:52Z. Served-hash check: pending (done by the walk). No App created or deleted; no product code change.
+Start walk (discovery launch) submitted: run 609254354165921 on my-aws, results /Workspace/Users/amr.ali@databricks.com/walks/c112e2e_20261220T025358Z, tables amr_ali_cat.alien.observatories,signaldecoding. B01-B06 not yet walked. Not worked on: other REQ rows.
+WAITING 609254354165921 my-aws read walk results; if W01-W09 PASS note the discovery session id, wait for discovery (about 75 min), then journey.mjs --phase review --session ID and mvp.mjs --session ID --outputs dashboard,alert --alert-email at both viewports
