@@ -44,7 +44,7 @@ export function StepKinds({ plan, answers, onToggle }) {
   const likely = likelyLineOf(plan.likely_value, answers.attribution_pct);
   return (
     <div data-wizard-page="kinds" className="space-y-2">
-      <StepQuestion question="In what ways will this use case make or save money?" explainer="Tick every kind of value this use case creates. Each one you include gets its own page." example="it can cut running costs and also avoid losses, so tick both." />
+      <StepQuestion question="How does this make or save money?" explainer="Tick each way. Each one gets a few questions." example="it cuts costs and avoids losses, so tick both." />
       {likely && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likely}</p>}
       <div className="grid grid-cols-2 gap-2">
         {plan.drivers.map((d) => {
