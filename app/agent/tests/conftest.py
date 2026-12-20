@@ -125,16 +125,15 @@ def agent_ns():
 
 
 @pytest.fixture(autouse=True)
-def _restore_shared_agent_ns(request):
-    if "agent_ns" not in request.fixturenames:
-        yield
-        return
-    ns = request.getfixturevalue("agent_ns")
-    saved = dict(ns)
+def _restore_shared_agent_ns():
+    # REQ-225: every cached shared namespace is restored, whichever fixture a test took it from (`agent_ns`, or a
+    # module fixture calling load_agent_namespace()); a stub set on it never reaches the next test.
+    saved = [(ns, dict(ns)) for ns in list(_agentload._NS_CACHE.values())]
     yield
-    for name in [name for name in ns if name not in saved]:
-        del ns[name]
-    ns.update(saved)
+    for ns, before in saved:
+        for name in [name for name in ns if name not in before]:
+            del ns[name]
+        ns.update(before)
 
 
 @pytest.fixture
