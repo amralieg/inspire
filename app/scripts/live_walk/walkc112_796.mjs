@@ -1,6 +1,7 @@
 // REQ-796: after Request Access on a no-access wizard Data-step catalog row, "Try again" sits beside it and only re-reads access (never sends a second request).
 // The Request press is answered by the walk itself (page.route on POST /api/access-request) so no real access request reaches a data owner; /api/access-request/check is the real App endpoint.
 import { checks, main } from './rowwalk.mjs';
+const REQ_BTN = /^(Request Access|Let go\/inspire read)$/;
 export const spec = {
   id: 'REQ-796', title: 'Wizard Data step: Try again beside Request Access', needs: [],
   route: () => '/',
@@ -27,11 +28,11 @@ export const spec = {
     const fold = page.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ });
     await fold.waitFor({ timeout: 60000 });
     await fold.click();
-    a.r.locked = await page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: 'Request Access' }) }).count();
-    const row = page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: 'Request Access' }) }).first();
+    a.r.locked = await page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: REQ_BTN }) }).count();
+    const row = page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: REQ_BTN }) }).first();
     a.r.catalog = await row.getAttribute('data-grid-row');
     a.r.tryBefore = await row.getByRole('button', { name: 'Try again' }).count();
-    await row.getByRole('button', { name: 'Request Access' }).click();
+    await row.getByRole('button', { name: REQ_BTN }).click();
     await row.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 });
     a.r.tryAfter = await row.getByRole('button', { name: 'Try again' }).count();
     a.r.sentAfterRequest = a.r.sent;
