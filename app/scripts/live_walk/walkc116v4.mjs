@@ -22,6 +22,8 @@ async function openReview(page, a) {
       if (/running|queued|planned|deferred|failed/.test(txt)) continue;
       await page.getByRole('button', { name: 'Open', exact: true }).first().click();
       await page.waitForTimeout(4000);
+      await page.getByText(/^03\s*Review$|^Review$/).first().click({ timeout: 15000 }).catch((e) => console.log('NAV_FAIL', e.message.split('\n')[0]));
+      await page.waitForTimeout(3000);
       console.log('AFTER_OPEN', page.url().split('#')[1], JSON.stringify((await page.locator('body').innerText()).replace(/\s+/g,' ').slice(0, 300)));
       if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; console.log('RUN_URL', page.url().split('#')[1]); break; }
       await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
