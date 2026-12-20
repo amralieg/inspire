@@ -12,3 +12,4 @@ FIXED walk466 REQ-529 wording: scripts/live_walk/walk466.mjs listed the retired 
 STALE inspireOwnIdentity, req593ReadableTables, tableRelationships x2, inspireSetup CAN_MANAGE list: still need 00_business_name input / REQ-1476 PATCH calls in the decided tests; not edited (needs Opus-approved no-assertion change, coordinator decision)
 STALE repoRoot x2 on scratch branches: reports/ at root is the builder result folder; passes on dev (root tree holds no reports/)
 OPEN frontend unit 2/6 (L6c small-text), 4/6 (liveWalkDryRun, SaveButton reason), browser 2/4 (T-592-UI-01), python unit 7,8,9/10, release gate: not in the backend suite; first re-check on this branch's CI run (dev merged in)
+WAITING github-ci branch CI on scratch/c98_c111ci2ber2 read frontend/python/release-gate failures, record rows
