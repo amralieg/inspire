@@ -495,7 +495,6 @@ def main():
     app_name = args.app or default_app(args.tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
-    key = f"{args.tag}-{args.label}" if args.label else args.tag
     w = client()
     ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
     pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
@@ -505,6 +504,7 @@ def main():
 
 
 def run_install(args, w, app_name, work):
+    key = f"{args.tag}-{args.label}" if args.label else args.tag
     me = w.current_user.me().user_name
     folder = f"/Users/{me}/{WORKSPACE_FOLDER}/{key}"
     state_path = W40 / f"{key}_install.json"
