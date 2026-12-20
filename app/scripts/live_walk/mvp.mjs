@@ -151,6 +151,8 @@ if (a['stop-after']) {
   res.meta = meta; res.save(); await browser.close(); process.exit(walkExitCode(res.rows));
 }
 await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
+  // c122w1: run 1082655483944106 passed --wait-min 1 and B04 gave up on a build that was QUEUED/RUNNING; a build needs minutes, so a short wait is a usage error, not a product result.
+  if (!noStart && a['wait-min'] !== undefined && Number(a['wait-min']) < 10) throw new Error(`--wait-min ${a['wait-min']} is too short for a started build (use 10 or more, default 25)`);
   await page.keyboard.press('Escape').catch(() => {});
   const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000; let label = '';
   while (Date.now() - t0 < limit) {
