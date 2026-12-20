@@ -18805,6 +18805,8 @@ IMPLEMENT_DATA_REPAIR = ("\n\n{lead} {message} This is a data shortfall go/inspi
                          "rest. List each change in changes with method_was and method_now, or setting, value_was and value_now, and why. "
                          + IMPLEMENT_GENIE_CAUSE_RULE + " When no method is valid at this size, set status to stopped and say in stop_reason which data would make it "
                          "buildable.")
+IMPLEMENT_DRIVER_CAUSE_CHOICES = ("Your choices: name a driver that varies within each group, rebuild once the data holds that variation, "
+                                  "or build another use case the data supports.")
 IMPLEMENT_NO_DATA_NOTE = ("\n\nInspire counted the source data before you started: {reason} The source tables hold no rows yet. That is "
                           "not a reason to stop or to change the method: build the full method of the instruction on the columns the "
                           "tables declare, keep its readiness check, and let the run stop on that check while there are no rows. "
@@ -22355,8 +22357,19 @@ def _implement_mentions_denial(node) -> bool:
 def _implement_raises(body) -> bool:
     return any(isinstance(node, ast.Raise) for statement in body for node in ast.walk(statement))
 
-def implement_training_read_problems(cells, required: bool = True) -> list:
-    if not required:
+IMPLEMENT_FIT_CALLS = frozenset({"fit", "fit_transform", "polyfit", "lstsq", "curve_fit", "LinearRegression", "Ridge", "Lasso"})
+
+def implement_cells_fit_a_model(cells) -> bool:
+    """REQ-374: True when a notebook cell fits a model (a call such as .fit or polyfit), whatever the use case's technique is called."""
+    for _label, source in cells:
+        tree = _implement_cell_tree(source)
+        for node in ast.walk(tree) if tree is not None else ():
+            if isinstance(node, ast.Call) and _implement_called_name(node) in IMPLEMENT_FIT_CALLS:
+                return True
+    return False
+
+def implement_training_read_problems(cells, required: bool = True, if_fits: bool = False) -> list:
+    if not required and not (if_fits and implement_cells_fit_a_model(cells)):
         return []
     for _label, source in cells:
         tree = _implement_cell_tree(source)
@@ -43978,7 +43991,7 @@ Start your response with the CSV header line: use_case_id,domain
         The columns come from the verified signal columns of the elite assessment, the judge's COLUMN_HAS_TWO_VALUES assumptions,
         and the roles the signal check kept."""
         what, minimum, _message = INSPIRE_ASSUMPTION_RULES["COLUMN_HAS_TWO_VALUES"]
-        driver_roles = ("measure", "signals", "levers", "outcome")
+        driver_roles = ("measure", "signals", "lever", "levers", "outcome")
         named = []
         assessment = uc.get("elite_assessment") if isinstance(uc.get("elite_assessment"), dict) else {}
         for ref in assessment.get("signal_columns") or []:
@@ -43990,11 +44003,14 @@ Start your response with the CSV header line: use_case_id,domain
                               str(item.get("statement") or "").strip()))
         table = str(record.get("table") or "").strip()
         roles = record.get("columns") if isinstance(record.get("columns"), dict) else {}
-        within = set(named)
+        # Only the levers of a within-group fit (a lever or scenario check, or a technique that fits a slope) are tested inside groups: a
+        # comparison across groups (a per-group attribute) and a control-group measurement legitimately hold one value per group.
+        fits_within = str(uc.get("Analytics Technique") or "").strip() in INSPIRE_FITTED_FUNCTION_TECHNIQUES
+        within = set(named) if fits_within else set()
         for role in driver_roles:
             value = roles.get(role)
             named.extend((table, str(column or "").strip(), "") for column in (value if isinstance(value, list) else [value]))
-            if role == "levers":
+            if role in ("lever", "levers"):
                 within.update((table, str(column or "").strip(), "") for column in (value if isinstance(value, list) else [value]))
         groups = roles.get("group")
         group = str((groups[0] if isinstance(groups, list) and groups else groups) or "").strip()
@@ -64087,6 +64103,7 @@ class JobLauncher:
                         sources=implement_source_tables(spec, self._genie_involved_tables(use_case)),
                         training_read=implement_training_read_checked(spec, spec_nb, use_case.get("_implement_trains_model")
                                                                      or implement_fits_a_model(use_case)),
+                        training_read_if_fits=implement_training_read_checked(spec, spec_nb, True),
                         grouping=spec_nb.get("grouping"), joins=spec_nb.get("joins"),
                         row_scope=implement_allowed_row_filters(spec.get("data"), INSPIRE_TABLE_SCOPES), row_columns=row_columns)
 
@@ -64701,7 +64718,7 @@ class JobLauncher:
                               f"the preview runs did not follow the Grouping, sent back to Genie: {found}", "groups ignore the Grouping")
 
     def _implement_cell_problems(self, path: str, training_sample: bool = False, grouping=None, sources=(), training_read: bool = False,
-                                 joins=(), row_scope=None, row_columns=None) -> list:
+                                 joins=(), row_scope=None, row_columns=None, training_read_if_fits: bool = False) -> list:
         cells = self._implement_genie_cells(path, "to check how its cells write numbers, handle errors and write the summary")
         if cells is None:
             return []
@@ -64712,7 +64729,7 @@ class JobLauncher:
                 + implement_dataframe_schema_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
-                + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
+                + implement_training_read_problems(cells, required=training_read, if_fits=training_read_if_fits) + implement_rank_rows_problems(cells)
                 + implement_grouping_problems(cells, grouping)
                 + implement_source_read_problems(cells, sources) + implement_join_key_problems(cells, joins)
                 + implement_row_filter_problems(cells, row_scope, row_columns))
@@ -66033,11 +66050,34 @@ class JobLauncher:
             return dict(record, status="not_checked",
                         reason=f"Not checked: the check could not run ({redact_error(error, max_chars=200)}).")
 
+    def _implement_driver_cause(self, use_case: dict, record: dict) -> str:
+        """REQ-374: when the row-scope (groups) count failed, say so if a driver the use case names has no variation (one value in the table, or one value
+        inside every group); that is the data cause, whatever row-scope shortfall the count reports. A user-chosen lever is never dropped."""
+        if not isinstance(record.get("columns"), dict) or not record.get("table"):
+            return ""
+        try:
+            deep = DeepEvidence(self.spark, getattr(self, "discovery_type", None), self.logger,
+                                metric_views=self._metric_views_of(self._genie_involved_tables(use_case)))
+            try:
+                scopes = self._genie_scopes(use_case)
+            except ValueError:
+                scopes = None
+            failures = self._value_variation_failures(deep, use_case, record, scopes)
+        except SparkWorkCancelled:
+            raise
+        except Exception as error:
+            self.logger.warning(f"[DATA-MINIMUM] could not check the drivers for variation: {redact_error(error, max_chars=160)}")
+            return ""
+        return failures[0] if failures else ""
+
     def _implement_data_minimum(self, key: tuple, spec: dict, use_case: dict, asset_status: dict, adapt: bool = True) -> None:
         use_case.pop("_implement_measured_short", None)
         record = self._implement_signal_record(key, spec, use_case)
         status = record.get("status") or "not_checked"
         reason = " ".join(str(record.get("data_reason") or record.get("reason") or "").split())
+        cause = self._implement_driver_cause(use_case, record) if status in ("failed", "no_signal") and record.get("check") == "groups" else ""
+        if cause:
+            reason, adapt = cause, False
         family = record.get("family") or self._signal_check_of(use_case)[0] or ""
         use_case.pop("_implement_no_data", None)
         if status != "passed" and implement_no_data(reason, family):
@@ -66085,8 +66125,8 @@ class JobLauncher:
             stopped = f"Stopped by go/inspire because the data cannot meet the minimum this use case needs: {reason}"
             self._implement_update(key, status="failed", status_message=stopped[:4000], asset_status=asset_status)
             self.logger.warning(f"[DATA-MINIMUM FIRED] {key[1]}: refused before Genie started ({record.get('check')}): {reason}")
-            choices = repair.get("ask_user") or implement_data_minimum_choices(
-                implement_readiness_shortfall(reason, family), family, record.get("tables") if record.get("missing") == "time" else None)
+            choices = repair.get("ask_user") or (IMPLEMENT_DRIVER_CAUSE_CHOICES if cause else implement_data_minimum_choices(
+                implement_readiness_shortfall(reason, family), family, record.get("tables") if record.get("missing") == "time" else None))
             raise ImplementBlocked(f"{IMPLEMENT_DATA_MINIMUM_LEAD}: {reason} {choices}")
         self.logger.info(f"[DATA-MINIMUM FIRED] {key[1]}: {status.replace('_', ' ')} before Genie started"
                          + (f" ({record.get('check')}): {reason}" if reason else ""))
