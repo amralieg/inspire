@@ -1,5 +1,5 @@
 // C26 (REQ-562): once documents exist the docs button says "Update Strategy Docs", so the customer can regenerate at any time.
-// Amr: "when you strategy docs, doc button should show 'Re-generate' so customer can at anytime restrategy docs". Catalog: T-DOC-12.
+// Amr: "when you generate docs, doc button should show 'Re-generate' so customer can at anytime regenerate docs". Catalog: T-DOC-12.
 // The listing marks use case N01-U03 as having documents (docs_generated_at). Row 1 says "Update Strategy Docs", row 2 "Strategy Docs";
 // finishing the wizard on row 2 flips row 2 at once (no reload), and a reload keeps both.
 import test from 'node:test';

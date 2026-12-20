@@ -1,7 +1,7 @@
 """Fix #4: English Markdown and CSV are ALWAYS produced when English is in output_languages.
 
 FX-116: the PDF branch, the force-PDF flag and the English PDF gate no longer exist (documents come from the
-Generate docs wizard). What stays is the invariant the fix protected: the writers are gated by the languages and the
+Strategy Docs wizard). What stays is the invariant the fix protected: the writers are gated by the languages and the
 documents-only mode only, and the post-write audit covers every target language from the actual success set.
 """
 import re

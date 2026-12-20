@@ -12,9 +12,9 @@ export const spec = {
     const vals = await page.evaluate(() => [...document.body.innerText.matchAll(/\$\s?([\d.,]+)\s?([KMBT])?/g)].map((m) => [m[0], m[1], m[2] || '']));
     a.vals = vals.map(([s, n, u]) => ({ s, v: parseFloat(n.replace(/,/g, '')) * (MULT[u] || 1) }));
     console.log('ROW654 count', a.vals.length, 'max', Math.max(0, ...a.vals.map((x) => x.v)), JSON.stringify(a.vals.slice(0, 12)));
-    // REQ-665: Generate docs on the first use case, then download every kind offered
+    // REQ-665: Strategy Docs on the first use case, then download every kind offered
     a.dl = []; page.on('download', (d) => a.dl.push(d.suggestedFilename()));
-    const gd = page.getByRole('button', { name: /Generate docs/i });
+    const gd = page.getByRole('button', { name: /Strategy Docs/i });
     a.gd = await gd.count(); console.log('ROW665 generate buttons', a.gd);
     if (a.gd) {
       await gd.first().click().catch((e) => console.log('ROW665 click', e.message.slice(0, 100))); await page.waitForTimeout(3000);
@@ -26,7 +26,7 @@ export const spec = {
     const c = checks();
     c.ok(a.vals.length > 0, 'no Value at stake figures shown on the real run');
     c.ok(a.vals.every((x) => x.v < 1e9), `a value of a billion or more is shown: ${a.vals.filter((x) => x.v >= 1e9).map((x) => x.s)}`);
-    c.ok(a.gd > 0, 'no Generate docs button on the real run');
+    c.ok(a.gd > 0, 'no Strategy Docs button on the real run');
     return c.failures;
   },
 };

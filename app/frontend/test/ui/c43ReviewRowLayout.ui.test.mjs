@@ -21,7 +21,7 @@ test('REQ-512/512b/512c/512e: each row has Build MVP, Strategy Docs and a value 
     const row = list.locator('[data-use-case-row]').first();
     await row.waitFor();
     const build = row.getByRole('button', { name: /^(Build MVP|Open MVP|Rebuild MVP|Building)/ });
-    const docs = row.getByRole('button', { name: /^(Generate|Re-generate) docs$/ });
+    const docs = row.getByRole('button', { name: /^(Update )?Strategy Docs$/ });
     const valueBox = row.locator('[data-value-box]');
     assert.equal(await build.count(), 1, 'one MVP action');
     assert.equal(await docs.count(), 1, 'one docs action');

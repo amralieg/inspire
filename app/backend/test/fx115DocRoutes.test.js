@@ -1,4 +1,4 @@
-// FX-115 (REQ-503): the two App routes behind the Generate docs wizard. The browser makes every file; the App only saves it into the run's
+// FX-115 (REQ-503): the two App routes behind the Strategy Docs wizard. The browser makes every file; the App only saves it into the run's
 // own Assets folder (POST /api/inspire/docs/save) and translates the selected use case texts for a second language through the App's model
 // (POST /api/inspire/docs/translate). Each route refuses what it must: a folder outside the run's generation path, a path trick, a bad name or
 // type, bytes that are not what the name says, a file over the size limit, an unreadable language or no texts.

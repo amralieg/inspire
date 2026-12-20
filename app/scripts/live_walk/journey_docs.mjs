@@ -1,4 +1,4 @@
-// Documents part of the journey (C47-P0-06 / T-E2E-03): generate every document kind the Generate documents wizard offers, download each, check size + magic bytes.
+// Documents part of the journey (C47-P0-06 / T-E2E-03): generate every document kind the Strategy Docs wizard offers, download each, check size + magic bytes.
 // Usage: --session <id> [--single-only: skip the overall documents so only one use case has docs made (REQ-512f needs both kinds of row)] [--read-only: no Generate, only list/download/view existing files] [--grant-folder <run's business folder> --app-sp <App SP client id>: give the App CAN MANAGE there first, REQ-620]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
 import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
@@ -175,8 +175,8 @@ if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic
   async () => {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
     await visible(page.getByRole('checkbox', { name: UC_SELECT }), 60000);
-    const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: new RegExp(`^Select (?!all$).*${a.uc || '.'}`, 'i') }) }).filter({ has: page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }) }).last();
-    await rowEl.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }).first().click();
+    const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: new RegExp(`^Select (?!all$).*${a.uc || '.'}`, 'i') }) }).filter({ has: page.getByRole('button', { name: /^(Update )?Strategy Docs$/ }) }).last();
+    await rowEl.getByRole('button', { name: /^(Update )?Strategy Docs$/ }).first().click();
   });
 await downloadAll(c1, 'D04');
 await viewExt(c1, 'D05');

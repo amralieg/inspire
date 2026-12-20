@@ -1,5 +1,5 @@
 // C25 (REQ-559 part 3): every generated document can be viewed in place, downloaded, or opened in Assets.
-// Amr: "the generate doc must allow customer to download, or view in place, in addition to go to asset".
+// Amr: "the Strategy Docs must allow customer to download, or view in place, in addition to go to asset".
 // View opens a modal inside the App (no navigation): a PDF in an iframe from a blob URL, a PPTX as its slide titles. Download saves the file with its name.
 // Go to asset lands on Assets with that file marked. Both the Strategy Docs result and Results > Assets carry the three actions.
 import test from 'node:test';

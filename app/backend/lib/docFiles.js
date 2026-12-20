@@ -1,4 +1,4 @@
-// FX-115 (REQ-503): the pure checks behind POST /api/inspire/docs/save. A document the Generate docs wizard made in the browser is saved only
+// FX-115 (REQ-503): the pure checks behind POST /api/inspire/docs/save. A document the Strategy Docs wizard made in the browser is saved only
 // into the run's own generation path (or a folder under it), under a plain file name of a type the wizard makes, with the bytes of that type.
 const DOC_MAX_BYTES = 8 * 1024 * 1024; // under the 10 MB the workspace import accepts
 const MAGIC = {

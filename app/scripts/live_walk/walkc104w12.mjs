@@ -1,4 +1,4 @@
-// c104w12r1 demo-run walk: REQ-654 (no impossible Value at stake), REQ-665 (Generate docs files download), REQ-619 (Report issue opens).
+// c104w12r1 demo-run walk: REQ-654 (no impossible Value at stake), REQ-665 (Strategy Docs files download), REQ-619 (Report issue opens).
 // Runs on the read-only demo run of the installed build. Rows that need data the demo lacks are not claimed here.
 import { checks, main } from './rowwalk.mjs';
 const MULT = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
@@ -13,7 +13,7 @@ export const spec = {
     const rep = page.getByRole('button', { name: /report/i }).or(page.getByText(/report (an )?issue/i));
     globalThis.__rep = await rep.count();
     if (globalThis.__rep) { await rep.first().click().catch(() => {}); await page.waitForTimeout(1500); console.log('ROW619 report text', (await page.evaluate(() => document.body.innerText)).slice(-500).replace(/\s+/g, ' ')); }
-    const gd = page.getByRole('button', { name: /Generate docs/i });
+    const gd = page.getByRole('button', { name: /Strategy Docs/i });
     globalThis.__gd = await gd.count();
     console.log('ROW665 generate buttons', globalThis.__gd);
     globalThis.__dl = [];

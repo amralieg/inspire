@@ -3984,7 +3984,7 @@ function registerImplementRoutes(app, deps) {
     }
   });
 
-  // FX-115 (REQ-503): the two routes behind the Generate docs wizard. The browser makes every file; the App saves it into the run's own Assets
+  // FX-115 (REQ-503): the two routes behind the Strategy Docs wizard. The browser makes every file; the App saves it into the run's own Assets
   // folder with its own token (the check is docFileProblem), and translates the selected use case texts through the App's model.
   const DOC_LANGUAGE = /^[\p{L}][\p{L} ()\-]{0,59}$/u;
   const DOC_TEXT_KEYS = 2000;

@@ -1,9 +1,9 @@
-// REQ-503: select use cases, Generate docs opens the dialog (documents, style, Excel columns, review), and Generate puts a file per picked document in the list.
+// REQ-503: select use cases, Strategy Docs opens the dialog (documents, style, Excel columns, review), and Generate puts a file per picked document in the list.
 // Demo Review of the installed App (no Discover run needed). Both viewports.
 import { checks, main } from './rowwalk.mjs';
 import { openDialog, assetsOf, DEMO } from './c104lib.mjs';
 export const spec = {
-  id: 'REQ-503', title: 'Generate docs dialog: documents, style, Excel columns, files land', route: () => DEMO,
+  id: 'REQ-503', title: 'Strategy Docs dialog: documents, style, Excel columns, files land', route: () => DEMO,
   async steps(page, a) {
     a.assets = await assetsOf(page);
     const dialog = await openDialog(page);

@@ -1,4 +1,4 @@
-// REQ-572 (C28): "Vibe your docs" page of the Generate docs wizard: clickable examples fill the vibe text, an uploaded logo shows a preview, and the Review page names both.
+// REQ-572 (C28): "Vibe your docs" page of the Strategy Docs wizard: clickable examples fill the vibe text, an uploaded logo shows a preview, and the Review page names both.
 // Usage: --session <id of a run with >= 1 use case>. Read only: it never presses Generate, so nothing is saved to the run.
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
@@ -14,7 +14,7 @@ export const spec = {
     a.clicks = [];
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 90000 });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().check(); a.clicks.push('ticked the first use case');
-    await page.getByRole('button', { name: DOCS_BUTTON }).first().click({ timeout: 20000 }); a.clicks.push('Generate docs');
+    await page.getByRole('button', { name: DOCS_BUTTON }).first().click({ timeout: 20000 }); a.clicks.push('Strategy Docs');
     const dlg = page.getByRole('dialog');
     await dlg.waitFor({ timeout: 20000 });
     for (let i = 0; i < 8 && !(await dlg.locator('[data-docs-page="vibe"]').count()); i++) {

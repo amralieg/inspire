@@ -1,4 +1,4 @@
-"""FX-116 (REQ-503): the documents move to the App (the Generate docs wizard), so the agent stops making them.
+"""FX-116 (REQ-503): the documents move to the App (the Strategy Docs wizard), so the agent stops making them.
 
 The run no longer writes the PDF catalog, the presentation or the Excel workbook, loads no document library
 (weasyprint, python-pptx, xlsxwriter) and has no `09_generation_options` widget. What other outputs need stays:

@@ -1,4 +1,4 @@
-// REQ-555: the Generate docs > Excel step groups its columns (group tick all / some / none, column ticks under it); served asset hash = build.
+// REQ-555: the Strategy Docs > Excel step groups its columns (group tick all / some / none, column ticks under it); served asset hash = build.
 // Usage: [--demo <showcase id>] (default kinds-retail), or --session <run id>; [--build <index asset hash, e.g. index-BWby2VSo.js>].
 import { checks, main } from './rowwalk.mjs';
 import { DOCS_BUTTON } from './fixture.mjs';
@@ -9,16 +9,16 @@ export const spec = {
   async steps(page, a) {
     a.assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((s) => /assets\//.test(s)));
     console.log('ASSETS ' + a.assets.join(' '));
-    // The read-only demo has no row checkboxes (no tracking ids): open the dialog from the first row's own Generate docs button.
+    // The read-only demo has no row checkboxes (no tracking ids): open the dialog from the first row's own Strategy Docs button.
     const pick = page.getByRole('checkbox', { name: /^Select / }).first();
     if (await pick.waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false)) {
       const all = page.getByRole('checkbox', { name: 'Select all', exact: true }).first();
       if ((await all.isChecked().catch(() => false)) === false) await all.click();
       await page.getByRole('button', { name: DOCS_BUTTON }).first().click();
     } else {
-      await page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }).first().click();
+      await page.getByRole('button', { name: /^(Update )?Strategy Docs$/ }).first().click();
     }
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor({ timeout: 20000 });
     for (let i = 0; i < 6; i += 1) {
       if ((await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) === 'columns') break;
