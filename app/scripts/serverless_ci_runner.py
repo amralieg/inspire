@@ -323,10 +323,13 @@ def main(sha, suite, shard, files_globs, snapshot):
         print("node %s (machine %s)" % (out.strip(), platform.machine()))
         if code:
             raise RuntimeError("provisioned node does not run: " + out[-500:])
-        code, out = run(["npm", "ci", "--registry", current_npm_registry(), "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], backend)
-        if code:
-            raise RuntimeError("npm ci failed (rc=%d): %s" % (code, out[-1500:]))
-        print("npm ci ok")
+        registry = current_npm_registry()
+        for folder in (backend, os.path.join(root, "app", "frontend")):  # backend tests import frontend/src modules (react), so both install
+            if os.path.exists(os.path.join(folder, "package-lock.json")):
+                code, out = run(["npm", "ci", "--registry", registry, "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], folder)
+                if code:
+                    raise RuntimeError("npm ci in %s failed (rc=%d): %s" % (os.path.relpath(folder, root), code, out[-1500:]))
+                print("npm ci ok in " + os.path.relpath(folder, root))
     refusal = node_refusal(suite)
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
