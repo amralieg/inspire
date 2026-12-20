@@ -5556,7 +5556,7 @@ class Shell:
             out = self.act_on_reviewed(ws, writer, who, page, fields, keys, seen, similar, editor, values, batch)
         else:
             out = self.act_on_keys(ws, writer, page, fields, keys, seen, editor, values, batch)
-        if data.get("rows") is True and match is None and out.get("written"):
+        if (data.get("rows") is True or str(headers.get("x-inspire-rows") or "") == "1") and match is None and out.get("written"):
             out = dict(out, rows=self.written_rows(ws, page, out["written"]))
         named = "realized_value" in (data.get("values") or {})
         out = dict(out, **self.record_value_saves(ws, page, batch["id"], values, named, editor))
