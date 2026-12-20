@@ -23330,30 +23330,56 @@ def implement_ai_categories_problems(cells) -> list:
 
 IMPLEMENT_PARAMETER_CHECK = "group_by check"
 
+def _implement_group_by_scoped_nodes(tree):
+    """Every node of a cell except the bodies of the run's own inspire_* helpers and the Grouping function."""
+    skip = (ast.FunctionDef, ast.AsyncFunctionDef)
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        yield node
+        for child in ast.iter_child_nodes(node):
+            if not (isinstance(child, skip) and (child.name.startswith("inspire_") or child.name == IMPLEMENT_GROUP_FUNCTION)):
+                stack.append(child)
+
+def _implement_stops_the_run(statements) -> bool:
+    """True when the statements raise, or leave the notebook through an exit call (dbutils.notebook.exit, sys.exit, exit, quit)."""
+    for stmt in statements:
+        for part in ast.walk(stmt):
+            if isinstance(part, ast.Raise):
+                return True
+            if isinstance(part, ast.Call):
+                name = part.func.attr if isinstance(part.func, ast.Attribute) else getattr(part.func, "id", "")
+                if name in ("exit", "quit", "_exit"):
+                    return True
+    return False
+
 def implement_group_by_rejection_problems(cells) -> list:
-    """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
-    group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
+    """g1469d, REQ-1482: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell, in a function or at
+    the top level, may raise, assert or exit on a group_by value of its own choosing: the App passes the widget's value and a
+    notebook that rejects it fails every such run."""
     found = []
     for label, source in cells or []:
         tree = _implement_cell_tree(source)
         if tree is None:
             continue
-        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
-            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
-                continue
-            guards = []
-            for part in ast.walk(function):
-                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
-                    guards.append(part.test)
-                elif isinstance(part, ast.Assert):
-                    guards.append(part.test)
-                elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
-                    guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
-            for guard in guards:
-                for part in ast.walk(guard):
-                    if isinstance(part, ast.Compare) and any(
-                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
-                        found.append(f"{label} line {part.lineno} (in {function.name})")
+        owner = {}
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for part in ast.walk(node):
+                    owner.setdefault(id(part), node.name)
+        guards = []
+        for part in _implement_group_by_scoped_nodes(tree):
+            if isinstance(part, ast.If) and _implement_stops_the_run(part.body):
+                guards.append(part.test)
+            elif isinstance(part, ast.Assert):
+                guards.append(part.test)
+            elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
+                guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
+        for guard in guards:
+            for part in ast.walk(guard):
+                if isinstance(part, ast.Compare) and any(
+                        isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
+                    found.append(f"{label} line {part.lineno} (in {owner.get(id(part), 'the cell')})")
     if not found:
         return []
     return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
