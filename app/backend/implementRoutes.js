@@ -1274,17 +1274,19 @@ function registerImplementRoutes(app, deps) {
     try {
       const filter = q(req, 'q').slice(0, 80);
       if (filter.length < 2) return res.json({ principals: [] });
+      // REQ-131: a group search reads the Groups directory only, a user search the Users directory only; no type searches both.
+      const type = q(req, 'type');
+      const wantUsers = type !== 'group';
+      const wantGroups = type !== 'user';
       const encoded = encodeURIComponent(`userName co "${filter}" or displayName co "${filter}"`);
       const groupEncoded = encodeURIComponent(`displayName co "${filter}"`);
-      const [users, groups] = await Promise.all([
-        jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/preview/scim/v2/Users?filter=${encoded}&count=20`),
-        jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/preview/scim/v2/Groups?filter=${groupEncoded}&count=20`),
-      ]);
+      const read = (kind, expression) => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/preview/scim/v2/${kind}?filter=${expression}&count=20`);
+      const [users, groups] = await Promise.all([wantUsers ? read('Users', encoded) : null, wantGroups ? read('Groups', groupEncoded) : null]);
       const principals = [];
-      for (const u of users.data.Resources || []) {
+      for (const u of (users && users.data.Resources) || []) {
         principals.push({ type: 'user', name: u.userName || u.displayName, display: u.displayName || u.userName });
       }
-      for (const g of groups.data.Resources || []) {
+      for (const g of (groups && groups.data.Resources) || []) {
         principals.push({ type: 'group', name: g.displayName, display: g.displayName });
       }
       res.json({ principals });
