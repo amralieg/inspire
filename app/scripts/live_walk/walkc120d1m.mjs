@@ -24,8 +24,22 @@ try {
   await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
   r.served = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.src.split('/').pop()));
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 90000 });
-  if (a.uc) { const boxes = page.getByRole('checkbox', { name: /^Select / }); const n = await boxes.count(); r.ucBoxes = []; for (let i = 0; i < n; i++) { const b = boxes.nth(i); const nm = await b.evaluate((el) => el.getAttribute('aria-label') || (el.labels && el.labels[0] ? el.labels[0].innerText : '') || el.closest('tr,li,div')?.innerText?.slice(0, 120) || '').catch(() => ''); r.ucBoxes.push(nm); await b.setChecked(nm.includes(String(a.uc)), { force: true }).catch(() => {}); } await page.waitForTimeout(1000); }
-  await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+  if (a.uc) {
+    r.rowClick = await page.evaluate((frag) => {
+      const boxes = [...document.querySelectorAll('input[type=checkbox]')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('Select ') && (b.getAttribute('aria-label') || '').includes(frag));
+      for (const box of boxes) {
+        let el = box.parentElement;
+        while (el && el !== document.body) {
+          const own = [...el.querySelectorAll('input[type=checkbox]')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('Select ') && b.getAttribute('aria-label') !== 'Select all');
+          const btn = [...el.querySelectorAll('button')].find((b) => /^(Re)?build MVP/i.test(b.innerText.trim()));
+          if (own.length === 1 && btn) { btn.scrollIntoView(); btn.click(); return `clicked "${btn.innerText.trim()}" for ${box.getAttribute('aria-label')}`; }
+          el = el.parentElement;
+        }
+      }
+      return 'no row button found';
+    }, String(a.uc));
+    if (!/^clicked/.test(r.rowClick)) throw new Error(r.rowClick);
+  } else await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   for (let k = 0; k < 14; k++) {
     await page.getByText(/Loading the (steps|use case)/).first().waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {});
