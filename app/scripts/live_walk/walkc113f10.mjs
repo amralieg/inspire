@@ -60,52 +60,53 @@ for (const viewport of ['desktop', 'laptop']) {
     if (Math.abs(after.w - before.w) > 4 || Math.abs(after.x - before.x) > 4) r.fail(`page content moved or narrowed when the panel opened (width ${before.w} to ${after.w})`);
     if (pos !== 'fixed' && pos !== 'absolute') r.fail(`progress panel is ${pos}, not overlaying`);
     if (after.sw > after.cw + 2) r.fail('horizontal scroll with the panel open');
-    await page.screenshot({ path: `${out}/shots/REQ-143_${vp}.png` }).catch(() => {});
+    await page.screenshot({ path: `${out}/shots/REQ-143_open_${vp}.png` }).catch(() => {});
     await page.keyboard.press('Escape'); await settle(page, 1500);
     if (await panel.isVisible().catch(() => false)) r.fail('Escape did not close the panel');
   });
 
   // REQ-142: the build wizard is one list of folding sections; the first is open; Next folds it and opens the next.
   await row('REQ-142', async (r) => {
-    await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
-    const btns = await page.getByRole('button').evaluateAll((l) => l.map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40)).filter(Boolean));
-    r.notes.push(`review buttons: ${[...new Set(btns)].slice(0, 25).join(' / ')}`);
-    const start = page.getByRole('button', { name: /^(Re)?build MVP|Open MVP|Set up/i }).first();
-    if (!(await start.count())) { r.fail('no button on the Review page opens the build wizard'); return; }
-    r.notes.push(`clicked "${(await start.innerText()).trim()}"`);
-    await start.click(); await settle(page, 4000);
-    const dlg = page.locator('[role=dialog]:visible').last();
+    await page.goto(`${APP}/#/build/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
+    const start = page.getByRole('button', { name: /Add or change features/i }).first();
+    if (!(await start.count())) { r.fail('no Add or change features button on the Build page'); return; }
+    await start.click(); await settle(page, 5000);
+    const dlg = page.locator('[data-implement-overlay], [role=dialog]:visible').last();
     if (!(await dlg.count())) { r.fail('no wizard dialog opened'); return; }
-    const sections = await dlg.evaluate((d) => [...d.querySelectorAll('[aria-expanded]')].map((e) => ({ t: (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40), open: e.getAttribute('aria-expanded') })));
-    const steps = await dlg.locator('[data-wiz-step],[data-wizard-step],[data-step]').count();
-    const pills = await dlg.locator('ol[aria-label=Steps] li').count();
-    r.notes.push(`sections ${JSON.stringify(sections)} stepAttrs ${steps} pills ${pills}`);
-    r.notes.push(`dialog text: ${(await dlg.innerText()).replace(/\s+/g, ' ').slice(0, 400)}`);
+    const secs = () => dlg.evaluate((d) => [...d.querySelectorAll('[aria-expanded]')].map((e) => ({ t: (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40), open: e.getAttribute('aria-expanded') })));
+    const all = dlg.getByRole('button', { name: /Open all settings/i }).first();
+    if (await all.count()) { await all.click(); await settle(page, 4000); r.notes.push('clicked Open all settings'); }
+    const sections = await secs();
+    r.notes.push(`sections ${JSON.stringify(sections)}`);
+    r.notes.push(`wizard text: ${(await dlg.innerText()).replace(/\s+/g, ' ').slice(0, 1500)}`);
+    const pills = await dlg.locator('ol li').count();
+    r.notes.push(`ordered-list items ${pills}`);
     if (!sections.length) r.fail('wizard has no folding sections (no aria-expanded control)');
     else if (sections[0].open !== 'true') r.fail('first section is not unfolded');
-    await page.screenshot({ path: `${out}/shots/REQ-142_${vp}.png` }).catch(() => {});
+    await page.screenshot({ path: `${out}/shots/REQ-142_open_${vp}.png` }).catch(() => {});
     const next = dlg.getByRole('button', { name: /^Next/ }).first();
     if (await next.count()) {
+      for (let k = 0; k < 20 && (await next.isDisabled()); k++) await settle(page, 1000);
       await next.click(); await settle(page, 2500);
-      const s2 = await dlg.evaluate((d) => [...d.querySelectorAll('[aria-expanded]')].map((e) => e.getAttribute('aria-expanded')));
-      r.notes.push(`after Next: ${JSON.stringify(s2)}`);
+      r.notes.push(`after Next: ${JSON.stringify(await secs())}`);
     } else r.notes.push('no Next button');
-    await page.keyboard.press('Escape'); await settle(page, 1000);
   });
 
   // REQ-137: a permission refusal opens the Permission Required dialog with the GRANT SQL and Copy.
   await row('REQ-137', async (r) => {
     await page.goto(`${APP}/#/home`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
-    // The real refusal: Load groups (Data Filters) POSTs group-counts; a table this App identity cannot read answers 403 with the grant payload.
-    const probe = await page.evaluate(async (wh) => {
-      const r = await fetch(`/api/inspire/implement/group-counts?warehouse_id=${encodeURIComponent(wh)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'system.information_schema.tables', columns: ['table_type'], filters: [], window: {} }) });
-      let b = null; try { b = await r.json(); } catch { /* none */ }
-      return { status: r.status, permissions: Array.isArray(b?.permissions) ? b.permissions.length : null };
-    }, a.warehouse || '');
+    const cands = ['main.default.nothing', 'amr_ali_cat._inspire_fw2.nothing', 'amr_ali_cat.c98_hz32r7_fx.nothing'];
+    const probe = await page.evaluate(async ({ wh, cands }) => {
+      const o = {};
+      for (const table of cands) {
+        const r = await fetch(`/api/inspire/implement/group-counts?warehouse_id=${encodeURIComponent(wh)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table, columns: ['x'], filters: [], window: {} }) });
+        let b = null; try { b = await r.json(); } catch { /* none */ }
+        o[table] = { status: r.status, keys: b ? Object.keys(b) : null, permissions: Array.isArray(b?.permissions) ? JSON.stringify(b.permissions).slice(0, 300) : null, err: String(b?.error || '').slice(0, 80) };
+      }
+      return o;
+    }, { wh: a.warehouse || '', cands });
     r.notes.push(`api probe ${JSON.stringify(probe)}`);
-    const dlg = page.locator('[data-permission-dialog]');
-    r.notes.push(`dialog count on home ${await dlg.count()}`);
-    r.fail('no UI path reached yet');
+    r.fail('probe only: no UI path to the dialog driven yet');
   });
   await ctx.context?.close?.();
 }
