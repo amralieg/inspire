@@ -10,3 +10,4 @@ REQ-477 NOT-WALKABLE process row (builder parallelism and confirmation reply), n
 REQ-498 NOT-WALKABLE release packaging row (Amr 23 Nov: "keep whatever there is now", layout unchanged); no App surface; rc_release.py PUBLISHED lists the 4 assets (installer, manifest, App zip, assets tar). dev 125d413f3
 REQ-536 NOT-WALKABLE agent text and tiers live in the generated App shell (result_history.txt), not the Inspire App; app/agent/tests/unit/c43_req536_caps_test.py 2 passed (pytest, run locally) on branch base
 REQ-482 first walk run 821682849612012 (my-aws) FAIL setup: session 4265959261900325055 is not readable by the walk identity (screenshot shows the Review runs list, /api/inspire/* 403); resubmitted with session 1797722436254758031 (7 use cases, visible to the walk identity)
+WAITING 871009325627291 my-aws fetch walk482 result from /Workspace/Users/amr.ali@databricks.com/c112wb3walks/c112wb3r2_20261220T034115Z, record REQ-482 PASS or FAIL per row, then DONE
