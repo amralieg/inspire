@@ -227,13 +227,13 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
     return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, files=""):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     jobs, runs = gate_jobs(suites), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
-        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
+        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--files", files] if files else []))
         try:
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
@@ -267,6 +267,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--profiles", default=",".join(GATE_PROFILES))
     ap.add_argument("--suites", default=",".join(GATE_SUITES))
+    ap.add_argument("--files", default="", help="comma-separated globs narrowing every suite's files")
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
@@ -278,7 +279,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait)
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, files=a.files)
 
 
 def main(argv=None, api=None):
