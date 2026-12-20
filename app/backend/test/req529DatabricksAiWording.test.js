@@ -29,6 +29,14 @@ function walk(p, out) {
   return out;
 }
 
+// One line is a hit when a person would read "Genie Code" in it and it is not a kept data key or id.
+function isVisibleHit(rel, line) {
+  if (!VISIBLE.test(line)) return false;
+  // lowercase kebab ids such as genie-code alone are identifiers
+  if (!VISIBLE.test(line.replace(/\bgenie-code\b/g, ''))) return false;
+  return !KEEP.some(([file, mark]) => rel.endsWith(file) && line.includes(mark));
+}
+
 test('REQ-529 no visible "Genie Code" text remains in the App source, installer, scripts and docs', () => {
   const hits = [];
   for (const r of ROOTS) {
@@ -37,16 +45,21 @@ test('REQ-529 no visible "Genie Code" text remains in the App source, installer,
     for (const f of walk(root, [])) {
       const rel = path.relative(APP, f);
       fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-        if (!VISIBLE.test(line)) return;
-        // lowercase kebab ids such as genie-code alone are identifiers
-        const stripped = line.replace(/\bgenie-code\b/g, '');
-        if (!VISIBLE.test(stripped)) return;
-        if (KEEP.some(([file, mark]) => rel.endsWith(file) && line.includes(mark))) return;
-        hits.push(`${rel}:${i + 1}: ${line.trim().slice(0, 100)}`);
+        if (isVisibleHit(rel, line)) hits.push(`${rel}:${i + 1}: ${line.trim().slice(0, 100)}`);
       });
     }
   }
   assert.deepEqual(hits, []);
+});
+
+test('REQ-529 the scan catches planted wording and keeps ids (fail-first proof)', () => {
+  assert.ok(isVisibleHit('frontend/src/a.js', "label: 'Start Genie Code'"), 'a button label is caught');
+  assert.ok(isVisibleHit('backend/lib/a.js', 'using genie code for this'), 'lowercase prose is caught');
+  assert.ok(isVisibleHit('docs/a.md', 'Genie-Code report'), 'hyphenated title is caught');
+  assert.ok(isVisibleHit('frontend/src/lib/other.js', "'Has Genie Code'"), 'a kept key outside its own file is caught');
+  assert.ok(!isVisibleHit('frontend/src/lib/useCaseFields.js', "uc['Has Genie Code']"), 'the data key stays');
+  assert.ok(!isVisibleHit('backend/lib/a.js', "require('./genie-code')"), 'a kebab id stays');
+  assert.ok(!isVisibleHit('backend/lib/a.js', 'Start Databricks AI'), 'the new wording passes');
 });
 
 test('REQ-529 identifiers and old job names still resolve', () => {
