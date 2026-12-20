@@ -1,0 +1,38 @@
+[
+ {
+  "profile": "my-uae",
+  "window_ms": 3600000,
+  "scanned": 85,
+  "failed": 22,
+  "req1481": [],
+  "req1482": [],
+  "unreadable": 0
+ },
+ {
+  "profile": "my-aws",
+  "window_ms": 3600000,
+  "scanned": 72,
+  "failed": 16,
+  "req1481": [],
+  "req1482": [],
+  "unreadable": 0
+ },
+ {
+  "profile": "my-gcp",
+  "window_ms": 3600000,
+  "scanned": 115,
+  "failed": 18,
+  "req1481": [],
+  "req1482": [],
+  "unreadable": 0
+ },
+ {
+  "profile": "my-adp",
+  "window_ms": 3600000,
+  "scanned": 0,
+  "failed": 0,
+  "req1481": [],
+  "req1482": [],
+  "unreadable": 0
+ }
+]
