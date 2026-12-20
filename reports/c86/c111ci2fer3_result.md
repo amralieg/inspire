@@ -6,7 +6,7 @@ STALE backend inspireSetup "installer gives the app service principal volumes...
 FIXED 4214e0e45 frontend unit 4/6 saveButtonWhy: ValueEditPanel SaveButton now passes why (names the missing number, by whom, reason); test passes 2/2
 FIXED 4214e0e45 frontend unit 4/6 liveWalkDryRun: walklib.mjs imported playwright at load (rowwalk/walkvalueinputs tests import it; package not resolvable from app/scripts); now await import in launch(); new test scripts/live_walk/test/walklibImport.test.mjs fails before, passes after
 FIXED 4214e0e45 frontend browser 2/4 T-592-UI-01 Monitor header Prompt cache: d3fbdb872 gated the cache read on a loaded session; now gated on no refusal; d16CacheView 6/6 and monitorSession ui tests pass (27/27 together), dist rebuilt, notebooks cmp-identical
-STALE python unit 7/10 v210_release_tools_test (5 cases): REQ-1479 (d5a37b422) created_app_guard calls w.apps.get in rc_install.py:502/298 but the test's fake client has no .apps; fix is adding apps= to the fake client (no assertion change), needs Opus approval
+STALE python unit 7/10 v210_release_tools_test (5 cases): REQ-1479 (d5a37b422) created_app_guard calls the workspace-client apps lookup in rc_install.py:502/298 but the test's fake client has no .apps; fix is adding apps= to the fake client (no assertion change), needs Opus approval
 OPEN python unit 9/10 test_serverless_ci abortmod: passes locally (47/47); CI-image dependent, not reproduced
 OPEN python unit 8/10 v162_app_warehouse o06 (models() empty on CI shard only; passes alone locally): suspect shared LLM_ENDPOINT_HEALTH state polluted by an earlier test in the shard; bisect run pending
 OPEN checks job (notebook/size/embed/leak): "unpushed commit messages: 1 hit(s)" on the leak scan, not investigated
