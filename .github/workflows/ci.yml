@@ -59,13 +59,13 @@ jobs:
         working-directory: app
 
   frontend:
-    name: frontend browser suite ${{ matrix.shard }}/4
+    name: frontend browser suite ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,7 +82,7 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           working-directory: app/frontend
-      - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/4 --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'
+      - run: node --test --test-concurrency=2 --test-shard=${{ matrix.shard }}/8 --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'
         working-directory: app/frontend
 
   frontend-unit:
