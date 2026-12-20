@@ -212,7 +212,11 @@ assert patched == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_
                    ("PATCH", "/api/2.0/permissions/directories/77", manage),
                    ("GET", "/api/2.0/workspace/get-status?path=/Shared/inspire-ai/assets", None),
                    ("PATCH", "/api/2.0/permissions/directories/77", {"access_control_list": [
-                       {"service_principal_name": "SP", "permission_level": "CAN_READ"}, {"group_name": "users", "permission_level": "CAN_READ"}]})], patched
+                       {"service_principal_name": "SP", "permission_level": "CAN_READ"}, {"group_name": "users", "permission_level": "CAN_READ"}]}),
+                   # REQ-1476: the person's own inspire_output folder is created and the App's principal gets CAN_MANAGE on it
+                   ("POST", "/api/2.0/workspace/mkdirs", {"path": "/Users/amr@x/inspire_output"}),
+                   ("GET", "/api/2.0/workspace/get-status?path=/Users/amr@x/inspire_output", None),
+                   ("PATCH", "/api/2.0/permissions/directories/77", manage)], patched
 assert shared_calls == [("POST", "/api/2.0/workspace/mkdirs", {"path": "/Shared/demos"}),
                         ("GET", "/api/2.0/workspace/get-status?path=/Shared/demos", None),
                         ("PATCH", "/api/2.0/permissions/directories/99", manage)], shared_calls
