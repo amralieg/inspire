@@ -331,6 +331,12 @@ def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_gr
     assert "incomplete" in ci.dropped_error(dropped, "abortmod", "x", False)
 
 
+def test_a_long_crash_dump_keeps_the_signal_name_in_the_dropped_error():
+    """REQ-1528: a long faulthandler dump (newer Python, deeper stacks) pushed the leading signal name out of the 1500-char tail."""
+    err = ci.dropped_error(["test_bad.py"], "abortmod", "rc=-6 signal=SIGABRT " + "frame\n" * 2000 + "last line", True)
+    assert "SIGABRT" in err and "last line" in err and len(err) < 2400
+
+
 def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
     import sys
     (tmp_path / "okmod.py").write_text("X = 1\n")
