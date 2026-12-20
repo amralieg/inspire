@@ -130,8 +130,19 @@ export function actOutcome(out) {
   const sample = Array.isArray(out?.conflicts) ? out.conflicts.slice(0, CONFLICTS_SHOWN) : [];
   return { written: howMany(out?.written), conflicts: out?.conflicts_count == null ? howMany(out?.conflicts) : countOf(out.conflicts_count), sample,
     batch: String(out?.batch_id || ''), matched: out?.matched == null ? null : countOf(out.matched), leftOut: countOf(out?.left_out),
-    changed: Array.isArray(out?.changed) ? out.changed.map(String) : [] };
+    changed: Array.isArray(out?.changed) ? out.changed.map(String) : [], rows: Array.isArray(out?.rows) ? out.rows : [] };
 }
+
+/** REQ-257: an act that wrote every record it named updates those rows in place; any other outcome (a match, a conflict, a left-out record, an undo) reloads the list. */
+export const patchesOf = (out) => {
+  const o = actOutcome(out);
+  const wrote = howMany(out?.written);
+  return o.rows.length && o.rows.length === wrote && !o.conflicts && !o.leftOut && o.matched == null ? o.rows : null;
+};
+export const patchRows = (rows, patches) => {
+  if (!patches?.size) return rows;
+  return rows.map((r) => { const p = patches.get(String(recordKeyOf(r))); return p ? { ...r, ...p } : r; });
+};
 
 export function reviewedText(keys, nameOf = (k) => k) {
   const n = keys.length;
