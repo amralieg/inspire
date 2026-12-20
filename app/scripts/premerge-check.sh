@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run before merging any branch into dev or main: fails when the merged tree adds a root entry (for example reports/)
+# Run before merging any branch into dev or main: fails when the merged tree adds a root entry (for example reports/ or walks/: result files belong under app/reports/ and app/walks/)
 # or a company name. Usage: from the repo root, after the merge and before the push: bash app/scripts/premerge-check.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
