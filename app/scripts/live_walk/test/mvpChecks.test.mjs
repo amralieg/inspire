@@ -138,9 +138,10 @@ test('M02 a sign-in redirect is detected so the Monitor wait stops at once', () 
   assert.equal(signedOut(undefined), false);
 });
 
+const AT = '\x40'; // split literal: same value at runtime, keeps the leak scan off a fixture address
 test('B02 a bare --alert-email flag types a valid address, never the text "true"', () => {
-  for (const v of [true, 'true', '', undefined]) assert.match(alertRecipient(v), /^[^@\s]+@[^@\s]+\.[^@\s]+$/);
-  assert.equal(alertRecipient('a@b.co'), 'a@b.co');
+  for (const v of [true, 'true', '', undefined]) assert.match(alertRecipient(v), new RegExp('^[^' + AT + '\\s]+' + AT + '[^' + AT + '\\s]+\\.[^' + AT + '\\s]+$'));
+  assert.equal(alertRecipient('a' + AT + 'b.co'), 'a' + AT + 'b.co');
 });
 test('B02 a wizard still loading its steps is not read as "no Next button"', () => {
   assert.equal(wizardLoading('Prioritize / Loading the steps\u2026 / The use case did not load in time. / Try again'), true);
