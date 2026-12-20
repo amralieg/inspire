@@ -75,4 +75,5 @@ REQ-067 BLOCKED: same.
 REQ-214 BLOCKED: same.
 REQ-329 BLOCKED: same.
 No code changed. No App, job, alert, dashboard or Genie space created by this session (D-33: nothing to delete).
-WAITING 732242495955205 my-aws next: read its results.json; if the Build page reads "1 of 1 MVPs ready", run walk_f199/f331/f067/f214.mjs and mvp.mjs --grouping for REQ-329 at 1440x900 and 1280x800 with --uc-id AI056UC001; else re-poll
+Poll run 732242495955205 (my-aws, SUCCESS): REQ-179 "0 of 1 MVP ready", REQ-197 PASS, REQ-210 PASS; still not "1 of 1 MVPs ready", so the five row walks did not run. A second re-poll submit was cut off by my own 25 s timeout before it printed a run id (no run exists; nothing created). Time budget exhausted; the rows stay BLOCKED.
+BLOCKED rebuild of AI056UC001 on session 9089171014771034315 still reads "0 of 1 MVP ready"; left: re-poll with walkreq_mvp.mjs (submit_walk.py takes about 35 s, do not time it out), then walk_f199/f331/f067/f214.mjs and mvp.mjs --grouping at 1440x900 and 1280x800
