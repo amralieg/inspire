@@ -100,6 +100,18 @@ def current_npm_registry():
     return npm_registry(out if not code else "")
 
 
+def point_lockfile_at_registry(lock_path, registry):
+    """REQ-1471: npm rewrites a lockfile's registry.npmjs.org URLs to the proxy host but drops its /npm/v1 path (404 on serverless), so
+    rewrite the resolved URLs of the run-local snapshot copy to the registry itself. Returns the number of URLs rewritten."""
+    with open(lock_path, encoding="utf-8") as f:
+        text = f.read()
+    new, n = re.subn(r"https://registry\.npmjs\.org/", registry.rstrip("/") + "/", text)
+    if n:
+        with open(lock_path, "w", encoding="utf-8") as f:
+            f.write(new)
+    return n
+
+
 def npm_tarball_url(package, version, registry=NPM_REGISTRY):
     return "%s/%s/-/%s-%s.tgz" % (registry, package, package, version)
 
@@ -326,7 +338,8 @@ def main(sha, suite, shard, files_globs, snapshot):
         registry = current_npm_registry()
         for folder in (backend, os.path.join(root, "app", "frontend")):  # backend tests import frontend/src modules (react), so both install
             if os.path.exists(os.path.join(folder, "package-lock.json")):
-                code, out = run(["npm", "ci", "--registry", registry, "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], folder)
+                point_lockfile_at_registry(os.path.join(folder, "package-lock.json"), registry)
+                code, out = run(["npm", "ci", "--registry", registry, "--replace-registry-host=never", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], folder)
                 if code:
                     raise RuntimeError("npm ci in %s failed (rc=%d): %s" % (os.path.relpath(folder, root), code, out[-1500:]))
                 print("npm ci ok in " + os.path.relpath(folder, root))
