@@ -8,6 +8,31 @@ const REPO = path.resolve(__dirname, '..', '..', '..');
 const ROOT_FILES = ['CLAUDE.md', 'LICENSE', 'README.md', 'inspire_installer.py'];
 const ROOT_DOT_FILES = new Set(['.git', '.gitignore', '.gitattributes', '.github']);
 
+// REQ-1530: the one rule, shared by the real-root checks and the planted-folder case below.
+function unexpectedRootEntries(entries) {
+  const allowed = new Set([...ROOT_FILES, 'app', ...ROOT_DOT_FILES]);
+  return entries.filter((name) => !allowed.has(name)).sort();
+}
+
+test('REQ-1530 must-fail: a planted root folder (reports/ or walks/) is flagged, in a real directory', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'repoRoot-'));
+  try {
+    for (const f of ROOT_FILES) fs.writeFileSync(path.join(dir, f), '');
+    fs.mkdirSync(path.join(dir, 'app'));
+    assert.deepEqual(unexpectedRootEntries(fs.readdirSync(dir)), [], 'must-keep: the allowed layout passes');
+    fs.mkdirSync(path.join(dir, 'walks'));
+    fs.mkdirSync(path.join(dir, 'reports'));
+    assert.deepEqual(unexpectedRootEntries(fs.readdirSync(dir)), ['reports', 'walks']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('REQ-1530 must-keep: result files live under app/, so app/reports and app/walks are not root entries', () => {
+  assert.deepEqual(unexpectedRootEntries(['CLAUDE.md', 'LICENSE', 'README.md', 'app', 'inspire_installer.py', '.git', '.github']), []);
+  assert.ok(fs.statSync(path.join(REPO, 'app')).isDirectory());
+});
+
 test('the repo root holds only the installer, the README, the LICENSE and CLAUDE.md, with everything else in app/', () => {
   const entries = fs.readdirSync(REPO).filter((name) => !ROOT_DOT_FILES.has(name)).sort();
   assert.deepEqual(entries, [...ROOT_FILES, 'app'].sort());
