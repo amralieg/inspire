@@ -20,6 +20,7 @@ import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '
 // Clicking the row (outside its buttons) opens the reader.
 export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
 export const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
+export const LIGHT_CHUNK = 50; // light rows per memoized chunk, on a fixed grid of the row index
 export const ROW_STEP = 5; // rows that become full per task (about 5 ms each, 25 ms), so no task of a 600 row list passes 1 s on a CPU six times slower or on a shared CI runner (60 rows ran 1.4 s to 1.9 s, 15 rows still 1.1 s to 1.8 s in four CI runs of REQ-806)
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Generate docs, and the score beside the value box.
 
