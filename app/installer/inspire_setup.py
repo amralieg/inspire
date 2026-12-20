@@ -1947,7 +1947,7 @@ def _lakebase_driver():
     return None
 
 
-def _lakebase_database_create(ctx, sp, lakebase, connect=None):
+def _lakebase_database_create(ctx, sp, lakebase, connect=None, sleep=None):
     """REQ-149/REQ-478: the identity Implement builds as holds CREATE on the Lakebase database from the install on (the one privilege the
     Lakebase copy needs, so no Build ever stops on 'permission denied for database'). Returns (ok, one plain line)."""
     api, me = ctx["api"], ctx["USER_EMAIL"]
@@ -1968,6 +1968,11 @@ def _lakebase_database_create(ctx, sp, lakebase, connect=None):
                                                                               "auth_method": "LAKEBASE_OAUTH_V1"}})
         if made.status_code not in (200, 201) and "ALREADY_EXISTS" not in str(made.text):
             return False, f"Databricks refused to create the Lakebase role of {sp} ({_lakebase_said(made)}). A {fallback}"
+        # Role creation is asynchronous: GRANT only works once the role is listed.
+        listed_now, _ = _lakebase_wait(api, roles, lambda found: sp in {str(((r.get("status") or {}).get("postgres_role")) or "")
+                                                                          for r in found.get("roles") or []}, sleep or time.sleep)
+        if not listed_now:
+            return False, f"The Lakebase role of {sp} did not appear in time. A {fallback}"
     found = api("GET", f"/api/2.0/postgres/{lakebase['endpoint']}")
     host = _lakebase_endpoint_host(found.json() or {}) if found.status_code == 200 else ""
     token = api("POST", "/api/2.0/postgres/credentials", {"endpoint": lakebase["endpoint"]})
@@ -1983,8 +1988,8 @@ def _lakebase_database_create(ctx, sp, lakebase, connect=None):
             cur.execute(f"GRANT CREATE ON DATABASE {quote(lakebase['database'])} TO {quote(sp)}")
         finally:
             conn.close()
-    except Exception as exc:
-        return False, f"{sp} could not be given CREATE on the Lakebase database ({' '.join(str(exc).split())[:200]}). A {fallback}"
+    except Exception:
+        return False, f"{sp} could not be given CREATE on the Lakebase database. A {fallback}"
     return True, f"CREATE on the Lakebase database {lakebase['database']} for {sp}, so Implement copies each App's data into Lakebase: ✅"
 
 
