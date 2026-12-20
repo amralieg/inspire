@@ -4,13 +4,24 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hashLink, START_PAGE } from '../../../frontend/src/lib/runPages.js';
 const dir = fileURLToPath(new URL('..', import.meta.url));
-for (const f of readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n))) {
+// REQ-1530: importing a walker runs it (a standalone script launches a browser or process.exit()s the test process), so only the modules that
+// export a spec are imported; a walker without one has no route to check
+const EXPORTS_SPEC = /export\s+(const|let|var)\s+spec\b|export\s*\{[^}]*\bspec\b/;
+const routeWalkers = readdirSync(dir).filter((n) => /^walk.*\.mjs$/.test(n)).filter((n) => EXPORTS_SPEC.test(readFileSync(new URL(`../${n}`, import.meta.url), 'utf8')));
+test('REQ-1530: only walkers that export a spec are imported, a standalone script (walk616_own) is never run by this test', () => {
+  assert.ok(routeWalkers.length > 100, `${routeWalkers.length} walkers export a spec`);
+  assert.ok(!routeWalkers.includes('walk616_own.mjs'));
+  assert.ok(routeWalkers.includes('walk575.mjs'));
+});
+// walk350 opens the retired #/home/agent link on purpose, to prove the app redirects it to Work (REQ-350)
+const DEAD_DEEP_LINK = new Set(['walk350.mjs']);
+for (const f of routeWalkers) {
   test(`${f}: a static hash route resolves to an app page`, async () => {
     const { spec } = await import(`../${f}`).catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; });
     if (!spec || typeof spec.route !== 'function') return;
     const route = spec.route({ session: '123' });
     const hash = route.includes('#') ? route.slice(route.indexOf('#')) : '';
-    if (!hash || /[?]/.test(hash)) return;
+    if (!hash || /[?]/.test(hash) || DEAD_DEEP_LINK.has(f)) return;
     assert.ok(hashLink(hash), `route ${route} is not a hash the app resolves`);
   });
 }

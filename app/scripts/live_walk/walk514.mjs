@@ -4,7 +4,7 @@ import { checks, main } from './rowwalk.mjs';
 const FINAL = /All Good, Build it Now/;
 export const spec = {
   id: 'REQ-514', title: 'Build wizard: App decided, only Dashboard and Alert are options', needs: [],
-  route: () => '/#/',
+  route: () => '/#/home',
   async steps(page, a) {
     let session = a.session;
     if (!session) {

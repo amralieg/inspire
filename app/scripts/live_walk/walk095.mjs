@@ -3,7 +3,7 @@ import { checks, main } from './rowwalk.mjs';
 const TOGGLE = /Totals in this .* Database/;
 export const spec = {
   id: 'REQ-095', title: 'Start: Value across runs above all-runs stats; stats collapse and expand', needs: [],
-  route: () => '/#/',
+  route: () => '/#/home',
   async steps(page) {
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click({ timeout: 15000 }).catch(() => {});
     await page.getByRole('button', { name: 'Value across all runs', exact: true }).click({ timeout: 30000 });
