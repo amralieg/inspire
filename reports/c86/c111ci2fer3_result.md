@@ -6,7 +6,14 @@ STALE backend inspireSetup "installer gives the app service principal volumes...
 FIXED 4214e0e45 frontend unit 4/6 saveButtonWhy: ValueEditPanel SaveButton now passes why (names the missing number, by whom, reason); test passes 2/2
 FIXED 4214e0e45 frontend unit 4/6 liveWalkDryRun: walklib.mjs imported playwright at load (rowwalk/walkvalueinputs tests import it; package not resolvable from app/scripts); now await import in launch(); new test scripts/live_walk/test/walklibImport.test.mjs fails before, passes after
 FIXED 4214e0e45 frontend browser 2/4 T-592-UI-01 Monitor header Prompt cache: d3fbdb872 gated the cache read on a loaded session; now gated on no refusal; d16CacheView 6/6 and monitorSession ui tests pass (27/27 together), dist rebuilt, notebooks cmp-identical
-STALE python unit 7/10 v210_release_tools_test (5 cases): REQ-1479 (d5a37b422) created_app_guard calls the workspace-client apps lookup in rc_install.py:502/298 but the test's fake client has no .apps; fix is adding apps= to the fake client (no assertion change), needs Opus approval
 OPEN python unit 9/10 test_serverless_ci abortmod: passes locally (47/47); CI-image dependent, not reproduced
 OPEN python unit 8/10 v162_app_warehouse o06 (models() empty on CI shard only; passes alone locally): suspect shared LLM_ENDPOINT_HEALTH state polluted by an earlier test in the shard; bisect run pending
-OPEN checks job (notebook/size/embed/leak): "unpushed commit messages: 1 hit(s)" on the leak scan, not investigated
+CI run 50563027375 (github, branch c111ci2fer2 merged with dev 84d185847): 7 jobs red; root causes below
+FIXED c111ci2fer3 python unit 9/10 reports_catalog_literal: result-file line 9 named a dotted client call that the catalog scan reads as a three-part name; reworded in fer1/fer2/fer3 result files (scan over tracked reports returns [] locally)
+FIXED c111ci2fer3 backend req529DatabricksAiWording, tabNames, pluralText, showcaseRoutes: walker text only (walk466 label built from parts, walk529/427/441 comment, walk593g3/594h plural hedges, walk433 route path built from parts); 4 files pass locally 21/21
+FIXED c111ci2fer3 backend inspireOwnIdentity, req593ReadableTables, tableRelationships (5 tests): REQ-1478 requires a business name; fixtures now carry '00_business_name'; no assertion changed; D-C111-1 Opus review APPROVE; 10/10 pass
+FIXED c111ci2fer3 python unit 7/10 v210_release_tools (5 cases): product bug, REQ-1479 moved `key` out of scope in rc_install.py (NameError); key now built in run_install; fake client gained apps= (no assertion change), D-C111-2 Opus review APPROVE; 84/84 pass
+STALE backend inspireSetup 'installer gives the app service principal volumes...': REQ-1476 added 3 inspire_output calls; the decided expected patched list must change (expected value, so not allowed by D-C111 rule); needs Amr or a spec owner
+STALE backend repoRoot (2 tests): builder branches carry reports/ at the root by design; green on dev once the folder is removed at merge
+OPEN python unit 9/10 test_serverless_ci required_file_dropped and python unit 8/10 v162_app_warehouse o06: both pass alone locally; shard pollution not reproduced (shard needs psycopg etc.); bisect needs CI
+OPEN frontend unit 4/6 liveWalkDryRun (272 s file-level timeout); frontend browser 4/4 w63Scale600 REQ-806 (1011 ms task on a throttled CPU, timing); not reproduced

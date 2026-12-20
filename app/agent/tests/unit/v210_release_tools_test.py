@@ -482,7 +482,7 @@ def _verify_stage(release_tool, monkeypatch, run_result, defaults):
                                                            encoding="utf-8")
     me = types.SimpleNamespace(user_name="me")
     monkeypatch.setattr(install, "WorkspaceClient", lambda config: types.SimpleNamespace(
-        current_user=types.SimpleNamespace(me=lambda: me), jobs=types.SimpleNamespace(get_run=None)), raising=False)
+        current_user=types.SimpleNamespace(me=lambda: me), jobs=types.SimpleNamespace(get_run=None), apps=types.SimpleNamespace(get=lambda name: types.SimpleNamespace(name=name))), raising=False)
     monkeypatch.setattr(install.rc_settings, "require_tools", lambda *a, **k: None)
     state = types.SimpleNamespace(result_state=types.SimpleNamespace(value=run_result) if run_result else None)
     monkeypatch.setattr(install, "retried", lambda call, run_id: types.SimpleNamespace(state=state, start_time=0, end_time=37000))
