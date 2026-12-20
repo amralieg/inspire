@@ -190,9 +190,6 @@ def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusa
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths)
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
     matched = select_paths(paths, suite, files_globs)
     if not matched:
@@ -306,7 +303,9 @@ def main(sha, suite, shard, files_globs, snapshot):
         if code:
             raise RuntimeError("provisioned node does not run: " + out[-500:])
         code, out = run(["npm", "ci", "--registry", NPM_REGISTRY, "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], backend)
-        print(("npm ci failed: " + out[-1500:]) if code else "npm ci ok")
+        if code:
+            raise RuntimeError("npm ci failed (rc=%d): %s" % (code, out[-1500:]))
+        print("npm ci ok")
     refusal = node_refusal(suite)
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
