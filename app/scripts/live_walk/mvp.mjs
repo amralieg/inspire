@@ -159,10 +159,15 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
   meta.mvpCell = label;
   if (!/Open MVP/.test(label)) {
     // REQ-460: a failed build only says "Rebuild MVP" here; record the Build page's per-step errors so the cause is readable without another run.
-    await page.getByRole('link', { name: /Build/ }).first().click().catch(() => {}); await settle(page, 5000);
-    meta.failedBuildUrl = page.url().replace(APP, '');
-    meta.failedBuildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 3000);
-    meta.failedBuildAlerts = await page.locator('[role=alert]').allInnerTexts().catch(() => []);
+    // f460r10: the stepper "Build" is not a link, so f460r9 read the Review page again; go to the build route itself.
+    const ucId = ((await page.locator('body').innerText().catch(() => '')).match(/\b[A-Z]{2}\d{3}UC\d{3}\b/) || [''])[0];
+    for (const route of [`#/build/${session}${ucId ? `/${ucId}` : ''}`, `#/build/${session}`]) {
+      await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+      meta.failedBuildUrl = page.url().replace(APP, '');
+      meta.failedBuildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 3000);
+      meta.failedBuildAlerts = await page.locator('[role=alert]').allInnerTexts().catch(() => []);
+      if (/\/build\//.test(meta.failedBuildUrl) && /error|failed|ended/i.test(meta.failedBuildText)) break;
+    }
     return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
   }
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
