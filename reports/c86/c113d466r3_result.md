@@ -1,0 +1,8 @@
+Finding so far: walk466.mjs targets the demo route; the demo refuses document generation by design (GenerateDocsDialog calls onReadOnly and closes; DemoNote shows the read-only text). REQ-466/503 need a real-session walk.
+REQ-466 PASS real session 1797722436254758031 on App inspire-c98-wb23 (my-aws), run 260150566091171: D02_overall_make "3 files ready" (xlsx, pdf, pptx all done), D04_list lists saved files; walk 41 PASS 0 FAIL, no console/page errors, no 4xx/5xx; results+shots in the walks_c112d466r2 workspace folder. Not checked: served asset hash vs build, 1280x800 (walk used desktop/laptop/phone themes).
+REQ-503 PASS same run: D03_single_make "5 files ready" (infographic pdf, docx, pptx, catalog pdf, xlsx); downloads saved dl_0..dl_10. Same caveats. Earlier demo-route failure was the demo's by-design read-only refusal, no product bug.
+Cleanup: no App/job/alert/dashboard/Genie space created by this branch.
+Served hash check PASS: run 1044119027725538 (hz13_hash, laptop 1280x800) served index-B2nBWDIc.js and index-CSziZayJ.css = the deployed build's dist/index.html. First 1280x800 run 521729562879359 FAILED (missing --grant-folder, my mistake); resubmitted.
+1280x800 re-walk PASS: run 450319490627182 my-aws, App inspire-c98-wb23, session 1797722436254758031: D02_overall_make "3 files ready", D03_single_make "5 files ready", D04_list and 11 downloads PASS, no console/page errors, no 4xx/5xx; results at /Workspace/Users/amr.ali@databricks.com/walks_c113d466r3/c113d466r3b_20261220T042120Z. 1440x900 earlier on run 260150566091171 (same session). Served hash = build: index-B2nBWDIc.js (run 1044119027725538).
+Created assets (D-33): none beyond walk output folders in the workspace; no App, job, alert, dashboard or Genie space left.
+DONE 92605d2db

@@ -160,7 +160,7 @@ async function viewOne(ctx, id, name) {
 }
 
 // ---- cell 1: desktop light, with writes ----
-const c1 = await newCtx('desktop', 'light');
+const c1 = await newCtx(a.viewport || 'desktop', 'light'); // --viewport laptop = 1280x800 for the write cell (REQ-466 REQ-503 re-walk)
 const { page } = c1;
 await row(c1, 'D01_overview', 'Review > Overview > Documents panel (before generating)', async () => {
   await openOverview(c1);
