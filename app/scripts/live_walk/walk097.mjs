@@ -5,7 +5,14 @@ export const spec = {
   id: 'REQ-097', title: 'Finished run: strategy document listed, no "open the artifacts folder" refusal', needs: ['session'],
   route: (a) => `/?view=overview#/review/${a.session}`,
   async steps(page, a) {
-    await page.waitForSelector('[data-overview-documents]', { timeout: 60000 });
+    // same path as journey_docs openOverview: open the run, Overview tab, Documents panel
+    const { APP, settle } = await import('./walklib.mjs');
+    const { UC_SELECT } = await import('./walkpick.mjs');
+    await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ state: 'visible', timeout: 60000 });
+    await page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(page, 2000);
+    await page.locator('[data-overview-panel=documents]').click(); await settle(page, 3000);
+    await page.locator('[data-overview-documents]').first().waitFor({ state: 'visible', timeout: 60000 });
     await page.waitForTimeout(8000);
     a.body = await page.locator('body').innerText();
     a.files = await page.locator('[data-doc-file]').evaluateAll((l) => l.map((x) => x.dataset.docFile));
