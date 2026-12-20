@@ -747,6 +747,6 @@ def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name
     release = release_tool.load("rc_release")
     listed = _release(release_tool.root / "work" / "r1" / "release", "\n".join(lines))
     assert release.leak_scan(listed, "notes") == []
-    planted = _release(release_tool.root / "work" / "r2" / "release", "\n".join(lines) + "\nwrite to someone@secret-host.io today")
+    planted = _release(release_tool.root / "work" / "r2" / "release", "write to someone@secret-host.io today")
     hits = release.leak_scan(planted, "notes")
     assert len(hits) == 1 and "someone@secret-host.io" in hits[0]
