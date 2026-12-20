@@ -2,7 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { discoverEndedWell } from './mvpChecks.mjs';
+import { discoverEndedWell, signedOut } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
@@ -321,6 +321,7 @@ if (phase === 'review') {
       const t0 = Date.now(); let last = '';
       while (Date.now() - t0 < 95 * 60000) {
         await page.waitForTimeout(60000);
+        if (signedOut(page.url())) { meta.discoverEnd = 'signed out (token expired)'; break; }
         const t = await text(page);
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
         if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);

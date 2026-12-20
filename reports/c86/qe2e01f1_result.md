@@ -1,0 +1,5 @@
+# qe2e01f1 result (REQ-E2E-01)
+REQ-E2E-01 FIXED 49f1e2c39: product fix already on origin/dev (6d08c898f, 72c23f3ae, B05/B06 rows dbbcb5246, bdf54958f; no product code delta needed). Remaining FAILs from qe2e01r5 were walker-side: B01 rejected an already built row (no Build MVP button); B06 needs a build with Dashboard and Alert. Fix: mvpListRow in app/scripts/live_walk/mvpChecks.mjs plus mvp.mjs B01 uses it; new flag --outputs dashboard,alert ticks wizard output cards. Fail-first tests in scripts/live_walk/test/mvpChecks.test.mjs (failed before: missing export mvpListRow; 32 pass after, with noCompanyNames).
+Closing grep: grep -n "no Build MVP button" app/scripts/live_walk -> only mvpChecks.mjs (single site).
+Live proof (B01-B06 on a build with Dashboard and Alert): NOT YET RUN. Needs install on my-aws, discovery, value, MVP build (long runs). Not worked on: other REQ rows; no App or assets created yet (D-33 nothing to clean).
+WAITING none my-aws live proof not started: install dry-run release of this branch as inspire-c98-qe2e01f1 (INSTALL kit), then mvp walk with --outputs dashboard,alert --alert-email
