@@ -29,6 +29,17 @@ def test_dedup_of_an_already_reviewed_subset_is_skipped(agent_ns, monkeypatch):
     assert again == kept[:3]
 
 
+def test_a_renamed_reviewed_use_case_is_still_skipped(agent_ns, monkeypatch):
+    """Run 281714188080064: "Shortening long use case names" renames survivors before the best-of-best overlap dedup; the same cards must not be re-sent."""
+    worker, calls = _worker(agent_ns, monkeypatch, 5)
+    cls = agent_ns["DatabricksInspire"]
+    kept = cls._deduplicate_use_cases(worker, use_cases(8))
+    for uc in kept:
+        uc["Name"] = "Shorter " + uc["Name"]
+    cls._deduplicate_use_cases(worker, kept[:4], rank=lambda uc: 0)
+    assert calls == [8], "a rename made the reviewed use cases look new"
+
+
 def test_dedup_of_a_new_use_case_still_runs(agent_ns, monkeypatch):
     worker, calls = _worker(agent_ns, monkeypatch, 5)
     cls = agent_ns["DatabricksInspire"]
