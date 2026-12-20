@@ -205,3 +205,53 @@ def test_without_kinds_the_output_is_unchanged():
     assert "Kind" not in md and "Ledger totals" not in md
     assert "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check | RC2 |  |" in md
     assert "| Release | Walk |\n|---|---|---|---|---|---|---|---|---|\n" in md
+
+
+# REQ-336: a name added by one commit and removed by a later one leaves a clean final tree but stays in the pushed history.
+def _git(repo, *args):
+    import subprocess
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@example.com", "-c", "user.name=t", *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _range_repo(tmp_path, planted_in="patch"):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    (repo / "f.txt").write_text("base\n")
+    _git(repo, "add", "."), _git(repo, "commit", "-q", "-m", "base")
+    base = _git(repo, "rev-parse", "HEAD")
+    (repo / "f.txt").write_text("base\nsupplier fabrikam\n" if planted_in == "patch" else "base\nx\n")
+    _git(repo, "commit", "-qam", "add note" if planted_in == "patch" else "note for northwind")
+    (repo / "f.txt").write_text("base\n")
+    _git(repo, "commit", "-qam", "remove note")
+    return repo, base
+
+
+def test_req336_range_gate_catches_a_name_added_then_removed_in_the_patch(tmp_path):
+    repo, base = _range_repo(tmp_path)
+    assert (repo / "f.txt").read_text() == "base\n", "the final tree is clean"
+    hits = lp.find_range_leaks(repo, f"{base}..HEAD")
+    assert any("fabrikam" in h.lower() for h in hits), hits
+
+
+def test_req336_range_gate_catches_a_name_in_a_commit_message(tmp_path):
+    repo, base = _range_repo(tmp_path, planted_in="message")
+    assert any("northwind" in h.lower() for h in lp.find_range_leaks(repo, f"{base}..HEAD"))
+
+
+def test_req336_range_gate_keeps_a_clean_range(tmp_path):
+    repo, base = _range_repo(tmp_path)
+    mid = _git(repo, "rev-list", "--reverse", f"{base}..HEAD").splitlines()[-1]
+    assert lp.find_range_leaks(repo, f"{base}..{base}") == []
+    (repo / "g.txt").write_text("public text\n")
+    _git(repo, "add", "."), _git(repo, "commit", "-q", "-m", "clean change")
+    assert lp.find_range_leaks(repo, f"{mid}..HEAD") == []
+
+
+def test_req336_range_cli_refuses_the_push_on_a_hit_and_without_names_file(tmp_path, monkeypatch):
+    repo, base = _range_repo(tmp_path)
+    monkeypatch.chdir(repo)
+    assert lp.main(["--check-range", f"{base}..HEAD"]) == 1
+    monkeypatch.setattr(lp, "CUSTOMER", lp.private_names(None))
+    assert lp.main(["--check-range", f"{base}..HEAD"] ) == 1, "fail closed with no names file"

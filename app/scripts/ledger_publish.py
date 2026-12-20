@@ -6,6 +6,8 @@ sanitizes every row, adds a Release column and a hand-off section, and writes th
 is deterministic: the same inputs always give the same bytes (no timestamps, no host or user names).
 
     INSPIRE_LEDGER_PRIVATE_NAMES=<private-names-file> python3 app/scripts/ledger_publish.py --ledger <working-copy> --scope <scope-file>
+    INSPIRE_LEDGER_PRIVATE_NAMES=<private-names-file> python3 app/scripts/ledger_publish.py --check-range <upstream>..HEAD
+        # REQ-336: pre-push; exits 1 when any commit message or patch in the range names a private name, even one a later commit removed
     python3 app/scripts/ledger_publish.py --check    # exits 1 when app/docs/requirements/ledger.md or the root CLAUDE.md leaks
     or when a ledger row has no single state token
 
@@ -16,6 +18,7 @@ import argparse
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 APP = pathlib.Path(__file__).resolve().parent.parent  # app/
@@ -164,6 +167,20 @@ def find_leaks(text):
     for m in URL.finditer(text):
         if not any(m.group(0).split("://", 1)[1].startswith(p) for p in PUBLIC_DOC_HOSTS):
             hits.append(("non-public URL", m.group(0)))
+    return hits
+
+
+def find_range_leaks(repo, rev_range):
+    """REQ-336: private-name hits in every commit message and patch of rev_range ("<upstream>..HEAD"), not only its final tree.
+    A name added by one commit and removed by the next is clean in the tree but is published with the history."""
+    log = subprocess.run(["git", "-C", str(repo), "log", "-p", "-m", "--format=commit %H%n%B", rev_range],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
+    hits, commit = [], ""
+    for line in log.splitlines():
+        if line.startswith("commit "):
+            commit = line[7:19]
+        for m in CUSTOMER.finditer(line):
+            hits.append(f"{commit}: private name {m.group(0)}")
     return hits
 
 
@@ -439,7 +456,17 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--check-range", metavar="UPSTREAM..HEAD", help="REQ-336: scan every commit message and patch in the git range for private names and exit 1 on any (pre-push)")
     args = ap.parse_args(argv)
+
+    if args.check_range:
+        if CUSTOMER.pattern == "(?!)":
+            print("ledger_publish: set INSPIRE_LEDGER_PRIVATE_NAMES; with no names file the range cannot be judged")
+            return 1
+        hits = find_range_leaks(".", args.check_range)
+        for line in hits:
+            print(line)
+        return 1 if hits else 0
 
     if args.check:
         bad = []
