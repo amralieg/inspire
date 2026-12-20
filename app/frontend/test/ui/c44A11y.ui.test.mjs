@@ -29,8 +29,8 @@ const openValueDialog = async (page) => {
 const openDocsDialog = async (page) => {
   await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
   await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check();
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   return dialog;
 };
@@ -39,7 +39,7 @@ const REVIEW_READY = (p) => p.getByRole('region', { name: 'Use case list' }).loc
 const SURFACES = {
   'build page': { open: ['implement', STUDIO_STATE], ready: (p) => p.getByRole('heading', { name: 'Build', exact: true }).waitFor() },
   'value dialog': { open: ['results', REVIEW, '', { mount }], ready: async (p) => { await REVIEW_READY(p); await openValueDialog(p); } },
-  'generate docs dialog': { open: ['results', REVIEW, '', { mount }], ready: async (p) => { await openDocsDialog(p); } },
+  'strategy docs dialog': { open: ['results', REVIEW, '', { mount }], ready: async (p) => { await openDocsDialog(p); } },
   'start wizard, second step': { open: ['wizard', ME, '', { build: null }], ready: async (p) => {
     await p.getByRole('heading', { name: 'How should I build the App?', exact: true }).waitFor();
     await p.getByRole('button', { name: /^Next/ }).click();
@@ -85,8 +85,8 @@ test('AX-1 the scan catches planted defects and passes clean markup (must-fail, 
 const DIALOGS = {
   'value dialog': { opener: (p) => p.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').filter({ hasText: 'Predict churn' }).locator('[data-value-calculate]'),
     dialog: (p) => p.getByRole('dialog', { name: /^Calculating Value at Stake for / }), holder: '[data-use-case-row]' },
-  'generate docs dialog': { before: (p) => p.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check(),
-    opener: (p) => p.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }), dialog: (p) => p.getByRole('dialog', { name: /Generate documents/ }) },
+  'strategy docs dialog': { before: (p) => p.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check(),
+    opener: (p) => p.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }), dialog: (p) => p.getByRole('dialog', { name: /Strategy Docs/ }) },
 };
 for (const [name, d] of Object.entries(DIALOGS)) {
   test(`AX-2 ${name}: Escape closes it and focus returns to the opener`, async () => {
@@ -112,7 +112,7 @@ test('AX-2 Tab keeps focus inside an open modal dialog and reaches every control
   } finally { await ui.close(); }
 });
 
-test('AX-2 Tab keeps focus inside the Generate docs dialog and reaches every control on its first page', async () => {
+test('AX-2 Tab keeps focus inside the Strategy Docs dialog and reaches every control on its first page', async () => {
   const ui = await openUi('results', REVIEW, '', { mount });
   try {
     const dialog = await openDocsDialog(ui.page);

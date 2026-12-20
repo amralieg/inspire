@@ -141,7 +141,7 @@ test('(d) one value slide: the total, the value per domain and the top use cases
   assert.ok(s.text.includes('Cover a quiet domain') && s.text.includes('Value not calculated yet'), 'a use case with no value says so');
 });
 
-test('(e) right-to-left languages build, and Generate docs (the pptx kind) uses the agent deck', async () => {
+test('(e) right-to-left languages build, and Strategy Docs (the pptx kind) uses the agent deck', async () => {
   const ar = await slidesOf(await buildAgentPptx({ ...ARGS, language: 'Arabic', translated: { 'story|purpose|0': 'هذا الكتالوج يعرض حالات الاستخدام.' } })); // REQ-667: the purpose slide is built in another language only when its translation came back
   assert.equal(ar.length, slides.length);
   assert.equal(typeof globalThis.document, 'undefined');

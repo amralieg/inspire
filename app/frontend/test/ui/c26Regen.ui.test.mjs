@@ -1,6 +1,6 @@
-// C26 (REQ-562): once documents exist the docs button says "Re-generate docs", so the customer can regenerate at any time.
-// Amr: "when you generate docs, doc button should show 'Re-generate' so customer can at anytime regenerate docs". Catalog: T-DOC-12.
-// The listing marks use case N01-U03 as having documents (docs_generated_at). Row 1 says "Re-generate docs", row 2 "Generate docs";
+// C26 (REQ-562): once documents exist the docs button says "Update Strategy Docs", so the customer can regenerate at any time.
+// Amr: "when you strategy docs, doc button should show 'Re-generate' so customer can at anytime restrategy docs". Catalog: T-DOC-12.
+// The listing marks use case N01-U03 as having documents (docs_generated_at). Row 1 says "Update Strategy Docs", row 2 "Strategy Docs";
 // finishing the wizard on row 2 flips row 2 at once (no reload), and a reload keeps both.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,17 +53,17 @@ function backend() {
 }
 
 // found by tag, not role: the open dialog hides the list from role queries (C47-CUJ-A06)
-const label = (page, id) => page.locator(`[data-use-case-row][data-use-case-no="${id}"]`).locator('button').filter({ hasText: /generate docs/i });
+const label = (page, id) => page.locator(`[data-use-case-row][data-use-case-no="${id}"]`).locator('button').filter({ hasText: /strategy docs/i });
 
 async function finishWizard(page, id) {
   await label(page, id).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   for (let i = 0; i < 9 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
   await dialog.getByRole('button', { name: /^✦?\s*Generate \d+ files?$/ }).click();
 }
 
-test('T-DOC-12: a use case with documents shows "Re-generate docs", the switch is live, and a reload keeps it', async () => {
+test('T-DOC-12: a use case with documents shows "Update Strategy Docs", the switch is live, and a reload keeps it', async () => {
   const be = backend();
   const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount: be.mount, init: be.init });
   const { page } = ui;
@@ -71,15 +71,15 @@ test('T-DOC-12: a use case with documents shows "Re-generate docs", the switch i
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
     await page.locator(`[data-use-case-row][data-use-case-no="${FIRST}"] [data-docs-made]`).waitFor({ timeout: 15000 });
-    assert.equal((await label(page, FIRST).innerText()).trim(), 'Re-generate docs');
-    assert.equal((await label(page, SECOND).innerText()).trim(), 'Generate docs');
+    assert.equal((await label(page, FIRST).innerText()).trim(), 'Update Strategy Docs');
+    assert.equal((await label(page, SECOND).innerText()).trim(), 'Strategy Docs');
     await finishWizard(page, SECOND);
-    await poll(async () => (await label(page, SECOND).innerText()).trim() === 'Re-generate docs', 'row 2 switches without a reload');
+    await poll(async () => (await label(page, SECOND).innerText()).trim() === 'Update Strategy Docs', 'row 2 switches without a reload');
     assert.ok(be.state.saves.some((s) => (s.use_case_ids || []).includes(SECOND)), 'the wizard saved a file for row 2');
     await page.reload();
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
-    await poll(async () => (await label(page, SECOND).innerText()).trim() === 'Re-generate docs', 'row 2 keeps it after a reload');
-    assert.equal((await label(page, FIRST).innerText()).trim(), 'Re-generate docs');
+    await poll(async () => (await label(page, SECOND).innerText()).trim() === 'Update Strategy Docs', 'row 2 keeps it after a reload');
+    assert.equal((await label(page, FIRST).innerText()).trim(), 'Update Strategy Docs');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
