@@ -76,3 +76,17 @@ def test_fresh_data_must_exclude_the_window_note_and_keeps_the_question(tmp_path
     sent = [entry[1] for entry in ws.genie if len(entry) == 3]
     # 219a7ffbe (REQ-269, REQ-330): every Genie answer now ends with its counted line, so only the window note is excluded here.
     assert sent == [LIVE_QUESTION] and "of data, to" not in turn["answer"]
+
+
+def test_req215_every_relative_window_in_the_question_is_rewritten_not_only_the_first():
+    sent = shell_agent.explicit_question("Sales this month against last month?", datetime.date(2024, 5, 17))
+    assert sent == "Sales between 2024-05-01 and 2024-05-17 against between 2024-04-01 and 2024-04-30?"
+    assert not shell_agent.RELATIVE_WINDOW.search(sent)
+
+
+def test_req215_past_week_and_to_date_windows_count_from_the_as_of_date():
+    as_of = datetime.date(2024, 5, 17)
+    assert shell_agent.explicit_question("Sales in the past week?", as_of) == "Sales between 2024-05-11 and 2024-05-17?"
+    assert shell_agent.explicit_question("Sales year to date?", as_of) == "Sales between 2024-01-01 and 2024-05-17?"
+    assert shell_agent.explicit_question("Sales MTD?", as_of) == "Sales between 2024-05-01 and 2024-05-17?"
+    assert shell_agent.explicit_question("Sales in the last fifteen days?", as_of) == "Sales between 2024-05-03 and 2024-05-17?"
