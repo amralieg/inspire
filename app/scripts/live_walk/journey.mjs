@@ -207,6 +207,9 @@ async function wizard(ctx, launchRun) {
     const cleared = !/Set/.test(await toggle.innerText());
     return { header: head.replace(/\s+/g, ' ').slice(0, 80), setNow, cleared, sideways, rag: setNow && cleared && sideways <= 0 ? 'PASS' : 'FAIL' };
   });
+  if (a['select-all'] && launchRun) { // REQ-329: Review plans one run per domain and ticks only the first; --select-all ticks every run so a table in a later domain (the transaction table) is read too
+    await page.getByRole('button', { name: 'Select all', exact: true }).first().click(); await settle(page, 1000); note('select-all clicked');
+  }
   if (a.instructions && launchRun) { // REQ-329: --instructions "<text>" fills Generation Instructions so Discover is asked for a use case of a given technique (user input wins)
     const adv = page.locator('[data-wiz-advanced]'); if (await adv.count() && await adv.getAttribute('open') === null) await page.locator('[data-wiz-advanced] summary').click().catch(() => {});
     const box = page.locator('textarea[placeholder^="Focus on fraud"]').first(); await box.scrollIntoViewIfNeeded().catch(() => {}); await box.fill(String(a.instructions)); note(`instructions filled (${String(a.instructions).length} chars)`);
