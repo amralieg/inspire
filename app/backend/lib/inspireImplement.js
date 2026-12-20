@@ -3597,6 +3597,17 @@ function appReadsLeft(record, tables, plans, app) {
   }).filter((t) => t.grants.length);
 }
 
+// REQ-226: the Permission Required entry for the App's own reads. The grantee is the App's service principal (`appId`, read at run
+// time) and nothing else: a statement for a group or person is dropped, never shown. The copy names the App and who can run the grant.
+function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
+  const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
+  const name = str(appName).trim();
+  const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
+  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), wholeCatalogs,
+    why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${require('./permissions').tablesText(tables)}, so the build cannot show that data. `
+      + 'The data owner or a workspace admin runs the grant.' });
+}
+
 // Every statement the dialog shows, in order. The person runs them all; the workspace refuses the ones the person may not grant.
 function appReadsGrantable(left, app) {
   return [...new Set(left.flatMap((t) => t.grants))].filter((g) => appReadGrantFor(g, app));
@@ -4211,6 +4222,7 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
 module.exports = {
   IMPLEMENT_METADATA_ONLY_PRIVILEGES,
   opensAppSentence,
+  appIdentityReadPermission,
   uninstallRunId,
   settleUninstallRunJob,
   tableTypeStatement,
