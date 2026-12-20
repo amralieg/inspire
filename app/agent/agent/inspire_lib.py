@@ -5355,7 +5355,9 @@ def scope_publish_pairs(scopes=None, suffix: str = "") -> list:
     for scope in inspire_scopes_in_force(scopes).values():
         if scope.get("view_sql"):
             candidate, target = scope_candidate(scope), scope_named(scope, suffix)
-            pairs += [(candidate["view_ref"], target["view_ref"]), (candidate["view"], target["view"])]
+            # REQ-210: the bare view name too, so a schema-qualified, backticked or unqualified spelling of the candidate becomes live.
+            pairs += [(candidate["view_ref"], target["view_ref"]), (candidate["view"], target["view"]),
+                      (candidate["view"].split(".")[-1], target["view"].split(".")[-1])]
     return sorted(dict.fromkeys(pairs), key=lambda pair: -len(pair[0]))
 
 def scope_held_pairs(scopes=None) -> list:
@@ -5373,7 +5375,7 @@ def scope_publish_rename(value, pairs):
     # in CANDIDATE_VIEW_SUFFIX and are never a live name, so each replacement is exact.
     if isinstance(value, str):
         for candidate, live in pairs:
-            value = value.replace(candidate, live)
+            value = re.sub(re.escape(candidate), lambda _m, live=live: live, value, flags=re.IGNORECASE)  # identifiers are case-insensitive
         return value
     if isinstance(value, dict):
         return {scope_publish_rename(key, pairs): scope_publish_rename(item, pairs) for key, item in value.items()}
@@ -67714,7 +67716,7 @@ class JobLauncher:
             entry = status.get(name) or {}
             version = entry.get("spec_version")
             if entry.get("state") == "ready" and entry.get("snapshot") and isinstance(version, int) and version < int(key[2]):
-                return self._implement_snapshot(key, name, version)["artifact"]
+                return self._implement_live_names(context, self._implement_snapshot(key, name, version)["artifact"], name)
         return None
 
     def _implement_genie_kpi_sync(self, context: dict, touched) -> list:
