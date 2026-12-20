@@ -101,6 +101,17 @@ def test_every_notebook_copy_pins_the_repo_build_of_each_asset(agent_ns):
         assert pin["file"].startswith("notebook/") and not os.path.isabs(pin["repo"])
 
 
+def test_each_notebook_pin_is_the_sha_and_size_of_the_repo_file_it_names_without_loading_the_agent():
+    # c119a3 (REQ-067): the pin line is read straight from each notebook copy and compared with the repo file bytes. A stale pin fails here
+    # as one named asset, not as every test that loads the agent namespace erroring at setup (InspireAssetError).
+    for label, text in _texts().items():
+        line = next(item for item in json.loads(text)["cells"][1]["source"] if item.startswith("INSPIRE_NOTEBOOK_ASSETS = "))
+        for name, pin in json.loads(line.split(" = ", 1)[1]).items():
+            with open(os.path.normpath(os.path.join(ROOT, pin["repo"])), "rb") as handle:
+                data = handle.read()
+            assert (hashlib.sha256(data).hexdigest(), len(data)) == (pin["sha256"], pin["size"]), "%s pins a stale %s" % (label, name)
+
+
 def test_the_release_build_lists_every_asset_the_notebook_reads_and_refuses_a_stale_repo_file(tmp_path):
     build = _build()
     pins = build.notebook_pins()
