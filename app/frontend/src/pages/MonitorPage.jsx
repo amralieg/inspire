@@ -97,15 +97,14 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [now, setNow] = useState(() => Date.now());
   const lastPollRef = useRef(null);
   const trackedSessionRef = useRef(null);
-  const sessionOpen = Boolean(session);
   useEffect(() => {
-    if (!sessionId || !sessionOpen || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
+    if (!sessionId || sessionRefusal || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
     let alive = true;
     const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId, runId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); setPlanId(r.planId); } }).catch(() => {});
     read();
     const stop = pollEvery(read, 30000);
     return () => { alive = false; stop(); };
-  }, [sessionId, sessionOpen, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
+  }, [sessionId, sessionRefusal, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
