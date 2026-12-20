@@ -158,3 +158,32 @@ def test_the_fallback_takes_only_a_key_so_a_grouping_column_the_use_case_names_s
     found = agent_ns["deep_grouping_suggestion"](PEER, "main.sales.franchise_sales", _discovery_profiles(region_groups=4), (), None, (), (),
                                                  None, PEER_KIND, subject="Coach regions by region")
     assert found and "region" in found.get("group_by", []), found
+
+
+# REQ-293 (c115b7n): an identifier-like column with one member per group is never the peer grouping, even when the entity key was not found.
+def test_an_id_like_column_is_never_a_peer_grouping_candidate_or_recommendation(agent_ns):
+    plan = agent_ns["implement_grouping_plan"](PEER, ["store_id", "region"], "", recommended=["store_id", "region"], kind=PEER_KIND, entity_key="")
+    assert plan["columns"] == ["region"] and plan["recommended"] == ["region"] and plan["default"] == "region", plan
+
+
+def test_a_person_who_names_an_id_like_column_still_gets_it(agent_ns):
+    plan = agent_ns["implement_grouping_plan"](PEER, ["store_id", "region"], "store_id", kind=PEER_KIND, entity_key="")
+    assert plan["applies"] is True and plan["default"] == "store_id", "the person's own Grouping wins (CLAUDE.md 6.1)"
+
+
+def test_the_id_like_column_stays_groupable_for_a_kind_that_is_not_a_peer_comparison_must_exclude(agent_ns):
+    plan = agent_ns["implement_grouping_plan"]("Anomaly Detection", ["store_id"], "", recommended=["store_id"], kind="anomaly", entity_key="")
+    assert plan["recommended"] == ["store_id"], plan
+
+
+def _fixture_profile(rows=9600):
+    col = lambda distinct: {"type_family": "string", "distinct": distinct, "null_share": 0, "top_values": []}
+    return {"main.sales.stores": {"rows": rows, "columns": {"store_id": col(48), "region": col(1)}}}
+
+
+def test_the_deep_suggestion_for_a_peer_comparison_skips_a_48_value_id_column(agent_ns):
+    deep = agent_ns["deep_grouping_suggestion"]
+    got = deep(PEER, "main.sales.stores", _fixture_profile(), kind=PEER_KIND)
+    assert not (got or {}).get("group_by"), "no real category: no suggestion, never the id"
+    other = deep("Anomaly Detection", "main.sales.stores", _fixture_profile(), kind="anomaly")
+    assert other and other["group_by"] == ["store_id"], "only a peer comparison drops it"
