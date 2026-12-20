@@ -13,6 +13,7 @@ for (const viewport of ['desktop', 'laptop']) {
   const names = (await page.getByRole('button').allInnerTexts()).filter((t) => /BELOW YOUR BAR|ABOVE|MEETS|\n[A-Z ]{6,}$/.test(t)).map((t) => t.split('\n')[0]).slice(0, Number(a.max || 40));
   res.meta = { names, served: await servedAssets(page).catch(() => []) };
   for (const [i, name] of names.entries()) {
+    if (a.only && !name.includes(a.only)) continue;
     const m = mark(log); const r = { id: `wiz_${i}_${viewport}`, uc: name, viewport, steps: [], seen: [] };
     try {
       await page.goto('about:blank'); await page.goto(`${APP}/#/build/${a.session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 5000);
