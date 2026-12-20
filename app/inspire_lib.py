@@ -63920,6 +63920,10 @@ class JobLauncher:
                            + "".join(f" {hint}." for hint in self._implement_slow_step_problems(notebook_path))
                            if outcome.get("overran") else "")
                         + " Fix the notebook so that run succeeds."
+                        + (" Each setting the error names is a widget the notebook exposes: a step must read it, so the notebook "
+                           f"{INSPIRE_SETTINGS_READ_RULE} and a step uses that variable inside the step when it runs, never a literal "
+                           "value or a copy in another top-level value; a widget no step can use is removed from the Parameters cell."
+                           if IMPLEMENT_SETTINGS_UNREAD_MARK in error else "")
                         + (" The run was denied a privilege on an object this use case does not own: write only to the result "
                            "table, register only the model the widgets name, and never catch a permission error."
                            if _IMPLEMENT_TABLE_DENIED_RE.search(error) else "")
