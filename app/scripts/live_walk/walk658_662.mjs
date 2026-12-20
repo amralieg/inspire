@@ -6,6 +6,9 @@
 import * as lib from './walklib.mjs';
 
 const ADVANCED = ['Technique', 'Kind', 'Quality', 'Databricks AI instruction', 'MVP', 'Value'];
+// The Build cell reads Build MVP, Rebuild MVP, Open MVP or Building by the row's MVP state; Generate docs reads Re-generate docs once documents exist (REQ-661, REQ-662).
+export const BUILD_LABEL = /^(Build MVP|Rebuild MVP|Open MVP|Building)/;
+export const DOCS_LABEL = /generate docs/i;
 const fail = (f, cond, why) => { if (!cond) f.push(why); return !!cond; };
 const visible = (page, name) => page.getByRole('combobox', { name, exact: true }).evaluateAll((els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height > 0).length);
 
@@ -77,13 +80,13 @@ async function row661(page) {
   const n = Math.min(await rows.count(), 5);
   let seen = 0;
   for (let i = 0; i < n; i++) {
-    const p = await rows.nth(i).evaluate((e) => {
-      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => /Generate docs/.test(x.textContent));
-      return docs ? { border: getComputedStyle(docs).borderTopWidth, dh: docs.getBoundingClientRect().height, bh: build ? build.getBoundingClientRect().height : null, deco: getComputedStyle(docs).textDecorationLine } : null;
-    });
+    const p = await rows.nth(i).evaluate((e, [bl, dl]) => {
+      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => new RegExp(bl).test(x.textContent.trim())); const docs = b.find((x) => new RegExp(dl, 'i').test(x.textContent));
+      return docs ? { buildLabel: build ? build.textContent.trim() : null, border: getComputedStyle(docs).borderTopWidth, dh: docs.getBoundingClientRect().height, bh: build ? build.getBoundingClientRect().height : null, deco: getComputedStyle(docs).textDecorationLine } : null;
+    }, [BUILD_LABEL.source, DOCS_LABEL.source]);
     if (!p) continue; seen++;
     fail(f, p.border !== '0px', `row ${i}: Generate docs has no border (a text link)`);
-    fail(f, p.bh != null && Math.abs(p.dh - p.bh) <= 1, `row ${i}: Generate docs height ${p.dh} vs Build MVP ${p.bh}`);
+    fail(f, p.bh != null && Math.abs(p.dh - p.bh) <= 1, `row ${i}: Generate docs height ${p.dh} vs ${p.buildLabel || 'build button'} ${p.bh}`);
     fail(f, p.deco !== 'underline', `row ${i}: Generate docs is underlined`);
   }
   fail(f, seen > 0, 'no row offers a Generate docs button');
@@ -95,12 +98,15 @@ async function row662(page) {
   const boxes = page.locator('[data-use-case-row] input[type=checkbox], [data-use-case-row] [role=checkbox]');
   if (!(await boxes.count())) { f.push('no use case checkbox to select'); return f; }
   await boxes.first().check({ force: true }).catch(async () => { await boxes.first().click({ force: true }); });
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: DOCS_LABEL }).click();
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  await dialog.locator('[data-doc-scope="each"]').click();
-  for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  const scope = dialog.locator('[data-doc-scope="each"]'); // single mode (one use case selected) has no scope control
+  if (await scope.count()) await scope.click();
+  for (const k of ['pptx', 'pdf', 'xlsx', 'docx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  const inf = dialog.locator('[data-doc-kind="infographic"]');
+  if ((await inf.getAttribute('aria-checked')) !== 'true') await inf.click();
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
   let clicks = 0;
