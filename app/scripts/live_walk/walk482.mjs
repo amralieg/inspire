@@ -13,32 +13,33 @@ export const spec = {
     const all = page.getByText(/^Show all \d+/).first(); if (await all.isVisible().catch(() => false)) await all.click();
     const d = page.locator('[role=dialog]');
     const body = d.locator('[data-wizard-loading]');
-    // A calculated value reopens with its saved plan (first ask only, CalculateValueDialog kept), so no plan request is made and no loading body shows.
-    // Picking a scope card that is not the pressed one makes a fresh plan ask (held 12 s by the route above); it fires 1 s after the pick settles.
-    // A use case with no date column offers only All data (pressed) and My own filter, so no fresh ask can be made: try --uc first, then the other use cases.
+    // A calculated value reopens with its saved plan (first ask only, CalculateValueDialog kept), so Next makes no plan request and no loading body shows;
+    // a use case never calculated asks the plan (held 12 s) on Next. A calculated one can also ask fresh after picking a scope card that is not the pressed one.
+    // So per use case (--uc first): open the dialog, pick another scope card when one exists, press Next, and keep the first one whose loading body appears.
     const titles = (await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((es) => es.map((e) => (e.getAttribute('aria-label') || '').replace(/^Select /, '')))).filter(Boolean);
     const cardSel = '[data-scope-choice]:not([data-scope-choice="filter"])[aria-pressed="false"]';
-    let picked = null;
+    const next = d.getByRole('button', { name: /^Next/ }).first();
+    let t0 = 0; let shown = false; const tried = [];
     for (const title of [a.uc, ...titles.filter((t) => t !== a.uc)]) {
       await page.getByText(title, { exact: true }).first().click();
       await page.locator('[data-value-calculate-again]').or(page.getByRole('button', { name: /^Calculate value/ })).first().click();
       await d.waitFor({ timeout: 20000 });
       await d.locator('[data-wizard-page]').first().waitFor({ timeout: 60000 });
       const cards = d.locator(cardSel);
-      if (await cards.first().waitFor({ timeout: 4000 }).then(() => true, () => false)) { picked = title; break; }
+      if (await cards.first().waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+        const pick = cards.locator('xpath=self::*[@data-scope-choice="all"]');
+        await ((await pick.count()) ? pick : cards).first().click();
+        await page.waitForTimeout(1500);
+      }
+      await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return b && !b.disabled; }, null, { timeout: 30000 });
+      await next.click();
+      t0 = Date.now();
+      shown = await body.waitFor({ timeout: 5000 }).then(() => true, () => false);
+      tried.push(title);
+      if (shown) { this.uc = title; break; }
       await page.keyboard.press('Escape'); await d.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
     }
-    if (!picked) throw new Error(`no use case offers a second scope card (all ${titles.length} tried)`);
-    this.uc = picked;
-    const cards = d.locator(cardSel);
-    const pick = cards.locator('xpath=self::*[@data-scope-choice="all"]');
-    await ((await pick.count()) ? pick : cards).first().click();
-    await page.waitForTimeout(1500);
-    const next = d.getByRole('button', { name: /^Next/ }).first();
-    await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return b && !b.disabled; }, null, { timeout: 30000 });
-    await next.click();
-    const t0 = Date.now();
-    await body.waitFor({ timeout: 5000 });
+    if (!shown) throw new Error(`no use case shows the loading body after Next (${tried.length} tried: saved plans reopen without a plan ask)`);
     this.msToBody = Date.now() - t0;
     this.spinNow = await d.locator(SPIN).count();
     this.footerNow = await d.locator('[data-preview-state]').locator(SPIN).count();
