@@ -3,7 +3,8 @@ import { checks, main } from './rowwalk.mjs';
 import { openDialog, assetsOf, readXlsx, DEMO } from './c104lib.mjs';
 export const DROPPED = ['Quality', 'Meets your quality bar', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility', 'What we serve', 'How it works', 'Where the value comes from', 'Business Priority Alignment', 'Strategic Goals Alignment', 'Tables Involved', 'Data Foundations', 'Primary Table', 'Data-filter columns', 'Suggested Grouping', 'Record Level', 'Result Database', 'Priority Reasons', 'Quality Reasons', 'Below Bar Reason', 'Coverage Pick Reason', 'Has Genie Code', 'Best of Best', 'Best of Best Reason', 'Key Measure', 'Elite Status', 'Verdict', 'Decision', 'Decision Owner', 'Decision Cadence', 'KPI', 'Value Driver', 'Evidence Columns', 'Join Path', 'Build Path', 'Red-Team Note'];
 export const spec = {
-  id: 'REQ-466', title: 'Excel carries none of the dropped columns and sheets', route: () => DEMO,
+  id: 'REQ-466', title: 'Excel carries none of the dropped columns and sheets', needs: ['session'],
+  route: (a) => (a.session ? `/#/review/${a.session}` : DEMO), // the demo is read-only (generate saves nothing): generating files needs a real session (--session)
   async steps(page, a) {
     a.assets = await assetsOf(page);
     const posts = []; page.on('response', async (r) => { if (r.request().method() === 'POST' && /docs/.test(r.url())) posts.push(`${r.status()} ${new URL(r.url()).pathname}`); });

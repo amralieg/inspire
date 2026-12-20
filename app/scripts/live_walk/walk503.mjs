@@ -3,7 +3,8 @@
 import { checks, main } from './rowwalk.mjs';
 import { openDialog, assetsOf, DEMO } from './c104lib.mjs';
 export const spec = {
-  id: 'REQ-503', title: 'Generate docs dialog: documents, style, Excel columns, files land', route: () => DEMO,
+  id: 'REQ-503', title: 'Generate docs dialog: documents, style, Excel columns, files land', needs: ['session'],
+  route: (a) => (a.session ? `/#/review/${a.session}` : DEMO), // the demo is read-only (generate saves nothing): generating files needs a real session (--session)
   async steps(page, a) {
     a.assets = await assetsOf(page);
     const dialog = await openDialog(page);
