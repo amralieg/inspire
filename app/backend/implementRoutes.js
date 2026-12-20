@@ -207,7 +207,7 @@ function registerImplementRoutes(app, deps) {
   const PICKED_TABLE_ROUTES = new Set(['/api/inspire/value/estimate', '/api/inspire/value/case-plan', '/api/inspire/value/scope', '/api/inspire/value/filter']);
   const pickedTablesOf = (req) => {
     const table = req.method === 'POST' && PICKED_TABLE_ROUTES.has(req.path) ? String(req.body?.table || '').trim() : '';
-    return table ? { tables: [table] } : undefined;
+    return table ? { tables: [table], withinScope: true } : undefined;
   };
   async function sessionRefusal(req, sid) {
     if (typeof deps.sessionHidden !== 'function') return HIDDEN_SESSION;
