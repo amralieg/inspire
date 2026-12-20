@@ -4,3 +4,4 @@ FIXED 4fb745c3b test_c47_cuj_c_o06 polluter app/agent/tests/unit/rc7_fix_tags_te
 Verified locally: rc7_fix_tags+rc7_value_ledger+v162 39 passed; req243+req353+v162 33 passed; req413+v140+v162 553 passed. Not run: full shard 8/10 (GitHub CI on this branch).
 OPEN other red python tests: the newest finished dev CI run read (50561695298, 00:52Z) failed python unit 7/10 and 9/10, which the merged c111 fix (cb1351e6c) targets; shard 8/10 was not in it. Newer dev runs are still pending/in progress. rc7p_work_postgres_test.py fails to collect in my local venv (missing dependency; not investigated, passes on CI).
 No Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE 8d3f816bb
