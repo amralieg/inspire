@@ -1484,7 +1484,7 @@ export default function ResultsPage({
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
           stats={[['Avg go/inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], waitingTyped ? ['Use cases', `${waitingTyped} waiting for Accept`] : ['Value calculated', `${qualityBarCounts.valued} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} mvpValue={runValue} />
       )}
       {embedded && filteredUseCases.length > 0 && (
         <div className="flex items-center gap-2 mb-4">

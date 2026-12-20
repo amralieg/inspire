@@ -22,3 +22,12 @@ export function valueChips(entries, limit = VALUE_CHIP_LIMIT) {
 export function valueQuery(db, warehouseId, extra = {}) {
   return new URLSearchParams({ inspire_database: db, warehouse_id: warehouseId, ...extra }).toString();
 }
+
+// REQ-025: the run-level total at stake and saved across its MVPs, taken from the run totals the server already sums from the same per-use-case parts
+// the cards show (backend/lib/inspireValue.js); nothing is recomputed here. null until at least one MVP has a measured value.
+export function runMvpTotals(runValue) {
+  const run = runValue?.run;
+  const mvps = Number(run?.mvps_measured) || 0;
+  if (!run || mvps < 1) return null;
+  return { atStake: Array.isArray(run.at_stake) ? run.at_stake : [], saved: Array.isArray(run.saved) ? run.saved : [], mvps };
+}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { RunValueTotal, RunValueKinds, CountNotes, RUN_VALUE_LABEL } from '../ValueTotalsPanel';
 import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
+import ValueBadge from '../ValueBadge';
+import { runMvpTotals } from '../../lib/valueLedger';
 import { moneyText } from '../ValueBox';
 import { STATUS_LABELS, statusCounts } from '../../lib/valueLabels';
 import { metricStyle } from '../../lib/metricStyle';
@@ -66,7 +68,8 @@ function ConsultantCard({ counts }) {
   );
 }
 
-export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings }) {
+export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings, mvpValue = null }) {
+  const mvpTotals = runMvpTotals(mvpValue);
   const showConsultant = consultantPrefs().enabled && counts?.mvps !== null; // c35: no figure until the MVP count has loaded, so it never reads low then jumps
   const [why, setWhy] = useState(false);
   return (
@@ -97,6 +100,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
         <ValueCard value={value} why={why} setWhy={setWhy} />
         {showConsultant && <ConsultantCard counts={counts} />}
       </div>
+      {mvpTotals && <ValueBadge atStake={mvpTotals.atStake} saved={mvpTotals.saved} mvps={mvpTotals.mvps} className="mt-4" />}
     </section>
   );
 }
