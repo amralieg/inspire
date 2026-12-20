@@ -29,7 +29,7 @@ def test_deep_value_writes_progress_steps_while_calls_run(agent_ns, monkeypatch)
     worker = make_inspire(agent_ns, ai_agent=types.SimpleNamespace(_call_ai_query=call))
     worker._emit_pipeline_status = lambda **kw: steps.append(kw) or 1
     agent_ns["DatabricksInspire"]._deep_value_shortlist(worker, use_cases(8))
-    mine = [s for s in steps if s["step_name"] == "Deep Value"]
+    mine = [s for s in steps if s["step_name"] == agent_ns["PROMPT_STORY_TITLES"]["deep_value"][1]]
     assert mine and mine[0]["status"] == "started" and mine[-1]["status"] == "ended_success"
     progress = [s for s in mine if s["sub_step_name"] == "Progress"]
     assert len(progress) >= 2, [s["sub_step_name"] for s in mine]

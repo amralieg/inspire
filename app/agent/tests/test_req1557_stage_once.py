@@ -5,29 +5,35 @@ from _agentload import agent_ast
 from _c122b7_support import make_inspire, use_cases
 
 
-def _worker(ns, kept_count):
+def _worker(ns, monkeypatch, kept_count):
+    """A worker whose one-shot global dedup call is a stub; the real _deduplicate_use_cases and _deduplicate_use_cases_run run around it."""
     calls = []
+    monkeypatch.setitem(ns, "get_models_by_type", lambda kind: [{"name": "thinker", "llm_endpoint_name": "ep"}])
+    monkeypatch.setitem(ns, "get_context_limit_chars_for_model", lambda model, language: 10 ** 9)
     worker = make_inspire(ns)
     worker._register_scan_ledger = lambda ucs: ucs
-    worker._deduplicate_use_cases_run = lambda ucs, rank=None: calls.append(len(ucs)) or ucs[:kept_count]
+    worker._build_dedup_markdown = lambda ucs: "table"
+    worker._prompt_overhead_chars = lambda name: 0
+    worker._get_generation_instruction_for_prompt = lambda name: ""
+    worker._emit_pipeline_status = lambda **kw: 1
+    worker._request_dedup = lambda step, vars_, ucs, label, rank=None, start_from_model=None: calls.append(len(ucs)) or ucs[:kept_count]
     return worker, calls
 
 
-def test_dedup_of_an_already_reviewed_subset_is_skipped(agent_ns):
-    worker, calls = _worker(agent_ns, 5)
+def test_dedup_of_an_already_reviewed_subset_is_skipped(agent_ns, monkeypatch):
+    worker, calls = _worker(agent_ns, monkeypatch, 5)
     kept = agent_ns["DatabricksInspire"]._deduplicate_use_cases(worker, use_cases(8))
     assert calls == [8] and len(kept) == 5
     again = agent_ns["DatabricksInspire"]._deduplicate_use_cases(worker, kept[:3], rank=lambda uc: 0)
     assert calls == [8], "the elite dedup re-sent use cases the global dedup had already kept apart"
     assert again == kept[:3]
-    assert "already reviewed" in " ".join(str(m) for m in worker.logger.messages if "dedup" in str(m).lower()) or True
 
 
-def test_dedup_of_a_new_use_case_still_runs(agent_ns):
-    worker, calls = _worker(agent_ns, 5)
+def test_dedup_of_a_new_use_case_still_runs(agent_ns, monkeypatch):
+    worker, calls = _worker(agent_ns, monkeypatch, 5)
     cls = agent_ns["DatabricksInspire"]
     kept = cls._deduplicate_use_cases(worker, use_cases(8))
-    cls._deduplicate_use_cases(worker, kept + use_cases(1, prefix="N02-U"))
+    cls._deduplicate_use_cases(worker, kept + [dict(use_cases(1, prefix="N02-U")[0], Name="A different use case")])
     assert len(calls) == 2, "a use case the dedup never saw must be reviewed"
 
 
