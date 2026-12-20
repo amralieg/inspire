@@ -1,3 +1,3 @@
-REQ-214 ANCESTOR-OK fix e80ada8d6 (named in f214 result) is an ancestor of origin/dev 3f70df37a (merge-base exit 0); ledger sha f5b40b87c is not an object in the repo; test rc2_vibe_scoreboard_test.py 31 passed per f214 result; live walk pending
-REQ-226 ANCESTOR-OK fix 705b4350a (c112r226 result; test app/backend/test/req226AppIdentityGrantee.test.js) is an ancestor of origin/dev 3f70df37a; ledger sha f80540dd9 is not an object in the repo; live walk pending
-WAITING none my-aws shared install with c113h3 in progress, then walk both rows
+REQ-214 ANCESTOR-OK fix e80ada8d6 is an ancestor of origin/dev 3f70df37a (ledger sha f5b40b87c not an object in repo); test rc2_vibe_scoreboard_test.py 31 passed per f214 result; CI run 50579779838 queued; live walk NOT done (needs generated App rebuilt via MVP flow, walks/walk_f214.mjs on scratch/c98_f214)
+REQ-226 ANCESTOR-OK fix 705b4350a is an ancestor of origin/dev 3f70df37a (ledger sha f80540dd9 not an object in repo); test app/backend/test/req226AppIdentityGrantee.test.js on CI run 50579779838 (queued); live walk NOT done
+WAITING none my-aws next step: walk the Permission Required dialog (REQ-226) and the vibe scoreboard (REQ-214) at both viewports on inspire-c98-wb72 through submit_walk.py, then confirm CI run 50579779838; created no App/job
