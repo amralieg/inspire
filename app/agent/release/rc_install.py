@@ -1,5 +1,6 @@
 import argparse
 import base64
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -495,16 +496,19 @@ def main():
     app_name = args.app or default_app(args.tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
-    key = f"{args.tag}-{args.label}" if args.label else args.tag
     w = client()
     ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
     pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
-    with owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
-                                         keep_on_success=not args.delete_app, log=say):
+    # only the "all" stage can create the App; "verify" reads a finished install and must not probe or delete anything
+    guard = (owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
+                                             keep_on_success=not args.delete_app, log=say)
+             if args.stage == "all" else contextlib.nullcontext())
+    with guard:
         run_install(args, w, app_name, work)
 
 
 def run_install(args, w, app_name, work):
+    key = f"{args.tag}-{args.label}" if args.label else args.tag
     me = w.current_user.me().user_name
     folder = f"/Users/{me}/{WORKSPACE_FOLDER}/{key}"
     state_path = W40 / f"{key}_install.json"
