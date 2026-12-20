@@ -385,7 +385,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        code, out = run(["node", "--test"] + rel, cwd, test_host_env(dict(os.environ)))  # REQ-1124: test servers bind the job IP, not loopback
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
