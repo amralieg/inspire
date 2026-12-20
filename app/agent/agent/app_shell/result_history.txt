@@ -4609,9 +4609,17 @@ def inspire_record_denominator(key, count):
     if key not in {rule[0] for rule in INSPIRE_DENOMINATOR_RULES.values()}:
         raise ValueError(f"inspire_record_denominator takes one of {', '.join(sorted({r[0] for r in INSPIRE_DENOMINATOR_RULES.values()}))}, "
                          f"not {key!r}")
-    value = float(count)
-    if not _inspire_math.isfinite(value) or value < 0:
-        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, not {count!r}")
+    if count is None:
+        # g1469d: a count the run never measured (no baseline was computed) is unknown, never a number: nothing is recorded, so the
+        # criterion keeps its failure and the run stays not reliable (inspire_apply_denominators).
+        INSPIRE_DENOMINATORS.pop(key, None)
+        return None
+    try:
+        value = float(count)
+    except (TypeError, ValueError):
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}") from None
+    if isinstance(count, bool) or not _inspire_math.isfinite(value) or value < 0:
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}")
     INSPIRE_DENOMINATORS[key] = value
     return count
 

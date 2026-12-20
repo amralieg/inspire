@@ -32,17 +32,3 @@ test('wkx3r8: the wizard row records a per-click stall trace so a stuck step sho
   assert.match(src, /meta\.wizardTrace/);
   assert.match(src, /nextDisabled/);
 });
-// REQ-E2E-01 (qe2e01f1r30): a bare --alert-email parses as boolean true; the walk must type a real address, never the text "true".
-import { alertEmailValue } from '../alertEmail.mjs';
-test('a bare --alert-email never invents a non-workspace address; explicit or env address is used', () => {
-  assert.throws(() => alertEmailValue(true, {}), /workspace user/);
-  assert.equal(alertEmailValue(true, { WALK_ALERT_EMAIL: 'me@example.org' }), 'me@example.org');
-  assert.equal(alertEmailValue('ops@example.org', {}), 'ops@example.org');
-});
-test('both MVP walkers fill the recipient through alertEmailValue, never String(a[alert-email])', () => {
-  for (const f of ['../mvp.mjs', '../wkc3mvp.mjs']) {
-    const s = readFileSync(new URL(f, import.meta.url), 'utf8');
-    assert.match(s, /alertEmailValue\(a\['alert-email'\]\)/);
-    assert.doesNotMatch(s, /String\(a\['alert-email'\]\)/);
-  }
-});

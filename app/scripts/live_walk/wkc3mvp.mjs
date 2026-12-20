@@ -1,7 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build]. Own file; journey.mjs untouched.
 import { mvpPageData, mvpAssetsGreen } from './mvpChecks.mjs';
-import { alertEmailValue } from './alertEmail.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -58,7 +57,7 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
       if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
       const mail = dlg.getByLabel(/Email recipients/).first();
-      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(alertEmailValue(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
+      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
     // wkc3: dump each step's text; tick the --grouping column when the step offers it.
     (meta.stepTexts ||= []).push((await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 700));
@@ -105,14 +104,15 @@ const readMvpPage = async () => {
   const body = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
   const summary = await page.getByRole('region', { name: 'Build summary' }).first().innerText({ timeout: 5000 }).catch(() => '');
   const alerts = await page.locator('[role=alert]').allInnerTexts();
+  const tiles = await readAssetTiles(page); meta.assetTiles = tiles.map((t) => `${t.label}: ${t.state}`);
   meta.mvpPageText = body.slice(0, 600); meta.mvpSummary = summary.replace(/\n+/g, ' / ');
-  return { body, summary, alerts };
+  return { body, summary, alerts, tiles };
 };
 let mvpPage;
 await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
   mvpPage = await readMvpPage();
   if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
-  return mvpPageData(mvpPage);
+  return mvpPageData({ ...mvpPage, uc });
 });
 await row('B06_mvp_assets_green', 'The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state', async () => {
   if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };

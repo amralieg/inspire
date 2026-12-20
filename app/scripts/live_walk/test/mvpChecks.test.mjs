@@ -131,11 +131,39 @@ test('B01 must-fail: no button at all, or Open MVP when a build must start, is c
   assert.match(mvpListRow({ labels: ['Open MVP'], named: true, noStart: false }).cause, /no Build MVP button/);
 });
 
-import { signedOut } from '../mvpChecks.mjs';
-test('M02 a sign-in redirect is detected so the Monitor wait stops at once', () => {
-  assert.equal(signedOut('https://ws.example/login.html?next_url=%2Foidc%2Foauth2%2Fv2.0%2Fauthorize#/monitor/1'), true);
-  assert.equal(signedOut('https://app.example/#/monitor/1'), false);
-  assert.equal(signedOut(undefined), false);
+test('B05 REQ-1170: the session-wide banner naming another use case building does not fail the opened, built use case', () => {
+  const body = 'Build summary / 1 MVP building now Answer Sales and Payment Questions / Recommend Next Product to Each Customer / score 5.3 / Open App / MVP READY WITH WARNINGS';
+  const summary = '1 MVP building now Answer Sales and Payment Questions';
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Recommend Next Product to Each Customer' }).rag, 'PASS');
+  // the banner names the opened use case itself, or no use case is given: still a failure
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Answer Sales and Payment Questions' }).rag, 'FAIL');
+  assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
+  // the opened use case has no card with Open App: still an empty shell
+  assert.equal(mvpPageData({ summary, alerts: [], body: 'Build summary / ' + summary, uc: 'Recommend Next Product to Each Customer' }).rag, 'FAIL');
+});
+
+test('B06 asks only for the assets the build header lists as delivered (REQ-1197)', () => {
+  const page = 'Build / 2 Genie Agents, 2 Apps delivered / Show use cases with / Dashboard 0 / Genie Agent 2 / Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
+  assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
+});
+
+// REQ-E2E-01: the Build page names the alert tile "Alerts" (ASSET_TILES), so B06 must read "Alerts OK" as the alert state, not only "Alert OK".
+test('B06 reads the plural Alerts tile label as the alert state', () => {
+  const base = 'App Running / Dashboard Published / Genie Agent Live';
+  for (const state of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `${base} / Alerts / ${state}` }).rag, 'PASS', state);
+  assert.match(mvpAssetsGreen({ body: `${base} / Alerts / Check failed` }).cause, /Check failed/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Alerts / 0` }).cause, /not green: Alert$/);
+});
+
+// REQ-E2E-01: the asset tiles sit in the use-case card below the fold; B06 reads each tile's own label and state, so a body without them still verdicts on the tiles.
+test('B06 reads the asset tile states passed beside the page body', () => {
+  const body = 'Build / 1 alert delivered / Show use cases with / Alert 1';
+  const tiles = [['App', 'Running'], ['Dashboard', 'Published'], ['Genie Agent', 'Live'], ['Alerts', 'Not checked yet']].map(([label, state]) => ({ label, state }));
+  assert.equal(mvpAssetsGreen({ body, tiles }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body, tiles: tiles.map((t) => (t.label === 'Alerts' ? { ...t, state: 'Checking 4 of 6' } : t)) }).cause, /not green: Alert$/);
+  assert.match(mvpAssetsGreen({ body, tiles: tiles.map((t) => (t.label === 'Alerts' ? { ...t, state: 'Check failed' } : t)) }).cause, /Check failed/);
 });
 
 // REQ-E2E-01: the Build page names the alert tile "Alerts" (ASSET_TILES), so B06 must read "Alerts OK" as the alert state, not only "Alert OK".

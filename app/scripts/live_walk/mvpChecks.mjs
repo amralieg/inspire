@@ -7,23 +7,47 @@ const ALERT_BAD = /Build failed|The request failed/i;
 // Asset state labels the Build page shows in error tone (frontend/src/lib/implementControl.js).
 const ASSET_BAD = /Compute failed|Cannot read|In the trash|Check failed|Runs unknown|App (?:crashed|error|failed)/i;
 
-export function mvpPageData({ summary = '', alerts = [] }) {
+export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
   if (!summary.trim()) return { rag: 'FAIL', cause: 'empty shell: no Build summary on the page' };
   const bad = ALERT_BAD.exec(alerts.join(' / '));
   if (bad) return { rag: 'FAIL', cause: `page alert shows "${bad[0]}"` };
   const ready = SUMMARY_READY.exec(summary);
+  // REQ-1170: the Build summary is session-wide; a banner naming only OTHER use cases building does not make the opened, built use case an empty shell.
+  if (uc && !ready && /building now/i.test(summary) && !summary.toLowerCase().includes(uc.toLowerCase()) && body.includes(uc) && /Open App/.test(body)) return { rag: 'PASS' };
   if (SUMMARY_EMPTY.test(summary) || !ready) return { rag: 'FAIL', cause: `empty shell: Build summary reads "${summary.replace(/\s+/g, ' ').slice(0, 80)}"` };
   if (!Number(ready[1])) return { rag: 'FAIL', cause: `no MVP ready: "${ready[0]}"` };
   return { rag: 'PASS' };
 }
 
+// Each asset tile's label and state on the open Build page, once no tile says "Checking" (up to 90 s); scrolls the tile row into view first.
+export async function readAssetTiles(page) {
+  await page.locator('[data-asset-tiles]').first().scrollIntoViewIfNeeded({ timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => ![...document.querySelectorAll('[data-tile-state]')].some((e) => /^Checking/.test(e.innerText.trim())), null, { timeout: 90000 }).catch(() => {});
+  return page.locator('[data-asset-tile]').evaluateAll((els) => els.map((e) => ({ label: e.querySelector('[data-tile-label]')?.innerText.trim() || '', state: e.querySelector('[data-tile-state]')?.innerText.trim() || '' })));
+}
+
+// The assets the Build page header lists as delivered, as a Set of the labels below, or null when the page has no such line (then all four are asked).
+export function deliveredAssets(text) {
+  const line = /((?:\d+ (?:Genie Agents?|Apps?|Dashboards?|Alerts?)(?:, | and )?)+) delivered/i.exec(text);
+  if (!line) return null;
+  const names = { genie: 'Genie Agent', app: 'App', dashboard: 'Dashboard', alert: 'Alert' };
+  return new Set([...line[1].matchAll(/(\d+) (genie|app|dashboard|alert)/gi)].filter((m) => Number(m[1])).map((m) => names[m[2].toLowerCase()]));
+}
+
 // E2E-01 spec (app/docs/requirements/ledger.md): "run MVP -> App/dashboard/Genie/alert green". Green = App Running, Dashboard Published, Genie Agent Live, an Alert present and OK, Triggered or Not checked yet, no asset in an error state.
-export function mvpAssetsGreen({ body = '' }) {
-  const text = body.replace(/\s+/g, ' ');
+// `tiles` is each asset tile's own label and state ([data-asset-tile]), read after the tiles stop saying "Checking"; they sit in the use-case card below the fold, so the page body alone may not carry them.
+export function mvpAssetsGreen({ body = '', tiles = [] }) {
+  const text = [body, ...tiles.map((t) => `${t.label} / ${t.state}`)].join(' / ').replace(/\s+/g, ' ');
   const bad = ASSET_BAD.exec(text);
   // The cause carries the page text around the match, so a prose hit is told from an asset tile state without a rerun.
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}" in "...${text.slice(Math.max(0, bad.index - 120), bad.index + bad[0].length + 160)}..."` };
+<<<<<<< HEAD
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alerts?\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
+=======
+  // REQ-1197: when the page header says what the build delivered ("2 Genie Agents, 2 Apps delivered"), only those assets are asked to be green; an asset the spec never requested is not a defect.
+  const asked = deliveredAssets(text);
+  const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alerts?\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([n]) => !asked || asked.has(n)).filter(([, re]) => !re.test(text)).map(([n]) => n);
+>>>>>>> origin/scratch/c98_qe2e01f1r5
   // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
   const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
   if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}`, seen: missing.map((n) => `${n} seen: ${seen(n)}`).join('; ') };
@@ -53,8 +77,6 @@ export function mvpStorageStep({ steps = [] }) {
   return { rag: 'PASS', decided: line[0] };
 }
 
-// M02: a Monitor wait that landed on the workspace sign-in page (bearer token expired) can never read a job line; stop at once instead of polling for 95 min.
-export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
 
