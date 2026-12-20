@@ -16,6 +16,13 @@ export function judge(dialogText, statements) {
   if (roles.length && !/\b(group|read access|these commands give)\b/i.test(copy)) f.push('the dialog never says who receives the admins grant');
   return f;
 }
+// Pure: the use case to build = the wanted one, else the first whose row offers a Build/Rebuild MVP button. A row already building has no such button, so picking titles[0] blindly timed out (run 477605578682037).
+export function pickBuildable(rows, want) {
+  const ok = rows.filter((r) => r.canBuild);
+  if (want) return ok.find((r) => r.title === want)?.title ?? null;
+  return ok[0]?.title ?? null;
+}
+export const BUILD_BTN = /^(Re)?build MVP/i;
 export const spec = {
   id: 'REQ-226', title: 'Build Permission Required dialog names its grantees', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -24,9 +31,13 @@ export const spec = {
     await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).first().waitFor({ timeout: 90000 });
     const titles = await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).evaluateAll((es) => es.map((e) => e.getAttribute('aria-label').replace(/^Select /, '')));
     a.titles = titles;
-    const uc = a.uc || titles[0];
-    const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /^(Re)?build MVP/i }) }).last();
-    await row.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+    const rowOf = (t) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${t}`, exact: true }) }).filter({ has: page.getByRole('button', { name: BUILD_BTN }) }).last();
+    const rows = [];
+    for (const t of titles) rows.push({ title: t, canBuild: (await rowOf(t).count()) > 0 });
+    a.buildable = rows;
+    const uc = pickBuildable(rows, a.uc);
+    if (!uc) throw new Error(`no use case row offers Build MVP (rows: ${rows.map((r) => `${r.title}=${r.canBuild}`).join(', ')})`);
+    await rowOf(uc).getByRole('button', { name: BUILD_BTN }).first().click({ timeout: 15000 });
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     a.chosen = uc; a.clicks = [`Select ${uc}`, 'Build MVP'];
     const perm = page.locator('[data-permission-dialog]');
