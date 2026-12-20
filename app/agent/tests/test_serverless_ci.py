@@ -274,18 +274,32 @@ def test_node_suites_get_a_node_of_the_jobs_architecture_through_the_proxy(tmp_p
         r.node_toolchain(str(tmp_path / "bad"), "aarch64", opener=served.__getitem__)
 
 
-def test_npm_ci_runs_through_the_proxy_in_the_three_package_dirs(tmp_path):
+def test_each_node_suite_installs_builds_and_runs_where_its_github_ci_job_does(tmp_path):
+    """REQ-1474: the shell suite failed on serverless with ERR_MODULE_NOT_FOUND 'playwright' (run 720339186725576) because packages were
+    installed only under app/: each suite now runs npm ci, chromium, build and node --test in its own CI job's folders."""
     r = _runner()
-    for d in ("app/frontend", "app", "app/backend"):
+    shell = "app/agent/agent/app_shell/web"
+    for d in ("app/frontend", "app/backend", shell):
         (tmp_path / d).mkdir(parents=True, exist_ok=True)
         (tmp_path / d / "package-lock.json").write_text("{}")
+    rel = lambda c: os.path.relpath(c, str(tmp_path))  # noqa: E731
     calls = []
-    r.npm_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=lambda cmd, cwd, env: calls.append((cmd, cwd)) or (0, ""))
-    assert [os.path.relpath(c, str(tmp_path)) for _, c in calls] == ["app/frontend", "app", "app/backend"]
-    for cmd, cwd in calls:
-        assert cmd[:3] == ["node", "npm-cli.js", "ci"] and "--ignore-scripts" in cmd and "--replace-registry-host=always" in cmd
-        assert r.NPM_REGISTRY in cmd and ("--omit=dev" in cmd) == cwd.endswith("backend")
-    with pytest.raises(RuntimeError, match="npm ci failed in app/frontend"):
+    rec = lambda cmd, cwd, env: calls.append((cmd, rel(cwd))) or (0, "")  # noqa: E731
+    r.npm_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=rec, suite="backend")
+    assert [c for _, c in calls] == ["app/backend", "app/frontend"]
+    for cmd, _ in calls:
+        assert cmd[:3] == ["node", "npm-cli.js", "ci"] and "--ignore-scripts" in cmd and "--replace-registry-host=always" in cmd and r.NPM_REGISTRY in cmd
+    calls.clear()
+    cli = tmp_path / shell / "node_modules" / "playwright" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("")
+    r.npm_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=rec, suite="shell")
+    r.playwright_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=rec, suite="shell")
+    assert calls == [(["node", "npm-cli.js", "ci"] + r.NPM_FLAGS, shell), (["node", str(cli), "install", "chromium"], shell),
+                     (["node", "npm-cli.js", "run", "-s", "build"], shell)]
+    assert r.NODE_SUITE_SETUP["shell"]["cwd"] == shell and r.NODE_SUITE_SETUP["frontend"]["cwd"] == "app/frontend"
+    assert "--test-global-setup=test/ui/prebundle.mjs" in r.NODE_SUITE_SETUP["frontend"]["flags"]
+    with pytest.raises(RuntimeError, match="npm ci failed in app/backend"):
         r.npm_install(str(tmp_path), {}, ["x"], runner=lambda cmd, cwd, env: (1, "boom"))
 
 
@@ -296,7 +310,7 @@ def test_node_suites_fetch_from_the_registry_serverless_reaches_and_the_lockfile
     assert "npm-proxy" not in r.NPM_REGISTRY
     app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
     hosts = set()
-    for rel in ("package-lock.json", "backend/package-lock.json", "frontend/package-lock.json"):
+    for rel in ("package-lock.json", "backend/package-lock.json", "frontend/package-lock.json", "agent/agent/app_shell/web/package-lock.json"):
         with open(os.path.join(app, rel)) as fh:
             hosts |= set(re.findall(r'"resolved": "(https://[^/"]+)', fh.read()))
     assert hosts == {r.NPM_REGISTRY}

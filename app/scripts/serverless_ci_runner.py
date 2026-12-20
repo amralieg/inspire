@@ -80,7 +80,15 @@ NPM_REGISTRY = "https://registry.npmjs.org"
 NODE_VERSION = "24.24.0"
 NPM_VERSION = "11.6.2"
 NODE_ARCH = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "x64", "amd64": "x64"}
-NPM_INSTALL_DIRS = (("app/frontend", False), ("app", False), ("app/backend", True))  # (dir, --omit=dev)
+# Per node suite, the steps of its GitHub CI job (.github/workflows/ci.yml) and repo CLAUDE.md section 3: npm ci folders, the folder whose
+# playwright pins chromium, whether `npm run build` runs, the folder node --test runs from, and its flags.
+NODE_SUITE_SETUP = {
+    "backend": {"npm": ("app/backend", "app/frontend"), "playwright": "app/frontend", "build": False, "cwd": "app", "flags": []},
+    "frontend": {"npm": ("app/backend", "app/frontend"), "playwright": "app/frontend", "build": False, "cwd": "app/frontend",
+                 "flags": ["--test-global-setup=test/ui/prebundle.mjs", "--test-timeout=120000"]},
+    "shell": {"npm": ("app/agent/agent/app_shell/web",), "playwright": "app/agent/agent/app_shell/web", "build": True,
+              "cwd": "app/agent/agent/app_shell/web", "flags": ["--test-timeout=120000"]},
+}
 NPM_FLAGS = ["--registry", NPM_REGISTRY, "--replace-registry-host=always", "--ignore-scripts", "--no-audit", "--no-fund"]
 
 
@@ -128,35 +136,40 @@ def node_toolchain(work, machine=None, opener=None):
     return env, [os.path.join(node_bin, "node"), os.path.join(npm_dir, "bin", "npm-cli.js")]
 
 
-def npm_install(root, env, npm_cmd, runner=None):
-    """npm ci in app/frontend, app and app/backend (--omit=dev there); a failure raises with the npm output."""
+def npm_install(root, env, npm_cmd, runner=None, suite="backend"):
+    """npm ci in the suite's package folders (NODE_SUITE_SETUP); a failure raises with the npm output."""
     runner = runner or run
-    for rel, omit_dev in NPM_INSTALL_DIRS:
+    for rel in NODE_SUITE_SETUP[suite]["npm"]:
         d = os.path.join(root, rel)
         if not os.path.exists(os.path.join(d, "package-lock.json")):
             continue
-        code, out = runner(npm_cmd + ["ci"] + NPM_FLAGS + (["--omit=dev"] if omit_dev else []), d, env)
+        code, out = runner(npm_cmd + ["ci"] + NPM_FLAGS, d, env)
         if code:
             raise RuntimeError("npm ci failed in %s (rc=%d): %s" % (rel, code, out[-1500:]))
 
 
-def playwright_install(root, env, npm_cmd, runner=None):
-    """The browser tests drive the chromium build the frontend's playwright pins (GitHub CI: .github/actions/playwright); fetch it into the
-    job's own cache. No-op when the frontend has no playwright; a failure raises with the installer output."""
+def playwright_install(root, env, npm_cmd, runner=None, suite="backend"):
+    """The browser tests drive the chromium build the suite's playwright pins (GitHub CI: .github/actions/playwright); fetch it into the
+    job's own cache, then run the suite's build step. No-op without playwright; a failure raises with the output."""
     runner = runner or run
-    d = os.path.join(root, "app", "frontend")
+    setup = NODE_SUITE_SETUP[suite]
+    d = os.path.join(root, setup["playwright"])
     cli = os.path.join(d, "node_modules", "playwright", "cli.js")
-    if not os.path.exists(cli):
-        return
-    code, out = runner([npm_cmd[0], cli, "install", "chromium"], d, env)
-    if code:
-        raise RuntimeError("playwright install chromium failed (rc=%d): %s" % (code, out[-1500:]))
+    if os.path.exists(cli):
+        code, out = runner([npm_cmd[0], cli, "install", "chromium"], d, env)
+        if code:
+            raise RuntimeError("playwright install chromium failed (rc=%d): %s" % (code, out[-1500:]))
+    if setup["build"]:
+        code, out = runner(npm_cmd + ["run", "-s", "build"], os.path.join(root, setup["cwd"]), env)
+        if code:
+            raise RuntimeError("npm run build failed in %s (rc=%d): %s" % (setup["cwd"], code, out[-1500:]))
 
 
-def run_node_suite(root, files, env):
-    """node --test on repo-relative files, from app/ (as CI does); returns (rc, output)."""
-    cwd = os.path.join(root, "app")
-    return run(["node", "--test"] + [os.path.relpath(os.path.join(root, f), cwd) for f in files], cwd, env)  # env PATH starts with our node
+def run_node_suite(root, files, env, suite="backend"):
+    """node --test on repo-relative files from the suite's own folder with its flags (repo CLAUDE.md section 3); returns (rc, output)."""
+    setup = NODE_SUITE_SETUP[suite]
+    cwd = os.path.join(root, setup["cwd"])
+    return run(["node", "--test"] + setup["flags"] + [os.path.relpath(os.path.join(root, f), cwd) for f in files], cwd, env)  # PATH starts with our node
 
 
 def parse_shard(text):
@@ -343,9 +356,9 @@ def main(sha, suite, shard, files_globs, snapshot):
             detail = "pytest died on signal rc=%d" % code
     else:
         env, npm_cmd = node_toolchain(work)
-        npm_install(root, env, npm_cmd)
-        playwright_install(root, env, npm_cmd)
-        code, out = run_node_suite(root, mine, env)
+        npm_install(root, env, npm_cmd, suite=use)
+        playwright_install(root, env, npm_cmd, suite=use)
+        code, out = run_node_suite(root, mine, env, suite=use)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
