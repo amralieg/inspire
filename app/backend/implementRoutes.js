@@ -2686,6 +2686,14 @@ function registerImplementRoutes(app, deps) {
       const oneModel = sent.name === GR.GROUP_BY && GR.fitsOneModel(useCase && useCase.analytics_technique, useCase && useCase.use_case_kind);
       const refused = oneModel ? GR.oneModelProblem(sent.value, true) : '';
       if (refused) return res.status(400).json({ error: refused });
+      // REQ-1482: a run starts from the saved Grouping, so a column saved before the use case was known to fit one model is refused here with the
+      // same reason, before a notebook is started that would reject it.
+      if (action === 'run' && GR.fitsOneModel(useCase && useCase.analytics_technique, useCase && useCase.use_case_kind)) {
+        const held = await callApp(req, target, 'GET', `/api/settings?page=${encodeURIComponent(target.page)}`).catch(() => null);
+        const saved = held && held.ok && Array.isArray(held.data.settings) ? held.data.settings.find((s) => s && s.name === GR.GROUP_BY) : null;
+        const problem = saved ? GR.oneModelProblem(saved.value, true) : '';
+        if (problem) return res.status(400).json({ error: problem });
+      }
       const body = { page: target.page, ...Object.fromEntries(keys.filter((key) => sent[key] !== undefined).map((key) => [key, sent[key]])) };
       let got;
       try {
