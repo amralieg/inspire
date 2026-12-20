@@ -1960,6 +1960,8 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, Math.min(deadline, Date.now() + grantWaitMs()), null, ahead), Math.max(deadline - Date.now(), 0), LATE);
     const granted = grantRead === LATE ? null : grantRead;
     if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
+    // The grant reads end at the grant wait (grantWaitMs, 3 s), earlier than the budget, and answer with what they had (`cut`): that is partial too.
+    const grantsPartial = grantRead === LATE || Boolean(granted && granted.cut);
     if (granted) {
       const offered = grantedCatalogList(catalogs, granted);
       // SEC-18: `picked` (comma-separated catalog names) narrows the ask to the catalogs the person is asking about.
@@ -1967,6 +1969,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       const permission = partialPermission(offered, SP_CLIENT_ID, picked.length ? picked : null);
       const browseOnly = unreadableCatalogs.map((c) => inspireStateOf(c, granted));
       return res.json({ catalogs: [...offered, ...browseOnly].sort((a, b) => a.name.localeCompare(b.name)), source, spGrants: true, truncated: truncatedByRest(restCut, byName, countAfterRest),
+        ...(grantsPartial ? PICKER_PARTIAL : {}),
         ...(permission ? { permissions: [permission] } : {}) });
     }
     res.json({
@@ -1974,7 +1977,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       source,
       truncated: restCut && byName.size === countAfterRest,
       restError: restErr && catalogs.length === 0 ? restErr : undefined,
-      ...(grantRead === LATE ? PICKER_PARTIAL : {}),
+      ...(grantsPartial ? PICKER_PARTIAL : {}),
     });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);

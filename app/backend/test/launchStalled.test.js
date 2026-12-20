@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('./support/serverApp');
 
-test.after(() => { S.stopServer(); delete process.env.INSPIRE_LAUNCH_CHECK_MS; delete process.env.INSPIRE_PICKER_BUDGET_MS; });
+test.after(() => { S.stopServer(); delete process.env.INSPIRE_LAUNCH_CHECK_MS; delete process.env.INSPIRE_PICKER_BUDGET_MS; delete process.env.INSPIRE_GRANT_WAIT_MS; });
 
 const PERSON = 'launcher@example.com';
 const SCHEMA = 'inspire_kinds_rc7._inspire';
@@ -49,6 +49,19 @@ test('the catalog list answers inside its budget with a labelled partial result 
   S.reset({ holdFetch: stalledGrants });
   process.env.INSPIRE_PICKER_BUDGET_MS = '400';
   const got = await within(S.request('GET', '/api/catalogs?warehouse_id=wh1', { person: PERSON }), 5000);
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.partial, true, got.text.slice(0, 300));
+  assert.match(got.data.partial_note, /time budget/);
+  assert.ok(got.data.catalogs.length > 0, 'the catalogs read so far are still listed');
+});
+
+// The grant reads end at their own wait (INSPIRE_GRANT_WAIT_MS), well before the picker budget: the list is still labelled partial.
+test('the catalog list is labelled partial when the grant reads end at the grant wait, before the budget (RC11K3-K01-01)', async () => {
+  S.reset({ holdFetch: stalledGrants });
+  process.env.INSPIRE_PICKER_BUDGET_MS = '6000';
+  process.env.INSPIRE_GRANT_WAIT_MS = '300';
+  const got = await within(S.request('GET', '/api/catalogs?warehouse_id=wh1', { person: PERSON }), 5000);
+  delete process.env.INSPIRE_GRANT_WAIT_MS;
   assert.equal(got.status, 200, got.text.slice(0, 300));
   assert.equal(got.data.partial, true, got.text.slice(0, 300));
   assert.match(got.data.partial_note, /time budget/);
