@@ -55,7 +55,7 @@ export function useActs({ pageId, similarBy, onActed, labelOf }) {
   }, [pageId, onActed, toast]);
   // One write shape: every record write names its registry action; the server builds the values from it (shell_actions.py).
   const write = async (body, values, { said, about, nameOf, action = 'update', reopen } = {}) => {
-    const out = await actRecords({ page: pageId, ...body, action, values, rows: true });
+    const out = await actRecords({ page: pageId, ...body, action, values });
     const outcome = actOutcome(out);
     if (outcome.batch) last.current = outcome.batch;
     setConflicts(outcome.conflicts ? outcome : null);
