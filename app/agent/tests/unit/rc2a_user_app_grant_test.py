@@ -184,3 +184,27 @@ def test_no_app_or_no_views_means_nothing_is_granted_again(agent_ns):
     assert obj._implement_regrant_app_readers({}, {"app": {"access_mode": "user", "views": []}}, "riverside-assets") == []
     assert obj._implement_regrant_app_readers({}, {}, "riverside-assets") == []
     assert spark.statements == []
+
+
+# REQ-226: the grantee of the audience grant is read from the App's live sharing, never named. The workspace group admins (a new App is
+# always shared with it, CAN_MANAGE) and the App's own service principal are never a grantee and never named in a Permission Required entry.
+def test_the_audience_grant_never_names_admins_or_the_app_identity_as_a_grantee(agent_ns):
+    spark = FakeSpark(refuse=["GRANT"])
+    obj = _build(agent_ns, spark)
+    obj._implement_api = lambda method, path, query=None, **kw: APP_ACL
+    permissions = []
+    audience, problems = _audience_pass(obj, permissions)
+    assert problems == []
+    granted = {s.rsplit(" TO ", 1)[1].strip("`") for s in spark.statements}
+    assert granted == {ANA, "analysts", "account users"}, granted
+    assert {p["principal"] for p in permissions} == granted
+    assert all("admins" not in (p["why"] + " ".join(p["statements"])).lower() and "app-sp" not in " ".join(p["statements"])
+               for p in permissions), permissions
+
+
+def test_a_group_whose_name_only_contains_admins_stays_a_grantee(agent_ns):
+    acl = {"access_control_list": APP_ACL["access_control_list"] + [
+        {"group_name": "inspire-admins", "all_permissions": [{"permission_level": "CAN_USE"}]},
+        {"group_name": " Admins ", "all_permissions": [{"permission_level": "CAN_USE"}]}]}
+    names = [p["name"] for p in agent_ns["implement_app_audience"](acl)]
+    assert "inspire-admins" in names and not any(n.strip().lower() == "admins" for n in names), names
