@@ -723,6 +723,7 @@ export default function ResultsPage({
     if (any) setValueTick((n) => n + 1);
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
+  const runDoneIds = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'done').map((r) => String(r.id))), [bulkHere]);
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
@@ -1294,7 +1295,8 @@ export default function ResultsPage({
   const valuedStatuses = ['calculated', 'estimated', 'measured'];
   // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
   const listCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
-    valued: (uc) => valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+    // REQ-1552: the header counts a use case the running value run has finished at once; the server totals refetch behind it, so the box never trails the bar.
+    valued: (uc) => runDoneIds.has(String(trackingIdOf(uc))) || valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
   const qualityBarCounts = serverFigures && serverFigures.meets != null ? { ...listCounts, useCases: serverFigures.total, found: serverFigures.total, meets: serverFigures.meets,
     below: serverFigures.below, notWorkedOut: Math.max(0, serverFigures.total - listCounts.valued) } : listCounts;
   const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
