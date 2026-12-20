@@ -18,7 +18,8 @@ export const spec = {
     a.btn = await dialog.getByRole('button', { name: /Generate \d+ files?/ }).first().innerText().catch(() => '');
     await dialog.getByRole('button', { name: /Generate \d+ files?/ }).click();
     await page.getByRole('button', { name: /^Download .*\.(xlsx|pdf|pptx)/ }).first().waitFor({ timeout: 240000 });
-    a.files = await page.getByRole('button', { name: /^Download / }).count();
+    const n0 = Number((/Generate (\d+)/.exec(a.btn) || [])[1] || 0);
+    for (let i = 0; i < 90; i += 1) { a.files = await page.getByRole('button', { name: /^Download / }).count(); if (a.files >= n0) break; await page.waitForTimeout(2000); } // every picked file, not just the first one
     console.log('STATE ' + JSON.stringify({ pages: a.pages, btn: a.btn, files: a.files }));
   },
   async expect(page, a) {

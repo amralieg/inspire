@@ -18,3 +18,14 @@ test('walks that press Generate and wait for a Download need a real session, not
     assert.equal(spec.route({ session: '123' }), '/#/review/123', `${f} must open the real session`);
   }
 });
+
+// REQ-466 REQ-503 (c112wb0r2): runs 38872408713435 and 382375379683069 failed on the walkers' own stale or racy checks.
+test('walk466 does not drop the kept Score and Priority columns and its floor matches the decided default Excel', async () => {
+  const m = await import('../walk466.mjs');
+  for (const kept of ['Score', 'Priority', 'Value (USD)']) assert.ok(!m.DROPPED.map((d) => d.toLowerCase()).includes(kept.toLowerCase()), `${kept} is a kept column`);
+  assert.ok(m.MIN_HEADERS <= 17);
+});
+test('walk503 waits for every picked file before it counts the Download buttons', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../walk503.mjs', import.meta.url), 'utf8'), /a\.files >= n0/);
+});
