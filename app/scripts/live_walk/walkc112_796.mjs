@@ -29,8 +29,9 @@ export const spec = {
     await fold.waitFor({ timeout: 60000 });
     await fold.click();
     a.r.locked = await page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: REQ_BTN }) }).count();
-    const row = page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: REQ_BTN }) }).first();
-    a.r.catalog = await row.getAttribute('data-grid-row');
+    a.r.catalog = await page.locator('tr[data-grid-row]').filter({ has: page.getByRole('button', { name: REQ_BTN }) }).first().getAttribute('data-grid-row');
+    const row = page.locator(`tr[data-grid-row="${a.r.catalog}"]`); // pinned by name: once Request is pressed the row no longer matches the button filter
+    await row.scrollIntoViewIfNeeded();
     a.r.tryBefore = await row.getByRole('button', { name: 'Try again' }).count();
     await row.getByRole('button', { name: REQ_BTN }).click();
     await row.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 });
