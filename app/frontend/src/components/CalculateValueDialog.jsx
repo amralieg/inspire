@@ -290,7 +290,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     <p role="note" data-value-range-note="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{rangeNote(yearly.total.unit, yearly.total.amount)}</p>
   );
   const errorBox = error && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />;
-  // The macro step has its own sub-pages; a page outside them (Keep my own estimates) returns to its first.
+  // The macro step has its own sub-pages; a page outside them (Skip) returns to its first.
   const onMacroPage = (p) => setMacroPage(p.startsWith('macro:') ? p : 'macro:offer');
   const fold = 'rounded-lg border border-border px-3 py-1';
   const foldTitle = 'cursor-pointer text-sm font-semibold text-text-primary';
