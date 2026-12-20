@@ -167,7 +167,7 @@ def find_leaks(text):
     return hits
 
 
-# Neutral catalog placeholders: the only catalog names a tracked reports/ file may spell out (REQ-1042). Keep them free of customer
+# Neutral catalog placeholders: the only catalog names a tracked app/reports/ file may spell out (REQ-1042). Keep them free of customer
 # and industry words; a real scratch catalog is caught by this allow-list and by SCRATCH_CATALOG above.
 NEUTRAL_CATALOGS = frozenset({"main", "hive_metastore", "samples", "system", "catalog", "my_catalog", "example_catalog", "demo_catalog",
                               "sample_catalog", "scratch_catalog", "test_catalog", "placeholder", "x", "c", "cat"})
