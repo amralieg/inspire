@@ -15,11 +15,10 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (210)
+### Other (209)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
-- REQ-003 | RC2 | OPEN | Important
 - REQ-004 | RC2 | BUILDING | Important
 - REQ-005 | RC2 | OPEN | Important
 - REQ-006 | RC2 | BUILDING | Important
@@ -228,9 +227,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | DONE | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 210 rows (66 HANDOFF, 144 RC2 not DONE).
+Hand-off totals: 209 rows (66 HANDOFF, 143 RC2 not DONE).
 
-Ledger totals: features 240/473 done, issues 351/978 done, open issues by severity: Critical 10, High 159, Medium 301, Low 76, Very Low 70, unlabelled 166.
+Ledger totals: features 241/473 done, issues 351/978 done, open issues by severity: Critical 10, High 159, Medium 301, Low 76, Very Low 70, unlabelled 166.
 
 ## Ledger
 
@@ -240,7 +239,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 |---|---|---|---|---|---|---|---|---|---|---|
 | REQ-001 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-10 / Wizard: no jammed settings in one page, first page does not help (paraphrased), easy to choose and navigate, one decision per step / LIVE-PASS f80540dd9 (FW2: Measure one open decision per screen) / fb-wizard / lane/fb-wizard-final f227870d (3 unpushed) / rc.8 walk 20:00: FAIL. Measure step (4 of 9) shows six decisions on one page (Off/Per currency/Convert, Closed periods, Statuses, Losses only/Net, Per row/Per group). Shot kwalk/runs/rc8/w1b/wizard/20_w04_step4.png. The earlier W1 PASS was a text-presence check. Earlier: rc.8 walk 16:53: 10-step wizard reached; Measure step shows six decisions on one page (FAIL) / Walk every step of Build for a new use case; each step has one decision |  | RC2 |  | feature | - |
 | REQ-002 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-10 / Merge Data and Results in one page; What to deliver is the first step; merge App pages with Where it lives / LIVE-PASS 1dc9051e1 (W2-B 21:02, segmentation walk rc7) final-build sample; was: LIVE-PASS c38000ab0 (T1: Where it lives fits 1280x800) final-build sample / fb-wizard / rc.8 walk 20:00: FAIL. Steps: 1 What to deliver, 2 Data & results (merged), 3 First run, 4 Measure, 5 Where it lives, 6 Who uses the App, 7 App look, 8 Run it, 9 Review & build. Where it lives, Who uses the App and App look are still three steps. Shot kwalk/runs/rc8/w1b/wizard/08_w01_step1_deliver.png. Earlier: rc.8 walk 16:53: What to deliver is step 1; Data & results and Data groups still separate; Where it lives, Who uses the App, App look not merged (FAIL) / Step order on screen matches |  | RC2 |  | feature | - |
-| REQ-003 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-10 / Last wizard page: vibes visible, chosen options scrollable / LIVE-PASS 1dc9051e1 (W2-B 21:02, segmentation walk rc7) final-build sample; was: DEV (dev 87546a08; was LOCAL (v15/rc7-wizard a8d43b4e, ready)) / fb-wizard / rc.8 walk 20:00: PASS. Review & build at 1280x800: the Anything else Genie should build in box is above the fold; the summary panel scrolls. Shot kwalk/runs/rc8/w1b/wizard/40_w09_step9.png. Earlier: rc.8 walk 16:53: harness check inconclusive (vibes box above the fold); not verified by eye (UNVERIFIED) / On Review & build, vibes box visible without scrolling the page; options list scrolls |  | RC2 |  | feature | - |
+| REQ-003 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-10 / Last wizard page: vibes visible, chosen options scrollable / DONE [dev 3b6f582ce8 13275e3dfd; walk run <id> TERMINATED SUCCESS on the scratch workspace App inspire-c98-wb72, served index-CFJoljsY.js checked (c113f1r2b, walk fix fac6cb1cf only changes the walker)] (was LIVE-PASS 1dc9051e1 (W2-B 21:02, segmentation walk rc7) fina) / fb-wizard / rc.8 walk 20:00: PASS. Review & build at 1280x800: the Anything else Genie should build in box is above the fold; the summary panel scrolls. Shot kwalk/runs/rc8/w1b/wizard/40_w09_step9.png. Earlier: rc.8 walk 16:53: harness check inconclusive (vibes box above the fold); not verified by eye (UNVERIFIED) / On Review & build, vibes box visible without scrolling the page; options list scrolls |  | RC2 |  | feature | - |
 | REQ-004 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-10 / Wizard Measure page: define how value at stake is calculated ("your numbers are not correct, allow me in the wizard to define how this calculated") / DEV [rv1: 1e417f4e5 (REQ-100 Build Data step, mentions REQ-004); req004MoneyFieldsVisible.ui.test.mjs 1/1 + wizardMeasureParts.ui.test.mjs 3/3 pass; n] (was OPEN (was: INT2 (C1: met, wizardMeasureP) EVIDENCE [BLOCKED: build still running at walk (q1197r7)] / coordinator 27 / stake_measure (19 dirty) + fb-wizard MEASURE_STEP / rc.8 walk 20:00: FAIL. Measure step: Closed periods and Statuses text inputs render as blank space, so no rule can be entered. MVP-D totals not reachable here (W4). Shot kwalk/runs/rc8/w1b/wizard/20_w04_step4.png. Earlier: rc.8 walk 17:22: Value at stake step present; Closed periods and Statuses text boxes not visible, no rule enterable (FAIL) / Set a rule in the wizard, build, MVP shows that rule's totals; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
 | REQ-005 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-10 / Merging groups must not make row actions disappear (n06_u02) / INT2 (P83 live: row Unmerge works on c38000ab0) final-build sample / coordinator 27 (was: rc.6 2a92426b, f1b3926b) / not live-walked / Merge groups on Work, row actions still shown; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
 | REQ-006 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-10 / Confirm everything Cursor worked on is merged / DEV (dev 87546a08; was LOCAL (sweep complete, 572 refs)) / coordinator 27 (was: audit agent aee2eb64 (06:10)) / result not relayed / Audit list with each item's SHA on dev; reopened c27 20261202T2301Z orphan |  | RC2 |  | governance | - |
