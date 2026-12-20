@@ -78,7 +78,7 @@ for (const vp of ['desktop', 'laptop']) {
     await confirm(page, drawer(page).locator('.undo-ask').first()); r.steps.push(`drawer: clicked ${r.drawerWord} and confirmed`);
     await closeDrawer(page);
     const c1 = await until(page, (c) => c.Merge === c0.Merge - 1 && c.Open === c0.Open + 1); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
-    r.pass = c1.Merge === c0.Merge - 1 && c1.Open === c0.Open + 1 && r.drawerWord === 'Unmerge' && r.drawerTitle.includes(name) && r.undos.length !== 0;
+    r.pass = c1.Merge === c0.Merge - 1 && c1.Open === c0.Open + 1 && r.drawerWord === 'Unmerge' && r.drawerTitle.includes(name) && r.writes.includes('POST /api/records/undo');
   })();
   await row('REQ288_batch', async (r) => {
     const b0 = await fresh(page); r.b0 = b0;
@@ -95,6 +95,17 @@ for (const vp of ['desktop', 'laptop']) {
     const c1 = await until(page, (c) => c.Open === c0.Open + 2); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
     r.pass = c1.Open === c0.Open + 2 && c1.Merge === c0.Merge;
   })();
+  if (vp === 'laptop' && a.cleanup) {
+    // Owned cleanup: Unmerge every record left on the Merge tab (the pair c120e3 left), so the MVP ends with no merged pair.
+    const c = await fresh(page); res.cleanup = { before: c, steps: [] };
+    for (let i = 0; i < 5; i++) {
+      await tab(page, 'Merge').click(); await settle(page, 4000);
+      const undo = page.locator('tbody [data-row-undo]').first(); if (!(await undo.count())) break;
+      await undo.click(); await settle(page, 1500); await confirm(page, page.locator('tbody .row-ask').first()); res.cleanup.steps.push('row Unmerge');
+      await fresh(page);
+    }
+    res.cleanup.after = await until(page, (x) => x.Merge === 0); res.save();
+  }
   await context.close();
 }
 await browser.close(); res.save();
