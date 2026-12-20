@@ -27,10 +27,3 @@ def test_no_gap_leaves_the_results_without_the_readout(agent_ns):
     obj = _run(agent_ns)
     obj.signal_column_gaps = {}
     assert "signal_column_gaps" not in obj._v130_results_keys()
-
-
-def test_a_later_round_with_no_gaps_keeps_the_earlier_rounds_gaps(agent_ns):
-    obj = _run(agent_ns)
-    obj._signal_column_gap_tables([], [])  # the next catch-all round finds nothing
-    gaps = obj._v130_results_keys()["signal_column_gaps"]
-    assert "email_address" in gaps[_base._fqtn("bakehouse", "sales_customers")]

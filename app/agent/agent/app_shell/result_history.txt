@@ -149,8 +149,6 @@ INSPIRE_VALUE_NAME = rf"[A-Za-z_][A-Za-z0-9_]{{0,{INSPIRE_VALUE_NAME_CHARS - 1}}
 INSPIRE_VALUE_EXPRESSION_EXAMPLE = "greatest(0, margin_lost_week * WEEKS_LEFT_IN_SEASON)"
 INSPIRE_VALUE_BOUNDS_NAME = "VALUE_AT_STAKE_BOUNDS"
 INSPIRE_VALUE_BOUNDS_EXAMPLE = "{'WEEKS_LEFT_IN_SEASON': [1, 52]}"
-# REQ-1427: go/inspire's own examples in a refusal are text the repair needs, never data, so the redactor keeps them.
-INSPIRE_CONTRACT_EXAMPLES = (INSPIRE_VALUE_FORMULA_EXAMPLE, INSPIRE_VALUE_EXPRESSION_EXAMPLE, INSPIRE_VALUE_BOUNDS_EXAMPLE)
 INSPIRE_VALUE_TOLERANCE = (0.01, 0.0001)
 INSPIRE_PREVIEW_SAMPLE_COLUMN = "preview_sample_entities"
 INSPIRE_PREVIEW_SAMPLE_TEXT = "; the model trained on a preview sample of {entities} entities"
@@ -820,42 +818,6 @@ def inspire_decimals_to_float(data, schema):
     return rows
 
 
-def inspire_decimals_read(pdf, schema):
-    """REQ-1473: Spark Connect's toPandas() returns a DECIMAL column as Python Decimal objects, and pandas stops a float * Decimal with
-    'unsupported operand types for *'. A DECIMAL column with a scale becomes float64, one without a scale a nullable Int64."""
-    fields = getattr(schema, "fields", None) or []
-    for field in fields:
-        kind = field.dataType
-        if getattr(kind, "typeName", lambda: "")() != "decimal" or field.name not in getattr(pdf, "columns", []):
-            continue
-        number = pdf[field.name].map(lambda v: float(v) if isinstance(v, _inspire_decimal.Decimal) else v)
-        pdf[field.name] = number.astype("Int64") if not getattr(kind, "scale", 1) else number.astype("float64")
-    return pdf
-
-
-def inspire_guard_to_pandas(frame_classes=None):
-    """REQ-1473: every toPandas() of the run hands back its DECIMAL columns as numbers (inspire_decimals_read); installed once per class."""
-    if frame_classes is None:
-        frame_classes = []
-        for module, name in (("pyspark.sql.connect.dataframe", "DataFrame"), ("pyspark.sql.classic.dataframe", "DataFrame"),
-                             ("pyspark.sql.dataframe", "DataFrame")):
-            try:
-                frame_classes.append(getattr(__import__(module, fromlist=[name]), name))
-            except Exception:
-                pass
-    for cls in frame_classes:
-        original = getattr(cls, "toPandas", None)
-        if not callable(original) or getattr(original, "inspire_decimal_guard", False):
-            continue
-        def to_pandas(self, *args, _original=original, **kwargs):
-            return inspire_decimals_read(_original(self, *args, **kwargs), getattr(self, "schema", None))
-        to_pandas.inspire_decimal_guard = True
-        try:
-            cls.toPandas = to_pandas
-        except (AttributeError, TypeError):
-            pass
-
-
 def inspire_guard_decimals(session):
     """FIXREADY6: every createDataFrame of the run converts Decimal to float for the DOUBLE and FLOAT fields of its schema."""
     original = getattr(session, "createDataFrame", None)
@@ -868,7 +830,6 @@ def inspire_guard_decimals(session):
         session.createDataFrame = create
     except (AttributeError, TypeError):
         pass
-    inspire_guard_to_pandas()
     return session
 
 
@@ -2725,10 +2686,6 @@ def inspire_apply_setting(row, setting, scope, out=print, into=None):
     if problem:
         out(f"Settings: the App holds a value for {name} outside what the run accepts ({problem}), so this run keeps the notebook's value")
         return None
-    if name in INSPIRE_DENOMINATOR_RULES and name not in held_in:
-        scope.setdefault("INSPIRE_SETTINGS_APPLIED", {})[name] = text
-        out(f"Settings: {name} is {text} for this run, as {row.get('changed_by') or 'someone'} set it in the App; inspire_accepted reads it")
-        return None
     if name not in held_in or isinstance(held_in.get(name), bool):
         out(f"Settings: the App holds {text} for {name}, but this notebook does not read the {name} widget into a variable of that "
             f"name, so this run keeps the widget's value; {inspire_rebuild_action()} so the App's settings apply")
@@ -2841,9 +2798,6 @@ def inspire_read_names(scope):
     while todo:
         code = todo.pop()
         seen.update(code.co_names)
-        if "inspire_accepted" in code.co_names:
-            seen.update(name for item in code.co_consts for name in ((item,) if isinstance(item, str) else item if isinstance(item, tuple) else ())
-                        if isinstance(name, str) and name in INSPIRE_DENOMINATOR_RULES)
         todo.extend(item for item in code.co_consts if hasattr(item, "co_names"))
     return seen
 
@@ -3726,7 +3680,7 @@ INSPIRE_THRESHOLD_LABELS = {}
 
 
 def inspire_missed_text(missed, accepted):
-    if missed is None or (accepted is not False and isinstance(missed, (list, dict, tuple)) and not missed):
+    if missed is None:
         return ""
     if accepted is not False:
         raise ValueError("inspire_write_result takes missed= only with accepted=False: the thresholds no model passed")
@@ -4646,17 +4600,9 @@ def inspire_record_denominator(key, count):
     if key not in {rule[0] for rule in INSPIRE_DENOMINATOR_RULES.values()}:
         raise ValueError(f"inspire_record_denominator takes one of {', '.join(sorted({r[0] for r in INSPIRE_DENOMINATOR_RULES.values()}))}, "
                          f"not {key!r}")
-    if count is None:
-        # g1469d: a count the run never measured (no baseline was computed) is unknown, never a number: nothing is recorded, so the
-        # criterion keeps its failure and the run stays not reliable (inspire_apply_denominators).
-        INSPIRE_DENOMINATORS.pop(key, None)
-        return None
-    try:
-        value = float(count)
-    except (TypeError, ValueError):
-        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}") from None
-    if isinstance(count, bool) or not _inspire_math.isfinite(value) or value < 0:
-        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}")
+    value = float(count)
+    if not _inspire_math.isfinite(value) or value < 0:
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, not {count!r}")
     INSPIRE_DENOMINATORS[key] = value
     return count
 

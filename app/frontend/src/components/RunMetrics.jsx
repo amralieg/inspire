@@ -33,13 +33,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
   const phrase = statusLabel(calculated).toLowerCase();
   const counts = [Number(value?.n_calculated) > 0 && `${value.n_calculated} calculated`, Number(value?.n_estimated) > 0 && `${value.n_estimated} ${Number(value.n_estimated) === 1 ? 'estimate' : 'estimates'}`].filter(Boolean).join(' + ') || '0 estimates';
   const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average go/inspire score' };
-  // REQ-096: a card with no computed value (in progress, still reading, or nothing yet) says "Not calculated"; the run state stays in its own badge on the card.
-  // REQ-633: a deferred, cancelled or failed run also names that state beside the badge; running and loading stay out of the value box.
-  const endedState = ['deferred', 'cancelled', 'failed'].includes(waiting) ? waiting : null;
-  const notCalculated = none(endedState
-    ? <><Badge data-run-value-state="not-calculated">Not calculated</Badge> <span data-run-value-ended="">{endedState}</span></>
-    : <Badge data-run-value-state="not-calculated">Not calculated</Badge>);
-  const valueBox = waiting || !valueKnown ? notCalculated : amount ? { value: money(amount), context: (
+  const valueBox = waiting ? none(waiting) : !valueKnown ? none('loading') : amount ? { value: money(amount), context: (
     <>
     <span title={`${phrase} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">
       <span data-run-dot="" aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: calculated ? 'var(--color-success-fg)' : 'var(--color-warning-fg)' }} />

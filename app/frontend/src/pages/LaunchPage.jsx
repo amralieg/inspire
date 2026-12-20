@@ -539,9 +539,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked, wiz?.chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   // RC5-JOIN-01: the wizard's grid pick of a schema or catalog expands to its tables (the listing Data Management reads), so Relationships sees them.
   const wizListing = useDataTables({ scope: Array.isArray(wiz?.chosen) ? scope : NO_SCOPE, scopes: tableScopes, apiFetch, warehouseId });
-  // REQ-171: the find path has no grid picks; the tables the Filters step scoped are the tables the plan may read, and each planned run keeps its own (the backend narrows).
-  const wizFindScope = Boolean(wiz) && !Array.isArray(wiz?.chosen); // a boolean, not `wiz`: the wizard rebuilds that object every render, which would re-run the onState effect forever (REQ-603)
-  const scopePicks = useMemo(() => (wizFindScope ? { ...scope, tables: [...new Set([...(scope.tables || []), ...Object.keys(tableScopes)])] } : scope), [scope, tableScopes, wizFindScope]);
   const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wizListing.tables : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen, wizListing.tables.join('\n')]); // eslint-disable-line react-hooks/exhaustive-deps
   // RC7-B-07: the basket and the footer count what the person picked; `scope` is what the run reads (a schema Inspire cannot read yet is left out of it).
   const pickedAll = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
@@ -1022,15 +1019,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // The wizard shell's handle on this form: the notebook params it holds, the start (no save-profile question) and the finish.
   const profileToStart = loadedProfile && sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.profile_id : '';
-  // withScope: the start sends the Table Scope the Filters step holds (REQ-171); the run checks ask with the label only, as their tables are a subset.
-  const launchParams = (withScope = false) => {
+  const launchParams = () => {
     const out = {};
     Object.entries(params).forEach(([key, value]) => {
       if (WIZ_PARAM_KEY.test(key) && (key !== '04_table_election' || !wiz?.findPath)) out[key] = value;
     });
     if (!wiz?.findPath) out['01_uc_metadata'] = params['01_uc_metadata'];
     out.currency = params.currency || DEFAULT_CURRENCY;
-    const labelText = launchTableScopeText(withScope ? tableScopes : {}, withScope ? scopePicks : {}, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)); // the label the Filters step takes reaches every planned run (C38-02)
+    const labelText = launchTableScopeText({}, {}, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)); // the label the Filters step takes reaches every planned run (C38-02)
     if (labelText) out['17_table_scope'] = labelText;
     out['15_operation'] = 'Discover Use Cases'; // REQ-578: the Discover path of the wizard has no Operation choice
     return out;
@@ -1051,7 +1047,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizHasData = Boolean(params['01_uc_metadata']);
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
-  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scopePicks, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scopePicks, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
+  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
   useEffect(() => {
     wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });

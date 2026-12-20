@@ -67,14 +67,3 @@ def test_a_run_on_a_gains_money_rule_does_not_say_it_could_save_the_amount():
     page = dict(copy.deepcopy(PAGE), money={"rule": "gains"})
     view = shell_core.run_view(shell_core.blank_run("u1"), {"value_at_stake": 1932}, page)
     assert view["could_save"] is None
-
-
-def test_a_direction_the_page_declares_wins_over_the_column_format():
-    # REQ-531: explicit input beats the guess from the column's whole-number format
-    rank_col = {"columns": [{"column": "rank", "format": "integer"}]}
-    score_col = {"columns": [{"column": "score", "format": "decimal"}]}
-    assert shell_core.rank_direction(rank_col, "rank") == "lower"
-    assert shell_core.rank_direction(dict(rank_col, rank_direction="higher"), "rank") == "higher"
-    assert shell_core.rank_direction(score_col, "score") == "higher"
-    assert shell_core.rank_direction(dict(score_col, rank_direction=" LOWER "), "score") == "lower"
-    assert shell_core.rank_direction(dict(score_col, rank_direction="sideways"), "score") == "higher"

@@ -20,23 +20,3 @@ def test_main_needs_a_principal_and_a_catalog(capsys):
     assert gw.main(["walker"]) == 2
     assert gw.main(["walker", "cat_a"]) == 0
     assert "ON CATALOG `cat_a` TO `walker`" in capsys.readouterr().out
-
-
-def test_app_principal_plan_carries_every_privilege_of_the_source_check():
-    """REQ-1116: the App's source check needs USE CATALOG, USE SCHEMA, SELECT and READ METADATA (backend/lib/implementNeeds.js);
-    SELECT + USE SCHEMA alone leave the Build MVP wizard on "The App cannot read its sources yet"."""
-    plan = gw.app_grant_plan("app-sp", ["cat_a"])
-    assert plan == ["GRANT USE CATALOG, USE SCHEMA, SELECT, READ METADATA ON CATALOG `cat_a` TO `app-sp`"]
-
-
-def test_main_app_flag_prints_the_app_plan(capsys):
-    assert gw.main(["--app", "app-sp", "cat_a"]) == 0
-    assert "READ METADATA ON CATALOG `cat_a` TO `app-sp`" in capsys.readouterr().out
-    assert gw.main(["--app", "app-sp"]) == 2
-
-
-def test_app_privileges_match_the_backend_source_needs():
-    import re
-    needs = (APP / "backend" / "lib" / "implementNeeds.js").read_text()
-    wanted = set(re.findall(r"\['(USE CATALOG|USE SCHEMA|SELECT|READ METADATA)'", needs))
-    assert set(gw.APP_READ) == wanted

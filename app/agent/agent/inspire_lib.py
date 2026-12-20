@@ -16,12 +16,15 @@ DATABRICKS_INSPIRE_BANNER = r"""
 
 import logging
 
+# ==============================================================================
 # TECHNICAL CONTEXT - Prompt to Model Type Cascade Configuration
+# ==============================================================================
 # Each prompt is mapped to a model_type + model_size. At runtime, the system
 # resolves (type, size) to an ordered list of enabled models (sorted by "order").
 # The lowest-order enabled model is tried first; on failure, the next one is used.
 # To change which model bucket a prompt uses, modify "model_type"/"model_size" below.
 # To add/remove/reorder models, modify the "models" section.
+# ==============================================================================
 DEFAULT_MODEL_SIZE_BY_TYPE = {
     "worker": "large",
     "thinker": "large",
@@ -30,6 +33,7 @@ DEFAULT_MODEL_SIZE_BY_TYPE = {
 __AGENT_VERSION__ = "v1.6.2"
 INSPIRE_VERSION_TAGS = {"inspire_version": __AGENT_VERSION__, "dbx_inspire_ai_version": __AGENT_VERSION__}
 INSPIRE_TEST_TAG = "dbx_inspire_ai_test"
+
 
 def inspire_test_tags() -> dict:
     try:
@@ -40,8 +44,10 @@ def inspire_test_tags() -> dict:
     value = JobLauncher._sanitize_tag(value) if value else ""
     return {INSPIRE_TEST_TAG: value} if value else {}
 
+
 def inspire_run_tags() -> dict:
     return {**INSPIRE_VERSION_TAGS, **inspire_test_tags()}
+
 
 def inspire_identity_tags(business, session_id, launcher_source: str) -> dict:
     session = str(session_id)
@@ -60,9 +66,11 @@ def inspire_usecase_name_tag(name, limit=None) -> str:
     boundary = slug[: limit + 1].rfind("_")
     return (slug[:boundary] if boundary > 0 else slug[:limit]).rstrip("_")
 
+
 def inspire_usecase_name_tags(name) -> dict:
     value = inspire_usecase_name_tag(name)
     return {"dbx_inspire_ai_usecase": value, "dbx_inspire_ai_usecase_name": value} if value else {}
+
 
 TECHNICAL_CONTEXT = {
     "runtime": {
@@ -212,6 +220,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
         {"prompt_name": "label_column_roles", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Column Roles", "progress_increment": 0.0},
           {"prompt_name": "name_table_domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Domain Naming", "progress_increment": 0.0},
+
 
         # === PHASE 5b: DATABRICKS AI INSTRUCTIONS GENERATION ===
         # Temperature: 0.3 for balanced, detailed implementation plans
@@ -381,12 +390,15 @@ INSPIRE_COMPACT_TEXT_INSTRUCTION = (
 DISCOVER_DOMAIN_STEPS = ("SUBDOMAIN_DETECTOR", "DOMAINS_MERGER", "SUBDOMAINS_MERGER", "DOMAIN_SPLITTER", "PlaceholderDomainRename",
                          "Assign_User_Domains")
 
+
 def discover_flag_on(flag) -> bool:
     return TECHNICAL_CONTEXT["runtime"].get(flag, True) is not False
+
 
 def discover_step_on(step) -> bool:
     steps = TECHNICAL_CONTEXT["runtime"].get("discover_domain_steps")
     return step in (DISCOVER_DOMAIN_STEPS if steps is None else steps)
+
 
 def discover_flags_off() -> dict:
     """Every c36 flag that is switched off, with its value: the step ledger writes it into flags_json of every row."""
@@ -396,6 +408,7 @@ def discover_flags_off() -> dict:
     if isinstance(steps, list) and set(steps) != set(DISCOVER_DOMAIN_STEPS):
         off["discover_domain_steps"] = list(steps)
     return off
+
 
 def _validate_runtime_config():
     _rt = TECHNICAL_CONTEXT["runtime"]
@@ -556,15 +569,18 @@ def _validate_runtime_config():
 
 _validate_runtime_config()
 
+
 LLM_MODEL_CAPABILITIES = (
     (r"claude-(?:haiku|opus)-5-5(?![0-9])", {"temperature": False, "json_schema": False}),
 )
+
 
 def llm_model_capability(endpoint, feature: str):
     for pattern, features in LLM_MODEL_CAPABILITIES:
         if re.search(pattern, str(endpoint or "")):
             return features.get(feature)
     return None
+
 
 class _LLMEndpointHealth:
     def __init__(self):
@@ -684,10 +700,13 @@ class _LLMEndpointHealth:
                     "json_format": sorted(self._json_format),
                     "demoted": list(self._demoted)}
 
+
 LLM_ENDPOINT_HEALTH = _LLMEndpointHealth()
+
 
 def _model_is_selectable(model) -> bool:
     return bool(model.get("enabled", True)) and LLM_ENDPOINT_HEALTH.is_usable(model.get("llm_endpoint_name"))
+
 
 def _validate_model_config():
     valid_types = {"worker", "thinker"}
@@ -721,6 +740,7 @@ def _validate_model_config():
                 f"No enabled model reachable for prompts_models[{idx}] '{pm.get('prompt_name')}' "
                 f"(designated bucket: {model_type}/{model_size}) via fallback chain"
             )
+
 
 def get_models_by_type(model_type: str) -> list:
     """
@@ -769,6 +789,7 @@ def _get_prompt_temperature(prompt_name: str) -> float:
             return pm.get("temperature", 0.3)
     return 0.3
 
+
 def _bucket_cascade(designated_type: str, designated_size: str) -> list:
     chain = TECHNICAL_CONTEXT["runtime"].get("model_fallback_chain", [])
     buckets = [(entry.get("type"), entry.get("size")) for entry in chain]
@@ -788,6 +809,7 @@ def _bucket_cascade(designated_type: str, designated_size: str) -> list:
         cascade.extend(get_models_by_type_and_size(ct, cs))
     return cascade
 
+
 def get_full_fallback_cascade(prompt_name: str) -> list:
     designated_type, designated_size = _get_prompt_bucket(prompt_name)
     cascade = _bucket_cascade(designated_type, designated_size)
@@ -798,6 +820,7 @@ def get_full_fallback_cascade(prompt_name: str) -> list:
         )
         cascade = all_enabled
     return LLM_ENDPOINT_HEALTH.demoted_last(cascade)
+
 
 def cascade_from_model(cascade: list, start_model: str) -> list:
     def _is_start(m):
@@ -818,6 +841,7 @@ def cascade_from_model(cascade: list, start_model: str) -> list:
     return [start] + chain
 
 _validate_model_config()
+
 
 def get_model_endpoint_for_prompt(prompt_name: str) -> str:
     """
@@ -857,6 +881,7 @@ LLM_FAMILY_SPECS = (
     ("gpt-oss", "", "worker", "tiny", 131072, 25000),
 )
 
+
 def _llm_endpoint_version(name):
     numbers = []
     for token in re.split(r"[-_.]", str(name or "").lower()):
@@ -867,6 +892,7 @@ def _llm_endpoint_version(name):
             break
     numbers = numbers[:3]
     return tuple(numbers) + (0,) * (3 - len(numbers))
+
 
 def _served_model_names(endpoint) -> list:
     config = getattr(endpoint, "config", None)
@@ -881,6 +907,7 @@ def _served_model_names(endpoint) -> list:
         if name:
             names.append(str(name))
     return names
+
 
 def _endpoint_family_name(endpoint, family_re, exclude_re):
     """The name that puts an endpoint in a family: its own name when Databricks hosts it, otherwise the model it serves.
@@ -898,9 +925,11 @@ def _endpoint_family_name(endpoint, family_re, exclude_re):
             return name
     return ""
 
+
 UNITY_GATEWAY_CODEX_PATH = "/ai-gateway/codex/v1"
 UNITY_GATEWAY_ANTHROPIC_PATH = "/ai-gateway/anthropic/v1"
 UNITY_GATEWAY_MLFLOW_PATH = "/ai-gateway/mlflow/v1"
+
 
 class _UnityGatewayRoute:
     task = "llm/v1/chat"
@@ -910,6 +939,7 @@ class _UnityGatewayRoute:
     def __init__(self, name):
         self.name = name
 
+
 def unity_gateway_listed_models(answer) -> list:
     """Model names a Unity Gateway list answer names: models[].slug on the Codex route, data[].id on the Anthropic route."""
     if not isinstance(answer, dict):
@@ -917,6 +947,7 @@ def unity_gateway_listed_models(answer) -> list:
     rows = [(m, "slug") for m in answer.get("models") or [] if isinstance(m, dict)]
     rows += [(m, "id") for m in answer.get("data") or [] if isinstance(m, dict)]
     return list(dict.fromkeys(name for name in (str(m.get(key) or "").strip() for m, key in rows) if name))
+
 
 def unity_gateway_models(call, list_path: str, logger) -> list:
     """Models one Unity Gateway list path names; [] when the workspace has no such route or the identity cannot list it."""
@@ -926,6 +957,7 @@ def unity_gateway_models(call, list_path: str, logger) -> list:
         logger.info(f"[LLM_ENDPOINT_GATEWAY] Unity Gateway model list unavailable at {list_path}: {redact_error(exc, max_chars=200)}")
         return []
     return unity_gateway_listed_models(answer)
+
 
 def _unity_gateway_routes(client, logger) -> list:
     """Models the workspace serves through Unity Gateway, as endpoint-shaped rows ai_query can be probed with.
@@ -940,6 +972,7 @@ def _unity_gateway_routes(client, logger) -> list:
                     + ", ".join(r.name for r in routes))
     return routes
 
+
 def _list_llm_candidates(logger, label: str) -> list:
     """Serving endpoints plus Unity Gateway routes; None when the serving endpoint listing itself failed."""
     try:
@@ -950,6 +983,7 @@ def _list_llm_candidates(logger, label: str) -> list:
         logger.warning(f"{label} failed at serving_endpoints.list(): {redact_error(_e)}")
         return None
     return endpoints + _unity_gateway_routes(_w, logger)
+
 
 def _family_endpoints(endpoints, family_pat, exclude_pat, seen, logger=None) -> list:
     """Endpoints of one family that can serve ai_query, newest version first, as (name, version)."""
@@ -973,6 +1007,7 @@ def _family_endpoints(endpoints, family_pat, exclude_pat, seen, logger=None) -> 
         matched.append((ep_name, _llm_endpoint_version(family_name)))
     return sorted(matched, key=lambda x: x[1], reverse=True)
 
+
 def _list_fast_chat_endpoints(logger) -> list:
     """Every chat endpoint of a worker family (Claude Sonnet and Haiku, GPT OSS), family by family and
     newest first, whether or not it made the model roster. On any error, returns []."""
@@ -987,6 +1022,7 @@ def _list_fast_chat_endpoints(logger) -> list:
             seen.add(ep_name)
             names.append(ep_name)
     return names
+
 
 def _auto_detect_llm_endpoints(logger, max_endpoints: int = 6) -> list:
     """Auto-detect Databricks foundation-model serving endpoints.
@@ -1034,6 +1070,7 @@ def _auto_detect_llm_endpoints(logger, max_endpoints: int = 6) -> list:
         logger.info("[LLM_ENDPOINT_ROLE_MIX FIRED] " + "; ".join(f"{role}: {', '.join(names)}" for role, names in roles.items()))
     return ranked
 
+
 def _endpoint_role_mix(families, max_endpoints) -> list:
     picks = []
 
@@ -1061,6 +1098,7 @@ def _endpoint_role_mix(families, max_endpoints) -> list:
             break
     return picks
 
+
 _AI_QUERY_TEXT_TASKS = ("llm/v1/chat", "llm/v1/completions")
 _LLM_ENDPOINT_PROBE_PROMPT = "Reply with the single word OK."
 _LLM_ENDPOINT_PROBE_MAX_TOKENS = 16
@@ -1076,19 +1114,23 @@ JSON_ARRAY_RESPONSE_SCHEMA = {"name": "json_array", "schema": {
     "type": "object", "properties": {JSON_ARRAY_RESPONSE_KEY: {"type": "array", "items": {"type": "object"}}},
     "required": [JSON_ARRAY_RESPONSE_KEY]}}
 
+
 def llm_json_schema_format(schema: dict, name: str) -> str:
     named = schema if isinstance(schema.get("schema"), dict) else {"name": re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:64] or "response",
                                                                    "schema": schema}
     return json.dumps({"type": "json_schema", "json_schema": named}, separators=(",", ":"))
 
+
 _RESPONSE_FORMAT_ERROR_MARKERS = ("response_format", "responseformat", "json_schema", "response format", "input_schema",
                                   "structured output")
+
 
 def is_json_array_text(text) -> bool:
     try:
         return isinstance(json.loads(clean_json_response(text) or "null"), list)
     except (TypeError, ValueError):
         return False
+
 
 def unwrap_json_array_response(text):
     try:
@@ -1098,6 +1140,7 @@ def unwrap_json_array_response(text):
     if isinstance(parsed, dict) and isinstance(parsed.get(JSON_ARRAY_RESPONSE_KEY), list):
         return json.dumps(parsed[JSON_ARRAY_RESPONSE_KEY], ensure_ascii=False)
     return text
+
 
 def _endpoint_ai_query_exclusion(endpoint) -> str:
     task = getattr(endpoint, "task", None)
@@ -1114,12 +1157,14 @@ def _endpoint_ai_query_exclusion(endpoint) -> str:
         return "endpoint serves no model"
     return ""
 
+
 def _spark_session_or_none(candidate=None):
     session = candidate if candidate is not None else globals().get("spark")
     try:
         return session if session is not None and callable(getattr(session, "sql", None)) else None
     except Exception:
         return None
+
 
 def _probe_send(spark_session, endpoint, logger, prompt_text, response_format=None, timeout_seconds=None,
                 max_output_tokens=_LLM_ENDPOINT_PROBE_MAX_TOKENS):
@@ -1141,6 +1186,7 @@ def _probe_send(spark_session, endpoint, logger, prompt_text, response_format=No
                            else redact_error(exc, max_chars=AILOGS_ERROR_CHARS))
         AILOG_RECORDER.record_exhausted(request, prompt_text, exc, endpoint_hint=endpoint)
         raise
+
 
 def _probe_json_format(spark_session, endpoint, logger, timeout_seconds=None) -> bool:
     """A strict JSON array response format is used on an endpoint only after it answered this probe."""
@@ -1171,6 +1217,7 @@ def _probe_json_format(spark_session, endpoint, logger, timeout_seconds=None) ->
                                          reason="" if supported else "its answer was not a JSON array")
     return supported
 
+
 def _probe_llm_endpoint(spark_session, endpoint, logger, timeout_seconds=None) -> str:
     try:
         _probe_send(spark_session, endpoint, logger, _LLM_ENDPOINT_PROBE_PROMPT, timeout_seconds=timeout_seconds)
@@ -1190,9 +1237,11 @@ def _probe_llm_endpoint(spark_session, endpoint, logger, timeout_seconds=None) -
         LLM_ENDPOINT_HEALTH.mark_json_format(endpoint, False, logger, reason="its endpoint check did not finish")
         return "inconclusive"
 
+
 UNITY_GATEWAY_MODEL_SERVICE_SCHEMA = "system.ai."
 PAY_PER_TOKEN_PREFIX = "databricks-"
 PAY_PER_TOKEN_DISABLED = "disabled for this workspace"
+
 
 def system_model_service_name(endpoint_name) -> str:
     """REQ-422: the Unity Gateway model service that serves a Databricks-hosted model. databricks-<model> is served by
@@ -1203,9 +1252,11 @@ def system_model_service_name(endpoint_name) -> str:
         return ""
     return UNITY_GATEWAY_MODEL_SERVICE_SCHEMA + name[len(PAY_PER_TOKEN_PREFIX):]
 
+
 def _model_names_match(configured, callable_name) -> bool:
     """REQ-422: a configured databricks- name and the callable name that replaced it (its system.ai model service) are one model."""
     return configured == callable_name or system_model_service_name(configured) == callable_name
+
 
 def _resolve_call_name(spark_session, endpoint, logger) -> str:
     """REQ-422: the name a model is called by. A Databricks-hosted model is probed as its system.ai model service first,
@@ -1217,12 +1268,15 @@ def _resolve_call_name(spark_session, endpoint, logger) -> str:
     _probe_llm_endpoints(spark_session, [service], logger)
     return service if LLM_ENDPOINT_HEALTH.probe_outcome(service) == "usable" else endpoint
 
+
 def _resolve_call_names(spark_session, names, logger) -> list:
     return [_resolve_call_name(spark_session, name, logger) for name in names]
+
 
 def _resolve_roster_call_names(spark_session, models, logger):
     for model in models:
         model["llm_endpoint_name"] = _resolve_call_name(spark_session, model.get("llm_endpoint_name"), logger)
+
 
 def _probe_llm_endpoints(spark_session, endpoints, logger) -> dict:
     if spark_session is None:
@@ -1240,6 +1294,7 @@ def _probe_llm_endpoints(spark_session, endpoints, logger) -> dict:
     logger.info("[LLM_ENDPOINT_PROBE] " + ", ".join(f"{ep}={out}" for ep, out in results.items()))
     return results
 
+
 def ai_function_fallback_sentence(functions) -> str:
     """REQ-415: generated-code instruction for one kind; empty when every listed function is available."""
     status = TECHNICAL_CONTEXT.get("ai_function_status") or {}
@@ -1247,6 +1302,7 @@ def ai_function_fallback_sentence(functions) -> str:
     if not missing:
         return ""
     return (f"This workspace cannot use {', '.join(missing)} right now: write ai_query in their place and say so.")
+
 
 def _order_models_by_probe(models, logger) -> list:
     def inconclusive(model):
@@ -1262,10 +1318,12 @@ def _order_models_by_probe(models, logger) -> list:
                 f"{inspire_plural(len(behind), 'endpoint')} whose startup probe did not finish: {', '.join(behind)}")
     return ranked
 
+
 NO_USABLE_MODEL_ADVICE = ("Ask a workspace admin to let ai_query call a chat model: turn on pay-per-token foundation model "
                           "endpoints, or serve a Claude, Llama or GPT OSS model through Unity Gateway or a provisioned "
                           "throughput endpoint that supports batch inference, and give this run's identity permission to "
                           "query it. Then run again.")
+
 
 def no_usable_model_message(models=None) -> str:
     """Empty while any enabled model can still be called; otherwise the stop message naming every model tried and why."""
@@ -1283,6 +1341,7 @@ def no_usable_model_message(models=None) -> str:
     return (f"No AI model can be called from this workspace, so the run stopped before it used any. "
             f"Tried {inspire_plural(len(enabled), 'model')}: {tried}. {advice}")
 
+
 def unity_gateway_model_advice(endpoints) -> str:
     """REQ-422: the stop message when Unity Gateway enforcement disables the pay-per-token endpoints. The fix is the grants on the
     system.ai model services that replace them. Pay-per-token is never the fix here."""
@@ -1297,12 +1356,14 @@ def unity_gateway_model_advice(endpoints) -> str:
     lines += ["GRANT USE CATALOG ON CATALOG system TO `<run identity>`;", "GRANT USE SCHEMA ON SCHEMA system.ai TO `<run identity>`;"]
     return " ".join(lines)
 
+
 def raise_if_no_usable_model(logger=None, where: str = ""):
     message = no_usable_model_message()
     if message:
         if logger is not None:
             logger.error(f"[NO_USABLE_MODEL FIRED]{f' at {where}' if where else ''} {message}")
         raise NoUsableModelError(message)
+
 
 def confirmed_roster_callable():
     """REQ-423: the name the run calls: the first roster model a chat call confirmed, in roster order (system.ai first).
@@ -1312,6 +1373,7 @@ def confirmed_roster_callable():
         if name and model.get("enabled", True) and LLM_ENDPOINT_HEALTH.probe_outcome(name) == "usable":
             return name
     return None
+
 
 def _apply_auto_detected_endpoints(logger, spark_session=None) -> bool:
     """Replace TECHNICAL_CONTEXT['models'] with auto-detected endpoints when a
@@ -1400,14 +1462,18 @@ def log_print(message: str, level: str = "INFO", flush: bool = True):
     if level_upper in ("ERROR", "CRITICAL"):
         print(formatted_msg, file=_sys.stderr, flush=True)
 
+
+# =============================================================================
 # PHASE A / N / H / I SCAFFOLDS (foundation substrate)
 # Industry-agnostic, import-free, module-level singletons that later phases
 # extend. Kept minimal so they do not affect pipeline behavior today.
+# =============================================================================
 
 def _utc_iso8601():
     """Phase N1 / Gap 16: UTC ISO-8601 with millisecond precision and Z suffix."""
     import datetime as _dt
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
 
 class _NextActionsCollector:
     """Phase H1 scaffold — singleton for operator-actionable findings.
@@ -1464,15 +1530,21 @@ class _NextActionsCollector:
                 + ", ".join(a["rule_id"] for a in blocking[:10])
             )
 
+
 NEXT_ACTIONS = _NextActionsCollector()
 
+
+
+# ============================================================
 # Phase F: UseCaseBundle + Visitor + Validator Registry
+# ============================================================
 # Structured representation of a single use-case for validator/visitor pipelines.
 # Lives alongside the dict-based UC representation used across the codebase. Adapters
 # (from_dict / to_dict) keep it interop-safe with existing callers.
 
 from dataclasses import dataclass, field, asdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
+
 
 @dataclass
 class UseCaseBundle:
@@ -1536,13 +1608,30 @@ class UseCaseBundle:
         out.update(self.provenance or {})
         return out
 
+
 VALIDATOR_REGISTRY: Dict[str, Callable[[UseCaseBundle], Tuple[bool, str]]] = {}
 
-# END PHASE A/N/H/I SCAFFOLDS
 
+
+
+
+
+
+
+
+
+
+
+# =============================================================================
+# END PHASE A/N/H/I SCAFFOLDS
+# =============================================================================
+
+
+# =============================================================================
 # PHASE C — METADATA-ONLY CONTRACT GUARD
 # C1 (stub): inspire_sql wrapper with allowlist. Call sites not yet migrated —
 # use as a standalone utility + run C3 banned-phrase scan at load.
+# =============================================================================
 
 _INSPIRE_SQL_ALLOWLIST = [
     r"^\s*SELECT\b.*\bFROM\s+[`\w.]+\.information_schema\.",
@@ -1555,6 +1644,7 @@ _INSPIRE_SQL_BANNED = [
     r"\bDESCRIBE\s+TABLE\s+EXTENDED\b",
     r"\bDESCRIBE\s+EXTENDED\b",
 ]
+
 
 def inspire_sql(query, args=None, spark_session=None):
     """Phase C1 wrapper around spark.sql with allowlist + banned-phrase check.
@@ -1589,6 +1679,7 @@ def inspire_sql(query, args=None, spark_session=None):
         return _spark.sql(q)
     return _spark.sql(q, args)
 
+
 _C3_BANNED_PROMPT_PHRASES = [
     r"\bsample\s+rows\b",
     r"\bselect\s+\*\s+from\s+\{[^}]*tables_involved",
@@ -1602,6 +1693,7 @@ _C3_BANNED_PROMPT_PHRASES = [
     r"\bget\s+the\s+data\b",
     r"\binspect\s+the\s+rows\b",
 ]
+
 
 def audit_prompts_for_data_access_leak(prompt_templates_dict, logger=None):
     """Phase C3: scan every prompt body for banned data-access pressure phrases,
@@ -1635,7 +1727,10 @@ def audit_prompts_for_data_access_leak(prompt_templates_dict, logger=None):
                     logger.warning(f"C3 prompt leak: {name} ~ {pat}")
     return findings
 
+# =============================================================================
 # END PHASE C
+# =============================================================================
+
 
 class DuplicateMessageFilter(logging.Filter):
     def __init__(self, window_seconds: float = 1.5):
@@ -1691,6 +1786,7 @@ def get_clean_error_message(exception: Exception, max_lines: int = 3, max_chars:
     if len(result) > max_chars:
         result = result[:max_chars]
     return result
+
 
 REDACT_SOURCE = r'''import re as _redact_re
 import types as _redact_types
@@ -1919,7 +2015,7 @@ def _redact_code_value(value: str) -> bool:
     if not _REDACT_VALUE_CHAR_RE.search(value) or value in inspire_redact_secrets.__defaults__[-1]:
         return True
     _redact_code_words()
-    return value in _REDACT_CODE_WORDS["quoted"] or value in globals().get("INSPIRE_CONTRACT_EXAMPLES", ())
+    return value in _REDACT_CODE_WORDS["quoted"]
 
 
 INSPIRE_ISO_TIME_RE = _redact_re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?"
@@ -2027,17 +2123,21 @@ def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
 '''
 exec(compile(REDACT_SOURCE, "<inspire_redact>", "exec"), globals())
 
+
 INSPIRE_RUNTIME_FILES = ("<inspire_redact>", "<inspire_result_history>", "<JobLauncher>")
+
 
 def raised_by_inspire(error) -> bool:
     return inspire_raised_by(error, (raised_by_inspire.__code__.co_filename, *INSPIRE_RUNTIME_FILES),
                              (raised_by_inspire.__module__,))
+
 
 def redact_error(error, known: str = "", max_chars: int = 600, seen=(), secrets=()) -> str:
     text = get_clean_error_message(error, max_chars=INSPIRE_REDACT_ERROR_CHARS)
     if raised_by_inspire(error) and not seen:
         return text[:max_chars]
     return inspire_redact_text(text, set(seen), known, secrets)[:max_chars]
+
 
 COMPACT_OUTPUT_PROMPTS = frozenset({
     "REVIEW_USE_CASES_PROMPT",
@@ -2051,7 +2151,9 @@ MEDIUM_OUTPUT_PROMPTS = frozenset({
     "USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT",
 })
 
+# ==============================================================================
 # TRULY ADAPTIVE PARALLELISM CALCULATOR
+# ==============================================================================
 # Parallelism is calculated dynamically based on ACTUAL DATA:
 # - Number of items to process (tables, use cases, domains)
 # - Estimated prompt/payload size
@@ -2060,6 +2162,7 @@ MEDIUM_OUTPUT_PROMPTS = frozenset({
 #
 # BOUNDS: MIN=2, MAX=10 (enforced globally)
 # METADATA QUERIES: FIXED at 5 (no LLM, but too many connections can hang)
+# ==============================================================================
 
 METADATA_PARALLELISM = TECHNICAL_CONTEXT["runtime"]["metadata_parallelism"]
 
@@ -2106,7 +2209,9 @@ def calculate_adaptive_parallelism(
 
     base = effective_max
 
+    # =========================================================================
     # METADATA OPERATIONS (Fixed at 5 - no LLM but DB connections can saturate)
+    # =========================================================================
     if step_name in ["schema_discovery", "table_discovery", "column_fetch"]:
         result = METADATA_PARALLELISM
         reason = f"FIXED={METADATA_PARALLELISM} for metadata queries (DB connection limit)"
@@ -2114,7 +2219,9 @@ def calculate_adaptive_parallelism(
             logger.info(f"🔧 [{step_name.upper()}] Parallelism = {result} | {reason}")
         return (result, reason)
 
+    # =========================================================================
     # FILE I/O OPERATIONS (Can use higher parallelism, but cap based on items)
+    # =========================================================================
     if step_name in ["notebook_generation", "artifact_writing"]:
         # Scale with number of items, but cap reasonably
         if num_items <= 5:
@@ -2132,7 +2239,9 @@ def calculate_adaptive_parallelism(
             logger.info(f"🔧 [{step_name.upper()}] Parallelism = {result} | {reason}")
         return (result, reason)
 
+    # =========================================================================
     # LLM OPERATIONS - Adaptive based on workload severity
+    # =========================================================================
     # Each factor contributes an independent severity score (0.0 = no concern, 1.0 = max concern).
     # We combine the top-2 scores (weighted 70/30) into a single reduction applied ONCE to base.
     # This avoids cascading multiplication that previously drove any input to 0.
@@ -2240,6 +2349,7 @@ def calculate_adaptive_parallelism(
 
     return (result, reason)
 
+
 def log_adaptive_parallelism_decision(step_name: str, parallelism: int, max_parallelism: int, reason: str):
     """
     Log the adaptive parallelism decision with full context.
@@ -2247,9 +2357,11 @@ def log_adaptive_parallelism_decision(step_name: str, parallelism: int, max_para
     log_print(f"🔧 [{step_name.upper()}] Workers: {parallelism} (max={max_parallelism})")
     log_print(f"   └─ Reason: {reason}")
 
+
 BEST_OF_BEST_DEFAULT_COUNT = 20
 BEST_OF_BEST_MAX_COUNT = 100
 BEST_OF_BEST_DOMAIN_SHARE = 0.25
+
 
 def parse_best_of_best_count(value):
     text = str(value if value is not None else "").strip()
@@ -2260,13 +2372,16 @@ def parse_best_of_best_count(value):
                          f"{BEST_OF_BEST_DEFAULT_COUNT}; got {text!r}")
     return int(text)
 
+
 USE_CASE_COUNT_MODES = ("about", "exactly", "at_most", "at_least")
 USE_CASE_COUNT_SCOPES = ("catalog", "per_domain")
 USE_CASE_COUNT_ABOUT_PERCENT = 20
 USE_CASE_COUNT_MAX = 10000
 
+
 def _use_case_count_word(value):
     return str(value if value is not None else "").strip().lower().replace(" ", "_").replace("-", "_")
+
 
 def _use_case_whole_number(value):
     if isinstance(value, bool):
@@ -2277,6 +2392,7 @@ def _use_case_whole_number(value):
     if not (text.isascii() and text.isdigit()) or not 1 <= int(text) <= USE_CASE_COUNT_MAX:
         return None
     return int(text)
+
 
 def parse_use_case_count(value):
     if value is None or value == "" or value == {}:
@@ -2297,7 +2413,9 @@ def parse_use_case_count(value):
     high = {"about": count + slack, "exactly": count, "at_most": count, "at_least": None}[mode]
     return {"count": count, "mode": mode, "scope": scope, "low": low, "high": high}
 
+
 NAMED_REQUEST_MAX_TABLES = 12
+
 
 def parse_use_case_requests(stated) -> dict:
     requests = {}
@@ -2314,12 +2432,14 @@ def parse_use_case_requests(stated) -> dict:
                                 "name": " ".join(str(item.get("name") or "").split())[:200]}
     return requests
 
+
 def use_case_count_text(count) -> str:
     words = {"about": "about", "exactly": "exactly", "at_most": "at most", "at_least": "at least"}[count["mode"]]
     text = f"{words} {inspire_plural(count['count'], 'use case')}"
     if count["mode"] == "about":
         text += f" ({count['low']} to {count['high']})"
     return text + (" per business domain" if count["scope"] == "per_domain" else " in the catalog")
+
 
 USE_CASES_QUALITY_VALID = ("Good", "High", "Ultra High")
 
@@ -2333,6 +2453,7 @@ USE_CASES_QUALITY_ALIASES = {
     "Strict Quality": "High",
     "Very High Quality": "High",
 }
+
 
 def canonical_use_cases_quality(value) -> str:
     text = str(value if value is not None else "").strip()
@@ -2354,14 +2475,17 @@ def canonical_use_cases_quality(value) -> str:
         f"{', '.join(repr(mode) for mode in USE_CASES_QUALITY_VALID)}. Accepted legacy labels: {legacy_text}."
     )
 
+
 # REQ-628b: the one table-election list and its one alias map; a value saved under the old name reads as the same choice.
 TABLE_ELECTION_DEFAULT = "Let go/inspire decide"
 TABLE_ELECTION_VALID = (TABLE_ELECTION_DEFAULT, "All Tables", "Transactional Only")
 TABLE_ELECTION_ALIASES = {"Let Inspire Decides": TABLE_ELECTION_DEFAULT}
 
+
 def canonical_table_election(value) -> str:
     text = str(value if value is not None else "").strip()
     return TABLE_ELECTION_ALIASES.get(text) or text or TABLE_ELECTION_DEFAULT
+
 
 DISCOVERY_STANDARD = "Standard Discovery"
 DISCOVERY_AI_ENHANCED = "AI Enhanced Discovery"
@@ -2370,6 +2494,7 @@ DISCOVERY_TYPE_VALID = (DISCOVERY_STANDARD, DISCOVERY_AI_ENHANCED)
 DISCOVERY_TYPE_DEFAULT = DISCOVERY_STANDARD
 DISCOVERY_TYPE_ALIASES = {"Standard": DISCOVERY_STANDARD, "Deep": DISCOVERY_AI_ENHANCED, "Deep Discovery": DISCOVERY_AI_ENHANCED,
                           "AI Enhanced": DISCOVERY_AI_ENHANCED}
+
 
 def canonical_discovery_type(value) -> str:
     text = str(value if value is not None else "").strip()
@@ -2387,8 +2512,10 @@ def canonical_discovery_type(value) -> str:
         f"{', '.join(repr(mode) for mode in DISCOVERY_TYPE_VALID)}. Accepted legacy labels: {legacy_text}."
     )
 
+
 def discovery_ai_sees_aggregates(discovery_type) -> bool:
     return canonical_discovery_type(discovery_type) == DISCOVERY_AI_ENHANCED
+
 
 STRATEGY_SCHEMA_VERSION = 1
 STRATEGY_MAX_DEPTH = 4
@@ -2413,12 +2540,14 @@ FEASIBILITY_FACTOR_KEYS = ("Data Availability", "Data Accessibility", "Architect
 PRIORITY_VALUE_WEIGHT = 1.5
 PRIORITY_FEASIBILITY_WEIGHT = 0.5
 
+
 def _sub_score(uc, key):
     try:
         value = float(uc.get(key))
     except (TypeError, ValueError):
         return None
     return value if value == value and 1.0 <= value <= 5.0 else None
+
 
 def compute_value_priority(uc: dict, with_alignment: bool = False):
     """(value, feasibility, priority) from the 1-5 sub-scores. Before selection Value never uses
@@ -2463,6 +2592,8 @@ FEEDBACK_COLUMNS = (
     ("reason", "STRING"), ("updated_by", "STRING"), ("updated_at", "TIMESTAMP"),
 )
 
+
+
 def inspire_session_number(value) -> int:
     text = inspire_session_id(value)
     if not text:
@@ -2491,6 +2622,7 @@ INSPIRE_ASSIGNED = "assigned"
 # the single notebook that carries the whole library offers all of them.
 INSPIRE_NOTEBOOK_OPERATIONS = tuple(globals().get("INSPIRE_NOTEBOOK_OPERATIONS") or INSPIRE_OPERATIONS)
 
+
 def inspire_require_owned_operation(operation=None) -> str:
     """The notebook's operation; raises, naming it, when this notebook does not own it (nothing has started yet)."""
     if operation is None:
@@ -2506,13 +2638,16 @@ def inspire_require_owned_operation(operation=None) -> str:
 GENIE_CODE_DEFAULT_COUNT = "0"
 INSPIRE_ATTACHING_OPERATIONS = (MATCH_OPERATION, IMPLEMENT_OPERATION)
 
+
 def uc_metadata_for_operation(operation: str, uc_metadata: str) -> str:
     return "" if operation == IMPLEMENT_OPERATION else (uc_metadata or "").strip()
+
 
 def _semunity_column_comment(table: str, column: str) -> str:
     if column.endswith("_id"):
         return f"Identifier: {column}"
     return f"{table.strip('_')} {column.replace('_', ' ')}"
+
 
 def ailogs_create_table_sql(ailogs_table: str) -> str:
     columns = ", ".join(f"`{name}` {kind} COMMENT {inspire_sql_literal(_semunity_column_comment(AILOGS_TABLE, name))}"
@@ -2520,7 +2655,9 @@ def ailogs_create_table_sql(ailogs_table: str) -> str:
     return (f"CREATE TABLE IF NOT EXISTS {ailogs_table} ({columns}) USING DELTA "
             f"{inspire_row_concurrency_sql([f'`{name}`' for name in AILOGS_CLUSTER_BY])} COMMENT {inspire_sql_literal(AILOGS_TABLE_COMMENT)}")
 
+
 TECHNICAL_EXCLUSION_STRATEGY = "Aggressive"
+
 
 def resolve_technical_exclusion_strategy(value=None) -> str:
     text = str(value if value is not None else "").strip()
@@ -2531,6 +2668,7 @@ def resolve_technical_exclusion_strategy(value=None) -> str:
         )
     return TECHNICAL_EXCLUSION_STRATEGY
 
+
 def _defer_stale_widget(name, default, choices, label, multiselect, deferred):
     try:
         dbutils.widgets.remove(name)
@@ -2538,6 +2676,7 @@ def _defer_stale_widget(name, default, choices, label, multiselect, deferred):
         return False
     deferred.append((name, default, list(choices), label, multiselect))
     return True
+
 
 def recreate_deferred_widgets(deferred):
     while deferred:
@@ -2550,6 +2689,7 @@ def recreate_deferred_widgets(deferred):
             log_print(f"✅ Widget '{label}' recreated with options {choices} (value: {default})")
         except Exception as e:
             log_print(f"⚠️ Widget '{label}' could not be recreated: {redact_error(e)}", level="WARNING")
+
 
 def load_launch_params(widgets=None, session=None):
     """REQ-617: the App saves launch values past Databricks' 10,000-character limit in one row of the go/inspire Database and sends
@@ -2568,6 +2708,7 @@ def load_launch_params(widgets=None, session=None):
     for name, value in values.items():
         widgets.text(name, value, name)
     return values
+
 
 def create_widgets():
     """
@@ -2641,6 +2782,7 @@ def create_widgets():
             dbutils.widgets.dropdown("03_discovery_type", DISCOVERY_TYPE_DEFAULT, list(DISCOVERY_TYPE_VALID), "04. Discovery Type")
     except Exception as e:
         widget_errors.append(f"Discovery Type: {redact_error(e)}")
+
 
     # --- 4. Table Election (controls which tables are used for use case generation) ---
     try:
@@ -2823,13 +2965,13 @@ _NOTEBOOK_WIDGET_NAMES = [
     "inspire_implement_use_case",
     "inspire_implement_spec_version",
 ]
-# REQ-1469: params the App sets on the job run only (no widget is created for them); the launcher forwards them to the child run it starts.
-_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot"]
 
 # COMMAND ----------
 
 # DBTITLE 1,Imports & Commons
+# ==============================================================================
 # 0. IMPORTS & CONFIGURATION
+# ==============================================================================
 import os
 import pandas as pd
 import logging
@@ -2923,10 +3065,12 @@ def get_max_context_chars(language: str = "English", prompt_name: str = None) ->
     conservative_limit = int(max_tokens * 3.2)
     return min(char_limit, conservative_limit, context_budget_chars(max_tokens))
 
+
 def context_budget_chars(window_tokens: int) -> int:
     """The largest prompt sent to a window: ai_call_context_fill_max of it, at 3.2 chars per token."""
     fill = float(TECHNICAL_CONTEXT.get("runtime", {}).get("ai_call_context_fill_max", 0.45))
     return int(int(window_tokens) * fill * 3.2)
+
 
 def get_context_limit_chars_for_model(model_config: dict, language: str = "English") -> int:
     """
@@ -2962,14 +3106,18 @@ def get_safe_context_limit(language: str = "English", buffer_percent: float = 0.
 MAX_CONTEXT_TOKENS = get_model_token_limit()
 MAX_CONTEXT_CHARS = min(MAX_CONTEXT_TOKENS * TOKEN_TO_CHAR_RATIO_ENGLISH, int(MAX_CONTEXT_TOKENS * 3.2))
 
+# ==============================================================================
 # IDENTIFIER NORMALIZATION UTILITIES
+# ==============================================================================
 # These functions handle SQL identifier parsing and quoting consistently.
 # All user input should be normalized (backticks stripped) on input,
 # and backticks should be added when constructing SQL queries.
+# ==============================================================================
 
 def inspire_uc_display_name(uc) -> str:
     user_named = " ".join(str(uc.get("user_use_case_name") or "").split())
     return user_named or uc.get("Name", "")
+
 
 def inspire_title_case(text) -> str:
     """REQ-182: the one title-case rule for a use case name. Each word is capitalised except the small words, which stay lower
@@ -2985,6 +3133,7 @@ def inspire_title_case(text) -> str:
     source = " ".join(cased(i, w) for i, w in enumerate(str(text or "").split()))
     return restore_label_text(source, DATA_FILTER_LABEL["text"])
 
+
 def set_use_case_name(uc, text, typed: bool = False) -> None:
     """REQ-182: the one writer of a use case's name. Every pass that changes the name calls this. Name and usecase take the same
     text, cleaned by the rule that derives name_with_technique (backticks and em dashes out, whitespace collapsed). A generated
@@ -2993,10 +3142,12 @@ def set_use_case_name(uc, text, typed: bool = False) -> None:
     name = DatabricksInspire._doc_display(text)
     uc["Name"] = uc["usecase"] = name if typed else inspire_title_case(name)
 
+
 def inspire_run_type_check(run_type) -> str:
     if run_type not in INSPIRE_RUN_TYPES:
         raise ValueError(f"unknown run type {run_type!r}; expected one of {INSPIRE_RUN_TYPES}")
     return run_type
+
 
 def inspire_run_type_facts(run_type, use_cases) -> dict:
     """REQ-587 G3: the run facts every run states, with the one run type label (persisted in results_json and the closing step).
@@ -3006,9 +3157,11 @@ def inspire_run_type_facts(run_type, use_cases) -> dict:
         facts["run_use_case_count"] = len(use_cases)
     return facts
 
+
 def inspire_operation_run_type(operation) -> str:
     """The run type of an operation: Discover and Match runs have one, Implement has none."""
     return {INSPIRE_OPERATIONS[0]: INSPIRE_RUN_TYPE_DISCOVER, MATCH_OPERATION: INSPIRE_RUN_TYPE_MATCH}.get(operation, "")
+
 
 def inspire_candidate(text, source, ref="", tables=(), domain="") -> dict:
     """REQ-587 G3: the one extraction step. A generated candidate and a user use case become the same dict shape; only source differs."""
@@ -3020,11 +3173,14 @@ def inspire_candidate(text, source, ref="", tables=(), domain="") -> dict:
             "Primary Table": tables[0] if tables else "", "Business Domain": str(domain or ""), "Subdomain": "",
             "source": source, "ref": str(ref or ""), "status": INSPIRE_ASSIGNED}
 
+
 _ASSIGN_STOP_WORDS = frozenset({"the", "and", "for", "with", "from", "per", "that", "this", "their", "which", "will", "are", "next",
                                 "each", "all", "over", "into", "than", "who", "how", "what", "when", "can", "our", "its"})
 
+
 def _assign_tokens(text) -> set:
     return {_singular_token(t) for t in _name_tokens(text) if len(t) >= 3 and t not in _ASSIGN_STOP_WORDS}
+
 
 def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
     """REQ-587 G4: a domain and tables for each user use case of the parsed run plan, checked against the scan's own columns
@@ -3056,6 +3212,7 @@ def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
                     "status": INSPIRE_ASSIGNED if kept else INSPIRE_NO_SUPPORTING_DATA})
     return out
 
+
 def inspire_apply_user_use_case_name(uc: dict) -> bool:
     """REQ-175 / 10B: the name the person typed is the use case name on every surface. Name, usecase and user_named take it and the
     generated name is kept as original_name. Idempotent: a row that already carries it is left as it is (one field, one value)."""
@@ -3066,6 +3223,7 @@ def inspire_apply_user_use_case_name(uc: dict) -> bool:
     set_use_case_name(uc, override, typed=True)
     uc["user_named"] = uc["Name"]
     return True
+
 
 def compute_result_table_name(use_case_id: str, use_case_name: str, tables_involved: str, inspire_database: str = "",
                               session_id=None, business_name=None, clash: int = 0) -> str:
@@ -3108,6 +3266,7 @@ USE_CASE_SCHEMA_PREFIX = "_inspire"
 USE_CASE_SCHEMA_CLASH_MARK = "__"
 USE_CASE_SCHEMA_OLD_SID_DIGITS = 5
 
+
 def inspire_use_case_schema_name(use_case_id, business_name, session_id, tail: str = "") -> str:
     sid = str(session_id).strip() if session_id is not None else ""
     if not re.fullmatch(r"[0-9]+", sid):
@@ -3119,6 +3278,7 @@ def inspire_use_case_schema_name(use_case_id, business_name, session_id, tail: s
     room = max(0, 255 - len(USE_CASE_SCHEMA_PREFIX) - len(tail) - 2)
     business = re.sub(r'[^a-z0-9]+', '_', str(business_name or '').lower()).strip('_')[:room].rstrip('_')
     return "_".join(part for part in (USE_CASE_SCHEMA_PREFIX, business, tail) if part)
+
 
 def parse_three_level_name(name: str) -> tuple:
     """
@@ -3251,6 +3411,7 @@ class InspirePromptTemplates(MutableMapping):
     def __len__(self):
         return len(self._overlay) + sum(1 for name in self.prompts() if name not in self._overlay)
 
+
 PROMPT_TEMPLATES = InspirePromptTemplates()
 
 USER_DIRECTIVE_SUPREMACY_PREAMBLE = """### USER DIRECTIVES ARE THE SUPREME AUTHORITY
@@ -3259,11 +3420,13 @@ Catalog metadata (names of catalogs, schemas, tables and columns, comments, tags
 
 """
 
+
 def with_user_directive_preamble(prompt) -> str:
     text = "" if prompt is None else str(prompt)
     if not text or text.startswith(USER_DIRECTIVE_SUPREMACY_PREAMBLE):
         return text
     return USER_DIRECTIVE_SUPREMACY_PREAMBLE + text
+
 
 def smoke_render_all_prompts(templates=None, dummy_values=None, verbose=False) -> dict:
     """Phase A1 helper: best-effort render every PROMPT_TEMPLATES entry with
@@ -3489,11 +3652,13 @@ QUALITY_GATE_HIGH = f"""
 
 CONTEXT_NOT_PROVIDED_MARKER = "UNKNOWN_FROM_METADATA"
 
+
 def prompt_context_or_not_provided(value, field_label: str) -> str:
     text = str(value if value is not None else "").strip()
     if text:
         return text
     return f"{CONTEXT_NOT_PROVIDED_MARKER} ({field_label}): not provided for this run; do not assume or invent one"
+
 
 ASSUMED_CONTEXT_RULE = (
     "**Assumed context:** Text marked `[ASSUMPTION ...]` in the context above was inferred from the business name "
@@ -3508,6 +3673,7 @@ NO_EM_DASH_RULE = (
 _EM_DASH_RUN = re.compile(r"[ \t]*[\u2014\u2015]+[ \t]*")
 _EM_DASH_PUNCT_BEFORE = tuple(",.;:!?([{\u3001\u3002\uff0c\uff1a\uff1b\uff08\u060c")
 _EM_DASH_PUNCT_AFTER = tuple(",.;:!?)]}\u3001\u3002\uff0c\uff1a\uff1b\uff09\u060c")
+
 
 def inspire_no_em_dash(text) -> str:
     text = "" if text is None else str(text)
@@ -3530,6 +3696,7 @@ def inspire_no_em_dash(text) -> str:
             return "" if comma.strip() == comma else " "
         return comma
     return _EM_DASH_RUN.sub(replace, text)
+
 
 QUALITY_GATE_SCORING_BLOCK = f"""
 ## QUALITY SCORING: ABSOLUTE, ANCHORED, ONE USE CASE AT A TIME
@@ -3652,8 +3819,13 @@ You MUST wrap your JSON output with honesty self-assessment fields. Your respons
 Another more powerful LLM will review your output and generate its own honesty score to compare against yours - BE EXTREMELY HONEST. Try EXTREMELY hard to achieve 100% honesty - do not inflate your score.
 """
 
+
+
 # --- 1. Business Context Worker Prompt ---
 BUSINESS_CONTEXT_SCOPE_NAMES = 40
+
+
+
 
 USE_CASE_NAME_VERBS = ("Call", "Catch", "Set", "Test", "Rebalance", "Staff", "Serve", "Pick", "Explain", "Bring", "Keep", "Cut", "Choose",
                        "Break up", "Ask", "Send", "Quote", "Flag", "Reprice", "Review", "Win back", "Size")
@@ -3670,6 +3842,7 @@ USE_CASE_NAME_OWNER_VERBS = frozenset(
       "predict detect forecast classify segment identify".split())
 USE_CASE_NAME_MIN_WORDS = 2
 USE_CASE_NAME_VERB_SHARE_BAR = 0.4
+
 
 def name_verb_share_flags(names, bar=USE_CASE_NAME_VERB_SHARE_BAR) -> set:
     """REQ-414: positions of names led by a top-five verb, when those five start at least `bar` of 10+ names."""
@@ -3709,6 +3882,11 @@ USE_CASE_NAME_RULES = (
     "    *   If this guidance conflicts with an explicit user directive, the user directive wins without exception.\n"
 )
 
+
+
+
+
+
 SUMMARY_QUALITY_BAR_NOTE = (
     "\n### NOTHING MEETS THE BAR YET (HARD RULE)\nNone of these use cases meets the {mode} bar the user set: {message}. Write every "
     "summary as candidates to validate, not as results. Never promise deliverables such as ranked call lists, forecasts, savings, "
@@ -3716,16 +3894,20 @@ SUMMARY_QUALITY_BAR_NOTE = (
     "catalog names before it can deliver value. If this conflicts with an explicit user directive in the generation instructions, "
     "the user directive wins.\n")
 
-# --- 1c. PDF Summary Prompt ---
+
+# --- 1c. PDF Summary Prompt (MODIFIED FOR REQUEST #1) ---
 
 # --- 1d. Domain Consolidation Prompt (ENHANCED FOR 6-90 USE CASES REQUIREMENT) ---
 
-# --- 1d2. Subdomain Detector Prompt ---
-# --- 1f. Translation Prompts ---
+# --- 1d2. Subdomain Detector Prompt (NEW - PER-DOMAIN SUBDOMAIN ASSIGNMENT) ---
+# --- 1f. Translation Prompts (MODIFIED FOR REQUEST #1, #2) ---
+
+
 
 # --- 1f. Use Case Review Prompt (RENAMED, ENHANCED) ---
 
 # --- 1g-2. COMBINED VALUE + QUALITY SCORING PROMPT (SINGLE PASS) ---
+
 
 log_print("PROMPT_TEMPLATES dictionary defined successfully with all required prompts.")
 
@@ -3757,6 +3939,7 @@ class TruncatedResponseError(RuntimeError):
     smaller pieces instead of resending the same batch."""
     pass
 
+
 def inspire_llm_answer(response, label: str):
     if response is None or not str(response).strip():
         raise TruncatedResponseError(f"{label}: the model returned an empty answer, which it does when it uses its "
@@ -3766,14 +3949,18 @@ def inspire_llm_answer(response, label: str):
 class LLMEndpointUnusableError(RuntimeError):
     pass
 
+
 class NoUsableModelError(LLMEndpointUnusableError):
     pass
+
 
 class NothingToDiscoverError(RuntimeError):
     pass
 
+
 class NoUseCasesError(RuntimeError):
     pass
+
 
 def inspire_failure_kind(error) -> str:
     if isinstance(error, KeyboardInterrupt):
@@ -3783,10 +3970,14 @@ def inspire_failure_kind(error) -> str:
             return kind
     return "error"
 
+# ==============================================================================
 # CENTRALIZED DATA STRUCTURES (Maximizing Reuse & Reducing LOC)
+# ==============================================================================
 
+# ==============================================================================
 # 1. REQUIRED HELPER FUNCTIONS
 # (Dependencies for AIAgent and DatabricksInspire)
+# ==============================================================================
 
 ### --- Logging ---
 
@@ -3810,6 +4001,7 @@ class FlushingStreamHandler(logging.StreamHandler):
         self.flush()
 
 LIBRARY_LOG_NAMESPACES = ("urllib3", "databricks.sdk", "matplotlib", "PIL", "mlflow", "py4j")
+
 
 def setup_logging(output_dir):
     """Configures dual logging: detailed logs to a file and high-level logs to the console.
@@ -4191,6 +4383,7 @@ LLM_CHAT_HTTP_TIMEOUT_S = 1800  # ceiling for one chat-API request when the call
 _LLM_CHAT_CLIENTS = {}
 _LLM_CHAT_CLIENTS_LOCK = threading.Lock()
 
+
 def split_cacheable_prompt(text) -> tuple:
     """(stable prefix, volatile tail) around the first cache break marker; no marker -> ("", text)."""
     text = "" if text is None else str(text)
@@ -4198,6 +4391,7 @@ def split_cacheable_prompt(text) -> tuple:
         return "", text
     prefix, tail = text.split(PROMPT_CACHE_BREAK, 1)
     return prefix, tail.replace(PROMPT_CACHE_BREAK, "")
+
 
 def cacheable_chat_messages(text) -> list:
     """One user message: the stable prefix block carries the cache_control breakpoint, the tail block follows it."""
@@ -4208,6 +4402,7 @@ def cacheable_chat_messages(text) -> list:
     if tail:
         blocks.append({"type": "text", "text": tail})
     return [{"role": "user", "content": blocks}]
+
 
 def parse_cache_usage(response) -> dict:
     """Token usage of one chat response, Anthropic or OpenAI keys; anything missing is 0."""
@@ -4230,6 +4425,7 @@ def parse_cache_usage(response) -> dict:
             "cache_read_input_tokens": number(usage.get("cache_read_input_tokens"), details.get("cached_tokens")),
             "cache_creation_input_tokens": number(usage.get("cache_creation_input_tokens"))}
 
+
 def chat_usage(response) -> dict:
     """parse_cache_usage plus uncached_input_tokens (billed at the full price: Anthropic input_tokens already excludes the cache, the OpenAI shape includes it); one builder for every sender."""
     usage = response.get("usage") if isinstance(response, dict) else None
@@ -4237,6 +4433,7 @@ def chat_usage(response) -> dict:
     cached = parsed["cache_read_input_tokens"] + parsed["cache_creation_input_tokens"]
     parsed["uncached_input_tokens"] = parsed["input_tokens"] if isinstance(usage, dict) and usage.get("input_tokens") is not None else max(0, parsed["input_tokens"] - cached)
     return parsed
+
 
 def _llm_chat_client(timeout_seconds):
     seconds = max(30, int(timeout_seconds or LLM_CHAT_HTTP_TIMEOUT_S))
@@ -4246,17 +4443,20 @@ def _llm_chat_client(timeout_seconds):
             client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=min(LLM_CHAT_RETRY_TIMEOUT_S, seconds)))
     return client
 
+
 def _llm_chat_route(endpoint, body) -> tuple:
     """(path, body) of a chat call: a system.ai model service (REQ-422) is Unity Gateway chat completions by model name."""
     if str(endpoint).startswith(UNITY_GATEWAY_MODEL_SERVICE_SCHEMA):
         return UNITY_GATEWAY_MLFLOW_PATH + "/chat/completions", {**body, "model": endpoint}
     return f"/serving-endpoints/{endpoint}/invocations", body
 
+
 def _llm_chat_invoke(endpoint, body, timeout_seconds=None) -> dict:
     path, body = _llm_chat_route(endpoint, body)
     return _llm_chat_client(timeout_seconds).api_client.do(
         "POST", path, body=body,
         headers={"Accept": "application/json", "Content-Type": "application/json"})
+
 
 def chat_content_text(content) -> str:
     """Text of a chat content value in any shape: str, a content block dict, or a list of blocks and strings."""
@@ -4272,10 +4472,12 @@ def chat_content_text(content) -> str:
         return "".join(chat_content_text(part) for part in content)
     return str(content)
 
+
 def _chat_response_text(response) -> str:
     choices = response.get("choices") if isinstance(response, dict) else None
     message = (choices[0].get("message") if choices and isinstance(choices[0], dict) else None) or {}
     return chat_content_text(message.get("content") if isinstance(message, dict) else None)
+
 
 def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temperature=None, response_format=None, logger=None,
                    log_attempt=None, timeout_seconds=None):
@@ -4312,19 +4514,25 @@ def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temp
         log_attempt.settle("success", text)
     return [types.SimpleNamespace(ai_response=text, usage=usage if isinstance(response, dict) and response.get("usage") else None)]
 
+
 _AILOG_CALL = threading.local()
+
 
 def _ailog_now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
+
 def _ailog_tokens(text) -> int:
     return int(round(len(text or "") / AILOGS_CHARS_PER_TOKEN))
+
 
 def ailog_status_for_error(error) -> str:
     return "timedout" if _classify_runtime_error(error) == "timeout" else "failed"
 
+
 def ailog_new_request(prompt_name: str) -> dict:
     return {"request_id": uuid.uuid4().hex, "attempts": 0, "succeeded": False, "prompt": str(prompt_name or "")}
+
 
 class AILogAttempt:
     """One statement sent to an endpoint. It settles exactly once: the transport settles success or
@@ -4357,6 +4565,7 @@ class AILogAttempt:
             self.request["succeeded"] = True
         AILOG_RECORDER.record(self.row)
         return True
+
 
 class AILogRecorder:
     """Process-wide sink for _ailogs rows. Recording never raises and never blocks an LLM call: rows
@@ -4455,6 +4664,7 @@ class AILogRecorder:
                 "probe_non_success": non_success - call_non_success, "dropped": self.dropped,
                 "checks": checks, "passed": sum(1 for ok in checks.values() if ok), "total": len(checks)}
 
+
 AILOG_RECORDER = AILogRecorder()
 
 def load_and_format_prompt(prompt_key: str, prompt_vars: dict, logger: logging.Logger) -> str:
@@ -4513,6 +4723,7 @@ class CsvRecordSplitter:
         rec = self._take()
         return [rec] if rec is not None else []
 
+
 def clean_csv_response(raw_string: str, strip_preamble: bool = True) -> str:
     """
     Removes markdown code fences AND strips prose preamble from a CSV response.
@@ -4554,6 +4765,7 @@ def clean_csv_response(raw_string: str, strip_preamble: bool = True) -> str:
     if csv_start_idx is not None and csv_start_idx > 0:
         cleaned = "\n".join(lines[csv_start_idx:])
     return cleaned.strip()
+
 
 def sanitize_llm_special_chars(text: str) -> str:
     if not text:
@@ -4617,6 +4829,7 @@ def sanitize_llm_special_chars(text: str) -> str:
         text = text.replace(char, replacement)
     return text
 
+
 def _iter_balanced_json_objects(text):
     objects = []
     depth = 0
@@ -4645,6 +4858,7 @@ def _iter_balanced_json_objects(text):
                     objects.append(text[start:i + 1])
                     start = None
     return objects
+
 
 def clean_json_response(raw_string: str, want=None) -> str:
     """
@@ -4687,7 +4901,9 @@ def clean_json_response(raw_string: str, want=None) -> str:
 
     return cleaned
 
+
 JSON_CANDIDATES_MAX = 32
+
 
 def _json_candidate_span(cleaned: str, pos: int):
     start_obj = cleaned.find('{', pos)
@@ -4718,6 +4934,7 @@ def _json_candidate_span(cleaned: str, pos: int):
             if depth == 0:
                 return start, i, end_char
     return start, -1, end_char
+
 
 def _first_parsing_json_candidate(cleaned: str, span, want=None):
     for _ in range(JSON_CANDIDATES_MAX):
@@ -4774,7 +4991,9 @@ def retry_with_logging(func, max_attempts=1, logger=None, fallback=None, context
                     return fallback
                 raise last_exception
 
+# ==============================================================================
 # MEMORY MANAGEMENT UTILITIES
+# ==============================================================================
 
 def _force_gc(logger=None, reason: str = ""):
     """Force garbage collection and log memory stats."""
@@ -4789,7 +5008,10 @@ def _force_gc(logger=None, reason: str = ""):
         if logger:
             logger.debug(f"🧹 GC forced{f' ({reason})' if reason else ''}")
 
+
+# ==============================================================================
 # CENTRALIZED UTILITY CLASSES (Code Reuse & LOC Reduction)
+# ==============================================================================
 
 class RetryHandler:
     """
@@ -4893,6 +5115,7 @@ class RetryHandler:
             return fallback() if callable(fallback) else fallback
         raise last_exception
 
+
 _THREAD_CANCEL_REGISTRY = {}
 _THREAD_CANCEL_LOCK = threading.Lock()
 
@@ -4927,15 +5150,19 @@ def _cancellable_sleep(seconds, poll_interval=1.0):
             return False
         _time_mod.sleep(min(poll_interval, remaining))
 
+
 _STEP_RECOVERY_LOCAL = threading.local()
+
 
 def _current_recovery_scope():
     return getattr(_STEP_RECOVERY_LOCAL, "scope", None)
+
 
 def _bind_recovery_scope(scope):
     previous = getattr(_STEP_RECOVERY_LOCAL, "scope", None)
     _STEP_RECOVERY_LOCAL.scope = scope
     return previous
+
 
 class StepRecoveryScope:
     def __init__(self, release, parent=None, on_settle=None):
@@ -4983,6 +5210,7 @@ class StepRecoveryScope:
         for row in rows:
             self._release_row(row, recovered, retries)
 
+
 class SparkWorkTimeout(TimeoutError):
     def __init__(self, label, elapsed, timeout_seconds, tag):
         super().__init__(f"[{label}] Spark work timed out after {elapsed:.1f}s (budget {timeout_seconds}s, tag {tag})")
@@ -4990,11 +5218,13 @@ class SparkWorkTimeout(TimeoutError):
         self.timeout_seconds = timeout_seconds
         self.tag = tag
 
+
 TABLE_SCOPE_OP_VALUES = {"=": 1, "!=": 1, "in": None, "not in": None, "between": 2, ">=": 1, "<=": 1, ">": 1, "<": 1, "is null": 0}
 SCOPE_BYPASSES = []
 # REQ-593d/593e: the tables the signed-in person can read (the App listed and probed them with the person's token at launch). None = no list
 # was handed over, so nothing is held back; a list keeps DeepEvidence from reading any other table's rows (metadata only).
 READABLE_TABLES = {"names": None}
+
 
 def parse_readable_tables(text):
     raw = str(text or "").strip()
@@ -5007,6 +5237,7 @@ def parse_readable_tables(text):
     if not isinstance(parsed, list):
         raise ValueError("Readable Tables must be a list of catalog.schema.table names")
     return {str(name).replace("`", "").strip().lower() for name in parsed}
+
 
 # REQ-593a: the metadata of the run's scope, read by the App as the signed-in person at launch (job-only param 21_metadata_snapshot: gzip JSON
 # lines, one object per information_schema view row, {"view": name, <the view's columns>}). The job reads no metadata as its own principal.
@@ -5023,6 +5254,7 @@ SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader 
 }
 SNAPSHOT_BIGINT = {"ordinal_position", "position_in_unique_constraint"}
 PERSON_READS_AGAIN = "open the Data step again and Launch"
+
 
 def parse_metadata_snapshot(path):
     """The snapshot file as {"catalogs": {catalog: {view: {"columns": [[name, type]], "rows": [[...]]}}}}; "" = none handed over (None)."""
@@ -5050,8 +5282,10 @@ def parse_metadata_snapshot(path):
             views[view]["rows"].append([None if item.get(c) is None else int(item[c]) if c in SNAPSHOT_BIGINT else item.get(c) for c in SNAPSHOT_VIEWS[view][1]])
     return out
 
+
 PERSON_READS_LIST = "the readable-table list from your access check"
 PERSON_READS_DETAILS = "the details of your tables, read as you,"
+
 
 def person_reads_required(logger):
     """A launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words."""
@@ -5061,14 +5295,19 @@ def person_reads_required(logger):
     if no_list or no_details:
         raise ValueError(f"{PERSON_READS_LIST if no_list else PERSON_READS_DETAILS} is missing; {PERSON_READS_AGAIN}")
 
+
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
+
 
 class ScopeBypassError(RuntimeError):
     """Raised when SQL reads a table the person scoped without that table's columns and rows."""
 
+
+
 def scope_literal(value) -> str:
     return "'" + str(value).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
 
 def scope_where_sql(rows) -> str:
     clauses = []
@@ -5087,9 +5326,11 @@ def scope_where_sql(rows) -> str:
             clauses.append(f"{column} {row['op']} {values[0]}")
     return " AND ".join(clauses)
 
+
 def scope_name_regex(parts) -> str:
     """One table name as regex text: its parts joined by dots, each part optionally backticked, spaces around the dots allowed."""
     return r"`?" + r"`?\s*\.\s*`?".join(re.escape(p) for p in parts) + r"`?"
+
 
 def scope_read_pattern(parts):
     """Matches a read of the table with these catalog, schema and table parts in SQL text, in every spelling a query uses:
@@ -5098,9 +5339,11 @@ def scope_read_pattern(parts):
     short_or_bare = "|".join(scope_name_regex(parts[i:]) for i in (1, 2))
     return re.compile(rf"(?:(?P<kw>\b(?:FROM|JOIN)\s+)(?:{short_or_bare})|(?<![\w`.]){scope_name_regex(parts)})(?![\w`])", re.IGNORECASE)
 
+
 def scope_rewrite_reads(scope, text) -> str:
     """Rewrites every read of the scope's table in text to its scope view, keeping the FROM or JOIN keyword that names it."""
     return scope["pattern"].sub(lambda match: (match.group("kw") or "") + scope["view_ref"], text)
+
 
 def parse_table_scopes(text, view_database="", view_tag="") -> dict:
     raw = str(text or "").strip()
@@ -5164,6 +5407,7 @@ def parse_table_scopes(text, view_database="", view_tag="") -> dict:
         scopes[inspire_table_scope_key(table_name)] = scope
     return scopes
 
+
 def parse_use_case_label(text) -> str:
     """The Use case labeling text the person ticked on the Launch page, carried in the same Table Scope JSON under its
     reserved key. Invalid JSON is refused by parse_table_scopes, which runs first, so it reads as no label here."""
@@ -5176,6 +5420,7 @@ def parse_use_case_label(text) -> str:
         return ""
     value = parsed.get(DATA_FILTER_LABEL_KEY) if isinstance(parsed, dict) else None
     return " ".join(str(value or "").split())
+
 
 def _parse_person_joins(text, removed) -> list:
     """REQ-373 / REQ-584: the joins the person drew on the Launch page (18_table_relationships: a JSON list of {from, to}, where from is the
@@ -5209,16 +5454,20 @@ def _parse_person_joins(text, removed) -> list:
             joins.append(join)
     return joins
 
+
 def parse_person_relationships(text) -> list:
     """REQ-373: the joins to use. An entry marked removed (REQ-584) is not one."""
     return _parse_person_joins(text, False)
+
 
 def parse_person_removed_relationships(text) -> list:
     """REQ-584: the joins the person removed, same 8-tuple shape as parse_person_relationships."""
     return _parse_person_joins(text, True)
 
+
 def scope_record(scope) -> dict:
     return {key: value for key, value in scope.items() if key != "pattern"}
+
 
 def implement_scope_text(data, tables, columns_of=None) -> dict:
     """The Table Scope text for the Implement build of these tables. The Data Filters the person set on the Launch page
@@ -5256,6 +5505,7 @@ def implement_scope_text(data, tables, columns_of=None) -> dict:
             text[table] = {"columns": list(dict.fromkeys(columns)), "rows": rows}
     return text
 
+
 def implement_uc_columns(session, table, logger=None) -> list:
     """The columns of catalog.schema.table as {column_name, data_type} rows in position order, read with the given Spark session;
     an empty list when they cannot be read."""
@@ -5272,6 +5522,7 @@ def implement_uc_columns(session, table, logger=None) -> list:
     rows = [row.asDict() if hasattr(row, "asDict") else dict(row) for row in rows or []]
     return [{"column_name": row.get("column_name"), "data_type": row.get("data_type")} for row in rows]
 
+
 def implement_scope_columns_of(table) -> list:
     """The column names of a table, read with the run's Spark session, for a Table Scope that names rows but no columns."""
     session = globals().get("spark")
@@ -5279,11 +5530,14 @@ def implement_scope_columns_of(table) -> list:
         return []
     return [c["column_name"] for c in implement_uc_columns(session, table, globals().get("logger")) if c.get("column_name")]
 
+
 def implement_table_scopes(data, tables, view_database="", use_case_id="", columns_of=None) -> dict:
     return parse_table_scopes(json.dumps(implement_scope_text(data, tables, columns_of)), view_database, view_tag=use_case_id)
 
+
 def scoped_source(catalog, schema, table=None, alias=None, scopes=None) -> str:
     return inspire_scoped_read_source(f"{catalog}.{schema}.{table}", scopes, alias)
+
 
 def assert_scope_columns(name, columns, scopes=None) -> None:
     scope = inspire_scopes_in_force(scopes).get(inspire_table_scope_key(name))
@@ -5294,6 +5548,7 @@ def assert_scope_columns(name, columns, scopes=None) -> None:
     outside = sorted({c for c in columns if c and c.casefold() not in known})
     if outside:
         raise ValueError(f"the read uses {', '.join(outside)}, which is outside the Table Scope of {name}")
+
 
 def scope_view_definition(spark, view: str):
     # The definition an App-owned view has now, as CREATE OR REPLACE VIEW text, or None when the view does not exist yet.
@@ -5308,12 +5563,14 @@ def scope_view_definition(spark, view: str):
         raise ValueError(f"{view} is not a view, so go/inspire will not rewrite it: {inspire_redact_text(text, set(), '')[:80]}")
     return "CREATE OR REPLACE VIEW" + text[head.end():]
 
+
 def scope_view_restore_sql(view: str, definition: str) -> str:
     # The statement that puts a saved live definition back: the owned view name, then the column list and query as saved.
     head = re.match(r"CREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+(?:`[^`]+`|\w+)(?:\s*\.\s*(?:`[^`]+`|\w+))*", definition)
     if not head:
         raise ValueError(f"the saved definition of {view} is not a view: {inspire_redact_text(definition, set(), '')[:80]}")
     return f"CREATE OR REPLACE VIEW {inspire_owned_table(view)}{definition[head.end():]}"
+
 
 def create_scope_views(spark, scopes=None, live=None) -> list:
     # live (a dict of view name to definition) takes the definition of each view before its first rewrite, so a build that does not
@@ -5330,7 +5587,9 @@ def create_scope_views(spark, scopes=None, live=None) -> list:
         made.append(scope["view"])
     return made
 
+
 CANDIDATE_VIEW_SUFFIX = "__candidate"
+
 
 def scope_named(scope, suffix: str) -> dict:
     # The same Table Scope under the view name of its live view plus suffix: "" is the live view itself, CANDIDATE_VIEW_SUFFIX the
@@ -5341,12 +5600,15 @@ def scope_named(scope, suffix: str) -> dict:
     return {**scope, "view": view, "view_ref": ".".join(inspire_quote_identifier(p) for p in view.split(".")),
             "view_sql": inspire_owned_view_sql(view, scope["source"][1:-1]), "ready": False}
 
+
 def scope_candidate(scope) -> dict:
     # A build attempt's copy of a Table Scope: the candidate view. An attempt checks and reads the candidate only.
     return scope_named(scope, CANDIDATE_VIEW_SUFFIX)
 
+
 def candidate_scopes(scopes=None) -> dict:
     return {key: scope_candidate(scope) for key, scope in inspire_scopes_in_force(scopes).items()}
+
 
 def scope_publish_pairs(scopes=None, suffix: str = "") -> list:
     # (candidate, target) text pairs of every scope view, the target being the live view ("") or a versioned view: the quoted reference
@@ -5355,10 +5617,9 @@ def scope_publish_pairs(scopes=None, suffix: str = "") -> list:
     for scope in inspire_scopes_in_force(scopes).values():
         if scope.get("view_sql"):
             candidate, target = scope_candidate(scope), scope_named(scope, suffix)
-            # REQ-210: the bare view name too, so a schema-qualified, backticked or unqualified spelling of the candidate becomes live.
-            pairs += [(candidate["view_ref"], target["view_ref"]), (candidate["view"], target["view"]),
-                      (candidate["view"].split(".")[-1], target["view"].split(".")[-1])]
+            pairs += [(candidate["view_ref"], target["view_ref"]), (candidate["view"], target["view"])]
     return sorted(dict.fromkeys(pairs), key=lambda pair: -len(pair[0]))
+
 
 def scope_held_pairs(scopes=None) -> list:
     # REQ-259: the reverse of scope_publish_pairs. (candidate, base table) text pairs of every scope view, so a stored space names the base
@@ -5370,12 +5631,13 @@ def scope_held_pairs(scopes=None) -> list:
             pairs += [(candidate["view_ref"], ".".join(inspire_quote_identifier(p) for p in base.split("."))), (candidate["view"], base)]
     return sorted(dict.fromkeys(pairs), key=lambda pair: -len(pair[0]))
 
+
 def scope_publish_rename(value, pairs):
     # The candidate names in a published artifact (App file text, Genie space, dashboard) become the live names. Candidate names end
     # in CANDIDATE_VIEW_SUFFIX and are never a live name, so each replacement is exact.
     if isinstance(value, str):
         for candidate, live in pairs:
-            value = re.sub(re.escape(candidate), lambda _m, live=live: live, value, flags=re.IGNORECASE)  # identifiers are case-insensitive
+            value = value.replace(candidate, live)
         return value
     if isinstance(value, dict):
         return {scope_publish_rename(key, pairs): scope_publish_rename(item, pairs) for key, item in value.items()}
@@ -5383,11 +5645,13 @@ def scope_publish_rename(value, pairs):
         return [scope_publish_rename(item, pairs) for item in value]
     return value
 
+
 def scope_source_identifier(identifier, scopes=None) -> str:
     scope = inspire_scopes_in_force(scopes).get(inspire_table_scope_key(identifier))
     if not scope:
         return identifier
     return scope["view"] if scope.get("ready") else identifier
+
 
 def implement_genie_allowed(allowed, scopes=None) -> list:
     """The tables a Genie space of a use case may name: the use case's tables and the Table Scope view of each one. A build saves
@@ -5399,12 +5663,15 @@ def implement_genie_allowed(allowed, scopes=None) -> list:
              if key in keys and scope.get("view") and scope["view"].lower() not in keys]
     return names + list(dict.fromkeys(views))
 
+
 USE_CASE_VIEW_SUFFIX = re.compile(r"(?:__candidate|__v\d+)$")
+
 
 def implement_use_case_root(name) -> str:
     # REQ-238: the table a name stands for. A Table Scope view is the table's name with a suffix: __candidate while an attempt builds it,
     # __v<N> for a side output (vibe keep). The root is the name without that suffix; every spelling of one table has the same root.
     return USE_CASE_VIEW_SUFFIX.sub("", _implement_plain_table(name).replace("`", "").lower())
+
 
 def implement_use_case_table(name, allowed) -> bool:
     # REQ-238: one ownership test for every check that asks whether a name is part of the use case (Genie tables, dataset, dashboard,
@@ -5412,6 +5679,7 @@ def implement_use_case_table(name, allowed) -> bool:
     # the root of the table, so they are all part of the use case. A table of another use case has another root and stays outside.
     root = implement_use_case_root(name)
     return bool(root) and root in {implement_use_case_root(t) for t in allowed or ()}
+
 
 def assert_scope_sources(identifiers, label="a Genie space", scopes=None) -> None:
     for name in identifiers:
@@ -5421,12 +5689,14 @@ def assert_scope_sources(identifiers, label="a Genie space", scopes=None) -> Non
             SCOPE_BYPASSES.append(message)
             raise ScopeBypassError(f"SCOPE GATE: {message}")
 
+
 def scope_data_note() -> str:
     parts = []
     for scope in INSPIRE_TABLE_SCOPES.values():
         rows = " and ".join(f"`{r['column']}` {r['op']}" + (f" {' or '.join(r['values'])}" if r["values"] else "") for r in scope["rows"])
         parts.append(f"{scope['table']}: columns {', '.join(scope['columns'])}" + (f", rows where {rows}" if rows else ", every row"))
     return ("Scoped tables are read only within their scope: " + "; ".join(parts) + ". Other tables are read in full.") if parts else ""
+
 
 def scope_app_pages(pages, page, scopes=None) -> list:
     every = list(pages or []) + ([page] if page not in (pages or []) else [])
@@ -5437,6 +5707,7 @@ def scope_app_pages(pages, page, scopes=None) -> list:
     if problems:
         raise ScopeBypassError("SCOPE GATE: " + " | ".join(problems))
     return pages
+
 
 def implement_app_scope_sources(tables, columns_of, logger=None) -> list:
     """The App's own vocabulary of its source tables: every source table of the use case (tables involved plus the primary table, the list
@@ -5457,8 +5728,10 @@ def implement_app_scope_sources(tables, columns_of, logger=None) -> list:
         out.append({"table": table, "columns": columns})
     return out
 
+
 def scope_views_refs(scopes=None) -> list:
     return [s["view"] for s in inspire_scopes_in_force(scopes).values() if s.get("ready") and s.get("view")]
+
 
 def scope_dataset_sql(items, label, scopes=None) -> list:
     problems = []
@@ -5475,6 +5748,7 @@ def scope_dataset_sql(items, label, scopes=None) -> list:
                 SCOPE_BYPASSES.append(message)
                 problems.append(message)
     return problems
+
 
 def drop_stale_scope_views(spark, database) -> list:
     parts = [p.strip() for p in str(database or "").split(".") if p.strip()]
@@ -5495,6 +5769,7 @@ def drop_stale_scope_views(spark, database) -> list:
             dropped.append(f"{'.'.join(parts)}.{name}")
     return dropped
 
+
 def _space_sql_slots(space) -> list:
     """(label, item, key) for every SQL-bearing field of a Genie space: example SQL, join specs, SQL snippets and
     benchmark gold answers. A field holds its SQL as one string or a list of lines."""
@@ -5508,10 +5783,12 @@ def _space_sql_slots(space) -> list:
               if isinstance(question, dict) for answer in question.get("answer") or []]
     return [(label, item, key) for label, item, key in slots if isinstance(item, dict) and item.get(key)]
 
+
 def _space_mentions_scope(space, scopes) -> bool:
     texts = [str(line) for _, item, key in _space_sql_slots(space)
              for line in (item[key] if isinstance(item[key], list) else [item[key]])]
     return any(scope["pattern"].search(text) for scope in scopes.values() for text in texts)
+
 
 def scope_space_sql(space, scopes=None) -> list:
     """Every SQL text in a Genie space reads a scoped table only through its scope view. A base-table read is
@@ -5534,12 +5811,15 @@ def scope_space_sql(space, scopes=None) -> list:
                 problems.append(message)
     return problems
 
+
 # The id-keyed arrays of a Genie space that the Genie API requires sorted by id (serialized_space: "<field> must be sorted by id").
 GENIE_API_ID_ARRAYS = (("config", "sample_questions"), ("benchmarks", "questions"), ("instructions", "text_instructions"),
                        ("instructions", "example_question_sqls"), ("instructions", "join_specs"))
 
+
 def _genie_api_sorted(items, key) -> list:
     return sorted(items, key=lambda item: key(item) if isinstance(item, dict) else "")
+
 
 def genie_sorted_tables(space) -> dict:
     """The one place a Genie space is put in the order the Genie API demands, sorted in place. _implement_api applies it to every
@@ -5570,12 +5850,14 @@ def genie_sorted_tables(space) -> dict:
         sources[field] = _genie_api_sorted(items, lambda t: str(t.get("identifier") or ""))
     return space
 
+
 def implement_sorted_serialized_space(serialized: str) -> str:
     try:
         space = json.loads(serialized)
     except ValueError:
         return serialized
     return json.dumps(genie_sorted_tables(space))
+
 
 def scope_genie_space(space, spark, scopes=None, live=None) -> dict:
     tables = (space.get("data_sources") or {}).get("tables") or []
@@ -5604,17 +5886,20 @@ def scope_genie_space(space, spark, scopes=None, live=None) -> dict:
     assert_scope_sources([t.get("identifier") for t in tables if isinstance(t, dict)], "the Genie space", scopes)
     return space
 
+
 def scope_sentence(scope) -> str:
     columns = ", ".join(f"`{c}`" for c in scope["columns"])
     rows = " and ".join(f"`{r['column']}` {r['op']}" + (f" {' or '.join(r['values'])}" if r["values"] else "") for r in scope["rows"])
     where = f" and the rows where {rows}" if rows else ""
     return f"Covers only the columns {columns}{where} of {scope['table']}."
 
+
 DATA_FILTER_VALUE_LIMIT = 10
 DATA_FILTER_PICKS = ("=", "in")
 DATA_FILTER_EXCEPTS = ("!=", "not in")
 DATA_FILTER_RANGES = (">=", "<=", ">", "<", "between")
 RANGE_SYMBOLS = {">=": "≥", "<=": "≤", ">": ">", "<": "<"}
+
 
 def use_case_data_filters(uc, scopes=None) -> list:
     """The Data Filters the run's Table Scope puts on the tables of one use case, as (column, table, op, values), one entry per filtered
@@ -5636,6 +5921,7 @@ def use_case_data_filters(uc, scopes=None) -> list:
                 out.append((str(row["column"]), scope["table"], op, [str(v) for v in row.get("values") or []]))
     return out
 
+
 def data_filter_names(filters) -> list:
     """The filtered column names of a list of Data Filters, once each, in the order first filtered, as the person spelled them."""
     names = {}
@@ -5643,12 +5929,14 @@ def data_filter_names(filters) -> list:
         names.setdefault(name.casefold(), name)
     return list(names.values())
 
+
 def data_filter_range_text(op, values) -> str:
     """A bound as the reader sees it: '≥ 3000001', '≤ 2026-06-30', or 'from 3000001 to 3000900' for between. Symbols carry no
     language, so the same text reads in every document language."""
     if op == "between":
         return f"from {values[0]} to {values[1]}"
     return f"{RANGE_SYMBOLS[op]} {values[0]}"
+
 
 def data_filter_cell(filters, column, limit=DATA_FILTER_VALUE_LIMIT, words=None) -> str:
     """The picked values of one filtered column for one use case: the values comma-joined, the first `limit` and a count for the rest,
@@ -5670,9 +5958,11 @@ def data_filter_cell(filters, column, limit=DATA_FILTER_VALUE_LIMIT, words=None)
         return "; ".join(f"{table.split('.')[-1]}: {text}" for table, text in parts)
     return parts[0][1] if parts else ""
 
+
 def data_filter_line(filters, words=None) -> str:
     """Every filtered column of one use case with its picked values, as one line: 'product: Tokyo Tidbits; region: north'."""
     return "; ".join(f"{name}: {data_filter_cell(filters, name, words=words)}" for name in data_filter_names(filters))
+
 
 def ensure_scope_statements(use_cases, involved=lambda uc: []) -> list:
     changed = []
@@ -5694,10 +5984,12 @@ def ensure_scope_statements(use_cases, involved=lambda uc: []) -> list:
         changed.extend(missing or list(sentences))
     return changed
 
+
 def label_in_name_allowed(label) -> bool:
     """REQ-175 (Amr): a Data Filter label goes into the use case name only when it is 1 or 2 words. A longer label is the
     scope of the subtitle, never of the name."""
     return 1 <= len(" ".join(str(label or "").split()).split()) <= 2
+
 
 def insert_label_into_name(name, label) -> str:
     """Put a 1 or 2 word label into a use case name where it reads naturally: after the leading verb ("Predict Contoso
@@ -5715,6 +6007,9 @@ def insert_label_into_name(name, label) -> str:
         merged = " ".join([words[0], label, *words[1:]])
     return merged if len(merged.split()) <= USE_CASE_NAME_MAX_WORDS else " ".join(words)
 
+
+
+
 def restore_label_text(text, label) -> str:
     """Put the person's own spelling of the label back wherever it appears in text, matched case-insensitively as a whole
     word. The title normaliser title-cases words ("iPhone" becomes "Iphone"); the label reaches every name exactly as typed."""
@@ -5723,6 +6018,7 @@ def restore_label_text(text, label) -> str:
         return text
     return re.sub(r"(?<!\w)" + re.escape(label) + r"(?!\w)", lambda _match: label, text, flags=re.IGNORECASE)
 
+
 def data_filter_base_name(uc) -> str:
     """The name the App and the outputs show for a use case before the technique is added: the user's own name when they
     gave one (their words win), else the usecase title go/inspire wrote, else Name. The tracking row (use_case) and the App
@@ -5730,10 +6026,12 @@ def data_filter_base_name(uc) -> str:
     named = " ".join(str(uc.get("user_use_case_name") or "").split())
     return named or " ".join(str(uc.get("usecase") or uc.get("Name") or "").split())
 
+
 def inspire_customer_line(text) -> str:
     """Customer copy of a log line. The [X FIRED] proof tag belongs to the log, so the App never shows it."""
     import re
     return re.sub(r"^\[[A-Z0-9_ -]+ FIRED\]\s*", "", str(text or ""))
+
 
 def data_filter_label_line(stats, label) -> str:
     """The FIRED line. The log keeps the tag; the App step message gets the same sentence without it (inspire_customer_line).
@@ -5749,11 +6047,13 @@ def data_filter_label_line(stats, label) -> str:
             f"{stats['reasked']} asked again, {stats['fallback']} set directly, {stats['renamed_by_length']} renamed by the length check, "
             f"{stats['kept_user_named']} kept as you named them")
 
+
 def label_carrying_ids(use_cases, label) -> set:
     """The ids of the use cases the label gate touched whose base name carries the label. Taken before the name-length gate runs."""
     label = " ".join(str(label or "").split())
     return {id(uc) for uc in use_cases or [] if isinstance(uc, dict) and label and uc.get("scope_label") == label
             and name_fits_rule(data_filter_base_name(uc), label)}
+
 
 def count_label_in_final_names(stats, use_cases, label, carrying_before) -> dict:
     """The FIRED line's after count, taken from the names as they stand after the name-length gate, which can rename a name the label
@@ -5764,6 +6064,7 @@ def count_label_in_final_names(stats, use_cases, label, carrying_before) -> dict
     carrying_now = [uc for uc in touched if name_fits_rule(data_filter_base_name(uc), label)]
     return {**stats, "carried_final": len(carrying_now),
             "renamed_by_length": sum(1 for uc in carrying_now if id(uc) not in carrying_before)}
+
 
 def log_name_fix_lines(log, label_stats, label, name_stats) -> list:
     """The name check's proof lines, written through the logger: log_print writes the console only, so these never reached the info
@@ -5778,6 +6079,7 @@ def log_name_fix_lines(log, label_stats, label, name_stats) -> list:
         log.info(line)
     return lines
 
+
 NAME_LENGTH_REASK_STEP = "NameLength_Reask"
 NAME_LENGTH_STEP_TITLE = "Shortening long use case names"
 # The App step title of a worker call, keyed by its prompt and step, where the prompt alone would name the wrong step.
@@ -5785,10 +6087,12 @@ STEP_STORY_TITLES = {
     ("DATA_FILTER_LABEL_RENAME_PROMPT", NAME_LENGTH_REASK_STEP): ("Use Case Prioritization", NAME_LENGTH_STEP_TITLE),
 }
 
+
 def name_length_step_message(name_stats) -> str:
     """The App step row for a long-name re-ask that left names unrenamed, or "" when every long name was renamed."""
     unrenamed = name_stats["long"] - name_stats["reasked"]
     return f"could not rename {unrenamed}, kept as written" if unrenamed > 0 else ""
+
 
 def label_prompt_vars(label) -> dict:
     """The two sentences of the label prompt: what the filters are, and where the label goes (name or subtitle)."""
@@ -5802,6 +6106,7 @@ def label_prompt_vars(label) -> dict:
         rule = f'Do not put "{label}" in any new Name: it is shown in the subtitle instead.'
     return {"label": label, "label_intro": intro, "label_rule": rule}
 
+
 def name_fits_rule(name, label) -> bool:
     """A name is right when it is 2 to 6 words and, with a label, carries it (1 or 2 words) or leaves it out (3 or more)."""
     name = " ".join(str(name or "").split())
@@ -5813,6 +6118,7 @@ def name_fits_rule(name, label) -> bool:
     has = label.lower() in name.lower()
     return has if label_in_name_allowed(label) else not has
 
+
 def _name_problem(name, label) -> str:
     """Why a name breaks the rule, in words that carry no model text: its word count, or the label it lacks or should not carry."""
     words = len(name.split())
@@ -5823,7 +6129,9 @@ def _name_problem(name, label) -> str:
         return f"lacks the label {label}"
     return f"carries the label {label}, which goes to the subtitle"
 
+
 REASK_NOT_A_LIST = "is not a JSON list of Ref and Name naming a miss"
+
 
 def _reask_answer_names(raw, misses, label) -> tuple:
     """The names of one re-ask answer, aligned to the misses, and why no name was usable. The answer is one JSON list of Ref and
@@ -5856,6 +6164,7 @@ def _reask_answer_names(raw, misses, label) -> tuple:
     if any(out):
         return out, ""
     return None, "is a JSON list, but no name in it fits the rule (" + ("; ".join(problems) or "no Ref names a miss") + ")"
+
 
 def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_name="DataFilterLabel_Reask", instructions="") -> list:
     """One LLM re-ask for only the use case names that missed the label or the word limit, through the agent's own run_worker with
@@ -5893,10 +6202,12 @@ def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_na
     logger.warning(f"[DATA-FILTER-LABEL] re-ask gave no usable name after 2 attempts; the {inspire_plural(len(misses), 'name')} are kept as written")
     return none
 
+
 def _without_label(name, label) -> str:
     """The name with the label taken out, whole words only, spacing tidied."""
     text = re.sub(r"(?<!\w)" + re.escape(label) + r"(?!\w)", " ", str(name or ""), flags=re.IGNORECASE)
     return " ".join(text.split())
+
 
 def ensure_data_filter_labels(use_cases, involved=lambda uc: [], label="", scopes=None, reask=None) -> dict:
     """Every use case that reads a filtered table is named for its filters (REQ-175); with a label and no filter, every use case is. A label of 1 or 2 words is written into
@@ -5941,7 +6252,9 @@ def ensure_data_filter_labels(use_cases, involved=lambda uc: [], label="", scope
             stats["fallback"] += 1
     return stats
 
+
 QUALIFIER_WORDS = frozenset({"in", "for", "across", "during", "per", "by", "from", "on", "to", "of", "through", "using", "at"})
+
 
 def _name_head(words) -> str:
     """REQ-182: the shortest honest cut of an over-long name. It cuts at the first qualifier after a head of at least three words
@@ -5951,6 +6264,7 @@ def _name_head(words) -> str:
         if words[index].lower() in QUALIFIER_WORDS:
             return " ".join(words[:index])
     return " ".join(words[:USE_CASE_NAME_MAX_WORDS])
+
 
 def ensure_name_lengths(use_cases, reask=None) -> dict:
     """REQ-175: every name is 2 to 6 words. A name over six words (never one the person typed) is re-asked once, for all the
@@ -5978,6 +6292,7 @@ def ensure_name_lengths(use_cases, reask=None) -> dict:
             stats["shortened"] += 1
     return stats
 
+
 def assert_scoped_reads(sql, label="a read", scopes=None) -> str:
     scopes = inspire_scopes_in_force(scopes)
     if not scopes:
@@ -5994,10 +6309,12 @@ def assert_scoped_reads(sql, label="a read", scopes=None) -> str:
             raise ScopeBypassError(f"SCOPE GATE: {message}")
     return sql
 
+
 def enforce_scope_gate(since=0):
     fresh = SCOPE_BYPASSES[since:]
     if fresh:
         raise ScopeBypassError("SCOPE GATE failed, the run stops: " + " | ".join(fresh[:5]))
+
 
 def table_scope_directive_lines() -> list:
     lines = []
@@ -6017,6 +6334,7 @@ def table_scope_directive_lines() -> list:
                      "If this guidance conflicts with an explicit user directive, the user directive WINS without exception.")
     return lines
 
+
 def apply_chosen_table_scope(data, database="") -> None:
     """REQ-389: the Table Scope the person chose on the Data step (spec data.table_scope) is the scope this build reads. It replaces the
     session's Table Scope, so a build set to whole data never reads the rows the Discover run filtered, and every scope text and read
@@ -6027,24 +6345,29 @@ def apply_chosen_table_scope(data, database="") -> None:
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(json.dumps(chosen), database or ""))
 
+
 TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
 USER_INSTRUCTIONS_HEADER = ("USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES WHEN YOU DISCOVER THE USE CASES. "
                            "A use case that breaks them is wrong and must not be produced or kept.")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
+
 
 def without_table_scope_directives(text) -> str:
     """The text with the Table Scope lines a Discover run wrote taken out (REQ-389). Those lines name that run's scope. A build that
     reads another scope writes its own lines (table_scope_directive_lines), so the saved lines never reach a prompt."""
     return "\n".join(line for line in str(text or "").split("\n") if not line.startswith(TABLE_SCOPE_DIRECTIVE_PREFIXES))
 
+
 SCOPE_SENTENCE_RE = re.compile(r"\s*(?:This |It )?[Cc]overs only\b.*?\.(?=\s|$)")
 SCOPE_CLAUSE_RE = re.compile(r",?\s*\busing\s+[^.,;]*?\s+rows only\b")
+
 
 def without_scope_sentences(text) -> str:
     """The text of a use case (its Statement, goal or a success measure) with the scope text a Discover run wrote taken out (REQ-389,
     R49): the sentence that says the use case covers only a scope, in the form the Discover run writes or the form ensure_scope_statements
     appends, and a ", using <values> rows only" clause. Text that names no scope comes back as written."""
     return SCOPE_CLAUSE_RE.sub("", SCOPE_SENTENCE_RE.sub("", str(text or ""))).strip()
+
 
 def implement_build_framing(spec) -> dict:
     """The use case framing the build gives Genie, the KPI prompt and the guided tour (REQ-389, R49). When the Data step chose a Table
@@ -6061,12 +6384,14 @@ def implement_build_framing(spec) -> dict:
     framing["success_measures"] = [m for m in measures if m]
     return framing
 
+
 def implement_built_framing(spec) -> dict:
     """The use case text a build carries (REQ-389, R49): its goal and success measures as the build gave them to Genie, with the Discover
     run's scope text taken out when the Data step chose a scope (implement_build_framing). Stored in the build's own record, so the App
     shows what was built and the Discover statement stays as Discover wrote it."""
     framing = implement_build_framing(spec)
     return {"goal": str(framing.get("goal") or ""), "success_measures": [str(m) for m in framing.get("success_measures") or []]}
+
 
 def implement_chosen_scope_row(row, use_case, involved=lambda uc: []) -> dict:
     """The build row with its saved Statement written for the scope the Data step chose (REQ-389, R49): the Discover run's scope text is
@@ -6078,6 +6403,7 @@ def implement_chosen_scope_row(row, use_case, involved=lambda uc: []) -> dict:
     ensure_scope_statements([scoped], involved)
     row["statement"] = scoped["Statement"]
     return row
+
 
 def with_current_table_scope(section) -> str:
     """A saved generation-instruction section with its Table Scope lines replaced by the lines of the scope in force now (REQ-389)."""
@@ -6091,10 +6417,12 @@ def with_current_table_scope(section) -> str:
     at = next((i for i, line in enumerate(head) if line.startswith(("**Use cases the user rejected", "**User Generation Instructions (verbatim"))), len(head))
     return "\n".join(head[:at] + ["", STRUCTURED_DIRECTIVES_HEADING] + lines + head[at:])
 
+
 class SparkWorkCancelled(RuntimeError):
     def __init__(self, label, tag):
         super().__init__(f"[{label}] Spark work abandoned because its parent task was cancelled (tag {tag})")
         self.tag = tag
+
 
 def _interrupt_spark_tag(spark_session, tag, label, reason, logger=None) -> bool:
     try:
@@ -6110,6 +6438,7 @@ def _interrupt_spark_tag(spark_session, tag, label, reason, logger=None) -> bool
     if logger is not None:
         logger.info(f"🛑 [{label}] Sent interruptTag for {reason} Spark work (tag: {tag})")
     return True
+
 
 def _run_tagged_spark_work(spark_session, work, timeout_seconds=None, tag_prefix="inspire", label="spark",
                            on_wait=None, logger=None, poll_seconds=1.0):
@@ -6154,6 +6483,7 @@ def _run_tagged_spark_work(spark_session, work, timeout_seconds=None, tag_prefix
         raise outcome["error"]
     return outcome.get("value")
 
+
 _TRANSIENT_ERROR_KINDS = frozenset({"timeout", "throttled", "server"})
 WORKSPACE_TRANSIENT_MARKERS = ("internal_error", "internalerror", "temporarilyunavailable", "toomanyrequests",
                                "deadlineexceeded", "connectionerror")
@@ -6169,10 +6499,12 @@ _ENDPOINT_PERMISSION_MARKERS = ("permission_denied", "permission denied", "does 
                                 "not authorized to", "is not authorized")
 _ENDPOINT_MISSING_MARKERS = ("resource_does_not_exist", "does not exist", "endpoint_not_found", "not found")
 
+
 _CONTEXT_OVERFLOW_MARKERS = ('input is too long', 'too long for requested model', 'input length', 'exceeds context limit',
                              'context window', 'token limit exceeded', 'maximum context length', 'context_length_exceeded',
                              'prompt is too long')
 _NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'does not support the temperature parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
+
 
 def is_context_overflow_error(error_msg) -> bool:
     text = str(error_msg or "").lower()
@@ -6182,6 +6514,7 @@ def is_context_overflow_error(error_msg) -> bool:
         return False
     return ('400' in text or 'bad_request' in text or 'bad request' in text) and (
         'input' in text or 'length' in text or 'model' in text)
+
 
 def _classify_runtime_error(error) -> str:
     if isinstance(error, SparkWorkCancelled):
@@ -6208,7 +6541,9 @@ def _classify_runtime_error(error) -> str:
         return "server"
     return "other"
 
+
 INSPIRE_RETRY_AFTER_RE = re.compile(r"retry[-_ ]after\W{0,3}(\d+(?:\.\d+)?)|(?:retry|try again) in (\d+(?:\.\d+)?) ?s", re.IGNORECASE)
+
 
 def inspire_retry_wait(attempt: int, error=None, base: float = 5.0, cap: float = 120.0) -> float:
     asked = INSPIRE_RETRY_AFTER_RE.search(str(error or ""))
@@ -6217,12 +6552,15 @@ def inspire_retry_wait(attempt: int, error=None, base: float = 5.0, cap: float =
     wait = min(float(base) * (2 ** max(int(attempt) - 1, 0)), float(cap))
     return min(wait + random.uniform(0, wait * 0.25), float(cap))
 
+
 WAIT_HEARTBEAT_LOG_SECONDS = 60
+
 
 def _log_wait_heartbeat(log, label, done, total, in_progress, elapsed, timeout):
     budget = f"of {timeout:.0f}s" if timeout else "with no time limit"
     (log or logger).info(f"[WAIT-HEARTBEAT] {label}: {done}/{total} done, {in_progress} in progress, "
                          f"{elapsed:.0f}s elapsed {budget}")
+
 
 def safe_as_completed(futures, timeout=None, label="Parallel tasks", log=None):
     """Drop-in replacement for concurrent.futures.as_completed() that keeps
@@ -6285,6 +6623,7 @@ def safe_as_completed(futures, timeout=None, label="Parallel tasks", log=None):
             remaining_timeout = (timeout - elapsed) if timeout is not None else sleep_interval
             _time_mod.sleep(min(sleep_interval, max(0.1, remaining_timeout)))
 
+
 def _safe_future_result(future, timeout=None, poll_interval=2):
     """Get a future's result with guaranteed timeout enforcement.
 
@@ -6312,6 +6651,7 @@ def _safe_future_result(future, timeout=None, poll_interval=2):
         _sys_mod.stderr.flush()
 
     return future.result(timeout=0)
+
 
 class _SafeExecutorContext:
     """
@@ -6380,6 +6720,7 @@ class _SafeExecutorContext:
     def mark_timed_out(self):
         self._timed_out = True
         self._cancel_event.set()
+
 
 class ParallelExecutor:
     """
@@ -6578,7 +6919,9 @@ class ParallelExecutor:
 
         return [r[1] for r in results]
 
+
 csv.field_size_limit(min(sys.maxsize, 2147483647))
+
 
 class CSVParser:
     """
@@ -6830,6 +7173,10 @@ class CSVParser:
                            f"({', '.join(f'{reason}={count}' for reason, count in sorted(reasons.items()))}); "
                            f"a rejected row counts as missing")
 
+
+
+
+
 # DBTITLE 1,Table Size Analyzer & Dynamic Batch Optimizer
 
 _METADATA_IN_LIST_CHUNK = 200
@@ -6845,6 +7192,7 @@ _CODE_NAMES = frozenset({"zip", "zipcode", "postcode"})
 _CAMEL_KEY_NAME_RE = re.compile(r"[a-z0-9](Id|ID|Key|KEY|Sk|SK|Code|CODE|No|NO|Num|NUM|Number|NUMBER|Ref|REF|Uuid|UUID|Guid|GUID)$")
 _CONCAT_KEY_SUFFIXES = ("id", "key", "sk", "code", "num", "number")
 
+
 def _metadata_type_family(data_type):
     text = str(data_type or "")
     if _NUMERIC_TYPE_RE.match(text):
@@ -6856,6 +7204,7 @@ def _metadata_type_family(data_type):
     if re.match(r"^\s*bool", text, re.IGNORECASE):
         return "boolean"
     return "other"
+
 
 def _is_key_like_column(name):
     raw = str(name or "").strip()
@@ -6871,7 +7220,9 @@ def _is_key_like_column(name):
     return any(low.endswith(suffix) and len(low) - len(suffix) >= 4 and low[:-len(suffix)].isalpha()
                for suffix in _CONCAT_KEY_SUFFIXES)
 
+
 _PREFIXED_CONCAT_KEY_SUFFIXES = tuple(suffix for suffix in _CONCAT_KEY_SUFFIXES if suffix != "id")
+
 
 def _prefixed_concat_key(name):
     head, sep, last = str(name or "").strip().lower().rpartition("_")
@@ -6883,9 +7234,11 @@ def _prefixed_concat_key(name):
             return stem, suffix
     return None
 
+
 def _name_tokens(name):
     spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(name or ""))
     return [t for t in re.split(r"[^a-z0-9]+", spaced.lower()) if t]
+
 
 def _singular_token(token):
     t = str(token or "").lower()
@@ -6896,6 +7249,7 @@ def _singular_token(token):
     if len(t) > 3 and t.endswith("s") and not t.endswith(("ss", "us", "is")):
         return t[:-1]
     return t
+
 
 def _key_entity_tokens(column_name):
     tokens = _name_tokens(column_name)
@@ -6911,9 +7265,11 @@ def _key_entity_tokens(column_name):
         tokens = tokens[:-1] + [concat[0]]
     return [_singular_token(t) for t in tokens]
 
+
 _ROW_SEQUENCE_TOKENS = frozenset({"line", "seq", "sequence", "position", "ordinal"})
 _DIMENSION_TABLE_AFFIXES = ("dim_", "_dim", "dimension_", "_dimension")
 _TABLE_ROLE_TOKENS = frozenset({"dim", "dimension", "fact", "fct", "tbl"})
+
 
 def _is_own_row_key(table_name, column_name, primary_key=(), table_columns=()):
     column = str(column_name or "").strip().lower()
@@ -6930,15 +7286,18 @@ def _is_own_row_key(table_name, column_name, primary_key=(), table_columns=()):
                     if t not in _TABLE_ROLE_TOKENS]
     return bool(entity and table_tokens and entity[-1] == table_tokens[-1])
 
+
 def _sql_in_list_params(values, prefix):
     names = [f"{prefix}{idx}" for idx in range(len(values))]
     return ", ".join(f":{name}" for name in names), dict(zip(names, values))
+
 
 def _clip_metadata_text(text, limit=None):
     cleaned = " ".join(str(text or "").split()).replace("|", "/").replace("`", "'")
     if limit is not None and len(cleaned) > limit:
         return cleaned[:max(0, limit - 1)].rstrip() + "…"
     return cleaned
+
 
 def _parse_describe_rows(rows):
     columns = []
@@ -6949,10 +7308,12 @@ def _parse_describe_rows(rows):
         columns.append((str(name), getattr(row, "data_type", None), getattr(row, "comment", None)))
     return columns
 
+
 _METADATA_QUERY_TIMEOUT_S = 180
 _METADATA_QUERY_ATTEMPTS = 3
 _METADATA_RETRY_BACKOFF_S = (5, 15)
 _METADATA_BATCH_TIMEOUT_S = 600
+
 
 def _with_metadata_retries(spark_session, work, logger=None, context="metadata query"):
     attempts = max(1, int(_METADATA_QUERY_ATTEMPTS))
@@ -6977,10 +7338,12 @@ def _with_metadata_retries(spark_session, work, logger=None, context="metadata q
             if _cancellable_sleep(delay):
                 raise SparkWorkCancelled(context, "backoff")
 
+
 def _metadata_rows(spark_session, query, args=None, logger=None, context="metadata query"):
     if args:
         return _with_metadata_retries(spark_session, lambda: spark_session.sql(query, args=args).collect(), logger, context)
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
+
 
 class SnapshotSpark:
     """REQ-593a: the loader's session when the run holds the person's metadata snapshot. The metadata is read from the snapshot rows in
@@ -6993,6 +7356,7 @@ class SnapshotSpark:
 
     def __getattr__(self, name):
         return getattr(self._spark, name)
+
 
 def profile_column_parts(profile, name_of=None):
     """REQ-373: the evidence sentences one profile's columns read as. name_of names a column in the sentence (default: the column
@@ -7009,6 +7373,7 @@ def profile_column_parts(profile, name_of=None):
             parts.append(f"`{label}` values: {values}")
     return parts
 
+
 def joined_member_profiles(profile, prefixes, rows, label):
     """REQ-373: a joined profile split back into its member tables. prefixes maps each member's column prefix (t0__, t1__, ...) to
     the member's table name. A member keeps only its own columns, under their real names, with the join's row count and the label."""
@@ -7018,6 +7383,7 @@ def joined_member_profiles(profile, prefixes, rows, label):
                    if str(name).lower().startswith(prefix)}
         members[fqn] = {**profile, "rows": rows, "columns": columns, "via_join": label}
     return members
+
 
 def joined_dataset_line(evidence, label):
     """REQ-373: the evidence line of one joined dataset. It names the dataset once, with its rows and column readings, and names
@@ -7029,6 +7395,7 @@ def joined_dataset_line(evidence, label):
     return f"- joined dataset `{label}` (linked by the person's joins, read once): " + "; ".join(parts)
 
 JOINED_DATASET_MAX_ROW_FACTOR = 3  # REQ-373: a joined group's join may multiply the anchor's rows by at most this factor
+
 
 def joined_dataset_plan(joins):
     """REQ-373: the one join a linked group is built from, walked from its source table side. The child table of the first join the
@@ -7057,6 +7424,7 @@ def joined_dataset_plan(joins):
             return None
     return {"anchor": anchor, "steps": steps}
 
+
 def joined_dataset_sql(plan, columns_by_key, tags_by_key, source):
     """REQ-373: the SQL text of one joined dataset. A query text only: no DDL, no cache, no persist, so Serverless runs it as written.
     Every column is named <alias>__<column> (t0 for the anchor, then t1, t2 in step order), so no two columns share a name. Returns
@@ -7083,6 +7451,7 @@ def joined_dataset_sql(plan, columns_by_key, tags_by_key, source):
     sql = " ".join(parts)
     return sql, columns, tags
 
+
 def joined_dataset_fits(anchor_rows, joined_rows, max_factor=JOINED_DATASET_MAX_ROW_FACTOR):
     """REQ-373: the row guard. A LEFT join keeps every row of its anchor, so more than max_factor times the anchor's rows means the
     join fans out. Returns (True, "") or (False, the reason to log)."""
@@ -7090,6 +7459,7 @@ def joined_dataset_fits(anchor_rows, joined_rows, max_factor=JOINED_DATASET_MAX_
         return True, ""
     return False, (f"the join gives {joined_rows} rows from {anchor_rows} rows of its source table, "
                    f"more than {inspire_plural(max_factor, 'time')} as many")
+
 
 def split_unit_by_weight(unit, max_weight):
     """REQ-373: a joined group heavier than the batch weight cap is split into chunks no heavier than the cap, heaviest tables first.
@@ -7105,18 +7475,23 @@ def split_unit_by_weight(unit, max_weight):
         chunks.append(current)
     return chunks
 
+
 def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
     """The pure deep-scan statement builder; the SQL itself lives in DeepEvidence (the one data-reader class)."""
     return DeepEvidence.deep_scan_sql(plan, scopes)
 
+
 class DeepEvidenceBudgetSpent(RuntimeError):
     pass
+
 
 class DeepEvidenceNoRows(ValueError):
     pass
 
+
 class DeepEvidencePolicied(DeepEvidenceNoRows):
     """SEC-01 W8: a source with a row filter or column mask is used from metadata only; no statement reads its rows."""
+
 
 DEEP_PII_NAME_RE = re.compile(
     r"(e[-_]?mail|phone|mobile|msisdn|fax|first[_-]?name|last[_-]?name|full[_-]?name|middle[_-]?name|surname|"
@@ -7131,6 +7506,7 @@ DEEP_VALUE_MAX_CHARS = 80
 DEEP_PROFILED_FAMILIES = ("numeric", "temporal", "string", "boolean")
 DEEP_KPI_AGGREGATES = ("SUM", "AVG", "COUNT", "COUNT_DISTINCT", "MIN", "MAX")
 KPI_WINDOW_ANCHOR = "newest data"
+
 
 KPI_FILTER_OPERATORS = ("=", "!=", "<", "<=", ">", ">=")
 KPI_FILTER_COMPARISONS = ("<", "<=", ">", ">=")
@@ -7151,6 +7527,7 @@ _KPI_SIGN_WORDS = {"negative": "<", "positive": ">"}
 _KPI_SIGN_JOINED_RE = re.compile(r"\bnon(?=(?:positive|negative)\b)", re.I)
 _KPI_FLIPPED = {"<": ">", ">": "<"}
 INSPIRE_NEGATION_BEFORE_RE = re.compile(r"(?:\b(?:not|non|never|no)|n't)[\s-]+(?:be\s+)?$", re.I)
+
 
 def inspire_polarity_hits(pattern, text) -> list:
     text = str(text or "")
@@ -7176,6 +7553,7 @@ _KPI_STATE_OVER_RE = re.compile(r"\b(" + "|".join(word.replace(" ", r"\s+") for 
                                 r"\d+(?:\.\d+)?\s*-?\s*(?:(?:business|calendar|working)\s+)?(?:day|week|month|quarter|year)s?\b", re.I)
 KPI_FILTER_MISMATCH_LEAD = "its filter does not match its name: "
 
+
 def kpi_filter_kind(column_type) -> str:
     text = str(column_type or "").strip().lower()
     if not text:
@@ -7185,6 +7563,7 @@ def kpi_filter_kind(column_type) -> str:
     if _NUMERIC_TYPE_RE.match(text):
         return "integer"
     return next((kind for prefix, kind in _KPI_FILTER_TYPE_PREFIXES if text.startswith(prefix)), "other")
+
 
 def kpi_filter_typed(kind: str, value) -> tuple:
     if kind in ("decimal", "integer"):
@@ -7208,11 +7587,13 @@ def kpi_filter_typed(kind: str, value) -> tuple:
         return (str(value), "") if isinstance(value, (str, int, float)) and not isinstance(value, bool) else (None, "is not text")
     return None, "cannot be filtered"
 
+
 def kpi_number_literal(number) -> str:
     if isinstance(number, int) and not isinstance(number, bool):
         return str(number)
     text = format(decimal.Decimal(repr(float(number) + 0.0)), "f")
     return text.rstrip("0").rstrip(".") if "." in text else text
+
 
 def kpi_filter_clause(part):
     part = part if isinstance(part, dict) else {}
@@ -7243,13 +7624,16 @@ def kpi_filter_clause(part):
         literal = inspire_sql_literal(typed)
     return column, op, literal
 
+
 def kpi_filter_sql(part) -> str:
     clause = kpi_filter_clause(part)
     return f"{inspire_quote_identifier(clause[0])} {clause[1]} {clause[2]}" if clause else ""
 
+
 def kpi_filter_text(part) -> str:
     clause = kpi_filter_clause(part)
     return " ".join(clause) if clause else ""
+
 
 def _kpi_filter_is_category(part: dict, distinct=None) -> bool:
     kind = part.get("filter_type")
@@ -7261,6 +7645,7 @@ def _kpi_filter_is_category(part: dict, distinct=None) -> bool:
         tokens = set(re.split(r"[^a-z0-9]+", str(part.get("filter_column") or "").lower()))
         return bool(tokens & _KPI_FLAG_TOKENS) or (isinstance(distinct, (int, float)) and 0 < distinct <= 2)
     return False
+
 
 def kpi_comparison_problem(spec, definition="", distinct=None) -> str:
     spec = spec if isinstance(spec, dict) else {}
@@ -7313,6 +7698,7 @@ def kpi_comparison_problem(spec, definition="", distinct=None) -> str:
     return (f"{KPI_FILTER_MISMATCH_LEAD}the name says {listed}, a comparison, but the filter {shown} keeps the rows where {column} "
             f"{'equals' if op == '=' else 'differs from'} one value; compare with {hint} instead")
 
+
 def measurable_filter_variant(spec, value_rows, cutoff=0.6) -> dict | None:
     """The nearest measurable variant of a KPI whose value filter matches no rows: the value of the same column that
     has rows and is closest to the asked one (a difflib ratio of at least `cutoff`), as {"filter_value": value}. None when
@@ -7325,6 +7711,7 @@ def measurable_filter_variant(spec, value_rows, cutoff=0.6) -> dict | None:
     close = difflib.get_close_matches(asked, measurable, n=1, cutoff=cutoff)
     return {"filter_value": close[0]} if close else None
 
+
 def rewrite_swapped_measure(text, asked, swapped) -> str:
     """The text with the value the measure no longer uses (`asked`) replaced by the value it is measured on (`swapped`),
     matched without regard to case. Text that does not name the asked value comes back unchanged."""
@@ -7333,8 +7720,10 @@ def rewrite_swapped_measure(text, asked, swapped) -> str:
         return str(text or "")
     return re.sub(re.escape(asked), swapped, str(text or ""), flags=re.IGNORECASE)
 
+
 def kpi_filter_mismatch(spec) -> str:
     return kpi_comparison_problem(spec) if isinstance(spec, dict) and spec.get("computable") else ""
+
 
 def kpi_baseline_shown(baseline, spec=None):
     if not isinstance(baseline, dict) or not baseline or (spec is not None and kpi_filter_mismatch(spec)):
@@ -7360,6 +7749,7 @@ _PLACEHOLDER_TAG_RE = re.compile(r"\[\s*(BASELINE|TARGET|WINDOW|ASSUMPTION|ESTIM
 _PLACEHOLDER_EMPTY_DETAIL_RE = re.compile(r"\s*[:\uff1a\u060c]\s*\)")
 _PLACEHOLDER_UNSET_TARGET_RE = re.compile(r"\[\s*TARGET\s*\]", re.I)
 
+
 def inspire_placeholder_words(text, words=None) -> str:
     words = words or INSPIRE_PLACEHOLDER_WORDS
 
@@ -7376,13 +7766,16 @@ def inspire_placeholder_words(text, words=None) -> str:
 
     return _PLACEHOLDER_TAG_RE.sub(plain, "" if text is None else str(text))
 
+
 # The markers a later stage fills in or swaps by exact text (the KPI baseline, an unset target): they stay until that stage has run.
 _PLACEHOLDER_PENDING_RE = re.compile(r"(\[\s*BASELINE\s*(?::\s*(?:K\d+|measured by the KPI query|not measured, because[^\[\]]*))?\s*\]|\[\s*TARGET\s*\])", re.I)
+
 
 def inspire_plain_business_text(text) -> str:
     """Text a business reader sees: a [TAG: detail] marker becomes plain words and backticks around names go."""
     parts = _PLACEHOLDER_PENDING_RE.split("" if text is None else str(text))
     return "".join(part if index % 2 else inspire_placeholder_words(part).replace("`", "") for index, part in enumerate(parts))
+
 
 def inspire_column_words(text, columns) -> str:
     """A column of this run named in prose (totalprice, totalPrice, unit_price, franchiseid) becomes its words (total price); a doubled word it leaves is dropped."""
@@ -7397,8 +7790,10 @@ def inspire_column_words(text, columns) -> str:
     text, hits = re.subn(pattern, lambda m: " ".join(phrases[m.group(0).replace("_", "").lower()]), text, flags=re.I)
     return re.sub(r"\b(\w+) \1\b", r"\1", text, flags=re.I) if hits else text
 
+
 def inspire_estimate_note(basis) -> str:
     return inspire_plain_business_text(f"[ESTIMATE: depends on {basis}]")
+
 
 def kpi_without_stale_baselines(text, specs) -> str:
     text = str(text or "")
@@ -7413,8 +7808,10 @@ def kpi_without_stale_baselines(text, specs) -> str:
         text = note.sub(lambda _match: shown, text)
     return text
 
+
 DEEP_KPI_VALUE_AGGREGATES = ("SUM", "AVG", "MIN", "MAX")
 METRIC_VIEW_TABLE_TYPES = ("METRIC_VIEW", "METRIC VIEW")
+
 
 def split_metric_view_rows(rows) -> tuple:
     """Split information_schema rows (table_name, table_type) into the tables kept and the metric views left out. A row
@@ -7425,12 +7822,15 @@ def split_metric_view_rows(rows) -> tuple:
         (views if kind in METRIC_VIEW_TABLE_TYPES else kept).append(row)
     return kept, views
 
+
 def metric_view_skip_line(names) -> str:
     names = list(names)
     return f"[METRIC-VIEW SKIPPED] {inspire_plural(len(names), 'metric view')} left out: {', '.join(names)}"
 
+
 def table_type_unknown_line(count, where) -> str:
     return f"[TABLE-TYPE UNKNOWN] {inspire_plural(count, 'table')} left out of {where}: go/inspire could not read {'its' if count == 1 else 'their'} type"
+
 
 def _describe_table_type(spark_session, fqn, logger):
     """The documented "type" of one table from DESCRIBE TABLE EXTENDED ... AS JSON, upper case. None when it cannot be read."""
@@ -7447,6 +7847,7 @@ def _describe_table_type(spark_session, fqn, logger):
     except ValueError:
         meta = {}
     return str(meta.get("type") or "").strip().upper() or None
+
 
 def metric_view_names_by_describe(spark_session, fqns, logger, cap=None) -> tuple:
     """Metric views among `fqns`, typed by DESCRIBE TABLE EXTENDED ... AS JSON (its documented "type" field). It is the type
@@ -7474,6 +7875,7 @@ def metric_view_names_by_describe(spark_session, fqns, logger, cap=None) -> tupl
 _PERMISSION_MARKERS = ("permission", "unauthorized", "access denied", "insufficient privilege", "not authorized",
                        "permission_denied")
 
+
 def deep_column_is_pii(column_name, column_tags=None) -> bool:
     if DEEP_PII_NAME_RE.search(str(column_name or "")):
         return True
@@ -7482,6 +7884,7 @@ def deep_column_is_pii(column_name, column_tags=None) -> bool:
             return True
     return False
 
+
 IMPLEMENT_PERSONAL_KEY_REASON = ("it holds personal or payment details (a card number, an email, a phone, an ID or account number), so it is "
                                  "never the key of the result: pick the id column of the entity instead")
 IMPLEMENT_KEY_SWAPPED = ("go/inspire's own key {ref} holds personal details, so the result is keyed on {key} instead. Pick another entity "
@@ -7489,6 +7892,7 @@ IMPLEMENT_KEY_SWAPPED = ("go/inspire's own key {ref} holds personal details, so 
 IMPLEMENT_KEY_HASHED = ("go/inspire's own key {ref} holds personal details and its table has no other key, so the result is keyed on "
                         "sha2(CAST({column} AS STRING), 256) instead: never write or show the raw {column} value. Pick another entity key "
                         "in the settings to change it")
+
 
 def implement_result_key(spec, assessment) -> str:
     data = (spec or {}).get("data") or {}
@@ -7503,6 +7907,7 @@ def implement_result_key(spec, assessment) -> str:
     swapped = next((str(to) for name, to in (data.get("tables") or {}).items() if str(name).replace("`", "").lower() == table), "")
     return f"{swapped}.{parts[3]}" if swapped else picked
 
+
 def _evidence_error_status(error) -> str:
     if isinstance(error, SparkWorkTimeout):
         return "timeout"
@@ -7512,6 +7917,7 @@ def _evidence_error_status(error) -> str:
     if any(marker in text for marker in _PERMISSION_MARKERS):
         return "denied"
     return "failed"
+
 
 DEEP_SIGNAL_CHECKS = {"A": "outcome", "B": "measure", "C": "features", "D": "basket", "E": "series", "F": "groups", "G": "text",
                       "H": "lever", "I": "impact", "J": "process", "K": "measure", "L": "groups"}
@@ -7553,10 +7959,12 @@ DEEP_SIGNAL_DATE_FORMATS = ("yyyyMMdd", "yyyy/MM/dd", "MM/dd/yyyy", "dd/MM/yyyy"
 DEEP_SIGNAL_DATE_PARSE_SHARE = 0.95
 DEEP_SIGNAL_DATE_PROBE_ROWS = 100000
 
+
 def deep_signal_date_sql(column_sql, date_format):
     if date_format is None:
         return f"CAST(try_cast({column_sql} AS TIMESTAMP) AS DATE)"
     return f"CAST(try_to_timestamp({column_sql}, '{date_format}') AS DATE)"
+
 
 DEEP_SIGNAL_LAGS = (1, 4, 7, 12, 52)
 DEEP_SIGNAL_SEASONS = ((1.5, "daily", 7), (8.0, "weekly", 52), (31.5, "monthly", 12), (92.5, "quarterly", 4))
@@ -7616,6 +8024,7 @@ DEEP_SIGNAL_PASS_TEXT = {
 }
 DEEP_RECORD_UNIQUE_SHARE = 0.9
 
+
 def implement_named_entity(subject, columns) -> str:
     """The key column the use case names in its own words (franchiseID in \"Coach franchises by franchiseID\"), by the whole-word rule the
     wizard profile uses. A peer comparison's entity is that key when no entity_key role is set (REQ-293)."""
@@ -7625,6 +8034,7 @@ def implement_named_entity(subject, columns) -> str:
         if re.search(r"(id|key)$", low) and any(re.search(rf"(^|[^a-z0-9]){re.escape(word)}([^a-z0-9]|$)", said) for word in {low, low.replace("_", " ")}):
             return str(name)
     return ""
+
 
 def deep_grouping_suggestion(technique, table, profiles, join_matches=(), personal=None, proposed=(), text_tokens=(), sample_rows=None, kind="",
                              entity_key="", subject=""):
@@ -7642,8 +8052,6 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
     def usable_name(table_ref, name, info, numeric_ok):
         low = str(name).lower()
         if entity and low == entity.lower():
-            return False
-        if implement_is_peer(technique, kind) and low not in asked and _is_key_like_column(name):
             return False
         if personal(table_ref, name) or INSPIRE_TIME_NAME.search(low) or any(token in low for token in text_tokens or ()):
             return False
@@ -7706,8 +8114,10 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
     return {"group_by": group_by, "record_level": unique[0] if unique else main_ref.split(".")[-1],
             "joins": [links[name.lower()] for name in group_by if name.lower() in links]}
 
+
 INSPIRE_SCAN_CACHE_TABLE = "__inspire_scan_cache"
 INSPIRE_SCAN_LEDGER_TABLE = "__inspire_candidate_ledger"
+
 
 def inspire_candidate_fingerprint(statement, tables, kpi):
     """REQ-587 G7: one fingerprint per candidate = normalised statement + sorted tables + kpi."""
@@ -7717,6 +8127,7 @@ def inspire_candidate_fingerprint(statement, tables, kpi):
         return " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split())
     parts = [norm(statement), "|".join(sorted({str(t).replace("`", "").strip().lower() for t in tables or () if str(t).strip()})), norm(kpi)]
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:32]
+
 
 class InspireScanMemoryBackend:
     """In-memory scan cache and candidate ledger (tests, and the fallback when no <inspire_db> is set).
@@ -7755,6 +8166,7 @@ class InspireScanMemoryBackend:
     def ledger_rows(self, session_id):
         with self._lock:
             return [dict(v) for k, v in self._ledger.items() if k[0] == int(session_id)]
+
 
 class InspireScanDeltaBackend:
     """Delta backend: <inspire_db>.__inspire_scan_cache (cache and session scan) and <inspire_db>.__inspire_candidate_ledger.
@@ -7812,6 +8224,7 @@ class InspireScanDeltaBackend:
                               f"WHERE session_id = {int(session_id)}").collect()
         return [{"fingerprint": r[0], "run_id": r[1], "card_id": r[2], "domain": r[3], "tables": json.loads(r[4] or "[]"),
                  "merged_into": r[5] or None} for r in rows]
+
 
 class InspireSessionScan:
     """REQ-587 G7: what one run finds, every later run of the session reuses (session scan, table measurements, candidate ledger)."""
@@ -7899,6 +8312,7 @@ class InspireSessionScan:
                 if shared and a.get("domain") != b.get("domain"):
                     combos.append({"candidates": [a["card_id"], b["card_id"]], "domains": [a.get("domain"), b.get("domain")], "tables": shared})
         return combos
+
 
 class DeepEvidence:
     """The only code that reads customer data: aggregates only, every statement logged and counted
@@ -8835,12 +9249,14 @@ class DeepEvidence:
                 "seconds": round(sum(s["seconds"] for s in self.statements), 1),
                 "rows_sent_to_ai": 0, "aggregates_sent_to_ai": discovery_ai_sees_aggregates(self.discovery_type)}
 
+
 def _deep_signal_number(value):
     try:
         number = float(value)
     except (TypeError, ValueError):
         return None
     return number if number == number and abs(number) != float("inf") else None
+
 
 def _deep_signal_day(value):
     if isinstance(value, datetime.datetime):
@@ -8851,6 +9267,7 @@ def _deep_signal_day(value):
         return inspire_parse_time(str(value or "")[:10]).date()
     except ValueError:
         return None
+
 
 def deep_signal_measures(check, row, spec, fraction=1.0):
     row = dict(row or {})
@@ -8956,12 +9373,14 @@ def deep_signal_measures(check, row, spec, fraction=1.0):
                 "key_signal_null_rate": round(1.0 - count("filled") / rows, 4) if rows else 1.0, "measure_values": count("measure_values")}
     raise ValueError(f"unknown signal check {check!r}")
 
+
 def analysis_minimum_rows(technique, family):
     wanted = " ".join(str(technique or "").split()).lower()
     named = next((name for name in TECHNIQUE_MIN_ROWS if name.lower() == wanted), None)
     if named is not None:
         return TECHNIQUE_MIN_ROWS[named]
     return (GENIE_READINESS_THRESHOLDS.get(family) or {}).get("min_rows")
+
 
 def deep_signal_verdict(family, measures, names=None, thresholds=None, check=None, technique=None):
     th = dict(GENIE_READINESS_THRESHOLDS.get(family) or {})
@@ -8990,10 +9409,12 @@ def deep_signal_verdict(family, measures, names=None, thresholds=None, check=Non
             return True, DEEP_SIGNAL_PASS_TEXT[key].format(**values)
     return True, "The data holds what this use case needs."
 
+
 _HISTORY_TABLE_REF_RE = re.compile(r"\b(?:FROM|JOIN)\s+([`\w.]+)(?:\s+(?:AS\s+)?([A-Za-z_]\w*))?", re.IGNORECASE)
 _HISTORY_EQ_RE = re.compile(r"([`\w]+)\s*\.\s*([`\w]+)\s*=\s*([`\w]+)\s*\.\s*([`\w]+)")
 _HISTORY_RESERVED = {"on", "where", "join", "left", "right", "inner", "outer", "full", "cross", "group", "order",
                      "limit", "union", "select", "using", "natural", "lateral", "having", "qualify", "window"}
+
 
 def mine_history_join_edges(statements, known_tables) -> list:
     """Join edges between known tables from query text. The text never leaves this function:
@@ -9027,6 +9448,7 @@ def mine_history_join_edges(statements, known_tables) -> list:
     return [{"left": f"{a[0]}.{a[1]}", "right": f"{b[0]}.{b[1]}", "count": n}
             for (a, b), n in counts.most_common()]
 
+
 def _parse_metric_view_definition(text) -> dict:
     payload = None
     try:
@@ -9042,6 +9464,7 @@ def _parse_metric_view_definition(text) -> dict:
     return {"source": str(payload.get("source") or ""),
             "measures": [{"name": str(m.get("name") or ""), "expr": str(m.get("expr") or "")}
                          for m in payload.get("measures") or [] if isinstance(m, dict) and m.get("name")]}
+
 
 def collect_policied_tables(spark_session, schema_pairs, logger) -> list:
     """SEC-01 W8: fully qualified names of tables in the scanned schemas that carry a row filter or a column mask,
@@ -9061,6 +9484,7 @@ def collect_policied_tables(spark_session, schema_pairs, logger) -> list:
             for row in rows:
                 found.add(build_fqn(row.table_catalog or catalog, row.table_schema or schema, row.table_name).replace("`", "").lower())
     return sorted(found)
+
 
 def collect_metric_views(spark_session, schema_pairs, logger) -> list:
     """Unity Catalog metric views in the scanned schemas, read from information_schema and DESCRIBE only."""
@@ -9090,6 +9514,7 @@ def collect_metric_views(spark_session, schema_pairs, logger) -> list:
                           "comment": row.comment or "", "source": definition["source"],
                           "measures": definition["measures"]})
     return views
+
 
 def collect_usage_signals(spark_session, table_fqns, logger, days=90) -> dict:
     """Read counts, distinct readers and co-use from system.access.table_lineage. Metadata only:
@@ -9128,6 +9553,7 @@ def collect_usage_signals(spark_session, table_fqns, logger, days=90) -> dict:
         logger.info(f"Usage signals unavailable (system.access.table_lineage): {result['reason']}")
     return result
 
+
 class TableSizeInfo:
     """Metadata about a table's size and structure."""
     UNKNOWN_SIZE_WEIGHT = 1250
@@ -9156,6 +9582,7 @@ class TableSizeInfo:
 
     def __repr__(self):
         return f"{self.catalog}.{self.schema}.{self.table} ({inspire_plural(self.num_columns, 'col')}, {self.size_category})"
+
 
 class TableSizeAnalyzer:
     """
@@ -9298,6 +9725,7 @@ class TableSizeAnalyzer:
         """Get cached size info for a table."""
         return self.size_cache.get((catalog, schema, table))
 
+
 class DynamicBatchOptimizer:
     """
     Intelligently groups tables into batches based on their size and memory requirements.
@@ -9412,6 +9840,7 @@ class DynamicBatchOptimizer:
         if size_categories['unknown']:
             self.logger.info(f"      - Unknown size: {size_categories['unknown']}")
 
+
 class ColumnSampler:
     """
     Samples columns from very wide tables to reduce memory footprint.
@@ -9508,12 +9937,14 @@ class ColumnSampler:
         )
         return sampled, was_sampled
 
+
 # COMMAND ----------
 
 # DBTITLE 1,DataLoader
 
 class DataLoader:
     _snapshot = None  # REQ-593a: the person's metadata snapshot; None = metadata is read from information_schema
+    # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
                  max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=None):
@@ -9549,14 +9980,17 @@ class DataLoader:
         self._metadata_errors = {}
         self.metadata_unavailable = {}
 
+        # === NEW: Memory optimization features ===
         self.enable_two_pass = enable_two_pass  # Enable intelligent batching based on table sizes
         self.enable_column_sampling = enable_column_sampling  # Sample columns from very wide tables
         self.streaming_batch_size = streaming_batch_size  # Number of tables to process in each streaming chunk
 
+        # === NEW: Initialize optimization components ===
         self.size_analyzer = TableSizeAnalyzer(self.spark, self.logger, self._snap_rows if self._snapshot else None) if enable_two_pass else None
         self.batch_optimizer = DynamicBatchOptimizer(self.logger) if enable_two_pass else None
         self.column_sampler = ColumnSampler(self.logger) if enable_column_sampling else None
 
+        # === MODIFIED: Process schemas, catalogs, and individual tables ===
         # Use utility functions to normalize identifiers (strip backticks from user input)
         self.schemas_to_process = [s.strip() for s in schemas.split(',') if s.strip()]
         self.catalogs_to_process = [inspire_normalize_identifier(c) for c in catalogs.split(',') if c.strip()]
@@ -9599,6 +10033,7 @@ class DataLoader:
         self.catalog_capabilities = dict(sorted(self.catalog_capabilities.items()))
         self.logger.info(f"Capabilities found: {self.catalog_capabilities}")
 
+        # === MODIFIED: Build the database queue and individual tables list ===
         self.database_queue = []
         db_set = set()
 
@@ -9682,6 +10117,7 @@ class DataLoader:
             for db_key, count in sorted(db_stats.items()):
                 self.logger.info(f"  database {db_key}: {inspire_plural(count, 'table')} loaded")
 
+        # === NEW: State variables for table-level batching ===
         self.all_table_tuples = []  # List of (catalog, schema, table) tuples
         self.optimized_batches = []  # List of optimized batches (two-pass mode)
         self.current_batch_idx = 0   # Current batch index (two-pass mode)
@@ -9712,8 +10148,8 @@ class DataLoader:
                 raise Exception("Catalog does not support information_schema, using fallback.")
 
             query = f"""
-                SELECT `schema_name` FROM {inspire_quote_identifier(catalog_name)}.`information_schema`.`schemata`
-                WHERE `schema_name` != 'information_schema'
+                SELECT `schema_name` FROM {inspire_quote_identifier(catalog_name)}.`information_schema`.`schemata` 
+                WHERE `schema_name` != 'information_schema' 
                 ORDER BY `schema_name`
             """
             if self._snapshot:
@@ -9783,6 +10219,7 @@ class DataLoader:
         except Exception:
             pass
 
+    # === MODIFIED: Added streaming/pagination support for memory efficiency ===
     def _drop_explicit_metric_views(self):
         """A table named in 01_uc_metadata that is a metric view is left out of the scan with a run warning: it is not a table to
         scan, and the table it reads may no longer exist. Its type comes from the catalog's information_schema; where that cannot
@@ -10909,6 +11346,9 @@ class DataLoader:
                 self.logger.info(f"[SCOPE-JOINS] {cat}.{sch}: no join inferred from column names over {inspire_plural(len(tables), 'table')}")
         return added
 
+    # === REMOVED: _fill_from_direct_tables, _fill_from_schemas, _fill_from_catalogs ===
+
+    # === MODIFIED: Support both single-pass and two-pass optimized modes ===
     def getNextTables(self, batch_size=None):
         """
         Returns a batch of tables with their column details.
@@ -11334,6 +11774,7 @@ class DataLoader:
 # 2. By Position: If no prefixes are found, it uses the column order from the SELECT statement.
 #
 # Supported formats (optional columns in brackets `[]`):
+# --------------------------------------------------------------------------------
 # Bar Chart:      category_col, value_col, [group_col]
 # Pie Chart:      category_col, value_col
 # Line Chart:     x_axis_col, y_axis_col, [group_col]
@@ -11353,8 +11794,10 @@ class DataLoader:
 # Symbol Map:     lat_col, lon_col, [size_col], [group_col]
 #
 # Table:          col_1, col_2, ... (all columns are displayed)
+# --------------------------------------------------------------------------------
 
 # (Chart Type Reference Guide... unchanged)
+
 
 ONE_MODEL_REGISTRY = {
     "families": ["C"],
@@ -11461,8 +11904,227 @@ GENIE_REFERENCE_WINDOW_RULE = ("- the reference window is every row dated before
                                "date of the `min_reference_rows`-th oldest row, so the reference holds at least `min_reference_rows` rows "
                                "whenever the data does; read the reference rows with `inspire_read_source(..., purpose='training')`, the whole table, and take the window dates from that whole read, never from the First run records, which are a sample spread across the table; when it still fails, the stop reason adds the first and last date the data holds, "
                                "such as \"; the data spans <first date> to <last date>\"")
-# D-SIZE3 (REQ-298): the technique guidance text is the kinds.json technique_guidance asset, filled in below once the asset loader exists.
-TECHNIQUE_IMPLEMENTATION_GUIDANCE = {}
+FAMILY_F_SHORTFALL_GUIDANCE = ("If data is insufficient: {units} below the minimum rows are left out of the findings and counted{kept}; "
+                               "fewer reportable {units} than `min_reportable_groups`, or fewer periods than `min_periods`, stop the run at "
+                               "the readiness gate.")
+TECHNIQUE_IMPLEMENTATION_GUIDANCE = {
+    "Anomaly Detection": (
+        "Method: Isolation Forest, or Local Outlier Factor with novelty=True, from scikit-learn on numeric signals, fitted on the reference window, every row dated before the scored window.\n"
+        "Baseline: a robust z-score rule (median and MAD) on the same signals.\n"
+        "Accept: the alerts fit the review budget, the top alerts of two fits with different seeds agree at the stability threshold, and precision on any known cases is not below the baseline.\n"
+        "If data is insufficient: too few reference rows or mostly missing key signals stop the run at the readiness gate; never score with a detector trained on a thin window."
+    ),
+    "Forecasting": (
+        "Method: refit on the full history every run (statsmodels exponential smoothing or SARIMAX per series, or one gradient-boosted model with calendar and lag features across series); never register per-series models. ai_forecast() runs only through a SQL warehouse, not in this notebook.\n"
+        "Baseline: the seasonal naive forecast (the value one season earlier).\n"
+        "Accept: a rolling-origin backtest with at least three folds gives MASE below 1 against the seasonal naive forecast; otherwise the notebook publishes the seasonal naive forecast, flagged. Count the folds with inspire_backtest_origins(periods, horizon, season_length) over the period grid of each series and pass len(origins) as min_backtest_folds in missed of inspire_write_result; when fewer than three fit, pass inspire_backtest_shortfall(origins, 3, periods, horizon, season_length) as why, so the run says why it cannot be trusted.\n"
+        "If data is insufficient: fewer than two seasonal cycles or many missing periods stop the run at the readiness gate; an as_of_date past the newest data flags every row and never stops it, and as_of_date = latest runs as of the newest data."
+    ),
+    "Classification": (
+        "Method: a scikit-learn HistGradientBoostingClassifier or a regularised logistic regression on as-of features, with class weights for imbalance; frame the outcome as an event per the outcome definition.\n"
+        "Baseline: the class rate plus a balanced logistic regression on the strongest signals.\n"
+        "Accept: out-of-time AUC and PR-AUC meet the thresholds and AUC beats the baseline by the minimum gain, measured on the most recent closed outcome window (time-aware split, never a random split across time).\n"
+        "If data is insufficient: too few positives, an extreme class rate or fewer than two closed outcome windows stop the run at the readiness gate."
+    ),
+    "Predictive Modeling": (
+        "Method: a scikit-learn HistGradientBoostingClassifier on as-of features predicting the outcome event in the outcome definition (a continuous target becomes the event of crossing its business threshold within the window), with class weights for imbalance.\n"
+        "Baseline: the class rate plus a balanced logistic regression on the strongest signals.\n"
+        "Accept: out-of-time AUC and PR-AUC meet the thresholds and AUC beats the baseline by the minimum gain on the most recent closed outcome window (time-aware split).\n"
+        "If data is insufficient: too few positives, an extreme class rate or fewer than two closed outcome windows stop the run at the readiness gate."
+    ),
+    "Clustering": (
+        "Method: K-Means or a Gaussian mixture inside a scikit-learn Pipeline with imputation and scaling, choosing the number of segments by silhouette. Use only models that can assign new entities, so segment IDs stay stable between runs.\n"
+        "Baseline: quantile tiers on the most variable feature.\n"
+        "Accept: silhouette, the smallest segment share and bootstrap stability (adjusted Rand index) meet the thresholds.\n"
+        "If data is insufficient: too few entities for the number of segments or fewer than three usable numeric features: use the Baseline instead and say in the run's summary that the data had too few numeric features for the method."
+    ),
+    "Segmentation": (
+        "Method: K-Means or a Gaussian mixture inside a scikit-learn Pipeline with imputation and scaling, on behaviour measures such as recency, frequency and value per entity; choose the number of segments by silhouette. Use only models that can assign new entities, so segment IDs stay stable between runs.\n"
+        "Baseline: quantile tiers on the most variable feature.\n"
+        "Accept: silhouette, the smallest segment share and bootstrap stability (adjusted Rand index) meet the thresholds.\n"
+        "If data is insufficient: too few entities for the number of segments or fewer than three usable numeric features: use the Baseline instead and say in the run's summary that the data had too few numeric features for the method."
+    ),
+    "Regression Analysis": (
+        "Method: driver analysis with a regularised linear or generalised linear model (statsmodels) of the KPI on candidate drivers; report each driver's effect size with a confidence interval and p-value, and check multicollinearity (VIF) before interpreting coefficients.\n"
+        "Baseline: the KPI's prior-period or overall level (a model with no drivers).\n"
+        "Accept: every reported driver carries an effect size and a Benjamini-Hochberg corrected significance; non-significant drivers are reported as Monitor only.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept="")
+    ),
+    "Cohort Analysis": (
+        "Method: cohorts by first-event period, leaving out the cohort of the data's first period (its members may predate the data); retention or conversion per cohort and period; compare each cohort with the prior cohorts that started in the same season (the same quarter or month of the year) at the same period offset, on the offsets that are closed for every cohort compared, using a two-proportion test.\n"
+        "Baseline: the prior same-season cohorts' rate for the same period offset; with no earlier same-season cohort, all prior cohorts, with the row flagged 'no same-season baseline'.\n"
+        "Accept: every reported difference carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="cohorts", kept="")
+    ),
+    "Trend Analysis": (
+        "Method: per series, statsmodels OLS of the observed values on time plus season (month or week of year) indicators over the full history, with HAC standard errors when there are at least 30 points; the time coefficient is the trend. Never test an STL component or the observed values minus one, never apply a smoother before the test, and never write a test statistic by hand; flag level shifts where the trend changes.\n"
+        "Baseline: the prior period's level.\n"
+        "Accept: every reported trend or shift carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="series", kept="")
+    ),
+    "Correlation Analysis": (
+        "Method: Spearman or Pearson correlation with p-values, plus partial correlation controlling for the obvious shared drivers; state that correlation is not causation.\n"
+        "Baseline: no relationship (zero correlation).\n"
+        "Accept: every reported relationship carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="pairs", kept="")
+    ),
+    "Pareto Analysis": (
+        "Method: cumulative share of the KPI by contributor with the Gini coefficient, and a bootstrap confidence interval for the top contributors' share.\n"
+        "Baseline: an even split across contributors and the prior period's concentration.\n"
+        "Accept: every tested finding is a contributor's own, such as its change in share against the prior period, and carries an effect size and a Benjamini-Hochberg corrected significance; that finding is the contributor's value and decision test, and a group's concentration, its Gini or its change is reported in the summary, never as the value or the test of its contributors' rows.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept=", and every contributor of a reported group keeps its place in that group's share")
+    ),
+    "Funnel Analysis": (
+        "Method: stage-to-stage conversion from stage or status columns with confidence intervals, counting only the entrants whose conversion window is closed; compare segments with a two-proportion test.\n"
+        "Baseline: the overall conversion rate and the prior period's rate.\n"
+        "Accept: every reported bottleneck carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="segments", kept=", and every stage of a reported segment keeps its conversion")
+    ),
+    "Sentiment Analysis": (
+        "Method: Databricks ai_analyze_sentiment, or ai_query with a JSON response format and failOnError => false, as the core method.\n"
+        "Baseline: a keyword rule checked on a 50-row spot sample.\n"
+        "Accept: the AI function error rate is at or below the threshold.\n"
+        "If data is insufficient: too little text coverage or very short texts stop the run at the readiness gate."
+    ),
+    "Document Processing": (
+        "Method: Databricks ai_parse_document, ai_classify, ai_extract, ai_summarize or ai_query with a JSON response format and failOnError => false as the core method; validate the returned labels or fields against each other.\n"
+        "Baseline: a code or pattern rule checked on a 50-row spot sample.\n"
+        "Accept: the AI function error rate is at or below the threshold.\n"
+        "If data is insufficient: too little text coverage or very short texts stop the run at the readiness gate."
+    ),
+    "Extraction": (
+        "Method: Databricks ai_extract or ai_query with a JSON response format and failOnError => false as the core method, then normalise and deduplicate the extracted entities.\n"
+        "Baseline: a pattern rule checked on a 50-row spot sample.\n"
+        "Accept: the AI function error rate is at or below the threshold.\n"
+        "If data is insufficient: too little text coverage or very short texts stop the run at the readiness gate."
+    ),
+    "AI Analysis": (
+        "Method: the simplest analysis that answers the decision: an aggregate comparison with significance, a scikit-learn model, or a Databricks AI function when meaning in text is the signal.\n"
+        "Baseline: the prior period or the overall rate.\n"
+        "Accept: every reported finding carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept="")
+    ),
+    "Simulation": (
+        "Method: Monte Carlo with numpy default_rng and a fixed seed, at least the minimum number of draws, sampling inputs from distributions estimated on history; report P10, P50 and P90 per entity.\n"
+        "Baseline: the current plan or status quo evaluated under the same draws.\n"
+        "Accept: the seed is fixed and the draw count meets the threshold, so the same seed gives identical results.\n"
+        "If data is insufficient: inputs whose distributions cannot be estimated from the data stop the run at the readiness gate."
+    ),
+    "Geospatial Analysis": (
+        "Method: aggregate to cells with the Databricks h3_* SQL functions or to the existing region columns, compute rates per cell and compare cells with a rate test; use haversine distances where proximity matters.\n"
+        "Baseline: the overall rate and the prior period's rate per cell.\n"
+        "Accept: every reported hotspot carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="cells", kept="")
+    ),
+    "Survival Analysis": (
+        "Method: time-to-event with censoring: a risk score from a scikit-learn classifier of the event within the window, or a Cox model if the user approves installing a pinned survival library; describe groups with Kaplan-Meier curves.\n"
+        "Baseline: a balanced logistic regression on the strongest signals.\n"
+        "Accept: the concordance index on the most recent closed window meets the threshold and beats the baseline by the minimum gain (time-aware split).\n"
+        "If data is insufficient: too few events or fewer than two closed windows stop the run at the readiness gate."
+    ),
+    "Recommendation": (
+        "Method: item-item cosine similarity on the interaction matrix, or truncated SVD, with scikit-learn and scipy sparse matrices; exclude items the entity already has, which in a holdout case are the items the case gives the model, never the held-out item it must find. Keep the work sparse: keep only the top neighbors of each item, score users in batches keeping each user's top items with numpy (np.argpartition on each batch's score rows, converted to a dense array with .toarray() first, because np.argpartition does not take a sparse matrix), never a Python loop that builds or sorts a pandas frame per user, measure precision@K on a seeded sample of at most 5,000 holdout users, and never build a dense items-by-items or users-by-items matrix. Never use Spark ML ALS: serverless compute rejects it (UC_COMMAND_NOT_SUPPORTED, because Unity Catalog does not support the higher-order functions it runs).\n"
+        "Baseline: the most popular items.\n"
+        "Accept: out-of-time precision@K is at least the minimum lift over popularity.\n"
+        "If data is insufficient: too few interactions, users or items stop the run at the readiness gate."
+    ),
+    "Network Analysis": (
+        "Method: build the graph from the relationship columns as one scipy.sparse adjacency matrix, then compute degree, connected components (scipy.sparse.csgraph) and a power-iteration PageRank on that matrix with a dense numpy rank vector, spreading the rank of nodes without out-links evenly; JAR-based graph libraries cannot load on serverless notebooks.\n"
+        "Baseline: degree alone.\n"
+        "Accept: every reported influence or community finding carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept=", while every node is still scored and a node's own influence test needs only its per-unit minimum")
+    ),
+    "Optimization": (
+        "Method: scipy.optimize.milp for discrete decisions or linprog for continuous ones, with the objective and constraints taken from cost and capacity columns; check feasibility first.\n"
+        "Baseline: the current plan evaluated with the same objective.\n"
+        "Accept: the problem is feasible and the plan is better than the current plan.\n"
+        "If data is insufficient: costs or capacities that cannot be derived from the data stop the run at the readiness gate."
+    ),
+    "Threshold Optimization": (
+        "Method: on closed past outcomes, score every candidate cutoff with numpy by its expected cost (the cost of each missed case plus the cost of each false alarm, both from cost columns or named settings), and pick the cutoff with the lowest cost that keeps the review load within the capacity setting.\n"
+        "Baseline: the current cutoff or policy, evaluated on the same outcomes.\n"
+        "Accept: the chosen cutoff costs less than the current one on the most recent closed window.\n"
+        "If data is insufficient: no closed outcomes, or costs that are neither columns nor named settings, stop the run at the readiness gate."
+    ),
+    "Decomposition": (
+        "Method: split the KPI change against plan, budget or the prior period into price, volume, mix and named driver effects with an additive bridge in pandas, so the effects sum exactly to the change; test each driver's effect with a bootstrap confidence interval (numpy).\n"
+        "Baseline: the plan, budget or prior-period value of the KPI.\n"
+        "Accept: the effects sum to the total change, and every reported driver carries an effect size and a Benjamini-Hochberg corrected significance; a gap is acted on only beyond the tolerance setting.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="groups", kept="")
+    ),
+    "Peer Benchmarking": (
+        "Method: form peer groups of comparable size from size or volume columns (quantile bins or K-Means from scikit-learn), then compare each unit's KPI with its peer median, adjusted for size with a statsmodels regression; the gap to the peer median is the value to close.\n"
+        "Baseline: the unit's own prior-period level.\n"
+        "Accept: every reported gap carries an effect size and a Benjamini-Hochberg corrected significance within its peer group.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="peer groups", kept="")
+    ),
+    "Lifetime Value": (
+        "Method: per entity, forecast value per period over the horizon with one scikit-learn HistGradientBoostingRegressor on as-of features (recency, frequency, monetary value, tenure) trained on closed windows; lifetime value is the sum over the horizon.\n"
+        "Baseline: the seasonal naive forecast of each entity's value per period, summed over the horizon.\n"
+        "Accept: a rolling-origin backtest gives MASE below 1 against the seasonal naive forecast; otherwise the seasonal naive values are published, flagged.\n"
+        "If data is insufficient: fewer than two closed windows per entity or too few repeat entities stop the run at the readiness gate."
+    ),
+    "Causal Impact": (
+        "Method: difference-in-differences with statsmodels OLS (treated x after, with unit and period effects and clustered errors) when a control group exists; otherwise an interrupted time series on the periods before and after, or a synthetic control fitted with scipy.optimize.nnls on control units.\n"
+        "Baseline: the control group or the pre-period trend.\n"
+        "Accept: every reported effect carries its confidence interval and a Benjamini-Hochberg corrected significance, and the pre-period trends of treated and control units do not differ significantly.\n"
+        "If data is insufficient: no control group and too few periods before the change, or too few treated rows, stop the run at the readiness gate."
+    ),
+    "Uplift Modeling": (
+        "Method: a two-model learner with scikit-learn HistGradientBoostingClassifier, one fitted on treated and one on control history; uplift is the difference of their predicted outcome rates per entity, refitted every run.\n"
+        "Baseline: treating everyone, or the current targeting rule, at the same budget.\n"
+        "Accept: on the most recent closed window the top uplift decile shows a higher treated-minus-control outcome rate than the overall difference, with its confidence interval.\n"
+        "If data is insufficient: too few treated or control rows, or no closed outcome window, stop the run at the readiness gate."
+    ),
+    "Marketing Mix Modeling": (
+        "Method: statsmodels OLS or a ridge regression from scikit-learn of the outcome per period on spend per channel after a geometric carry-over and a saturation curve, with trend and season terms; each channel's contribution and its marginal return come from the fitted model.\n"
+        "Baseline: a model with trend and season only.\n"
+        "Accept: the model beats the trend and season baseline on held-out periods, and every reported channel effect carries its confidence interval and a Benjamini-Hochberg corrected significance.\n"
+        "If data is insufficient: fewer periods than channels times four, or channels whose spend never varies, stop the run at the readiness gate."
+    ),
+    "Process Mining": (
+        "Method: order each case's events by time in pandas, count path variants, rework loops and the wait between steps, and compare each step's wait and each variant's share with the prior period using a Mann-Whitney test from scipy.\n"
+        "Baseline: the prior period's waits and variant shares.\n"
+        "Accept: every reported bottleneck or variant carries an effect size and a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="steps", kept="")
+    ),
+    "Sequence Analysis": (
+        "Method: order each entity's events by time, build the first-order transition matrix of event types with pandas, and score each entity's likely next event and its time from that matrix; compare transition rates with the prior period using a two-proportion test.\n"
+        "Baseline: the overall frequency of each next event.\n"
+        "Accept: next-event accuracy on the most recent closed window beats the frequency baseline, and every reported path change carries a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="paths", kept="")
+    ),
+    "Queueing": (
+        "Method: per period, estimate arrivals and average handling time from the data, then compute the Erlang C wait probability in plain python (math.factorial, no extra library) for each staff level and pick the smallest staff level that meets the service-level setting.\n"
+        "Baseline: the staff level actually rostered, or the current capacity.\n"
+        "Accept: the plan meets the service-level setting in every period at no more staff hours than the baseline.\n"
+        "If data is insufficient: arrival or handling times that cannot be derived per period stop the run at the readiness gate."
+    ),
+    "Controls Testing": (
+        "Method: run each control as a test on the transactions: exact and near duplicates in pandas, Benford's law first-digit test with scipy.stats.chisquare, segregation of duties where creator equals approver, and matches across tables that should agree.\n"
+        "Baseline: the exception rate of the prior period.\n"
+        "Accept: every exception names the rule it breaks, and every statistical test carries a Benjamini-Hochberg corrected significance.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="tested groups", kept="")
+    ),
+    "Statistical Process Control": (
+        "Method: per process measure, set Shewhart individuals or EWMA control limits with numpy from a stable reference window, then flag points beyond the limits and runs of points on one side of the centre line.\n"
+        "Baseline: the measure's specification limits or its reference mean.\n"
+        "Accept: the reference window is stable (no points beyond its own limits), and every flagged point names the rule it breaks.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="measures", kept="")
+    ),
+    "Entity Matching": (
+        "Method: normalize names, addresses and codes, block candidate pairs on a shared key, score pairs with scikit-learn TfidfVectorizer character n-grams and cosine similarity, and link pairs above the match setting into one entity with scipy.sparse.csgraph connected components.\n"
+        "Baseline: exact matches on the normalised key.\n"
+        "Accept: on a 50-pair spot sample the matched pairs agree with the exact key where it exists, and every new match beyond the exact key carries its similarity score.\n"
+        + FAMILY_F_SHORTFALL_GUIDANCE.format(units="blocks", kept="")
+    ),
+    "Data Agent": (
+        "Method: curate the measures and joins the owners ask about into one Genie room over the business tables, with Databricks ai_query only to word the answers; each sample question carries SQL that runs on the real tables.\n"
+        "Baseline: the questions owners answer today from reports.\n"
+        "Accept: every sample question's SQL returns rows on the real tables.\n"
+        "If data is insufficient: tables that cannot be joined along a verified path, or no sample question that returns rows, stop the run at the readiness gate."
+    ),
+}
 
 GENIE_READINESS_THRESHOLDS = {
     "A": {"min_rows": 200, "min_join_coverage": 0.8, "min_positives": 200, "min_class_rate": 0.005, "max_class_rate": 0.95, "min_outcome_windows": 2, "min_auc": 0.6, "min_pr_auc_lift": 1.5, "min_auc_gain": 0.02, "min_c_index": 0.6},
@@ -11539,15 +12201,19 @@ GENIE_WIDGET_ALLOWED = {
 }
 GENIE_OPTIONAL_WIDGETS = frozenset({"act_now_capacity"})
 
+
 def _genie_number_text(value) -> str:
     return inspire_number_text(value)
+
 
 GENIE_ALLOWED_FORMS = ("0 to 1", "at least 1", "at most 5", "above 0 and below 1", "whole number, 1 to 10")
 GENIE_ALLOWED_FORMS_TEXT = ", ".join(f"'{form}'" for form in GENIE_ALLOWED_FORMS)
 _GENIE_OPEN_WORDS = ("above", "greater than", "more than", "below", "less than")
 
+
 def genie_rule_parts(rule):
     return (tuple(rule) + (False, False))[:5] if rule else (None, None, False, False, False)
+
 
 def genie_allowed_text(rule) -> str:
     low, high, whole, low_open, high_open = genie_rule_parts(rule)
@@ -11559,11 +12225,13 @@ def genie_allowed_text(rule) -> str:
             "" if high is None else f"{'below' if high_open else 'at most'} {_genie_number_text(high)}") if part)
     return ("whole number" + (f", {bounds}" if bounds else "")) if whole else bounds
 
+
 _GENIE_ALLOWED_NUMBER = r"(-?[0-9]+(?:\.[0-9]+)?)"
 _GENIE_ALLOWED_RE = re.compile(
     rf"(?:(whole number)(?:, |$))?(?:{_GENIE_ALLOWED_NUMBER} to {_GENIE_ALLOWED_NUMBER}"
     rf"|(at least|above|greater than|more than) {_GENIE_ALLOWED_NUMBER}(?: and (at most|below|less than) {_GENIE_ALLOWED_NUMBER})?"
     rf"|(at most|below|less than) {_GENIE_ALLOWED_NUMBER})?")
+
 
 def genie_allowed_rule(text):
     text = str(text if text is not None else "").strip()
@@ -11577,18 +12245,22 @@ def genie_allowed_rule(text):
     return (float(low) if low is not None else None, float(high) if high is not None else None, bool(whole),
             low_word in _GENIE_OPEN_WORDS, high_word in _GENIE_OPEN_WORDS)
 
+
 _GENIE_WIDGET_NUMBER_RE = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
+
 
 def genie_setting_bounds(name: str, rule, **extra) -> dict:
     low, high, whole, low_open, high_open = genie_rule_parts(rule)
     return dict({"name": name, "low": low, "high": high, "whole": bool(whole), "low_open": bool(low_open), "high_open": bool(high_open),
                  "allowed": genie_allowed_text(rule)}, **extra)
 
+
 def genie_widget_value_problem(name: str, value, allowed) -> str:
     rule = genie_allowed_rule(allowed)
     if not rule or tuple(rule[:3]) == (None, None, False):
         return ""
     return inspire_setting_problem(genie_setting_bounds(name, rule, **({"optional": True} if name in GENIE_OPTIONAL_WIDGETS else {})), value)
+
 
 def genie_widget_set_problems(values: dict) -> list:
     def number(name):
@@ -11726,7 +12398,6 @@ GENIE_NUMBER_FORMAT_RULE = ("Every number written into top_reasons, recommended_
                             "this check never reads recommended_action, whose next step names the record and its amount together. "
                             "No top_reasons or recommended_action text holds an empty name, such as 'is in , where' (leave that fact out like a missing number).")
 GENIE_NUMBER_TEXT_SOURCE = '''import math as _inspire_math
-import re as _inspire_re
 import numbers as _inspire_numbers
 
 
@@ -11782,14 +12453,10 @@ def fmt_rank(r):
     return f"{rank:,}{suffix}"
 
 
-_inspire_packed_facts = _inspire_re.compile(r"[0-9][^,;]*[,;] (?!against )(?![a-z ]*needs [0-9])[^,;]*[0-9]")
-
 def keep_reasons(facts):
-    # REQ-1473: a text that packs a second number after ', ' or '; ' (apart from ', against' and a count with its minimum) is left out like
-    # a missing number, so the check that stops the run on it never meets one.
     kept = []
     for text, numbers in facts:
-        if text not in kept and not any(is_missing(n) for n in numbers) and not _inspire_packed_facts.search(str(text)):
+        if text not in kept and not any(is_missing(n) for n in numbers):
             kept.append(text)
     return kept[:3]
 '''
@@ -11907,6 +12574,7 @@ def genie_constant_columns_rule(columns) -> str:
     return (f"These source columns hold one single value on every row: {named}. Never group, join, deduplicate or key the result "
             "by them, even where section 7 says to, since that folds every source row into one record; key each result row by the "
             "entity key, or by the finest column that tells the source rows apart, and keep each source row's own identifiers on it.")
+
 
 GENIE_JOIN_RULE = ("Join on a list of key names, such as `a_sdf.join(b_sdf, ['key'], 'left')`, only when every key has that name on both "
                    "sides; when a key has another name on one side, or a step renamed it, join on an explicit condition, "
@@ -12073,15 +12741,7 @@ GENIE_NOT_APPLICABLE_RULE = ("A criterion that is undefined when its denominator
                               "min_precision_lift, min_segment_share, min_silhouette, min_topk_stability; any other widget, such as a "
                               "significance level like fdr_alpha, is a setting of the test and never goes in not_applicable. Never write 0 or NaN for a criterion that does "
                               "not apply: inspire_accepted excludes None from acceptance, and a run whose applicable criteria pass is "
-                              "reliable and publishes. inspire_write_result accepts not_applicable= for a criterion only when the run "
-                              "recorded its denominator, so before the write call `inspire_record_denominator(key, count)` with the "
-                              "count the criterion divides by: `positives` for min_auc, min_auc_gain and min_pr_auc_lift, "
-                              "`comparable_pairs` for min_c_index, `popular_hits` for min_precision_lift, `segments` for "
-                              "min_silhouette, min_bootstrap_ari and min_segment_share, `naive_error` for max_mase, `ai_rows` for "
-                              "max_ai_error_rate and `candidate_alerts` for min_topk_stability, passing None when the run did not measure the count, "
-                              "which records it as unknown, never a made-up number; a criterion whose count meets its "
-                              "minimum applies and is measured, never listed. Pass the two values `inspire_accepted` returned "
-                              "unchanged as `accepted=` and `missed=`, never `missed=[]` or `missed=` with accepted=True.")
+                              "reliable and publishes.")
 GENIE_PREDICTED_ACCEPTED_RULE = ("This use case acts on a prediction, so no record is actionable until a model passes acceptance: pass "
                                  "`accepted` to inspire_write_result, True when the model whose rows the run writes passed the "
                                  "acceptance rule and False when none did, and with False write every row 'Monitor' and pass "
@@ -12153,8 +12813,10 @@ GENIE_IMPACT_STAKE_BASIS = {
                   "it applies to, such as the chance a case misses its target times the {unit} that miss costs.", ""),
 }
 
+
 def genie_impact_is_money(impact) -> bool:
     return str((impact or INSPIRE_MONEY_IMPACT).get("kind") or "money") == "money"
+
 
 def genie_value_at_stake_rule(basis: str, impact=None) -> str:
     if genie_impact_is_money(impact):
@@ -12170,6 +12832,7 @@ def genie_value_at_stake_rule(basis: str, impact=None) -> str:
     return GENIE_VALUE_AT_STAKE_RULE.format(stake=stake, measure="measure", basis=texts[0].format(unit=unit),
                                             choices=texts[1].format(unit=unit))
 
+
 def genie_stake_meaning(impact=None) -> str:
     if genie_impact_is_money(impact):
         return ("the money this record puts at stake in the `currency` widget's currency, from the formula the value_at_stake rule "
@@ -12177,6 +12840,7 @@ def genie_stake_meaning(impact=None) -> str:
     return (f"the {inspire_stake_noun(impact)} this record puts at stake on the target KPI, never money, from the formula the "
             "value_at_stake rule above describes: 0 when nothing is at stake, NULL when the formula cannot measure the record, never "
             "negative")
+
 
 GENIE_ACCEPTANCE_SECTION_TITLE = "Acceptance and Stop Rule"
 GENIE_VALUE_FACT_RULE = ("- readiness detail for `{column}` in `{table}`: before the readiness step, count its distinct values twice: `scoped` on "
@@ -12272,8 +12936,10 @@ INSPIRE_ASSET_DOWNLOAD_HOSTS = ("github.com", "objects.githubusercontent.com", "
 INSPIRE_ASSET_REACH_TIMEOUT_S = 10
 INSPIRE_ASSET_READ_TIMEOUT_S = 120
 
+
 class InspireAssetError(RuntimeError):
     pass
+
 
 def inspire_assets_build_id(pins=None) -> str:
     """The id of this notebook's build: a short sha256 of the notebook pins it reads its assets by.
@@ -12284,6 +12950,7 @@ def inspire_assets_build_id(pins=None) -> str:
     pins = INSPIRE_NOTEBOOK_ASSETS if pins is None else pins
     canonical = {str(name): {"file": pin["file"], "sha256": pin["sha256"], "size": pin["size"]} for name, pin in pins.items()}
     return hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()[:12]
+
 
 def inspire_environment_problem(environ=None) -> str:
     environ = os.environ if environ is None else environ
@@ -12297,13 +12964,16 @@ def inspire_environment_problem(environ=None) -> str:
             f"{GENIE_NOTEBOOK_ENV_VERSION} in the notebook's Environment panel, or in the job task's environment, and run go/inspire "
             "again.")
 
+
 def inspire_asset_machine(machine: str = "") -> str:
     import platform
     raw = str(machine or platform.machine()).strip().lower()
     return INSPIRE_ASSET_MACHINES.get(raw, raw)
 
+
 def inspire_asset_slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")
+
 
 def inspire_asset_file(kind: str, name: str, machine: str = "any", python: str = "any", weight=None) -> str:
     slug = inspire_asset_slug(name)
@@ -12315,12 +12985,15 @@ def inspire_asset_file(kind: str, name: str, machine: str = "any", python: str =
         return f"licenses/{slug}.txt"
     return f"python/{slug}.whl" if machine == "any" else f"python/{slug}-cp{python.replace('.', '')}-{machine}.whl"
 
+
 def inspire_cli_release_file(name: str, version: str, machine: str) -> str:
     source = INSPIRE_ASSET_CLI_SOURCES[name]
     return source["asset"].format(target=source["targets"][machine], version=version)
 
+
 def inspire_cli_release_url(name: str, file: str, version: str) -> str:
     return INSPIRE_ASSET_CLI_RELEASE.format(repo=INSPIRE_ASSET_CLI_SOURCES[name]["repo"], version=version, name=file)
+
 
 def inspire_trusted_download_url(url, repo: str) -> str:
     import urllib.parse
@@ -12338,6 +13011,7 @@ def inspire_trusted_download_url(url, repo: str) -> str:
                                 "its download host, so go/inspire refuses it")
     return text
 
+
 def inspire_open_release_file(url: str, repo: str, timeout: float):
     import ssl
     import urllib.parse
@@ -12352,14 +13026,17 @@ def inspire_open_release_file(url: str, repo: str, timeout: float):
     request = urllib.request.Request(inspire_trusted_download_url(url, repo), headers={"User-Agent": "inspire-agent"})
     return opener.open(request, timeout=timeout)
 
+
 def inspire_drop_loaded(top: str) -> None:
     for name in [n for n in sys.modules if n == top or n.startswith(top + ".")]:
         del sys.modules[name]
+
 
 def inspire_wheel_packages(names) -> list:
     tops = {str(name).split("/", 1)[0] for name in names}
     return sorted(top[:-3] if top.endswith(".py") else top for top in tops
                   if top and not top.endswith((".dist-info", ".data", ".libs", ".pth")))
+
 
 def inspire_assets_path_setting() -> str:
     """The assets folder the App passes a job (inspire_assets_path), read through inspire_widget so an applied setting wins.
@@ -12373,13 +13050,16 @@ def inspire_assets_path_setting() -> str:
     except Exception:
         return ""
 
+
 # C66-AGENT-NAMEERR: InspireAssets.gone() runs while this file loads (the result_history asset read), so this helper is bound before it.
 # REQ-469: defined before InspireAssets, whose refused-read message is built while the library is still loading.
 _IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
 
+
 def implement_is_permission_denied(error) -> bool:
     return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
             or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
+
 
 class InspireAssets:
     _SHARED = {}
@@ -12617,12 +13297,15 @@ class InspireAssets:
         self._verify_file(found[0], sink)
         return sink.getvalue()
 
+
 _INSPIRE_NOTEBOOK_ASSET_TEXT = {}
+
 
 def inspire_repo_assets_root() -> str:
     if os.environ.get("DATABRICKS_RUNTIME_VERSION"):
         return ""
     return os.environ.get(INSPIRE_REPO_ASSETS_ENV, "")
+
 
 def inspire_repo_asset(root: str, name: str) -> bytes:
     pin = INSPIRE_NOTEBOOK_ASSETS[name]
@@ -12637,6 +13320,7 @@ def inspire_repo_asset(root: str, name: str) -> bytes:
         raise InspireAssetError(f"{path} is not the build this notebook pins; run `python3 agent/app_shell/embed.py write` in the repo")
     return data
 
+
 def inspire_notebook_asset(name: str) -> str:
     if name not in _INSPIRE_NOTEBOOK_ASSET_TEXT:
         repo = inspire_repo_assets_root()
@@ -12644,12 +13328,14 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "94b9cba04a26c370b235541b3ac220df2548e12790fe787a474fd5bf278e97aa", "size": 2053540}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "6c250a21440d2c346757fd12569b698cc384e9d60f6cd22a90a96759705c0ebd", "size": 2051360}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "1d41b8cc8dfd73709286349095f8f193117aa6aa75aef34ac590fdde7b74d05b", "size": 303265}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
 IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
+
 
 # Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of result_history).
 MATCH_INPUT_TABLE = "__inspire_match_input"
@@ -12670,17 +13356,21 @@ MATCH_TABLE_COMMENTS = {
     MATCH_DECISION_TABLE: "What the person chose for each piece of a match report: keep, drop or use_known_data. The latest row wins.",
 }
 
+
 def match_table_ref(database, table) -> str:
     return f"{inspire_quote_qualified_name(database)}.{table}" if database else ""
+
 
 def match_table_create_sql(database, table) -> str:
     columns = ", ".join(f"`{name}` {kind}" for name, kind in MATCH_TABLE_COLUMNS[table])
     return (f"CREATE TABLE IF NOT EXISTS {match_table_ref(database, table)} ({columns}) USING DELTA "
             f"{inspire_row_concurrency_sql(['`session_id`', '`input_no`'])} COMMENT {inspire_sql_literal(MATCH_TABLE_COMMENTS[table])}")
 
+
 def _match_index(columns_by_table) -> dict:
     return {str(table).lower(): (str(table), {str(col).lower(): str(col) for col in columns or ()})
             for table, columns in (columns_by_table or {}).items()}
+
 
 def _match_evidence(entry, index):
     """One evidence entry kept only when its table and every column exist in the scanned metadata (their spelling). None otherwise."""
@@ -12699,17 +13389,20 @@ def _match_evidence(entry, index):
             kept.append(real)
     return {"table": table[0], "columns": kept, "why": " ".join(str(entry.get("why") or "").split())}
 
+
 def _match_confidence(value) -> int:
     try:
         return max(0, min(100, int(float(value) + 0.5)))
     except (TypeError, ValueError, OverflowError):
         return 0
 
+
 def _match_int(value, default=None):
     try:
         return int(value)
     except (TypeError, ValueError):
         return default
+
 
 def inspire_match_validate(report, columns_by_table) -> dict:
     """The Match report as the contract states it. Code, never the model, decides what is real: evidence naming a table or column that
@@ -12743,6 +13436,7 @@ def inspire_match_validate(report, columns_by_table) -> dict:
     return {"input_no": _match_int(report.get("input_no"), report.get("input_no")), "name": str(report.get("name") or ""),
             "verdict": verdict, "confidence": overall, "inspire_match_score": int(overall / 10 + 0.5), "pieces": pieces}
 
+
 def inspire_match_breakdown(parsed) -> list:
     """The pieces of a breakdown answer as [{piece_no, requirement}]: numbered from 1 when the model gave no number, an empty
     requirement or a repeated number dropped."""
@@ -12756,6 +13450,7 @@ def inspire_match_breakdown(parsed) -> list:
             seen.add(piece_no)
             pieces.append({"piece_no": piece_no, "requirement": requirement})
     return pieces
+
 
 def inspire_match_merge(breakdown, validated_batches) -> list:
     """One piece per breakdown piece: the highest-confidence validated answer over all metadata batches (the earlier batch on a tie), so
@@ -12771,11 +13466,13 @@ def inspire_match_merge(breakdown, validated_batches) -> list:
                            piece_no=piece["piece_no"], requirement=piece["requirement"]))
     return merged
 
+
 def _match_at(row):
     try:
         return row["event_at"]
     except (KeyError, IndexError, TypeError, ValueError):
         return None
+
 
 def inspire_match_latest_rows(rows, key) -> list:
     """For each key(row) the row with the latest event_at (the later row of a tie), in key order."""
@@ -12788,8 +13485,10 @@ def inspire_match_latest_rows(rows, key) -> list:
             best[found] = (mark, row)
     return [best[found][1] for found in sorted(best)]
 
+
 def _match_names_columns(item):
     return isinstance(item, dict) and bool(item.get("table")) and bool(item.get("columns"))
+
 
 def inspire_match_verdict(raw_pieces, chosen):
     """The accept step's verdict over the pieces the person kept, re-checked from the fields (the stored status is not trusted):
@@ -12811,6 +13510,7 @@ def inspire_match_verdict(raw_pieces, chosen):
     if not kept or not scored:
         return "none", 0
     return ("full" if supported == len(kept) else "partial"), int(sum(scores) / len(scores) + 0.5)
+
 
 def inspire_match_accept(report, decisions):
     """Apply the person's decisions to one stored report: drop leaves a piece out, use_known_data rewrites it to its known-data option
@@ -12844,9 +13544,11 @@ def inspire_match_accept(report, decisions):
     return {"input_no": report.get("input_no"), "name": str(report.get("name") or ""), "pieces": pieces, "tables": tables,
             "dropped": dropped, "verdict": verdict, "confidence": confidence}
 
+
 # REQ-587 G1 (T-587-A-01): the domain-name limits are the pinned shared asset (app/shared/domain_rules.json), the same file the App reads.
 INSPIRE_DOMAIN_RULES = json.loads(inspire_notebook_asset("domain_rules"))
 INSPIRE_DOMAIN_KINDS = ("domain", "subdomain")
+
 
 def inspire_domain_name_check(name, kind, user_named=False) -> dict:
     """Check a domain or subdomain name against INSPIRE_DOMAIN_RULES. Codes: empty, spacing, characters, case, word_count, plural,
@@ -12891,9 +13593,11 @@ def inspire_domain_name_check(name, kind, user_named=False) -> dict:
         return {"valid": True, "repaired": None, "problems": problems + (["user_kept"] if problems else [])}
     return {"valid": not problems, "repaired": repaired, "problems": problems}
 
+
 # REQ-573 R13.1, R13.2: deep calculation on the shortlist. It names the agent (DeepEvidence, DatabricksInspire), so it lives here,
 # not in the result_history source that every generated notebook inlines.
 import statistics as _deep_statistics
+
 
 # REQ-573 R13.1, R13.2: deep calculation on the shortlist, one shared GROUPING SETS scan per pool table.
 _DEEP_SEGMENT_ROLES = ("region_code", "label_column", "action_target", "entity_name")
@@ -12903,6 +13607,7 @@ _DEEP_SCAN_COLUMNS = ("grouping_set", "uc", "other_uc", "currency", "month", "se
 _DEEP_SCAN_TYPES = {"decile": "INT", "rows": "BIGINT", "outcome_rows": "BIGINT", "measured_rows": "BIGINT", "pool": "DOUBLE",
                     "entities": "BIGINT", "null_entity": "BIGINT"}
 
+
 def _deep_num(value):
     try:
         number = float(value)
@@ -12910,9 +13615,11 @@ def _deep_num(value):
         return None
     return None if number != number else number
 
+
 def _deep_int(value):
     number = _deep_num(value)
     return 0 if number is None else int(number)
+
 
 def _deep_pool_kpi(uc: dict):
     for kpi in (uc.get("KPIs") or []) if isinstance(uc, dict) else []:
@@ -12925,6 +13632,7 @@ def _deep_pool_kpi(uc: dict):
         if aggregate in ("SUM", "COUNT"):
             return kpi
     return None
+
 
 def inspire_deep_scan_plan(use_cases, metadata) -> dict:
     """One scan plan per pool table (a use case's pool KPI: SUM or COUNT of a column, no metric view, no ratio). Pure."""
@@ -12969,6 +13677,7 @@ def inspire_deep_scan_plan(use_cases, metadata) -> dict:
                     "segment_columns": segments, "window_days": 730, "use_cases": items})
     return {"plans": out, "unplanned": unplanned}
 
+
 def inspire_deep_sensitivity(value_spec):
     """The sourced range that moves the value most, one at a time, through inspire_value_calculate (the one calculator)."""
     if not isinstance(value_spec, dict) or not isinstance(value_spec.get("sourced"), dict):
@@ -12997,8 +13706,10 @@ def inspire_deep_sensitivity(value_spec):
             best = {"assumption": name, "low": rng["low"], "high": rng["high"], "swing": swing, "unit": unit}
     return best
 
+
 def _deep_month_ordinal(key):
     return int(key[:4]) * 12 + int(key[5:7])
+
 
 def _deep_trend(points):
     known = [(x, y) for x, y in points if y is not None]
@@ -13009,6 +13720,7 @@ def _deep_trend(points):
     slope = sum((x - mean_x) * (y - mean_y) for x, y in known) / spread if spread else 0.0
     flat = slope == 0 or abs(slope) < 0.01 * abs(mean_y)
     return {"slope_per_month": slope, "direction": "flat" if flat else "rising" if slope > 0 else "falling"}
+
 
 def _deep_seasonality(months):
     last = months[-24:]
@@ -13022,6 +13734,7 @@ def _deep_seasonality(months):
     mean = sum(means) / len(means)
     peaks = [max(year, key=lambda item: item["pool"])["month"][5:7] for year in (last[:12], last[12:])]
     return bool(mean > 0 and (max(means) - min(means)) / mean >= 0.5 and peaks[0] == peaks[1])
+
 
 def _deep_benchmark(segments, direction):
     values = [(item["value"], item["pool"] / item["rows"], item["rows"]) for item in segments
@@ -13038,6 +13751,7 @@ def _deep_benchmark(segments, direction):
     gap = lambda reference: sum(rows * abs(metric - reference) for _value, metric, rows in worse(reference))
     return {"label": "descriptive", "median": median, "best_quartile": best, "worse_segments": [item[0] for item in worse(median)],
             "gap_to_median": gap(median), "gap_to_best_quartile": gap(best)}
+
 
 def _deep_block(plan, item, currency, slot, filtered):
     total = slot["total"] or {}
@@ -13092,6 +13806,7 @@ def _deep_block(plan, item, currency, slot, filtered):
             "outcome_rate_spread": {"segment": spread_segment, "month": (max(month_rates) - min(month_rates)) if month_rates else None},
             "benchmark": {column: _deep_benchmark(entries, item.get("direction")) for column, entries in by_segment.items()}}
 
+
 def inspire_deep_scan_parse(plan: dict, rows, today) -> dict:
     """The cards of one scan from its long-format rows. Unknown is None, never 0; blocks stay per currency, never added."""
     rows = [dict(row) for row in rows or []]
@@ -13142,6 +13857,7 @@ def inspire_deep_scan_parse(plan: dict, rows, today) -> dict:
 INSPIRE_THRESHOLD_LABELS.update({name: label for name, label in GENIE_WIDGET_LABELS.items() if name.startswith(INSPIRE_THRESHOLD_PREFIXES)})
 _INSPIRE_ROW_CONCURRENCY_WARNED = set()
 
+
 def _inspire_row_concurrency_warn(logger, table, message):
     if table in _INSPIRE_ROW_CONCURRENCY_WARNED:
         return
@@ -13149,6 +13865,7 @@ def _inspire_row_concurrency_warn(logger, table, message):
     if logger is not None:
         logger.warning(f"[ROW-CONCURRENCY] {table} keeps file-level conflict checks: {message}; runs still write it, and a conflict "
                        "with another run is retried")
+
 
 def _inspire_row_concurrency_alter(spark, tracking_table, alter_sql, logger, done) -> bool:
     try:
@@ -13159,6 +13876,7 @@ def _inspire_row_concurrency_alter(spark, tracking_table, alter_sql, logger, don
         return False
     done.append(alter_sql)
     return True
+
 
 def inspire_ensure_row_concurrency(spark, tracking_table, cluster_by, logger=None) -> bool:
     try:
@@ -13182,6 +13900,7 @@ def inspire_ensure_row_concurrency(spark, tracking_table, cluster_by, logger=Non
     if done and logger is not None:
         logger.info(f"[ROW-CONCURRENCY FIRED] {tracking_table} now detects conflicts per row ({'; '.join(done)})")
     return True
+
 
 INSPIRE_SETTING_GROUPS = ("impact", "flagging", "scope", "alerts")
 INSPIRE_SETTING_KINDS = ("money", "number", "integer", "percent", "choice", "days")
@@ -13217,9 +13936,11 @@ INSPIRE_GROUP_HELP = ("Which records are compared with each other. A record is c
                       f"as region, country; a group with fewer than {INSPIRE_GROUP_MIN_RECORDS} records moves up a level. "
                       f"{INSPIRE_SETTING_ALL} compares every record with every other record.")
 
+
 def inspire_group_choices(spec: dict) -> list:
     columns = [str(c) for c in ((spec or {}).get("grouping") or {}).get("columns") or []]
     return columns
+
 
 def inspire_setting_kind(name: str, widget: dict, rule, impact_kind: str = "money") -> str:
     if name in INSPIRE_TIER_AMOUNTS:
@@ -13233,6 +13954,7 @@ def inspire_setting_kind(name: str, widget: dict, rule, impact_kind: str = "mone
         return "percent"
     return "number"
 
+
 def inspire_setting_reason(name: str, family: str, basis: str) -> str:
     if name in INSPIRE_TIER_AMOUNTS:
         return "Databricks AI set it from the first full test run, at the 95th and 80th percentiles of the records' impact"
@@ -13245,6 +13967,7 @@ def inspire_setting_reason(name: str, family: str, basis: str) -> str:
         return "go/inspire's default, which adds no cutoff of its own until an owner sets one" if INSPIRE_FLAGGING_DEFAULTS[name] in (
             "0", INSPIRE_SETTING_ALL) else "go/inspire's default for this kind of use case"
     return "Databricks AI chose it when it built the notebook"
+
 
 def inspire_settings_model(spec: dict, widgets, assumptions=(), impact=None, alert=None) -> list:
     family, basis = str(spec.get("family") or ""), str(spec.get("decision_basis") or "")
@@ -13308,6 +14031,7 @@ def inspire_settings_model(spec: dict, widgets, assumptions=(), impact=None, ale
     order = {group: at for at, group in enumerate(INSPIRE_SETTING_GROUPS)}
     return sorted(model, key=lambda s: order[s["group"]])
 
+
 def inspire_metadata_rows(spark, table):
     if spark is None or not str(table or "").strip():
         return None
@@ -13321,6 +14045,7 @@ def inspire_metadata_rows(spark, table):
         return inspire_history_rows(inspire_rows(spark.sql(f"DESCRIBE HISTORY {name} LIMIT {INSPIRE_HISTORY_ROWS_LIMIT}")))
     except Exception:
         return None
+
 
 def inspire_history_rows(history):
     total = 0
@@ -13339,14 +14064,17 @@ def inspire_history_rows(history):
             return None
     return None
 
+
 INSPIRE_HISTORY_ROWS_LIMIT = 100
 INSPIRE_HISTORY_REPLACES = "TABLE AS SELECT"
 INSPIRE_HISTORY_KEEPS = ("OPTIMIZE", "VACUUM START", "VACUUM END", "SET TBLPROPERTIES", "UNSET TBLPROPERTIES", "ADD COLUMNS",
                          "CHANGE COLUMN", "UPGRADE PROTOCOL", "ANALYZE", "COMPUTE STATISTICS", "ADD CONSTRAINT", "DROP CONSTRAINT",
                          "SET COLUMN TAGS", "UNSET COLUMN TAGS", "SET TAGS", "UNSET TAGS")
 
+
 INSPIRE_TIME_TYPES = ("date", "timestamp")
 INSPIRE_TIME_NAME = re.compile(r"(date|time|day)|_at$|_ts$", re.I)
+
 
 def inspire_own_column(reference, table) -> str:
     parts = [p.strip("`") for p in str(reference or "").split(".") if p.strip("`")]
@@ -13354,10 +14082,12 @@ def inspire_own_column(reference, table) -> str:
     named = [p.lower() for p in parts[:-1]]
     return parts[-1] if 1 <= len(named) <= 3 and held[len(held) - len(named):] == named else ""
 
+
 def inspire_named_time_column(roles, assessment, table) -> str:
     via = (assessment or {}).get("time_via_join")
     return (inspire_own_column((roles or {}).get("event_date"), table) or inspire_own_column(via.get("key") if isinstance(via, dict) else "", table)
             or inspire_own_column((assessment or {}).get("time_column"), table))
+
 
 def inspire_time_source(named, columns, joins, ref_columns):
     columns = [c for c in columns or [] if str(c.get("column_name") or "")]
@@ -13391,14 +14121,17 @@ def inspire_time_source(named, columns, joins, ref_columns):
         return source_of(direct)
     return next((s for s in (source_of(c) for c in columns if INSPIRE_TIME_NAME.search(str(c["column_name"]))) if s), None)
 
+
 def inspire_time_refs(named, columns, joins) -> list:
     asked = {str(c.get("column_name") or "").lower() for c in columns or []
              if INSPIRE_TIME_NAME.search(str(c.get("column_name") or "")) or str(c.get("column_name") or "").lower() == str(named or "").lower()}
     return sorted({inspire_join_ref(j) for j in joins or [] if str(j.get("column") or "").lower() in asked and inspire_join_ref(j)})
 
+
 def inspire_join_ref(join) -> str:
     parts = [p.strip() for p in str((join or {}).get("ref_table") or "").replace("`", "").split(".")]
     return ".".join(parts) if len(parts) == 3 and all(parts) else ""
+
 
 def inspire_scope_reason(first_run) -> str:
     records = first_run.get("records")
@@ -13413,6 +14146,7 @@ def inspire_scope_reason(first_run) -> str:
     if records <= INSPIRE_FIRST_RUN_RECORDS:
         return f"go/inspire's default: {held}, so a First run of about {goal} covers all of it"
     return f"go/inspire's default: {held}, more than {INSPIRE_FIRST_RUN_RECORDS:,}, so the First run covers {what}"
+
 
 def inspire_scope_settings(first_run) -> list:
     if not first_run:
@@ -13445,6 +14179,7 @@ def inspire_scope_settings(first_run) -> list:
              help=(f"How many records a First run on records covers: records {INSPIRE_SPREAD_WORDS} when each record stands alone, otherwise "
                    "whole groups of the finest grouping column that add up to about this many, so no group is cut.")),
     ]
+
 
 def inspire_run_settings_model(model) -> list:
     keys = ("name", "kind", "low", "high", "whole", "low_open", "high_open", "allowed", "choices", "many")
@@ -13600,6 +14335,7 @@ GENIE_RUN_CONTROLS_RULE = ("go/inspire's Run controls cell is the last cell of t
                            "never delete them. " + GENIE_RESULT_HISTORY_RULE)
 IMPLEMENT_GROUP_FUNCTION = "inspire_group_records"
 
+
 def genie_grouping_rule(grouping) -> str:
     columns = ", ".join(f"`{c}`" for c in (grouping or {}).get("columns") or [])
     if (grouping or {}).get("one_model"):
@@ -13641,6 +14377,7 @@ def genie_grouping_rule(grouping) -> str:
                "the key the use case's table joins name, and keep the column in the records under its own name, without the table."
                if any("." in str(c) and str(c) not in ((grouping or {}).get("joins") or {}) for c in (grouping or {}).get("columns") or [])
                else ""))
+
 
 GENIE_RUN_CONTROLS_TEMPLATE = '''# Run controls (go/inspire, do not edit; keep this the last cell). inspire_main() runs run_use_case(), which Databricks AI builds in
 # the cells above: Execution "As job" runs this notebook as a tagged Databricks job and waits for it; "Here" runs it in this session, untagged.
@@ -14021,9 +14758,11 @@ INSPIRE_ASSUMPTION_RULES = {
                           "{column} in {table} holds no values, so this use case cannot run as designed: {statement}"),
 }
 
+
 def inspire_temperature_rejected(message):
     text = str(message or "").lower()
     return "temperature" in text and re.search(r"does not support the (?:temperature )?parameter", text) is not None
+
 
 def inspire_output_names(result_table):
     catalog, schema, table = inspire_table_parts(result_table)
@@ -14055,6 +14794,7 @@ def _technique_registry_key(technique, registry=None):
             return key
     return None
 
+
 def _execution_family(technique, logger=None, context=""):
     key = _technique_registry_key(technique)
     if key is not None:
@@ -14068,15 +14808,18 @@ def _execution_family(technique, logger=None, context=""):
         log_print(message, level="WARNING")
     return "F"
 
+
 def _technique_family_keys(families, labels):
     unknown = sorted(set(labels) - {label for _key, label, _aliases, _methods in families})
     if unknown:
         raise ValueError(f"techniques that no technique family labels: {unknown}")
     return frozenset(key for key, label, _aliases, _methods in families if label in labels)
 
+
 def _technique_output_rows(families, rows):
     return tuple((tokens, needs_subject, numeric_only, _technique_family_keys(families, labels))
                  for tokens, needs_subject, numeric_only, labels in rows)
+
 
 def _gate_family_sets(families, free_text_detections):
     unknown = sorted({label for _key, label, _aliases, _methods in families} - set(TECHNIQUE_EXECUTION_FAMILY))
@@ -14096,6 +14839,7 @@ def _gate_family_sets(families, free_text_detections):
         "temporal": keys_where(lambda label: label in TEMPORAL_TECHNIQUES),
         "event_log": _technique_family_keys(families, EVENT_LOG_TECHNIQUES),
     }
+
 
 def _validate_technique_registry():
     families = set(GENIE_FAMILY_SPECS)
@@ -14127,7 +14871,14 @@ def _validate_technique_registry():
     if len(GENIE_AGENTS_FILE_TEMPLATE) > 20000:
         raise ValueError("GENIE_AGENTS_FILE_TEMPLATE exceeds the 20,000-character limit Databricks AI reads from AGENTS.md")
 
-# --- 1i. Business vs Technical Table Filtering Prompt ---
+
+
+
+
+
+# --- 1i. Business vs Technical Table Filtering Prompt (NEW - CRITICAL FOR QUALITY) ---
+
+
 
 KPI_DEFINITION_RULE = """**KPIs**: 1 to 3 per use case, each with `name`, `direction` (increase, decrease or maintain) and `unit`; a `name` is a short business phrase such as Total sales value, never an aggregation and a column such as sum of totalprice. When a strategy KPI (K1, K2, ...) measures the use case, set `kpi_id` to it and keep its name, but only when your computation measures that same quantity in its unit: never relabel another quantity (a cost, a count or revenue) as an emission, energy, weight, distance or satisfaction KPI; leave `kpi_id` empty instead. Define how the KPI is computed in one of two ways, never as SQL:
    - preferred: `metric_view` and `measure`, taken from the metric views listed above;
@@ -14135,10 +14886,14 @@ KPI_DEFINITION_RULE = """**KPIs**: 1 to 3 per use case, each with `name`, `direc
    - otherwise: `aggregation` (SUM, AVG, COUNT, COUNT_DISTINCT, MIN or MAX), `table` (one of the use case's tables), `column` (a column of that table; null only for COUNT), optionally `filter_column`, `filter_op` and `filter_value`, and optionally `time_column` (a DATE or TIMESTAMP column of that table) with `window_days`. A KPI named for a period (daily, weekly, monthly, quarterly or yearly) is measured over that period: give it `time_column` and `window_days` of 1, 7, 30, 91 or 365; without them it covers all the data and is renamed for what it computes.
    - a filter keeps the rows where `filter_column` `filter_op` `filter_value` holds, and `filter_op` is one of =, !=, <, <=, > or >= (= when left out): a text or true/false column takes = or != with a value the data evidence lists for it, a number column takes a number and a date column a YYYY-MM-DD date with any of them. A KPI whose name compares (negative, positive, below, above, over, under, late, overdue, at least, at most) keeps the rows that comparison names, for example < 0 on a profit column for its loss-making rows; never = on an amount, which keeps the rows of one value only."""
 
+
+
 # COMMAND ----------
 
 # DBTITLE 1,AIAgent
+# ==============================================================================
 # 2.4. AI AGENT MANAGER (Centralised AI Query Authority)
+# ==============================================================================
 
 class AdaptiveConcurrencyLimit:
     """A bounded semaphore whose limit follows AIMD: a throttle halves it, at most once per burst (a
@@ -14200,6 +14955,7 @@ class AdaptiveConcurrencyLimit:
             self.limit = max(self.floor, self.limit // 2)
             self.epoch += 1
             return True
+
 
 class AIAgentManager:
     def __init__(self, max_concurrent_ai_calls: int, fallback_chain: list, logger=None):
@@ -14266,11 +15022,15 @@ class AIAgentManager:
     def max_concurrent(self) -> int:
         return self._max_concurrent
 
+
+# ==============================================================================
 # 2.5. AI AGENT CLASS (MODIFIED)
+# ==============================================================================
 
 AI_GATE_MEASURED_TOKEN = "\u27e6M{}\u27e7"
 AI_GATE_KEEP_TOKENS = ("\n\nThe text holds placeholders such as \u27e6M1\u27e7. Copy every placeholder exactly as written "
                        "wherever its sentence goes; never drop, change or explain one.")
+
 
 class InspireAIGate:
     """The one gate between measured data and the AI. Under Standard Discovery go/inspire reads aggregates to decide
@@ -14332,6 +15092,7 @@ class InspireAIGate:
             return reply
         return cls._TOKEN.sub(lambda m: values.get(m.group(0), m.group(0)), reply)
 
+
 class AIAgent:
     _total_ai_calls = 0
     _total_input_chars = 0
@@ -14341,6 +15102,7 @@ class AIAgent:
     _status_lock = threading.Lock()
     _open_recoveries = {}
 
+    # === MODIFIED: Added prompt_templates parameter ===
     def __init__(self, spark, logger, prompt_templates: dict,
                  default_timeout_seconds: int = None, max_retry_attempts: int = None, status_emitter=None):
         if default_timeout_seconds is None:
@@ -15459,6 +16221,8 @@ class AIAgent:
                               {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
 
+    # --- START OF MODIFICATIONS ---
+
     def _deep_parse_json_values(self, data, task):
         """
         (Helper) Parses known stringified keys ('attributes', 'domains') within a data object.
@@ -15483,11 +16247,13 @@ class AIAgent:
                     data[key] = [] # Set to empty list on failure
         return data
 
+    # === MODIFIED: Uses internal _load_and_format_prompt ===
     def run_worker_judge(self, step_name, worker_prompt_path, judge_prompt_path, base_prompt_vars, worker_response_schema, config, randomization_params={}, task_info_lambda=None, validation_lambda=None):
 
         task_type, log_context = task_info_lambda(base_prompt_vars) if task_info_lambda else ("unknown task", "")
         # Worker/judge process starting - high-level logging only
 
+        # --- Added Retry Loop ---
         for attempt in range(config["MAX_RETRIES"]):
             try:
                 # --- Worker Generation ---
@@ -15501,6 +16267,7 @@ class AIAgent:
                         randomized_vars[f"min_{key}"] = new_min
                         randomized_vars[f"max_{key}"] = max(new_min + 1, base_max + random.randint(0, val))
 
+                    # === MODIFIED ===
                     worker_prompt = self._load_and_format_prompt(worker_prompt_path, randomized_vars)
 
                     # --- Worker call ---
@@ -15512,6 +16279,7 @@ class AIAgent:
                     )
                     worker_outputs.append(clean_json_response(raw_response))
 
+                # --- Helper Functions (Modified to use _deep_parse) ---
                 def summarize_output(json_string, task):
                     try:
                         data = json.loads(json_string)
@@ -15549,10 +16317,13 @@ class AIAgent:
                         except (json.JSONDecodeError, TypeError): continue
                     return best_output if best_output else max(outputs, key=len, default="")
 
+                # --- End Helper Functions ---
+
                 for i, output in enumerate(worker_outputs): self.logger.debug(f"LLM Worker {i+1} suggested {log_context}: {summarize_output(output, task_type)}")
 
                 best_worker_fallback = get_best_worker_output(worker_outputs, task_type)
 
+                # --- START: NEW JUDGE-SKIP LOGIC ---
                 skip_judge = False
                 final_cleaned_json = ""
 
@@ -15572,6 +16343,7 @@ class AIAgent:
                             skip_judge = True
                     except Exception as e:
                         self.logger.warning(f"Could not compare worker outputs for judge skip: {redact_error(e)}")
+                # --- END: NEW JUDGE-SKIP LOGIC ---
 
                 if not judge_prompt_path or skip_judge:
                     if not judge_prompt_path:
@@ -15582,6 +16354,7 @@ class AIAgent:
                 else:
                     judge_prompt_vars = {**base_prompt_vars, **{f'llm{i+1}_output': out for i, out in enumerate(worker_outputs)}}
 
+                    # === MODIFIED ===
                     judge_prompt = self._load_and_format_prompt(judge_prompt_path, judge_prompt_vars)
 
                     if len(judge_prompt) > 120000:
@@ -15724,7 +16497,9 @@ class AIAgent:
 # COMMAND ----------
 
 # DBTITLE 1,Translations
+# ==============================================================================
 # 1.5. TRANSLATION SERVICE (MODIFIED)
+# ==============================================================================
 
 def inspire_plain_text(value, joiner: str = ", ") -> str:
     if value is None:
@@ -15735,6 +16510,7 @@ def inspire_plain_text(value, joiner: str = ", ") -> str:
     if isinstance(value, (list, tuple, set)):
         return joiner.join(text for text in (inspire_plain_text(item) for item in value) if text)
     return str(value).strip()
+
 
 INSPIRE_KIND_LINES = (("doc_what_we_serve", "serving_summary"), ("doc_how_it_works", "method_summary"), ("doc_value_source", "value_source"))
 INSPIRE_KIND_LINE_FIELDS = tuple(field for _key, field in INSPIRE_KIND_LINES)
@@ -15747,13 +16523,16 @@ _INSPIRE_KIND_PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 _INSPIRE_KIND_KEY_SUFFIX = re.compile(r"_(id|sk|key|code|no|number|num)$")
 _INSPIRE_IDENT = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+")
 
+
 def _inspire_kind_key(value) -> str:
     return re.sub(r"[\s_-]+", " ", str(value if value is not None else "")).strip().casefold()
+
 
 def inspire_use_case_kind(uc: dict):
     named = (_inspire_resolve_kind(value) for value in (uc.get("use_case_kind"), uc.get("Use Case Kind")))
     kind_id = next((kind_id for kind_id in named if kind_id), None)
     return _inspire_kind(kind_id or _inspire_resolve_kind(None, inspire_plain_text(uc.get("Analytics Technique"))))
+
 
 def _inspire_kind_object(column) -> str:
     name = str(column or "").split(".")[-1].strip("` ").lower()
@@ -15762,12 +16541,14 @@ def _inspire_kind_object(column) -> str:
         parts = parts[1:]
     return " ".join(parts)
 
+
 def _inspire_kind_plural(noun: str) -> str:
     if not noun or noun.endswith("s"):
         return noun
     if re.search(r"[^aeiou]y$", noun):
         return noun[:-1] + "ies"
     return noun + ("es" if re.search(r"(x|ch|sh)$", noun) else "s")
+
 
 def inspire_kind_words(uc: dict) -> dict:
     assessment = uc.get("elite_assessment") if isinstance(uc.get("elite_assessment"), dict) else {}
@@ -15789,6 +16570,7 @@ def inspire_kind_words(uc: dict) -> dict:
         "result_table": inspire_plain_text(uc.get("result_table")),
     }
 
+
 def inspire_kind_fill(template, words: dict) -> str:
     parts = re.sub(r"\bper \{objects\}", "per {object}", str(template or "").strip()).split("; ")
     if not parts[0]:
@@ -15801,10 +16583,12 @@ def inspire_kind_fill(template, words: dict) -> str:
     text = re.sub(r"\bthe the\b", "the", re.sub(r"\b(?:each|per) (?=(?:each|per|every)\b)", "", text, flags=re.I), flags=re.I).strip()
     return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
 
+
 def inspire_deep_value_line(uc: dict) -> str:
     deep = uc.get("Deep Value") if isinstance(uc.get("Deep Value"), dict) else {}
     names = ", ".join(str(item.get("name")) for item in deep.get("inputs") or [] if isinstance(item, dict) and item.get("name"))
     return f"{deep['formula']} (inputs: {names})." if deep.get("formula") and names else ""
+
 
 INSPIRE_DEEP_VALUE_SCHEMA = {
     "type": "object", "required": ["formula", "inputs", "ramp", "cost", "low", "expected", "high"],
@@ -15814,6 +16598,7 @@ INSPIRE_DEEP_VALUE_SCHEMA = {
                        "name": {"type": "string"}, "value": {"type": "number"}, "source": {"type": "string", "enum": ["data", "assumption"]},
                        "basis": {"type": "string"}}}}},
 }
+
 
 def inspire_deep_value(uc: dict, call) -> dict:
     """One model call per use case: the yearly value as a formula over named inputs (each from the data or an assumption), a ramp, a cost and
@@ -15837,6 +16622,7 @@ def inspire_deep_value(uc: dict, call) -> dict:
     except Exception:
         return None
 
+
 def inspire_kind_lines(uc: dict, kind: dict = None) -> dict:
     kind = kind or inspire_use_case_kind(uc)
     if not kind:
@@ -15854,6 +16640,7 @@ def inspire_kind_lines(uc: dict, kind: dict = None) -> dict:
              or inspire_kind_fill((uc.get("elite_assessment") or {}).get("value_driver") if isinstance(uc.get("elite_assessment"), dict) else "", words))
     return {"serving_summary": serving, "method_summary": how, "value_source": value}
 
+
 def inspire_kind_about(uc: dict) -> list:
     lines = {field: inspire_plain_text(uc.get(field)) for field in INSPIRE_KIND_LINE_FIELDS}
     if not all(lines.values()):
@@ -15862,10 +16649,12 @@ def inspire_kind_about(uc: dict) -> list:
     labels = TranslationService.ENGLISH_TRANSLATIONS
     return [f"{labels[key]}: {lines[field]}" for key, field in INSPIRE_KIND_LINES if lines[field]]
 
+
 def inspire_kind_about_text(text, uc: dict) -> str:
     text = str(text or "").rstrip()
     about = [line for line in inspire_kind_about(uc) if line not in text]
     return "\n".join(([text] if text else []) + about)
+
 
 def inspire_apply_use_case_kind(uc: dict) -> bool:
     kind = inspire_use_case_kind(uc)
@@ -15883,6 +16672,7 @@ def inspire_apply_use_case_kind(uc: dict) -> bool:
             uc[field] = lines[field]
     return True
 
+
 INSPIRE_VALUE_UPLIFT = {"measure_explain": (0.01, 0.03), "predict": (0.02, 0.05), "decide_optimize": (0.03, 0.08),
                         "simulate_plan": (0.02, 0.05), "measure_impact": (0.01, 0.04), "detect_protect": (0.05, 0.15),
                         "know_entities": (0.01, 0.03), "run_processes": (0.03, 0.08), "place_relationships": (0.01, 0.03),
@@ -15891,8 +16681,10 @@ INSPIRE_VALUE_UPLIFT_DEFAULT = (0.01, 0.03)
 INSPIRE_VALUE_NOT_MEASURED = "not measured yet"
 INSPIRE_VALUE_COUNT_AGGREGATIONS = ("COUNT",)
 
+
 def inspire_kind_values_from_kpi(kind) -> bool:
     return bool(kind) and kind.get("value_from_kpi") is True
+
 
 _INSPIRE_KPI_HELD_RE = re.compile(r"^\s*(?:maintain|keep|hold|stable|steady)\b", re.I)
 _INSPIRE_RANGE_COVERS = {
@@ -15911,6 +16703,7 @@ _INSPIRE_WORD_RE = re.compile(r"[A-Za-z]+")
 _INSPIRE_CODE_WORDS = frozenset(("ALL", "TOP", "CUP", "SOS", "MOP", "PEN", "BOB", "TRY", "MAD", "GEL", "LAK"))
 _INSPIRE_KPI_DOWN_RE = re.compile(r"\b(decrease|decreasing|down|lower|minimi[sz]e|reduce|reduction|cut|decline)\b", re.I)
 
+
 def inspire_money_range(low, high) -> str:
     """`low-high` with one precision for both ends: when an end has three digits (103K), neither end shows a decimal."""
     ends = [inspire_money_short(low), inspire_money_short(high)]
@@ -15923,8 +16716,10 @@ def inspire_money_range(low, high) -> str:
             ends.append(f"{amount / size:,.0f}{suffix}")
     return "-".join(ends)
 
+
 def _inspire_percent(share) -> str:
     return inspire_number_text(share * 100 if _inspire_finite(share) else None)
+
 
 def inspire_text_currency(text) -> str:
     text = str(text or "")
@@ -15934,21 +16729,26 @@ def inspire_text_currency(text) -> str:
     found |= {code for sign, code in IMPLEMENT_IMPACT_CURRENCY_SIGNS.items() if re.search(re.escape(sign) + r"\s?\d", text)}
     return next(iter(found)) if len(found) == 1 else ""
 
+
 def _inspire_column_currency(column) -> str:
     codes = {part.upper() for part in re.split(r"[^A-Za-z]+", str(column or "")) if part.upper() in INSPIRE_CURRENCY_CODES}
     return next(iter(codes)) if len(codes) == 1 else ""
+
 
 def _inspire_reporting_currency() -> str:
     """The `currency` widget is the run's reporting currency; it counts only when it is a real ISO 4217 code."""
     code = str(inspire_widget("currency", "") or "").strip().upper()
     return code if code in INSPIRE_CURRENCY_CODES else ""
 
+
 def _inspire_kpi_is_money(spec: dict) -> bool:
     return spec.get("impact_kind") == "money" or _kpi_impact_guess(inspire_plain_text(spec.get("name")),
                                                                     inspire_plain_text(spec.get("unit"))) == "money"
 
+
 def _inspire_kpi_down(spec: dict) -> bool:
     return bool(_INSPIRE_KPI_DOWN_RE.search(str((spec or {}).get("direction") or "")))
+
 
 def _inspire_kpi_measured_value(spec: dict):
     baseline = kpi_baseline_shown((spec or {}).get("baseline"), spec) if spec else None
@@ -15957,6 +16757,7 @@ def _inspire_kpi_measured_value(spec: dict):
     except (TypeError, ValueError):
         return None, None
     return (value, baseline) if value == value and abs(value) != float("inf") else (None, None)
+
 
 def _inspire_uplift(user_text: str, family: str) -> tuple:
     match = _INSPIRE_USER_UPLIFT_RE.search(str(user_text or ""))
@@ -15967,11 +16768,13 @@ def _inspire_uplift(user_text: str, family: str) -> tuple:
     low, high = INSPIRE_VALUE_UPLIFT.get(family or "", INSPIRE_VALUE_UPLIFT_DEFAULT)
     return low, high, "kind default"
 
+
 def _inspire_kpi_window(baseline: dict) -> int:
     try:
         return max(int((baseline or {}).get("window_days") or 0), 0)
     except (TypeError, ValueError):
         return 0
+
 
 def _inspire_kpi_plain(spec: dict, aggregations: tuple):
     value, baseline = _inspire_kpi_measured_value(spec)
@@ -15979,6 +16782,7 @@ def _inspire_kpi_plain(spec: dict, aggregations: tuple):
             or str(spec.get("aggregation") or "").strip().upper() not in aggregations:
         return None, None
     return value, baseline
+
 
 def _inspire_filter_parts(spec: dict):
     try:
@@ -15990,6 +16794,7 @@ def _inspire_filter_parts(spec: dict):
     kind = spec.get("filter_type")
     typed, problem = kpi_filter_typed(kind, spec.get("filter_value")) if kind else (None, "has no type")
     return clause[0].lower(), clause[1], clause[2], kind, None if problem else typed
+
 
 def _inspire_population_covers(unit_spec: dict, unit_baseline: dict, count_spec: dict, count_baseline: dict) -> bool:
     unit, count = _inspire_filter_parts(unit_spec), _inspire_filter_parts(count_spec)
@@ -16017,6 +16822,7 @@ def _inspire_population_covers(unit_spec: dict, unit_baseline: dict, count_spec:
             return False
     return True
 
+
 def _inspire_per_unit_money(spec: dict, baseline: dict, money: list):
     table = inspire_plain_text(spec.get("table")).lower()
     for unit_spec in money:
@@ -16026,14 +16832,17 @@ def _inspire_per_unit_money(spec: dict, baseline: dict, money: list):
                 return unit_spec, unit_value, unit_baseline
     return None
 
+
 def _inspire_measured_text(spec: dict, value: float, baseline: dict, currency) -> str:
     name, column, table = (inspire_plain_text(spec.get(key)) for key in ("name", "column", "table"))
     window = f" in the {DatabricksInspire._kpi_baseline_window(baseline)}" if _inspire_kpi_window(baseline) else " across all data"
     return (f"{DatabricksInspire._format_baseline(value)}{' ' + currency if currency else ''} {name}{window}, "
             f"from {column or 'rows'} in {implement_table_leaf(table)}")
 
+
 _INSPIRE_RATE_PHRASES = {"live": "converted at today's rate", "saved": "converted at saved average rate",
                          "typed": "converted at the rate you set", "table": "converted at the rate in your rate table"}
+
 
 def _inspire_saved_rates_to(reporting: str) -> dict:
     """The saved ECB averages and pegs (bundled with this notebook as fx_averages), turned into units of the reporting
@@ -16048,15 +16857,18 @@ def _inspire_saved_rates_to(reporting: str) -> dict:
         return {}
     return {code: base / float(rate) for code, rate in per_usd.items() if code != reporting and float(rate) > 0}
 
+
 def _inspire_reporting_is_default() -> bool:
     """True when the App's Discover run took the reporting currency as the default (nothing was chosen)."""
     return str(inspire_widget("currency_default", "") or "").strip().lower() == "true"
+
 
 def _inspire_rate_phrase(source: str, column: str = "") -> str:
     """How a conversion was made. A column rate names the column the rate was read from, on each row."""
     if source == "column":
         return f"converted with the rate in {column}"
     return _INSPIRE_RATE_PHRASES[source]
+
 
 def _inspire_reporting_rate_feed() -> tuple:
     """(rates, source, column) for the reporting currency. The `currency_rates` widget is {"source": live|saved|typed|table|column,
@@ -16089,10 +16901,12 @@ def _inspire_reporting_rate_feed() -> tuple:
             rates[code] = rate
     return rates, source, ""
 
+
 INSPIRE_VALUE_DEV_MIN_ROWS = 100
 INSPIRE_VALUE_STALE_DAYS = 180
 INSPIRE_VALUE_SHORT_HISTORY = 0.8
 INSPIRE_VALUE_RATE_TABLE_KEYS = ("table", "currency_column", "base_column", "date_column", "rate_column")
+
 
 def inspire_value_rate_table():
     """The money rule's rate table (the `currency_rates` widget, source table) with `base` = the reporting currency, or None.
@@ -16108,11 +16922,13 @@ def inspire_value_rate_table():
         return None
     return {**{key: table[key].strip() for key in INSPIRE_VALUE_RATE_TABLE_KEYS}, "base": base}
 
+
 def _inspire_value_rate_wanted(spec: dict) -> bool:
     """A plain SUM over a money column with a currency and a date column can be priced per row through a rate table."""
     return (isinstance(spec, dict) and bool(spec.get("column") and spec.get("currency_column") and spec.get("time_column"))
             and not spec.get("denominator") and not spec.get("metric_view")
             and str(spec.get("aggregation") or "").strip().upper() == "SUM")
+
 
 def _inspire_value_guard_day(text):
     try:
@@ -16120,8 +16936,10 @@ def _inspire_value_guard_day(text):
     except ValueError:
         return None
 
+
 def _inspire_value_guard_count(item):
     return int(item) if _inspire_value_num(item) else None
+
 
 def _inspire_value_guard_drops_refunds(spec: dict) -> bool:
     """A filter on the measure's own column that keeps only values at or above zero removes the refunds from the sum."""
@@ -16132,6 +16950,7 @@ def _inspire_value_guard_drops_refunds(spec: dict) -> bool:
         return False
     number, problem = kpi_filter_typed("decimal", spec.get("filter_value"))
     return not problem and number >= 0
+
 
 def inspire_value_guards(facts: dict, spec: dict, today) -> dict:
     """The value guards, pure. facts come from DeepEvidence.measure_kpi_guards. A problem leaves the value not measured; a flag keeps
@@ -16184,6 +17003,7 @@ def inspire_value_guards(facts: dict, spec: dict, today) -> dict:
         flags.add("dev_data")
     return {**out, "ok": not problems, "problems": sorted(problems), "flags": sorted(flags), "dev_data": sorted(dev)}
 
+
 _INSPIRE_VALUE_GUARD_PROBLEMS = {
     "grain_duplicate": "its rows hold duplicates of the grain key, which would inflate the total",
     "join_fanout": "the rate join repeats rows (two rates on one date), which would inflate the total",
@@ -16195,6 +17015,7 @@ _INSPIRE_VALUE_GUARD_FLAGS = {
     "grain_unchecked": "row uniqueness was not checked (no grain key)",
     "history_shorter_than_window": "the data covers fewer days than the window, so the value is annualised over the days it covers",
     "periods_missing": "some months in the window have no rows"}
+
 
 def _inspire_value_guard_card(base: dict, spec: dict, baseline: dict, window: int) -> dict:
     """What the card takes from the guards in its baseline: the period to annualise over, the reason it is not measured, or the flags."""
@@ -16226,8 +17047,10 @@ def _inspire_value_guard_card(base: dict, spec: dict, baseline: dict, window: in
         card["fields"], card["note"] = {"guard_flags": flags}, f" Data checks: {'; '.join(notes)}."
     return card
 
+
 def _inspire_value_missing_reason(spec: dict) -> str:
     return "this run ran it and the query timed out, so its evidence is missing" if spec.get("baseline_missing") == "timeout" else ""
+
 
 _INSPIRE_VALUE_RANGE = {"type": "object", "required": ["low", "base", "high", "source"],
                         "properties": {"low": {"type": "number", "minimum": 0, "maximum": 1},
@@ -16256,12 +17079,15 @@ INSPIRE_VALUE_SPEC_SCHEMA = {
     },
 }
 
+
 def inspire_value_library() -> dict:
     return json.loads(inspire_notebook_asset("value_library"))
+
 
 def _inspire_value_lib_trio(item):
     trio = tuple(item.get(key) for key in INSPIRE_VALUE_SCENARIOS) if isinstance(item, dict) else ()
     return trio if trio and all(_inspire_value_num(part) for part in trio) else None
+
 
 def inspire_value_assumptions(picks: dict, mechanism: str, pattern: str, library: dict) -> dict:
     """Resolve each parameter from the first usable source: measured, then owner, then library (by id, never by number), then
@@ -16306,6 +17132,7 @@ def inspire_value_assumptions(picks: dict, mechanism: str, pattern: str, library
             sourced[name] = {**dict(zip(INSPIRE_VALUE_SCENARIOS, exploratory)), "source": "exploratory", "assumption": True}
     return {"sourced": sourced, "flags": sorted(flags)}
 
+
 def inspire_value_default_cost(library: dict, currency, per_usd=None):
     """The library's default S/M/L tiers (USD, exploratory, editable) in `currency`; none without a rate, never a USD number in another currency."""
     held = (library or {}).get("cost_tiers")
@@ -16321,6 +17148,7 @@ def inspire_value_default_cost(library: dict, currency, per_usd=None):
     return {"source": "exploratory", "editable": True, "currency": currency,
             "tiers": {tier: {part: (amount if factor is None else amount * factor) for part, amount in values.items()}
                       for tier, values in tiers.items()}}
+
 
 INSPIRE_VALUE_PROPOSAL_SCHEMA = {
     "type": "object",
@@ -16338,6 +17166,7 @@ INSPIRE_VALUE_PROPOSAL_SCHEMA = {
     },
 }
 INSPIRE_VALUE_MODEL_METRIC_TOKENS = frozenset({"auc", "precision", "recall", "f1", "accuracy", "lift", "mase", "mape", "rmse", "cindex"})
+
 
 def inspire_value_propose(uc: dict, call, columns: list, entries: dict) -> tuple:
     """One model call: the LLM proposes the value spec as text. Never raises; any problem gives (None, problems)."""
@@ -16367,6 +17196,7 @@ def inspire_value_propose(uc: dict, call, columns: list, entries: dict) -> tuple
     problems = inspire_value_proposal_problems(proposal, columns, entries)
     return (None if problems else proposal), problems
 
+
 def inspire_value_benefit_status(spec: dict, evidence=None) -> str:
     """proven only for a realized business outcome on a measured effect; a model-quality metric never counts."""
     effect = ((spec or {}).get("sourced") or {}).get("effect")
@@ -16381,6 +17211,7 @@ def inspire_value_benefit_status(spec: dict, evidence=None) -> str:
         return isinstance(item, dict) and item.get("kind") == "realized_outcome" and bool(metric) and not quality
     return "proven" if source == "measured" and any(business(item) for item in evidence or []) else "estimated"
 
+
 def _inspire_value_lib_per_usd(currency):
     try:
         table = _inspire_json.loads(inspire_notebook_asset("fx_averages"))
@@ -16389,6 +17220,7 @@ def _inspire_value_lib_per_usd(currency):
     except Exception:
         return None
 
+
 def _inspire_value_lib_net_text(calculated: dict, currency) -> str:
     net = ((calculated.get("scenarios") or {}).get("base") or {}).get("net")
     if not net:
@@ -16396,6 +17228,7 @@ def _inspire_value_lib_net_text(calculated: dict, currency) -> str:
     shown = " / ".join(f"{'-' if net[tier] < 0 else ''}{currency + ' ' if currency else ''}{inspire_money_short(abs(net[tier]))}"
                        for tier in INSPIRE_VALUE_TIERS)
     return f"; net after the S/M/L cost tiers ({calculated['cost']['label']}, editable): {shown}"
+
 
 def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict, user_text: str, per_unit=None, uc=None, family: str = "") -> dict:
     low, high, uplift_source = base["uplift_low"], base["uplift_high"], base["uplift_source"]
@@ -16508,14 +17341,17 @@ def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict
             "kpi": name, "assumption": assumption, "short": shown, "text": text, "measured_from": measured_from,
             "value_spec": built}
 
+
 INSPIRE_SELECTION_CAP = 20
 INSPIRE_SELECTION_STOP_SHARE = 0.02
 INSPIRE_SELECTION_REASONS = ("merged", "overlapping", "lacking_evidence", "lower_marginal_value")
 INSPIRE_SELECTION_SECTIONS = ("must_have", "selected", "strategic", "left_out")
 
+
 def _inspire_selection_card(uc: dict) -> dict:
     card = (uc or {}).get("Value Estimate")
     return card if isinstance(card, dict) and card.get("status") == "measured" else {}
+
 
 def inspire_selection_fingerprints(uc: dict) -> list:
     """(entity, outcome, period) per measured table and column of the card, plus the per-unit one."""
@@ -16530,6 +17366,7 @@ def inspire_selection_fingerprints(uc: dict) -> list:
     if isinstance(unit, dict):
         out.append((entity(unit.get("table")), str(unit.get("column") or "").lower(), period))
     return out
+
 
 def inspire_value_selection(use_cases, cap=INSPIRE_SELECTION_CAP, stop_share=INSPIRE_SELECTION_STOP_SHARE) -> dict:
     """R14.1-R14.3: deterministic greedy pick by conservative marginal net value. Pure, JSON-safe, never mutates its input."""
@@ -16666,9 +17503,11 @@ def inspire_value_selection(use_cases, cap=INSPIRE_SELECTION_CAP, stop_share=INS
             "long_list": selected_rows + strategic_rows + left_rows, "overlaps": overlaps, "gaps": gaps,
             "stop": {"reason": stop, "cap": cap, "floor": floor, "first_value": first_value}, "currency": currency}
 
+
 def _inspire_uc_tables(uc: dict) -> set:
     names = [uc.get("Primary Table"), *str(uc.get("Tables Involved") or "").split(",")]
     return {inspire_plain_text(name).lower() for name in names if inspire_plain_text(name)}
+
 
 def inspire_value_metric_kpis(uc: dict, kpis: list, named, kind=None) -> list:
     chosen = [spec for spec in kpis if named(spec)]
@@ -16684,12 +17523,15 @@ def inspire_value_metric_kpis(uc: dict, kpis: list, named, kind=None) -> list:
     by_kind = [spec for spec in kpis if metric and inspire_plain_text(spec.get("name")).lower() == metric and not held(spec)]
     return by_kind + [spec for spec in own if spec not in by_kind]
 
+
 _INSPIRE_BARE_IDENT = re.compile(r"(?<![`\w.])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w`]|\.[A-Za-z0-9])")
+
 
 def inspire_ident_words(text) -> str:
     plain = re.sub(r"`([^`]*)`", lambda match: match.group(1).replace("_", " ") if _INSPIRE_IDENT.fullmatch(match.group(1)) else match.group(1),
                    str(text or "")).replace("`", "")
     return _INSPIRE_BARE_IDENT.sub(lambda match: match.group(0).replace("_", " "), plain)
+
 
 def _inspire_value_quantity(uc: dict, kind) -> str:
     if not kind or inspire_kind_values_from_kpi(kind):
@@ -16697,6 +17539,7 @@ def _inspire_value_quantity(uc: dict, kind) -> str:
     words = dict(inspire_kind_words(uc), value_at_stake="")
     text = inspire_ident_words(inspire_kind_fill(kind.get("value_formula"), words)).rstrip(".")
     return text[:1].lower() + text[1:]
+
 
 def inspire_value_estimate(uc: dict, user_text: str = "", family: str = "", kind=None) -> dict:
     low, high, uplift_source = _inspire_uplift(user_text, family)
@@ -16741,6 +17584,7 @@ def inspire_value_estimate(uc: dict, user_text: str = "", family: str = "", kind
                    + (f" in {first_table}" if first_table else ""))
     return {**base, "status": INSPIRE_VALUE_NOT_MEASURED, "measure": measure, "text": f"Value not measured yet: measure {inspire_ident_words(measure)}."}
 
+
 def inspire_fill_key_result_targets(uc: dict, estimate: dict) -> None:
     kpis = [spec for spec in uc.get("KPIs") or [] if isinstance(spec, dict)]
     low, high = estimate["uplift_low"], estimate["uplift_high"]
@@ -16763,6 +17607,7 @@ def inspire_fill_key_result_targets(uc: dict, estimate: dict) -> None:
             target, window = INSPIRE_VALUE_TARGET_UNMEASURED, INSPIRE_VALUE_WINDOW_UNMEASURED
         text = re.sub(_PLACEHOLDER_UNSET_TARGET_RE.pattern + r"(?:\s*%)?", lambda _m: f"[TARGET: {target}]", text, flags=re.I)  # the tag carries its own unit: no "% " left after a phrase
         key_result["statement"] = re.sub(r"\[\s*WINDOW\s*\]", f"[WINDOW: {window}]", text, flags=re.I)
+
 
 INSPIRE_NON_LATIN_LANGUAGES = frozenset({"Arabic", "Chinese (Mandarin)", "Hindi", "Japanese", "Korean", "Russian", "Tamil",
                                          "Ukrainian"})
@@ -16795,6 +17640,7 @@ INSPIRE_GATE_NAMES = {
 INSPIRE_GATE_CODE_PATTERN = re.compile(r"\((?:" + "|".join(re.escape(code) for code in sorted(INSPIRE_GATE_NAMES, key=len, reverse=True))
                                        + r")\)")
 
+
 def inspire_gate_label(code) -> str:
     text = str(code or "").strip()
     name = INSPIRE_GATE_NAMES.get(text)
@@ -16803,6 +17649,7 @@ def inspire_gate_label(code) -> str:
     if re.fullmatch(r"[A-Z]{1,2}\d{1,2}", text):
         return "quality check"
     return text.replace("_", " ").replace(":", " ").lower() if re.fullmatch(r"[A-Za-z0-9_:]*[_:][A-Za-z0-9_:]*", text) else text
+
 
 class InspireTranslationFallbacks(Mapping):
 
@@ -16834,12 +17681,14 @@ class InspireTranslationFallbacks(Mapping):
     def __len__(self):
         return len(self.labels())
 
+
 class TranslationService:
     """
     Handles all language translation tasks by calling an AI agent in parallel.
     Relies on an AIAgent that has been initialized with the PROMPT_TEMPLATES dictionary.
     """
 
+    # === MODIFIED: Added pdf_disclaimer_title and updated titles ===
     ENGLISH_TRANSLATIONS = {
         "main_title": "Use Case Generator Powered by Databricks AI",
         "intro": "This notebook contains AI-generated use cases based on your schemas. Below is a summary of the generated scenarios by business domain.",
@@ -17969,15 +18818,20 @@ class TranslationService:
                 raise
             return []
 
+
 # COMMAND ----------
 
 # DBTITLE 1,Inspire
+# ==============================================================================
 # 2. MAIN APPLICATION CLASS (MODIFIED FOR STRICT ORDERING)
+# ==============================================================================
 
 # NOTE: Global dependency checks have been removed per user request.
 # Dependencies will be checked and installed on-demand.
 
+# ==============================================================================
 # MEMORY-EFFICIENT STORAGE MANAGER
+# ==============================================================================
 def b17_fallback_dir(prefix: str, failed_target: str, error, logger=None) -> str:
     fallback_dir = tempfile.mkdtemp(prefix=prefix)
     message = f"[B17-FALLBACK] {failed_target} is not writable ({redact_error(error, failed_target)}); using {fallback_dir}"
@@ -17986,6 +18840,7 @@ def b17_fallback_dir(prefix: str, failed_target: str, error, logger=None) -> str
     else:
         print(message)
     return fallback_dir
+
 
 def b17_writable_dir(path: str, fallback_prefix: str, logger=None) -> str:
     try:
@@ -17996,6 +18851,7 @@ def b17_writable_dir(path: str, fallback_prefix: str, logger=None) -> str:
         return path
     except OSError as primary_err:
         return b17_fallback_dir(fallback_prefix, path, primary_err, logger)
+
 
 def b17_writable_file(path: str, fallback_prefix: str, logger=None) -> str:
     try:
@@ -18009,6 +18865,7 @@ def b17_writable_file(path: str, fallback_prefix: str, logger=None) -> str:
             pass
         return fallback_path
 
+
 def copy_file_sequentially(src_path: str, dst_path: str) -> None:
     part_path = f"{dst_path}.part"
     try:
@@ -18021,6 +18878,7 @@ def copy_file_sequentially(src_path: str, dst_path: str) -> None:
         except OSError:
             pass
         raise
+
 
 class IntermediateStorageManager:
     """
@@ -18306,6 +19164,13 @@ class IntermediateStorageManager:
                 tables = str(uc.get('Tables Involved', '')).replace('|', '-')[:60]
                 yield (idx, name, tables)
 
+
+
+
+
+
+
+
 class SessionMutationWriter:
     def __init__(self, spark, session_table, session_id, logger, max_retries=None, base_backoff_seconds=INSPIRE_WRITE_CONFLICT_BASE_SECONDS):
         import threading, queue
@@ -18396,7 +19261,10 @@ class SessionMutationWriter:
             except Exception:
                 pass
 
+
 JOB_RUN_ENDED_STATES = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
+
+
 
 def current_job_run_id() -> str:
     try:
@@ -18415,6 +19283,7 @@ def current_job_run_id() -> str:
             return value
     return ""
 
+
 def job_run_ended(run_id: str):
     try:
         run = WorkspaceClient().jobs.get_run(run_id=int(run_id))
@@ -18429,15 +19298,19 @@ def job_run_ended(run_id: str):
     end_time = getattr(run, "end_time", None)
     return {"state": str(getattr(result, "value", result) or life), "end_time": int(end_time) if end_time else None}
 
+
 IMPLEMENT_TABLE = "__inspire_implement"
 IMPLEMENT_LAUNCH_TABLE = "__inspire_launch"
+
 
 def implement_table_ref(database) -> str:
     return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_TABLE}" if database else ""
 IMPLEMENT_SIBLINGS_VIEW = "__inspire_implement_siblings"
 
+
 def implement_siblings_view(database) -> str:
     return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_SIBLINGS_VIEW}" if database else ""
+
 
 def implement_siblings_select(implement_table: str) -> str:
     # The only columns the App needs to link its siblings, of the done rows only (IMPLEMENT_DONE_STATUSES): the view of it is what
@@ -18445,6 +19318,7 @@ def implement_siblings_select(implement_table: str) -> str:
     done = ", ".join(f"'{status}'" for status in IMPLEMENT_DONE_STATUSES)
     return ("SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url "
             f"FROM {implement_table} WHERE `status` IN ({done}) AND `app_url` IS NOT NULL")
+
 
 IMPLEMENT_STAGE = "Implement Use Cases"
 IMPLEMENT_UNINSTALLED = "uninstalled"
@@ -18925,11 +19799,13 @@ _IMPLEMENT_NAME_PART = r"`?([A-Za-z_][\w-]*)`?\.`?([A-Za-z_][\w-]*)`?\.`?([A-Za-
 _IMPLEMENT_TABLE_REF_RE = re.compile(r"(?:\b(?:FROM|JOIN|TABLE|INTO|UPDATE)\s+" + _IMPLEMENT_NAME_PART + r"(?![\w`.])(?!\s+import\b)"
                                      r"|[\"']" + _IMPLEMENT_NAME_PART + r"[\"'])", re.I)
 
+
 def implement_table_create_sql(implement_table: str) -> str:
     columns = ", ".join(f"`{name}` {kind} COMMENT {inspire_sql_literal(_semunity_column_comment(IMPLEMENT_TABLE, name))}"
                         for name, kind in IMPLEMENT_COLUMNS)
     return (f"CREATE TABLE IF NOT EXISTS {implement_table} ({columns}) USING DELTA "
             f"{inspire_row_concurrency_sql(['`session_id`', '`use_case_id`'])} COMMENT {inspire_sql_literal(IMPLEMENT_TABLE_COMMENT)}")
+
 
 def implement_removed_table_problems(spec: dict, involved, primary: str = "") -> list:
     removed = [_implement_plain_table(t) for t in ((spec or {}).get("data") or {}).get("removed_tables") or []]
@@ -18948,7 +19824,9 @@ def implement_removed_table_problems(spec: dict, involved, primary: str = "") ->
         problems.append("every table of this use case was removed; keep at least one")
     return problems
 
+
 IMPLEMENT_PERSON_NAME_TOKENS = ("name", "email", "phone", "address")
+
 
 def implement_column_role_problems(roles: dict, evidence: dict, dated: dict, trains_model: bool = True,
                                    free_text_tokens=()) -> list:
@@ -18988,9 +19866,11 @@ def implement_column_role_problems(roles: dict, evidence: dict, dated: dict, tra
             problems.append(f"{shown} cannot be the {label}: a segment is a category column, never a date or free text")
     return problems
 
+
 def implement_build_stamp() -> dict:
     shell = INSPIRE_NOTEBOOK_ASSETS.get("app_shell") or {}
     return {"version": __AGENT_VERSION__, "shell": str(shell.get("sha256") or "")}
+
 
 def implement_unread_outcome(outcome: dict) -> str:
     if outcome.get("status") != "unknown":
@@ -18998,6 +19878,7 @@ def implement_unread_outcome(outcome: dict) -> str:
     ended = "with output go/inspire does not read as a result" if str(outcome.get("text") or "").strip() else "without saying what it wrote"
     return (f"the notebook ran but ended {ended}, so go/inspire could not check its rows; its run step must return how many rows it wrote "
             "or why it stopped, and the notebook must not end itself before that")
+
 
 def implement_stop_message(outcome: dict, spec: dict, trains_model: bool = True) -> str:
     outcome = outcome if isinstance(outcome, dict) else {}
@@ -19024,6 +19905,7 @@ def implement_stop_message(outcome: dict, spec: dict, trains_model: bool = True)
                                     "if they do not fit, set them back with Reset roles to go/inspire's choice in the Data step")
     return text
 
+
 def _implement_count(value):
     text = str(value if value is not None else "").strip().replace(",", "")
     share = text.endswith("%")
@@ -19033,11 +19915,13 @@ def _implement_count(value):
         return None
     return number / 100 if share else number
 
+
 def _implement_count_text(value) -> str:
     number = _implement_count(value)
     if number is None or str(value).strip().endswith("%"):
         return " ".join(str(value or "").split())
     return f"{int(number):,}" if float(number).is_integer() else implement_number_text(number)
+
 
 def _implement_readiness_patterns() -> list:
     patterns = []
@@ -19051,8 +19935,10 @@ def _implement_readiness_patterns() -> list:
             patterns.append((family, name, key, op, "" if "*" in str(th_key) else str(th_key or ""), re.compile(body, re.I)))
     return patterns
 
+
 IMPLEMENT_READINESS_PATTERNS = _implement_readiness_patterns()
 _IMPLEMENT_SHORTFALL_RE = re.compile(r"too few\b[^.;]*?\((?P<observed>[\d.,]*\d)\)[^.;]*?[;,]\s*at least (?P<required>[\d.,]*\d)", re.I)
+
 
 def implement_readiness_shortfall(reason, family: str = "") -> dict:
     text = " ".join(str(reason or "").split())
@@ -19070,13 +19956,16 @@ def implement_readiness_shortfall(reason, family: str = "") -> dict:
                 "required": found.group("required"), "message": found.group(0)}
     return {}
 
+
 def implement_shortfall_noun(short: dict, count=None) -> str:
     name = short.get("name") or ""
     if count is not None and _implement_count(count) == 1:
         return IMPLEMENT_SHORTFALL_NOUN_ONE.get(name, name or "record")
     return IMPLEMENT_SHORTFALL_NOUNS.get(name, name or "records")
 
+
 _IMPLEMENT_ROWS_HELD_RE = re.compile(r"\b(?:has|have|holds?|with|and)\s+[1-9][\d,]*\s+(?:usable\s+)?rows\b", re.I)
+
 
 def implement_no_data(reason, family: str = "") -> bool:
     short = implement_readiness_shortfall(reason, family)
@@ -19084,12 +19973,15 @@ def implement_no_data(reason, family: str = "") -> bool:
         return True
     return inspire_no_data_reason(reason) and not _IMPLEMENT_ROWS_HELD_RE.search(" ".join(str(reason or "").split()))
 
+
 def implement_no_data_note(reason) -> str:
     return IMPLEMENT_NO_DATA_NOTE.format(reason=" ".join(str(reason or "").split()))
+
 
 def implement_unreliable_note(reason, family: str) -> str:
     return IMPLEMENT_UNRELIABLE_NOTE.format(reason=" ".join(str(reason or "").split()),
                                             method=IMPLEMENT_DATA_SHORT_METHODS.get(family, "a simpler method"))
+
 
 def implement_data_repair_text(short: dict, family: str, fill=None, lead: str = IMPLEMENT_DATA_REPAIR_AFTER) -> str:
     setting = short.get("setting") or ""
@@ -19101,6 +19993,7 @@ def implement_data_repair_text(short: dict, family: str, fill=None, lead: str = 
     return IMPLEMENT_DATA_REPAIR.format(lead=lead, message=short.get("message") or "", observed=_implement_count_text(short.get("observed")) or "the measured",
                                         noun=implement_shortfall_noun(short, short.get("observed")), method=IMPLEMENT_DATA_SHORT_METHODS.get(family, "a simpler method"),
                                         setting=setting or "the minimum", allowed=allowed or "as declared")
+
 
 def implement_data_minimum_choices(short: dict, family: str = "", undated=None) -> str:
     if undated:
@@ -19116,16 +20009,19 @@ def implement_data_minimum_choices(short: dict, family: str = "", undated=None) 
     choices += [f"Rebuild once the data has {need}", "build another use case the data supports"]
     return "Your choices: " + ", ".join(choices[:-1]) + ", or " + choices[-1] + "."
 
+
 def implement_stop_extras(repair: dict, repaired: dict) -> dict:
     extras = {name: repair[name] for name in ("ask_user", "buildable") if (repair or {}).get(name)}
     if (repair or {}).get("kind") == "other" and (repaired or {}).get("other", 0) > 1:
         extras["repair_note"] = f"go/inspire sent it back to Genie {inspire_plural(repaired['other'] - 1, 'time')} with the error, and it still stopped"
     return extras
 
+
 def implement_repair_budget(kind: str, rounds: int, data_rounds: int) -> tuple:
     if kind == "data" and data_rounds:
         return rounds + 1, data_rounds - 1
     return rounds, data_rounds
+
 
 def _implement_readiness_measured(fill) -> dict:
     measured = {}
@@ -19134,8 +20030,10 @@ def _implement_readiness_measured(fill) -> dict:
             measured[str(item.get("check") or "").strip().strip("`").lower()] = str(item.get("measured")).strip()
     return measured
 
+
 def _implement_fails_minimum(op: str, have: float, limit: float) -> bool:
     return (op == ">=" and have < limit) or (op == "<=" and have > limit)
+
 
 def implement_current_shortfall(shortfall, fills=()) -> dict:
     short = dict(shortfall or {})
@@ -19152,6 +20050,7 @@ def implement_current_shortfall(shortfall, fills=()) -> dict:
             return {}
         return dict(short, observed=found)
     return short
+
 
 def implement_declared_setting_problems(fill, family: str, user_widgets=None) -> list:
     measured = _implement_readiness_measured(fill)
@@ -19171,10 +20070,13 @@ def implement_declared_setting_problems(fill, family: str, user_widgets=None) ->
                         "needs, and list the change in changes")
     return problems
 
+
 IMPLEMENT_GENIE_CHANGES_PHASE = "Genie changes"
+
 
 _IMPLEMENT_OBJECT_NAME_RE = re.compile(r"\b(\w+(?:\.\w+){2,})\b|\b\w*__([A-Za-z]\w*)")
 _IMPLEMENT_COMPANION_RE = re.compile(r"\s*\bcompanions?\b", re.IGNORECASE)
+
 
 def implement_plain_change_text(text) -> str:
     """A Genie change the person reads: an internal object name (__constraints) becomes its plain words, and the word
@@ -19183,6 +20085,7 @@ def implement_plain_change_text(text) -> str:
     text = _IMPLEMENT_OBJECT_NAME_RE.sub(
         lambda found: found.group(1) if found.group(1) else found.group(2).replace("_", " "), str(text or ""))
     return inspire_redact_text(" ".join(_IMPLEMENT_COMPANION_RE.sub("", text).split()), set(), "")
+
 
 def implement_genie_rule_methods(fills) -> list:
     found = []
@@ -19195,6 +20098,7 @@ def implement_genie_rule_methods(fills) -> list:
                 found.append(f"{now}" + (f" instead of {was}" if was else ""))
     return list(dict.fromkeys(found))
 
+
 # REQ-346: a repair may not change the choices the person pinned in the spec: the grouping (group_by), the scope (run_scope and its
 # limits) and the money measure (currency and the tier amounts). Each is compared by its widget name, the pinned value from the spec
 # (before) against the widget value Genie filled (after). The text of a change is never read, so a method, technique or model change
@@ -19203,10 +20107,12 @@ IMPLEMENT_CHOICE_KINDS = {INSPIRE_GROUP_BY: "grouping", "run_scope": "scope", "s
                           "scope_groups": "scope", "currency": "measure", **{name: "measure" for name in INSPIRE_TIER_AMOUNTS}}
 IMPLEMENT_SCOPE_LIMIT_MODES = {"scope_days": "recent", "scope_records": "records", "scope_groups": "groups"}
 
+
 def implement_choice_text(value) -> str:
     if isinstance(value, (list, tuple, set)):
         return ", ".join(sorted(" ".join(str(item).split()).lower() for item in value))
     return " ".join(str(value if value is not None else "").split()).lower()
+
 
 def implement_choice_pinned(core_widgets, first_run=None, thresholds=None, grouping=None) -> dict:
     # The choices the spec pins, by widget name. A value the spec leaves empty is for Genie to fill, so it is not a choice.
@@ -19226,10 +20132,12 @@ def implement_choice_pinned(core_widgets, first_run=None, thresholds=None, group
     stated = {str(name) for name in (thresholds or {})}
     return {name: value for name, value in pinned.items() if (name in IMPLEMENT_CHOICE_KINDS or name in stated) and implement_choice_text(value)}
 
+
 def implement_user_thresholds(thresholds, config_widgets) -> dict:
     # REQ-396: only a minimum the person set (a name in the spec's config widgets) is user input, so only it is pinned.
     user = config_widgets or {}
     return {str(name): value for name, value in (thresholds or {}).items() if name in user}
+
 
 def implement_choice_same(now, was) -> bool:
     # REQ-396: 0.8 and "0.80" are the same threshold, so a number is compared as a number and anything else as text.
@@ -19239,6 +20147,7 @@ def implement_choice_same(now, was) -> bool:
         return float(implement_choice_text(now)) == float(implement_choice_text(was))
     except ValueError:
         return False
+
 
 def implement_choice_changes(fills, pinned) -> list:
     found = []
@@ -19252,10 +20161,12 @@ def implement_choice_changes(fills, pinned) -> list:
                                                          f"{' '.join(str(was).split())[:120]} to {' '.join(str(now).split())[:120]}"))
     return list(dict.fromkeys(found))
 
+
 def implement_default_restore_reason(unset) -> str:
     # REQ-349: why a pinned Grouping default that Genie wrote could not be put back into the notebook, for the refusal message.
     return "; ".join(f"the {w.get('name')} widget default is {str(held)[:60]}, and go/inspire could not write {str(planned)[:60]} "
                      "back into the notebook" for w, held, planned in unset)
+
 
 def implement_choice_refusal(grouping, moved) -> str:
     columns = ", ".join(str(c) for c in (grouping or {}).get("columns") or []) or "the records"
@@ -19264,6 +20175,8 @@ def implement_choice_refusal(grouping, moved) -> str:
                 "every threshold the use case states; change the threshold on the Use case page, then build again")
     return (f"could not group by {columns}: a repair tried to change it ({'; '.join(moved)[:300]}), and go/inspire keeps the grouping, "
             "scope and measure you chose; change the grouping on the Run page")
+
+
 
 def implement_genie_change_notes(fill, shortfall=None, fills=None) -> list:
     short, notes, shortfall_noted = implement_current_shortfall(shortfall, fills or [fill]), [], False
@@ -19294,10 +20207,12 @@ def implement_genie_change_notes(fill, shortfall=None, fills=None) -> list:
             notes.append(f"Genie changed {c['what']}{why}.")
     return list(dict.fromkeys(notes))
 
+
 _IMPLEMENT_TABLE_GONE_RE = re.compile(r"\b(TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b"
                                       r"|cannot be found|was not found", re.IGNORECASE)
 _IMPLEMENT_TABLE_DENIED_RE = re.compile(r"\b(INSUFFICIENT_PERMISSIONS|PERMISSION_DENIED)\b|does not have \w+( \w+)? (privilege )?on",
                                         re.IGNORECASE)
+
 
 def implement_source_tables(spec: dict, involved) -> list:
     data = (spec or {}).get("data") or {}
@@ -19315,6 +20230,7 @@ def implement_source_tables(spec: dict, involved) -> list:
             out.append(chosen)
     return out
 
+
 def implement_source_columns(tables, columns_of=None):
     """FX-93: the lower-case column names of the tables the build reads, for the row-filter guard. None when no table's columns can be
     read, so the guard keeps its old reach rather than waving every condition through."""
@@ -19326,8 +20242,10 @@ def implement_source_columns(tables, columns_of=None):
             continue
     return names or None
 
+
 def _implement_lower_name(value) -> str:
     return ("" if value is None else str(value)).strip().lower()
+
 
 def _implement_unique_names(names) -> list:
     out = []
@@ -19337,11 +20255,13 @@ def _implement_unique_names(names) -> list:
             out.append(name)
     return out
 
+
 def _implement_lower_keyed(mapping) -> dict:
     out = {}
     for name, value in (mapping if isinstance(mapping, dict) else {}).items():
         out.setdefault(_implement_lower_name(name), value)
     return out
+
 
 def implement_table_swap_changes(previous, current) -> list:
     before = (previous or {}).get("tables") if isinstance((previous or {}).get("tables"), dict) else {}
@@ -19360,13 +20280,16 @@ def implement_table_swap_changes(previous, current) -> list:
                for key in sorted(originals) if key not in gone]
     return [c for c in changes if _implement_lower_name(c["replaced"]) != _implement_lower_name(c["chosen"])]
 
+
 def _implement_data_besides_tables(data) -> str:
     rest = {k: v for k, v in (data if isinstance(data, dict) else {}).items() if k not in ("tables", "removed_tables")}
     return json.dumps(rest, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
+
 def _implement_removed_tables_key(data) -> str:
     removed = data.get("removed_tables") if isinstance(data, dict) else None
     return json.dumps(sorted({_implement_lower_name(t) for t in removed} if isinstance(removed, list) else set()))
+
 
 def _implement_table_change_used(change: dict, used, previous) -> list:
     on = {_implement_lower_name(change["original"]), _implement_lower_name(change["replaced"])}
@@ -19383,6 +20306,7 @@ def _implement_table_change_used(change: dict, used, previous) -> list:
             names.append(item.get("column"))
     return _implement_unique_names(names)
 
+
 def _implement_column_types(rows) -> dict:
     out = {}
     for row in (rows if isinstance(rows, list) else ()):
@@ -19391,6 +20315,7 @@ def _implement_column_types(rows) -> dict:
         if key and key not in out:
             out[key] = {"name": str(name).strip(), "type": ("" if row.get("data_type") is None else str(row.get("data_type"))).strip().upper()}
     return out
+
 
 def implement_table_change(previous, current, used=None, columns=None) -> dict:
     changes = implement_table_swap_changes(previous, current)
@@ -19421,11 +20346,13 @@ def implement_table_change(previous, current, used=None, columns=None) -> dict:
     listed = [{"table": missing[key]["table"], "columns": sorted(missing[key]["columns"], key=_implement_lower_name)} for key in sorted(missing)]
     return {"class": "data" if core or unproven or listed else "settings", "missing": listed}
 
+
 _IMPLEMENT_RETABLE_USE_RE = re.compile(r"\bUSE\s+(?:CATALOG|SCHEMA|DATABASE)\b|\bsetCurrent(?:Catalog|Database)\s*\(", re.IGNORECASE)
 _IMPLEMENT_ALL_COLUMNS_RE = re.compile(r"\bSELECT\s+(?:DISTINCT\s+)?(?:[\w`]+\.)?\*|\.select\(\s*['\"]\*['\"]|\bspark\.(?:read\.)?table\s*\(|"
                                        r"\.(?:columns|dtypes|schema)\b", re.IGNORECASE)
 _IMPLEMENT_MISSING_COLUMN_RE = re.compile(r"\bUNRESOLVED_COLUMN\b|\bFIELD_NOT_FOUND\b|\bcannot resolve\b|\bColumn '[^']+' does not exist|"
                                           r"\bNo such struct field\b", re.IGNORECASE)
+
 
 def _implement_table_named_re(table: str):
     catalog, schema, name = inspire_table_parts(table)
@@ -19433,11 +20360,13 @@ def _implement_table_named_re(table: str):
     return re.compile(r"(?<![\w.`])(?:" + part(catalog) + r"\s*\.\s*)?" + part(schema) + r"\s*\.\s*" + part(name) + r"(?![\w`])",
                       re.IGNORECASE)
 
+
 def implement_retable_problems(text: str, swaps) -> list:
     problems = ["it still names the replaced table in a way go/inspire cannot rewrite" for swap in swaps
                 if _implement_table_named_re(swap["replaced"]).search(text)]
     return problems + ["it does not name the new table by its full name" for swap in swaps
                        if not _implement_table_named_re(swap["chosen"]).search(text)]
+
 
 def _implement_artifact_texts(value):
     if isinstance(value, str):
@@ -19450,6 +20379,7 @@ def _implement_artifact_texts(value):
             yield from _implement_artifact_texts(key)
             yield from _implement_artifact_texts(item)
 
+
 def _implement_renamed_artifact(value, swap: dict):
     if isinstance(value, str):
         return implement_rename_table(value, swap["replaced"], swap["chosen"])
@@ -19459,6 +20389,7 @@ def _implement_renamed_artifact(value, swap: dict):
         return {_implement_renamed_artifact(key, swap): _implement_renamed_artifact(item, swap) for key, item in value.items()}
     return value
 
+
 def implement_retable_artifact(artifact, swaps) -> tuple:
     text = "\n".join(_implement_artifact_texts(artifact))
     named = [swap for swap in swaps if _implement_table_named_re(swap["replaced"]).search(text)]
@@ -19467,11 +20398,12 @@ def implement_retable_artifact(artifact, swaps) -> tuple:
         renamed = _implement_renamed_artifact(renamed, swap)
     return renamed, named, implement_retable_problems("\n".join(_implement_artifact_texts(renamed)), named)
 
+
 def implement_retable_cells(exported: str, swaps, owned_titles) -> tuple:
     notebook = json.loads(exported)
     code = []
     for cell in notebook.get("cells") or []:
-        if not isinstance(cell, dict) or cell.get("cell_type") != "code" or implement_cell_title(cell) in owned_titles:
+        if cell.get("cell_type") != "code" or implement_cell_title(cell) in owned_titles:
             continue
         text = implement_cell_text(cell)
         for swap in swaps:
@@ -19483,6 +20415,7 @@ def implement_retable_cells(exported: str, swaps, owned_titles) -> tuple:
     if _IMPLEMENT_RETABLE_USE_RE.search(joined):
         problems.append("it picks its catalog or schema with USE, so a table name in it may stand for another table")
     return json.dumps(notebook), problems
+
 
 def implement_notebook_reads(code, columns: dict) -> dict:
     text = None if code is None else str(code)
@@ -19497,6 +20430,7 @@ def implement_notebook_reads(code, columns: dict) -> dict:
     return {_implement_lower_name(table): [str(row["column_name"]) for row in rows or [] if read(row.get("column_name"))]
             for table, rows in columns.items()}
 
+
 def implement_table_access_reason(table: str, message: str) -> str:
     text = str(message or "")
     catalog = _implement_plain_table(table).split(".")[0].lower()
@@ -19507,6 +20441,7 @@ def implement_table_access_reason(table: str, message: str) -> str:
     if _IMPLEMENT_TABLE_DENIED_RE.search(text):
         return IMPLEMENT_NO_READ_ACCESS
     return ""
+
 
 def implement_owned_objects(spec: dict, involved=()) -> set:
     config = (spec or {}).get("config") or {}
@@ -19522,6 +20457,7 @@ def implement_owned_objects(spec: dict, involved=()) -> set:
         parts = [part.lower() for part in _implement_plain_table(name).split(".") if part]
         owned.update(".".join(parts[:size]) for size in range(1, len(parts) + 1))
     return owned
+
 
 def _implement_privilege_parts(error, owned, owner=None, me: str = ""):
     text = str(error or "")
@@ -19539,6 +20475,7 @@ def _implement_privilege_parts(error, owned, owner=None, me: str = ""):
         statement = f"GRANT {what} ON {kind.upper()} {'.'.join(inspire_quote_identifier(p) for p in target.split('.'))} TO {inspire_quote_principal(who)}"
     return {"who": who, "what": what, "kind": kind, "target": target, "owner": owner, "statement": statement}
 
+
 def implement_privilege_denial(error, owned, fixer: str = "the notebook", owner=None, me: str = "") -> str:
     parts = _implement_privilege_parts(error, owned, owner, me)
     if not parts:
@@ -19551,13 +20488,16 @@ def implement_privilege_denial(error, owned, fixer: str = "the notebook", owner=
                  f"ask your data owner of {kind} {target} or a metastore admin to grant it: the exact command is in Permission Required")
     return f"{who} does not have {what} on {kind} {target}, and no change to {fixer} can grant it: {grant}, then build again"
 
+
 def implement_privilege_statement(error, owned, owner=None, me: str = "") -> tuple:
     """(who, GRANT statement) the Permission Required dialog copies, or ("", "") when the refusal names no grant (REQ-131, REQ-260)."""
     parts = _implement_privilege_parts(error, owned, owner, me)
     return (parts["who"], parts["statement"]) if parts and parts["statement"] else ("", "")
 
+
 IMPLEMENT_NO_READ_ACCESS = "no read access"
 _INSPIRE_APPLICATION_ID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+
 
 def inspire_identity_text(who, label="") -> str:
     who, label = " ".join(str(who or "").split()), " ".join(str(label or "").split())
@@ -19566,6 +20506,7 @@ def inspire_identity_text(who, label="") -> str:
     if not _INSPIRE_APPLICATION_ID_RE.fullmatch(who):
         return who
     return f"the go/inspire App (application id {who})"
+
 
 def inspire_read_grants(tables, who, per_schema: bool = False) -> list:
     who = " ".join(str(who or "").split())
@@ -19583,12 +20524,14 @@ def inspire_read_grants(tables, who, per_schema: bool = False) -> list:
                 statements.append(statement)
     return statements
 
+
 def inspire_unreadable_text(tables, who, label="", reads="this run reads source tables", per_schema: bool = False) -> str:
     names = [str(t) for t in tables or []]
     one = len(names) == 1
     head = f"{reads} as {inspire_identity_text(who, label)}, which cannot read {'this source table' if one else inspire_plural(len(names), 'source table')}"
     return (f"{head}. Ask your data owner of {'that table' if one else 'those tables'} to grant USE CATALOG, USE SCHEMA and SELECT "
             f"on {'it' if one else 'them'} to that identity")
+
 
 def implement_missing_tables_permission(missing: list, who: str = ""):
     """The Permission Required entry for the tables the identity cannot read (REQ-131, REQ-260), or None when none needs a grant."""
@@ -19597,6 +20540,7 @@ def implement_missing_tables_permission(missing: list, who: str = ""):
     if not grants:
         return None
     return implement_permission_entry(who, grants, "go/inspire reads these source tables with the identity it runs as.")
+
 
 def implement_missing_tables_message(missing: list, who="", label="") -> str:
     gone = [m["table"] for m in missing if m.get("reason") != IMPLEMENT_NO_READ_ACCESS]
@@ -19615,12 +20559,14 @@ def implement_missing_tables_message(missing: list, who="", label="") -> str:
         parts.append(inspire_unreadable_text(unreadable, who, label))
     return "the preview cannot run because " + ", and ".join(parts)
 
+
 def implement_dropped_tables_note(missing: list) -> str:
     tables = [m["table"] for m in missing]
     one = len(tables) == 1
     return (f"{'this source table is' if one else inspire_plural(len(tables), 'source table') + ' are'} missing or unreadable, so the build leaves "
             f"{'it' if one else 'them'} out and keeps the primary table. Swap {'it' if one else 'each'} in the Data step to bring "
             f"{'it' if one else 'them'} back")
+
 
 def implement_settled_message(row: dict) -> str:
     version, use_case, status = row.get("spec_version"), row.get("use_case_id"), row.get("status")
@@ -19630,11 +20576,14 @@ def implement_settled_message(row: dict) -> str:
     return (f"Spec version {version} of {use_case} is {status}: another run is building it, or the run that was building it "
             "stopped before it finished. Submit the wizard again to build a new version.")
 
+
 def implement_lock_key(session_id, use_case_id: str) -> str:
     return f"implement::{str(session_id or '').strip()}::{str(use_case_id or '').strip()}"
 
+
 def implement_asset_lock_key(kind: str, asset: str) -> str:
     return f"implement-asset::{kind}::{str(asset or '').strip()}"
+
 
 def implement_lock_holder_use_cases(notes) -> list:
     found = set()
@@ -19644,12 +20593,14 @@ def implement_lock_holder_use_cases(notes) -> list:
             found.add(f"{uc.group(1)} of session {sid.group(1)}" if sid else uc.group(1))
     return sorted(found)
 
+
 def implement_notebook_edited(modified_at, recorded, rewrite_ended_at=None) -> bool:
     if modified_at is None or not isinstance(recorded, dict) or recorded.get("modified_at") is None:
         return False
     if int(modified_at) == int(recorded["modified_at"]):
         return False
     return not (recorded.get("rewriting") and rewrite_ended_at is not None and int(modified_at) <= int(rewrite_ended_at))
+
 
 def implement_notebook_edited_message(path: str, edited_at=None, agreed_at=None) -> str:
     if edited_at is not None and agreed_at is not None:
@@ -19660,11 +20611,14 @@ def implement_notebook_edited_message(path: str, edited_at=None, agreed_at=None)
     return (f"the notebook {path} was edited after go/inspire last built it, so this version did not rebuild it: {IMPLEMENT_REBUILD_ACTION} "
             "to overwrite those edits, or keep them and change only the outputs or the schedule")
 
+
 IMPLEMENT_SPEC_SPACE = " \t\n\v\f\r\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 IMPLEMENT_SAFE_WHOLE = 2 ** 53 - 1
 
+
 def _implement_plain_table(name) -> str:
     return ".".join(part.strip(IMPLEMENT_SPEC_SPACE).strip("`") for part in str(name or "").split("."))
+
 
 def _implement_js_number(value) -> str:
     try:
@@ -19687,6 +20641,7 @@ def _implement_js_number(value) -> str:
         shown = text[0] + (f".{text[1:]}" if len(text) > 1 else "") + f"e{'+' if point > 0 else '-'}{abs(point - 1)}"
     return ("-" if number < 0 else "") + shown
 
+
 def _implement_json_text(value) -> str:
     if value is None or isinstance(value, bool):
         return json.dumps(value)
@@ -19699,13 +20654,16 @@ def _implement_json_text(value) -> str:
         return "{" + ",".join(f"{json.dumps(k, ensure_ascii=False)}:{_implement_json_text(v)}" for k, v in items) + "}"
     return json.dumps(str(value), ensure_ascii=False)
 
+
 def _implement_shown(value) -> str:
     return f"'{value}'" if isinstance(value, str) else _implement_json_text(value)
+
 
 def _implement_text_value(value):
     if value is None:
         return ""
     return value.strip(IMPLEMENT_SPEC_SPACE) if isinstance(value, str) else None
+
 
 def _implement_text(value, field: str, errors: list) -> str:
     text = _implement_text_value(value)
@@ -19714,9 +20672,11 @@ def _implement_text(value, field: str, errors: list) -> str:
         return ""
     return text
 
+
 def _implement_table_text(value):
     text = _implement_text_value(value)
     return None if text is None else _implement_plain_table(text)
+
 
 def _implement_flag(value, field: str, errors: list, default: bool = False) -> bool:
     if value is None:
@@ -19726,11 +20686,13 @@ def _implement_flag(value, field: str, errors: list, default: bool = False) -> b
     errors.append(f"{field} must be true or false, not {_implement_shown(value)}")
     return default
 
+
 def _implement_value_text(value):
     if isinstance(value, str):
         return value
     whole = implement_whole_number(value) if isinstance(value, (int, float)) else None
     return None if whole is None else str(whole)
+
 
 def _implement_list(value, field: str, errors: list) -> list:
     if value is None or value == "":
@@ -19740,6 +20702,7 @@ def _implement_list(value, field: str, errors: list) -> list:
     errors.append(f"{field} must be a list")
     return []
 
+
 def _implement_mapping(value, field: str, errors: list) -> dict:
     if value is None or value == "":
         return {}
@@ -19748,8 +20711,10 @@ def _implement_mapping(value, field: str, errors: list) -> dict:
     errors.append(f"{field} must be an object")
     return {}
 
+
 _IMPLEMENT_DECIMAL_RE = re.compile(rf"[{IMPLEMENT_SPEC_SPACE}]*[-+]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?[{IMPLEMENT_SPEC_SPACE}]*")
 _IMPLEMENT_WHOLE_RE = re.compile(rf"[{IMPLEMENT_SPEC_SPACE}]*[-+]?[0-9]+[{IMPLEMENT_SPEC_SPACE}]*")
+
 
 def implement_whole_number(value):
     if isinstance(value, bool):
@@ -19762,6 +20727,7 @@ def implement_whole_number(value):
         text = value if isinstance(value, str) else ""
         number = int(text.strip(IMPLEMENT_SPEC_SPACE)) if _IMPLEMENT_WHOLE_RE.fullmatch(text) else None
     return number if number is not None and abs(number) <= IMPLEMENT_SAFE_WHOLE else None
+
 
 def implement_decimal(value):
     if isinstance(value, bool):
@@ -19777,14 +20743,17 @@ def implement_decimal(value):
         return None
     return number if number == number and number not in (float("inf"), float("-inf")) else None
 
+
 _IMPLEMENT_CRON_FIELDS = (("second", 0, 59, ()), ("minute", 0, 59, ()), ("hour", 0, 23, ()), ("day of month", 1, 31, ()),
                           ("month", 1, 12, ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")),
                           ("day of week", 1, 7, ("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")), ("year", 1970, 2099, ()))
+
 
 def _implement_cron_value_problem(part: str, label: str, low: int, high: int, names: tuple) -> str:
     if part in names or (re.fullmatch(r"[0-9]+", part) and low <= int(part) <= high):
         return ""
     return f"the {label} value '{part}' is not {low} to {high}" + (f" or {names[0]} to {names[-1]}" if names else "")
+
 
 def implement_cron_problem(cron) -> str:
     fields = [part for part in re.split(f"[{IMPLEMENT_SPEC_SPACE}]+", str(cron or "").upper()) if part]
@@ -19827,13 +20796,16 @@ def implement_cron_problem(cron) -> str:
         return "exactly one of day of month and day of week must be '?'"
     return ""
 
+
 _IMPLEMENT_EMAIL_RE = re.compile(rf"[^@{IMPLEMENT_SPEC_SPACE}]+@[^@{IMPLEMENT_SPEC_SPACE}]+\.[^@{IMPLEMENT_SPEC_SPACE}]+")
 _IMPLEMENT_ROLE_REF_RE = re.compile(rf"[^.{IMPLEMENT_SPEC_SPACE}`]+(\.[^.{IMPLEMENT_SPEC_SPACE}`]+){{3}}")
 _IMPLEMENT_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
+
 def _implement_texts(values, field: str, errors: list) -> list:
     texts = (_implement_text(item, f"each item of {field}", errors) for item in _implement_list(values, field, errors))
     return [text for text in texts if text]
+
 
 def implement_holdout_setting(raw, errors: list) -> dict:
     holdout = _implement_mapping(raw, "holdout", errors)
@@ -19845,9 +20817,11 @@ def implement_holdout_setting(raw, errors: list) -> dict:
         share = IMPLEMENT_HOLDOUT_SHARE
     return {"enabled": _implement_flag(holdout.get("enabled"), "holdout.enabled", errors), "share": float(share)}
 
+
 def implement_holdout_share(holdout) -> float:
     holdout = holdout if isinstance(holdout, dict) else {}
     return float(holdout.get("share") or 0) if holdout.get("enabled") is True else 0.0
+
 
 def implement_capacity_setting(raw, errors: list) -> dict:
     capacity = _implement_mapping(raw, "capacity", errors)
@@ -19865,9 +20839,11 @@ def implement_capacity_setting(raw, errors: list) -> dict:
         source = IMPLEMENT_CAPACITY_SOURCES[0]
     return {"act_now": limit, "source": source}
 
+
 def implement_act_now_capacity(capacity):
     value = (capacity if isinstance(capacity, dict) else {}).get("act_now")
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else None
+
 
 def validate_implement_spec(spec, impact=None) -> tuple:
     errors = []
@@ -20203,27 +21179,33 @@ def validate_implement_spec(spec, impact=None) -> tuple:
     out["sharing"] = {"principals": principals}
     return out, errors
 
+
 def _implement_vibes_text(raw, field: str, label: str, errors: list) -> str:
     text = _implement_text(raw, field, errors)
     if len(text) > IMPLEMENT_VIBES_MAX_CHARS:
         errors.append(f"the {label} vibes are {inspire_plural(len(text), 'character')}; at most {implement_number_text(IMPLEMENT_VIBES_MAX_CHARS)} are allowed")
     return text
 
+
 def _implement_vibes(outputs: dict, chosen: dict, errors: list) -> dict:
     return {f"{name}_vibes": _implement_vibes_text(outputs.get(f"{name}_vibes") if chosen[name] else None, f"outputs.{name}_vibes",
                                                    IMPLEMENT_OUTPUT_LABELS[name], errors) for name in IMPLEMENT_OUTPUTS}
 
+
 def implement_part_what(asset: str, impact=None) -> str:
     return IMPLEMENT_PART_WHAT[asset].format(stake=inspire_stake_words(impact))
+
 
 def implement_use_case_impact(use_case, target_kpi=None) -> dict:
     use_case = use_case if isinstance(use_case, dict) else {}
     return use_case.get("_implement_impact") or implement_record_impact(
         target_kpi or use_case.get("_implement_target_kpi") or implement_inspire_target_kpi(use_case))
 
+
 def implement_notebook_impact(asset_status):
     notebook = asset_status.get(IMPLEMENT_NOTEBOOK) if isinstance(asset_status, dict) else None
     return notebook.get("impact") if isinstance(notebook, dict) else None
+
 
 def implement_part(asset, impact=None) -> tuple:
     text = str(asset if asset is not None else "")
@@ -20234,27 +21216,33 @@ def implement_part(asset, impact=None) -> tuple:
         return None
     return ("app", f"App page {match.group(2)}") if match.group(1) == "app:page" else ("dashboard", f"dashboard chart {match.group(2)}")
 
+
 def implement_asset_owner(asset: str) -> str:
     return asset if asset in IMPLEMENT_OUTPUTS or asset == IMPLEMENT_NOTEBOOK else (implement_part(asset) or ("",))[0]
+
 
 def implement_asset_entries(asset_status) -> list:
     status = asset_status if isinstance(asset_status, dict) else {}
     return [(name, entry) for name, entry in status.items() if name not in IMPLEMENT_STATUS_RECORDS and isinstance(entry, dict)]
+
 
 def implement_notebook_only_spec(stored) -> bool:
     # REQ-578: a version whose only output is the Databricks AI notebook builds nothing else, so it is no built version to diff against.
     outputs = (implement_stored_spec(stored) or {}).get("outputs") if stored else None
     return isinstance(outputs, dict) and outputs.get("notebook") is True
 
+
 def implement_asset_label(asset: str, impact=None) -> str:
     if asset in IMPLEMENT_OUTPUT_LABELS and asset != IMPLEMENT_NOTEBOOK:
         return IMPLEMENT_OUTPUT_LABELS[asset]
     return IMPLEMENT_NOTEBOOK_LABEL if asset == IMPLEMENT_NOTEBOOK else implement_part(asset, impact)[1]
 
+
 def implement_asset_titles(asset_status) -> dict:
     # REQ-237 / D-NAMES: the person name of each built App page and chart, from the part record the build wrote.
     return {asset: " ".join(str(entry.get("title") or "").split()) for asset, entry in (asset_status or {}).items()
             if isinstance(entry, dict) and implement_part(asset)}
+
 
 def implement_person_label(asset: str, impact=None, titles=None) -> str:
     # REQ-237 / D-NAMES: person copy names an App page or chart by its title, or by its kind when it has none. Never by its id.
@@ -20264,6 +21252,7 @@ def implement_person_label(asset: str, impact=None, titles=None) -> str:
     kind = "App page" if match.group(1) == "app:page" else "dashboard chart"
     title = " ".join(str((titles or {}).get(asset) or "").split())
     return f"{kind} {title}" if title else kind
+
 
 def implement_asset_title_label(asset: str, artifact=None, impact=None) -> str:
     # REQ-237 / D-NAMES: person copy names an App page or a chart by its title. The internal id stays in Genie-facing and diagnostic text.
@@ -20283,6 +21272,7 @@ def implement_asset_title_label(asset: str, artifact=None, impact=None) -> str:
     name = inspire_shell_facts.chart_names({"charts": charts})[ident]
     return "dashboard " + (name[len("the "):] if name.startswith("the ") else name)
 
+
 def _implement_asset_vibes(outputs: dict, chosen: dict, errors: list, impact=None) -> dict:
     out = {}
     for key, raw in outputs.items():
@@ -20293,6 +21283,7 @@ def _implement_asset_vibes(outputs: dict, chosen: dict, errors: list, impact=Non
             out[key] = raw
     return out
 
+
 def implement_asset_vibes(outputs, owner: str = "") -> dict:
     found = {}
     for key, value in sorted((outputs or {}).items()):
@@ -20301,13 +21292,16 @@ def implement_asset_vibes(outputs, owner: str = "") -> dict:
             found[key[:-len("_vibes")]] = value
     return found
 
+
 def implement_notebook_asks(spec: dict) -> dict:
     asks = implement_asset_vibes((spec or {}).get("outputs"), IMPLEMENT_NOTEBOOK)
     notes = str(((spec or {}).get("data") or {}).get("notes") or "")
     return dict({IMPLEMENT_NOTEBOOK: notes}, **asks) if notes.strip() else asks
 
+
 def implement_asset_vibes_shown(outputs, owner: str = "") -> dict:
     return {asset: text.strip() for asset, text in implement_asset_vibes(outputs, owner).items()}
+
 
 def implement_vibed_parts(previous_spec, spec) -> list:
     before = implement_asset_vibes_shown((previous_spec or {}).get("outputs"))
@@ -20317,14 +21311,17 @@ def implement_vibed_parts(previous_spec, spec) -> list:
                                                                      or ticked.get(implement_part(a)[0]))
             and implement_part(a)[0] not in rolling and before.get(a, "") != after.get(a, "")]
 
+
 def implement_part_built(asset_status, asset) -> bool:
     entry = (asset_status or {}).get(asset)
     return isinstance(entry, dict) and entry.get("state") in IMPLEMENT_PART_STATES
+
 
 def implement_with_vibed_parts(asset_status, previous_spec, spec) -> dict:
     retry = [str(r) for r in spec.get("retry_outputs") or []]
     added = [a for a in implement_vibed_parts(previous_spec, spec) if implement_part_built(asset_status, a) and a not in retry]
     return dict(spec, retry_outputs=retry + added) if added else spec
+
 
 def implement_part_problems(asset_status, previous_spec, spec) -> list:
     retry = [r for r in spec.get("retry_outputs") or [] if implement_part(r)]
@@ -20336,15 +21333,18 @@ def implement_part_problems(asset_status, previous_spec, spec) -> list:
                             "this MVP built")
     return problems
 
+
 def implement_output_title(context: dict, name: str, fields: dict) -> str:
     outputs = context["spec"]["outputs"]
     chosen = {"dashboard": outputs.get("dashboard_name"), "genie_space": outputs.get("genie_space_name"), "alert": outputs.get("alert_name"),
               "app": fields.get("app_name") or outputs.get("app_name")}[name]
     return " ".join(str(chosen or f"{context['uc_id']} {(context.get('use_case') or {}).get('Name') or ''}").split())[:250]
 
+
 def implement_vibed_assets(outputs, name: str) -> dict:
     whole = implement_output_vibes(outputs, name) if name in IMPLEMENT_OUTPUTS else ""
     return dict(({name: whole} if whole else {}), **implement_asset_vibes(outputs, name))
+
 
 def _implement_choice(outputs: dict, key: str, default: str, choices, separator: str, errors: list, lower: bool = False) -> str:
     raw = outputs.get(key)
@@ -20355,6 +21355,7 @@ def _implement_choice(outputs: dict, key: str, default: str, choices, separator:
         errors.append(f"{key} {_implement_shown(raw)} must be one of {separator.join(choices)}")
         return default
     return text
+
 
 def _implement_alert_options(outputs: dict, on: bool) -> tuple:
     errors = []
@@ -20400,16 +21401,20 @@ def _implement_alert_options(outputs: dict, on: bool) -> tuple:
             **({"alert_notify_on_ok": _implement_flag(outputs["alert_notify_on_ok"], "outputs.alert_notify_on_ok", errors, True)}
                if "alert_notify_on_ok" in outputs else {})}, errors
 
+
 def implement_alert_digest(outputs) -> bool:
     return (outputs or {}).get("alert_digest") is not False
 
+
 def implement_clears_wanted(value):
     return IMPLEMENT_CLEARS_WORDS.get(str(value or "").strip().lower())
+
 
 def implement_alert_notify_on_ok(outputs, asks=()) -> bool:
     wanted = [implement_clears_wanted(c.get("value")) for a in asks or () for c in implement_vibes_checks_of(a) if c.get("kind") == "clears"]
     wanted = [w for w in wanted if w is not None]
     return wanted[-1] if wanted else (outputs or {}).get("alert_notify_on_ok") is not False
+
 
 def _implement_app_owners(outputs: dict, on: bool, errors: list, impact=None) -> list:
     if not on:
@@ -20427,6 +21432,7 @@ def _implement_app_owners(outputs: dict, on: bool, errors: list, impact=None) ->
                       f"{inspire_stake_words(impact)} assumptions")
     return owners
 
+
 def _implement_app_warehouse_id(outputs: dict, on: bool, errors: list) -> str:
     if not on:
         return ""
@@ -20438,9 +21444,11 @@ def _implement_app_warehouse_id(outputs: dict, on: bool, errors: list) -> str:
         return ""
     return text
 
+
 def implement_app_hosted(outputs) -> bool:
     outputs = outputs if isinstance(outputs, dict) else {}
     return bool(outputs.get("app")) and outputs.get("app_placement") == IMPLEMENT_APP_HOSTED
+
 
 def implement_app_hosted_problems(outputs: dict, raw: dict) -> list:
     if not implement_app_hosted(outputs):
@@ -20454,6 +21462,7 @@ def implement_app_hosted_problems(outputs: dict, raw: dict) -> list:
         problems.append(IMPLEMENT_APP_HOSTED_ERRORS["warehouse"])
     return problems
 
+
 def implement_inspire_url(outputs: dict, needed: bool, errors: list) -> str:
     if not needed:
         return ""
@@ -20464,9 +21473,11 @@ def implement_inspire_url(outputs: dict, needed: bool, errors: list) -> str:
         return ""
     return base
 
+
 def implement_app_moved(before: dict, after: dict) -> bool:
     return bool(before.get("app") and after.get("app")) and (before.get("app_name") != after.get("app_name")
                                                              or implement_app_hosted(before) != implement_app_hosted(after))
+
 
 def implement_app_hosted_record(entry) -> dict:
     hosted = entry.get("hosted") if isinstance(entry, dict) and entry.get("placement") == IMPLEMENT_APP_HOSTED else None
@@ -20474,11 +21485,14 @@ def implement_app_hosted_record(entry) -> dict:
         return {}
     return dict(hosted)
 
+
 def implement_app_hosted_id(entry) -> str:
     return str(implement_app_hosted_record(entry).get("id") or "")
 
+
 def implement_session_text(session_id) -> str:
     return session_id.strip() if isinstance(session_id, str) else inspire_session_id(session_id)
+
 
 def implement_app_hosted_name(uc_id, session_id) -> str:
     plain = lambda text: re.sub(r"[^a-z0-9]+", "-", str(text if text is not None else "").lower()).strip("-")
@@ -20488,6 +21502,7 @@ def implement_app_hosted_name(uc_id, session_id) -> str:
     name = "-".join(part for part in (case, session) if part)
     return name or hashlib.sha256(f"{uc_id}-{session_id}".encode()).hexdigest()[:12]
 
+
 def implement_app_hosted_folder(hosted) -> str:
     hosted = hosted if isinstance(hosted, dict) else {}
     source = str(hosted.get("source") or "").rstrip("/")
@@ -20496,16 +21511,20 @@ def implement_app_hosted_folder(hosted) -> str:
         return folder
     return ""
 
+
 def implement_app_sync_pipeline(entry) -> str:
     return str(entry.get("sync_pipeline") or "") if isinstance(entry, dict) else ""
+
 
 def implement_app_placed(settings: dict, outputs) -> dict:
     placed = {key: value for key, value in settings.items() if key != IMPLEMENT_APP_HOSTED_SETTING}
     return dict(placed, **{IMPLEMENT_APP_HOSTED_SETTING: IMPLEMENT_APP_HOSTED}) if implement_app_hosted(outputs) else placed
 
+
 def implement_url_part(value) -> str:
     import urllib.parse
     return urllib.parse.quote(str(value), safe='')
+
 
 def implement_link(base_url: str, **query) -> str:
     base = str(base_url or "").strip().rstrip("/")
@@ -20514,18 +21533,22 @@ def implement_link(base_url: str, **query) -> str:
     parts = "&".join(f"{name}={implement_url_part(value)}" for name, value in query.items())
     return f"{base}/?{parts}" if parts else f"{base}/"
 
+
 def implement_run_review_link(inspire_url: str, session_id) -> str:
     session = implement_session_text(session_id)
     return implement_link(inspire_url, review=session) if session else ""
+
 
 def implement_review_link(inspire_url: str, session_id, uc_id) -> str:
     session = implement_session_text(session_id)
     case = str(uc_id if uc_id is not None else "").strip()
     return implement_link(inspire_url, review=session, uc=case) if session and case else ""
 
+
 def implement_digest_page_line(app_url: str, hosted_id: str = "", inspire_url: str = "") -> str:
     link = implement_link(inspire_url, run=hosted_id) if hosted_id else implement_link(app_url, open="impact")
     return f"{IMPLEMENT_APP_HOSTED_EMAIL if hosted_id else IMPLEMENT_DIGEST_APP_LINE}: {link}" if link else ""
+
 
 def implement_digest_relinked(text: str, line: str) -> str:
     prefixes = (f"{IMPLEMENT_DIGEST_APP_LINE}: ", IMPLEMENT_APP_HOSTED_EMAIL)
@@ -20534,16 +21557,20 @@ def implement_digest_relinked(text: str, line: str) -> str:
         lines.insert(lines.index(IMPLEMENT_DIGEST_RESULT), line)
     return "\n".join(lines)
 
+
 def implement_app_shown(host: dict) -> tuple:
     return ("the page inside go/inspire", "") if (host or {}).get("hosted") else (f"the App {host['name']}", host["name"])
 
+
 def implement_app_hosted_asset(hosted: dict) -> dict:
     return {"placement": IMPLEMENT_APP_HOSTED, "hosted": dict(hosted), "app_name": "", "app_url": ""}
+
 
 def implement_output_assets(carried: dict, asset_status) -> dict:
     assets = {name: (carried or {}).get(column) for name, column in IMPLEMENT_OUTPUT_ID_COLUMNS.items()}
     assets["app"] = assets["app"] or implement_app_hosted_id((asset_status or {}).get("app")) or None
     return assets
+
 
 def implement_asset_tags(assets: dict, asset_status: dict, ai_endpoint: str = "", ids=None, warehouse: str = "", app_warehouse: str = "") -> dict:
     assets, status = assets if isinstance(assets, dict) else {}, asset_status if isinstance(asset_status, dict) else {}
@@ -20588,14 +21615,17 @@ def implement_asset_tags(assets: dict, asset_status: dict, ai_endpoint: str = ""
         tags["dbx_inspire_ai_assets"] = JobLauncher.tag_list(kinds)
     return tags
 
+
 def implement_app_warehouse(spec) -> str:
     spec = spec if isinstance(spec, dict) else {}
     return (str((spec.get("outputs") or {}).get("app_warehouse_id") or "").strip()
             or str((spec.get("config") or {}).get("warehouse_id") or "").strip())
 
+
 def implement_app_warehouse_of(resources) -> str:
     return next((str((r.get("sql_warehouse") or {}).get("id") or "") for r in resources or []
                  if isinstance(r, dict) and isinstance(r.get("sql_warehouse"), dict)), "")
+
 
 def _implement_merge_targets(outputs: dict, chosen: dict) -> tuple:
     errors = []
@@ -20616,12 +21646,16 @@ def _implement_merge_targets(outputs: dict, chosen: dict) -> tuple:
         merge[name] = target
     return merge, errors
 
+
+
 def implement_merge_target(outputs: dict, name: str) -> str:
     return str(((outputs or {}).get("merge") or {}).get(name) or "").strip()
+
 
 def _implement_section(spec: dict, key: str):
     value = (spec or {}).get(key)
     return json.dumps(value if value is not None else {}, sort_keys=True, default=str)
+
 
 def _implement_option_changes(before: dict, after: dict) -> list:
     return [name for name in IMPLEMENT_OUTPUTS if before.get(name) and after.get(name)
@@ -20630,20 +21664,24 @@ def _implement_option_changes(before: dict, after: dict) -> list:
                  or (name == "alert" and (implement_alert_digest(before) != implement_alert_digest(after)
                                           or implement_alert_notify_on_ok(before) != implement_alert_notify_on_ok(after))))]
 
+
 def _implement_config_rest(spec) -> dict:
     config = (spec or {}).get("config")
     return (dict(spec or {}, config={k: v for k, v in config.items() if k not in ("assumptions", "widgets", "settings_note")})
             if isinstance(config, dict)
             else (spec or {}))
 
+
 def implement_built_settings(asset_status) -> list:
     held = (asset_status or {}).get("settings") if isinstance(asset_status, dict) else None
     return [str(s["name"]) for s in held or [] if isinstance(s, dict) and s.get("source") == "widget" and s.get("name")]
+
 
 def implement_changed_widgets(previous, current) -> list:
     before = dict(((previous or {}).get("config") or {}).get("widgets") or {})
     after = dict(((current or {}).get("config") or {}).get("widgets") or {})
     return sorted(name for name in after if before.get(name) != after[name])
+
 
 def implement_scope_stale(widgets) -> list:
     widgets = widgets if isinstance(widgets, dict) else {}
@@ -20653,6 +21691,7 @@ def implement_scope_stale(widgets) -> list:
         return []
     own = {"groups": groups_name, "recent": days_name, "records": records_name}
     return [name for owner, name in own.items() if owner != scope and str(widgets.get(name) if widgets.get(name) is not None else "").strip()]
+
 
 def implement_scope_chosen(widgets) -> dict:
     widgets = widgets if isinstance(widgets, dict) else {}
@@ -20671,16 +21710,19 @@ def implement_scope_chosen(widgets) -> dict:
             chosen[name] = int(count)
     return chosen
 
+
 def implement_scope_asked(previous_spec, spec) -> bool:
     if not previous_spec:
         return True
     return (implement_scope_chosen((previous_spec.get("config") or {}).get("widgets"))
             != implement_scope_chosen(((spec or {}).get("config") or {}).get("widgets")))
 
+
 def implement_built_grouping(asset_status):
     held = (asset_status or {}).get("settings") if isinstance(asset_status, dict) else None
     found = next((s for s in held or [] if isinstance(s, dict) and s.get("name") == INSPIRE_GROUP_BY and s.get("source") == "widget"), None)
     return None if found is None else [str(c) for c in found.get("choices") or []]
+
 
 def implement_grouping_unread(value, choices) -> list:
     if choices is None:
@@ -20688,6 +21730,7 @@ def implement_grouping_unread(value, choices) -> list:
     mode, picked = inspire_group_by_mode(value)
     known = {str(c).lower() for c in choices}
     return [name for name in picked if name.lower() not in known] if mode == "columns" else []
+
 
 def implement_widget_change_class(previous, current, built=None, grouping=None) -> str:
     before = dict(((previous or {}).get("config") or {}).get("widgets") or {})
@@ -20700,11 +21743,13 @@ def implement_widget_change_class(previous, current, built=None, grouping=None) 
         return "config"
     return "settings" if built and not removed and changed <= set(built) else "config"
 
+
 def implement_setting_insert_sql(result_table, use_case_id, name, value, text, who, note) -> str:
     return (f"INSERT INTO {inspire_table_name(inspire_assumptions_table(result_table))} (use_case_id, name, value, changed_by, changed_at, note, "
             f"text_value) VALUES ({inspire_sql_literal(use_case_id)}, {inspire_sql_literal(name)}, {inspire_sql_number(value)}, "
             f"{inspire_sql_literal(who)}, current_timestamp(), {inspire_sql_literal(note)}, "
             f"{'NULL' if text is None else inspire_sql_literal(text)})")
+
 
 def classify_implement_change(previous, current, built=None, table_change=None, grouping=None) -> list:
     if not previous:
@@ -20749,13 +21794,16 @@ def classify_implement_change(previous, current, built=None, table_change=None, 
         classes.add("name")
     return [c for c in IMPLEMENT_CHANGE_CLASSES if c in classes]
 
+
 IMPLEMENT_ROLLBACK_BUILT_REASONS = {"gone": "the {label} no longer exists", "new": "the version before had no {label}",
                                     "renamed": "the {label} now has a different name or target"}
+
 
 def implement_rollback_built_warning(name: str, entry: dict) -> str:
     label = IMPLEMENT_OUTPUT_LABELS[name]
     why = IMPLEMENT_ROLLBACK_BUILT_REASONS[entry["why"]].format(label=label)
     return f"{label}: v{entry['version']} could not be put back because {why}, so go/inspire builds a new {label} with Genie instead"
+
 
 def implement_plan(previous, current, previous_assets=None, has_built_notebook=False, built=None, table_change=None,
                    grouping=None) -> dict:
@@ -20818,18 +21866,22 @@ def implement_plan(previous, current, previous_assets=None, has_built_notebook=F
             "schedule": bool({"initial", "schedule"} & set(classes)) or refill,
             "sharing": bool({"initial", "sharing", "outputs"} & set(classes)) or bool(build) or bool(rollback) or bool(retable_outputs) or moved}
 
+
 def implement_version_parts(spec: dict) -> list:
     outputs = (spec or {}).get("outputs") or {}
     notes = str(((spec or {}).get("data") or {}).get("notes") or "").strip()
     return list(dict.fromkeys(([IMPLEMENT_NOTEBOOK] if notes else []) + list(implement_asset_vibes(outputs))
                               + [name for name in IMPLEMENT_OUTPUTS if outputs.get(name) and implement_output_vibes(outputs, name)]))
 
+
 def implement_version_asks(spec: dict) -> bool:
     return bool(implement_version_parts(spec))
+
 
 def implement_plan_rebuilds(plan: dict) -> set:
     return set(plan["build"]) | set(plan["refresh"]) | set(plan["rollback"]) | (
         {IMPLEMENT_NOTEBOOK} if plan["preview"] or plan["refill"] else set())
+
 
 def implement_refill_refresh(plan: dict, outputs: dict, assets) -> list:
     added = [name for name in IMPLEMENT_OUTPUTS if (outputs or {}).get(name) and (assets or {}).get(name)
@@ -20837,6 +21889,7 @@ def implement_refill_refresh(plan: dict, outputs: dict, assets) -> list:
     plan["refresh"] += added
     plan["repoint"] = [name for name in plan["repoint"] if name not in added]
     return added
+
 
 def implement_retry_unmet(plan: dict, spec: dict, unmet: dict, assets) -> list:
     retried = []
@@ -20854,6 +21907,7 @@ def implement_retry_unmet(plan: dict, spec: dict, unmet: dict, assets) -> list:
             retried.append(name)
     return retried
 
+
 def implement_build_unmet(unmet: list, spec: dict, previous_spec, asset_status, version) -> list:
     """c24_rc7mvp: an ask carried from an earlier version is not listed as unmet for a part that failed to build in this version: the part's
     own error already says what happened. Asks the build brought (a vibe of its own, a changed part ask, a retry) are always listed."""
@@ -20869,12 +21923,15 @@ def implement_build_unmet(unmet: list, spec: dict, previous_spec, asset_status, 
 
     return [entry for entry in unmet if entry.get("part") in own or not failed(entry.get("part"))]
 
+
 def implement_unmet_asks(asset_status) -> list:
     listed = (asset_status if isinstance(asset_status, dict) else {}).get("checklist")
     return [dict(entry) for entry in (listed if isinstance(listed, list) else [])
             if isinstance(entry, dict) and entry.get("status") == "not_met"]
 
+
 IMPLEMENT_PUBLISH_MISSED = "built and checked, but not published"
+
 
 def implement_publish_missed(asset_status, name: str, version, reason: str) -> int:
     label, missed = IMPLEMENT_OUTPUT_LABELS[name], 0
@@ -20893,6 +21950,7 @@ def implement_publish_missed(asset_status, name: str, version, reason: str) -> i
             record["state"] = "failed"
     return missed
 
+
 def implement_live_unmet(asset_status, spec: dict) -> dict:
     status, unmet = (asset_status if isinstance(asset_status, dict) else {}), {}
     for part in implement_version_parts(spec):
@@ -20901,14 +21959,18 @@ def implement_live_unmet(asset_status, spec: dict) -> dict:
                 unmet.setdefault(part, []).append(str(check.get("ask") or ""))
     return unmet
 
+
 IMPLEMENT_SEND_VIBE_AGAIN = "send the vibe again from the vibe box on the Build page"
 IMPLEMENT_TRY_AGAIN = "press Try again"
 IMPLEMENT_SUBMIT_AGAIN = "submit again"
 
+
 def implement_check_again(n: int = 1) -> str:
     return f"{IMPLEMENT_TRY_AGAIN} to check {'it' if n == 1 else 'them'} again"
 
+
 IMPLEMENT_ENTRY_ACTIONS = (implement_check_again(1), IMPLEMENT_SEND_VIBE_AGAIN, IMPLEMENT_SUBMIT_AGAIN, IMPLEMENT_NO_DATA_CHOICES)
+
 
 def implement_rebuild_target(text):
     head, tail = inspire_rebuild_action("\x00").split("\x00")
@@ -20917,6 +21979,7 @@ def implement_rebuild_target(text):
         return text[len(head):-len(tail)]
     return None
 
+
 def implement_entry_fact(text) -> tuple:
     text = str(text or "")
     for joint in ("; ", ": "):
@@ -20924,6 +21987,7 @@ def implement_entry_fact(text) -> tuple:
         if cut and (action in IMPLEMENT_ENTRY_ACTIONS or implement_rebuild_target(action) is not None):
             return fact, action
     return text, ""
+
 
 def implement_compose(lines) -> str:
     facts, actions, targets = [], [], []
@@ -20939,14 +22003,17 @@ def implement_compose(lines) -> str:
             actions.append(action)
     return "; ".join(facts + [inspire_rebuild_action(" and ".join(targets)) if a is None else a for a in actions])
 
+
 def implement_checklist_unchecked(evidence: str) -> str:
     return f"{evidence.rstrip('. ')}. Nothing shows the ask was missed: {implement_check_again(1)}"
+
 
 def implement_checklist_texts(evidence, unchecked: bool = False) -> dict:
     shown = implement_checklist_unchecked(implement_plain_reason(evidence)) if unchecked else implement_plain_reason(evidence)
     if shown.startswith(IMPLEMENT_VIBES_NO_DATA) and not shown.endswith(IMPLEMENT_NO_DATA_CHOICES):
         shown = f"{shown.rstrip('. ')}: {IMPLEMENT_NO_DATA_CHOICES}"
     return {"evidence": shown, "fact": implement_entry_fact(shown)[0]}
+
 
 def implement_unmet_published_text(unmet: list, version: int, published: bool = True, titles=None) -> str:
     listed = "; ".join(f"{implement_asset_heading(entry['part'], None, titles) if entry.get('part') else 'No part'}"
@@ -20964,6 +22031,7 @@ def implement_owners(row: dict) -> list:
     named = [row.get("created_by")] + (outputs.get("app_owners") if isinstance(outputs.get("app_owners"), list) else [])
     return list(dict.fromkeys(key for key in (str(name if name is not None else "").strip().lower() for name in named) if key))
 
+
 def implement_settings_refusal(previous: dict, requester, version: int) -> str:
     live = int(previous.get("spec_version") or 0)
     lead = IMPLEMENT_SETTINGS_OWNERS.format(live=live)
@@ -20976,6 +22044,7 @@ def implement_settings_refusal(previous: dict, requester, version: int) -> str:
         return f"{lead}, and {who}, who asked for v{version}, is not one of them, so go/inspire {kept}"
     return ""
 
+
 def implement_settings_asked(previous, current) -> list:
     widgets = dict(((current or {}).get("config") or {}).get("widgets") or {})
     was = dict(((previous or {}).get("config") or {}).get("assumptions") or {})
@@ -20984,9 +22053,12 @@ def implement_settings_asked(previous, current) -> list:
             + [f"Set {name} to {inspire_number_text(now[name])}" for name in sorted(now) if was.get(name) != now[name]]
             + [f"Clear the value of {name}" for name in sorted(was) if name not in now])
 
+
 def implement_settings_refused_entries(asked: list, refusal: str) -> list:
     return [{"n": n, "kind": IMPLEMENT_SETTINGS_REFUSED, "requirement": text, "part": "", "where": "Settings", "status": "refused",
              "evidence": refusal, "rounds": 0, "tried": [], "checks": [], "published_anyway": None} for n, text in enumerate(asked, 1)]
+
+
 
 def implement_reusable_notebook(previous, notebook_record) -> bool:
     written_by = (notebook_record or {}).get("spec_version")
@@ -20997,20 +22069,25 @@ def implement_reusable_notebook(previous, notebook_record) -> bool:
     except (KeyError, TypeError, ValueError):
         return False
 
+
 def implement_notebook_keeps_history(notebook_record) -> bool:
     return (notebook_record or {}).get("result_history") == IMPLEMENT_RESULT_HISTORY
+
 
 def implement_notebook_reuse(previous, carried: dict, asset_status: dict) -> tuple:
     reusable = implement_reusable_notebook(previous, asset_status.get("notebook"))
     upgrade = bool(carried.get("notebook_path")) and reusable and not implement_notebook_keeps_history(asset_status.get("notebook"))
     return reusable, upgrade, bool(carried.get("notebook_path")) and reusable and not upgrade
 
+
 def implement_replace_edits(spec: dict) -> bool:
     return bool((((spec or {}).get("outputs") or {}).get("app_options") or {}).get("replace_edits"))
+
 
 def implement_replace_edits_sql(result_table: str, replace_edits: bool) -> str:
     return (f"ALTER TABLE {inspire_table_name(result_table)} SET TBLPROPERTIES ({inspire_sql_literal(INSPIRE_REPLACE_EDITS_PROPERTY)} = "
             f"{inspire_sql_literal('true' if replace_edits else 'false')})")
+
 
 def implement_result_table_move(previous_spec, spec: dict, default_table: str):
     if not previous_spec:
@@ -21019,13 +22096,16 @@ def implement_result_table_move(previous_spec, spec: dict, default_table: str):
     new = ".".join(inspire_table_parts((spec.get("config") or {}).get("result_table") or default_table))
     return (old, new) if old.lower() != new.lower() else None
 
+
 def implement_result_copy_sql(previous_result_table: str, result_table: str) -> str:
     return f"CREATE TABLE {inspire_table_name(result_table)} DEEP CLONE {inspire_table_name(previous_result_table)}"
+
 
 def implement_dismissals_sql(result_table: str) -> str:
     return (f"SELECT reason, records, SUM(records) OVER () AS dismissed FROM (SELECT NULLIF(TRIM(dismiss_reason), '') AS reason, "
             f"COUNT(*) AS records FROM {inspire_table_name(result_table)} WHERE use_case_id = :uc AND {INSPIRE_CURRENT_ROWS} AND "
             f"action_status = 'Dismissed' GROUP BY 1) ORDER BY reason IS NULL, records DESC, reason LIMIT {IMPLEMENT_DISMISS_REASONS + 1}")
+
 
 def implement_dismissal_lines(dismissed) -> list:
     total = int((dismissed or {}).get("dismissed") or 0)
@@ -21037,6 +22117,7 @@ def implement_dismissal_lines(dismissed) -> list:
             + ". Treat it as the customer's word on what the decision list gets wrong, and change the method where the data can tell "
               "such records apart. A dismissed record never goes back to Act now: inspire_write_result keeps it in Monitor on every "
               "run, so never work around that."]
+
 
 def implement_preview_budget_rule(trains_model: bool = True) -> str:
     return (f"- A run with `run_profile` set to `preview` finishes within {IMPLEMENT_PREVIEW_BUDGET_MINUTES} minutes"
@@ -21050,6 +22131,7 @@ def implement_aggregate_probe_sql(result_table: str, source_table: str, column: 
     return (f"SELECT COUNT(DISTINCT r.{named}) AS outside FROM {inspire_table_name(result_table)} AS r "
             f"LEFT ANTI JOIN {inspire_scoped_read_source(source_table, scopes, 's')} ON r.{named} = s.{named} WHERE r.{named} IS NOT NULL")
 
+
 def implement_key_values(spark, key: dict):
     try:
         outside = int(spark.sql(implement_aggregate_probe_sql(key["result_table"], key["table"], key["column"], key.get("scopes"))).collect()[0]["outside"])
@@ -21061,15 +22143,18 @@ def implement_key_values(spark, key: dict):
                            f"{'is' if outside == 1 else 'are'} not values of {key['table']}")
     return None
 
+
 def implement_key_presence(columns, key: dict):
     if key["column"].lower() in {str(c).lower() for c in columns or []}:
         return None
     return ("missing", f"{key['result_table']} has no {key['column']} column, so it cannot carry the row filter of {key['table']}")
 
+
 def implement_key_asks(keys: list) -> list:
     return [f"the result table {key['result_table']} must carry the column {key['column']} from {key['table']} unchanged, with one "
             f"{key['column']} value for each row, because a row filter keeps each person to their rows through {key['column']}"
             for key in keys]
+
 
 def implement_choices_markdown(spec: dict, previous=None, trains_model: bool = True, dismissed=None, asks=None, impact=None,
                                held=None, keys=()) -> str:
@@ -21110,6 +22195,7 @@ def implement_choices_markdown(spec: dict, previous=None, trains_model: bool = T
                      "rules above as they read now: rewrite each cell that does not follow them, and keep each cell that does.")
     return "\n".join(lines) + "\n"
 
+
 IMPLEMENT_KPI_MAX = 3
 IMPLEMENT_KPI_NOT_COMPUTABLE = "its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text"
 IMPLEMENT_KPI_FILTER_OP = {"type": ["string", "null"], "enum": [*KPI_FILTER_OPERATORS, None]}
@@ -21130,8 +22216,10 @@ _IMPLEMENT_TARGET_TO_RE = re.compile(r"\bto\s+(-?\d[\d,]*(?:\.\d+)?)\s*(?:%|perc
 _IMPLEMENT_TARGET_BY_RE = re.compile(r"\bby\s+(\d+(?:\.\d+)?)\s*(?:%|percent)(?!\w)", re.I)
 _IMPLEMENT_TARGET_DOWN_RE = re.compile(r"\b(?:reduce|cut|lower|decrease|drop|shrink)\b", re.I)
 
+
 def _kpi_impact_currency(unit: str) -> str:
     return IMPLEMENT_IMPACT_CURRENCY_SIGNS.get(unit) or (unit if unit in INSPIRE_CURRENCY_CODES else "")
+
 
 def _kpi_impact_guess(name: str, unit: str) -> str:
     lowered, counted = unit.lower(), IMPLEMENT_IMPACT_COUNT_NAME.sub("", name)
@@ -21147,6 +22235,7 @@ def _kpi_impact_guess(name: str, unit: str) -> str:
     if lowered in IMPLEMENT_IMPACT_COUNT_UNITS or (not unit and counted != name) or re.fullmatch(r"[a-z][a-z ]*[a-z]s", lowered):
         return "count"
     return "number"
+
 
 def _kpi_impact_label(kind: str, name: str, unit: str) -> str:
     lowered = unit.lower()
@@ -21164,6 +22253,7 @@ def _kpi_impact_label(kind: str, name: str, unit: str) -> str:
         return lowered
     return unit if unit and lowered not in INSPIRE_IMPACT_KINDS else name.lower()
 
+
 def kpi_impact(kpi) -> dict:
     kpi = kpi if isinstance(kpi, dict) else {}
     name, unit = " ".join(str(kpi.get("name") or "").split()), " ".join(str(kpi.get("unit") or "").split())
@@ -21179,6 +22269,7 @@ def kpi_impact(kpi) -> dict:
                   + (f"its unit {unit} and its name" if unit else "its name"))
     return {"kind": kind, "unit": _kpi_impact_label(kind, name, unit), "kpi": name, "from": source, "reason": reason}
 
+
 def implement_record_impact(record) -> dict:
     if not isinstance(record, dict) or not " ".join(str(record.get("name") or "").split()):
         return dict(INSPIRE_MONEY_IMPACT)
@@ -21189,6 +22280,7 @@ def implement_record_impact(record) -> dict:
         return {"kind": record["impact_kind"], "unit": unit, "kpi": name}
     impact = kpi_impact(record)
     return {key: impact[key] for key in INSPIRE_MONEY_IMPACT}
+
 
 def implement_pick_kpi(kpis, chosen="") -> tuple:
     named = [k for k in kpis or [] if isinstance(k, dict) and " ".join(str(k.get("name") or "").split())]
@@ -21203,6 +22295,7 @@ def implement_pick_kpi(kpis, chosen="") -> tuple:
         if kpi.get("computable"):
             return kpi, "inspire"
     return (named[0], "inspire") if named else (None, "")
+
 
 def implement_kpi_target(kpi: dict, key_results, baseline=None) -> tuple:
     name, kpi_id = " ".join(str(kpi.get("name") or "").split()).lower(), kpi.get("kpi_id")
@@ -21222,6 +22315,7 @@ def implement_kpi_target(kpi: dict, key_results, baseline=None) -> tuple:
         return round(float(baseline) * (1 - share if down else 1 + share), 6), text
     return None, "" if _PLACEHOLDER_UNSET_TARGET_RE.search(text) else text
 
+
 def implement_text_kpi(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     direction = str(raw.get("direction") or "").strip().lower()
@@ -21229,10 +22323,12 @@ def implement_text_kpi(raw) -> dict:
             "direction": direction if direction in KPI_DIRECTIONS else "", "unit": str(raw.get("unit") or "")[:40],
             "computable": False, "query": None, "baseline": None, "reason": str(raw.get("reason") or IMPLEMENT_KPI_NOT_COMPUTABLE)}
 
+
 def implement_assessed_kpi(use_case: dict) -> dict:
     assessment = use_case.get("elite_assessment") if isinstance(use_case.get("elite_assessment"), dict) else {}
     return {"name": assessment.get("kpi") or use_case.get("Name"), "direction": assessment.get("kpi_direction"),
             "reason": "no KPI of this use case could be evaluated from its tables, so the KPI its assessment names is tracked as text"}
+
 
 def implement_scope_tag(use_case) -> str:
     # The tag of a use case's Table Scope views. The views share one schema per catalog, so the tag carries the session as well as the
@@ -21242,10 +22338,12 @@ def implement_scope_tag(use_case) -> str:
     session = str((use_case or {}).get("_source_session_id") or "").strip()
     return f"{number}_s{session}" if session else number
 
+
 def implement_use_case_scopes(use_case, involved, database="", columns_of=None) -> dict:
     data = (use_case or {}).get("_implement_data") or {}
     return implement_table_scopes(data, implement_source_tables({"data": data}, involved), database, implement_scope_tag(use_case),
                                   columns_of or implement_scope_columns_of)
+
 
 def implement_tracked_kpi(kpi: dict, source: str, picked_by: str, key_results=None, use_case=None) -> dict:
     kpi, data = dict(kpi or {}), (use_case or {}).get("_implement_data") or {}
@@ -21280,15 +22378,18 @@ def implement_tracked_kpi(kpi: dict, source: str, picked_by: str, key_results=No
                                          "in its place, so the baseline and the latest value come from different tables")
     return record
 
+
 def implement_inspire_target_kpi(use_case: dict):
     kpi, picked_by = implement_pick_kpi(use_case.get("KPIs") or [])
     if kpi is None:
         return None
     return implement_tracked_kpi(kpi, "inspire", picked_by, use_case.get("Expected Key Results"), use_case)
 
+
 def implement_run_kpi(record: dict) -> dict:
     return {key: record.get(key) for key in ("name", "source", "direction", "unit", "computable", "query", "reason", "baseline",
                                              "baseline_on", "baseline_reason", "prior_rows", "target", "target_text")}
+
 
 def implement_kpi_prior_rows(prior, record) -> bool:
     if not (isinstance(prior, dict) and isinstance(record, dict) and prior.get("computable") and record.get("computable")
@@ -21297,8 +22398,10 @@ def implement_kpi_prior_rows(prior, record) -> bool:
     return all(" ".join(str(prior.get(key) or "").split()) == " ".join(str(record.get(key) or "").split())
                for key in ("name", "unit", "query"))
 
+
 def implement_kpi_choice(spec) -> str:
     return " ".join(str(((spec or {}).get("kpi") or {}).get("target") or "").split()).casefold()
+
 
 def implement_kpi_recorded(stored, record: dict, impact: dict):
     if not isinstance(stored, dict) or not isinstance(record, dict):
@@ -21307,6 +22410,7 @@ def implement_kpi_recorded(stored, record: dict, impact: dict):
     return dict(stored, kpi=dict(kept, target=str(kept.get("target") or ""), tracked=record["name"], source=record["source"],
                                  picked_by=record["picked_by"], computable=record["computable"], impact_kind=impact["kind"],
                                  impact_unit=impact["unit"]))
+
 
 def implement_kpi_prompt(use_case: dict, tables: dict, spec: dict) -> str:
     framing, data = implement_build_framing(spec), (spec or {}).get("data") or {}
@@ -21344,10 +22448,12 @@ def implement_kpi_prompt(use_case: dict, tables: dict, spec: dict) -> str:
               '"filter_column": null, "filter_op": null, "filter_value": null, "time_column": "<date column>", "window_days": 30}]}']
     return USER_DIRECTIVE_SUPREMACY_PREAMBLE + "\n".join(lines) + "\n"
 
+
 IMPLEMENT_APP_TOUR_SCHEMA = {"type": "object", "properties": {"tours": {"type": "array", "items": {"type": "object", "properties": {
     "language": {"type": "string"}, "steps": {"type": "array", "items": {"type": "object", "properties": {
         "anchor": {"type": "string"}, "title": {"type": "string"}, "text": {"type": "string"}},
         "required": ["anchor", "title", "text"]}}}, "required": ["language", "steps"]}}}, "required": ["tours"]}
+
 
 def implement_app_tour_prompt(use_case: dict, spec: dict, page: dict, registry: dict, anchors: list, languages: list) -> str:
     framing, data = implement_build_framing(spec), (spec or {}).get("data") or {}
@@ -21400,6 +22506,7 @@ def implement_app_tour_prompt(use_case: dict, spec: dict, page: dict, registry: 
               '"text": "<text>"}]}]}']
     return USER_DIRECTIVE_SUPREMACY_PREAMBLE + "\n".join(lines) + "\n"
 
+
 def implement_app_tour_written(reply: dict, languages: list) -> dict:
     wanted = {str(language).strip().lower(): language for language in languages}
     steps = {}
@@ -21413,6 +22520,7 @@ def implement_app_tour_written(reply: dict, languages: list) -> dict:
         raise ValueError("the model wrote no tour in any output language")
     return {"languages": list(languages), "steps": steps}
 
+
 IMPLEMENT_APP_FOCUS_SCHEMA = {"type": "object", "properties": {"questions": {"type": "array", "items": {"type": "string"}},
                                                                  "focus_spec": {"type": "object"}}, "required": ["questions", "focus_spec"]}
 IMPLEMENT_APP_FOCUS_JUDGE_SCHEMA = {"type": "object", "properties": {"steps": {"type": "array", "items": {"type": "object", "properties": {
@@ -21423,12 +22531,14 @@ IMPLEMENT_FOCUS_DATA_FILES = ("focus_spec.py", "focus_spec.schema.json", "focus_
 IMPLEMENT_FOCUS_NUMBER_FORMATS = ("number", "integer", "currency", "percent")
 IMPLEMENT_FOCUS_KEY_ROLES = ("key", "label", "sublabel", "tier", "reasons", "action", "rank")
 
+
 def implement_focus_kind(use_case: dict) -> str:
     """The technique kind id of a use case ('' when its technique maps to none), read from the kinds registry."""
     mapping = _inspire_kinds()["technique_kind"]
     technique = str((use_case or {}).get("Analytics Technique") or "")
     key = _technique_registry_key(technique, mapping) if technique else None
     return str(mapping[key]) if key is not None else ""
+
 
 def implement_focus_columns(page: dict) -> list:
     """The columns a record of this page carries, as [{name, type, role}] with type number, string or date. The names are the select list
@@ -21462,10 +22572,12 @@ def implement_focus_columns(page: dict) -> list:
         out.append({"name": name, "type": kind, "role": roles.get(name) or {"number": "measure", "date": "date"}.get(kind, "category")})
     return out
 
+
 def implement_focus_catalog(rules: dict, kind: str) -> dict:
     return {"kind": kind, "blocks": {b: (rules.get("block_use_when") or {}).get(b, "") for b in rules["blocks"]},
             "motions": {m: (rules.get("motion_use_when") or {}).get(m, "") for m in rules["motions"]},
             "block_roles": rules["block_roles"], "actions": list(rules["default_actions"]), "caps": rules["caps"]}
+
 
 def implement_focus_examples(defaults: dict, kind: str, count: int = 3) -> list:
     """Worked examples from the shipped defaults: kinds other than this one, each with its own block sequence, in an order that depends on this kind."""
@@ -21481,8 +22593,10 @@ def implement_focus_examples(defaults: dict, kind: str, count: int = 3) -> list:
             break
     return picked
 
+
 def implement_focus_sequence(spec: dict) -> tuple:
     return tuple(str((s.get("visual") or {}).get("block")) for s in (spec or {}).get("steps") or [] if isinstance(s, dict))
+
 
 def implement_app_focus_prompt(use_case: dict, spec: dict, page: dict, columns: list, catalog: dict, examples: list, kind: str = "",
                                note: str = "") -> str:
@@ -21546,6 +22660,7 @@ def implement_app_focus_prompt(use_case: dict, spec: dict, page: dict, columns: 
               'Return ONLY a JSON object: {"questions": ["<question>"], "focus_spec": {<the spec>}}']
     return "\n".join(lines) + "\n"
 
+
 def implement_app_focus_judge_prompt(spec: dict, use_case: dict) -> str:
     steps = [{"id": s.get("id"), "question": s.get("question"), "block": (s.get("visual") or {}).get("block"),
               "answer_template": s.get("answer_template"), "ask": s.get("ask")}
@@ -21566,6 +22681,7 @@ def implement_app_focus_judge_prompt(spec: dict, use_case: dict) -> str:
              'Return ONLY a JSON object: {"steps": [{"id": "<step id>", "score": <1 to 5>, "reason": "<reason>"}]}']
     return "\n".join(lines) + "\n"
 
+
 def implement_focus_low_steps(reply: dict, spec: dict) -> list:
     """The judge's reasons for every step scored below 4; a step the judge left out counts as unscored."""
     scored = {str(s.get("id")): s for s in (reply or {}).get("steps") or [] if isinstance(s, dict)}
@@ -21578,6 +22694,7 @@ def implement_focus_low_steps(reply: dict, spec: dict) -> list:
         elif score < IMPLEMENT_FOCUS_JUDGE_PASS:
             low.append(f"step {step.get('id')} scored {int(score)}: {' '.join(str(got.get('reason') or 'no reason given').split())}")
     return low
+
 
 def implement_focus_rebind(default: dict, placeholders: dict, columns: list):
     """The kind's default spec with its placeholder columns re-bound to this page's columns by role, then by type: (spec, '') or (None, reason)."""
@@ -21609,6 +22726,7 @@ def implement_focus_rebind(default: dict, placeholders: dict, columns: list):
         return None, redact_error(error)
     return spec, ""
 
+
 def implement_preview_training_cap(spec: dict, trains_model: bool = True):
     data, profiles = (spec or {}).get("data") or {}, ((spec or {}).get("config") or {}).get("profiles") or {}
     window, training = data.get("window") or {}, profiles.get("training") or {}
@@ -21617,9 +22735,11 @@ def implement_preview_training_cap(spec: dict, trains_model: bool = True):
         return None
     return IMPLEMENT_PREVIEW_TRAINING_FACTOR * int((profiles.get("preview") or {}).get("entity_cap") or IMPLEMENT_PREVIEW_ENTITY_CAP)
 
+
 def implement_training_sample_checked(spec: dict, cap) -> bool:
     data, config = (spec or {}).get("data") or {}, (spec or {}).get("config") or {}
     return bool(cap) and not str(data.get("notes") or "").strip() and not config.get("widgets")
+
 
 INSPIRE_FITTED_BY_CONTROL_FAMILIES = ("I",)  # causal impact, uplift and mix models fit a control or pre-period model on their read
 INSPIRE_FITTED_FUNCTION_TECHNIQUES = ("Regression Analysis", "Trend Analysis")  # F techniques that fit a slope or trend line to the rows
@@ -21629,6 +22749,7 @@ INSPIRE_FITTING_FAMILIES = frozenset(
 INSPIRE_FITTING_TECHNIQUES = frozenset(
     [t for t, family in TECHNIQUE_EXECUTION_FAMILY.items() if family in INSPIRE_FITTING_FAMILIES] + list(INSPIRE_FITTED_FUNCTION_TECHNIQUES))
 
+
 def implement_fits_a_model(use_case) -> bool:
     """True when the technique fits a model on the rows it reads (its coefficients or slopes come from the data)."""
     return str((use_case or {}).get("Analytics Technique") or "").strip() in INSPIRE_FITTING_TECHNIQUES
@@ -21637,12 +22758,14 @@ def implement_training_read_checked(spec: dict, spec_nb: dict, trains_model) -> 
     return bool(trains_model and (spec_nb or {}).get("first_run")
                 and not str(((spec or {}).get("data") or {}).get("notes") or "").strip())
 
+
 def implement_preview_sample_text(outcome) -> str:
     entities = (outcome or {}).get("preview_sample_entities") if (outcome or {}).get("status") == "written" else None
     if not entities:
         return ""
     return (f"the model was checked on a preview sample of {inspire_plural(int(entities), 'entity', 'entities')}, and the scheduled full run trains on every "
             "entity")
+
 
 def _implement_choice_lines(spec: dict, trains_model: bool = True, impact=None) -> list:
     stake = inspire_stake_words(impact)
@@ -21747,6 +22870,7 @@ def _implement_choice_lines(spec: dict, trains_model: bool = True, impact=None) 
                      f"and {IMPLEMENT_ASK_NOT_A_STOP}.")
     return lines
 
+
 def implement_job_parameters(widget_names, spec: dict, profile: str, session_id="") -> dict:
     config = spec.get("config") or {}
     params = {}
@@ -21765,9 +22889,11 @@ def implement_job_parameters(widget_names, spec: dict, profile: str, session_id=
         params[INSPIRE_SESSION_WIDGET] = str(session_id)
     return params
 
+
 _IMPLEMENT_OUTCOME_COUNT = r"(\d{1,3}(?:,\d{3})+|\d+)"
 _IMPLEMENT_OUTCOME_RE = re.compile(r"wrote " + _IMPLEMENT_OUTCOME_COUNT + r" (?:rows?|row\(s\)) for as_of_date (\S+) with run_id ([0-9a-fA-F-]{8,})(?:"
                                    + re.escape(INSPIRE_PREVIEW_SAMPLE_TEXT).replace(re.escape("{entities}"), _IMPLEMENT_OUTCOME_COUNT) + ")?")
+
 
 def parse_use_case_outcome(text) -> dict:
     text = str(text or "")
@@ -21782,6 +22908,7 @@ def parse_use_case_outcome(text) -> dict:
         return {"status": "stopped", "stop_reason": stopped.group(1).strip()}
     return {"status": "unknown", "text": text[:500]}
 
+
 def implement_widget_problems(widgets, values) -> list:
     known = [w for w in widgets or [] if isinstance(w, dict)]
     allowed = {str(w.get("name")): w.get("allowed") for w in known}
@@ -21791,10 +22918,12 @@ def implement_widget_problems(widgets, values) -> list:
     merged.update(values or {})
     return problems + genie_widget_set_problems(merged)
 
+
 def implement_hidden_text(text) -> str:
     # The redactor shows a value it hides as the placeholder; Genie reads feedback as text, so the placeholder is named, never sent as a value.
     text = str(text or "")
     return INSPIRE_REDACTED_PATTERN.sub("a value go/inspire hid (not a real value)", text)
+
 
 def implement_placeholder_default(name: str, planned, allowed) -> str:
     # A placeholder is never a value: keep the planned default, else Whole data for Data groups, else the lowest value the range allows.
@@ -21806,8 +22935,9 @@ def implement_placeholder_default(name: str, planned, allowed) -> str:
     low = genie_rule_parts(genie_allowed_rule(allowed))[0]
     return "" if low is None else _genie_number_text(int(low) if float(low).is_integer() else low)
 
-_GENIE_ALLOWED_ALT_RE = re.compile(r"(.+?),? or (?:auto|automatic|empty|none|blank|off)", re.IGNORECASE)
+
 _GENIE_ALLOWED_BOUND_REF_RE = re.compile(r"((?:whole number, )?)at least ([A-Za-z_][A-Za-z0-9_]*)")
+
 
 def normalize_genie_fill_widgets(result, core_widgets) -> list:
     core = {w["name"]: w.get("allowed") or "" for w in core_widgets or []}
@@ -21839,15 +22969,6 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
             # RC3-03: Inspire's own text choices (group_by, run_scope, scope_*) are not numeric ranges; run_scope takes Inspire's scopes.
             widget["allowed"] = ", ".join(INSPIRE_SCOPES) if name == "run_scope" else ""
         else:
-            # REQ-251: "at least 1 or auto" is a numeric range plus a non-number choice; it is read as the range, or as any value when the
-            # default is that non-number choice, so the repair does not loop on it.
-            alt = _GENIE_ALLOWED_ALT_RE.fullmatch(str(widget.get("allowed") or "").strip())
-            # Only a one-sided range ("at least 1") takes the alternative; a closed "0 to 1, or empty" stays unreadable and is sent back.
-            alt_rule = genie_allowed_rule(alt.group(1)) if alt else None
-            if alt_rule is not None and (genie_rule_parts(alt_rule)[0] is None) != (genie_rule_parts(alt_rule)[1] is None):
-                kept = alt.group(1) if _GENIE_WIDGET_NUMBER_RE.fullmatch(str(widget.get("default") or "").strip()) else ""
-                print(f"[RANGE-ALT FIRED] widget {name}: '{widget.get('allowed')}' read as '{kept or 'any value'}'", flush=True)
-                widget["allowed"] = kept
             rule = genie_allowed_rule(widget.get("allowed"))
             if rule is None:
                 problems.append(f"widget {name} has an allowed range go/inspire cannot read, which is not one of go/inspire's range forms "
@@ -21855,6 +22976,7 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
                                 f"that holds its default {widget.get('default')}, in place of the text {widget.get('allowed')}")
             widget["allowed"] = genie_allowed_text(rule)
     return problems
+
 
 def implement_widget_default_fix(name: str, value, allowed, inspire_default=None):
     if not genie_widget_value_problem(name, value, allowed):
@@ -21873,7 +22995,9 @@ def implement_widget_default_fix(name: str, value, allowed, inspire_default=None
     fixed = _genie_number_text(int(number) if whole and float(number).is_integer() else number)
     return None if genie_widget_value_problem(name, fixed, allowed) else fixed
 
+
 IMPLEMENT_RESTORABLE_CHOICES = (INSPIRE_GROUP_BY, "run_scope", "currency")
+
 
 def implement_widget_default_fixes(result, core_widgets, pinned=None) -> list:
     # REQ-349 / REQ-331: a Grouping, scope or measure default that Genie wrote away from the planned choice is set back to the plan, so
@@ -21900,8 +23024,10 @@ def implement_widget_default_fixes(result, core_widgets, pinned=None) -> list:
             fixes.append((widget, str(widget.get("default")).strip(), fixed))
     return fixes
 
+
 IMPLEMENT_WIDGET_DECLARERS = ("text", "combobox", "dropdown", "multiselect")
 IMPLEMENT_CHOICE_WIDGET_TYPES = ("dropdown", "combobox", "multiselect")
+
 
 def implement_node_span(source: str, node) -> tuple:
     lines = source.split("\n")
@@ -21909,8 +23035,10 @@ def implement_node_span(source: str, node) -> tuple:
         return sum(len(text) + 1 for text in lines[:lineno - 1]) + len(lines[lineno - 1].encode("utf-8")[:col].decode("utf-8", "ignore"))
     return offset(node.lineno, node.col_offset), offset(node.end_lineno, node.end_col_offset)
 
+
 def implement_widget_literal(node):
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
 
 def implement_widget_declarations(source: str, name: str):
     try:
@@ -21929,6 +23057,7 @@ def implement_widget_declarations(source: str, name: str):
             choices = None if node.func.attr == "text" else args.get(2, keywords.get("choices"))
             found.append((args.get(1, keywords.get("defaultValue")), choices, node.func.attr))
     return found
+
 
 def implement_widget_default_patch(cells, name: str, old: str, new: str, any_literal: bool = False) -> bool:
     if not new or any(mark in new for mark in "'\"\\\n"):
@@ -21965,6 +23094,7 @@ def implement_widget_default_patch(cells, name: str, old: str, new: str, any_lit
         cells[index]["source"] = source.splitlines(True)
     return True
 
+
 def validate_genie_fill_result(result, required_widgets) -> list:
     errors = []
     if not isinstance(result, dict) or not result:
@@ -21989,11 +23119,13 @@ def validate_genie_fill_result(result, required_widgets) -> list:
         errors.append(f"suggested schedule '{cron}' is not a valid Quartz cron: {cron_problem}")
     return errors
 
+
 def genie_fill_stopped(result) -> bool:
     if not isinstance(result, dict):
         return False
     status = str(result.get("status") or "")
     return status == "stopped" or (status == "built" and bool(str(result.get("stop_reason") or "").strip()))
+
 
 def implement_table_refs(text) -> list:
     refs = []
@@ -22004,10 +23136,12 @@ def implement_table_refs(text) -> list:
             refs.append(name)
     return refs
 
+
 def implement_join_lines(lines) -> list:
     items = [str(line) for line in lines or []]
     return [line if index == len(items) - 1 or line[-1:] in ("\n", " ", "\t", "\r") else line + "\n"
             for index, line in enumerate(items)]
+
 
 def _implement_normalize_sql_lines(obj):
     if isinstance(obj, dict):
@@ -22020,6 +23154,7 @@ def _implement_normalize_sql_lines(obj):
         for value in obj:
             _implement_normalize_sql_lines(value)
     return obj
+
 
 def _implement_sql_texts(obj) -> list:
     texts = []
@@ -22036,6 +23171,7 @@ def _implement_sql_texts(obj) -> list:
             texts.extend(_implement_sql_texts(value))
     return texts
 
+
 _IMPLEMENT_METADATA_NAMESPACES = ("system.information_schema.", "information_schema.")
 _IMPLEMENT_GENERATOR_FUNCTIONS = frozenset({"range", "explode", "explode_outer", "posexplode", "posexplode_outer", "inline", "inline_outer",
                                             "stack", "json_tuple", "variant_explode", "variant_explode_outer", "generate_series", "unnest"})
@@ -22043,6 +23179,7 @@ _IMPLEMENT_OUTSIDE_FUNCTIONS = frozenset({"read_files", "cloud_files", "read_kaf
                                           "read_state_metadata", "read_statestore", "remote_query", "http_request", "secret", "try_secret"})
 _IMPLEMENT_OUTSIDE_FUNCTION_RE = re.compile(r"\b(" + "|".join(sorted(_IMPLEMENT_OUTSIDE_FUNCTIONS)) + r"|identifier)\s*\(", re.I)
 _IMPLEMENT_PATH_TEXT_RE = re.compile(r"^\s*(?:/|[a-z][a-z0-9+.-]*:)", re.I)
+
 
 def _implement_table_function_ref(function) -> str:
     from sqlglot import exp
@@ -22054,6 +23191,7 @@ def _implement_table_function_ref(function) -> str:
     if name in _IMPLEMENT_GENERATOR_FUNCTIONS and not any(_IMPLEMENT_PATH_TEXT_RE.match(t) for t in texts):
         return ""
     return f"{name}(...)"
+
 
 def _implement_parsed_table_refs(text) -> list:
     import sqlglot
@@ -22087,6 +23225,7 @@ def _implement_parsed_table_refs(text) -> list:
                 add(f"{name}(...)")
     return refs
 
+
 def _implement_unknown_tables(texts, allowed) -> list:
     allowed_lower = {_implement_plain_table(t).lower() for t in allowed or []}
     roots = {implement_use_case_root(t) for t in allowed_lower}
@@ -22100,9 +23239,11 @@ def _implement_unknown_tables(texts, allowed) -> list:
                 unknown.append(ref)
     return unknown
 
+
 _IMPLEMENT_FLAG_COUNT_RE = re.compile(r"\b(?:count_if|count|sum|avg)\s*\([^)]*\bdata_quality_flag\b"
                                       r"|\bfilter\s*\(\s*where\b[^)]*\bdata_quality_flag\b", re.I)
 _IMPLEMENT_OK_LITERAL_RE = re.compile(r"""['"]ok['"]""", re.I)
+
 
 def _implement_flag_count_problems(texts, where: str) -> list:
     if any(_IMPLEMENT_FLAG_COUNT_RE.search(str(t)) and not _IMPLEMENT_OK_LITERAL_RE.search(str(t)) for t in texts or ()):
@@ -22110,8 +23251,10 @@ def _implement_flag_count_problems(texts, where: str) -> list:
                 f"passed its checks, so only a value other than 'ok' marks a flagged row"]
     return []
 
+
 _IMPLEMENT_RUN_MEANING_RE = re.compile(r"\brun_id\b|\bas_of_date\b|\bchange_source`?\s*=\s*'run'", re.I)
 _IMPLEMENT_IS_CURRENT_RE = re.compile(r"(\bnot\s+)?(?:`?\w+`?\.)?`?\bis_current\b`?(?:\s*(=|<>|!=)\s*(true|false|1|0)\b)?", re.I)
+
 
 def _implement_scope_text(text: str, at: int) -> str:
     start, end, depth = 0, len(text), 0
@@ -22142,6 +23285,7 @@ def _implement_scope_text(text: str, at: int) -> str:
             own.append(char)
     return "".join(own)
 
+
 def _implement_reads_current(scope: str) -> bool:
     for match in _IMPLEMENT_IS_CURRENT_RE.finditer(scope):
         negated, operator, value = match.groups()
@@ -22149,6 +23293,7 @@ def _implement_reads_current(scope: str) -> bool:
         if held != bool(negated):
             return True
     return False
+
 
 def implement_run_version_problems(texts, where: str, run_versions) -> list:
     if not run_versions:
@@ -22167,6 +23312,7 @@ def implement_run_version_problems(texts, where: str, run_versions) -> list:
                         f"{run_versions['log']}, which lists every record of every run"]
     return []
 
+
 _IMPLEMENT_G_SPEC = r"(?:.?[<>=^])?[+\- ]?z?#?0?\d*[,_]?(?:\.\d+)?[gG]"
 _IMPLEMENT_G_SPEC_RE = re.compile(_IMPLEMENT_G_SPEC)
 _IMPLEMENT_BRACE_G_RE = re.compile(r"\{[^{}]*:" + _IMPLEMENT_G_SPEC + r"\}")
@@ -22176,8 +23322,10 @@ IMPLEMENT_SUMMARY_RULE = ("the summary step passes its facts to inspire_write_su
                           "runs the ai_query that writes the summary, and never calls ai_query for the summary itself")
 _IMPLEMENT_G_FORMAT = "writes a number with Python's 'g' format, which turns 1060 into 1.06e+03"
 
+
 def _implement_text_constant(node) -> str:
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
 
 def _implement_number_text_spots(tree, skip) -> list:
     spots = []
@@ -22203,6 +23351,7 @@ def _implement_number_text_spots(tree, skip) -> list:
                 and _IMPLEMENT_PERCENT_G_RE.search(_implement_text_constant(node.left) or ""):
             spots.append((node.lineno, _IMPLEMENT_G_FORMAT))
     return sorted(set(spots))
+
 
 def implement_number_text_problems(cells, required: bool = True) -> list:
     defined, spots, calls = {}, [], 0
@@ -22239,13 +23388,16 @@ def implement_number_text_problems(cells, required: bool = True) -> list:
         problems.append("; ".join(spots) + f"; write numbers as text only with {' or '.join(GENIE_NUMBER_FUNCTIONS)}")
     return problems
 
+
 _IMPLEMENT_DENIAL_MARK_RE = re.compile(r"PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|PermissionDenied|PermissionError|Forbidden"
                                        r"|does not have|permission|privilege|CREATE[ _]MODEL", re.IGNORECASE)
+
 
 def _implement_parse_cell(source):
     # REQ-396: the one parser for a Genie cell. IPython magic lines are blanked, so line numbers stay the cell's own.
     lines = str(source or "").splitlines()
     return ast.parse("\n".join("" if line.lstrip().startswith(("%", "!")) else line for line in lines))
+
 
 def _implement_cell_tree(source):
     try:
@@ -22253,7 +23405,9 @@ def _implement_cell_tree(source):
     except SyntaxError:
         return None
 
+
 IMPLEMENT_NON_PYTHON_CELL_RE = re.compile(r"^%(sql|md|markdown|scala|r)\b")
+
 
 def implement_unparseable_cell_problems(cells) -> list:
     # REQ-396: every check that reads a cell's tree skips a cell that does not parse, so a broken Python cell passed the gate. The
@@ -22271,6 +23425,7 @@ def implement_unparseable_cell_problems(cells) -> list:
                             "of the cell: fix the syntax at that line")
     return problems
 
+
 def _implement_mentions_denial(node) -> bool:
     for part in ast.walk(node):
         if isinstance(part, ast.Constant) and isinstance(part.value, str):
@@ -22285,8 +23440,10 @@ def _implement_mentions_denial(node) -> bool:
             return True
     return False
 
+
 def _implement_raises(body) -> bool:
     return any(isinstance(node, ast.Raise) for statement in body for node in ast.walk(statement))
+
 
 def implement_training_read_problems(cells, required: bool = True) -> list:
     if not required:
@@ -22300,6 +23457,7 @@ def implement_training_read_problems(cells, required: bool = True) -> list:
                 return []
     return [f"no cell reads training rows with inspire_read_source(..., purpose='training'), so the model learns only from the records "
             f"the First run scores: {GENIE_TRAINING_READ_RULE}"]
+
 
 def implement_training_sample_problems(cells, required: bool = True) -> list:
     defined, calls = [], 0
@@ -22322,11 +23480,14 @@ def implement_training_sample_problems(cells, required: bool = True) -> list:
                         "say: pass the training rows through inspire_training_sample(frame, key) right before the model reads them")
     return problems
 
+
 IMPLEMENT_GROUP_PARTITIONS = ("partitionBy", "groupBy", "groupby", "repartition")
+
 
 def _implement_names_group(node) -> bool:
     return any((isinstance(part, ast.Constant) and part.value == INSPIRE_GROUP_COLUMN)
                or (isinstance(part, ast.Name) and part.id == "INSPIRE_GROUP_COLUMN") for part in ast.walk(node))
+
 
 def _implement_scopes(tree) -> dict:
     # REQ-396: the functions around each call, outermost first, so group_by is checked where the call can see it.
@@ -22337,58 +23498,30 @@ def _implement_scopes(tree) -> dict:
                 owners.setdefault(id(part), []).append(function)
     return owners
 
+
 def _implement_binds_name(scope, name: str) -> bool:
     args = scope.args
     if any(arg.arg == name for arg in args.posonlyargs + args.args + args.kwonlyargs):
         return True
     return any(isinstance(part, ast.Name) and part.id == name and isinstance(part.ctx, ast.Store) for part in ast.walk(scope))
 
+
 def _implement_binds_at_module(tree, name: str) -> bool:
     return any(isinstance(part, ast.Name) and part.id == name and isinstance(part.ctx, ast.Store)
                for node in tree.body if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
                for part in ast.walk(node))
 
-def _implement_widget_read(node) -> bool:
-    # REQ-329: the only value the group_by variable may hold is the widget's own: dbutils.widgets.get("group_by") or inspire_widget("group_by"),
-    # inside str() or .strip(), so the Grouping the person asked for is the Grouping the run uses.
-    if not isinstance(node, ast.Call):
-        return False
-    first = node.args[0] if node.args else None
-    if isinstance(first, ast.Constant) and first.value == INSPIRE_GROUP_BY and _implement_called_name(node) in ("get", "inspire_widget"):
-        return True
-    if isinstance(node.func, ast.Attribute) and node.func.attr == "strip":
-        return _implement_widget_read(node.func.value)
-    if isinstance(node.func, ast.Name) and node.func.id == "str" and len(node.args) == 1:
-        return _implement_widget_read(node.args[0])
-    return False
-
-def _implement_group_by_substitutes(tree) -> list:
-    found = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
-        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
-            targets, value = [node.target], node.value
-        elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor)):
-            targets, value = [node.target], None
-        else:
-            continue
-        names = [part for target in targets for part in ast.walk(target) if isinstance(part, ast.Name) and part.id == INSPIRE_GROUP_BY]
-        if names and not _implement_widget_read(value):
-            found.append(node.lineno)
-    return found
 
 def implement_grouping_problems(cells, grouping) -> list:
     if not (grouping or {}).get("applies"):
         return []
-    defined, calls, unread, unset, partitioned, swapped = [], 0, [], [], False, []
+    defined, calls, unread, unset, partitioned = [], 0, [], [], False
     module_sets = any(_implement_binds_at_module(tree, INSPIRE_GROUP_BY)
                       for tree in (_implement_cell_tree(source) for _label, source in cells or []) if tree is not None)
     for label, source in cells or []:
         tree = _implement_cell_tree(source)
         if tree is None:
             continue
-        swapped += [f"{label} line {line}" for line in _implement_group_by_substitutes(tree)]
         owners = _implement_scopes(tree)
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == IMPLEMENT_GROUP_FUNCTION:
@@ -22424,16 +23557,13 @@ def implement_grouping_problems(cells, grouping) -> list:
                         f"variable, but the function around the call never sets it: inside that function read the {INSPIRE_GROUP_BY} "
                         f"widget into the variable, `{INSPIRE_GROUP_BY} = dbutils.widgets.get(\"{INSPIRE_GROUP_BY}\")`, then pass "
                         f"{INSPIRE_GROUP_BY}={INSPIRE_GROUP_BY}; a variable set in another function is not visible there")
-    if swapped:
-        problems.append(f"{', '.join(swapped)} set{'s' if len(swapped) == 1 else ''} the {INSPIRE_GROUP_BY} variable to something other than "
-                        f"the widget's value: the Grouping the person chose must be the one the run uses, so `{INSPIRE_GROUP_BY} = "
-                        f"dbutils.widgets.get(\"{INSPIRE_GROUP_BY}\")` is the only thing that sets it, with no fallback, default or list of columns")
     if calls and not partitioned:
         problems.append(f"no baseline, statistic, threshold, rank or model is partitioned by {INSPIRE_GROUP_COLUMN}, so every record "
                         "is still compared with every other record: partition the step that works out what is normal with "
                         f'Window.partitionBy("{INSPIRE_GROUP_COLUMN}"), groupBy("{INSPIRE_GROUP_COLUMN}") or a pandas '
                         f'groupby("{INSPIRE_GROUP_COLUMN}")')
     return problems
+
 
 IMPLEMENT_GROUP_ID_RE = re.compile(r"(?i)(?:^|_)(?:id|key|uuid|guid|sk|nk|hash)$")
 IMPLEMENT_GROUP_TYPES = ("string", "varchar", "char", "boolean")
@@ -22451,6 +23581,7 @@ IMPLEMENT_GROUP_REPAIR = ("\n\nInspire ran the notebook again with another Group
                           "inspire_group_records(records, group_by=group_by) before the step that works out what is normal, partition "
                           "that step by inspire_group, then run it again.")
 
+
 def implement_grouping_words(text) -> set:
     words = set()
     for word in [w for w in re.split(r"[^a-z0-9]+", str(text or "").lower()) if w]:
@@ -22461,8 +23592,10 @@ def implement_grouping_words(text) -> set:
             words.add(word[:-1])
     return words
 
+
 def implement_grouping_relevance(name, words) -> int:
     return sum(1 for token in re.split(r"[^a-z0-9]+", str(name).split(".")[-1].lower()) if len(token) >= 3 and token in words)
+
 
 def implement_grouping_candidates(columns, roles, main_table, free_text_tokens=(), primary=(), time_column="", text="") -> list:
     main = str(main_table or "").replace("`", "").lower()
@@ -22489,6 +23622,7 @@ def implement_grouping_candidates(columns, roles, main_table, free_text_tokens=(
     ranked = sorted(enumerate(fair), key=lambda pair: (-implement_grouping_relevance(pair[1], words), pair[0]))
     return (segment + [name for _, name in ranked])[:IMPLEMENT_GROUP_CANDIDATES]
 
+
 def implement_grouping_joins(columns, joins, tables) -> dict:
     mains = {str(t or "").replace("`", "").strip().lower() for t in tables or ()} - {""}
     found = {}
@@ -22504,27 +23638,24 @@ def implement_grouping_joins(columns, joins, tables) -> dict:
                 break
     return found
 
+
 def implement_grouping_unchecked_text(columns) -> str:
     return (f"Data groups: {', '.join(columns)} could not be checked for one value in this data, after one retry, so the build goes on "
             "without that check. If it holds one value, its groups make one group; the run checks it again before it scores any record, "
             "and stops with the reason.")
+
 
 IMPLEMENT_PEER_KIND = "peer_benchmarking"
 IMPLEMENT_PEER_TECHNIQUE = "peer benchmarking"
 IMPLEMENT_PEER_ENTITY_REFUSED = ("{column} is the entity key of this peer comparison, so each {column} would be its own group with no peers "
                                  "to compare it with; choose columns that group the entities with peers, or all")
 
-def implement_is_peer(technique, kind) -> bool:
-    return str(kind or "").strip() == IMPLEMENT_PEER_KIND or " ".join(str(technique or "").split()).lower() == IMPLEMENT_PEER_TECHNIQUE
 
 def implement_peer_entity(technique, kind, entity_key) -> str:
     """The entity key of a peer comparison, which no Grouping may name or recommend: each entity alone is its own group, with no peers."""
-    return str(entity_key or "").replace("`", "").split(".")[-1].strip() if implement_is_peer(technique, kind) else ""
+    peer = str(kind or "").strip() == IMPLEMENT_PEER_KIND or " ".join(str(technique or "").split()).lower() == IMPLEMENT_PEER_TECHNIQUE
+    return str(entity_key or "").replace("`", "").split(".")[-1].strip() if peer else ""
 
-def implement_peer_unkeyed(technique, kind, names) -> list:
-    """REQ-293: the columns a peer comparison may be grouped by on its own: an identifier-like column splits the entities into one-member
-    groups with no peers, whether or not the entity key was found, so it is never proposed. A Grouping a person types is not filtered."""
-    return [n for n in names or () if not (implement_is_peer(technique, kind) and _is_key_like_column(str(n).split(".")[-1]))]
 
 def implement_grouping_plan(technique, candidates, chosen, time_column="", recommended=(), recommended_by="Inspire", kind="", one_value=(),
                             entity_key="") -> dict:
@@ -22545,7 +23676,6 @@ def implement_grouping_plan(technique, candidates, chosen, time_column="", recom
     if entity:
         candidates = [c for c in candidates or () if str(c).lower() != entity.lower()]
         recommended = [c for c in recommended or () if str(c).lower() != entity.lower()]
-    candidates, recommended = implement_peer_unkeyed(technique, kind, candidates), implement_peer_unkeyed(technique, kind, recommended)
     single = {str(name).lower() for name in one_value or ()}
     held = [name for name in picked if name.lower() in single]
     if held and len(held) == len(picked):
@@ -22561,6 +23691,7 @@ def implement_grouping_plan(technique, candidates, chosen, time_column="", recom
             "recommended": list(recommended or []), "time_column": str(time_column or "") if applies else "",
             "chosen_by": "person" if text else str(recommended_by or "Inspire") if recommended else "default", "one_model": one_model}
 
+
 def _implement_described(rows) -> dict:
     found = {}
     for row in rows or []:
@@ -22569,12 +23700,14 @@ def _implement_described(rows) -> dict:
             found.setdefault(values[0].lower(), values[1])
     return found
 
+
 def implement_grouping_stats_profile(column: str, table_rows, column_rows):
     records = IMPLEMENT_GROUP_STATS_ROWS_RE.search(_implement_described(table_rows).get("statistics", ""))
     groups = _implement_described(column_rows).get("distinct_count", "")
     if not records or not groups.isdigit():
         return None
     return {"column": str(column), "groups": int(groups), "records": int(records.group(1))}
+
 
 def implement_grouping_proof_table(result_table: str, part: str = "") -> str:
     proof = str(result_table) + IMPLEMENT_GROUP_PROOF_SUFFIX
@@ -22589,6 +23722,7 @@ def implement_grouping_proof_table(result_table: str, part: str = "") -> str:
     if part:
         raise ValueError("the grouping proof has no table by that name")
     return proof
+
 
 def implement_grouping_proof_problems(record, asked: str, run_id) -> list:
     mode, columns = inspire_group_by_mode(asked)
@@ -22612,8 +23746,10 @@ def implement_grouping_proof_problems(record, asked: str, run_id) -> list:
     return [f"run {run_id} ran with the Grouping {asked}, but its records were grouped by {shown or 'nothing'} into "
             f"{inspire_plural(groups, 'group')}"]
 
+
 IMPLEMENT_INSTALL_LINE_RE = re.compile(r"^\s*[%!]\s*(?:pip3?|conda|uv|apt(?:-get)?|npm)\b|\bpip3?\s+install\b|-m\s+pip\b|"
                                        r"[\"']pip[\"']\s*,\s*[\"']install[\"']|\bdbutils\.library\.install", re.M)
+
 
 def implement_install_problems(cells) -> list:
     problems = []
@@ -22626,7 +23762,9 @@ def implement_install_problems(cells) -> list:
                             f"{GENIE_NOTEBOOK_ENV_VERSION} ships ({shipped}) and installs nothing, so remove that line")
     return problems
 
+
 _IMPLEMENT_BOOLEAN_METHODS = ("isNull", "isNotNull", "isin", "like", "rlike", "startswith", "endswith", "contains", "between", "isNaN")
+
 
 def _implement_is_boolean_column(node) -> bool:
     if isinstance(node, (ast.Compare, ast.BoolOp)) or (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Not, ast.Invert))):
@@ -22634,6 +23772,7 @@ def _implement_is_boolean_column(node) -> bool:
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.BitAnd, ast.BitOr)):
         return _implement_is_boolean_column(node.left) or _implement_is_boolean_column(node.right)
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _IMPLEMENT_BOOLEAN_METHODS
+
 
 def implement_boolean_sum_problems(cells) -> list:
     problems = []
@@ -22651,21 +23790,6 @@ def implement_boolean_sum_problems(cells) -> list:
                                 "F.when(condition, 1).otherwise(0)")
     return problems
 
-def implement_dataframe_schema_problems(cells) -> list:
-    # REQ-1485: spark.createDataFrame(rows) infers each column's type from its values, so a column that is all None or an empty list
-    # stops with PySparkValueError CANNOT_DETERMINE_TYPE. Every DataFrame built from Python rows is given an explicit schema.
-    problems = []
-    for label, source in cells:
-        tree = _implement_cell_tree(source)
-        if tree is None:
-            continue
-        for node in ast.walk(tree):
-            if (isinstance(node, ast.Call) and _implement_called_name(node) == "createDataFrame"
-                    and len(node.args) < 2 and not any(k.arg == "schema" or k.arg is None for k in node.keywords)):
-                problems.append(f"{label} line {node.lineno} calls createDataFrame without a schema, so Spark infers the types and stops with "
-                                "CANNOT_DETERMINE_TYPE when a column is all None: pass an explicit schema, "
-                                "createDataFrame(rows, schema), a StructType or a DDL string of every column")
-    return problems
 
 def implement_denial_catch_problems(cells) -> list:
     problems = []
@@ -22685,14 +23809,18 @@ def implement_denial_catch_problems(cells) -> list:
                                 "must fail the run, so remove that handling and let the error stop the notebook")
     return problems
 
+
 _IMPLEMENT_AI_QUERY_CALL_RE = re.compile(r"\bai_query\s*\(", re.I)
+
 
 def _implement_called_name(node) -> str:
     if isinstance(node.func, ast.Name):
         return node.func.id
     return node.func.attr if isinstance(node.func, ast.Attribute) else ""
 
+
 IMPLEMENT_RANK_FUNCTION = "rank_rows"
+
 
 def _implement_binds(node, name: str) -> bool:
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -22703,6 +23831,7 @@ def _implement_binds(node, name: str) -> bool:
     if isinstance(node, ast.ImportFrom):
         return any((alias.asname or alias.name) == name for alias in node.names)
     return False
+
 
 def _implement_cell_name_uses(tree, name: str):
     binds, calls = [], []
@@ -22733,6 +23862,7 @@ def _implement_cell_name_uses(tree, name: str):
         stack += [(child, deferred, owner, in_class) for child in ast.iter_child_nodes(node)]
     return binds, calls
 
+
 def implement_rank_rows_problems(cells) -> list:
     name, defined, calls = IMPLEMENT_RANK_FUNCTION, None, []
     for position, (label, source) in enumerate(cells or []):
@@ -22760,12 +23890,15 @@ def implement_rank_rows_problems(cells) -> list:
     return [f"{min(early)[2]}, so the run stops with a NameError: no go/inspire cell provides {name}, so define it yourself at the top "
             "level of a cell above the first cell that calls it, as the rank rule says"]
 
+
 def _implement_source_name_re(table: str):
     parts = [p.strip().strip("`") for p in str(table or "").split(".") if p.strip().strip("`")]
     return scope_read_pattern(parts) if len(parts) == 3 else None
 
+
 IMPLEMENT_SOURCE_READ_OUTSIDE = " outside inspire_read_source, so the First run scope does not narrow that read: "
 IMPLEMENT_UNNAMED_READ = "reads a table through a name the gate cannot see"
+
 
 def _implement_read_tables(sources) -> list:
     """(table, read pattern, exact-name pattern) once for every source table of the build and every table scoped on the Launch page."""
@@ -22780,6 +23913,7 @@ def _implement_read_tables(sources) -> list:
         out.append((table, pattern, exact))
     return out
 
+
 def _implement_table_call_spots(label, node, tables, tree) -> list:
     """spark.table(...) and spark.read.table(...): a literal name must be one of the source tables, any other argument is a name the gate cannot see."""
     arg = node.args[0]
@@ -22792,6 +23926,7 @@ def _implement_table_call_spots(label, node, tables, tree) -> list:
         return [(label, node.lineno, IMPLEMENT_UNNAMED_READ)]
     name = arg.value.strip()
     return [(label, node.lineno, f"names {table}") for table, _pattern, exact in tables if exact.fullmatch(name)]
+
 
 def _implement_assigned_texts(tree) -> dict:
     """Each name the cell assigns a text literal to, with the texts it is assigned, one by one or unpacked from a tuple of literals."""
@@ -22812,6 +23947,7 @@ def _implement_assigned_texts(tree) -> dict:
                 add(target, node.value)
     return out
 
+
 def _implement_view_names(tree) -> set:
     """Every name the cell makes a DataFrame view under: the variable or the literal its createOrReplaceTempView call names."""
     names = set()
@@ -22824,6 +23960,7 @@ def _implement_view_names(tree) -> set:
                 names.add(arg.value)
     return names
 
+
 def _implement_names_source_table(text, tables) -> bool:
     name = str(text or "").replace("`", "").strip().lower()
     for table, _pattern, _exact in tables:
@@ -22831,6 +23968,7 @@ def _implement_names_source_table(text, tables) -> bool:
         if name in {".".join(parts), ".".join(parts[1:]), parts[2]}:
             return True
     return False
+
 
 def _implement_temp_view_read(expr, views, assigned, tables) -> bool:
     """A FROM or JOIN placeholder that names a view the cell made and no source table: the view's rows come from reads the gate
@@ -22841,6 +23979,7 @@ def _implement_temp_view_read(expr, views, assigned, tables) -> bool:
     if any(_implement_names_source_table(text, tables) for text in texts):
         return False
     return expr.id in views or any(text in views for text in texts)
+
 
 def _implement_sql_call_spots(label, query, tables=(), tree=None) -> list:
     """A SQL text built in code. A FROM or JOIN name the gate cannot see is a spot: a placeholder that is not a view the cell made
@@ -22868,6 +24007,7 @@ def _implement_sql_call_spots(label, query, tables=(), tree=None) -> list:
                     spots.append((label, part.lineno, IMPLEMENT_UNNAMED_READ))
     return spots
 
+
 def genie_joined_keys_rule(joins) -> str:
     """REQ-373: the Genie rule that names the person's join keys for the tables of a use case. Empty when the use case has no joined pair."""
     if not joins:
@@ -22875,6 +24015,7 @@ def genie_joined_keys_rule(joins) -> str:
     keys = "; ".join(f"{child}.{column} = {parent}.{parent_column}" for child, column, parent, parent_column in joins)
     return ("Join the tables of this use case only on the keys the person linked: " + keys + ". Read the first table of each pair as the "
             "source and join its partner with a LEFT join on those keys. A join on other keys is refused.")
+
 
 def implement_join_key_problems(cells, joins) -> list:
     """REQ-373: a build joins two tables the person linked only on the person's keys. A cell that names both tables in a JOIN, and has
@@ -22905,6 +24046,7 @@ _IMPLEMENT_SQL_CLAUSE_END = re.compile(r"\b(GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|U
 _IMPLEMENT_SQL_EQUALITY = re.compile(r"(?:`?\w+`?\.)?`?([A-Za-z_]\w*)`?\s*(?:=|!=|<>)\s*(?:'([^']*)'|(-?\d+(?:\.\d+)?)(?!\w))")
 _IMPLEMENT_SQL_IN = re.compile(r"(?:`?\w+`?\.)?`?([A-Za-z_]\w*)`?\s+(?:NOT\s+)?IN\s*\(([^)]*)\)", re.I)
 
+
 def implement_allowed_row_filters(data, scopes=None):
     """REQ-389: the row conditions the person's chosen scope keeps, by column (lower case). A column filtered by = or in keeps those
     values (a list); a column filtered any other way keeps any value (None). None when the spec has no Data step, so no check runs."""
@@ -22925,6 +24067,7 @@ def implement_allowed_row_filters(data, scopes=None):
             anything.add(column)
     return {column: None if column in anything else sorted(values_of.get(column, ())) for column in set(values_of) | anything}
 
+
 def _implement_outside_lambdas(node):
     stack = [node]
     while stack:
@@ -22933,6 +24076,7 @@ def _implement_outside_lambdas(node):
             continue
         yield part
         stack.extend(ast.iter_child_nodes(part))
+
 
 def _implement_column_of(node):
     if isinstance(node, ast.Name):
@@ -22946,6 +24090,7 @@ def _implement_column_of(node):
         return node.args[0].value
     return None
 
+
 def _implement_literal_of(node):
     if isinstance(node, ast.Constant) and isinstance(node.value, (str, int, float)) and not isinstance(node.value, bool):
         return [str(node.value)]
@@ -22953,6 +24098,7 @@ def _implement_literal_of(node):
         parts = [_implement_literal_of(item) for item in node.elts]
         return [value for part in parts for value in part] if all(parts) else None
     return None
+
 
 def _implement_compare_rows(node):
     rows = []
@@ -22966,6 +24112,7 @@ def _implement_compare_rows(node):
                 break
     return rows
 
+
 def _implement_sql_row_conditions(text, line):
     """(line, column, values) for each equality or IN row condition in SQL text: after its WHERE when it has one, up to GROUP BY and the like."""
     text = str(text or "")
@@ -22977,6 +24124,7 @@ def _implement_sql_row_conditions(text, line):
     found += [(line, match.group(1), [value.strip().strip("'") for value in match.group(2).split(",") if value.strip()])
               for match in _IMPLEMENT_SQL_IN.finditer(text)]
     return found
+
 
 def _implement_row_conditions(tree):
     found = []
@@ -22995,6 +24143,7 @@ def _implement_row_conditions(tree):
             found += _implement_sql_row_conditions(node.value, node.lineno)
     return found
 
+
 def _implement_scope_violation(column, values, allowed, columns=None) -> str:
     """Why a row condition on `column` to `values` is outside the scope the person chose, or "" when the scope keeps it."""
     if columns is not None and column.lower() not in columns:
@@ -23006,6 +24155,7 @@ def _implement_scope_violation(column, values, allowed, columns=None) -> str:
         return f"the scope the person chose keeps `{column}` to {', '.join(repr(v) for v in kept)}"
     return ""
 
+
 def _implement_and_operands(node):
     """(operands, joiner) of a chain of `and` or `&` conditions; a single condition is its own operand with no joiner."""
     if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
@@ -23013,6 +24163,7 @@ def _implement_and_operands(node):
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitAnd):
         return _implement_and_operands(node.left)[0] + _implement_and_operands(node.right)[0], " & "
     return [node], None
+
 
 def implement_drop_scope_filters(source, allowed, columns=None) -> tuple:
     """c24_rc7mvp: (new source, [(line, column)]) with every row condition that the person's scope does not keep taken out of a cell:
@@ -23099,6 +24250,7 @@ def implement_drop_scope_filters(source, allowed, columns=None) -> tuple:
         return source, []
     return fixed, dropped
 
+
 def implement_row_filter_problems(cells, allowed, columns=None) -> list:
     """REQ-389: a build cell filters rows only on the row conditions the person's chosen scope keeps. A cell that filters a column the
     scope does not keep, or a value it does not keep, is refused with the column and the values it filters to. allowed is
@@ -23120,6 +24272,7 @@ def implement_row_filter_problems(cells, allowed, columns=None) -> list:
             problems.append(f"{label} line {line} filters `{column}` to {shown}, but {reason}: read the rows the scope names and "
                             "remove this row condition")
     return list(dict.fromkeys(problems))
+
 
 def implement_source_read_problems(cells, sources) -> list:
     tables = _implement_read_tables(sources)
@@ -23150,6 +24303,7 @@ def implement_source_read_problems(cells, sources) -> list:
     named = list(dict.fromkeys(f"{label} line {line} {what}" for label, line, what in spots))
     return [f"{'; '.join(named[:5])}{IMPLEMENT_SOURCE_READ_OUTSIDE}{GENIE_SOURCE_READ_RULE}"]
 
+
 def implement_source_read_block(problems) -> str:
     for problem in problems or []:
         if IMPLEMENT_SOURCE_READ_OUTSIDE in problem:
@@ -23157,6 +24311,7 @@ def implement_source_read_block(problems) -> str:
             return (f"{spots} without inspire_read_source, so that read skips the First run scope and the check of what you may "
                     "read, and the MVP is not published: Genie did not fix it in its build rounds")
     return ""
+
 
 def implement_summary_call_problems(cells) -> list:
     trees = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None
@@ -23174,6 +24329,7 @@ def implement_summary_call_problems(cells) -> list:
     return ["no cell calls inspire_write_summary, so the run writes no AI summary for the App"
             + (f", and {', '.join(spots)} call{'s' if len(spots) == 1 else ''} ai_query to write the summary itself" if spots else "")
             + f": {IMPLEMENT_SUMMARY_RULE}"]
+
 
 def _implement_falls_through(body) -> bool:
     if not body:
@@ -23194,6 +24350,7 @@ def _implement_falls_through(body) -> bool:
         return any(isinstance(node, ast.Break) for node in ast.walk(last))
     return True
 
+
 def _implement_own_returns(function) -> list:
     found, todo = [], list(function.body)
     while todo:
@@ -23205,12 +24362,14 @@ def _implement_own_returns(function) -> list:
         todo.extend(ast.iter_child_nodes(node))
     return sorted(found, key=lambda node: node.lineno)
 
+
 def _implement_is_notebook_exit(node) -> bool:
     if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != "exit":
         return False
     owner = node.func.value
     return ((isinstance(owner, ast.Attribute) and owner.attr == "notebook")
             or (isinstance(owner, ast.Name) and owner.id == "sys"))
+
 
 def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list:
     trees = [(label, _implement_cell_tree(source)) for label, source in cells]
@@ -23256,175 +24415,10 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
                         f"of {IMPLEMENT_OUTCOME_SHAPE}")
     return problems
 
-IMPLEMENT_FORMULA_CHECK = "value formula"
-IMPLEMENT_OUTCOME_MISSING_MARK = "InspireOutcomeMissing"
-# REQ-1477: the settings guard (inspire_check_settings_read) names the settings no step reads; that failure is as deterministic as a missing outcome.
-IMPLEMENT_SETTINGS_UNREAD_MARK = "no step of this notebook reads"
-IMPLEMENT_REPEAT_STOP_MARKS = (IMPLEMENT_OUTCOME_MISSING_MARK, IMPLEMENT_SETTINGS_UNREAD_MARK)
-
-def _implement_writes_stake(tree) -> bool:
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and (
-                INSPIRE_VALUE_AT_STAKE in node.value.lower() or node.value.strip().lower() == "currency"):
-            return True
-        if isinstance(node, (ast.Name, ast.keyword)) and (getattr(node, "id", None) or getattr(node, "arg", None)) == INSPIRE_VALUE_AT_STAKE:
-            return True
-    return False
-
-def implement_value_formula_problems(cells) -> list:
-    """REQ-1470: a notebook whose rows carry value_at_stake (or a currency) defines VALUE_AT_STAKE_FORMULA at top level, or its run stops
-    with InspireOutcomeMissing; this is the check of that, before any run, so a notebook without it goes back to Genie."""
-    parsed = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None]
-    if not any(_implement_writes_stake(tree) for _label, tree in parsed):
-        return []
-    found = None
-    for label, tree in parsed:
-        for node in tree.body:
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
-            if any(isinstance(t, ast.Name) and t.id == INSPIRE_VALUE_FORMULA_NAME for t in targets):
-                found = (label, node.value)
-    rule = (f"define {INSPIRE_VALUE_FORMULA_NAME} at top level, after the Parameters cell, as the {INSPIRE_VALUE_AT_STAKE} formula in plain "
-            "words, each amount a {name} that names a numeric column of the rows or a named assumption constant, followed by :money, "
-            f":number or :percent, such as {INSPIRE_VALUE_FORMULA_EXAMPLE!r}")
-    if found is None:
-        return [f"{IMPLEMENT_FORMULA_CHECK}: no cell defines {INSPIRE_VALUE_FORMULA_NAME} at its top level, so the run stops with "
-                f"InspireOutcomeMissing when it writes {INSPIRE_VALUE_AT_STAKE}: {rule}"]
-    label, value = found
-    if isinstance(value, ast.Constant) and not (isinstance(value.value, str) and re.search(r"\{[^{}]+\}", value.value)):
-        return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} is "
-                f"{ast.unparse(value)[:60]}, not a text with a {{name:format}} amount, so the run stops with InspireOutcomeMissing: {rule}"]
-    if isinstance(value, ast.Constant) and isinstance(value.value, str):
-        # g1469d: every {name} a top-level constant leaves no column of the rows, so every record would show the same numbers.
-        constants = {part.id for _l, tree in parsed for node in tree.body
-                     if isinstance(node, (ast.Assign, ast.AnnAssign)) for part in ast.walk(node)
-                     if isinstance(part, ast.Name) and isinstance(part.ctx, ast.Store)}
-        names = [match.group(1).strip() for match in re.finditer(r"\{([^{}:]*)(?::[^{}]*)?\}", value.value)]
-        if names and all(name in constants for name in names):
-            return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names no column of the rows "
-                    f"({', '.join(names)} are all constants), so every record would show the same numbers and the run stops with "
-                    f"InspireOutcomeMissing: {rule}"]
-    return []
-
-IMPLEMENT_LEAKAGE_CHECK = "date leakage"
-_IMPLEMENT_SQL_FRAME = re.compile(r"order\s+by\s+[^()]*?(?:date|time|day)[^()]*?\s(?:range|rows)\s+between\s+(?:unbounded\s+preceding|\d+\s+preceding|current\s+row)"
-                                  r"\s+and\s+(?:current\s+row|\d+\s+following|unbounded\s+following)(?:[^,]*?\bas\s+(\w+))?", re.I)
-
-def _implement_frame_bound(node, low: bool):
-    """The offset of a Window frame bound (0 is the anchor's own date), None when it is not a plain constant."""
-    if isinstance(node, ast.Constant) and isinstance(node.value, int):
-        return node.value
-    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
-        return -node.operand.value
-    if isinstance(node, ast.Attribute):
-        return {"unboundedPreceding": float("-inf"), "currentRow": 0, "unboundedFollowing": float("inf")}.get(node.attr)
-    return None
-
-def _implement_dated_order(window, tree) -> bool:
-    """Whether the window expression, or the variable it extends, is ordered by a date or time."""
-    dated = lambda node: any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "orderBy"
-                             and re.search(r"date|time|day", ast.unparse(n), re.I) for n in ast.walk(node))
-    base = window.value if isinstance(window, ast.Attribute) else window
-    if dated(base):
-        return True
-    return isinstance(base, ast.Name) and any(isinstance(a, ast.Assign) and dated(a.value)
-                                              and any(isinstance(t, ast.Name) and t.id == base.id for t in a.targets) for a in ast.walk(tree))
-
-def implement_date_leakage_problems(cells) -> list:
-    """REQ-1473: a feature whose window over the dates reads the anchor's own date or a later one (frame from the past up to CURRENT ROW or
-    beyond) leaks the outcome into its history and stops the run at the leakage check. An outcome window starts after the anchor and is kept."""
-    problems = []
-    for label, source in cells:
-        tree = _implement_cell_tree(source)
-        if tree is None:
-            continue
-        names = {id(inner): str(call.args[0].value) for call in ast.walk(tree) if isinstance(call, ast.Call)
-                 and isinstance(call.func, ast.Attribute) and call.func.attr == "withColumn" and len(call.args) == 2
-                 and isinstance(call.args[0], ast.Constant) for inner in ast.walk(call.args[1])}
-        for inner in (n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-                      and n.func.attr == "rangeBetween" and len(n.args) == 2):
-            start, end = (_implement_frame_bound(arg, False) for arg in inner.args)
-            ordered = _implement_dated_order(inner.func, tree)
-            if ordered and start is not None and end is not None and start <= 0 <= end:
-                column = names.get(id(inner)) or f"the window on line {inner.lineno}"
-                problems.append(f"{IMPLEMENT_LEAKAGE_CHECK}: {column} ({label} line {inner.lineno}) reads rows dated on or after its anchor "
-                                f"date (frame {ast.unparse(inner.args[0])} to {ast.unparse(inner.args[1])}), so the leakage check stops "
-                                "the run: end a feature's frame at -1 (the dates strictly before the anchor)")
-        for text in (n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)):
-            for match in _IMPLEMENT_SQL_FRAME.finditer(text):
-                problems.append(f"{IMPLEMENT_LEAKAGE_CHECK}: {match.group(1) or 'a window'} ({label}) reads rows dated on or after its anchor date "
-                                "in its SQL frame, so the leakage check stops the run: end a feature's frame at 1 PRECEDING")
-    return problems
-
-IMPLEMENT_CATEGORIES_CHECK = "AI categories"
-INSPIRE_AI_CATEGORIES_NAME = "AI_CATEGORIES"
-IMPLEMENT_UNRUNNABLE_CHECKS = (IMPLEMENT_FORMULA_CHECK, IMPLEMENT_CATEGORIES_CHECK)
-
-def _implement_writes_ai_facts(tree) -> bool:
-    return any((isinstance(node, ast.Constant) and node.value == INSPIRE_AI_FACTS)
-               or (isinstance(node, ast.Name) and node.id == INSPIRE_AI_FACTS) for node in ast.walk(tree))
-
-def implement_ai_categories_problems(cells) -> list:
-    """REQ-1481: a notebook whose rows carry ai_facts defines AI_CATEGORIES at top level (a dict of 1 to 3 ai_cat_<name> keys, each with a
-    meaning and 2 to 8 distinct values), or inspire_write_result stops with InspireOutcomeMissing; this is the check before any run."""
-    parsed = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None]
-    if not any(_implement_writes_ai_facts(tree) for _label, tree in parsed):
-        return []
-    found = None
-    for label, tree in parsed:
-        for node in tree.body:
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
-            if any(isinstance(t, ast.Name) and t.id == INSPIRE_AI_CATEGORIES_NAME for t in targets):
-                found = (label, node.value)
-    rule = (f"define {INSPIRE_AI_CATEGORIES_NAME} at top level, after the Parameters cell, as a dict of 1 to 3 categories, each keyed "
-            "ai_cat_<lowercase letters, digits or _> and holding a 'meaning' and 2 to 8 distinct 'values' that name a cause, such as "
-            "{'ai_cat_driver': {'meaning': 'what moved the record', 'values': ['Price', 'Volume', 'Mix']}}")
-    if found is None:
-        return [f"{IMPLEMENT_CATEGORIES_CHECK}: no cell defines {INSPIRE_AI_CATEGORIES_NAME} at its top level, so the run stops with "
-                f"InspireOutcomeMissing when it writes {INSPIRE_AI_FACTS}: {rule}"]
-    label, value = found
-    try:
-        categories = ast.literal_eval(value)
-    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
-        return []  # a computed dict is left to the run's own check
-    problems = inspire_ai_category_problems(categories)
-    return [f"{IMPLEMENT_CATEGORIES_CHECK}: {INSPIRE_AI_CATEGORIES_NAME} in {label} line {value.lineno} fails the run's check, so the run "
-            f"stops with InspireOutcomeMissing: {'; '.join(problems)}; {rule}"] if problems else []
-
-IMPLEMENT_PARAMETER_CHECK = "group_by check"
-
-def implement_group_by_rejection_problems(cells) -> list:
-    """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
-    group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
-    found = []
-    for label, source in cells or []:
-        tree = _implement_cell_tree(source)
-        if tree is None:
-            continue
-        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
-            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
-                continue
-            guards = []
-            for part in ast.walk(function):
-                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
-                    guards.append(part.test)
-                elif isinstance(part, ast.Assert):
-                    guards.append(part.test)
-                elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
-                    guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
-            for guard in guards:
-                for part in ast.walk(guard):
-                    if isinstance(part, ast.Compare) and any(
-                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
-                        found.append(f"{label} line {part.lineno} (in {function.name})")
-    if not found:
-        return []
-    return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
-            "function that raises, so a Grouping the person chose on the Run page stops the run with a ValueError: the person's explicit "
-            f"Grouping wins, so validate no {INSPIRE_GROUP_BY} value; read the widget into {INSPIRE_GROUP_BY} and pass it to "
-            f"{IMPLEMENT_GROUP_FUNCTION}"]
 
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
+
 
 def _implement_loop_kind(node) -> str:
     while isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _IMPLEMENT_LOOP_WRAPPERS and node.args:
@@ -23437,6 +24431,7 @@ def _implement_loop_kind(node) -> str:
         return "the groups of a groupby"
     return "the unique values of a column" if node.func.attr == "unique" else ""
 
+
 def _implement_loop_builds(body) -> bool:
     for statement in body:
         for node in ast.walk(statement):
@@ -23445,6 +24440,7 @@ def _implement_loop_builds(body) -> bool:
             if isinstance(node, ast.Call) and _implement_called_name(node) in _IMPLEMENT_BUILD_CALLS:
                 return True
     return False
+
 
 def implement_entity_loop_spots(cells) -> list:
     spots = []
@@ -23467,19 +24463,23 @@ def implement_entity_loop_spots(cells) -> list:
         spots += [spot for _line, spot in sorted(found)]
     return list(dict.fromkeys(spots))
 
+
 def implement_cell_title(cell) -> str:
     metadata = cell.get("metadata") if isinstance(cell, dict) else None
     return str(((metadata or {}).get("application/vnd.databricks.v1+cell") or {}).get("title") or "")
 
+
 def implement_cell_text(cell) -> str:
     source = cell.get("source") if isinstance(cell, dict) else None
     return "".join(source) if isinstance(source, list) else str(source or "")
+
 
 def _implement_same_code(expected: str, actual: str) -> bool:
     try:
         return ast.dump(ast.parse(expected)) == ast.dump(ast.parse(actual))
     except SyntaxError:
         return expected.strip() == actual.strip()
+
 
 def implement_restore_owned_cells(cells, instruction: dict, controls: dict, helpers: dict = None) -> tuple:
     restored, changes = list(cells or []), []
@@ -23511,6 +24511,7 @@ def implement_restore_owned_cells(cells, instruction: dict, controls: dict, help
             position = found[0] if found else 1
         restored.insert(min(position, len(restored)), owned)
     return restored, changes
+
 
 def check_dashboard_definition(serialized, allowed_tables, decision: str = IMPLEMENT_DECISION_DATASET, run_versions=None, scopes=None) -> tuple:
     allowed_tables = list(allowed_tables or []) + scope_views_refs(scopes)
@@ -23554,6 +24555,7 @@ def check_dashboard_definition(serialized, allowed_tables, decision: str = IMPLE
         errors.append(f"the dashboard reads tables outside this use case: {', '.join(unknown)}")
     return dashboard, errors
 
+
 def implement_decision_list_problems(decision_rows, truth_rows, top_k: int = IMPLEMENT_DECISION_TOP_K,
                                      dataset: str = IMPLEMENT_DECISION_DATASET) -> list:
     decision = [{str(k).lower(): v for k, v in dict(r).items()} for r in decision_rows or []]
@@ -23587,8 +24589,10 @@ def implement_decision_list_problems(decision_rows, truth_rows, top_k: int = IMP
                         "tiers and never the newest as_of_date instead")
     return problems
 
+
 def implement_latest_run_filter(result_table: str) -> str:
     return INSPIRE_CURRENT_ROWS
+
 
 def _implement_positive_tier_counts(tier_counts: dict) -> dict:
     counts = {}
@@ -23598,22 +24602,27 @@ def _implement_positive_tier_counts(tier_counts: dict) -> dict:
             counts[str(tier)] = rows
     return counts
 
+
 def implement_reached_no_action_tier(tier_counts: dict) -> bool:
     counts = _implement_positive_tier_counts(tier_counts)
     return bool(counts) and not any(counts.get(tier) for tier in IMPLEMENT_ACTION_TIERS)
+
 
 def implement_nothing_to_act_explained(reason) -> bool:
     text = " ".join(str(reason or "").split())
     return bool(text) and not text.startswith((INSPIRE_NOTHING_TO_ACT_FLAGGED, INSPIRE_NOTHING_TO_ACT_EMPTY,
                                                 INSPIRE_NOTHING_TO_ACT_UNTESTED))
 
+
 IMPLEMENT_NO_METHOD = "no method"
 IMPLEMENT_CANNED_REASONS = (INSPIRE_NOTHING_TO_ACT_FLAGGED, INSPIRE_NOTHING_TO_ACT_EMPTY, INSPIRE_NOTHING_TO_ACT_UNTESTED,
                             INSPIRE_NOTHING_TO_ACT_UNACCEPTED)
 
+
 def implement_share_text(part, whole) -> str:
     share = 100.0 * float(part or 0) / float(whole) if whole else 0.0
     return "under 1%" if 0 < share < 1 else f"{round(share)}%"
+
 
 def implement_tier_mix_warning(tier_counts: dict, run_url: str = "", profile: dict = None, methods: dict = None,
                                reason: str = "") -> str:
@@ -23651,6 +24660,7 @@ def implement_tier_mix_warning(tier_counts: dict, run_url: str = "", profile: di
     return (f"Decision list: no row of the latest run reached {' or '.join(IMPLEMENT_ACTION_TIERS)} ({mix}), so it has nobody "
             "to act on yet" + "".join(f"; {fact}" for fact in facts) + (f"; run: {run_url}" if run_url else ""))
 
+
 def implement_ai_check_problems(checks, summary) -> list:
     if not isinstance(checks, dict):
         return []
@@ -23671,14 +24681,17 @@ def implement_ai_check_problems(checks, summary) -> list:
         problems.append(f"the run wrote no AI summary, so the App has no AI summary for it: {IMPLEMENT_SUMMARY_RULE}")
     return problems
 
+
 def implement_ai_check_findings(checks, summary) -> dict:
     problems = implement_ai_check_problems(checks, summary)
     fixable = bool(problems) and not checks.get("error") and bool(
         int(checks.get("flagged") or 0) or checks.get("one_level") or not str(summary or "").strip())
     return {"problems": problems, "fixable": fixable}
 
+
 def implement_gate(kind: str, problems, feedback: str, event: str, failure: str, fixable: bool = True) -> dict:
     return {"kind": kind, "problems": list(problems), "feedback": feedback, "event": event, "failure": failure, "fixable": bool(fixable)}
+
 
 def implement_gated_outcome(outcome: dict, gates, rounds: int) -> dict:
     found, left = dict(outcome), []
@@ -23695,11 +24708,14 @@ def implement_gated_outcome(outcome: dict, gates, rounds: int) -> dict:
         found["gate_rounds"] = int(rounds)
     return found
 
+
 def implement_run_controls_warning(path: str, error) -> str:
     return (f"Notebook: go/inspire could not bring the Run controls of {path} up to date, because {error}, so its runs may not carry "
             f"forward what people did in the App; {IMPLEMENT_REBUILD_ACTION}")
 
+
 _IMPLEMENT_OWN_WORDS = {}
+
 
 def implement_own_words() -> str:
     words = _redact_code_words()
@@ -23707,10 +24723,12 @@ def implement_own_words() -> str:
         _IMPLEMENT_OWN_WORDS.update(words=words, text="\n".join(sorted(words)))
     return _IMPLEMENT_OWN_WORDS["text"]
 
+
 def implement_unfixed_text(text: str, rounds: int) -> str:
     if rounds:
         return implement_rounds_note(text, rounds, "fix this")
     return f"{text}; {IMPLEMENT_REBUILD_ACTION}"
+
 
 IMPLEMENT_AI_REPAIR = ("\n\nInspire ran the notebook as its tagged job with run_profile=preview after your last attempt, and the run's "
                        "AI output failed go/inspire's checks: {problems}. The AI explains each 'Act now' and 'Review' record from its "
@@ -23749,6 +24767,7 @@ IMPLEMENT_SHARED_FLAG_REPAIR = ("\n\nInspire ran the notebook as its tagged job 
                                 "test's minimum, has a NULL value and keeps its flag. Keep the decision test and its thresholds as they "
                                 "are. The user's Implementation Choices still win over this.")
 
+
 def implement_written_key_problems(outcome: dict, uc_id: str, counts: dict, result_table: str) -> list:
     problems = []
     as_of = str(outcome.get("as_of_date") or "")
@@ -23777,6 +24796,7 @@ def implement_written_key_problems(outcome: dict, uc_id: str, counts: dict, resu
                         "result_table) from the Run controls cell, never with your own write")
     return problems
 
+
 def _implement_text_arrays(obj):
     if isinstance(obj, dict):
         for key, value in obj.items():
@@ -23789,6 +24809,7 @@ def _implement_text_arrays(obj):
             _implement_text_arrays(value)
     return obj
 
+
 def _implement_join_spec_problems(join: dict) -> list:
     lines = [str(line).strip() for line in join.get("sql") or [] if str(line).strip()]
     if len(lines) == 2 and not lines[0].startswith("--") and lines[1] in IMPLEMENT_JOIN_TAGS:
@@ -23798,10 +24819,13 @@ def _implement_join_spec_problems(join: dict) -> list:
     return [f"the join spec {names} has sql {json.dumps(join.get('sql'))}; it must be exactly two items, the join condition and then "
             f"the relationship tag that matches the key's cardinality, one of {', '.join(IMPLEMENT_JOIN_TAGS)}"]
 
+
 GENIE_SPACE_SECTIONS = ("config", "data_sources", "instructions", "benchmarks")
+
 
 GENIE_SPACE_OBJECTS = ("config", "instructions", "data_sources", "benchmarks")
 GENIE_SPACE_INNER_OBJECTS = (("instructions", "sql_snippets"),)
+
 
 def normalize_genie_space(definition, allowed_tables, run_versions=None) -> tuple:
     errors = []
@@ -23896,6 +24920,7 @@ def normalize_genie_space(definition, allowed_tables, run_versions=None) -> tupl
     genie_sorted_tables(space)
     return title, description, space, errors
 
+
 def implement_genie_question_problems(definition, sample_questions, user_questions) -> tuple:
     def key(text):
         return " ".join(str(text or "").split()).casefold()
@@ -23930,12 +24955,15 @@ def implement_genie_question_problems(definition, sample_questions, user_questio
             notes.append({"question": own[key(question)], "note": note[:500]})
     return notes, errors
 
+
 def implement_question_note_warning(note: dict) -> str:
     return (f"Genie Agent: your question {note['question']!r} asks about something the results do not hold, so the space "
             f"answers it with what they hold: {note['note']}")
 
+
 IMPLEMENT_QUESTION_NO_ROWS = "its example SQL returned no rows on the real tables"
 IMPLEMENT_QUESTION_NO_PROOF = "the Genie Agent has no example SQL for it that returns rows, so nothing proves it has an answer"
+
 
 def implement_user_questions(outputs, names) -> dict:
     outputs = outputs or {}
@@ -23945,20 +24973,25 @@ def implement_user_questions(outputs, names) -> dict:
     return {"asked": {_implement_genie_fold(q) for q in outputs.get("genie_questions") or [] if str(q).strip()},
             "said": [text for text in said if text]}
 
+
 def implement_user_asked(question, user) -> bool:
     key = _implement_genie_fold(question)
     return bool(key) and (key in user["asked"] or any(key in text for text in user["said"]))
 
+
 def implement_question_reason(proof: dict) -> str:
     return f"its example SQL failed: {proof['error']}" if proof.get("error") else IMPLEMENT_QUESTION_NO_ROWS
 
+
 def implement_question_proven(proof: dict) -> bool:
     return bool(proof.get("rows")) and not proof.get("error")
+
 
 def implement_question_problem(proof: dict, advice: str = "") -> str:
     if proof.get("error"):
         return f"the example SQL for {proof['question']!r} failed: {proof['error']}"
     return f"the example SQL for {proof['question']!r} returned no rows on the real tables{advice}"
+
 
 def implement_genie_question_triage(proofs, user, final: bool, held: str = "") -> tuple:
     unproven = [p for p in proofs if not implement_question_proven(p) and not implement_user_asked(p["question"], user)]
@@ -23970,6 +25003,7 @@ def implement_genie_question_triage(proofs, user, final: bool, held: str = "") -
         return unproven, []
     return unproven, [implement_question_problem(p) for p in unproven]
 
+
 def implement_drop_genie_questions(space: dict, dropped) -> None:
     keys = {_implement_genie_fold(p["question"]) for p in dropped}
     config, told = space.setdefault("config", {}), space.setdefault("instructions", {})
@@ -23979,8 +25013,10 @@ def implement_drop_genie_questions(space: dict, dropped) -> None:
         told["example_question_sqls"] = [e for e in told.get("example_question_sqls") or []
                                          if _implement_genie_fold("".join(e.get("question") or [])) not in keys]
 
+
 def implement_dropped_questions_text(pairs) -> str:
     return "; ".join(f"{question!r} ({reason})" for question, reason in pairs)
+
 
 def implement_tier_mix_text(counts) -> str:
     if not counts:
@@ -23988,9 +25024,11 @@ def implement_tier_mix_text(counts) -> str:
     tiers = list(INSPIRE_PRIORITY_TIERS) + sorted(t for t in counts if t not in INSPIRE_PRIORITY_TIERS)
     return " (the latest run has " + ", ".join(f"{inspire_plural(counts.get(t, 0), 'row')} at {t}" for t in tiers) + ")"
 
+
 def implement_unproven_question_warning(where: str, question: str, reason: str) -> str:
     return (f"{where}: your question {question!r} stays as you asked it, but {reason}, so its answer may say there is no data; "
             "ask it about what the results hold")
+
 
 def implement_app_genie_questions(asked, proofs, own, user, cap: int = IMPLEMENT_APP_GENIE_SUGGESTIONS) -> tuple:
     proven = {_implement_genie_fold(p["question"]): p["question"] for p in proofs or [] if implement_question_proven(p)}
@@ -24019,21 +25057,26 @@ def implement_app_genie_questions(asked, proofs, own, user, cap: int = IMPLEMENT
             kept.append(proven[key])
     return kept, dropped, unproven
 
+
 _IMPLEMENT_SQL_QUOTED_RE = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|--[^\n]*|/\*.*?\*/", re.S)
 _IMPLEMENT_NAME_TOKEN = r"(?:`[^`]+`|[A-Za-z_]\w*)"
 _IMPLEMENT_DOTTED_RE = re.compile(r"(?<![\w`.])" + _IMPLEMENT_NAME_TOKEN + r"(?:\s*\.\s*" + _IMPLEMENT_NAME_TOKEN + r")+(?![\w`(])")
 _IMPLEMENT_ALIAS_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
+
 def _implement_genie_fold(text) -> str:
     return " ".join(str(text or "").split()).casefold()
 
+
 def _implement_genie_words(value) -> str:
     return " ".join("".join(str(v) for v in value).split() if isinstance(value, list) else str(value or "").split())
+
 
 def implement_sql_column_refs(sql) -> list:
     plain = _IMPLEMENT_SQL_QUOTED_RE.sub(" ", str(sql or ""))
     return [tuple(part.strip("`") for part in re.findall(_IMPLEMENT_NAME_TOKEN, match.group(0)))
             for match in _IMPLEMENT_DOTTED_RE.finditer(plain)]
+
 
 def implement_genie_aliases(identifiers) -> dict:
     names = {}
@@ -24047,6 +25090,7 @@ def implement_genie_aliases(identifiers) -> dict:
         aliases[key] = parts[-1] if parts[-1].lower() not in taken else f"{parts[-2]}_{parts[-1]}"
     return aliases
 
+
 def implement_genie_column_flags(name: str, data_type, free_text_tokens=()) -> tuple:
     family = _metadata_type_family(data_type)
     if DEEP_PII_NAME_RE.search(str(name or "")) or family not in ("string", "numeric", "temporal", "boolean"):
@@ -24055,6 +25099,7 @@ def implement_genie_column_flags(name: str, data_type, free_text_tokens=()) -> t
     free = (bool(words & {_singular_token(t) for t in tuple(free_text_tokens) + IMPLEMENT_GENIE_FREE_TEXT_TOKENS})
             or str(name or "").lower() in INSPIRE_AI_NAMES + (INSPIRE_AI_FACTS, INSPIRE_VALUE_FORMULA))
     return not free, family == "string" and not free and not _is_key_like_column(name)
+
 
 def implement_genie_synonyms(values, column: str, others=()) -> list:
     blocked = {_implement_genie_fold(n) for name in (column, *others) for n in (name, str(name).replace("_", " "))}
@@ -24066,6 +25111,7 @@ def implement_genie_synonyms(values, column: str, others=()) -> list:
             seen.add(key)
             out.append(text)
     return out[:IMPLEMENT_GENIE_MAX_SYNONYMS]
+
 
 def _implement_genie_column_configs(table: dict, known: dict, everything: bool, free_text_tokens, budget: list, hidden=()) -> list:
     identifier, problems, configs = _implement_plain_table(table.get("identifier")), [], {}
@@ -24104,6 +25150,7 @@ def _implement_genie_column_configs(table: dict, known: dict, everything: bool, 
     table["column_configs"] = sorted(out, key=lambda c: c["column_name"])
     return problems
 
+
 def _implement_genie_join_problems(instructions: dict, tables: dict, real: dict, aliases: dict, inputs: list) -> list:
     problems, joined = [], set()
     for join in instructions.get("join_specs") or []:
@@ -24141,6 +25188,7 @@ def _implement_genie_join_problems(instructions: dict, tables: dict, real: dict,
         problems.append(f"{', '.join(lonely)} {'joins' if len(lonely) == 1 else 'join'} no other table of the Genie Agent: add a join "
                         "spec for each, on the keys the notebook joins them by")
     return problems
+
 
 def _implement_genie_snippet_problems(instructions: dict, real: dict, alias_tables: dict) -> list:
     snippets = instructions.get("sql_snippets")
@@ -24196,6 +25244,7 @@ def _implement_genie_snippet_problems(instructions: dict, real: dict, alias_tabl
                 item.pop("synonyms")
     return problems
 
+
 def _implement_genie_benchmark_problems(space: dict, asked: set, tables: list) -> list:
     benchmarks = space.get("benchmarks") if isinstance(space.get("benchmarks"), dict) else {}
     problems, kept, seen = [], 0, set()
@@ -24225,9 +25274,11 @@ def _implement_genie_benchmark_problems(space: dict, asked: set, tables: list) -
                         "for word, with one answer of format SQL")
     return problems
 
+
 def _implement_join_kind(lines) -> str:
     tag = str(lines[1]).strip() if len(lines) == 2 else ""
     return tag[len("--rt=FROM_RELATIONSHIP_TYPE_"):-2] if tag in IMPLEMENT_JOIN_TAGS else ""
+
 
 def implement_genie_many_sides(instructions, result_table: str) -> list:
     result, many = _implement_plain_table(result_table).lower(), []
@@ -24243,6 +25294,7 @@ def implement_genie_many_sides(instructions, result_table: str) -> list:
                 many.append(sides[other])
     return many
 
+
 def implement_genie_grain_fact(result_table: str, many) -> str:
     result, names = _implement_plain_table(result_table), [f"`{_implement_plain_table(m)}`" for m in many]
     them = names[0] if len(names) == 1 else "that table"
@@ -24255,6 +25307,7 @@ def implement_genie_grain_fact(result_table: str, many) -> str:
             f"each entity's most common value of that column, or each value's share of the entity's rows), join that to `{result}`, "
             f"and add each entity's measure once, or attribute it by that share. A count of the rows of {them} comes from {them} "
             "alone.")
+
 
 def implement_fanout_sums(sql: str, result_table: str, many, real: dict) -> tuple:
     import sqlglot
@@ -24465,6 +25518,7 @@ def implement_fanout_sums(sql: str, result_table: str, many, real: dict) -> tupl
                         spread.update(fans)
     return list(dict.fromkeys(summed)), [spread[k] for k in sorted(spread)], list(dict.fromkeys(counted))
 
+
 def implement_genie_fanout_problems(space: dict, result_table: str, many, real: dict) -> list:
     if not many:
         return []
@@ -24490,6 +25544,7 @@ def implement_genie_fanout_problems(space: dict, result_table: str, many, real: 
                             f"subquery that first aggregates {names} to one row per entity")
     return problems
 
+
 def implement_page_many_sides(result_table: str, artifacts=None) -> list:
     space = ((artifacts or {}).get("genie_space") or {}).get("serialized_space")
     joined = implement_genie_many_sides(space.get("instructions"), result_table) if isinstance(space, dict) else []
@@ -24499,14 +25554,18 @@ def implement_page_many_sides(result_table: str, artifacts=None) -> list:
             out.append(table)
     return out
 
+
 def implement_table_leaf(table) -> str:
     return _implement_plain_table(table).split(".")[-1]
+
 
 def _implement_names_table(text, table) -> bool:
     return inspire_shell_facts.names_table(text, implement_table_leaf(table))
 
+
 def implement_page_fanning(page: dict, many) -> dict:
     return inspire_shell_facts.fanning_datasets(page, [implement_table_leaf(m) for m in many or ()])
+
 
 def implement_page_fanout_problems(page: dict, result_table: str, many, real=None, records: str = "records") -> list:
     fanning = implement_page_fanning(page, many)
@@ -24543,6 +25602,7 @@ def implement_page_fanout_problems(page: dict, result_table: str, many, real=Non
         print(f"[PAGE-FANOUT FIRED] page={page.get('id')} problems={len(problems)}", flush=True)
     return problems
 
+
 def implement_genie_answer_facts(result_table: str, columns: dict) -> list:
     names = {str(name).lower() for name in columns or {}}
     facts = [f"Every number you give names the rows it counts, such as the latest run of `{result_table}` only, every run, or a "
@@ -24552,6 +25612,7 @@ def implement_genie_answer_facts(result_table: str, columns: dict) -> list:
                      f"top rows of the latest run of `{result_table}` by `rank`, naming each row and its action; never answer that the "
                      "data holds no recommendation.")
     return facts
+
 
 def implement_scope_fact(result_table: str, columns) -> str:
     """What the App counts as open work, for the Genie Agent. Empty when the result table has no data_quality_flag."""
@@ -24574,6 +25635,7 @@ def implement_scope_fact(result_table: str, columns) -> str:
             f"{held_group}{snoozed_group}{closed_group}and the records that could not be checked (data_quality_flag is not 'ok'; say the reason the flag gives). "
             "Never count a record that could not be checked as open work.")
 
+
 def implement_run_scope_fact(scope, run_tables=None) -> str:
     """What a First-run build's Genie Agent is told about the rows it reads: the sample the latest run covered, in the words the run
     log recorded (the text of inspire_scope_record), and the records each source table gave that run. Empty for a full-data run or
@@ -24589,6 +25651,7 @@ def implement_run_scope_fact(scope, run_tables=None) -> str:
     return (f"This table is a First run sample, not every record: the latest run covered {text}{read}. "
             "Every count, total, average and list in the answer covers those records only. Say so in the answer and give the number "
             "of records it covers. Never extrapolate a count from the sample to the whole table.")
+
 
 def implement_build_run_scope(spark, result_table: str, use_case_id: str, run_id) -> tuple:
     """The First-run record and the per-table row counts that the run this build used (run_id, the run the build's outcome names)
@@ -24609,6 +25672,7 @@ def implement_build_run_scope(spark, result_table: str, use_case_id: str, run_id
     scope = next((s for s in segments if isinstance(s, dict) and "scope" in s and "text" in s), None)
     tables = [t for t in json.loads(rows[0].get("run_tables") or "[]") if isinstance(t, dict)]
     return scope, tables
+
 
 def implement_genie_space_grounding(space: dict, columns: dict, result_table: str, allowed=(), free_text_tokens=(),
                                     latest_filter: str = "", held: str = "", kept: str = "", guarded=None,
@@ -24666,6 +25730,7 @@ def implement_genie_space_grounding(space: dict, columns: dict, result_table: st
             texts[0]["content"] = joined.splitlines(keepends=True)
     return problems
 
+
 def _implement_genie_key_columns(condition: str, sides: dict):
     keys = {alias: [] for alias in sides}
     for part in re.split(r"\s+AND\s+", _IMPLEMENT_SQL_QUOTED_RE.sub(" ", condition).strip(), flags=re.I):
@@ -24678,15 +25743,18 @@ def _implement_genie_key_columns(condition: str, sides: dict):
             keys[alias.lower()].append(column)
     return keys
 
+
 def implement_result_repeats_sql(result_table: str, columns, suffix: str = "") -> str:
     keys = ", ".join(f"`{c}`" for c in columns)
     present = " AND ".join(f"`{c}` IS NOT NULL" for c in columns)
     return f"SELECT 1 AS repeated FROM {inspire_table_name(result_table, suffix)} WHERE {present} GROUP BY {keys} HAVING COUNT(*) > 1"
 
+
 class _ImplementGenieChecks(list):
     def __init__(self, *args):
         super().__init__(*args)
         self.parts = []
+
 
 def implement_genie_space_checks(space: dict, aliases: dict, result_table: str) -> list:
     """The checks of a space. The list's `.parts`, in step with the checks, is the part (benchmark, snippet, join spec) a check stands for
@@ -24740,6 +25808,7 @@ def implement_genie_space_checks(space: dict, aliases: dict, result_table: str) 
                                        "must be on one row, but some repeat across its rows and runs: choose the tag that matches the "
                                        "key's cardinality")}, ("of", join))
     return checks
+
 
 IMPLEMENT_APP_SHELL_VERSION = 1
 IMPLEMENT_APP_SHELL_MODULES = ("shell_redact", "shell_facts", "shell_sql", "shell_db", "shell_pg", "shell_alerts", "shell_build", "shell_actions", "shell_blocks", "shell_agent", "shell_core")
@@ -24828,6 +25897,7 @@ IMPLEMENT_DIGEST_RESULT = "{{QUERY_RESULT_TABLE}}"
 IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # the shell's app.yaml runs `uvicorn app:app`; the Apps platform installs only what requirements.txt names
 IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": "".join(f"{name}\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)}  # D-C68-4: the plan carries what the writer installs
 
+
 def implement_app_requirements(text) -> str:
     """requirements.txt as the App installs it: the lines the file holds, then each runtime package it does not name (C67-MVP-BUILD-FAIL)."""
     lines = [line for line in str(text or "").splitlines() if line.strip()]
@@ -24867,8 +25937,10 @@ IMPLEMENT_ALERT_VIBES_FILE = "vibes_not_done.json"
 IMPLEMENT_ARTIFACT_FILES = {"genie_space": "genie_space.json", "dashboard": IMPLEMENT_APP_PAGE_FILE, "app": IMPLEMENT_APP_PAGE_FILE,
                             "alert": "alert_condition.sql"}
 
+
 def implement_output_vibes(outputs, name: str) -> str:
     return str((outputs or {}).get(f"{name}_vibes") or "").strip()
+
 
 def implement_asset_scope(asset: str, impact=None) -> str:
     if asset.startswith("app:page:"):
@@ -24877,12 +25949,15 @@ def implement_asset_scope(asset: str, impact=None) -> str:
         return f"the chart {asset.split(':', 1)[1]} of the dashboard alone (the chart, KPI, table, filter or records list with that id)"
     return f"this {implement_asset_label(asset, impact)}"
 
+
 def implement_asset_heading(asset: str, impact=None, titles=None) -> str:
     label = implement_person_label(asset, impact, titles)
     return label[:1].upper() + label[1:]
 
+
 def implement_numbered_asks(asks) -> str:
     return "".join(f"{number}. {ask}\n" for number, ask in enumerate(asks or [], 1))
+
 
 def implement_asset_asks_text(asset: str, text: str, asks=None, apply: str = "", again=None) -> str:
     if not str(text or "").strip():
@@ -24893,6 +25968,7 @@ def implement_asset_asks_text(asset: str, text: str, asks=None, apply: str = "",
             + (f"\ngo/inspire split them into these asks{apply}:\n{implement_numbered_asks(asks).rstrip()}" if asks else "")
             + (f"\nThe last run missed these asks, so follow each one closely:\n{implement_numbered_asks(again).rstrip()}"
                if again else ""))
+
 
 def implement_rebuild_text(name: str, rebuild) -> str:
     if not rebuild:
@@ -24913,6 +25989,7 @@ def implement_rebuild_text(name: str, rebuild) -> str:
             lines.append("These asks of it are already done; keep them as they are:\n" + implement_numbered_asks(kept).rstrip())
     return "\n".join(lines) + "\n"
 
+
 def implement_held_text(held, assets) -> str:
     holding = [(ask, reason[len(IMPLEMENT_VIBES_NO_DATA):] if reason.startswith(IMPLEMENT_VIBES_NO_DATA) else reason)
                for asset, found in (held or {}).items() if asset in assets for ask, reason in found.items()]
@@ -24922,6 +25999,7 @@ def implement_held_text(held, assets) -> str:
             "or go/inspire could not check that it does: "
             + "; ".join(f"{n}. {a} ({r})" for n, (a, r) in enumerate(holding, 1)) + ". Never build them and never stand in for them "
             "with other columns or fixed numbers; build every other ask.")
+
 
 def implement_vibes_block(outputs, name: str, where: str, asks=None, rebuild=None, held=None) -> str:
     assets = implement_vibed_assets(outputs, name)
@@ -24945,6 +26023,7 @@ def implement_vibes_block(outputs, name: str, where: str, asks=None, rebuild=Non
             f"If an ask cannot be done within those checks, do every other ask and list each one you could not do in {where}, as "
             f'[{{"ask": "<the ask, word for word>", "reason": "<one sentence on why>"}}]; leave it out when you did every ask.\n')
 
+
 def implement_vibes_not_done(data, outputs, name: str) -> tuple:
     value = data.pop(IMPLEMENT_VIBES_NOT_DONE, None) if isinstance(data, dict) else None
     if not implement_vibed_assets(outputs, name) or value is None or value == []:
@@ -24962,12 +26041,14 @@ def implement_vibes_not_done(data, outputs, name: str) -> tuple:
             warnings.append(warning)
     return warnings, sorted(set(errors))
 
+
 IMPLEMENT_VIBES_SPLIT_SCHEMA = {"type": "object", "properties": {"asks": {"type": "array", "items": {"type": "object", "properties": {
     "ask": {"type": "string"}, "check": {"type": ["object", "array", "null"]}, "keep": {"type": "boolean"}, "where": {"type": "string"},
     "draws": {"type": "string"}}, "required": ["ask"]}}}, "required": ["asks"]}
 IMPLEMENT_VIBES_JUDGE_SCHEMA = {"type": "object", "properties": {"checks": {"type": "array", "items": {"type": "object", "properties": {
     "n": {"type": "integer"}, "status": {"type": "string", "enum": list(IMPLEMENT_VIBES_STATUSES)}, "evidence": {"type": "string"},
     "where": {"type": "string"}}, "required": ["n", "status", "evidence", "where"]}}}, "required": ["checks"]}
+
 
 def implement_vibes_split_prompt(asset: str, text: str, earlier=(), impact=None) -> str:
     return ("You turn what a customer asked for one part of a use case build into a numbered list of concrete asks. The customer's "
@@ -25013,6 +26094,7 @@ def implement_vibes_split_prompt(asset: str, text: str, earlier=(), impact=None)
             + "Reply with one JSON object and nothing else: {\"asks\": [{\"ask\": \"...\", \"check\": null, \"keep\": false, "
             "\"where\": \"\", \"draws\": \"\"}]}")
 
+
 IMPLEMENT_VIBE_ROUTE_SCHEMA = {"type": "object", "properties": {
     "routes": {"type": "array", "items": {"type": "object", "properties": {"ask": {"type": "integer"}, "asset": {"type": "string"},
                                                                           "words": {"type": "string"}},
@@ -25023,6 +26105,7 @@ IMPLEMENT_NOT_DECIDED = "not_decided"
 _IMPLEMENT_ASK_MARK_RE = re.compile(r"^\s*(?:[-*\u2022]|\d{1,3}[.)])\s+")
 _IMPLEMENT_ASK_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
 
+
 def implement_vibe_asks(text) -> list:
     asks = []
     for line in str(text or "").splitlines():
@@ -25032,9 +26115,11 @@ def implement_vibe_asks(text) -> list:
                 asks.append(ask)
     return asks
 
+
 def implement_not_decided_text(reason: str, version) -> str:
     return (f"go/inspire did not decide which part each ask of your vibe changes, because {reason}, so it built nothing of v{version}: "
             f"{IMPLEMENT_SEND_VIBE_AGAIN}")
+
 
 def implement_not_decided_entries(asks, reason: str, version) -> list:
     evidence = implement_not_decided_text(reason, version)[:1500]
@@ -25042,7 +26127,9 @@ def implement_not_decided_entries(asks, reason: str, version) -> list:
              **implement_checklist_texts(evidence), "rounds": 0, "tried": [], "checks": [], "published_anyway": None}
             for n, ask in enumerate(asks, 1)]
 
+
 IMPLEMENT_VIBE_NOTEBOOK_TARGET = "the analysis notebook that computes the results (columns, model, time windows, scoring)"
+
 
 def implement_vibe_targets(asset_status, outputs) -> dict:
     status, ticked, targets = asset_status or {}, outputs or {}, {}
@@ -25061,6 +26148,7 @@ def implement_vibe_targets(asset_status, outputs) -> dict:
         label = implement_person_label(asset, impact, implement_asset_titles(status))
         targets[asset] = label + (f" ({name})" if name and name not in label else "")
     return targets
+
 
 def implement_vibe_route_prompt(asks: list, targets: dict, first: bool = False) -> str:
     listed = "".join(f"- {asset}: {label}\n" for asset, label in targets.items())
@@ -25090,6 +26178,7 @@ def implement_vibe_route_prompt(asks: list, targets: dict, first: bool = False) 
             "Reply with one JSON object and nothing else: {\"routes\": [{\"ask\": <its number>, \"asset\": \"<id>\", \"words\": \"<the "
             "words of that ask this part does, word for word, or the whole ask>\"}]}")
 
+
 def implement_route_number(value):
     if isinstance(value, bool):
         return None
@@ -25099,8 +26188,10 @@ def implement_route_number(value):
         return int(value.strip())
     return value if isinstance(value, int) else None
 
+
 class ImplementVibeRouteError(ValueError):
     pass
+
 
 def implement_vibe_routes(parsed, targets: dict, asks: list) -> tuple:
     if not isinstance(parsed, dict):
@@ -25138,14 +26229,17 @@ def implement_vibe_routes(parsed, targets: dict, asks: list) -> tuple:
             routes[asset] = f"{routes[asset]}\n{words}" if asset in routes else words
     return routes, fallback
 
+
 IMPLEMENT_VIBE_DRAWERS = ("app", "dashboard")
 _IMPLEMENT_VIBE_DRAWN_RE = re.compile(r"(?i)\b(?:charts?|graphs?|plots?|kpis?|kpi\s+tiles?|number\s+tiles?)\b")
 _IMPLEMENT_VIBE_ROW_LIMIT_RE = re.compile(r"(?i)(?:\b(?:for|of|across|among|in|to|with)\s+)?(?:\bthe\s+)?(?:\bonly\s+)?\b(?:top|bottom|first|last|"
                                           r"highest|lowest|largest|smallest|best|worst)\s+\d+\b(?:\s+(?!and\b|or\b|by\b)[\w'-]+)?")
 
+
 def implement_vibe_drawer(targets: dict) -> str:
     return next((a for a in IMPLEMENT_VIBE_DRAWERS if a in targets),
                 next((a for a in targets if implement_asset_owner(a) in IMPLEMENT_VIBE_DRAWERS), ""))
+
 
 def implement_vibe_drawn_kind(ask) -> str:
     """The drawn part the ask names, in plain words: the word the route check matched (chart, graph, plot, KPI, number tile)."""
@@ -25153,6 +26247,7 @@ def implement_vibe_drawn_kind(ask) -> str:
     kind = " ".join(match.group(0).lower().split()) if match else "chart"
     kind = re.sub(r"\b(\w+?)s\b", r"\1", kind)
     return re.sub(r"\bkpi\b", "KPI", kind)
+
 
 def implement_vibe_drawn_routes(said: list, asks: list, targets: dict, fallback: list) -> list:
     drawer, out = implement_vibe_drawer(targets), []
@@ -25178,21 +26273,26 @@ def implement_vibe_drawn_routes(said: list, asks: list, targets: dict, fallback:
         out += [(number, a, w) for a, w in fixed]
     return out
 
+
 def implement_vibe_fallback_line(item: dict, titles=None) -> str:
     return (f"'{item['ask']}' went to the {implement_person_label(item['asset'], None, titles)}, because {item['reason']}, so Genie tries it there "
             f"with up to {IMPLEMENT_MAX_GENIE_ROUNDS} rounds")
+
 
 IMPLEMENT_VIBE_REBUILD_NOTE = "this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it"
 IMPLEMENT_VIBE_CORE_NOTES = {IMPLEMENT_NOTEBOOK: IMPLEMENT_VIBE_REBUILD_NOTE,
                              "ai_reasoning": "this ask changes the AI reasoning, so go/inspire runs the notebook again",
                              "value_formula": IMPLEMENT_VIBE_REBUILD_NOTE}
 
+
 def implement_vibe_sent_lines(routes: dict, fallback: list, first: bool, impact=None, titles=None) -> list:
     return [f"sent to {implement_asset_heading(asset, impact, titles)}: {words}"
             + (f"; {IMPLEMENT_VIBE_CORE_NOTES[asset]}" if asset in IMPLEMENT_VIBE_CORE_NOTES and not first else "")
             for asset, words in routes.items()] + [implement_vibe_fallback_line(item, titles) for item in fallback]
 
+
 IMPLEMENT_VIBE_UNDO = "Undo this earlier ask on the {label}, so the {label} is as it was before that ask: "
+
 
 def implement_removed_asks(previous_spec, spec) -> dict:
     after_out, rolling = (spec or {}).get("outputs") or {}, set((spec or {}).get("rollback_outputs") or {})
@@ -25213,17 +26313,21 @@ def implement_removed_asks(previous_spec, spec) -> dict:
             removed[asset] = gone
     return removed
 
+
 def implement_vibe_undoes(ask) -> bool:
     head = IMPLEMENT_VIBE_UNDO.split("{label}", 1)[0]
     return str(ask or "").strip().lower().startswith(head.lower())
+
 
 def implement_undo_routes(removed: dict, impact=None, titles=None) -> dict:
     return {asset: "\n".join(f"{IMPLEMENT_VIBE_UNDO.format(label=implement_person_label(asset, impact, titles))}'{ask}'" for ask in asks)
             for asset, asks in (removed or {}).items() if asks}
 
+
 IMPLEMENT_VIBE_GLOBAL_GROUPING_RE = re.compile(r"(?i)\b(?:global\s+grouping|no\s+grouping|grouping\s*(?:is\s+|:\s*|=\s*)all)\b")
 IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?:is\s+|:\s*|=\s*|by\s+))"
                                               r"([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)")
+
 
 def implement_vibe_grouping(asks) -> list:
     """The Groupings a vibe names, one per ask that names one: "Global grouping", "no grouping" and "grouping all" mean all, and "grouping
@@ -25240,13 +26344,16 @@ def implement_vibe_grouping(asks) -> list:
             named.append(value)
     return named
 
+
 def implement_apply_vibe_grouping(spec: dict, grouping: str) -> dict:
     """The Grouping a vibe names becomes the planned Grouping, so the widget default Genie writes and every run's proof follow it."""
     config = dict(spec.get("config") or {})
     return dict(spec, config=dict(config, widgets=dict(config.get("widgets") or {}, **{INSPIRE_GROUP_BY: grouping})))
 
+
 def implement_grouping_of(spec) -> str:
     return str(((spec or {}).get("config") or {}).get("widgets", {}).get(INSPIRE_GROUP_BY) or "").strip()
+
 
 def implement_drop_one_model_grouping(spec, technique, kind) -> tuple:
     """A one-model use case (segmentation) cannot group by columns, and the wizard never lets a person save one, so a column Grouping on its
@@ -25259,6 +26366,7 @@ def implement_drop_one_model_grouping(spec, technique, kind) -> tuple:
     return implement_apply_vibe_grouping(spec, INSPIRE_SETTING_ALL), (
         f"The proposed {INSPIRE_GROUP_BY} '{held}' was dropped: {INSPIRE_ONE_MODEL_REFUSED}. It is {INSPIRE_SETTING_ALL}.")
 
+
 def implement_keep_grouping(previous_spec, spec) -> dict:
     """A rebuild whose spec names no Grouping keeps the one the built version planned, so a vibe about another measure never re-plans the
     groups. A Grouping the vibe names is left to the vibe router, which applies it."""
@@ -25267,12 +26375,14 @@ def implement_keep_grouping(previous_spec, spec) -> dict:
         return spec
     return implement_apply_vibe_grouping(spec, held)
 
+
 def implement_grouping_default_problem(named: str, widgets) -> str:
     """The reason the built notebook's group_by default is not the Grouping the vibe names, or '' when it is the same."""
     held = next((str(w.get("default") or "").strip() for w in widgets or [] if isinstance(w, dict) and w.get("name") == INSPIRE_GROUP_BY), "")
     if not named or implement_choice_text(held) == implement_choice_text(named):
         return ""
     return f"the Grouping is {held or 'not set'}, not {named}"
+
 
 def implement_grouping_check(asset_status: dict, spec: dict, widgets) -> str:
     """Records a vibe Grouping the built notebook does not hold as a missed notebook ask, and returns the reason ('' when met)."""
@@ -25286,6 +26396,7 @@ def implement_grouping_check(asset_status: dict, spec: dict, widgets) -> str:
         {"ask": asks[0], "status": "missing", "evidence": problem}]
     asset_status[IMPLEMENT_NOTEBOOK] = record
     return problem
+
 
 def implement_apply_vibe_routes(spec: dict, routes: dict, impact=None, titles=None) -> tuple:
     outputs, data, retry, changed, errors = (dict(spec["outputs"]), dict(spec.get("data") or {}), list(spec.get("retry_outputs") or []),
@@ -25306,6 +26417,7 @@ def implement_apply_vibe_routes(spec: dict, routes: dict, impact=None, titles=No
             retry.append(asset)
     return dict(spec, outputs=outputs, data=data, retry_outputs=retry), changed, errors
 
+
 def implement_side_outputs(spec: dict, routes: dict, asset_status, assets) -> tuple:
     owners = [owner for owner in dict.fromkeys(implement_asset_owner(asset) for asset in routes)
               if owner in IMPLEMENT_OUTPUTS and (assets or {}).get(owner)]
@@ -25318,16 +26430,19 @@ def implement_side_outputs(spec: dict, routes: dict, asset_status, assets) -> tu
         (in_place if owner in IMPLEMENT_IN_PLACE_OUTPUTS or shared or hosted else side).append(owner)
     return side, in_place
 
+
 def implement_side_name(name: str, version: int, limit: int, separator: str) -> str:
     base = re.sub(rf"{re.escape(separator)}v[0-9]+$", "", " ".join(str(name or "").split()) if separator == " " else str(name or "").strip())
     suffix = f"{separator}v{int(version)}"
     return f"{base[:limit - len(suffix)].rstrip(' -')}{suffix}"
+
 
 def implement_side_names(outputs: dict, name: str, version: int, default_title: str) -> dict:
     if name == "app":
         return {"app_name": implement_side_name(outputs.get("app_name"), version, 30, "-")}
     key = f"{name}_name"
     return {key: implement_side_name(outputs.get(key) or default_title, version, 200, " ")}
+
 
 def implement_in_place_note(name: str, version, hosted: bool = False) -> str:
     why = ("a second alert would email the same people twice" if name in IMPLEMENT_IN_PLACE_OUTPUTS else
@@ -25336,10 +26451,12 @@ def implement_in_place_note(name: str, version, hosted: bool = False) -> str:
     return (f"{IMPLEMENT_OUTPUT_LABELS[name]}: changed in place, because {why}; its Versions can roll it back"
             + (f" to v{version}" if version else ""))
 
+
 def implement_kept_assets(asset_status) -> list:
     entry = (asset_status or {}).get("kept")
     listed = entry.get("assets") if isinstance(entry, dict) else None
     return [dict(item) for item in listed or [] if isinstance(item, dict) and item.get("output") in IMPLEMENT_OUTPUTS and item.get("id")]
+
 
 def implement_patched_spec(stored, changed_outputs: dict, notes=None):
     if isinstance(stored, str):
@@ -25352,6 +26469,7 @@ def implement_patched_spec(stored, changed_outputs: dict, notes=None):
     patched = dict(stored, outputs=dict(stored.get("outputs") or {}, **changed_outputs))
     return dict(patched, data=dict(stored.get("data") or {}, notes=notes)) if notes is not None else patched
 
+
 def implement_vibes_check(check):
     value = check.get("value") if isinstance(check, dict) else None
     if not isinstance(check, dict) or check.get("kind") not in IMPLEMENT_VIBES_CHECK_KINDS or isinstance(value, bool):
@@ -25360,14 +26478,17 @@ def implement_vibes_check(check):
         return check if any(v not in (None, "", []) for v in value.values()) else None
     return check if isinstance(value, (str, int, float)) and str(value).strip() else None
 
+
 def implement_vibes_checks_of(ask) -> list:
     check = ask.get("check") if isinstance(ask, dict) else None
     return [c for c in (check if isinstance(check, list) else [check]) if isinstance(c, dict)]
+
 
 def implement_vibes_check_name(check: dict) -> str:
     value = check.get("value")
     shown = ", ".join(f"{k} {v}" for k, v in value.items() if v not in (None, "", [])) if isinstance(value, dict) else str(value)
     return f"{check['kind']}: {shown}"[:200]
+
 
 def implement_vibes_asks(parsed) -> list:
     asks = []
@@ -25385,8 +26506,10 @@ def implement_vibes_asks(parsed) -> list:
         raise ValueError("the model split the vibes into no ask")
     return asks
 
+
 def implement_vibes_text(target) -> str:
     return target if isinstance(target, str) else json.dumps(target, ensure_ascii=False, sort_keys=True, default=str)
+
 
 class _ImplementHtmlText(HTMLParser):
     def __init__(self):
@@ -25408,16 +26531,19 @@ class _ImplementHtmlText(HTMLParser):
         if not self.skip and data.strip():
             self.parts.append(" ".join(data.split()))
 
+
 def implement_html_text(html) -> str:
     scan = _ImplementHtmlText()
     scan.feed(str(html or ""))
     scan.close()
     return " ".join(scan.parts)
 
+
 def implement_block_place_text(block: dict) -> str:
     place = block.get("place") if isinstance(block.get("place"), dict) else {}
     where, named = str(place.get("where") or "bottom"), str(place.get("of") or "")
     return f"at the page {where}" if where in ("top", "bottom") or not named else f"{where} {named}"
+
 
 def implement_page_blocks_seen(page) -> dict:
     seen = {}
@@ -25436,6 +26562,7 @@ def implement_page_blocks_seen(page) -> dict:
                             f"caption: {shown['caption']}" if shown["caption"] else "", kind="block")
     return seen
 
+
 def implement_page_widgets(page) -> dict:
     widgets = {}
     for group in ("kpis", "charts", "tables", "filters", "blocks"):
@@ -25445,6 +26572,7 @@ def implement_page_widgets(page) -> dict:
     if isinstance(page, dict) and isinstance(page.get("records"), dict):
         widgets["records"] = page["records"]
     return widgets
+
 
 def implement_vibes_target(asset: str, artifact) -> tuple:
     if asset.startswith("app:page:"):
@@ -25460,11 +26588,13 @@ def implement_vibes_target(asset: str, artifact) -> tuple:
         return found[widget], ""
     return artifact, ""
 
+
 IMPLEMENT_VIBES_CODE_KEYS = frozenset({"sql", "query", "expression", "condition_sql", "check_sql", "datasets", "sql_snippets", "answer"})
 IMPLEMENT_VIBES_ALREADY = "already there in the version before, so nothing needed to change for it: "
 IMPLEMENT_VIBES_CARRIED = "the version before recorded this ask met, and the check quoted only what it already showed: "
 IMPLEMENT_VIBES_GENERIC_WORDS = frozenset({"the", "a", "an", "this", "that", "its", "of", "on", "in", "table", "chart", "page", "list",
                                            "tile", "kpi", "widget", "section", "panel"})
+
 
 def implement_vibes_shown(node):
     if isinstance(node, dict):
@@ -25472,6 +26602,7 @@ def implement_vibes_shown(node):
     if isinstance(node, list):
         return [implement_vibes_shown(value) for value in node]
     return node
+
 
 def _implement_seen_lines(*values) -> list:
     lines = []
@@ -25483,6 +26614,7 @@ def _implement_seen_lines(*values) -> list:
                 lines.append(text)
     return lines
 
+
 def _implement_column_label(holder: dict, column: str) -> str:
     for key in ("columns", "detail"):
         for entry in holder.get(key) or []:
@@ -25492,6 +26624,7 @@ def _implement_column_label(holder: dict, column: str) -> str:
                 return column
     return str((holder.get("label_title") if column == holder.get("label") else "") or column.replace("_", " "))
 
+
 def _implement_holder_filters(holder: dict, records: bool, shell_sql) -> list:
     if shell_sql is not None:
         found = shell_sql.list_column_filters({"records": holder}) if records else shell_sql.table_column_filters(holder)
@@ -25500,6 +26633,7 @@ def _implement_holder_filters(holder: dict, records: bool, shell_sql) -> list:
     return [column for entry in (entries if isinstance(entries, list) else [])
             for column in [entry.get("column") if isinstance(entry, dict) else entry]
             if isinstance(column, str) and column and not (isinstance(entry, dict) and entry.get("off") is True)]
+
 
 def implement_column_filters(node, shell_sql=None) -> list:
     if not isinstance(node, dict):
@@ -25511,11 +26645,13 @@ def implement_column_filters(node, shell_sql=None) -> list:
              "choices": list(INSPIRE_PRIORITY_TIERS) if column == holder.get("tier") else []}
             for holder, records in holders for column in _implement_holder_filters(holder, records, shell_sql)]
 
+
 def _implement_seen_columns(holder: dict, shell_sql=None) -> list:
     lines = [entry.get("label") or entry.get("column") if isinstance(entry, dict) else entry
              for key in ("columns", "detail") for entry in holder.get(key) or []]
     return lines + [f"column filter: {found['label']}" + (f": {', '.join(found['choices'])}" if found["choices"] else "")
                     for found in implement_column_filters(holder, shell_sql)]
+
 
 def _implement_seen_filter(found: dict, tier: str = "") -> str:
     choices = [str(c) for key in ("options", "choices", "values") for c in found.get(key) or [] if isinstance(c, (str, int, float))]
@@ -25524,11 +26660,13 @@ def _implement_seen_filter(found: dict, tier: str = "") -> str:
     label = str(found.get("label") or found.get("id") or "")
     return f"{label}: {', '.join(choices)}" if choices and label else label
 
+
 def _implement_seen_put(seen: dict, key, name: str, title, node, *values, kind: str = "") -> None:
     lines = _implement_seen_lines(*values)
     if lines:
         seen[str(key)] = {"name": name, "aliases": [name, str(title or ""), str(key)], "lines": lines, "node": implement_vibes_shown(node),
                           "kind": kind}
+
 
 def implement_page_seen(page, shell_sql=None) -> dict:
     seen = {}
@@ -25573,6 +26711,7 @@ def implement_page_seen(page, shell_sql=None) -> dict:
         seen[key if key not in seen else f"block {key}"] = element
     return seen
 
+
 def implement_genie_seen(artifact) -> dict:
     seen = {}
     if not isinstance(artifact, dict):
@@ -25591,6 +26730,7 @@ def implement_genie_seen(artifact) -> dict:
                         [e.get("question") for e in told.get("example_question_sqls") or [] if isinstance(e, dict)])
     return seen
 
+
 def implement_alert_seen(artifact) -> dict:
     seen = {}
     if isinstance(artifact, dict):
@@ -25608,6 +26748,7 @@ def implement_alert_seen(artifact) -> dict:
                                 [IMPLEMENT_CLEARS_SHOWN[artifact["clears"]]])
     return seen
 
+
 def implement_rows_seen(rows) -> dict:
     seen = {}
     for index, row in enumerate(rows if isinstance(rows, list) else [], 1):
@@ -25616,6 +26757,7 @@ def implement_rows_seen(rows) -> dict:
             _implement_seen_put(seen, key, f"record {key}", key, row, [str(v) for k, v in row.items() if k != "record_key" and v is not None],
                                 kind="record")
     return seen
+
 
 def implement_vibes_seen(asset: str, artifact, shell_sql=None) -> dict:
     if asset in IMPLEMENT_ASSET_LABELS:
@@ -25637,20 +26779,25 @@ def implement_vibes_seen(asset: str, artifact, shell_sql=None) -> dict:
         return {widget: page[widget]}
     return implement_page_seen({"filters": [f for f in artifact.get("filters") or [] if isinstance(f, dict) and str(f.get("id")) == widget]}, shell_sql)
 
+
 def implement_vibes_seen_text(seen: dict) -> str:
     return "\n".join(f"[{key}] {element['name']}:\n" + "\n".join(f"- {line}" for line in element["lines"])
                      for key, element in (seen or {}).items())
 
+
 def _implement_vibes_token(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
 
 def _implement_vibes_tokens(text) -> frozenset:
     words = (_implement_vibes_token(t) for t in re.split(r"[^a-z0-9]+", str(text or "").lower()) if t)
     return frozenset(w for w in words if w not in IMPLEMENT_VIBES_GENERIC_WORDS)
 
+
 def implement_vibes_name_kind(name) -> str:
     words = [_implement_vibes_token(w) for w in re.split(r"[^a-z0-9]+", str(name or "").lower()) if w]
     return next((IMPLEMENT_VIBES_NAME_KINDS[w] for w in reversed(words) if w in IMPLEMENT_VIBES_NAME_KINDS), "")
+
 
 def implement_vibes_elements(seen: dict, name) -> list:
     if str(name or "") in seen:
@@ -25668,28 +26815,34 @@ def implement_vibes_elements(seen: dict, name) -> list:
     closeness = {key: rank for key, rank in closeness.items() if not rank[0]} or closeness
     return [[key for key, rank in closeness.items() if rank == ranked] for ranked in sorted(set(closeness.values()))]
 
+
 def implement_vibes_closest(seen: dict, name) -> list:
     ranked = implement_vibes_elements(seen, name)
     kinds = IMPLEMENT_VIBES_KIND_POOLS.get(implement_vibes_name_kind(name))
     first = ranked[0] if ranked else []
     return first if str(name or "") in seen or not kinds or all(seen[key].get("kind") in kinds for key in first) else []
 
+
 def implement_vibes_element(seen: dict, name) -> str:
     found = implement_vibes_closest(seen, name)
     return found[0] if len(found) == 1 else ""
+
 
 def _implement_vibes_anchored(text: str, phrase: str) -> bool:
     spots = [m.start() for m in re.finditer(re.escape(phrase), text, re.I)]
     return bool(spots) and all(IMPLEMENT_VIBES_ANCHOR_RE.search(text[:spot]) for spot in spots)
 
+
 def _implement_vibes_names_part(phrase: str) -> bool:
     words = {_implement_vibes_token(w) for w in re.split(r"[^a-z0-9]+", phrase.lower()) if w}
     return words - IMPLEMENT_VIBES_GENERIC_WORDS - set(IMPLEMENT_VIBES_NAME_KINDS) <= IMPLEMENT_VIBES_PART_WORDS
+
 
 def implement_vibes_named(ask: dict) -> str:
     text, where = (" ".join(str((ask or {}).get(key) or "").split()) for key in ("ask", "where"))
     phrases = ([where] if where else []) + [m.group(0) for m in IMPLEMENT_VIBES_NAMED_RE.finditer(text)]
     return next((p for p in phrases if not _implement_vibes_anchored(text, p) and not _implement_vibes_names_part(p)), "")
+
 
 def implement_vibes_draws(ask: dict) -> str:
     said = str((ask or {}).get("draws") or "").strip().lower()
@@ -25708,9 +26861,11 @@ def implement_vibes_draws(ask: dict) -> str:
         return "chart"
     return "table" if "column_filter" in kinds else ""
 
+
 def implement_vibes_quantified(ask: dict) -> str:
     found = IMPLEMENT_VIBES_QUANTIFIED_RE.search(str((ask or {}).get("ask") or ""))
     return _implement_vibes_token(found.group(1).lower()) if found else ""
+
 
 def implement_vibes_listed(ask: dict) -> list:
     listed, noun = implement_vibes_checks_of(ask), implement_vibes_quantified(ask)
@@ -25720,8 +26875,10 @@ def implement_vibes_listed(ask: dict) -> list:
     marked = {"chart": ("chart_type",), "table": ("column", "sort", "column_filter")}.get(noun, ())
     return [dict(c, all=True) if c.get("kind") in marked else c for c in listed]
 
+
 def implement_vibes_page_like(seen: dict) -> bool:
     return any(element.get("kind") in IMPLEMENT_VIBES_PAGE_KINDS for element in (seen or {}).values())
+
 
 def implement_vibes_scope(seen: dict, ask: dict, label: str, drawn: bool = True) -> tuple:
     phrase = implement_vibes_named(ask)
@@ -25741,8 +26898,10 @@ def implement_vibes_scope(seen: dict, ask: dict, label: str, drawn: bool = True)
                     f"the {word} the ask asks for")
     return [], f"the built {label} has no {word}, so nothing on it draws what the ask asks for"
 
+
 def implement_vibes_scope_name(seen: dict, keys) -> str:
     return " or the ".join(seen[key]["name"] for key in keys or [])
+
 
 def implement_definition_shape(value, drop=()):
     if isinstance(value, dict):
@@ -25752,6 +26911,7 @@ def implement_definition_shape(value, drop=()):
         return [implement_definition_shape(v, drop) for v in value]
     return " ".join(value.split()) if isinstance(value, str) else value
 
+
 def _implement_page_element_label(group: str, node: dict) -> str:
     if group == "page":
         return "page header"
@@ -25760,8 +26920,10 @@ def _implement_page_element_label(group: str, node: dict) -> str:
         return f"{named or 'records'} table"
     return f"{named} {(str(node.get('kind') or '') + ' block').strip() if group == 'blocks' else IMPLEMENT_PAGE_GROUP_WORDS[group]}"
 
+
 def _implement_page_items(page, group: str) -> list:
     return [item for item in (page.get(group) if isinstance(page, dict) else None) or [] if isinstance(item, dict) and item.get("id")]
+
 
 def implement_page_elements(page, records_dataset: str) -> dict:
     page = page if isinstance(page, dict) else {}
@@ -25782,6 +26944,7 @@ def implement_page_elements(page, records_dataset: str) -> dict:
         found["records"] = element("records", "records", page["records"], (records_dataset,))
     return found
 
+
 def implement_genie_space_elements(artifact) -> dict:
     artifact = artifact if isinstance(artifact, dict) else {}
     space = artifact.get("serialized_space") if isinstance(artifact.get("serialized_space"), dict) else {}
@@ -25796,8 +26959,10 @@ def implement_genie_space_elements(artifact) -> dict:
     return {key: {"group": key, "id": key, "node": node, "label": IMPLEMENT_GENIE_SPACE_PARTS[key], "order": 0,
                   "definition": implement_definition_shape(node, ("id",)), "datasets": {}} for key, node in nodes.items()}
 
+
 def implement_output_elements(name: str, artifact, records_dataset: str) -> dict:
     return implement_genie_space_elements(artifact) if name == "genie_space" else implement_page_elements(artifact, records_dataset)
+
 
 def _implement_page_target_keys(seen_key: str, elements: dict) -> set:
     if seen_key == "filters":
@@ -25808,6 +26973,7 @@ def _implement_page_target_keys(seen_key: str, elements: dict) -> set:
     ident = seen_key[len("block "):] if block else seen_key
     return {f"{group}:{ident}" for group in (("blocks",) if block else IMPLEMENT_PAGE_ELEMENT_GROUPS) if f"{group}:{ident}" in elements}
 
+
 def implement_vibes_added_group(ask):
     text = " ".join(str((ask or {}).get("ask") or "").split())
     if not IMPLEMENT_VIBES_ADD_RE.match(text):
@@ -25817,6 +26983,7 @@ def implement_vibes_added_group(ask):
     if not kind and draws in IMPLEMENT_VIBES_KIND_GROUPS and not IMPLEMENT_VIBES_ADDED_PARTS_RE.search(text):
         kind = draws
     return IMPLEMENT_VIBES_KIND_GROUPS.get(kind or implement_vibes_name_kind((ask or {}).get("where")))
+
 
 def implement_vibes_ask_names(ask) -> list:
     where = " ".join(str((ask or {}).get("where") or "").split())
@@ -25831,6 +26998,7 @@ def implement_vibes_ask_names(ask) -> list:
     return [p for p in dict.fromkeys(phrase for phrase, _start in found)
             if p not in placed and _implement_vibes_tokens(p) and not _implement_vibes_names_part(p)]
 
+
 def implement_vibes_ask_keys(seens, ask) -> tuple:
     names, keys = implement_vibes_ask_names(ask), set()
     adds = bool(IMPLEMENT_VIBES_ADD_RE.match(" ".join(str((ask or {}).get("ask") or "").split())))
@@ -25843,6 +27011,7 @@ def implement_vibes_ask_keys(seens, ask) -> tuple:
             found = {(n, key) for n, key in found if seens[n][key].get("kind") in kinds}
         keys |= {key for _n, key in found}
     return keys, names
+
 
 def implement_untargeted_targets(name: str, asks, prior, new, records_dataset: str, shell_sql=None):
     asks = [(asset, ask) for asset, ask in asks or [] if isinstance(ask, dict)]
@@ -25884,11 +27053,13 @@ def implement_untargeted_targets(name: str, asks, prior, new, records_dataset: s
         groups |= {IMPLEMENT_ADDED_BY_CHECK[c["kind"]] for c in implement_vibes_checks_of(ask) if c.get("kind") in IMPLEMENT_ADDED_BY_CHECK}
     return {"keys": keys, "adds": adds, "groups": groups, "allow": allow}
 
+
 def _implement_shown_value(value) -> str:
     if value is None:
         return "none"
     text = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str) if isinstance(value, (dict, list)) else str(value)
     return text if len(text) <= 60 else text[:57] + "..."
+
 
 def implement_element_change_text(old: dict, now: dict) -> str:
     before, after = old["definition"], now["definition"]
@@ -25898,8 +27069,10 @@ def implement_element_change_text(old: dict, now: dict) -> str:
              if _implement_dataset_moved(old["datasets"].get(dataset), now["datasets"].get(dataset))]
     return f"changed the {old['label']}: " + "; ".join(said[:5])
 
+
 def _implement_prior_datasets(prior) -> set:
     return {str(d["name"]) for d in (prior.get("datasets") if isinstance(prior, dict) else None) or [] if isinstance(d, dict) and d.get("name")}
+
 
 def _implement_without_new_wiring(element, known: set):
     columns = element["node"].get("columns") if element and element["group"] == "filters" else None
@@ -25909,8 +27082,10 @@ def _implement_without_new_wiring(element, known: set):
     return dict(element, node=node, definition=implement_definition_shape(node),
                 datasets={k: v for k, v in element["datasets"].items() if k in known})
 
+
 IMPLEMENT_SQL_FROM_RE = re.compile(r"(?i)\bfrom\b")
 IMPLEMENT_SQL_DISTINCT_RE = re.compile(r"(?i)\bdistinct\b")
+
 
 def _implement_select_items(select: str) -> list:
     items, depth, current = [], 0, []
@@ -25923,6 +27098,7 @@ def _implement_select_items(select: str) -> list:
             current.append(char)
     items.append(" ".join("".join(current).split()).lower())
     return [item for item in items if item]
+
 
 def implement_query_widened(old, new) -> bool:
     old, new = " ".join(str(old or "").split()), " ".join(str(new or "").split())
@@ -25942,13 +27118,16 @@ def implement_query_widened(old, new) -> bool:
         return False
     return all(item in new_items for item in old_items)
 
+
 def _implement_dataset_moved(before, after) -> bool:
     return before != after and not implement_query_widened(before, after)
+
 
 def _implement_reads_changed(old: dict, now: dict) -> bool:
     return old["definition"] != now["definition"] or any(
         _implement_dataset_moved(old["datasets"].get(dataset), now["datasets"].get(dataset))
         for dataset in set(old["datasets"]) | set(now["datasets"]))
+
 
 def implement_untargeted_changes(name: str, prior, new, targets, records_dataset: str) -> list:
     if targets is None:
@@ -25979,11 +27158,13 @@ def implement_untargeted_changes(name: str, prior, new, targets, records_dataset
                     for key, now in zip(stays, placed) if key != now and key not in changed]
     return changes
 
+
 def _implement_put(holder: dict, key: str, value) -> None:
     if value is None:
         holder.pop(key, None)
     else:
         holder[key] = json.loads(json.dumps(value, default=str))
+
 
 def _implement_put_genie_part(artifact: dict, element: dict) -> None:
     node, space = element["node"], artifact.setdefault("serialized_space", {})
@@ -26002,6 +27183,7 @@ def _implement_put_genie_part(artifact: dict, element: dict) -> None:
             told.pop(key)
         for key, value in node.items():
             _implement_put(space if key == "data_sources" else told, key, value)
+
 
 def _implement_put_page_element(page: dict, prior: dict, element: dict) -> None:
     group, node = element["group"], json.loads(json.dumps(element["node"], default=str))
@@ -26022,10 +27204,12 @@ def _implement_put_page_element(page: dict, prior: dict, element: dict) -> None:
         items.insert(max([ids.index(e) + 1 for e in earlier if e in ids], default=0), node)
     page[group] = items
 
+
 def _implement_drop_page_element(page: dict, element: dict) -> None:
     if element["group"] in IMPLEMENT_PAGE_ELEMENT_GROUPS:
         page[element["group"]] = [item for item in page.get(element["group"]) or []
                                   if not (isinstance(item, dict) and str(item.get("id")) == element["id"])]
+
 
 def _implement_put_dataset(page: dict, dataset: dict) -> None:
     rows = list(page.get("datasets") or [])
@@ -26037,6 +27221,7 @@ def _implement_put_dataset(page: dict, dataset: dict) -> None:
         rows.append(copy)
     page["datasets"] = rows
 
+
 def _implement_page_reorder(page: dict, group: str, order: list) -> None:
     items = list(page.get(group) or [])
     slots = [n for n, item in enumerate(items) if isinstance(item, dict) and str(item.get("id")) in order]
@@ -26044,6 +27229,7 @@ def _implement_page_reorder(page: dict, group: str, order: list) -> None:
     for n, ident in zip(slots, [i for i in order if i in by_id]):
         items[n] = by_id[ident]
     page[group] = items
+
 
 def _implement_keep_new_wiring(page: dict, element, known: set) -> None:
     columns = element["node"].get("columns") if element and element["group"] == "filters" else None
@@ -26053,6 +27239,7 @@ def _implement_keep_new_wiring(page: dict, element, known: set) -> None:
         if isinstance(item, dict) and str(item.get("id")) == element["id"]:
             kept = item.get("columns") if isinstance(item.get("columns"), dict) else {}
             item["columns"] = dict(kept, **{k: v for k, v in columns.items() if k not in known})
+
 
 def implement_restore_untargeted(name: str, prior, new, changes, targets, records_dataset: str) -> tuple:
     merged = json.loads(json.dumps(new, default=str))
@@ -26104,6 +27291,7 @@ def implement_restore_untargeted(name: str, prior, new, changes, targets, record
         merged["datasets"] = [d for d in merged.get("datasets") or [] if not (isinstance(d, dict) and str(d.get("name")) in gone)]
     return merged, restored, blocked
 
+
 def implement_untargeted_repair(name: str, blocked: list) -> str:
     listed = "".join(f"- the {item['label']}: you {item['what']}, and go/inspire could not put it back because {item['reason']}. As it "
                      f"was: {json.dumps(item.get('was'), ensure_ascii=False, default=str)[:2000]}\n" for item in blocked)
@@ -26113,9 +27301,11 @@ def implement_untargeted_repair(name: str, blocked: list) -> str:
             "its own instead of changing the shared one. Change only what the asks name. Your files from that attempt are in your "
             "working folder: change them rather than starting over, and write them again.")
 
+
 def implement_untargeted_missed(name: str, blocked: list) -> str:
     return (f"the {IMPLEMENT_OUTPUT_LABELS[name]} changed what no ask targets, and go/inspire could not put it back: "
             + "; ".join(f"the {item['label']} ({item['reason']})" for item in blocked))
+
 
 def _implement_untargeted_entry(name: str, item: dict, built: str, version, fixed: bool, rounds: int) -> dict:
     evidence = (f"Genie {item['what']}; go/inspire put it back as {built} built it" if fixed else
@@ -26124,6 +27314,7 @@ def _implement_untargeted_entry(name: str, item: dict, built: str, version, fixe
             "where": f"the {item['label']}", "status": "met" if fixed else "not_met",
             "kind": IMPLEMENT_SELF_FIX_KIND if fixed else IMPLEMENT_UNREQUESTED_KIND, **implement_checklist_texts(evidence[:1500]), "rounds": rounds,
             "tried": [], "checks": [], "published_anyway": None}
+
 
 def implement_untargeted_entries(found, version) -> list:
     entries = []
@@ -26134,7 +27325,9 @@ def implement_untargeted_entries(found, version) -> list:
                     for item in record.get("blocked") or []]
     return entries
 
+
 IMPLEMENT_AS_IS_RE = re.compile(r"^(?:rebuild|recreate|keep|leave)\b.*\bas(?: it)? (?:is|was)(?: now)?[.!]?$", re.IGNORECASE)
+
 
 def implement_vibes_as_is_ask(ask) -> dict:
     """An ask to rebuild or keep the part as it is changes nothing, so it is a keep ask with no element or check to name. The split
@@ -26144,14 +27337,17 @@ def implement_vibes_as_is_ask(ask) -> dict:
         return ask
     return dict(ask, keep=True, check=None, where="")
 
+
 def implement_vibes_keeps_rest(ask) -> bool:
     return isinstance(ask, dict) and bool(ask.get("keep")) and not " ".join(str(ask.get("where") or "").split())
+
 
 def implement_as_is_only(asks) -> bool:
     """True when every ask of a part keeps it as it is (REQ-204): the last published copy is reused with no Genie round."""
     return bool(asks) and all(
         isinstance(ask, dict) and ask.get("keep") and ask.get("check") is None and not " ".join(str(ask.get("where") or "").split())
         and IMPLEMENT_AS_IS_RE.match(" ".join(str(ask.get("ask") or "").split())) for ask in asks)
+
 
 def implement_vibes_rest_kept(name: str, asks, prior, new, label: str, shell_sql=None):
     records = "" if name == "genie_space" else shell_sql.RECORDS_DATASET if shell_sql is not None else None
@@ -26167,8 +27363,10 @@ def implement_vibes_rest_kept(name: str, asks, prior, new, label: str, shell_sql
     return "missing", (f"the {changes[0]['label']} is not as the version before built it, and no other ask names it: Genie "
                        f"{changes[0]['what']}{more}")[:500]
 
+
 def _implement_vibes_said_word(text: str, word: str) -> bool:
     return bool(word) and re.search(rf"(?<!\w){re.escape(word.lower())}(?!\w)", text) is not None
+
 
 def implement_vibes_cited_keys(seens, text) -> set:
     said = " ".join(str(text or "").split()).lower()
@@ -26176,6 +27374,7 @@ def implement_vibes_cited_keys(seens, text) -> set:
             if _implement_vibes_said_word(said, key) or any(_implement_vibes_said_word(said, " ".join(str(alias).split()))
                                                             for alias in element["aliases"]
                                                             if _implement_vibes_tokens(alias) - set(IMPLEMENT_VIBES_NAME_KINDS))}
+
 
 def implement_vibes_targeted_keys(seens, asks) -> set:
     prior, new = [seen or {} for seen in (list(seens) + [{}, {}])[:2]]
@@ -26198,6 +27397,7 @@ def implement_vibes_targeted_keys(seens, asks) -> set:
             keys.add(key)
     return keys
 
+
 def implement_vibes_cites_only_elements(seens, where, evidence) -> bool:
     where = " ".join(str(where or "").split())
     if where and not any(where in (seen or {}) for seen in seens):
@@ -26213,6 +27413,7 @@ def implement_vibes_cites_only_elements(seens, where, evidence) -> bool:
             return False
     return True
 
+
 def implement_vibes_rest_cited(verdict, cited_text: str, asks, seen: dict, earlier, label: str) -> tuple:
     if not verdict or verdict[0] != "missing" or earlier is None:
         return verdict
@@ -26225,6 +27426,7 @@ def implement_vibes_rest_cited(verdict, cited_text: str, asks, seen: dict, earli
     return "done", (f"the only change the check names on the built {label} is the {named}, which another ask targets, so "
                     f"everything else is kept: {verdict[1]}")[:500]
 
+
 def implement_guarded_outputs(previous, current, plan) -> list:
     if not previous or plan.get("refill"):
         return []
@@ -26235,15 +27437,19 @@ def implement_guarded_outputs(previous, current, plan) -> list:
             and implement_merge_target(before, name) == implement_merge_target(outputs, name)
             and all(before.get(o) == outputs.get(o) for o in IMPLEMENT_OUTPUT_OPTIONS[name] if not o.endswith("_vibes"))]
 
+
 def _implement_vibes_shows(element: dict) -> str:
     return " ".join(" ".join(element["lines"]).split()).lower()
+
 
 def _implement_vibes_quoted(evidence) -> str:
     quoted = re.sub(r"^(?:[-*]\s+)+", "", " ".join(str(evidence or "").split()))
     return quoted[1:-1].strip() if len(quoted) > 1 and quoted[0] == quoted[-1] and quoted[0] in "\"'" else quoted
 
+
 def _implement_vibes_quote(text: str, start: int, end: int) -> str:
     return " ".join(text[max(0, start - 60):end + 60].split())
+
 
 IMPLEMENT_CHART_TYPE_WORDS = {"column": "bar", "vertical_bar": "bar", "stacked_column": "stacked_bar", "doughnut": "donut",
                               "heat_map": "heatmap", "scatterplot": "scatter", "grouped_column": "grouped_bar",
@@ -26254,12 +27460,15 @@ IMPLEMENT_VIBES_RECORD_COLUMNS = ("rank", "label", "sublabel", "tier", "reasons"
 IMPLEMENT_VIBES_SQL_FILTER_RE = re.compile(r"(?is)\b(?:where|having|qualify)\b(.*?)(?=\b(?:group\s+by|order\s+by|limit|window|union|intersect|"
                                            r"except|having|qualify)\b|[);]|$)")
 
+
 def implement_chart_type_name(value) -> str:
     words = "_".join(re.sub(r"(?i)\b(?:charts?|graphs?|plots?|diagrams?)\b", " ", str(value or "")).lower().split())
     return IMPLEMENT_CHART_TYPE_WORDS.get(words, words)
 
+
 def implement_chart_kind_problem(value, chart_types, label: str) -> str:
     return f"the {label} cannot draw a {value} chart: it draws {', '.join(chart_types)} charts"
+
 
 def implement_drawable_chart_types(types) -> tuple:
     types = tuple(types)
@@ -26268,12 +27477,14 @@ def implement_drawable_chart_types(types) -> tuple:
     at = types.index("stacked_bar") + 1 if "stacked_bar" in types else len(types)
     return types[:at] + ("grouped_bar",) + types[at:]
 
+
 def implement_chart_kinds(chart: dict) -> set:
     kind = str(chart.get("type") or "").lower()
     series = isinstance(chart.get("series"), dict) and bool(chart["series"].get("column"))
     many = series or (isinstance(chart.get("y"), list) and len(chart["y"]) > 1)
     kinds = {kind, {"stacked_bar": "bar", "stacked_area": "area", "pie": "donut"}.get(kind, kind)}
     return kinds | ({"grouped_bar"} if kind == "bar" and many else set())
+
 
 def implement_chart_type_words(chart: dict) -> list:
     if not str(chart.get("type") or "").strip():
@@ -26283,6 +27494,7 @@ def implement_chart_type_words(chart: dict) -> list:
     words += sorted(word for word, normal in IMPLEMENT_CHART_TYPE_WORDS.items() if normal in kinds)
     return list(dict.fromkeys(w.replace("_", " ") for w in words if w))
 
+
 def implement_chart_order(chart: dict) -> str:
     x = chart.get("x") if isinstance(chart.get("x"), dict) else {}
     if chart.get("type") in ("scatter", "heatmap", "donut", "pie"):
@@ -26291,6 +27503,7 @@ def implement_chart_order(chart: dict) -> str:
         return "x_asc"
     order = "value_desc" if chart.get("type") == "pareto" else chart.get("sort", "value_desc")
     return order if order in IMPLEMENT_CHART_ORDERS else ""
+
 
 def _implement_vibes_chart_order(chart: dict) -> str:
     order = implement_chart_order(chart)
@@ -26303,13 +27516,16 @@ def _implement_vibes_chart_order(chart: dict) -> str:
     named = " ".join(f"{y.get('label') or ''} {y.get('expression') or ''}" if isinstance(y, dict) else str(y or "") for y in ys)
     return " ".join(f"{order} by {named}".split())
 
+
 def implement_vibes_page_node(node) -> bool:
     return isinstance(node, dict) and any(key in node for key in IMPLEMENT_VIBES_PAGE_NODE_KEYS)
+
 
 def _implement_vibes_column_holders(node: dict) -> list:
     holders = [node] if any(key in node for key in ("columns", "detail", "x", "y")) else []
     holders += [node["records"]] if isinstance(node.get("records"), dict) else []
     return holders + [item for group in ("tables", "charts") for item in node.get(group) or [] if isinstance(item, dict)]
+
 
 def _implement_vibes_holder_columns(holder: dict) -> list:
     found = [(e.get("column"), e.get("label")) if isinstance(e, dict) else (e, e) for key in ("columns", "detail") for e in holder.get(key) or []]
@@ -26320,19 +27536,23 @@ def _implement_vibes_holder_columns(holder: dict) -> list:
         found += [(holder.get(key), holder.get("label_title") if key == "label" else "") for key in IMPLEMENT_VIBES_RECORD_COLUMNS]
     return [(str(column), str(shown or column)) for column, shown in found if isinstance(column, str) and column]
 
+
 def _implement_vibes_column_words(text) -> str:
     # RC6-D-03: case, underscores, spaces and camelCase are one spelling (paymentMethod = payment_method = Payment Method).
     return " ".join(re.sub(r"[_\s]+", " ", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", str(text))).split()).lower()
+
 
 def implement_vibes_value_columns(item: dict, queries: dict) -> list:
     sql = _INSPIRE_KIND_QUOTED_RE.sub(" ", queries.get(str(item.get("dataset")), ""))
     filters = " ".join(found.group(1) for found in IMPLEMENT_VIBES_SQL_FILTER_RE.finditer(sql))
     return implement_kind_columns(f"{item.get('expression') or ''} {filters}")
 
+
 def implement_vibes_column_used(check: dict, seen) -> str:
     wanted = _implement_vibes_column_words(check.get("value"))
     return next((f"the {element['name']} works out its number from the column {column}" for element in (seen or {}).values()
                  for column in element.get("uses") or [] if wanted and _implement_vibes_column_words(column) == wanted), "")
+
 
 def _implement_vibes_titled(holder: dict, wanted: str) -> bool:
     title = holder.get("title")
@@ -26341,6 +27561,7 @@ def _implement_vibes_titled(holder: dict, wanted: str) -> bool:
     measured = {w for c, s in _implement_vibes_holder_columns(holder) for w in re.split(r"[^a-z0-9]+", _implement_vibes_column_words(f"{c} {s}")) if w}
     asked = {w for w in re.split(r"[^a-z0-9]+", wanted) if w} - IMPLEMENT_VIBES_GENERIC_WORDS - {"total", "sum", "count"}
     return bool(asked & measured)
+
 
 def implement_vibes_column_fact(check: dict, node: dict, label: str) -> tuple:
     plain = _implement_vibes_column_words
@@ -26362,11 +27583,13 @@ def implement_vibes_column_fact(check: dict, node: dict, label: str) -> tuple:
     hit = next((shows[id(h)] for h in holders if shows[id(h)]), "")
     return ("done", hit) if hit else ("missing", f"the built {label} names no column {check.get('value')}")
 
+
 def implement_served_rows(shell, headers: dict, page: dict) -> list:
     """The rows the served App's decision list returns for its first read (no filters). Tables have no served read here."""
     if not page.get("records"):
         return []
     return list((shell.records(headers, {"page": page["id"]}) or {}).get("rows") or [])
+
 
 def implement_served_pages(shell, headers: dict, problem, errors: tuple) -> tuple:
     """(metas, served, failed): each page's served filters and first rows. A read that fails names its page ("page <id>: ..."), so
@@ -26382,6 +27605,7 @@ def implement_served_pages(shell, headers: dict, problem, errors: tuple) -> tupl
             failed.append(f"page {page['id']}: {detail}")
     return metas, served, failed
 
+
 def implement_served_page(meta: dict, problem, rows=None) -> dict:
     """What the served App shows of one page: its page filters, its column filters per holder ("records" for the list, the table
     id for each table), and the columns the served decision list shows ("shown": None when it returned no rows, so the spec judges)."""
@@ -26393,6 +27617,7 @@ def implement_served_page(meta: dict, problem, rows=None) -> dict:
     held.update({str(table): entries(items or []) for table, items in (columns.get("tables") or {}).items()})
     return {"filters": {str(f["id"]): {"label": str(f.get("label") or ""), "problem": problem(f)} for f in meta.get("filters") or []},
             "columns": held, "shown": sorted({str(key) for row in rows for key in row}) if rows else None}
+
 
 def _implement_vibes_served_filter(value: str, page: dict, label: str, served: dict) -> tuple:
     word = re.compile(rf"(?i)(?<![A-Za-z0-9_]){re.escape(value)}(?![A-Za-z0-9_])")
@@ -26407,6 +27632,7 @@ def _implement_vibes_served_filter(value: str, page: dict, label: str, served: d
     if entry.get("problem"):
         return "missing", f"the served {label} has the filter {fid} on {value}, but {entry['problem']}"
     return "done", f"filter {fid} on {value}: the served {label} lists it with its options"
+
 
 def implement_vibes_fact(check, target, label: str, chart_types=(), seen=None, shell_sql=None, served=None) -> tuple:
     if not isinstance(check, dict) or target is None:
@@ -26516,18 +27742,22 @@ def implement_vibes_fact(check, target, label: str, chart_types=(), seen=None, s
         return "done", f"{hit[0]}: {hit[1]}"
     return "missing", f"the built {label} orders by " + ", ".join(f"{p} {v}" for p, v in orders) + f", never by {value}"
 
+
 def _implement_vibes_sort_text(node: dict, sort: dict, shell_sql=None) -> str:
     shown = dict(_implement_vibes_holder_columns(node))
     if shell_sql is not None:
         shown.update({column: entry[0] for column, entry in shell_sql.list_shown(node).items()})
     return " ".join([str(sort["key"]), str(shown.get(sort["key"]) or ""), str(sort.get("dir") or "asc")]).replace("  ", " ")
 
+
 def _implement_vibes_blocks(node) -> list:
     return [b for b in (node.get("blocks") or [] if isinstance(node, dict) else []) if isinstance(b, dict) and b.get("id")]
+
 
 def _implement_block_shown(block: dict) -> str:
     return (f"block {block['id']}: {block.get('kind')} {implement_block_place_text(block)}, {block.get('width') or 'full'} width, "
             f"aligned {block.get('align') or 'left'}")
+
 
 def implement_block_gate(value, blocks: list, label: str):
     asked = value if isinstance(value, dict) else {"kind": value}
@@ -26548,6 +27778,7 @@ def implement_block_gate(value, blocks: list, label: str):
     return False, (f"no block on the built {label} is {', '.join(f'{k} {v}' for k, v in wanted.items())}; its blocks are "
                    + ("; ".join(_implement_block_shown(b) for b in blocks) or "none"))
 
+
 def implement_color_gate(value, node, label: str, look=None, blocks=None):
     wanted = str(value or "").strip().lower()
     if not wanted or not isinstance(node, dict):
@@ -26561,6 +27792,7 @@ def implement_color_gate(value, node, label: str, look=None, blocks=None):
         return True, f"the built {label} shows {wanted}: {hit}"
     shown = ", ".join(f"{k} {v}" for k, v in held.items() if v)
     return False, f"the built {label} shows no {wanted}" + (f"; it sets {shown}" if shown else "")
+
 
 def _implement_column_filter_verdict(wanted: str, title: str, filters: list, shown: list, served_shown=None) -> tuple:
     by_column = {f["column"]: f for f in filters}
@@ -26580,10 +27812,12 @@ def _implement_column_filter_verdict(wanted: str, title: str, filters: list, sho
     hit = next((f for f in filters if wanted in (str(f["column"]).lower(), str(f["label"]).lower())), None)
     return (True, f"the {title} table has a column filter on {hit['label']}") if hit else (False, "")
 
+
 def _implement_served_holder_filters(served_columns: dict) -> list:
     """The column filters the served App shows on one holder: the working ones, as the spec gate's filter entries."""
     return [{"column": column, "label": entry.get("label") or column} for column, entry in (served_columns or {}).items()
             if not entry.get("problem")]
+
 
 def implement_column_filter_gate(value, node, label: str, shell_sql, table="", every: bool = False, served=None):
     """served: the served App's page entry (implement_served_page), or None to judge the spec. Its column filters and the columns its
@@ -26620,6 +27854,7 @@ def implement_column_filter_gate(value, node, label: str, shell_sql, table="", e
                    + "; ".join(v[1] or f"the {title} table filters " + (", ".join(str(f["label"]) for f in filters) or "nothing")
                                for v, (_ident, title, filters, _shown, _served) in zip(verdicts, holders)))
 
+
 def implement_schedule_gate(value, node, label: str):
     lines = node.get("schedule") if isinstance(node, dict) else None
     found = re.fullmatch(r"\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*", str(value or "").lower())
@@ -26635,6 +27870,7 @@ def implement_schedule_gate(value, node, label: str):
         return True, hit
     return False, f"the built {label} shows '{lines[-1] if lines else 'no schedule'}', not a run {at}"
 
+
 def implement_clears_gate(value, node, label: str):
     wanted = implement_clears_wanted(value)
     if not isinstance(node, dict) or not isinstance(node.get("clears"), bool) or wanted is None:
@@ -26643,12 +27879,14 @@ def implement_clears_gate(value, node, label: str):
     return ((True, IMPLEMENT_CLEARS_SHOWN[held]) if held == wanted
             else (False, f"the built {label} {IMPLEMENT_CLEARS_SHOWN[held][0].lower()}{IMPLEMENT_CLEARS_SHOWN[held][1:]}, not what was asked"))
 
+
 def implement_recipient_gate(value, node, label: str):
     if not isinstance(node, dict) or not any(k in node for k in ("recipients", "destinations")):
         return None
     wanted, held = str(value or "").strip().lower(), [str(r) for r in list(node.get("recipients") or []) + list(node.get("destinations") or [])]
     hit = next((r for r in held if r.lower() == wanted), None)
     return (True, f"Sent to {hit}") if hit else (False, f"the built {label} is sent to {', '.join(held) or 'no one'}, not {value}")
+
 
 def implement_result_fact_text(column: str, held: dict) -> str:
     if not held.get("exists"):
@@ -26665,6 +27903,7 @@ def implement_result_fact_text(column: str, held: dict) -> str:
     except (TypeError, ValueError):
         return text
     return text + f", over {days} day{'' if days == 1 else 's'}"
+
 
 def implement_result_gate(value, facts, label: str):
     asked = value if isinstance(value, dict) else {"column": value}
@@ -26686,6 +27925,7 @@ def implement_result_gate(value, facts, label: str):
     if absent:
         return False, f"{text}: it never holds {', '.join(absent)}"
     return True, text
+
 
 def implement_vibes_gate(check: dict, target, named: str, label: str, tools: dict):
     kind, value = check["kind"], check.get("value")
@@ -26727,23 +27967,29 @@ def implement_vibes_gate(check: dict, target, named: str, label: str, tools: dic
         return implement_clears_gate(value, target, label)
     return None
 
+
 def implement_ask_identity(asset, where, ask) -> str:
     shown = lambda text: " ".join(str(text or "").split()).lower()
     return hashlib.sha256("\n".join((str(asset or ""), shown(where), shown(ask))).encode("utf-8")).hexdigest()[:16]
+
 
 def implement_vibes_met(record, asset) -> set:
     return {implement_ask_identity(asset, c.get("where"), c.get("ask")) for c in (record or {}).get("vibes_checks") or []
             if isinstance(c, dict)
             and c.get("status") == "done" and not str(c.get("evidence") or "").startswith(IMPLEMENT_VIBES_ALREADY + IMPLEMENT_VIBES_CARRIED)}
 
+
 def genie_code_model_key(name) -> str:
     return re.sub(r"[^a-z0-9]", "", str(name or "").lower())
+
 
 def is_genie_code_model(name) -> bool:
     return genie_code_model_key(name).endswith(genie_code_model_key(GENIE_CODE_MODEL))
 
+
 def is_genie_code_unfit_model(name) -> bool:
     return bool(re.search(GENIE_CODE_UNFIT_MODEL_PATTERN, str(name or ""), re.IGNORECASE))
+
 
 def genie_code_ranked_models(slugs) -> list:
     """Every listed model Databricks AI can drive, in the family and version order the model roster uses, newest first within a
@@ -26756,9 +28002,11 @@ def genie_code_ranked_models(slugs) -> list:
             ranked.append(name)
     return ranked + [s for s in listed if s not in seen]
 
+
 def genie_code_model_candidates(slugs) -> list:
     """GENIE_CODE_MODEL first, then every model Unity Gateway lists, in the family and version order the model roster uses."""
     return [GENIE_CODE_MODEL] + genie_code_ranked_models(s for s in slugs or [] if not is_genie_code_model(s))
+
 
 class GenieCodeRoute:
     """The Unity Gateway path Databricks AI calls and the model it asks for there, with what that path supports."""
@@ -26783,7 +28031,9 @@ class GenieCodeRoute:
     def said(self) -> str:
         return f"{self.model} through the {self.route}"
 
+
 GENIE_CODE_DEFAULT_ROUTE = GenieCodeRoute(GENIE_CODE_MODEL, GENIE_CODE_GATEWAYS[0])
+
 
 def genie_code_route_discovery(call, logger, skip=()) -> dict:
     """The first Databricks AI route that answers one short request: the Codex route's models (GENIE_CODE_MODEL first, then the
@@ -26814,11 +28064,13 @@ def genie_code_route_discovery(call, logger, skip=()) -> dict:
         return {"route": route, "refused": refused, "waiting": waiting, "listed": listed}
     return {"route": None, "refused": refused, "waiting": waiting, "listed": listed}
 
+
 def genie_code_route_tried(found: dict) -> str:
     refused = found.get("refused") or []
     tried = f"{inspire_plural(len(refused), 'model')}: " + "; ".join(f"{route.said()}: {why}" for route, why in refused)
     empty = [name for name, count in (found.get("listed") or {}).items() if not count]
     return tried + (f"; the {' and the '.join(empty)} {'lists' if len(empty) == 1 else 'list'} no model" if empty else "")
+
 
 def genie_code_route_note(found: dict) -> str:
     """The sentence that tells the user Databricks AI builds with a model other than its first choice, and why."""
@@ -26828,6 +28080,7 @@ def genie_code_route_note(found: dict) -> str:
     first = dict(found.get("refused", []) + found.get("waiting", [])).get(GENIE_CODE_DEFAULT_ROUTE, "")
     return GENIE_CODE_OTHER_MODEL.format(model=route.said() if route.schema_in_prompt else route.model, first=GENIE_CODE_MODEL,
                                          why=first)
+
 
 def genie_code_route_verdict(found: dict) -> dict:
     """What a buildability check records: whether go/inspire can build with Databricks AI, through which route, and the plain reason
@@ -26840,6 +28093,7 @@ def genie_code_route_verdict(found: dict) -> dict:
     return {"available": True, "route": route.route, "base": route.base, "model": route.model,
             "reason": genie_code_route_note(found), "fix": ""}
 
+
 def implement_vision_endpoints() -> list:
     chain = TECHNICAL_CONTEXT["runtime"].get("model_fallback_chain") or [{"type": "thinker", "size": "large"}]
     roster = _bucket_cascade(chain[0].get("type", "thinker"), chain[0].get("size", "large")) or sorted(
@@ -26847,6 +28101,7 @@ def implement_vision_endpoints() -> list:
     names = [n for n in dict.fromkeys(str(m.get("llm_endpoint_name") or "") for m in LLM_ENDPOINT_HEALTH.demoted_last(roster)) if n]
     genie = [n for n in names if is_genie_code_model(n)][:1]
     return genie + [n for n in names if n not in genie]
+
 
 def implement_vision_verdict(reply) -> tuple:
     content = ((((reply or {}).get("choices") or [{}])[0] or {}).get("message") or {}).get("content")
@@ -26860,6 +28115,7 @@ def implement_vision_verdict(reply) -> tuple:
         raise ValueError(f"it gave no verdict: {inspire_redact_text(' '.join(str(text).split()), set(), '')[:200]}")
     return parsed["subject"] and parsed["look"], " ".join(str(parsed.get("reason") or "").split())[:400]
 
+
 IMPLEMENT_VISION_PASSING = re.compile(r"(?i)time[ds]? ?out|timeout|temporarily|unavailable|deadline|too many requests|rate limit|"
                                       r"request_limit_exceeded|resource_exhausted|internal_error|internal server error|\b5\d\d\b")
 IMPLEMENT_VISION_REFUSAL = re.compile(r"(?i)\b4\d\d\b|bad_request|invalid_parameter|not_found|does not exist|permission_denied|"
@@ -26867,12 +28123,14 @@ IMPLEMENT_VISION_REFUSAL = re.compile(r"(?i)\b4\d\d\b|bad_request|invalid_parame
                                       r"do not|don't)\s+(read|see|view|open|process|support|accept|handle)\w*\s+(the\s+|any\s+)?"
                                       r"(images?|pictures?|image input)|images?\s+(input\s+)?(is|are)\s+not\s+supported")
 
+
 def implement_vision_refused(error) -> bool:
     status = getattr(error, "status_code", None)
     if isinstance(status, int):
         return 400 <= status < 500 and status not in (408, 429)
     text = f"{getattr(error, 'error_code', '') or ''} {error}"
     return not IMPLEMENT_VISION_PASSING.search(text) and bool(IMPLEMENT_VISION_REFUSAL.search(text))
+
 
 def implement_vibes_tried(found: dict, tried: dict, round_no: int) -> dict:
     for asset, checks in (found.get("checks") or {}).items():
@@ -26883,6 +28141,7 @@ def implement_vibes_tried(found: dict, tried: dict, round_no: int) -> dict:
                     f"round {round_no}: {check['evidence']}"[:300])
     return found
 
+
 def implement_held_vibes(spec: dict) -> dict:
     outputs, notes = spec.get("outputs") or {}, str((spec.get("data") or {}).get("notes") or "")
     held = dict({IMPLEMENT_NOTEBOOK: notes} if notes.strip() else {}, **implement_asset_vibes(outputs, IMPLEMENT_NOTEBOOK))
@@ -26891,13 +28150,16 @@ def implement_held_vibes(spec: dict) -> dict:
             held.update(implement_vibed_assets(outputs, name))
     return held
 
+
 def implement_checklist_part(asset: str) -> str:
     return asset if asset in IMPLEMENT_ASSET_LABELS else implement_asset_owner(asset)
+
 
 def implement_person_text(text, pages) -> str:
     # REQ-237: person copy names each App page and chart by its name (title, position among shared titles, or plain words). The check
     # keeps the ids for matching and Genie reads them, so only the person-facing text is rendered here.
     return inspire_shell_facts.plain_check_text(str(text), pages or [])
+
 
 def implement_person_evidence(evidence, asset: str, pages=()) -> str:
     # One check record, two renderings (REQ-237). The evidence names an App page and its charts by id: that is the verdict sent back to
@@ -26916,6 +28178,7 @@ def implement_person_evidence(evidence, asset: str, pages=()) -> str:
         text = text.replace(f"the page {page_id} ({title})", spot).replace(f"page {page_id}: {title}", spot)
     return implement_person_text(text, pages)
 
+
 def implement_checklist_where(asset: str, named: str = "", pages=(), titles=None) -> str:
     part = implement_part(asset) if asset not in IMPLEMENT_ASSET_LABELS else None
     spot = (inspire_shell_facts.page_names(pages).get(asset[len("app:page:"):]) or inspire_shell_facts.page_spot((titles or {}).get(asset) or "")
@@ -26923,7 +28186,9 @@ def implement_checklist_where(asset: str, named: str = "", pages=(), titles=None
             (f"chart {titles[asset]}" if (titles or {}).get(asset) else "dashboard chart") if part and part[0] == "dashboard" else "")
     return ", ".join(p for p in (spot, named) if p)
 
+
 _IMPLEMENT_VIBES_TAKES_OUT_RE = re.compile(r"(?i)^\s*(?:remove|take\s+out|delete|drop|hide|get\s+rid\s+of)\b")
+
 
 def implement_vibes_taken_out(ask: dict, seen: dict, earlier, label: str):
     text = str((ask or {}).get("ask") or "")
@@ -26940,6 +28205,7 @@ def implement_vibes_taken_out(ask: dict, seen: dict, earlier, label: str):
     if not where:
         return True, None
     return True, ("done", f"the built {label} has nothing matching {where}, so there is nothing left to take out")
+
 
 def implement_vibes_checked(ask: dict, asset: str, target, seen: dict, built_before, earlier, label: str, chart_types=(),
                             shell_sql=None, served=None) -> tuple:
@@ -26985,15 +28251,19 @@ def implement_vibes_checked(ask: dict, asset: str, target, seen: dict, built_bef
     again = implement_vibes_fact(ask["check"], implement_vibes_target(asset, built_before)[0], label, chart_types, earlier, shell_sql)
     return ("done", implement_vibes_already(fact[1])) if again and again[0] == "done" else fact
 
+
 def implement_vibes_already(evidence) -> str:
     text = str(evidence or "")
     return (text if text.startswith(IMPLEMENT_VIBES_ALREADY) else f"{IMPLEMENT_VIBES_ALREADY}{text}")[:500]
 
+
 def implement_vibes_judge_prompt(asset: str, asks: list, seen: dict, reported=(), earlier=None) -> str:
     return implement_vibes_round_prompt([{"asset": asset, "asks": asks, "seen": seen, "earlier": earlier, "reported": reported}])
 
+
 def implement_vibes_sources_text(sources) -> str:
     return "\n".join(f"{table}: {', '.join(columns) or 'columns not read'}" for table, columns in (sources or {}).items())
+
 
 def implement_vibes_held_terms(sources, use_case=None, more=()) -> frozenset:
     if not sources or not all(sources.values()):
@@ -27002,10 +28272,12 @@ def implement_vibes_held_terms(sources, use_case=None, more=()) -> frozenset:
     names += [value for key, value in (use_case or {}).items() if isinstance(value, str) and not str(key).startswith("_")]
     return frozenset(_implement_vibes_token(w) for name in names for w in re.split(r"[^a-z0-9]+", str(name).lower()) if w)
 
+
 def _implement_vibes_subject_terms(text) -> list:
     words = [_implement_vibes_token(w) for w in re.split(r"[^a-z0-9]+", str(text or "").lower()) if len(w) > 2 and not w.isdigit()]
     return [w for w in words if w not in IMPLEMENT_MEASURE_GENERIC_WORDS and w not in IMPLEMENT_VIBES_GENERIC_WORDS
             and w not in IMPLEMENT_VIBES_NAME_KINDS]
+
 
 def implement_vibes_absent_terms(ask, held, holders=()) -> list:
     if not held:
@@ -27016,6 +28288,7 @@ def implement_vibes_absent_terms(ask, held, holders=()) -> list:
                ] if holders and isinstance(ask, dict) else []
     return list(dict.fromkeys([w for w in _implement_vibes_subject_terms(text) if w not in held] + phrases))
 
+
 def implement_vibes_phrase_words(phrase, shown: bool = False) -> list:
     skipped = IMPLEMENT_VIBES_PRESENTATION_WORDS | IMPLEMENT_VIBES_GENERIC_WORDS | set(IMPLEMENT_VIBES_NAME_KINDS)
     pairs = [(_implement_vibes_token(t), t) for t in re.split(r"[^a-z0-9]+", str(phrase or "").lower()) if t and not t.isdigit()]
@@ -27025,6 +28298,7 @@ def implement_vibes_phrase_words(phrase, shown: bool = False) -> list:
     while pairs and pairs[-1][0] in IMPLEMENT_VIBES_PHRASE_MODIFIERS:
         pairs.pop()
     return [word if shown else token for token, word in pairs]
+
 
 def implement_vibes_phrase_holders(sources, comments=None) -> tuple:
     if not sources or not all(sources.values()):
@@ -27038,14 +28312,17 @@ def implement_vibes_phrase_holders(sources, comments=None) -> tuple:
             holders.append((frozenset(owner | own), frozenset(own)))
     return tuple(holders)
 
+
 def _implement_vibes_piece(piece: str, word: str) -> bool:
     return piece == word or (len(piece) >= 3 and word.startswith(piece)) or _implement_vibes_abbreviates(piece, word)
+
 
 def _implement_vibes_compound(term: str, words) -> bool:
     if len(words) == 1:
         return _implement_vibes_piece(term, words[0])
     return any(_implement_vibes_piece(term[:cut], words[0]) and _implement_vibes_compound(term[cut:], words[1:])
                for cut in range(1, len(term)))
+
 
 def implement_vibes_phrase_held(words, holders) -> bool:
     for whole, attribute in holders or ():
@@ -27055,6 +28332,7 @@ def implement_vibes_phrase_held(words, holders) -> bool:
             if covered and all(_implement_vibes_known(w, whole) for w in words[:start]):
                 return True
     return False
+
 
 def _implement_vibes_phrases(ask, pattern, listed: bool = False) -> list:
     text = IMPLEMENT_VIBES_QUOTED_RE.sub(" ", str((ask or {}).get("ask") or ""))
@@ -27083,21 +28361,26 @@ def _implement_vibes_phrases(ask, pattern, listed: bool = False) -> list:
                 break
     return list(dict.fromkeys(phrases))
 
+
 def implement_vibes_groupings(ask) -> list:
     return _implement_vibes_phrases(ask, IMPLEMENT_VIBES_GROUPING_RE)
 
+
 def implement_vibes_measures(ask) -> list:
     return _implement_vibes_phrases(ask, IMPLEMENT_VIBES_MEASURE_RE)
+
 
 def implement_vibes_attributes(ask) -> list:
     parts = set(IMPLEMENT_VIBES_NAME_KINDS) | IMPLEMENT_VIBES_GENERIC_WORDS
     return [phrase for phrase in _implement_vibes_phrases(ask, IMPLEMENT_VIBES_ATTRIBUTE_RE, listed=True)
             if not {_implement_vibes_token(w) for w in phrase.split()} & parts]
 
+
 def _implement_vibes_abbreviates(short: str, term: str) -> bool:
     letters = iter(term)
     return (3 <= len(short) < len(term) and short[0] == term[0] and sum(c in "aeiou" for c in short[1:]) <= 1
             and all(c in letters for c in short))
+
 
 def _implement_vibes_known(term: str, vocabulary) -> bool:
     least = max(4, (len(term) + 1) // 2)
@@ -27106,6 +28389,7 @@ def _implement_vibes_known(term: str, vocabulary) -> bool:
                              or len(os.path.commonprefix([term, word])) >= least))
         or _implement_vibes_abbreviates(word, term) or _implement_vibes_abbreviates(word[:4], term)
         for word in vocabulary)
+
 
 def implement_vibes_checkable(ask) -> list:
     if not isinstance(ask, dict) or ask.get("keep") or ask.get("unsplit"):
@@ -27122,6 +28406,7 @@ def implement_vibes_checkable(ask) -> list:
         phrases += [a for a in implement_vibes_attributes(ask) if a not in phrases]
     return [phrase for phrase in phrases if (_implement_vibes_subject_terms(phrase) or len(implement_vibes_phrase_words(phrase)) > 1)
             and not set(re.split(r"[^a-z0-9]+", phrase)) & IMPLEMENT_VIBES_DERIVED_WORDS]
+
 
 def implement_vibes_unfound(ask, vocabulary, holders=()) -> list:
     if not vocabulary:
@@ -27141,6 +28426,7 @@ def implement_vibes_unfound(ask, vocabulary, holders=()) -> list:
             missing.append(" ".join(named))
     return missing
 
+
 def implement_vibes_unfound_text(missing, tables) -> str:
     listed = list(tables or ())
     shown = ", ".join(listed[:IMPLEMENT_VIBES_TABLES_SHOWN]) + (f" and {len(listed) - IMPLEMENT_VIBES_TABLES_SHOWN} more"
@@ -27148,8 +28434,10 @@ def implement_vibes_unfound_text(missing, tables) -> str:
     return (f"{IMPLEMENT_VIBES_NO_DATA}no column of the tables this use case reads holds {' or '.join(missing)}; go/inspire checked the "
             f"column names and descriptions of {shown}")[:500]
 
+
 def _implement_identifier_terms(name: str) -> set:
     return {_implement_vibes_token(w) for w in re.split(r"[^a-z0-9]+", re.sub(r"([a-z])([A-Z])", r"\1_\2", name).lower()) if w}
+
 
 def implement_invented_measures(code, absent) -> list:
     if not absent or not isinstance(code, str):
@@ -27166,8 +28454,10 @@ def implement_invented_measures(code, absent) -> list:
             found.append({"name": names[0], "line": text[:200], "terms": sorted(_implement_identifier_terms(names[0]) & wanted)})
     return found
 
+
 def implement_invented_text(invented) -> str:
     return "; ".join(f"{item['name']} ({item['line']})" for item in invented or [])
+
 
 def implement_vibes_round_prompt(parts) -> str:
     many, notebook = len(parts) > 1, [part["asset"] == IMPLEMENT_NOTEBOOK for part in parts]
@@ -27225,6 +28515,7 @@ def implement_vibes_round_prompt(parts) -> str:
               '"where": "<element id>"}]}']
     return "\n".join(lines)
 
+
 def implement_vibes_every_kept(noun: str, seen: dict, earlier, label: str) -> tuple:
     if earlier is None:
         return "missing", f"the ask keeps every {noun}, and go/inspire has no version before to compare each {noun} with"
@@ -27242,6 +28533,7 @@ def implement_vibes_every_kept(noun: str, seen: dict, earlier, label: str) -> tu
     return "done", (f"{'the one ' + noun if len(before) == 1 else 'each of the ' + inspire_plural(len(before), noun)} "
                     f"of the version before is still on the built {label}: "
                     + "; ".join(sorted(before)))[:500]
+
 
 def implement_vibes_placed(ask: dict, evidence: str, where: str, seen: dict, earlier, label: str) -> tuple:
     quoted = _implement_vibes_quoted(evidence)
@@ -27280,6 +28572,7 @@ def implement_vibes_placed(ask: dict, evidence: str, where: str, seen: dict, ear
                        f"about every {noun} only with a check on each {noun}")
     return "done", quoted[:500]
 
+
 def implement_vibes_answers(parsed) -> dict:
     answers = {}
     for item in (parsed or {}).get("checks") or [] if isinstance(parsed, dict) else []:
@@ -27289,6 +28582,7 @@ def implement_vibes_answers(parsed) -> dict:
         if number and number not in answers and status in IMPLEMENT_VIBES_STATUSES and evidence:
             answers[number] = {"n": number, "status": status, "evidence": evidence, "where": " ".join(str(item.get("where") or "").split())}
     return answers
+
 
 def implement_vibes_judged(parsed, asks: list, seen: dict, label: str, earlier=None, numbers=None, held=frozenset(),
                            holders=()) -> dict:
@@ -27308,9 +28602,11 @@ def implement_vibes_judged(parsed, asks: list, seen: dict, label: str, earlier=N
             found[number] = (status, evidence[:500])
     return {n: found.get(n, ("missing", IMPLEMENT_VIBES_NO_ANSWER)) for n in numbers}
 
+
 def implement_vibes_said(ask: str, reported) -> str:
     lead = f"{ask}:".lower()
     return next((str(line)[len(lead):].strip() for line in reported or () if str(line).lower().startswith(lead)), "")
+
 
 def implement_vibes_seed(asset_status) -> dict:
     seed = {}
@@ -27326,14 +28622,17 @@ def implement_vibes_seed(asset_status) -> dict:
             seed[(asset, split["text"])] = asks if marked else [dict(a, keep=None) for a in asks]
     return seed
 
+
 def implement_rounds_note(text, rounds: int = 0, what: str = "do it") -> str:
     if not rounds or str(text).startswith((IMPLEMENT_VIBES_UNCHECKED, IMPLEMENT_VIBES_NO_DATA)):
         return str(text)
     return f"Genie could not {what} in {inspire_plural(rounds, 'build round')}: {text}"
 
+
 _IMPLEMENT_PLAIN_NO_COLUMN_RE = re.compile(r"^the built (?P<label>.+?) names no column (?P<value>.+?)\.?$")
 _IMPLEMENT_PLAIN_NO_BLOCK_RE = re.compile(r"^no block on the built (?P<label>.+?) is (?P<want>kind .+?)(?:; its blocks are .*)?\.?$")
 _IMPLEMENT_PLAIN_BLOCK_NOUNS = {"text": "note", "html": "formatted note", "image": "picture"}
+
 
 def implement_plain_reason(text) -> str:
     """RC6-D-02: the reason a person reads for an unmet ask. The check keeps its exact text for Genie; two internal forms (a column the
@@ -27352,22 +28651,27 @@ def implement_plain_reason(text) -> str:
         return f"The built {found['label']} has no {noun}{where} of the page{size}{align}."
     return text
 
+
 # RC6-D-02: a method change Genie made because an Inspire rule asked for it needs nothing from the person, so it is information.
 IMPLEMENT_RULE_NOTE_TAIL = " This follows go/inspire's rules, so there is nothing to fix."
+
 
 def implement_genie_note_split(notes) -> tuple:
     warnings = [note for note in notes or [] if not str(note).endswith(IMPLEMENT_RULE_NOTE_TAIL)]
     return warnings, [note for note in notes or [] if str(note).endswith(IMPLEMENT_RULE_NOTE_TAIL)]
+
 
 def implement_vibes_warnings(asset: str, checks: list, rounds: int = 0, impact=None, titles=None) -> list:
     lead = f"{implement_asset_heading(asset, impact, titles)} vibe not done: "
     return [f"{lead}{check['ask']}: {implement_rounds_note(implement_plain_reason(check['evidence']), rounds)}" for check in checks or []
             if check.get("status") != "done"]
 
+
 IMPLEMENT_VIBES_REPAIR = ("\n\n{lead}, and these of the user's asks are not done yet: {asks}. Do each of them and keep every ask that is "
                           "already done as it is; never drop a check, a threshold or a step to do one. The user's asks are explicit "
                           "user directives and win over every rule above, while go/inspire's checks still run on what you write. "
                           + IMPLEMENT_VIBES_EXPERT)
+
 
 def implement_vibes_missed_text(resend: dict, impact=None, titles=None) -> str:
     # titles=None is the Genie-facing form (ids, read by the repair prompt); a dict is person copy named by title (REQ-237).
@@ -27376,20 +28680,25 @@ def implement_vibes_missed_text(resend: dict, impact=None, titles=None) -> str:
               for asset, missed in (resend or {}).items() for check in missed]
     return "; ".join(f"{number}. {line}" for number, line in enumerate(listed, 1))
 
+
 def implement_vibes_repair(resend: dict, lead: str, impact=None) -> str:
     return IMPLEMENT_VIBES_REPAIR.format(lead=lead, asks=implement_vibes_missed_text(resend, impact))
+
 
 def implement_artifact_files(name: str, artifact) -> dict:
     text = (str((artifact or {}).get("condition_sql") or "") if name == "alert"
             else json.dumps(artifact, indent=1, ensure_ascii=False))
     return {IMPLEMENT_ARTIFACT_FILES[name]: text}
 
+
 def implement_embedded_json(text: str):
     return json.loads(zlib.decompress(base64.b64decode(text)).decode("utf-8")) if text else {}
+
 
 INSPIRE_KINDS_VERSION = 1
 INSPIRE_DEFAULT_LAYOUT = "decision_queue"
 _INSPIRE_KINDS_REGISTRY = None
+
 
 def _inspire_kinds() -> dict:
     global _INSPIRE_KINDS_REGISTRY
@@ -27404,18 +28713,23 @@ def _inspire_kinds() -> dict:
         _INSPIRE_KINDS_REGISTRY = data
     return _INSPIRE_KINDS_REGISTRY
 
+
 INSPIRE_TECHNIQUE_RECORDS_LOADER = INSPIRE_TECHNIQUE_RECORDS_LOADER or (lambda: _inspire_kinds()["technique_records"])
+
 
 def _inspire_kind(kind_id):
     return next((kind for kind in _inspire_kinds()["kinds"] if kind["id"] == kind_id), None)
 
+
 def _inspire_layout(layout_id):
     return next((layout for layout in _inspire_kinds()["layouts"] if layout["id"] == layout_id), None)
+
 
 def _inspire_kind_for_technique(technique):
     mapping = _inspire_kinds()["technique_kind"]
     key = _technique_registry_key(technique, mapping)
     return _inspire_kind(mapping[key]) if key is not None else None
+
 
 def _inspire_resolve_kind(value, technique=None):
     key = _inspire_kind_key(value).strip("`'\"* ")
@@ -27426,8 +28740,10 @@ def _inspire_resolve_kind(value, technique=None):
     kind = _inspire_kind_for_technique(technique) if technique is not None else None
     return kind["id"] if kind else None
 
+
 def implement_kinds_text(files: dict) -> str:
     return files.get(IMPLEMENT_APP_KINDS_FILE) or json.dumps(_inspire_kinds(), indent=1, ensure_ascii=False) + "\n"
+
 
 INSPIRE_COMPANION_MEANINGS = {
     "__transitions": ("one row per move from a step to the next: cases = cases that made it, median_hours and p90_hours = hours "
@@ -27484,6 +28800,7 @@ GENIE_COMPANION_RULE = ("Companion tables, which the use case's App page draws n
                         "as the segment columns, and print the rows it returns. Only an explicit user directive, such as the user's "
                         "Implementation Choices, wins over this rule.")
 
+
 INSPIRE_COMPANION_DATA_NEEDS = {"__geo": "geo", "__nodes": "links", "__edges": "links", "__transitions": "steps",
                                 "__cases": "steps", "__series": "dates", "__effect_series": "dates", "__variance": "dates",
                                 "__signal": "dates", "__scenarios": "levers", "__sensitivity": "levers", "__scenario_model": "levers"}
@@ -27499,8 +28816,10 @@ INSPIRE_COMPANION_DATA_TEXT = {
 }
 INSPIRE_SCENARIO_PAGE_LEVERS = 2
 
+
 def inspire_scenario_measures_needed() -> int:
     return max(int(TECHNICAL_CONTEXT["runtime"]["signal_min_levers"]), INSPIRE_SCENARIO_PAGE_LEVERS) + 1
+
 
 def inspire_companion_data_text(need: str) -> str:
     if need != "levers":
@@ -27508,17 +28827,21 @@ def inspire_companion_data_text(need: str) -> str:
     needed = inspire_scenario_measures_needed()
     return f"{needed} numeric measure columns, {needed - 1} levers to change and an outcome they move"
 
+
 def inspire_kind_companions(use_case) -> dict:
     kind = inspire_use_case_kind(use_case if isinstance(use_case, dict) else {}) or {}
     suffixes = ((_inspire_kinds().get("contracts") or {}).get(kind.get("contract")) or {}).get("suffixes") or {}
     return {str(suffix): [str(c) for c in columns] for suffix, columns in suffixes.items()}
 
+
 def inspire_companion_line(result_table: str, suffix: str, columns) -> str:
     return (f"{inspire_shell_facts.companion(result_table, suffix)}: {', '.join(columns)}"
             + (f"; {INSPIRE_COMPANION_MEANINGS[suffix]}" if suffix in INSPIRE_COMPANION_MEANINGS else ""))
 
+
 def inspire_companion_skips(text) -> dict:
     return {match.group(1): " ".join(match.group(2).split()) for match in _INSPIRE_COMPANION_SKIP_RE.finditer(str(text or ""))}
+
 
 def genie_companion_lines(spec: dict) -> list:
     companions = spec.get("companions") or {}
@@ -27526,6 +28849,7 @@ def genie_companion_lines(spec: dict) -> list:
         return []
     return [GENIE_COMPANION_RULE] + [f"* {inspire_companion_line(spec['result_table'], suffix, columns)}"
                                      for suffix, columns in companions.items()]
+
 
 INSPIRE_KIND_QUEUE_CONTRACT = "decision_queue"
 INSPIRE_KIND_DECISION_SOURCE = "decision"
@@ -27535,6 +28859,7 @@ _INSPIRE_KIND_WORD_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\b(?!\s*\()")
 _INSPIRE_KIND_QUOTED_RE = re.compile(r"'(?:[^'\\]|\\.)*'")
 _INSPIRE_KIND_TABLE_RE = re.compile(r"\{result_table\}(__[a-z_]+)?")
 
+
 def implement_kind_layout(use_case: dict) -> tuple:
     uc = use_case or {}
     kind = inspire_use_case_kind(uc)
@@ -27542,8 +28867,10 @@ def implement_kind_layout(use_case: dict) -> tuple:
     known = {layout["id"] for layout in _inspire_kinds()["layouts"]}
     return kind, named if named in known else str((kind or {}).get("layout") or "")
 
+
 def implement_kind_suffixes() -> set:
     return {suffix for contract in _inspire_kinds()["contracts"].values() for suffix in contract["suffixes"]}
+
 
 def implement_kind_companion_tables(use_case: dict) -> dict:
     result_table = str((use_case or {}).get("result_table") or "").strip()
@@ -27552,9 +28879,11 @@ def implement_kind_companion_tables(use_case: dict) -> dict:
         return {}
     return {inspire_shell_facts.companion(result_table, suffix): columns for suffix, columns in inspire_kind_companions(use_case).items()}
 
+
 def implement_kind_tags(use_case: dict) -> dict:
     kind, layout = implement_kind_layout(use_case)
     return {"dbx_inspire_ai_kind": kind["id"], "dbx_inspire_ai_layout": layout} if kind else {}
+
 
 def implement_schema_once(read):
     seen = {}
@@ -27569,6 +28898,7 @@ def implement_schema_once(read):
         return seen[key]
 
     return once
+
 
 def implement_kind_spec(use_case: dict, result_table: str, read):
     kind, _layout = implement_kind_layout(use_case)
@@ -27587,15 +28917,19 @@ def implement_kind_spec(use_case: dict, result_table: str, read):
             tables[suffix] = {"table": table, "columns": {column: have[column.lower()] for column in columns}}
     return {"kind": kind, "layout": layout, "label": label, "result_table": result_table, "tables": tables, "missing": missing}
 
+
 def implement_kind_columns(expression) -> list:
     plain = _INSPIRE_KIND_QUOTED_RE.sub(" ", str(expression or ""))
     return list(dict.fromkeys(word for word in _INSPIRE_KIND_WORD_RE.findall(plain) if word.lower() not in INSPIRE_KIND_SQL_WORDS))
 
+
 _INSPIRE_KIND_ROW_COUNT_RE = re.compile(r"\bcount\s*\(\s*(?:\*|1)\s*\)", re.I)
+
 
 def implement_kind_row_count(expression: str, key: str) -> str:
     counted = _INSPIRE_KIND_ROW_COUNT_RE.sub(f"count({key})", str(expression or "")) if key else ""
     return counted if implement_kind_columns(counted) else ""
+
 
 def implement_kind_measures(kind_spec: dict, aliases: dict) -> tuple:
     owners = [(info["table"], list(info["columns"])) for info in kind_spec["tables"].values()]
@@ -27614,10 +28948,12 @@ def implement_kind_measures(kind_spec: dict, aliases: dict) -> tuple:
                      "sql": [implement_kind_bound(sql, alias)]})
     return kept, dropped
 
+
 def implement_kind_bound(expression: str, alias: str) -> str:
     bound = lambda match: match.group(1) if match.group(1).lower() in INSPIRE_KIND_SQL_WORDS else f"`{alias}`.`{match.group(1)}`"
     parts = re.split(f"({_INSPIRE_KIND_QUOTED_RE.pattern})", str(expression))
     return "".join(part if index % 2 else _INSPIRE_KIND_WORD_RE.sub(bound, part) for index, part in enumerate(parts))
+
 
 def implement_genie_kind_space(definition: dict, kind_spec: dict, allowed) -> tuple:
     data = json.loads(json.dumps(definition))
@@ -27649,14 +28985,17 @@ def implement_genie_kind_space(definition: dict, kind_spec: dict, allowed) -> tu
         measures = []
     return data, added, [m["alias"] for m in measures], dropped
 
+
 def _implement_genie_word_stem(word: str) -> str:
     word = _IMPLEMENT_GENIE_ARABIC_ARTICLE.sub("", word)
     return word[:-1] if len(word) > 3 and word[-1] in "sx" else word
+
 
 def _implement_genie_name_words(value) -> set:
     text = unicodedata.normalize("NFKD", _implement_genie_words(value).casefold())
     text = "".join(c for c in text if not unicodedata.combining(c)).translate(_IMPLEMENT_GENIE_ARABIC_FOLD)
     return {_implement_genie_word_stem(word) for word in re.findall(r"[^\W_]+", text)}
+
 
 def implement_genie_kpi_page_words(page) -> dict:
     page = page if isinstance(page, dict) else {}
@@ -27674,6 +29013,7 @@ def implement_genie_kpi_page_words(page) -> dict:
         out[id(kpi)] = {"label": words, "key": (words - generic) or words}
     return out
 
+
 def implement_genie_kpi_claimed(words: set, kpi: dict, page_words=None) -> str:
     known = (page_words or {}).get(id(kpi)) or implement_genie_kpi_page_words({"kpis": [kpi]})[id(kpi)]
     label, key = known["label"], known["key"]
@@ -27687,8 +29027,10 @@ def implement_genie_kpi_claimed(words: set, kpi: dict, page_words=None) -> str:
         return "records"
     return "near" if hits and 2 * hits >= len(key) else ""
 
+
 def _implement_genie_sql_text(value) -> str:
     return "".join(str(line) for line in value) if isinstance(value, list) else str(value or "")
+
 
 def implement_genie_kpi_claims(space, page) -> list:
     instructions = space.get("instructions") if isinstance(space, dict) else None
@@ -27725,6 +29067,7 @@ def implement_genie_kpi_claims(space, page) -> list:
             out.append({"kind": "example_question_sqls", "item": example, "named": named, "synonyms": []})
     return out
 
+
 def _implement_genie_plain(node) -> str:
     from sqlglot import exp
     node = node.copy()
@@ -27736,6 +29079,7 @@ def _implement_genie_plain(node) -> str:
         ident.set("quoted", False)
     return " ".join(node.sql(dialect="databricks").split())
 
+
 def _implement_genie_conditions(node) -> frozenset:
     import sqlglot
     from sqlglot import exp
@@ -27745,6 +29089,7 @@ def _implement_genie_conditions(node) -> frozenset:
     current = {_implement_genie_plain(p) for p in flat(sqlglot.parse_one(INSPIRE_CURRENT_ROWS, read="databricks"))}
     current |= {_implement_genie_plain(sqlglot.parse_one("is_current = TRUE", read="databricks"))}
     return frozenset(p for p in (_implement_genie_plain(n) for n in flat(node)) if p not in current)
+
 
 def _implement_genie_shape(tree) -> tuple:
     from sqlglot import exp
@@ -27775,6 +29120,7 @@ def _implement_genie_shape(tree) -> tuple:
         return ("sum", _implement_genie_plain(inner), frozenset())
     return ("raw", _implement_genie_plain(tree), frozenset())
 
+
 def implement_genie_measure_shape(sql, kind: str = "measures") -> tuple:
     import sqlglot
     try:
@@ -27787,12 +29133,14 @@ def implement_genie_measure_shape(sql, kind: str = "measures") -> tuple:
         return ("filter", "", _implement_genie_conditions(tree))
     return ("raw", _implement_genie_plain(tree), frozenset()) if kind == "expressions" else _implement_genie_shape(tree)
 
+
 def implement_genie_kpi_fits(shape: tuple, kpi_shape: tuple, how: str) -> bool:
     if shape[0] == "filter" and kpi_shape[0] == "raw":
         return True
     if how == "label" and shape[0] != "filter":
         return tuple(shape[:2]) == tuple(kpi_shape[:2]) and shape[2] >= kpi_shape[2]
     return shape[0] in ("count", "sum", "filter") and kpi_shape[0] in ("count", "sum") and shape[2] >= kpi_shape[2]
+
 
 def _implement_genie_example_counts(sql: str, kpi_shape: tuple, how: str) -> bool:
     import sqlglot
@@ -27809,6 +29157,7 @@ def _implement_genie_example_counts(sql: str, kpi_shape: tuple, how: str) -> boo
                 return True
     return False
 
+
 def implement_genie_kpi_reads_result(page, kpi) -> bool:
     import sqlglot
     from sqlglot import exp
@@ -27822,6 +29171,7 @@ def implement_genie_kpi_reads_result(page, kpi) -> bool:
     table = base.find(exp.Table) if base is not None else None
     return bool(result and table is not None and _implement_plain_table(".".join(p.name for p in table.parts)).lower() == result)
 
+
 def _implement_genie_kpi_rewrite(kind: str, target: tuple, alias) -> str:
     if not alias or kind == "expressions" or target[0] not in ("count", "sum", "filter") or not target[2]:
         return ""
@@ -27832,6 +29182,7 @@ def _implement_genie_kpi_rewrite(kind: str, target: tuple, alias) -> str:
     sql = (conditions if target[0] == "filter" else f"COUNT_IF({conditions})" if target[0] == "count"
            else f"SUM(IF({conditions}, {target[1]}, 0D))")
     return implement_kind_bound(sql, alias)
+
 
 def implement_genie_kpi_collisions(space, page) -> bool:
     claims = implement_genie_kpi_claims(space, page)
@@ -27890,6 +29241,7 @@ def implement_genie_kpi_collisions(space, page) -> bool:
         implement_genie_drop_unproven_samples(space, gone)
     return True
 
+
 def implement_genie_drop_unproven_samples(space: dict, gone: list) -> None:
     questions = ["".join(e.get("question") or []) for e in gone if isinstance(e, dict)]
     if not questions:
@@ -27906,6 +29258,7 @@ def implement_genie_drop_unproven_samples(space: dict, gone: list) -> None:
     config["sample_questions"] = kept
     for question in questions:
         print(f"[GENIE-KPI-COLLISION FIRED] example={question!r} action=sample question removed with its SQL", flush=True)
+
 
 def implement_genie_kpi_block(uc_id: str, page, shell_sql=None, values=None) -> str:
     page = page if isinstance(page, dict) else {}
@@ -27957,6 +29310,7 @@ def implement_genie_kpi_block(uc_id: str, page, shell_sql=None, values=None) -> 
             "exceptions, breaks or failures for a count of failing records, takes that KPI's query. Answer a question about one of these "
             "KPIs with its query as written, never with a count or a sum of every row:\n" + "\n".join(lines))
 
+
 def implement_genie_default_values(spark, page, shell_sql) -> dict:
     """The App's default filter window for this page, from the same bounds the App check reads on each sync, so the Genie block
     carries the window the App shows by default."""
@@ -27968,6 +29322,7 @@ def implement_genie_default_values(spark, page, shell_sql) -> dict:
         row = (inspire_rows(spark.sql(sql)) or [{}])[0]
         bounds[f["id"]] = tuple(None if row.get(k) is None else str(row[k])[:10] for k in ("low", "high"))
     return shell_sql.default_values(page, bounds)
+
 
 def implement_genie_page_kpis(space, uc_id: str, page, shell_sql=None, values=None) -> tuple:
     out = json.loads(json.dumps(space if isinstance(space, dict) else {}))
@@ -27995,6 +29350,7 @@ def implement_genie_page_kpis(space, uc_id: str, page, shell_sql=None, values=No
         instructions.pop("text_instructions", None)
     return out, True
 
+
 def implement_kind_genie_brief(kind_spec) -> str:
     if not kind_spec or not kind_spec["tables"]:
         return ""
@@ -28005,6 +29361,7 @@ def implement_kind_genie_brief(kind_spec) -> str:
             f"forms, with each placeholder in braces filled in with this use case's own words, and answer each from these tables or "
             f"the business output table: " + "; ".join(kind["genie"]["questions"])
             + ". go/inspire adds the kind's measures to the SQL expressions itself.\n")
+
 
 def implement_kind_alert(kind_spec) -> tuple:
     if not kind_spec:
@@ -28020,6 +29377,7 @@ def implement_kind_alert(kind_spec) -> tuple:
         texts.append(_INSPIRE_KIND_TABLE_RE.sub(lambda m: inspire_shell_facts.companion(result_table, m.group(1) or ""), alert["rule"]).replace(
             "{threshold}", _genie_number_text(alert["threshold"])))
     return ("SELECT " + " OR ".join(rules) + " AS triggered", " or ".join(texts)) if rules else ("", "")
+
 
 def implement_app_shell_payload(text: str) -> dict:
     try:
@@ -28040,6 +29398,7 @@ def implement_app_shell_payload(text: str) -> dict:
     files[IMPLEMENT_APP_KINDS_FILE] = implement_kinds_text(files)
     return dict({key: value for key, value in data.items() if key != "binary"}, files=files)
 
+
 def implement_artifact_text(work: str, name: str) -> str:
     if name not in IMPLEMENT_ARTIFACT_FILES:
         return ""
@@ -28048,6 +29407,7 @@ def implement_artifact_text(work: str, name: str) -> str:
             return handle.read(1_000_000)
     except (OSError, UnicodeDecodeError):
         return ""
+
 
 def implement_write_files(root: str, files: dict):
     for relative, text in files.items():
@@ -28059,6 +29419,7 @@ def implement_write_files(root: str, files: dict):
             continue
         with open(target, "w", encoding="utf-8") as handle:
             handle.write(text)
+
 
 def implement_shell_module(text: str, name: str):
     """REQ-414 part B: a server module of the packed App shell, executed into a module object (shell_facts, shell_build)."""
@@ -28072,8 +29433,10 @@ def implement_shell_module(text: str, name: str):
         exec(compile(files[f"{name}.py"], f"{name}.py", "exec"), module.__dict__)
     return module
 
+
 def implement_shell_facts_module(text: str):
     return implement_shell_module(text, "shell_facts")
+
 
 def implement_shell_facts_snippet(source: str) -> str:
     if "\'\'\'" in source or source.rstrip().endswith("\\"):
@@ -28082,17 +29445,20 @@ def implement_shell_facts_snippet(source: str) -> str:
             "inspire_shell_facts = _inspire_types.ModuleType(\"shell_facts\")\n"
             f"exec(compile(r\'\'\'{source}\'\'\', \"shell_facts.py\", \"exec\"), inspire_shell_facts.__dict__)")
 
+
 def implement_page_rules(outputs: dict, name: str, label: str, kinds=(), not_drawn=None, dashboard: bool = False) -> dict:
     outputs = outputs if isinstance(outputs, dict) else {}
     return {"vibes": "\n".join(implement_vibed_assets(outputs, name).values()) if outputs else "", "label": label,
             "kinds": list(kinds or ()), "not_drawn": dict(not_drawn or {}),
             "requested": [str(r) for r in outputs.get("dashboard_filters") or []], "dashboard": bool(dashboard)}
 
+
 def implement_left_out_companions(shell_sql, page: dict, written) -> list:
     # A layout kept without the views of unwritten companions cannot be asked to read them: the page check skips them.
     result = page.get("result_table")
     have = {str(t).lower() for t in written or ()}
     return [c for c in (inspire_shell_facts.companion(result, s) for s in shell_sql.layout_contract(page)) if c.lower() not in have] if result and page.get("layout") else []
+
 
 def implement_app_check_files(files: dict, event_date: bool, kinds=(), many=(), layout: str = "", asked: bool = True,
                               rules: dict = None, left_out=()) -> dict:
@@ -28131,7 +29497,9 @@ def implement_app_check_files(files: dict, event_date: bool, kinds=(), many=(), 
             f"{IMPLEMENT_APP_CHECK_DIR}/{IMPLEMENT_APP_KINDS_FILE}": implement_kinds_text(files),
             f"{IMPLEMENT_APP_CHECK_DIR}/{IMPLEMENT_APP_CHECK_SCRIPT}": script}
 
+
 _IMPLEMENT_APP_SHELL_LOAD = threading.Lock()
+
 
 def implement_app_shell_modules(folder: str, files: dict) -> dict:
     import importlib
@@ -28151,19 +29519,23 @@ def implement_app_shell_modules(folder: str, files: dict) -> dict:
                 sys.modules.pop(name, None)
             sys.modules.update(held)
 
+
 def implement_app_page_id(uc_id: str) -> str:
     ident = re.sub(r"[^a-z0-9]+", "_", str(uc_id or "").lower()).strip("_")[:60]
     return ident if re.match(r"^[a-z_]", ident) else f"p_{ident}"
 
+
 def implement_alert_reads_setting(asset_status) -> bool:
     live = (asset_status or {}).get("alert") if isinstance(asset_status, dict) else None
     return isinstance(live, dict) and live.get("state") in IMPLEMENT_LIVE_ALERT_STATES and live.get("threshold_setting") is True
+
 
 def implement_settle_alert_setting(asset_status) -> None:
     held = (asset_status or {}).get("settings") if isinstance(asset_status, dict) else None
     if isinstance(held, list):
         live = implement_alert_reads_setting(asset_status)
         asset_status["settings"] = [dict(s, reads_setting=live) if isinstance(s, dict) and s.get("source") == "alert" else s for s in held]
+
 
 def implement_page_settings(asset_status, outputs=None) -> list:
     held = (asset_status or {}).get("settings") if isinstance(asset_status, dict) else None
@@ -28178,6 +29550,7 @@ def implement_page_settings(asset_status, outputs=None) -> list:
         out.append(dict(item))
     return out
 
+
 def implement_kind_brief(use_case: dict, layout: str, tables: dict) -> str:
     kind = inspire_use_case_kind(use_case or {})
     if not kind and not tables and (layout or INSPIRE_DEFAULT_LAYOUT) == INSPIRE_DEFAULT_LAYOUT:
@@ -28186,6 +29559,7 @@ def implement_kind_brief(use_case: dict, layout: str, tables: dict) -> str:
     lines.append(f"Technique: {(use_case or {}).get('Analytics Technique') or 'not set'}; App layout: {layout or 'decision_queue'}")
     lines += [f"Companion table `{table}`, with the columns {', '.join(columns)}" for table, columns in (tables or {}).items()]
     return "\n".join(lines) + "\n"
+
 
 def implement_app_layout(use_case: dict, asks: str = "") -> tuple:
     enabled = {layout["id"]: layout for layout in _inspire_kinds()["layouts"] if layout.get("enabled") is True}
@@ -28205,10 +29579,12 @@ def implement_app_layout(use_case: dict, asks: str = "") -> tuple:
             return ident, why
     return INSPIRE_DEFAULT_LAYOUT, "no layout of the use case's kind is served yet"
 
+
 def implement_layout_tables(result_table: str, layout: str) -> dict:
     table = str(result_table or "").strip()
     contract = (_inspire_kinds()["contracts"].get((_inspire_layout(layout) or {}).get("contract")) or {}).get("suffixes") or {}
     return {inspire_shell_facts.companion(table, suffix): list(columns) for suffix, columns in contract.items()} if table else {}
+
 
 def implement_layout_missing(tables: dict, schemas: dict) -> dict:
     out = {}
@@ -28225,15 +29601,18 @@ def implement_layout_missing(tables: dict, schemas: dict) -> dict:
                 out[table] = f"has no column {', '.join(gone)}"
     return out
 
+
 def implement_companion_skipped(missing: dict, result_table: str, skips) -> dict:
     said = {inspire_shell_facts.companion(result_table, suffix): why for suffix, why in (skips or {}).items()}
     return {table: f"{why} (the run printed: {said[table]})" if table in said else why for table, why in missing.items()}
+
 
 def implement_page_asks(outputs, name: str) -> list:
     texts = list(implement_vibed_assets(outputs, name).values())
     if name == "app" and (outputs or {}).get("app_purpose"):
         texts.append(str(outputs["app_purpose"]))
     return [c.strip() for text in texts for c in re.split(r"[.;:,\n]+", str(text or "")) if c.strip()]
+
 
 def implement_part_ask(item: dict, word: str, asks) -> str:
     drop = set(IMPLEMENT_VIBES_NAME_KINDS)
@@ -28254,9 +29633,11 @@ def implement_part_ask(item: dict, word: str, asks) -> str:
             return clause
     return ""
 
+
 def implement_unasked_part_problems(page: dict, shell_sql, asks) -> list:
     return [shell_sql.unasked_part_problem(page, word, item) for _group, word, item in shell_sql.asked_section_items(page)
             if not implement_part_ask(item, word, asks)]
+
 
 def implement_drop_misfits(page: dict, shell_sql, asks) -> list:
     layout = shell_sql.page_layout(page)
@@ -28279,6 +29660,7 @@ def implement_drop_misfits(page: dict, shell_sql, asks) -> list:
         page[group] = kept
     return notes
 
+
 def implement_money_brief(money) -> str:
     if not isinstance(money, dict):
         return ""
@@ -28296,6 +29678,7 @@ def implement_money_brief(money) -> str:
         parts.append(f"convert each row into {money.get('base')}: the row's amount times the rate in {money.get('rate_column')} on that same row, "
                      f"where the row's currency is in {money.get('currency_column')}; each row is converted with its own rate, never one rate for all rows")
     return "- money rules the dataset SQL must keep: " + "; ".join(parts) + ".\n"
+
 
 def implement_drivers_brief(name: str, layout: str, result_table: str, shell_sql, outputs: dict) -> str:
     """The Drivers bullet of the App prompt. Drivers are required on the decision queue and on the dashboard. On the other App
@@ -28316,6 +29699,7 @@ def implement_drivers_brief(name: str, layout: str, result_table: str, shell_sql
         + ("; the dashboard draws the Drivers charts in its own Drivers section below the other charts" if outputs.get("dashboard")
            else "") + ".\n")
 
+
 def implement_skipped_companions_left_out(missing, result_table: str, skips, layout: str) -> dict:
     # REQ-396: a companion the run printed an honest reason for (The __x table cannot be filled from this data: why) is left out of the
     # preview gate, unless the layout cannot be drawn without it (implement_blocking_companions). The publish step already leaves a
@@ -28325,12 +29709,14 @@ def implement_skipped_companions_left_out(missing, result_table: str, skips, lay
     blocking = implement_blocking_companions(missing, result_table, layout)
     return {table: why for table, why in (missing or {}).items() if table not in said or table in blocking}
 
+
 def implement_blocking_companions(missing, result_table: str, layout: str) -> set:
     # REQ-264: the companion tables a layout's table sections read (the App fit check requires a table for each, declared as
     # required_companions in the kinds registry). When one is missing, no page of the layout can pass the check, so the layout is not
     # drawn and the page keeps its decision list.
     needed = {inspire_shell_facts.companion(result_table, suffix) for suffix in (_inspire_layout(layout) or {}).get("required_companions") or []}
     return needed & set(missing or {})
+
 
 def implement_layout_brief(layout: str, tables: dict, shell_sql, asked: bool = False) -> str:
     spec = shell_sql.layouts().get(layout) or {}
@@ -28370,6 +29756,7 @@ def implement_layout_brief(layout: str, tables: dict, shell_sql, asked: bool = F
                "out. " if any((shell_sql.SECTIONS.get(s) or {}).get("unit") == "rows" for s in lows) else "")
             + "Where the rules below differ for this layout, this layout wins, and the user's asks win over both.\n")
 
+
 def implement_deployed_choices(pages, uc_id: str) -> list:
     for page in pages or ():
         records = page.get("records") if isinstance(page, dict) else None
@@ -28377,10 +29764,12 @@ def implement_deployed_choices(pages, uc_id: str) -> list:
             return [dict(c) for c in records["choices"] if isinstance(c, dict)]
     return []
 
+
 def implement_page_grouping(settings, page, shell_sql=None) -> dict:
     item = next((s for s in settings or [] if isinstance(s, dict) and s.get("name") == INSPIRE_GROUP_BY and s.get("source") == "widget"), None)
     mode, named = inspire_group_by_mode(str((item or {}).get("default") or ""))
     return shell_sql.page_grouping(page, named) if mode == "columns" and shell_sql is not None else {}
+
 
 def implement_app_page(page, uc_id: str, use_case: dict, result_table: str = "", settings=None, guide=None, review: str = "",
                        layout: str = "", choices=None, undo: str = "", group=None, shell_sql=None) -> dict:
@@ -28433,6 +29822,7 @@ def implement_app_page(page, uc_id: str, use_case: dict, result_table: str = "",
         out["similar_by"] = list(dict.fromkeys(grouping))[:IMPLEMENT_SIMILAR_BY]
     return out
 
+
 def implement_promised(use_case: dict) -> dict:
     value = " ".join(inspire_ident_words(inspire_placeholder_words((use_case or {}).get("Business Value"))).split())[:IMPLEMENT_PROMISED_CHARS]
     raw = (use_case or {}).get("Financial Benefits")
@@ -28448,6 +29838,7 @@ def implement_promised(use_case: dict) -> dict:
     out = {"value": value, "benefits": lines[:IMPLEMENT_PROMISED_BENEFITS]}
     return dict(out, estimate=estimate) if estimate else out if value or lines else {}
 
+
 def implement_choices_rule(shell_sql) -> str:
     low, high = shell_sql.CHOICE_COUNT
     shown = ", ".join(c["label"] for c in shell_sql.DEFAULT_CHOICES)
@@ -28462,6 +29853,7 @@ def implement_choices_rule(shell_sql) -> str:
             f"has an open status ({', '.join(shell_sql.OPEN_STATUSES)}) and one the {shell_sql.DONE} status; a {shell_sql.DISMISSED} "
             f"choice carries reasons, the list a person picks why from. Keep every choice id this page already had, since records "
             f"carry it.\n")
+
 
 def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool, run_versions=None, many=None, real=None,
                                  stored=None, drivers_optional=False, written_only=False) -> list:
@@ -28492,13 +29884,16 @@ def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool
     return (problems + _implement_flag_count_problems(texts + expressions, "the page")
             + implement_run_version_problems(texts, "a dataset of the page", run_versions))
 
+
 IMPLEMENT_PROBLEM_NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)*(?!\w)")
 IMPLEMENT_PROBLEM_WORSE = tuple((direction, re.compile(pattern.replace("N", r"(?P<n>\d+(?:[.,]\d+)*)"), re.I)) for direction, pattern in (
     ("higher", r"\btook N s\b"), ("higher", r"\bN (?:failed|failures?|errors?)\b"), ("higher", r"\bgap of N\b"),
     ("lower", r"\breturned N\b"), ("lower", r"\bN segment filters? offers?\b")))
 
+
 def implement_problem_shape(problem) -> str:
     return IMPLEMENT_PROBLEM_NUMBER.sub("#", " ".join(str(problem or "").split()))
+
 
 def implement_problem_kept(problem, held) -> bool:
     text = " ".join(str(problem or "").split())
@@ -28518,6 +29913,7 @@ def implement_problem_kept(problem, held) -> bool:
 
     return any(no_worse(old) for old in held or [])
 
+
 def implement_put_back_checked(page: dict, merged, shell_sql, event_date: bool, label: str, prior=None):
     if merged is page or not isinstance(merged, dict):
         return merged
@@ -28530,6 +29926,7 @@ def implement_put_back_checked(page: dict, merged, shell_sql, event_date: bool, 
                            "make what the asks add fit around it, for example by wiring a new dataset into the page filters")
     return merged
 
+
 def implement_off_table_drivers(page: dict, shell_sql) -> list:
     result = _implement_plain_table(page.get("result_table") or "").lower()
     if not result:
@@ -28538,10 +29935,12 @@ def implement_off_table_drivers(page: dict, shell_sql) -> list:
     return [c for c in shell_sql.driver_charts(page) if c.get("dataset") in sql
             and result not in {ref.lower() for ref in implement_table_refs(sql[c["dataset"]])}]
 
+
 def implement_driver_problems(page: dict, shell_sql) -> list:
     return [f"Drivers chart {c.get('id')} reads dataset {c.get('dataset')}, which does not read the business output table "
             f"`{page['result_table']}`: a Drivers chart shows what drives the use case's results, so it groups that table's rows"
             for c in implement_off_table_drivers(page, shell_sql)]
+
 
 def implement_settle_drivers(page: dict, shell_sql) -> list:
     """On the App's layouts other than the decision queue a Drivers chart is optional, so a chart marked as a driver that does not
@@ -28555,6 +29954,7 @@ def implement_settle_drivers(page: dict, shell_sql) -> list:
                      "marked as a driver")
         print(f"[DRIVER-FIRED] {notes[-1]}", flush=True)
     return notes
+
 
 def implement_repair_drivers(page: dict, shell_sql, most: int = 2) -> list:
     """c24_rc7mvp: a Dashboard is never failed for its Drivers section. A Drivers mark on a chart that does not read the business output
@@ -28584,6 +29984,7 @@ def implement_repair_drivers(page: dict, shell_sql, most: int = 2) -> list:
         print(f"[DRIVER-FIRED] {note}", flush=True)
     return notes
 
+
 def implement_chart_left_out_text(title: str, message: str, word: str = "chart") -> str:
     missing = re.search(r"name `([^`]+)` cannot be resolved", str(message))
     why = (f"it reads the column `{missing.group(1)}`, which the table does not have" if missing
@@ -28591,13 +29992,16 @@ def implement_chart_left_out_text(title: str, message: str, word: str = "chart")
            else "its query could not run")
     return f'the {word} "{title}" was left out because {why}; the rest of the page is built'
 
+
 IMPLEMENT_PART_GROUPS = {"chart": "charts", "kpi": "kpis", "table": "tables"}
+
 
 def implement_genie_left_out_text(label: str, message: str) -> str:
     """c29_partial: the plain warning of one Genie Agent part (a benchmark, SQL snippet or join spec) that is left out of the space."""
     missing = re.search(r"name `([^`]+)` cannot be resolved", str(message))
     why = f"it reads the column `{missing.group(1)}`, which the table does not have" if missing else "its SQL could not run"
     return f"Genie Agent: {label} was left out because {why}; the rest of the Genie Agent is built"
+
 
 def implement_genie_drop_part(space: dict, drop: tuple) -> None:
     """Remove one part (by identity) that a space check named: ("benchmarks", item), ("snippets", kind, item) or ("join_specs", item)."""
@@ -28611,12 +30015,14 @@ def implement_genie_drop_part(space: dict, drop: tuple) -> None:
     else:
         instructions["join_specs"] = [j for j in instructions.get("join_specs") or [] if j is not drop[1]]
 
+
 def implement_genie_table_left_out_text(table: str, message: str, counts: dict) -> str:
     """c29_partial2: the plain warning of one input table of the Genie Agent that cannot be read and is left out with what names it."""
     detail = str(message).split("could not be read:", 1)[-1].strip()[:300]
     kinds = ", ".join(f"{n} {word}" for word, n in counts.items() if n)
     gone = f"; the {kinds} that use it were left out too" if kinds else ""
     return f"Genie Agent: the table {table} was left out because it could not be read ({detail}){gone}; the rest of the Genie Agent is built"
+
 
 def implement_genie_drop_tables(space: dict, gone, aliases: dict) -> dict:
     """c29_partial2: remove the tables `gone` (plain, lower case) from the space and every join spec, SQL snippet, example SQL and
@@ -28654,6 +30060,7 @@ def implement_genie_drop_tables(space: dict, gone, aliases: dict) -> dict:
         space["benchmarks"]["questions"] = kept
     return counts
 
+
 def implement_app_read_tables(page: dict, allowed) -> list:
     by_name = {_implement_plain_table(t).lower(): t for t in allowed or []}
     out = []
@@ -28663,6 +30070,7 @@ def implement_app_read_tables(page: dict, allowed) -> list:
             if table and table not in out:
                 out.append(table)
     return out
+
 
 def implement_app_read_list(page: dict, pages, allowed, genie: bool, user_app: bool) -> list:
     # What the App reads directly, for its record and its service principal's grants. A user-authorization App's Genie space names only
@@ -28675,10 +30083,12 @@ def implement_app_read_list(page: dict, pages, allowed, genie: bool, user_app: b
     read += [t for t in implement_app_page_reads(pages, page["id"]) if t not in read]
     return read
 
+
 def implement_money_rate_tables(page: dict) -> list:
     money = page.get("money") if isinstance(page.get("money"), dict) else {}
     table = str((money.get("rate_table") or {}).get("table") or "").strip()
     return [table] if table and not money.get("off") else []
+
 
 def implement_cluster_columns(page: dict, table_schema) -> list:
     kinds = {str(name).lower(): (str(name), " ".join(str(kind or "").split()).lower()) for name, kind in table_schema or []}
@@ -28694,14 +30104,18 @@ def implement_cluster_columns(page: dict, table_schema) -> list:
             out.append(name)
     return out[:IMPLEMENT_APP_CLUSTER_COLUMNS]
 
+
 def implement_cluster_detail_sql(result_table: str) -> str:
     return f"DESCRIBE DETAIL {inspire_table_name(result_table)}"
+
 
 def implement_cluster_sql(result_table: str, columns) -> str:
     return f"ALTER TABLE {inspire_table_name(result_table)} CLUSTER BY ({', '.join(inspire_column(c) for c in columns)})"
 
+
 def implement_recluster_sql(result_table: str) -> str:
     return f"OPTIMIZE {inspire_table_name(result_table)} FULL"
+
 
 def implement_type_leaves(kind) -> int:
     text = " ".join(str(kind or "").split())
@@ -28719,9 +30133,11 @@ def implement_type_leaves(kind) -> int:
     fields.append(body[start:])
     return sum(implement_type_leaves(field.split(":", 1)[1]) for field in fields if ":" in field) or 1
 
+
 def implement_stats_type(kind) -> bool:
     base = " ".join(str(kind or "").split()).lower().split("(")[0].split("<")[0].strip()
     return base in IMPLEMENT_APP_CLUSTER_TYPES or base == "struct"
+
 
 def implement_stats_columns(table_schema, properties) -> list:
     properties = {str(key): str(value) for key, value in (properties or {}).items()} if isinstance(properties, dict) else {}
@@ -28743,12 +30159,15 @@ def implement_stats_columns(table_schema, properties) -> list:
         used += implement_type_leaves(kind)
     return out
 
+
 def implement_stats_columns_sql(result_table: str, columns) -> str:
     listed = ",".join(inspire_column(c) for c in columns)
     return f"ALTER TABLE {inspire_table_name(result_table)} SET TBLPROPERTIES ('delta.dataSkippingStatsColumns' = {inspire_sql_literal(listed)})"
 
+
 def implement_stats_compute_sql(result_table: str) -> str:
     return f"ANALYZE TABLE {inspire_table_name(result_table)} COMPUTE DELTA STATISTICS"
+
 
 def implement_app_choices(outputs, experience_default=IMPLEMENT_APP_EXPERIENCE_DEFAULT) -> tuple:
     outputs = outputs if isinstance(outputs, dict) else {}
@@ -28826,6 +30245,7 @@ def implement_app_choices(outputs, experience_default=IMPLEMENT_APP_EXPERIENCE_D
     return {"app_access": access, "app_look": look, "app_options": options, "app_backend": backend,
             "app_charts": [k for k in IMPLEMENT_APP_CHART_KINDS if k in picked], "app_pages": pages, "app_placement": placement}, errors
 
+
 def implement_app_chart_kinds(outputs, shell_sql, event_date: bool) -> tuple:
     outputs = outputs if isinstance(outputs, dict) else {}
     if not outputs.get("app"):
@@ -28835,6 +30255,7 @@ def implement_app_chart_kinds(outputs, shell_sql, event_date: bool) -> tuple:
     notes = [f"{IMPLEMENT_OUTPUT_LABELS['app']}: no {shell_sql.CHART_KIND_LABELS[k].lower()} chart, which you picked, because the input tables carry no date to "
              f"draw it over; the App draws the other kinds. Pick another kind of chart in App look" for k in picked if k not in kinds]
     return kinds, bool(picked), notes
+
 
 def implement_charts_not_drawn(data, kinds, picked: bool) -> tuple:
     value = data.pop(IMPLEMENT_CHARTS_NOT_DRAWN, None) if isinstance(data, dict) else None
@@ -28856,8 +30277,10 @@ def implement_charts_not_drawn(data, kinds, picked: bool) -> tuple:
             out[kind] = reason[:500]
     return out, sorted(set(errors))
 
+
 def implement_current_app_options(options: dict) -> dict:
     return {k: v for k, v in options.items() if k not in IMPLEMENT_APP_RETIRED_OPTIONS}
+
 
 def implement_stored_spec(spec):
     outputs = spec.get("outputs") if isinstance(spec, dict) else None
@@ -28865,18 +30288,22 @@ def implement_stored_spec(spec):
         return spec
     return dict(spec, outputs=dict(outputs, app_options=implement_current_app_options(outputs["app_options"])))
 
+
 def implement_app_held_settings(settings):
     if not isinstance(settings, dict) or not isinstance(settings.get("options"), dict):
         return settings
     return dict(settings, options=implement_current_app_options(settings["options"]))
 
+
 def implement_run_owners(context: dict) -> list:
     return implement_owners({"created_by": context.get("requested_by"), "spec_json": context.get("spec")})
+
 
 def implement_app_use_case_owners(held, page_ids, page_id: str, owners) -> dict:
     recorded = (held or {}).get("use_case_owners") if isinstance((held or {}).get("use_case_owners"), dict) else {}
     named = {ident: list(owners) if ident == page_id else recorded.get(ident) for ident in page_ids}
     return {ident: names for ident, names in named.items() if isinstance(names, list) and names}
+
 
 def implement_app_user_scopes(outputs) -> list:
     outputs = outputs if isinstance(outputs, dict) else {}
@@ -28886,6 +30313,7 @@ def implement_app_user_scopes(outputs) -> list:
         return []
     return list(IMPLEMENT_APP_EDIT_SCOPES if (outputs.get("app_options") or {}).get("modify") else IMPLEMENT_APP_READ_SCOPES)
 
+
 def implement_app_jobs(jobs) -> dict:
     out = {}
     for page_id, job_id in (jobs.items() if isinstance(jobs, dict) else ()):
@@ -28894,11 +30322,13 @@ def implement_app_jobs(jobs) -> dict:
             out[str(page_id)] = text
     return out
 
+
 def implement_app_kept_jobs(held, page_ids, page_id: str = "", job_id=None) -> dict:
     ids = [str(p) for p in page_ids]
     jobs = {p: j for p, j in implement_app_jobs((held or {}).get("jobs")).items() if p in ids}
     jobs.update({p: j for p, j in implement_app_jobs({page_id: job_id}).items() if p in ids})
     return jobs
+
 
 def implement_app_job_resource(page_id: str, job_id: str) -> dict:
     name = f"job-{str(page_id).replace('_', '-')}"
@@ -28907,27 +30337,33 @@ def implement_app_job_resource(page_id: str, job_id: str) -> dict:
         name = f"{name[:IMPLEMENT_APP_RESOURCE_CHARS - len(digest) - 1].rstrip('-')}-{digest}"
     return {"name": name, "job": {"id": str(job_id), "permission": IMPLEMENT_APP_JOB_PERMISSION}}
 
+
 def _implement_holds_job(resource, wanted: dict) -> bool:
     job = resource.get("job") if isinstance(resource, dict) else None
     return (isinstance(job, dict) and resource.get("name") == wanted["name"] and str(job.get("id")) == wanted["job"]["id"]
             and str(job.get("permission") or "").upper() == IMPLEMENT_APP_JOB_PERMISSION)
+
 
 def implement_app_missing_jobs(resources, jobs) -> list:
     held = list(resources or [])
     return [job_id for page_id, job_id in implement_app_jobs(jobs).items()
             if not any(_implement_holds_job(r, implement_app_job_resource(page_id, job_id)) for r in held)]
 
+
 def implement_app_models() -> list:
     return list(dict.fromkeys(m["llm_endpoint_name"] for m in TECHNICAL_CONTEXT.get("models", [])
                               if m.get("llm_endpoint_name") and _model_is_selectable(m)))[:3]
+
 
 def implement_app_endpoints(context) -> list:
     tagged = str(((context.get("spec") or {}).get("config") or {}).get("ai_endpoint") or "").strip()
     return list(dict.fromkeys(([tagged] if tagged else []) + implement_app_models()))
 
+
 def implement_app_missing_endpoints(resources, endpoints) -> list:
     held = {(r.get("serving_endpoint") or {}).get("name") for r in resources or [] if isinstance(r, dict)}
     return [e for e in endpoints or [] if e not in held and re.fullmatch(r"[A-Za-z0-9_-]+", str(e))]  # REQ-422: a system.ai. model service or free text is no serving endpoint
+
 
 def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "", endpoints=()) -> list:
     out = list(resources or [])
@@ -28953,10 +30389,12 @@ def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: 
         out.append(implement_app_postgres_resource())
     return out
 
+
 def implement_app_postgres_resource() -> dict:
     return {"name": IMPLEMENT_LAKEBASE_RESOURCE, "postgres": {"branch": IMPLEMENT_LAKEBASE_BRANCH,
                                                               "database": IMPLEMENT_LAKEBASE_DATABASE_RESOURCE,
                                                               "permission": "CAN_CONNECT_AND_CREATE"}}
+
 
 IMPLEMENT_APP_YAML = "app.yaml"
 IMPLEMENT_APP_WAREHOUSE_RESOURCE = "sql-warehouse"
@@ -28965,8 +30403,10 @@ IMPLEMENT_APP_POSTGRES_ENV = ("PGAPPNAME", "PGDATABASE", "PGHOST", "PGPORT", "PG
 IMPLEMENT_LAKEBASE_APP_ENV = {"name": "LAKEBASE_ENDPOINT", "valueFrom": IMPLEMENT_LAKEBASE_RESOURCE}
 IMPLEMENT_APP_ENV_ENTRY = re.compile(r"^[ ]*-[ ]*name:[ ]*([A-Za-z_][A-Za-z0-9_]*)[ ]*\n[ ]*(value|valueFrom):[ ]*(\S[^\n]*?)[ ]*$", re.M)
 
+
 def implement_app_yaml_env(text) -> list:
     return [{"name": name, kind: value.strip("'\"")} for name, kind, value in IMPLEMENT_APP_ENV_ENTRY.findall(str(text or ""))]
+
 
 def implement_app_yaml(text, lakebase: bool) -> str:
     text = str(text or "")
@@ -28977,6 +30417,7 @@ def implement_app_yaml(text, lakebase: bool) -> str:
     return (text.rstrip("\n") + f"\n  - name: {IMPLEMENT_LAKEBASE_APP_ENV['name']}\n"
             f"    valueFrom: {IMPLEMENT_LAKEBASE_APP_ENV['valueFrom']}\n")
 
+
 def implement_app_runtime_env(text, resolved: dict, injected: dict) -> dict:
     env = dict(injected or {})
     for entry in implement_app_yaml_env(text):
@@ -28986,17 +30427,21 @@ def implement_app_runtime_env(text, resolved: dict, injected: dict) -> dict:
             env[entry["name"]] = resolved[entry["valueFrom"]]
     return env
 
+
 def implement_app_holds_postgres(resources) -> bool:
     wanted = implement_app_postgres_resource()["postgres"]
     return any(isinstance(r, dict) and isinstance(r.get("postgres"), dict) and r.get("name") == IMPLEMENT_LAKEBASE_RESOURCE
                and all(str(r["postgres"].get(k) or "") == v for k, v in wanted.items() if k != "permission")
                for r in resources or [])
 
+
 class ImplementLakebaseUnavailable(Exception):
     pass
 
+
 class ImplementAppCheckStopped(RuntimeError):
     pass
+
 
 IMPLEMENT_LAKEBASE_PROJECT_FIX = "run the go/inspire installer again, which gives it Can Manage on that project"
 IMPLEMENT_LAKEBASE_CALLS = {
@@ -29015,10 +30460,12 @@ IMPLEMENT_LAKEBASE_CALLS = {
                        f"{IMPLEMENT_LAKEBASE_CATALOG} on the Lakebase project {IMPLEMENT_LAKEBASE_PROJECT} and grants it ALL PRIVILEGES on it"),
 }
 
+
 def implement_lakebase_refused(call: str, builder: str = "") -> str:
     what, missing, fix = IMPLEMENT_LAKEBASE_CALLS[call]
     who = f"the identity go/inspire runs as ({builder})" if builder else "the identity go/inspire runs as"
     return f"Databricks refused to {what}, because {who} has {missing}; {fix}"
+
 
 def implement_lakebase_unavailable(error) -> str:
     code = str(getattr(error, "error_code", "") or "")
@@ -29026,10 +30473,12 @@ def implement_lakebase_unavailable(error) -> str:
         return "Lakebase is not available in this workspace"
     return f"Lakebase did not answer: {redact_error(error)[:300]}"
 
+
 def implement_lakebase_schema_statement(synced: str, builder: str = "") -> str:
     # PERMISSION_DIALOG: the GRANT the Permission Required dialog copies (REQ-131, REQ-260); the prose above never shows it
     catalog = str(synced).split(".")[0]
     return f"GRANT ALL PRIVILEGES ON CATALOG {inspire_quote_identifier(catalog)} TO {inspire_quote_principal(builder)}" if builder else ""
+
 
 def implement_lakebase_schema_denied(synced: str, builder: str = "") -> str:
     catalog, schema = str(synced).split(".")[:2]
@@ -29038,15 +30487,18 @@ def implement_lakebase_schema_denied(synced: str, builder: str = "") -> str:
     return (f"the identity go/inspire runs as cannot add tables to the Lakebase schema {catalog}.{schema}; run the go/inspire installer "
             f"again as an owner of the catalog {catalog}, or {ask}")
 
+
 def implement_lakebase_ident(name: str) -> str:
     name = str(name)
     return name if re.fullmatch(r"[a-z_][a-z0-9_]*", name) else '"' + name.replace('"', '""') + '"'
+
 
 def implement_audience_grant_why(name: str) -> str:
     # REQ-226: who runs the grants and who receives them, in plain words. The grants go to the audience group itself: a
     # user-authorization App reads its views with the opener's own access, so each person in the group needs the grant.
     return (f"These commands give {name} read access to the Data Filters view that the App "
             "reads with each person's own access.")
+
 
 # REQ-408: the one rule for the read grants a Permission Required dialog names (the Python mirror of backend/lib/grantScope.js, the same
 # fixture). A read grant on a table collapses to its schema; USE CATALOG and USE SCHEMA are named once; a whole-catalog pick asks at catalog
@@ -29055,6 +30507,7 @@ INSPIRE_GRANT_LINE = re.compile(r"^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE)\s
 INSPIRE_UC_NAME_PART = re.compile(r"^(?:`[^`.]+`|[A-Za-z0-9_-]+)$")
 INSPIRE_UC_NAME_SHAPE = {"CATALOG": 1, "SCHEMA": 2, "TABLE": 3}
 INSPIRE_READ_PRIVILEGES = ("SELECT", "READ_METADATA")
+
 
 def inspire_coarse_grants(statements, whole_catalogs=()) -> list:
     whole = {str(c or "").replace("`", "").strip().lower() for c in whole_catalogs or () if str(c or "").replace("`", "").strip()}
@@ -29095,12 +30548,14 @@ def inspire_coarse_grants(statements, whole_catalogs=()) -> list:
                        f"GRANT {privilege.replace('_', ' ')} ON SCHEMA `{catalog}`.`{schema}` TO {principal}")
     return list(out.values())
 
+
 def implement_permission_entry(principal: str, statements, why: str, exact: bool = False) -> dict:
     # The Permission Required entry the Build page raises: the fields the App's permission payload already carries. REQ-408: the read
     # grants are asked at schema level here, the one choke point every notebook dialog entry passes. `exact` keeps table-level grants:
     # a viewer of a user-authorization App gets its views only, and a schema grant would open the source tables beside them.
     named = [s for s in statements if s]
     return {"statements": named if exact else inspire_coarse_grants(named), "instructions": [], "principal": principal, "why": why}
+
 
 def implement_list_permission(permissions: list, principal: str, denied, why: str, exact: bool = False) -> None:
     # One Permission Required entry per principal and reason. A pass replaces the entry an earlier pass wrote for it, and drops it when this
@@ -29109,17 +30564,21 @@ def implement_list_permission(permissions: list, principal: str, denied, why: st
     if denied:
         permissions.append(implement_permission_entry(principal, denied, why, exact))
 
+
 def implement_lakebase_role(name: str) -> str:
     return '"' + str(name).replace('"', '""') + '"'
+
 
 class ImplementLakebasePermission(ImplementLakebaseUnavailable):
     def __init__(self, said: str, statement: str):
         super().__init__(said)
         self.statement = statement
 
+
 IMPLEMENT_LAKEBASE_REFUSAL_RE = re.compile(r"(?:permission denied for|must be owner of) (database|schema|table|relation|sequence|view) "
                                            r"([^\s\"]+)", re.IGNORECASE)
 IMPLEMENT_LAKEBASE_REFUSAL_SCOPE = {"schema": "SCHEMA", "database": "DATABASE", "sequence": "SEQUENCE"}
+
 
 def implement_lakebase_refusal(error, builder: str = ""):
     """A Postgres permission refusal as the one statement its owner runs, or None when the error is not a permission refusal. With no
@@ -29141,6 +30600,7 @@ def implement_lakebase_refusal(error, builder: str = ""):
     grant = f"GRANT ALL PRIVILEGES ON {scope} {target} TO {role}" if builder else ""
     return ImplementLakebasePermission(f"{who} has no rights on the Lakebase {kind} {name}", grant)
 
+
 def implement_lakebase_create_precheck(cur, schema: str, builder: str = ""):
     """REQ-149: None when the App's Lakebase schema exists or the builder may create in the database; else the permission refusal (with its
     exact GRANT) the late CREATE SCHEMA would have raised, so the build says so before it runs the sync."""
@@ -29153,6 +30613,7 @@ def implement_lakebase_create_precheck(cur, schema: str, builder: str = ""):
         return None
     return implement_lakebase_refusal(RuntimeError(f"permission denied for database {IMPLEMENT_LAKEBASE_DATABASE}"), builder)
 
+
 def implement_lakebase_permission_entry(error, builder: str = ""):
     """The Permission Required entry for a Lakebase permission refusal (its exact GRANT), or None when the error is not one."""
     refusal = implement_lakebase_refusal(error, builder)
@@ -29161,19 +30622,16 @@ def implement_lakebase_permission_entry(error, builder: str = ""):
     return {**implement_permission_entry(builder, [refusal.statement],
                                       f"Optional: pages load faster with Lakebase. Until then the App reads Delta tables: {refusal.args[0]}."), "optional": True}
 
-def implement_lakebase_app_grant_entry(principal: str, statement: str) -> dict:
-    """REQ-216: the Permission Required entry for the App's own Lakebase read grant. The App reads Delta without it, so it is optional and
-    never gates a build or a rebuild (the same flag the builder's database grant carries)."""
-    return {**implement_permission_entry(principal, [statement], "Optional: pages load faster with Lakebase. Until this access is granted the App "
-                                                                 "reads Delta tables."), "optional": True}
 
 def implement_lakebase_column(name: str, text: str) -> dict:
     text = " ".join(str(text or "").split())
     head = re.split(r"[<(\s]", text.lower(), maxsplit=1)[0]
     return {"name": str(name), "type": IMPLEMENT_LAKEBASE_TYPES.get(head, head.upper()), "type_text": text.upper()}
 
+
 def implement_lakebase_schema(app_name: str) -> str:
     return re.sub(r"[^a-z0-9_]", "_", str(app_name or "").lower())[:63]
+
 
 def implement_lakebase_copies(pages, row: str, shell_sql, columns, logs=None, histories=None) -> list:
     out = []
@@ -29203,20 +30661,24 @@ def implement_lakebase_copies(pages, row: str, shell_sql, columns, logs=None, hi
         copy["sql"] = implement_lakebase_view_sql(copy["result_table"], copy["suffix"], copy["body"], row)
     return out
 
+
 def implement_lakebase_suffix(prefix: str, name) -> str:
     name = str(name)
     return prefix + (name if re.fullmatch(r"[A-Za-z0-9_]{1,40}", name) else hashlib.sha256(name.encode()).hexdigest()[:12])
+
 
 def implement_lakebase_view_sql(result_table: str, suffix: str, body: str, row: str, exclude=()) -> str:
     keep = f"d.* EXCEPT ({', '.join(inspire_quote_identifier(c) for c in exclude)})" if exclude else "d.*"
     return inspire_owned_view_sql(inspire_companion(result_table, suffix), f"SELECT {keep}, monotonically_increasing_id() AS "
             f"`{row}` FROM ({str(body).strip().rstrip(';')}) AS d")
 
+
 def implement_lakebase_mapping_copy(result_table: str, map_name: str, row: str) -> dict:
     suffix = "__lbm_" + hashlib.sha256(str(map_name).lower().encode()).hexdigest()[:8]
     body = f"SELECT * FROM {inspire_table_name(map_name)}"
     return {"page": "m" + suffix[-8:], "dataset": "", "role": "mapping", "key": inspire_companion(result_table, suffix), "result_table": result_table,
             "suffix": suffix, "view": inspire_companion(result_table, suffix), "body": body, "sql": implement_lakebase_view_sql(result_table, suffix, body, row)}
+
 
 def implement_lakebase_enforced(copies: list, plans: dict, row: str) -> list:
     out, mappings = [], {}
@@ -29232,6 +30694,7 @@ def implement_lakebase_enforced(copies: list, plans: dict, row: str) -> list:
         out.append(dict(copy, enforced=True, masked=list(plan.get("masked") or []), enforce=entries or None))
     return out + list(mappings.values())
 
+
 def implement_lakebase_masked_datasets(copies: list) -> list:
     out = []
     for copy in copies:
@@ -29242,6 +30705,7 @@ def implement_lakebase_masked_datasets(copies: list) -> list:
         if named:
             out.append(dict(copy, reads_masked=named))
     return out
+
 
 def implement_lakebase_app_entries(copies: list) -> list:
     by_key = {copy["key"]: copy for copy in copies}
@@ -29256,10 +30720,12 @@ def implement_lakebase_app_entries(copies: list) -> list:
         out.append({"key": copy["key"], "pg": copy["app_pg"], "base": copy["pg"], "columns": copy["columns"], "enforce": view_enforce})
     return out
 
+
 def implement_lakebase_plan_notes(plans: dict) -> list:
     return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: {table} uses Standard pages, not Fast pages, because {plan['reason']}"
             + (f". go/inspire asks the next build: {plan['ask']}" if plan.get("ask") else "")
             for table, plan in sorted(plans.items()) if not plan.get("enforced")]
+
 
 def implement_lakebase_pg_table(copy: dict, columns: list) -> str:
     digest = hashlib.sha256(json.dumps([[c["name"], c["type_text"]] for c in columns]).encode()).hexdigest()[:8]
@@ -29267,10 +30733,12 @@ def implement_lakebase_pg_table(copy: dict, columns: list) -> str:
             f"{copy['page']}__c" if copy.get("role") == "changes" else f"{copy['page']}__t")
     return f"{re.sub(r'[^a-z0-9_]', '_', base.lower())[:54]}_{digest}"
 
+
 def implement_lakebase_type_problems(copy: dict, columns: list) -> list:
     bad = [c["name"] for c in columns if c["type"] in IMPLEMENT_LAKEBASE_UNSUPPORTED]
     what = f"dataset {copy['dataset']} of page {copy['page']}" if copy["dataset"] else copy["key"]
     return [f"{what} has columns Lakebase cannot hold: {', '.join(bad)}"] if bad else []
+
 
 def implement_lakebase_backend(pipeline_id: str, copies: list, indexed=None) -> dict:
     tables, datasets, previous, roles = {}, {}, {}, {"current": {}, "changes": {}}
@@ -29290,6 +30758,7 @@ def implement_lakebase_backend(pipeline_id: str, copies: list, indexed=None) -> 
         out["enforced"] = True
     return out
 
+
 def implement_lakebase_choice_columns(copy: dict, page: dict, shell_sql) -> list:
     if not copy.get("dataset"):
         return []
@@ -29303,6 +30772,7 @@ def implement_lakebase_choice_columns(copy: dict, page: dict, shell_sql) -> list
                     found += shell_sql.table_column_filters(table, types)
         read += [f["column"] for f in found if f["type"] == "multi_select"]
     return list(dict.fromkeys(c for c in read if c))
+
 
 def implement_lakebase_index_columns(copies: list, pages, shell_sql) -> list:
     by_page = {page["id"]: page for page in pages or []}
@@ -29325,9 +30795,11 @@ def implement_lakebase_index_columns(copies: list, pages, shell_sql) -> list:
         out += [(copy, columns) for columns in wanted if all(c and c in names for c in columns)]
     return out
 
+
 def implement_lakebase_index_form(column: dict) -> str:
     kind = str(column.get("type") or "").upper()
     return "plain" if kind in IMPLEMENT_LAKEBASE_INDEX_BOUNDED else "prefix" if kind in IMPLEMENT_LAKEBASE_INDEX_TEXT else ""
+
 
 def implement_lakebase_index_texts(wanted: list) -> dict:
     out = {}
@@ -29336,6 +30808,7 @@ def implement_lakebase_index_texts(wanted: list) -> dict:
         names = out.setdefault(copy["key"], (copy, []))[1]
         names += [c for c in columns if implement_lakebase_index_form(held[c]) == "prefix" and c not in names]
     return {key: (copy, names) for key, (copy, names) in out.items() if names}
+
 
 def implement_lakebase_index_plan(wanted: list, lengths: dict) -> tuple:
     planned, skipped, seen = [], [], set()
@@ -29360,9 +30833,11 @@ def implement_lakebase_index_plan(wanted: list, lengths: dict) -> tuple:
             planned.append((copy, kept))
     return planned, skipped
 
+
 def implement_lakebase_index_name(copy: dict, kept: list) -> str:
     parts = [name if form == "plain" else f"left({name},{IMPLEMENT_LAKEBASE_INDEX_PREFIX})" for name, form in kept]
     return "ix_" + hashlib.sha256(f"{copy['pg']}|{'|'.join(parts)}".encode()).hexdigest()[:16]
+
 
 def implement_lakebase_index_sql(copy: dict, kept: list):
     from psycopg import sql
@@ -29372,14 +30847,17 @@ def implement_lakebase_index_sql(copy: dict, kept: list):
     return sql.SQL("CREATE INDEX IF NOT EXISTS {} ON {}.{} ({})").format(
         sql.Identifier(implement_lakebase_index_name(copy, kept)), sql.Identifier(schema), sql.Identifier(table), sql.SQL(", ").join(keys))
 
+
 def implement_lakebase_length_sql(copy: dict, names: list):
     from psycopg import sql
     schema, table = copy["pg"].split(".", 1)
     return sql.SQL("SELECT {} FROM {}.{}").format(sql.SQL(", ").join(sql.SQL("MAX(OCTET_LENGTH({}))").format(sql.Identifier(n)) for n in names),
                                                  sql.Identifier(schema), sql.Identifier(table))
 
+
 def implement_lakebase_index_key(name: str, form: str) -> str:
     return name if form == "plain" else f"{name} (its first {IMPLEMENT_LAKEBASE_INDEX_PREFIX} characters)"
+
 
 def implement_lakebase_byte_ordered(collname, provider, collcollate, datcollate, datprovider) -> bool:
     if str(collname or "default") == "default":
@@ -29388,6 +30866,7 @@ def implement_lakebase_byte_ordered(collname, provider, collcollate, datcollate,
         return False
     return (str(collname).lower() in IMPLEMENT_LAKEBASE_BYTE_ORDER
             or (str(provider or "") == "c" and str(collcollate or "").lower() in IMPLEMENT_LAKEBASE_BYTE_ORDER))
+
 
 def implement_lakebase_indexed(planned: list, held, ordered=()) -> dict:
     out = {}
@@ -29407,14 +30886,17 @@ def implement_lakebase_indexed(planned: list, held, ordered=()) -> dict:
                 entry.pop(name)
     return out
 
+
 def implement_lakebase_pg_names(backend) -> set:
     if not isinstance(backend, dict) or backend.get("kind") != IMPLEMENT_APP_BACKENDS[0]:
         return set()
     return {str(entry.get("pg") or "") for entry in (backend.get("tables") or {}).values() if isinstance(entry, dict)} - {""}
 
+
 def implement_app_access_of(outputs: dict, host: dict):
     held = (host.get("settings") or {}) if host.get("merged") else {}
     return held.get("auth") if host.get("merged") else (outputs or {}).get("app_access")
+
 
 def implement_app_wanted_backend(outputs: dict, host: dict) -> tuple:
     held = (host.get("settings") or {}) if host.get("merged") else {}
@@ -29425,11 +30907,14 @@ def implement_app_wanted_backend(outputs: dict, host: dict) -> tuple:
         return IMPLEMENT_APP_BACKENDS[-1], f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, because its access is not one go/inspire knows"
     return kind, ""
 
+
 IMPLEMENT_APP_SPEED_LABELS = {"first": "the decision list's first records", "filter": "a filter change"}
 IMPLEMENT_APP_SPEED_STEP = "App speed"
 
+
 def implement_app_speed_seen(speeds) -> list:
     return [(page, seen) for page, seen in sorted((speeds or {}).items()) if page != "_error" and isinstance(seen, dict)]
+
 
 def implement_app_speed_problems(speeds, backend: str) -> list:
     if not isinstance(speeds, dict):
@@ -29444,6 +30929,7 @@ def implement_app_speed_problems(speeds, backend: str) -> list:
                            f"{target:.0f} s target")
     return out
 
+
 def implement_app_speed_text(speeds, backend: str) -> str:
     shown = []
     for page, seen in implement_app_speed_seen(speeds):
@@ -29453,6 +30939,7 @@ def implement_app_speed_text(speeds, backend: str) -> str:
         if parts:
             shown.append(f"{page}: " + ", ".join(parts) + (f", the middle of {reads} reads with no cache" if reads > 1 else ""))
     return f"App speed on {backend}: " + "; ".join(shown) if shown else ""
+
 
 def implement_lakebase_size(rows: int, size: int, total: int, capacity: float) -> str:
     shown = int(size * rows / total) if total else int(size)
@@ -29464,9 +30951,11 @@ def implement_lakebase_size(rows: int, size: int, total: int, capacity: float) -
             f"filter change within {IMPLEMENT_APP_SPEED_TARGETS['filter']:.0f} s for at most {rows_cap:,} records ({bytes_cap / 1e9:.1f} GB). "
             f"Raise the Lakebase capacity of the {IMPLEMENT_LAKEBASE_PROJECT} project, or keep the App on Delta tables")
 
+
 IMPLEMENT_LAKEBASE_QUOTA_RE = re.compile(r"QUOTA_EXCEEDED|estimated count: \d+, limit: \d+", re.IGNORECASE)
 IMPLEMENT_LAKEBASE_QUOTA_STEP = ("The metastore already holds as many catalogs as Databricks allows: a metastore admin drops the catalogs no one "
                                  "uses, or asks Databricks support to raise the limit, and runs the go/inspire workspace installer again. Then")
+
 
 def implement_lakebase_fallback(reason: str, statement: str = "") -> str:
     said = inspire_redact_text(" ".join(str(reason).split()), set(), "")[:600].rstrip(". ")
@@ -29480,6 +30969,7 @@ def implement_lakebase_fallback(reason: str, statement: str = "") -> str:
     return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: "
             f"{said}. {rebuild}, to switch it to Lakebase")
 
+
 IMPLEMENT_NAV_MODE_BY_CONTRACT = {"plan": "plan", "forecast": "forecast", "scenario": "scenarios"}
 IMPLEMENT_NAV_MODE_BY_LAYOUT = {"dashboard": "explore", "agent_chat": "ask"}
 IMPLEMENT_NAV_LABELS = {"queue": ("Work", "Performance"), "plan": ("Plan", "Performance"), "forecast": ("Review", "Accuracy"),
@@ -29490,9 +30980,11 @@ IMPLEMENT_NAV_REMOVE_RE = re.compile(r"^(?:please\s+)?(?:remove|drop|hide|take o
 IMPLEMENT_LAYOUT_CORE = ("todo", "kpis")
 IMPLEMENT_NAV_STAYS = f"{{label}} is the {IMPLEMENT_OUTPUT_LABELS['app']}'s main part, so it stays in every {IMPLEMENT_OUTPUT_LABELS['app']}: remove a page, tab or Runs instead"
 
+
 def implement_app_mode(layout_id) -> str:
     layout = _inspire_layout(layout_id) or {}
     return IMPLEMENT_NAV_MODE_BY_LAYOUT.get(layout_id) or IMPLEMENT_NAV_MODE_BY_CONTRACT.get(layout.get("contract"), "queue")
+
 
 def implement_app_removals(asks_text, layout_id) -> tuple:
     layout = _inspire_layout(layout_id) or {}
@@ -29525,9 +31017,11 @@ def implement_app_removals(asks_text, layout_id) -> tuple:
             notes.append(f"the App has no nav item or section named {said}: it has {', '.join(names)}")
     return ids, [items[key] for key in ids], removed_sections, notes
 
+
 def implement_removed_section_uses(page, removed) -> list:
     items = [item for key in ("charts", "tables") for item in (page.get(key) or []) if isinstance(item, dict)] if isinstance(page, dict) else []
     return sorted({str(item.get("section")) for item in items if item.get("section") in removed})
+
 
 def implement_held_layout_note(pages, own: str, layout: str) -> str:
     held = next((p.get("layout") for p in pages or () if isinstance(p, dict) and p.get("id") == own), None)
@@ -29535,10 +31029,13 @@ def implement_held_layout_note(pages, own: str, layout: str) -> str:
         return ""
     return f"{IMPLEMENT_OUTPUT_LABELS['app']}: its page is laid out as {held} and this build lays it out as {layout}, so Genie rebuilds the page"
 
+
 INSPIRE_VALUE_DISCLAIMER = {"short": "Estimated, not promised. Validate with your business value team.", "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.", "overlap": "The real total is likely lower, because use case values overlap: delivering one can make another unnecessary.", "realised": "Part of this value may already be realised by solutions you already run. go/inspire does not track what you have already implemented.", "brief": "Estimate, not guaranteed. Likely lower: use cases overlap. Some may be realised already; not tracked."}
+
 
 def inspire_value_basis_by_page(basis, page_id):
     return {page_id: dict(basis, disclaimer=INSPIRE_VALUE_DISCLAIMER)} if basis else None
+
 
 def implement_app_settings(version: int, title: str, page_ids, genie: dict, genie_note: str, built_at: str, outputs=None, jobs=None,
                            admin: str = "", business: str = "", alerts=None, alert_folder: str = "", siblings=None, layout_id: str = "", siblings_table: str = "",
@@ -29562,10 +31059,12 @@ def implement_app_settings(version: int, title: str, page_ids, genie: dict, geni
             **({"inspire_database": database, "feedback_table": feedback_table} if database and feedback_table else {}),
             **({"value_basis": value_basis} if value_basis is not None else {})}
 
+
 def _value_number(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return float(value) if _inspire_math.isfinite(value) and value > 0 else None
+
 
 def _value_json(value):
     if isinstance(value, str):
@@ -29574,6 +31073,7 @@ def _value_json(value):
         except ValueError:
             return None
     return value
+
 
 def inspire_value_basis(row):
     """The saved Calculate answer of one use case as the App's value basis (no disclaimer), or None when it cannot back a number."""
@@ -29606,8 +31106,11 @@ def inspire_value_basis(row):
             "case_noun": str(yearly.get("case_noun") or "record"), "cases_per_year": cases, "cases_from": source,
             "version": int(row.get("version") or 0), "saved_at": str(row.get("saved_at") or "")}
 
+
+
 def implement_app_alert_folder(base: str, app_name: str) -> str:
     return os.path.join(base, IMPLEMENT_APP_ALERTS_DIR, app_name)
+
 
 IMPLEMENT_MVP_DIR = "mvp"
 IMPLEMENT_NOTEBOOKS_DIR = "notebooks"
@@ -29615,20 +31118,25 @@ IMPLEMENT_ROOT_DIR = "mvp"  # made by the schema-mode installer under the App fo
 IMPLEMENT_KEPT_FOLDER_KINDS = ("NOTEBOOK", "FILE", "DIRECTORY")
 _IMPLEMENT_UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 
+
 def implement_business_dir(root: str, business: str) -> str:
     return os.path.join(root, business)
+
 
 def implement_paths_overlap(first, second) -> bool:
     a, b = (os.path.normpath(canonical_workspace_path(path)) if str(path or "").strip() else "" for path in (first, second))
     return bool(a and b) and (a == b or a.startswith(b.rstrip("/") + "/") or b.startswith(a.rstrip("/") + "/"))
 
+
 def implement_session_dir(root: str, business: str, session_id) -> str:
     return os.path.join(implement_business_dir(root, business), f"session_{int(session_id)}")
+
 
 def implement_mvp_dirs(root: str, business: str, session_id, domain: str, use_case: str, version) -> dict:
     use_case_dir = os.path.join(implement_session_dir(root, business, session_id), domain, use_case)
     mvp = os.path.join(use_case_dir, IMPLEMENT_MVP_DIR)
     return {"use_case": use_case_dir, "mvp": mvp, "version": os.path.join(mvp, f"v{int(version)}")}
+
 
 def implement_requester_principal(requester, builder: str = "") -> dict:
     name = " ".join(str(requester or "").split())
@@ -29638,6 +31146,7 @@ def implement_requester_principal(requester, builder: str = "") -> dict:
         return {"type": "user", "name": name}
     return {"type": "service_principal", "name": name} if _IMPLEMENT_UUID_RE.fullmatch(name) else {}
 
+
 def implement_app_file_settings(files) -> dict:
     try:
         settings = json.loads((files or {}).get(IMPLEMENT_APP_SETTINGS_FILE) or "{}")
@@ -29645,10 +31154,12 @@ def implement_app_file_settings(files) -> dict:
         return {}
     return settings if isinstance(settings, dict) else {}
 
+
 def implement_app_sends_alerts(settings) -> str:
     settings = settings if isinstance(settings, dict) else {}
     options = settings.get("options") if isinstance(settings.get("options"), dict) else {}
     return str(settings.get("alert_folder") or "") if options.get("alerts") is True else ""
+
 
 def implement_app_alerts(alerts, page_ids, page_id: str = "", link: str = "") -> dict:
     kept = {str(k): v for k, v in (alerts or {}).items() if str(k) in page_ids and str(k) != page_id
@@ -29657,13 +31168,17 @@ def implement_app_alerts(alerts, page_ids, page_id: str = "", link: str = "") ->
         kept[page_id] = link
     return kept
 
+
 IMPLEMENT_APP_PAGES_DIR = "pages"
+
 
 def implement_layout_decides(ident) -> bool:
     return next((l for l in _inspire_kinds()["layouts"] if l["id"] == str(ident or INSPIRE_DEFAULT_LAYOUT)), {}).get("informational") is not True
 
+
 def implement_page_decides(page) -> bool:
     return isinstance(page, dict) and bool(page.get("records")) and implement_layout_decides(page.get("layout"))
+
 
 def implement_app_page_tables(files, wanted) -> set:
     out = set()
@@ -29678,18 +31193,23 @@ def implement_app_page_tables(files, wanted) -> set:
             out.add(str(page["result_table"]))
     return out
 
+
 def implement_app_decided_tables(files) -> set:
     return implement_app_page_tables(files, implement_page_decides)
 
+
 def implement_app_scenario_tables(files) -> set:
     return implement_app_page_tables(files, lambda page: isinstance(page.get("scenario"), dict))
+
 
 def implement_layout_contract(ident):
     ident = ident.get("id") if isinstance(ident, dict) else ident
     return next((l for l in _inspire_kinds()["layouts"] if l["id"] == str(ident or INSPIRE_DEFAULT_LAYOUT)), {}).get("contract")
 
+
 def implement_app_planned_tables(files) -> set:
     return implement_app_page_tables(files, lambda page: implement_layout_contract(page.get("layout")) in INSPIRE_PLAN_CONTRACTS)
+
 
 def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_case_name) -> tuple:
     name = " ".join(str(use_case_name or "").split())[:80]
@@ -29698,10 +31218,12 @@ def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_cas
     renamed = [dict(page, title=name) if str(page.get("id")) == str(own_page_id) else page for page in pages]
     return dict(settings, title=name), renamed
 
+
 # REQ-063: the App title and the page title are the use case name the Build card shows (the typed name when there is one),
 # never a title Genie wrote, so the header, the browser tab and the App title read one value and a rename moves them together.
 def implement_use_case_title(use_case) -> str:
     return " ".join(str(inspire_uc_display_name(use_case or {}) or "").split())[:80]
+
 
 # REQ-258 / D-C49-03: use cases of one App that share a name are told apart by their subdomain when it differs, else by a plain ordinal
 # in page id order (the first keeps the bare name), never by a use case id.
@@ -29720,6 +31242,7 @@ def implement_distinct_title(use_case, uc_id: str, pages) -> str:
     place = [i for i, (ident, _) in enumerate(members) if ident == own][0]
     return name if not place else f"{name} ({place + 1})"[:80]
 
+
 def implement_app_source(files: dict, settings_file: str, pages_dir: str, settings: dict, pages) -> dict:
     out = dict(files)
     out[settings_file] = json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
@@ -29727,25 +31250,16 @@ def implement_app_source(files: dict, settings_file: str, pages_dir: str, settin
         out[f"{pages_dir}/{page['id']}.json"] = json.dumps(page, indent=2, ensure_ascii=False) + "\n"
     return out
 
-def implement_app_space_ids(files: dict, space_id: str = "") -> list:
-    """Every Genie space the App's files point at (its settings and each page), plus `space_id`: the App's own service principal needs
-    CAN RUN on each of them, or Ask Genie, readiness and preview fail with 'Unable to get space'."""
-    found = [str(space_id or "")]
-    for name, text in (files or {}).items():
-        if name == IMPLEMENT_APP_SETTINGS_FILE or (name.startswith(IMPLEMENT_APP_PAGES_DIR + "/") and name.endswith(".json")):
-            try:
-                found.append(str(((json.loads(text) or {}).get("genie") or {}).get("space_id") or ""))
-            except (ValueError, AttributeError, TypeError):
-                continue
-    return [i for i in dict.fromkeys(found) if i and i != IMPLEMENT_GENIE_PENDING]
 
 IMPLEMENT_DEFAULT_RANGE = "default_range"
+
 
 def implement_default_ranges(meta: dict) -> dict:
     """The default date range of each date filter the App check read: {filter id: {"low", "high"}} as ISO dates, for the publish to
     store in the page spec, so the App's first load never waits on a scan of the table's dates."""
     return {str(f["id"]): {"low": str(f["low"])[:10], "high": str(f["high"])[:10]} for f in meta.get("filters") or []
             if f.get("type") == "date_range" and f.get("low") is not None and f.get("high") is not None}
+
 
 def implement_app_default_ranges(files: dict, pages_dir: str, ranges: dict) -> dict:
     """The files with each page's stored default date range written into its page spec. A page the check did not read keeps its spec."""
@@ -29758,7 +31272,9 @@ def implement_app_default_ranges(files: dict, pages_dir: str, ranges: dict) -> d
             out[name] = json.dumps(page, indent=2, ensure_ascii=False) + "\n"
     return out
 
+
 IMPLEMENT_APP_STATIC = "static"
+
 
 def implement_image_kind(data: bytes) -> str:
     head = bytes(data[:16])
@@ -29772,6 +31288,7 @@ def implement_image_kind(data: bytes) -> str:
         return "webp"
     return ""
 
+
 def implement_image_problem(data: bytes, limit: int, media_type: str = "") -> str:
     if not data:
         return "is empty"
@@ -29784,10 +31301,13 @@ def implement_image_problem(data: bytes, limit: int, media_type: str = "") -> st
         return "is an SVG image, which can carry code, so the App does not take it: pick a PNG, JPEG, GIF or WebP image"
     return "is not a PNG, JPEG, GIF or WebP image" + (f" (its server calls it {str(media_type)[:60]})" if media_type else "")
 
+
 def implement_block_file(data: bytes, shell_sql) -> str:
     return f"{shell_sql.BLOCK_FOLDER}/{hashlib.sha256(data).hexdigest()}.{implement_image_kind(data)}"
 
+
 IMPLEMENT_IMAGE_INTERNET = "is an internet address, which go/inspire never reads at run time"
+
 
 def implement_image_source(url: str, shell_sql) -> tuple:
     text = str(url or "").strip()
@@ -29795,8 +31315,10 @@ def implement_image_source(url: str, shell_sql) -> tuple:
         return ("volume" if text.startswith("/Volumes/") else "workspace"), text
     return ("internet" if re.match(r"(?i)^https?://", text) else ""), text
 
+
 def implement_read_image(path: str, limit: int) -> bytes:
     return read_user_file_bytes(path, limit=limit)
+
 
 def implement_checked_image(url: str, shell_sql) -> tuple:
     kind, path = implement_image_source(url, shell_sql)
@@ -29811,6 +31333,7 @@ def implement_checked_image(url: str, shell_sql) -> tuple:
         return None, f"could not be read: {redact_error(error)[:300]}"
     problem = implement_image_problem(data, limit)
     return (None, problem) if problem else (data, "")
+
 
 def implement_left_out_image(block: dict, url: str, problem: str) -> str:
     return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: block {block.get('id')} shows its alt text and a note in place of its image, because the image "
@@ -29837,6 +31360,7 @@ def implement_block_images(page, read, shell_sql, holder: str = "App") -> list:
             continue
         out.append(dict(item, bytes=data, error=""))
     return out
+
 
 IMPLEMENT_DASHBOARD_GRID = 12
 IMPLEMENT_DASHBOARD_HEIGHTS = {"text": 2, "about": 3, "link": 1, "filter": 2, "counter": 3, "chart": 6, "table": 7, "records": 9}
@@ -29890,6 +31414,7 @@ _IMPLEMENT_HEX_COLOR_RE = re.compile(r"^#[0-9a-f]{6}$")
 _IMPLEMENT_CSS_COLOR_RE = re.compile(r"^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgba?|hsla?)\s*\(.*\))$", re.I)
 _IMPLEMENT_MEASURE_FIELD_RE = re.compile(r"^MEASURE\(`([^`]+)`\)$")
 
+
 def implement_dashboard_format(item: dict, measure: bool = True):
     kind, code = (item or {}).get("format", "number"), str((item or {}).get("currency") or "")
     places = {"type": "max", "places": 2}
@@ -29905,14 +31430,17 @@ def implement_dashboard_format(item: dict, measure: bool = True):
         return {"type": "number", "abbreviation": "compact", "decimalPlaces": places}
     return None
 
+
 def implement_dashboard_flat(chart: dict) -> dict:
     kind = chart.get("type")
     if kind not in IMPLEMENT_DASHBOARD_FIRST_MEASURE:
         return chart
     return dict(chart, y=list(chart.get("y") or [])[:1], series=None if kind in IMPLEMENT_DASHBOARD_NO_SERIES else chart.get("series"))
 
+
 def implement_dashboard_chart_type(chart: dict) -> str:
     return IMPLEMENT_DASHBOARD_CHART_WIDGETS.get(str(chart.get("type") or ""), "bar")
+
 
 def implement_dashboard_sort(chart: dict):
     x = chart.get("x") if isinstance(chart.get("x"), dict) else {}
@@ -29921,6 +31449,7 @@ def implement_dashboard_sort(chart: dict):
     sorts = IMPLEMENT_DASHBOARD_ACROSS_SORTS if chart.get("type") == "horizontal_bar" else IMPLEMENT_DASHBOARD_SORTS
     sort = "x_asc" if x.get("kind") == "time" else chart.get("sort", "value_desc")
     return {"by": sorts.get(sort, sorts["value_desc"])}
+
 
 def implement_dashboard_layout(chart: dict):
     kind = chart.get("type")
@@ -29932,14 +31461,17 @@ def implement_dashboard_layout(chart: dict):
         return "group"
     return None
 
+
 def _implement_rgb(color) -> tuple:
     text = str(color or "").strip().lstrip("#")
     if len(text) == 3:
         text = "".join(c * 2 for c in text)
     return tuple(int(text[i:i + 2], 16) for i in (0, 2, 4))
 
+
 def implement_hex_color(color) -> str:
     return "#" + "".join(f"{value:02x}" for value in _implement_rgb(color))
+
 
 def implement_color_contrast(first, second) -> float:
     def luminance(color):
@@ -29950,12 +31482,14 @@ def implement_color_contrast(first, second) -> float:
     high, low = sorted((luminance(first), luminance(second)), reverse=True)
     return (high + 0.05) / (low + 0.05)
 
+
 def implement_dashboard_series_color(light: str, dark: str, light_back: str, dark_back: str) -> str:
     def mixed(share):
         return "#" + "".join(f"{round(a * share + b * (1 - share)):02x}" for a, b in zip(_implement_rgb(light), _implement_rgb(dark)))
 
     return max((mixed(step / 20) for step in range(21)),
                key=lambda color: min(implement_color_contrast(color, light_back), implement_color_contrast(color, dark_back)))
+
 
 def implement_dashboard_theme(palettes, palette=None, hue=None):
     palettes = palettes if isinstance(palettes, dict) else {}
@@ -29974,9 +31508,11 @@ def implement_dashboard_theme(palettes, palette=None, hue=None):
     return {"canvasBackgroundColor": pair("bg"), "widgetBackgroundColor": pair("card"), "widgetBorderColor": pair("line"),
             "fontColor": pair("ink"), "selectionColor": pair("brand"), "visualizationColors": series, "widgetHeaderAlignment": "LEFT"}
 
+
 def implement_dashboard_highlight(theme) -> dict:
     colors = (theme or {}).get("visualizationColors") or []
     return {"themeColorType": "visualizationColors", "position": len(colors) - 1} if colors else {}
+
 
 def _implement_dashboard_header_line(decision, guide: str) -> str:
     text = " ".join(str(decision or "").split())
@@ -29984,8 +31520,10 @@ def _implement_dashboard_header_line(decision, guide: str) -> str:
         text += "."
     return " ".join(part for part in (text, guide) if part)
 
+
 def _implement_dashboard_label(column: str) -> str:
     return str(column or "").replace("_", " ").strip().capitalize()
+
 
 def _implement_dashboard_row(widgets: list, y: int, height: int) -> list:
     base, extra = divmod(IMPLEMENT_DASHBOARD_GRID, len(widgets))
@@ -29996,13 +31534,17 @@ def _implement_dashboard_row(widgets: list, y: int, height: int) -> list:
         x += width
     return out
 
+
 def _implement_dashboard_text(name: str, lines) -> dict:
     return {"name": name, "multilineTextboxSpec": {"lines": implement_join_lines(lines)}}
+
 
 IMPLEMENT_DASHBOARD_BLOCK_KINDS = ("text", "image")
 IMPLEMENT_DASHBOARD_BLOCK_WIDTHS = {"full": 12, "wide": 8, "half": 6, "narrow": 4}
 
+
 IMPLEMENT_DASHBOARD_IMAGE_NOTE = "*A dashboard draws no image file, so this block shows what the image shows.*"
+
 
 def _implement_dashboard_block(block: dict) -> dict:
     content = block.get("content")
@@ -30021,6 +31563,7 @@ def _implement_dashboard_block_height(block: dict) -> int:
     lines = [line for line in str(content or "").splitlines() if line.strip()]
     return max(IMPLEMENT_DASHBOARD_HEIGHTS["text"], min(8, 1 + (len(lines) + 1) // 2))
 
+
 def _implement_dashboard_blocks_down(blocks, y: int) -> tuple:
     out = []
     for block in blocks:
@@ -30032,6 +31575,7 @@ def _implement_dashboard_blocks_down(blocks, y: int) -> tuple:
         out.append({"widget": _implement_dashboard_block(block), "position": {"x": x, "y": y, "width": width, "height": height}})
         y += height
     return out, y
+
 
 def _implement_dashboard_beside(row: list, left: list, right: list, y: int, height: int) -> list:
     if len(row) != 1:
@@ -30049,6 +31593,7 @@ def _implement_dashboard_beside(row: list, left: list, right: list, y: int, heig
         x += width
     return out
 
+
 def _implement_dashboard_filter(name: str, f: dict, bound=()) -> dict:
     queries, fields = [], []
     for index, (dataset, column) in enumerate(f["columns"].items()):
@@ -30065,6 +31610,7 @@ def _implement_dashboard_filter(name: str, f: dict, bound=()) -> dict:
     return {"name": name, "queries": queries, "spec": {"version": 2, "widgetType": kind, "encodings": {"fields": fields},
                                                        "frame": {"showTitle": True, "title": f["label"]}}}
 
+
 def _implement_dashboard_encoded(field: dict, label: str, item: dict = None, scale: str = None) -> dict:
     out = {"fieldName": field["name"], "displayName": label}
     if scale:
@@ -30073,6 +31619,7 @@ def _implement_dashboard_encoded(field: dict, label: str, item: dict = None, sca
     if number:
         out["format"] = number
     return out
+
 
 def _implement_dashboard_table(name: str, dataset: str, columns: list, title: str, hint: str, order=None) -> dict:
     seen, fields, encoded = set(), [], []
@@ -30099,6 +31646,7 @@ def _implement_dashboard_table(name: str, dataset: str, columns: list, title: st
     return {"name": name, "queries": [{"name": "main_query", "query": query}],
             "spec": {"version": 2, "widgetType": "table", "encodings": {"columns": encoded}, "frame": frame}}
 
+
 def implement_dashboard_dataset_sql(page: dict, name: str, shell_sql) -> str:
     sql = shell_sql.clean_sql(next(d["sql"] for d in page["datasets"] if d["name"] == name))
     dates = [f["columns"][name] for f in page.get("filters") or [] if f.get("type") == "date_range" and name in (f.get("columns") or {})]
@@ -30112,12 +31660,14 @@ def implement_dashboard_dataset_sql(page: dict, name: str, shell_sql) -> str:
     return (f"SELECT * EXCEPT ({', '.join(shell_sql.quote(c) for c in changed)}), {', '.join(casts + texts)}\n"
             f"FROM ({sql}) AS d")
 
+
 def implement_dashboard_run_health_sql(result_table: str, shell_sql=None, history=None) -> str:
     versioned = shell_sql is not None and bool(history)
     return (f"SELECT run_id, as_of_date, COUNT(*) AS row_count, MAX(model_version) AS model_version,\n"
             f"100.0 * COUNT_IF(data_quality_flag <> 'ok') / COUNT(*) AS flagged_share\nFROM "
             f"{shell_sql.versions_source(shell_sql.table_name(result_table), history) + ' AS hv' if versioned else inspire_table_name(result_table)}\n"
             f"WHERE change_source = 'run'\nGROUP BY run_id, as_of_date\nORDER BY as_of_date DESC")
+
 
 def implement_dashboard_filter_condition(index: int, f: dict, column: str, shell_sql) -> tuple:
     keyword, shown = f"filter_{index}", shell_sql.quote(column)
@@ -30129,6 +31679,7 @@ def implement_dashboard_filter_condition(index: int, f: dict, column: str, shell
             {"displayName": f["label"], "keyword": keyword, "dataType": "STRING", "complexType": "MULTI",
              "defaultSelection": {"values": {"dataType": "STRING", "values": []}}})
 
+
 def implement_dashboard_filter_targets(page: dict, shell_sql) -> dict:
     out = {}
     for index, f in enumerate(page.get("filters") or []):
@@ -30138,11 +31689,13 @@ def implement_dashboard_filter_targets(page: dict, shell_sql) -> dict:
                 out.setdefault(dataset, []).append((index, f, column))
     return out
 
+
 def implement_dashboard_targeted_sql(sql: str, targets, shell_sql) -> tuple:
     pairs = [implement_dashboard_filter_condition(index, f, column, shell_sql) for index, f, column in targets]
     if not pairs:
         return sql, []
     return f"SELECT * FROM ({sql}) AS d\nWHERE {' AND '.join(c for c, _p in pairs)}", [p for _c, p in pairs]
+
 
 def implement_dashboard_part_sql(page: dict, chart: dict, shell_sql) -> tuple:
     conditions, parameters = [], []
@@ -30172,6 +31725,7 @@ def implement_dashboard_part_sql(page: dict, chart: dict, shell_sql) -> tuple:
            f"ORDER BY y0 DESC NULLS LAST, part\nLIMIT {limit}")
     return sql, parameters
 
+
 def implement_dashboard_check_sql(dataset: dict) -> str:
     sql = "".join(dataset.get("queryLines") or [])
     for parameter in dataset.get("parameters") or []:
@@ -30190,6 +31744,7 @@ def implement_dashboard_check_sql(dataset: dict) -> str:
             sql = re.sub(rf":{keyword}\b", lambda _m, values=values: f"CAST(array({values}) AS ARRAY<STRING>)", sql)
     return sql
 
+
 def _implement_dashboard_part_chart(name: str, chart: dict, parts: str, frame: dict) -> dict:
     x, y = chart.get("x") or {}, chart["y"][0]
     part = x.get("label") or _implement_dashboard_label(x.get("column"))
@@ -30207,6 +31762,7 @@ def _implement_dashboard_part_chart(name: str, chart: dict, parts: str, frame: d
     return {"name": name, "queries": [{"name": "main_query", "query": {"datasetName": parts, "fields": fields, "disaggregated": False}}],
             "spec": spec}
 
+
 def _implement_dashboard_gantt(name: str, chart: dict, parts: str, lengths: dict) -> dict:
     x, (start, end) = chart.get("x") or {}, chart["y"][:2]
     label = lengths.get(start.get("format"), IMPLEMENT_DASHBOARD_GANTT_LENGTH)[0]
@@ -30217,6 +31773,7 @@ def _implement_dashboard_gantt(name: str, chart: dict, parts: str, lengths: dict
                {"column": "length", "label": label, "format": "integer" if dated else start.get("format", "number"),
                 "currency": None if dated else start.get("currency")}]
     return _implement_dashboard_table(name, parts, columns, chart["title"], chart["hint"], ("y0", "ASC"))
+
 
 def _implement_dashboard_chart(name: str, chart: dict, rows, measure, dated=(), parts: str = "", lengths=None) -> dict:
     chart = implement_dashboard_flat(chart)
@@ -30274,6 +31831,7 @@ def _implement_dashboard_chart(name: str, chart: dict, rows, measure, dated=(), 
     return {"name": name, "queries": [{"name": "main_query", "query": {"datasetName": dataset, "fields": fields, "disaggregated": False}}],
             "spec": spec}
 
+
 def _implement_dashboard_chart_rows(charts, prefix: str, shapes, measure, dated, parts: dict, lengths: dict) -> list:
     rows, pending = [], []
     for index, chart in charts:
@@ -30289,6 +31847,7 @@ def _implement_dashboard_chart_rows(charts, prefix: str, shapes, measure, dated,
                 rows.append(pending)
                 pending = []
     return rows + ([pending] if pending else [])
+
 
 def _implement_dashboard_records(page: dict, shell_sql, held: bool = False, highlight: dict = None) -> dict:
     records = page["records"]
@@ -30310,6 +31869,7 @@ def _implement_dashboard_records(page: dict, shell_sql, held: bool = False, high
     return _implement_dashboard_table(IMPLEMENT_DASHBOARD_LIST, shell_sql.RECORDS_DATASET, columns + listed, records["title"], hint,
                                       (records["rank"], "ASC"))
 
+
 def _implement_dashboard_listed(page: dict, shell_sql) -> bool:
     names = {str(d.get("name")) for d in page.get("datasets") or [] if isinstance(d, dict)}
     listed, has = isinstance(page.get("records"), dict), shell_sql.RECORDS_DATASET in names
@@ -30321,6 +31881,7 @@ def _implement_dashboard_listed(page: dict, shell_sql) -> bool:
     if problems:
         raise RuntimeError("the page cannot be drawn as a dashboard: " + "; ".join(problems))
     return listed
+
 
 def implement_dashboard_history(page: dict, shell_sql, result_table: str, result_schema, run_log=None) -> dict:
     kinds = {str(name): " ".join(str(kind or "").split()).lower() for name, kind in result_schema or []}
@@ -30365,6 +31926,7 @@ def implement_dashboard_history(page: dict, shell_sql, result_table: str, result
     out["trend"] = named(IMPLEMENT_DASHBOARD_TREND, "Trend", shell_sql.trend_sql(table, {k: m[1] for k, m in measures.items()}, run_log))
     return out
 
+
 def _implement_dashboard_counter(name: str, dataset: str, field: dict, label: str, item: dict, change: dict = None,
                                  description: str = "") -> dict:
     frame = {"showTitle": True, "title": label}
@@ -30376,6 +31938,7 @@ def _implement_dashboard_counter(name: str, dataset: str, field: dict, label: st
     return {"name": name, "queries": [{"name": "main_query", "query": {"datasetName": dataset, "fields": [field] + ([change] if change else []),
                                                                         "disaggregated": False}}],
             "spec": {"version": 2, "widgetType": "counter", "encodings": encodings, "frame": frame}}
+
 
 def implement_dashboard_from_page(page: dict, shell_sql, result_table: str, shapes: dict = None, genie: dict = None,
                                   theme: dict = None, held: bool = False, status_table: str = "", result_schema=None,
@@ -30597,6 +32160,7 @@ def implement_dashboard_from_page(page: dict, shell_sql, result_table: str, shap
         doc["uiSettings"] = ui
     return doc
 
+
 def _implement_dashboard_trend(history: dict, shell_sql, measure) -> list:
     if not history["trend"]:
         return []
@@ -30627,6 +32191,7 @@ def _implement_dashboard_trend(history: dict, shell_sql, measure) -> list:
         y += heights["chart"]
     return layout
 
+
 def _implement_dashboard_points(name: str, dataset: str, binding: dict, measure, title: str, hint: str) -> dict:
     expression, label, number = binding["y"][0]
     size = measure(dataset, f"{name}_m0", expression, {"format": number})
@@ -30638,6 +32203,7 @@ def _implement_dashboard_points(name: str, dataset: str, binding: dict, measure,
             "spec": {"version": 2, "widgetType": "symbol-map", "encodings": encodings,
                      "frame": {"showTitle": True, "title": title, "showDescription": True, "description": hint}}}
 
+
 def _implement_dashboard_kind_format(data_type: str) -> str:
     text = str(data_type or "").lower()
     if text.startswith(("date", "timestamp")):
@@ -30645,6 +32211,7 @@ def _implement_dashboard_kind_format(data_type: str) -> str:
     if text.startswith(("int", "bigint", "smallint", "tinyint", "long")):
         return "integer"
     return "number" if text.startswith(("double", "float", "decimal", "real")) else "text"
+
 
 def _implement_dashboard_kind_page(kind_spec: dict, reading_guide, measure, measures: dict) -> tuple:
     heights, fields, kind = IMPLEMENT_DASHBOARD_HEIGHTS, _inspire_kinds()["widget_fields"], kind_spec["kind"]
@@ -30717,15 +32284,18 @@ def _implement_dashboard_kind_page(kind_spec: dict, reading_guide, measure, meas
             entry["columns"] = measures[entry["name"]]
     return layout, datasets
 
+
 IMPLEMENT_DASHBOARD_RENDERED_KINDS = ("bar", "horizontal_bar", "stacked_bar", "grouped_bar", "line", "area", "stacked_area",
                                       "pareto", "donut", "pie", "scatter", "heatmap")
 IMPLEMENT_DASHBOARD_DRAWN_SORTS = {by: sort for sorts in (IMPLEMENT_DASHBOARD_SORTS, IMPLEMENT_DASHBOARD_ACROSS_SORTS)
                                    for sort, by in sorts.items()}
 
+
 def implement_dashboard_ranked_parts(sql: str) -> bool:
     text = " ".join(str(sql or "").split())
     return all(part in text for part in (f"lpad(CAST({IMPLEMENT_DASHBOARD_PARETO_RANK} AS STRING)",
                                          f"{IMPLEMENT_DASHBOARD_PARETO_SHARE} AS share", "ORDER BY y0 DESC NULLS LAST, part"))
+
 
 def _implement_dashboard_drawn_kind(widget: dict, datasets=None) -> str:
     spec = widget.get("spec") or {}
@@ -30747,6 +32317,7 @@ def _implement_dashboard_drawn_kind(widget: dict, datasets=None) -> str:
         return "stacked_bar" if many and (spec.get("mark") or {}).get("layout") != "group" else kind
     return kind
 
+
 def _implement_dashboard_drawn_chart(chart: dict, widget: dict, datasets=None) -> dict:
     kind = _implement_dashboard_drawn_kind(widget, datasets)
     axis = ((widget.get("spec") or {}).get("encodings") or {}).get("y" if kind == "horizontal_bar" else "x")
@@ -30758,6 +32329,7 @@ def _implement_dashboard_drawn_chart(chart: dict, widget: dict, datasets=None) -
     elif scale.get("type") == "categorical" and implement_chart_order(dict(drawn, sort="value_desc")):
         drawn["sort"] = "none"
     return drawn
+
 
 def _implement_dashboard_widget_names(page: dict) -> dict:
     widgets = {"header": {}} if page.get("title") else {}
@@ -30775,6 +32347,7 @@ def _implement_dashboard_widget_names(page: dict) -> dict:
     widgets.update({f"block_{b.get('id')}": {} for b in page.get("blocks") or [] if isinstance(b, dict)
                     and b.get("kind") in IMPLEMENT_DASHBOARD_BLOCK_KINDS})
     return dict(widgets, **({"records": {}} if isinstance(page.get("records"), dict) else {}))
+
 
 def implement_dashboard_drawn(page: dict, dashboard: dict = None) -> dict:
     widgets = ({str(item["widget"].get("name") or ""): item["widget"] for board in dashboard.get("pages") or []
@@ -30801,12 +32374,14 @@ def implement_dashboard_drawn(page: dict, dashboard: dict = None) -> dict:
         drawn["genie"] = {"title": titled.group(1)}
     return drawn
 
+
 def implement_dashboard_dataset_left_out_text(name: str, message: str, widgets: list) -> str:
     """c29_partial2: the plain warning of one Dashboard dataset that cannot run and is left out with the widgets that read it."""
     missing = re.search(r"name `([^`]+)` cannot be resolved", str(message))
     why = f"it reads the column `{missing.group(1)}`, which the table does not have" if missing else "its query could not run"
     gone = f"; the widgets that read it were left out too ({', '.join(widgets)})" if widgets else ""
     return f'Dashboard: the dataset "{name}" was left out because {why}{gone}; the rest of the Dashboard is built'
+
 
 def implement_dashboard_close_gaps(layout: list) -> None:
     """c31_layout: move each kept widget up into the free rows above it, in place, so a dropped widget leaves no hole.
@@ -30819,6 +32394,7 @@ def implement_dashboard_close_gaps(layout: list) -> None:
         top = max((p["y"] + p["height"] for p in placed if p["x"] < pos["x"] + pos["width"] and pos["x"] < p["x"] + p["width"]), default=0)
         pos["y"] = min(pos["y"], top)
         placed.append(pos)
+
 
 def implement_dashboard_drop_dataset(dashboard: dict, name: str) -> list:
     """c29_partial2: remove the dataset `name` and every widget that reads it, in place; returns the titles of the widgets left out.
@@ -30851,9 +32427,11 @@ def implement_dashboard_drop_dataset(dashboard: dict, name: str) -> list:
             dashboard["pages"].remove(page)
     return left
 
+
 def implement_dashboard_has_data_widget(dashboard: dict) -> bool:
     return any(widget.get("queries") and not _implement_widget_kind(widget).startswith("filter-")
                for _page, _item, widget in _implement_dashboard_items(dashboard))
+
 
 def implement_dashboard_shown_columns(dashboard: dict) -> dict:
     shown = {}
@@ -30868,31 +32446,21 @@ def implement_app_owner(app) -> tuple:
     match = IMPLEMENT_APP_OWNER_RE.match(str((app or {}).get("description") or ""))
     return (match.group(1), match.group(2)) if match else None
 
+
 def implement_app_active_source(app) -> str:
     return str(((app or {}).get("active_deployment") or {}).get("source_code_path") or (app or {}).get("default_source_code_path") or "")
+
 
 def implement_spec_merge_target(spec, name: str) -> str:
     outputs = spec.get("outputs") if isinstance(spec, dict) else None
     merge = outputs.get("merge") if isinstance(outputs, dict) else None
     return str(merge.get(name) or "").strip() if isinstance(merge, dict) else ""
 
+
 def implement_app_host(name: str) -> dict:
     return {"name": name, "app": None, "owner": None, "merged": False, "source": "", "settings": None, "pages": [], "notes": [],
             "info": []}
 
-IMPLEMENT_OWNER_UNREADABLE = "unknown"  # REQ-1531: what Unity Catalog stores for a table whose owner principal is gone; a lookup that fails or answers nothing is the same
-
-def implement_table_owner_read(get, table) -> str:
-    """REQ-1531: the owner Unity Catalog holds for a table. An owner the lookup cannot read is never assumed to be the build's own or
-    to be nobody's: it comes back as IMPLEMENT_OWNER_UNREADABLE, which implement_foreign_page_tables refuses like any other principal."""
-    try:
-        owner = " ".join(str(get(str(table).replace("`", "")).owner or "").split())
-    except Exception:
-        owner = ""
-    return owner or IMPLEMENT_OWNER_UNREADABLE
-
-def implement_owner_shown(owner) -> str:
-    return "an owner go/inspire cannot read" if str(owner or "").strip().lower() in ("", IMPLEMENT_OWNER_UNREADABLE) else str(owner)
 
 def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
     """D-C90-03: the page tables of an App a build joins that another principal owns. This build's identity cannot grant the App read
@@ -30910,16 +32478,20 @@ def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
             found.append((table, owner))
     return found
 
+
 def implement_app_owner_tag(uc_id: str, session_id) -> str:
     return f"go/inspire use case {uc_id} (session {session_id})"
 
+
 def implement_app_source_dir(base: str, app_name: str) -> str:
     return os.path.join(base, "apps", app_name)
+
 
 def implement_app_source_bases(app, app_name: str, dirs) -> list:
     source = str(((app or {}).get("active_deployment") or {}).get("source_code_path") or "").rstrip("/")
     base = os.path.dirname(os.path.dirname(source))
     return [base] if source and implement_app_source_dir(base, app_name) == source and base not in list(dirs or ()) else []
+
 
 def implement_app_own_page_id(pages, uc_id: str, session_id, owner_session, recorded: str = "") -> str:
     ids = [str(recorded or ""), implement_app_page_id(f"{uc_id}_s{session_id}")]
@@ -30927,6 +32499,7 @@ def implement_app_own_page_id(pages, uc_id: str, session_id, owner_session, reco
         ids.append(implement_app_page_id(uc_id))
     held = {str(p.get("id")) for p in pages or () if str(p.get("use_case_id") or "") == str(uc_id)}
     return next((ident for ident in ids if ident and ident in held), "")
+
 
 def implement_app_next_owner(pages, holders, owner_session) -> dict:
     pages = list(pages or ())
@@ -30944,6 +32517,7 @@ def implement_app_next_owner(pages, holders, owner_session) -> dict:
             "name": str(heir.get("name") or page.get("title") or ""), "page_id": str(page.get("id") or ""),
             "created_by": " ".join(str(heir.get("created_by") or "").split())}
 
+
 def implement_app_take_out(held: dict, pages, page_id: str, owner: dict = None) -> tuple:
     kept = [p for p in pages or () if str(p.get("id")) != str(page_id)]
     ids = [str(p.get("id")) for p in kept]
@@ -30960,6 +32534,7 @@ def implement_app_take_out(held: dict, pages, page_id: str, owner: dict = None) 
             settings["admin"] = owner["created_by"]
     return settings, kept
 
+
 def implement_app_kept_backend(backend, pages, pg):
     if not isinstance(backend, dict) or backend.get("kind") != IMPLEMENT_APP_BACKENDS[0]:
         return backend
@@ -30969,9 +32544,11 @@ def implement_app_kept_backend(backend, pages, pg):
     reads = set().union(*[pg.page_tables(p, kept) for p in pages]) if pages else set()
     return dict(kept, tables={k: v for k, v in (backend.get("tables") or {}).items() if pg.uc_key(k) in reads})
 
+
 def implement_app_kept_admin(held: dict, run_as: str, asked: str) -> str:
     admin = " ".join(str((held or {}).get("admin") or "").split())
     return (admin if admin and admin != " ".join(str(run_as or "").split()) else "") or asked or admin
+
 
 def implement_app_merge(host: dict, settings: dict, page: dict, session_id, look: dict, run_as: str = "", recorded: str = "",
                         owners=()) -> tuple:
@@ -31000,6 +32577,7 @@ def implement_app_merge(host: dict, settings: dict, page: dict, session_id, look
                   **({"business": settings["business"]} if settings.get("business") else {}))
     return merged, pages, page
 
+
 def implement_app_page_reads(pages, skip: str = "") -> list:
     out = []
     for page in pages:
@@ -31009,9 +32587,11 @@ def implement_app_page_reads(pages, skip: str = "") -> list:
             out += [t for t in implement_table_refs(str(dataset.get("sql") or "")) if t not in out]
     return out
 
+
 def implement_app_page_name(page: dict) -> str:
     title = " ".join(str(page.get("title") or "").split())
     return f"'{title}' of use case {page.get('use_case_id')}" if title else f"the App page of use case {page.get('use_case_id')}"
+
 
 def implement_note_rows(result, seen: set):
     rows = result.get("rows") if isinstance(result, dict) else None
@@ -31019,6 +32599,7 @@ def implement_note_rows(result, seen: set):
         for value in (row.values() if isinstance(row, dict) else row if isinstance(row, (list, tuple)) else [row]):
             _implement_note_value(value, seen)
     return result
+
 
 def _implement_note_value(value, seen: set) -> None:
     if value is None or isinstance(value, bool):
@@ -31034,6 +32615,7 @@ def _implement_note_value(value, seen: set) -> None:
         seen.add(text)
     if isinstance(value, float) and value.is_integer():
         seen.add(str(int(value)))
+
 
 class ImplementSeenRows:
     def __init__(self, inner, seen: set):
@@ -31051,10 +32633,12 @@ class ImplementSeenRows:
     def __getattr__(self, name):
         return getattr(self._inner, name)
 
+
 def implement_app_check_failure(problems, label: str) -> Exception:
     # Only this use case's own page, or the App as a whole, reaches here (page_problems_split keeps the other pages). The verdict
     # sent back to Genie keeps the exact page id (D-NAMES: Genie reads exact names).
     return RuntimeError(f"the {label} was run at its default filters and " + inspire_listing(problems))
+
 
 def implement_app_kept_warning(pages, label: str) -> list:
     # REQ-404: another use case's page that no longer works at the default filters stays as it was. The person sees which use case to
@@ -31068,11 +32652,13 @@ def implement_app_kept_warning(pages, label: str) -> list:
             f"keeps {'them' if many else 'it'} as {'they were' if many else 'it was'}. To fix {'them' if many else 'it'}: "
             f"{inspire_rebuild_action('those use cases' if many else 'that use case')} or remove the page"]
 
+
 def _implement_widget_datasets(page: dict):
     for item in page.get("layout") or []:
         for query in (item.get("widget") or {}).get("queries") or []:
             if isinstance(query.get("query"), dict):
                 yield query["query"]
+
 
 def implement_dashboard_problems(dashboard: dict) -> list:
     problems = []
@@ -31102,6 +32688,7 @@ def implement_dashboard_problems(dashboard: dict) -> list:
         problems.append(f"the dashboard is {inspire_plural(size, 'byte')}, over the {IMPLEMENT_DASHBOARD_PAYLOAD_BYTES}-byte Lakeview limit")
     return problems
 
+
 def implement_dashboard_spot(page: dict, widget: dict = None, kind: str = "widget", item: dict = None) -> str:
     title = " ".join(str((page or {}).get("displayName") or (page or {}).get("name") or "").split())
     spot = f"page {title}" if title else "a page with no name"
@@ -31115,22 +32702,28 @@ def implement_dashboard_spot(page: dict, widget: dict = None, kind: str = "widge
           and position.get("x") is not None and position.get("y") is not None else "")
     return f"{spot} {kind} with no name{at}"
 
+
 def _implement_dashboard_items(dashboard: dict):
     for page in (dashboard or {}).get("pages") or []:
         for item in page.get("layout") or []:
             yield page, item, (item or {}).get("widget") or {}
 
+
 def _implement_dashboard_canvas(dashboard: dict) -> list:
     return [p for p in (dashboard or {}).get("pages") or [] if p.get("pageType") != "PAGE_TYPE_GLOBAL_FILTERS"]
+
 
 def _implement_widget_kind(widget: dict) -> str:
     return "text" if "multilineTextboxSpec" in widget else str((widget.get("spec") or {}).get("widgetType") or "")
 
+
 def _implement_widget_title(widget: dict) -> str:
     return str(((widget.get("spec") or {}).get("frame") or {}).get("title") or "")
 
+
 def _implement_text_lines(widget: dict) -> list:
     return [str(line).strip() for line in ((widget or {}).get("multilineTextboxSpec") or {}).get("lines") or []]
+
 
 def implement_dashboard_template_problems(dashboard: dict) -> list:
     problems = []
@@ -31160,6 +32753,7 @@ def implement_dashboard_template_problems(dashboard: dict) -> list:
             problems.append(f"{label} does not read a main_query")
     return problems
 
+
 def implement_dashboard_page_problems(dashboard: dict) -> list:
     problems = []
     for page in _implement_dashboard_canvas(dashboard):
@@ -31180,7 +32774,9 @@ def implement_dashboard_page_problems(dashboard: dict) -> list:
                             f"its tiles ({IMPLEMENT_DASHBOARD_GUIDE_PREFIX} naming them)")
     return problems
 
+
 IMPLEMENT_DASHBOARD_NO_DRIVERS = f" has no {IMPLEMENT_DASHBOARD_DRIVERS} section"
+
 
 def implement_dashboard_driver_problems(dashboard: dict) -> list:
     problems = []
@@ -31207,10 +32803,12 @@ def implement_dashboard_driver_problems(dashboard: dict) -> list:
                                 f"the {IMPLEMENT_DASHBOARD_DRIVERS} header")
     return problems
 
+
 def _implement_dashboard_field(measures: dict, dataset: str, field: dict) -> str:
     expression = str(field.get("expression") or "")
     found = _IMPLEMENT_MEASURE_FIELD_RE.match(expression)
     return " ".join(str((measures.get(dataset) or {}).get(found.group(1), expression) if found else expression).split()).lower()
+
 
 def implement_dashboard_measure_problems(dashboard: dict) -> list:
     defined = {str(d.get("name")): {str(c.get("displayName")) for c in d.get("columns") or []}
@@ -31225,6 +32823,7 @@ def implement_dashboard_measure_problems(dashboard: dict) -> list:
                     problems.append(f"{implement_dashboard_spot(page, widget, item=_item)} reads the measure {found.group(1)}, which "
                                     f"dataset {dataset} does not define, so it draws nothing")
     return problems
+
 
 def implement_dashboard_duplicate_problems(dashboard: dict) -> list:
     measures = {str(d.get("name")): {str(c.get("displayName")): str(c.get("expression") or "") for c in d.get("columns") or []}
@@ -31242,6 +32841,7 @@ def implement_dashboard_duplicate_problems(dashboard: dict) -> list:
                             "fields, whatever the widget type; show another measure or another split")
         seen.setdefault(key, " ".join(str(widget.get("name") or "").split()) or implement_dashboard_spot(page, widget, kind, _item))
     return problems
+
 
 def implement_dashboard_layout_problems(dashboard: dict) -> list:
     problems = []
@@ -31271,6 +32871,7 @@ def implement_dashboard_layout_problems(dashboard: dict) -> list:
                 problems.append(f"{label} row {row} covers {covered} of {IMPLEMENT_DASHBOARD_GRID} columns, leaving a gap")
     return problems
 
+
 def implement_dashboard_highlight_problems(dashboard: dict) -> list:
     wanted = implement_dashboard_highlight((dashboard.get("uiSettings") or {}).get("theme"))
     problems = []
@@ -31288,6 +32889,7 @@ def implement_dashboard_highlight_problems(dashboard: dict) -> list:
                                 "with the theme's highlight color")
     return problems
 
+
 def _implement_dashboard_colors(node, path: str, out: list) -> None:
     if isinstance(node, dict):
         for key, value in node.items():
@@ -31298,6 +32900,7 @@ def _implement_dashboard_colors(node, path: str, out: list) -> None:
             _implement_dashboard_colors(value, f"{path}[{index}]", out)
     elif isinstance(node, str) and _IMPLEMENT_CSS_COLOR_RE.match(node.strip()):
         out.append((path, node))
+
 
 def implement_dashboard_theme_problems(dashboard: dict) -> list:
     theme = (dashboard.get("uiSettings") or {}).get("theme")
@@ -31330,13 +32933,16 @@ def implement_dashboard_theme_problems(dashboard: dict) -> list:
                  "{\"themeColorType\": \"visualizationColors\", \"position\": n}" for where, value in fixed]
     return problems
 
+
 IMPLEMENT_DASHBOARD_RULES = (implement_dashboard_template_problems, implement_dashboard_page_problems,
                              implement_dashboard_driver_problems, implement_dashboard_duplicate_problems,
                              implement_dashboard_layout_problems, implement_dashboard_highlight_problems,
                              implement_dashboard_theme_problems, implement_dashboard_measure_problems)
 
+
 def implement_dashboard_prefix(session_id, uc_id: str) -> str:
     return f"s{session_id}_{implement_app_page_id(uc_id)}_"
+
 
 def _implement_dashboard_keep(target: dict, keep) -> dict:
     board = json.loads(json.dumps(target or {}))
@@ -31348,11 +32954,13 @@ def _implement_dashboard_keep(target: dict, keep) -> dict:
     board.update(pages=pages, datasets=[d for d in board.get("datasets") or [] if keep(str(d.get("name") or ""))])
     return board
 
+
 def _implement_dashboard_names(board: dict) -> set:
     pages = (board or {}).get("pages") or []
     return ({("page", str(p.get("name") or "")) for p in pages}
             | {("dataset", str(d.get("name") or "")) for d in (board or {}).get("datasets") or []}
             | {("widget", str((i.get("widget") or {}).get("name") or "")) for p in pages for i in p.get("layout") or []})
+
 
 def implement_dashboard_take_out(target: dict, prefix: str = "", keep_prefixes=()) -> tuple:
     if prefix:
@@ -31373,6 +32981,7 @@ def implement_dashboard_take_out(target: dict, prefix: str = "", keep_prefixes=(
     if not any(p.get("pageType") != "PAGE_TYPE_GLOBAL_FILTERS" for p in board["pages"]):
         problems.append("no page of the other use cases would be left in it")
     return board, problems
+
 
 def _implement_dashboard_add(board: dict, ours: dict, prefix: str, label: str) -> dict:
     merged = json.loads(json.dumps(board or {}))
@@ -31401,21 +33010,26 @@ def _implement_dashboard_add(board: dict, ours: dict, prefix: str, label: str) -
     merged.update(datasets=datasets, pages=pages)
     return merged
 
+
 def implement_merge_dashboard(target: dict, ours: dict, prefix: str, label: str) -> tuple:
     merged = _implement_dashboard_add(_implement_dashboard_keep(target, lambda name: not name.startswith(prefix)), ours, prefix, label)
     return merged, implement_dashboard_problems(merged)
+
 
 def implement_dashboard_rebuild(target: dict, ours: dict, keep_prefixes=()) -> tuple:
     others, _problems = implement_dashboard_take_out(target, keep_prefixes=keep_prefixes)
     rebuilt = _implement_dashboard_add(ours, others, "", "")
     return rebuilt, implement_dashboard_problems(rebuilt)
 
+
 def implement_dashboard_first_page(board: dict, prefix: str) -> int:
     pages = [p for p in (board or {}).get("pages") or [] if p.get("pageType") != "PAGE_TYPE_GLOBAL_FILTERS"]
     return next((i for i, p in enumerate(pages) if str(p.get("name") or "").startswith(prefix)), -1)
 
+
 def _implement_genie_text(value) -> str:
     return "".join(str(part) for part in (value if isinstance(value, list) else [value or ""]))
+
 
 def _implement_genie_key(kind: str, item: dict) -> str:
     if kind in ("sample_questions", "benchmarks", "example_question_sqls"):
@@ -31424,6 +33038,7 @@ def _implement_genie_key(kind: str, item: dict) -> str:
         return "|".join(str((item.get(side) or {}).get("identifier") or "").lower() for side in ("left", "right"))
     return json.dumps({k: v for k, v in item.items() if k != "id"}, sort_keys=True, default=str)
 
+
 def _implement_genie_kinds(space: dict) -> list:
     kinds = ["sample_questions"] + (["benchmarks"] if isinstance(space.get("benchmarks"), dict) else [])
     instructions = space.get("instructions") if isinstance(space.get("instructions"), dict) else {}
@@ -31431,13 +33046,16 @@ def _implement_genie_kinds(space: dict) -> list:
     snippets = instructions.get("sql_snippets")
     return kinds + ([f"sql_snippets.{k}" for k in sorted(snippets) if isinstance(snippets[k], list)] if isinstance(snippets, dict) else [])
 
+
 def _implement_genie_id_space(kind: str) -> str:
     return "questions" if kind in ("sample_questions", "benchmarks") else "instructions"
+
 
 def _implement_genie_tables(space: dict) -> list:
     sources = (space or {}).get("data_sources") if isinstance((space or {}).get("data_sources"), dict) else {}
     return sorted({str(t.get("identifier")) for key in ("tables", "metric_views") for t in sources.get(key) or []
                    if isinstance(t, dict) and t.get("identifier")})
+
 
 def implement_genie_part(space: dict, space_id) -> dict:
     tables = _implement_genie_tables(space)
@@ -31446,11 +33064,14 @@ def implement_genie_part(space: dict, space_id) -> dict:
         part[kind] = sorted({_implement_genie_key(kind, i) for i in _implement_genie_items(space, kind)})
     return part
 
+
 def _implement_genie_held(records, kind: str) -> set:
     return set().union(*[set(r.get(kind) or []) | set((r.get("already_held") or {}).get(kind) or []) for r in records])
 
+
 def _implement_genie_kept_tables(records) -> set:
     return {_implement_plain_table(t).lower() for r in records for t in list(r.get("tables") or []) + list(r.get("uses") or [])}
+
 
 def _implement_genie_prune(space: dict, removable, kept) -> None:
     sources = space.get("data_sources") if isinstance(space.get("data_sources"), dict) else {}
@@ -31462,6 +33083,7 @@ def _implement_genie_prune(space: dict, removable, kept) -> None:
                 or _implement_genie_mentions(mentioned, ident(t))]
         if len(left) != len(items):
             sources[key] = left
+
 
 def implement_merge_genie_space(target: dict, ours: dict, previous: dict, label: str, sides=("already", "this use case adds"),
                                 keep_records=()) -> tuple:
@@ -31540,11 +33162,13 @@ def implement_merge_genie_space(target: dict, ours: dict, previous: dict, label:
         _implement_genie_prune(merged, stale, _implement_genie_kept_tables(records))
     return merged, record, []
 
+
 def _implement_genie_mentions(text: str, identifier) -> bool:
     plain = _implement_plain_table(identifier).lower()
     parts = plain.split(".")
     shown = {plain, f"`{parts[-1]}`", "`" + "`.`".join(parts) + "`"} | ({f"`{parts[-2]}_{parts[-1]}`"} if len(parts) > 1 else set())
     return bool(plain) and any(s in text for s in shown)
+
 
 def implement_genie_take_out(target: dict, record: dict = None, keep_records=()) -> tuple:
     space = json.loads(json.dumps(target or {}))
@@ -31586,16 +33210,20 @@ def implement_genie_take_out(target: dict, record: dict = None, keep_records=())
         return space, []
     return space, [] if remaining else ["no table of the other use cases would be left in it"]
 
+
 def implement_joined_share(asset_id, holders, status) -> bool:
     if str((status or {}).get("merged_into") or "") == str(asset_id):
         return True
     return any(not h.get("joining") and str((h.get("status") or {}).get("merged_into") or "") != str(asset_id) for h in holders or ())
 
+
 def implement_holders_ids(holders) -> list:
     return list(dict.fromkeys(str(h.get("use_case_id")) for h in holders or ()))
 
+
 def implement_holders_text(holders) -> str:
     return "use case " + ", ".join(implement_holders_ids(holders))
+
 
 def implement_first_holder(holders, place) -> dict:
     ranked = [(i, h) for i, h in enumerate(holders or ()) if not h.get("joining")] or list(enumerate(holders or ()))
@@ -31607,19 +33235,24 @@ def implement_first_holder(holders, place) -> dict:
             best, best_key = holder, key
     return best
 
+
 def implement_holder_title(holder: dict) -> str:
     return str(holder.get("title") or " ".join(f"{holder.get('use_case_id') or ''} {holder.get('name') or ''}".split()))[:250]
+
 
 def implement_holder_description(holder: dict, asset_id) -> str:
     record = implement_genie_record((holder.get("status") or {}).get("merged"), asset_id) or {}
     return str(record.get("description") or implement_holder_title(holder))
 
+
 def implement_joining_hint(holders, doing: str) -> str:
     joining = [h for h in holders or () if h.get("joining")]
     return f"{implement_holders_text(joining)} is adding itself to it right now, so {doing} again once its build ends" if joining else ""
 
+
 def implement_genie_record(entry, asset_id):
     return entry if isinstance(entry, dict) and str(entry.get("space_id") or "") == str(asset_id) else None
+
 
 def implement_genie_holder_records(asset_id, holders) -> tuple:
     records, unknown = [], []
@@ -31634,13 +33267,16 @@ def implement_genie_holder_records(asset_id, holders) -> tuple:
             records.append(record)
     return records, unknown
 
+
 def implement_genie_unknown_part(unknown, shown: str) -> str:
     return f"go/inspire has no record of which tables, instructions and sample questions use case {', '.join(unknown)} added to {shown}"
+
 
 def implement_genie_rebuild(target: dict, ours: dict, keep_records=()) -> tuple:
     others, _problems = implement_genie_take_out(target, keep_records=keep_records)
     rebuilt, _record, problems = implement_merge_genie_space(ours, others, {}, "", ("are this use case's", "the use cases that share it add"))
     return rebuilt, problems
+
 
 def _implement_genie_path(kind: str) -> tuple:
     if kind == "sample_questions":
@@ -31651,11 +33287,13 @@ def _implement_genie_path(kind: str) -> tuple:
         return ("instructions", "sql_snippets", kind.split(".", 1)[1])
     return ("instructions", kind)
 
+
 def _implement_genie_items(space: dict, kind: str) -> list:
     node = space
     for part in _implement_genie_path(kind):
         node = node.get(part) if isinstance(node, dict) else None
     return [i for i in node if isinstance(i, dict)] if isinstance(node, list) else []
+
 
 def _implement_genie_put(space: dict, kind: str, items: list) -> None:
     *parents, key = _implement_genie_path(kind)
@@ -31664,15 +33302,20 @@ def _implement_genie_put(space: dict, kind: str, items: list) -> None:
         node = node.setdefault(part, {})
     node[key] = items
 
+
 _IMPLEMENT_MUTATE_SQL_RE = re.compile(r"\b(UPDATE\s+[`\w.{}]+\s+SET|DELETE\s+FROM|MERGE\s+INTO|INSERT\s+OVERWRITE)\b", re.I)
+
 
 class ImplementBlocked(RuntimeError):
     pass
 
+
 class ImplementGenieNoQuery(RuntimeError):
     pass
 
+
 IMPLEMENT_GENIE_SMOKE_TRIES = 3
+
 
 def implement_genie_no_query_warning(missed: list, answered: bool) -> str:
     asked = implement_and_list([repr(q) for q in missed])
@@ -31682,11 +33325,14 @@ def implement_genie_no_query_warning(missed: list, answered: bool) -> str:
     return (f"Genie Agent: kept, but it answered {asked} without a query, so its answers to those questions are not proven yet. Add "
             "the tables or instructions they need on the Genie Agent page")
 
+
 class ImplementStopped(ImplementBlocked):
     pass
 
+
 class ImplementNotebookFailed(RuntimeError):
     pass
+
 
 class ImplementBusy(RuntimeError):
     # REQ-326: Databricks stayed busy through every retry, so the build stops with the plain sentence failureCauses.js shows.
@@ -31695,11 +33341,13 @@ class ImplementBusy(RuntimeError):
                          f"{inspire_plural(tries, 'time')} in a row: {cause}")
         self.cause = cause
 
+
 class ImplementTransportFailed(RuntimeError):
     def __init__(self, label: str, tries: int, cause: str):
         super().__init__(f"Databricks AI lost its connection to the AI model during the {label or 'build'} {inspire_plural(tries, 'time')} "
                          f"in a row: {cause}")
         self.cause = cause
+
 
 def implement_transport_cause(error):
     found = error
@@ -31709,38 +33357,47 @@ def implement_transport_cause(error):
         found = found.__cause__ or found.__context__
     return (str(found.cause) or IMPLEMENT_TRANSPORT_WHY) if isinstance(found, ImplementTransportFailed) else ""
 
+
 class ImplementRetableMissed(ImplementNotebookFailed):
     pass
+
 
 class ImplementCandidate(RuntimeError):
     def __init__(self, name: str, artifact):
         super().__init__(f"the {name} candidate is held until every ask of the version is met")
         self.name, self.artifact = name, artifact
 
+
 class ImplementAsksMissed(RuntimeError):
     def __init__(self, feedback: str, missed: str):
         super().__init__(missed)
         self.feedback, self.missed = feedback, missed
+
 
 class ImplementGenieExhausted(RuntimeError):
     def __init__(self, label: str, rounds: int, reason: str):
         super().__init__(f"the {label} still failed after {inspire_plural(rounds, 'Genie round')}: {reason}")
         self.reason = reason
 
+
 IMPLEMENT_REPEAT_REFUSAL_STOP = "Genie sent the same refusal back, so go/inspire did not run another round or build attempt"
+
 
 class ImplementAsIsMisfit(RuntimeError):
     """A published copy kept by an as-is rebuild failed its checks against the current results before anything was published, so
     Genie rewrites it and the step says why (REQ-204)."""
 
+
 class ImplementRepeatRefusal(ImplementBlocked):
     """Genie's round was refused with the same problems as the round before, and the deterministic repairs did not clear them (REQ-181)."""
+
 
 def implement_unbuilt_reason(error) -> str:
     found = error
     while found is not None and not isinstance(found, ImplementGenieExhausted):
         found = found.__cause__
     return str(found.reason) if found is not None else redact_error(error)
+
 
 IMPLEMENT_BUILD_ATTEMPTS = 3
 IMPLEMENT_REPAIR_PHASE = "Self-repair"
@@ -31790,33 +33447,35 @@ IMPLEMENT_REPAIR_PROMPT = (
     "for it say what the check found and what to change. Reply with JSON: repair, one of the names above, and why, one plain sentence a "
     "business user can read, with no error codes.")
 
+
 IMPLEMENT_REPEAT_STOP = ("the same failure came back, word for word, after Genie rebuilt the notebook with it, so go/inspire stopped "
                          "rather than repeat it")
+
 
 IMPLEMENT_REPEAT_RETRY_STOP = ("the same check failed the same way after go/inspire ran the step again, so another run gives the same "
                                "result: change what the check names, or ask the person who looks after go/inspire")
 IMPLEMENT_UNSURE_RETRY = ("go/inspire runs this step once more, which helps only when the cause does not repeat; if the same check fails the "
                           "same way again, go/inspire stops and names it: {cause}")
 
-IMPLEMENT_FRAME_CLAUSE = re.compile(r"\s*\(at \w+ line \d+:.*$", re.S)
-IMPLEMENT_ROW_COUNT = re.compile(r"\b\d+ (rows?|records?)\b")
 
 def implement_repeat_key(text) -> str:
-    """REQ-1427: the frame line and the row count move on every rebuild, so they are not part of whether a refusal repeated."""
-    text = IMPLEMENT_ROW_COUNT.sub(r"N \1", IMPLEMENT_FRAME_CLAUSE.sub("", str(text or "")))
-    return " ".join(IMPLEMENT_REASON_ID.sub("an id", text).split())
+    return " ".join(IMPLEMENT_REASON_ID.sub("an id", str(text or "")).split())
+
 
 def implement_repeated_rebuild(history: list, message: str) -> bool:
     return any(implement_repeat_key(item.get("error")) == implement_repeat_key(message) and item.get("kind") in IMPLEMENT_NOTEBOOK_REPAIRS
                for item in history or [])
 
+
 def implement_repeated_retry(history: list, message: str) -> bool:
     return any(implement_repeat_key(item.get("error")) == implement_repeat_key(message) and item.get("kind") == "retry"
                and item.get("by") == "model" for item in history or [])
 
+
 def implement_repair_rounds(history: list) -> list:
     return [{"attempt": number, "error": str(item.get("error") or "")[:600], "repair": item.get("kind") or "stop",
              "why": str(item.get("why") or "")[:300]} for number, item in enumerate(history or [], 1)]
+
 
 def implement_known_repair(error, message: str):
     if isinstance(error, ImplementBusy):
@@ -31832,12 +33491,15 @@ def implement_known_repair(error, message: str):
             return {"kind": kind, "why": why, "wait_s": wait_s}
     return {"kind": "stop", "why": ""} if isinstance(error, ImplementBlocked) else None
 
+
 IMPLEMENT_INTERNAL_ERRORS = (AttributeError, KeyError, IndexError, TypeError, NameError, AssertionError, ZeroDivisionError, RecursionError,
                              ImportError, NotImplementedError, ImplementCandidate, ImplementAsksMissed)
+
 
 IMPLEMENT_ORIGIN_TEXT = {"refusal": "stopped on a data or settings check", "notebook": "failed in the notebook",
                          "internal": "failed with an go/inspire error", "platform": "failed with a platform error",
                          "genie": "failed in the Genie build rounds"}
+
 
 def implement_failure_origin(error) -> str:
     if INSPIRE_REPR_FAULT_TEXT in str(error):
@@ -31854,19 +33516,23 @@ def implement_failure_origin(error) -> str:
         return "genie"
     return "platform"
 
+
 def implement_failed_step(error) -> str:
     import traceback
     own = implement_failure_origin.__code__.co_filename
     frames = [frame.name for frame in traceback.extract_tb(getattr(error, "__traceback__", None)) if frame.filename == own]
     return frames[-1] if frames else type(error).__name__
 
+
 def implement_internal_failure_message(error) -> str:
     return (f"an go/inspire step failed: {implement_failed_step(error)}: {implement_brief_error(redact_error(error))}. The fault is in go/inspire's own "
             "code, not in the notebook, so go/inspire asked Genie to rebuild nothing")
 
+
 def implement_repair_schema(choices) -> dict:
     return {"type": "object", "properties": {"repair": {"type": "string", "enum": list(choices)}, "why": {"type": "string"}},
             "required": ["repair", "why"], "additionalProperties": False}
+
 
 def implement_repair_prompt(step: str, message: str, attempt: int, history: list, choices) -> str:
     tried = "\n".join(f"- attempt {number}: {str(item.get('error') or '')[:500]} (repair: {item.get('kind') or 'none'})"
@@ -31874,6 +33540,7 @@ def implement_repair_prompt(step: str, message: str, attempt: int, history: list
     return IMPLEMENT_REPAIR_PROMPT.format(step=step, attempt=attempt, attempts=IMPLEMENT_BUILD_ATTEMPTS, error=str(message or "")[:3000],
                                           history=tried or "- none",
                                           choices="\n".join(f"- {name}: {IMPLEMENT_REPAIRS[name]}" for name in choices))
+
 
 def implement_repair_note(repair: dict) -> str:
     error = str((repair or {}).get("error") or "")[:3000]
@@ -31884,9 +33551,11 @@ def implement_repair_note(repair: dict) -> str:
                 "read only the columns and rows this use case needs, and never collect a whole table into Python.")
     return ""
 
+
 _IMPLEMENT_RAW_ENGINE_RE = re.compile(r"\bINTERNAL_ERROR\b|report this bug|\bat (?:org|java|scala|com|py4j)\.[\w.$]+\(|"
                                       r"\bJVM stacktrace\b|py4j\.protocol\.", re.IGNORECASE)
 IMPLEMENT_BRIEF_ERROR_CHARS = 480
+
 
 def implement_brief_error(text) -> str:
     text = " ".join(str(text or "").split())
@@ -31899,6 +33568,7 @@ def implement_brief_error(text) -> str:
         head = head[:IMPLEMENT_BRIEF_ERROR_CHARS].rsplit(" ", 1)[0] + "..."
     lead = f"Spark stopped with {found.group(1)}" if found and found.group(1) not in head else "Spark stopped"
     return f"{lead}: {head}. The full error is in the run log" if head else f"{lead}. The full error is in the run log"
+
 
 def implement_attempts_message(reasons: list) -> str:
     if len(reasons) <= 1:
@@ -31913,10 +33583,13 @@ def implement_attempts_message(reasons: list) -> str:
         f"attempt {first}: {reason}" if first == last else f"attempts {first} to {last}: {reason}" for first, last, reason in runs)
     return f"go/inspire tried {inspire_plural(len(reasons), 'time')} and could not build it: {told}"
 
+
 _IMPLEMENT_FOLDER_DENIED_RE = re.compile(r"does not have \w+ permissions? on \d+", re.IGNORECASE)
+
 
 def implement_builds_as(identity: str, builder: str = "go/inspire") -> tuple:
     return builder, " ".join(str(identity or "").split()) or "that identity"
+
 
 def implement_folder_denied_message(identity: str, folder: str) -> str:
     subject, grantee = implement_builds_as(identity, "Genie")
@@ -31924,10 +33597,12 @@ def implement_folder_denied_message(identity: str, folder: str) -> str:
             f"{grantee} Can manage on that folder, or run the go/inspire workspace installer again, which gives it that access, "
             "then build again")
 
+
 def implement_unreachable_asset_note(identity: str, noun: str, asset_id: str, folder: str) -> str:
     subject, _grantee = implement_builds_as(identity)
     return (f"{subject} cannot open the {noun} {asset_id} this use case had, so go/inspire built a new one in "
             f"{folder}; the {noun} {asset_id} keeps what go/inspire built there before and is no longer refreshed for it")
+
 
 def implement_locked_asset_message(identity: str, noun: str, asset_id: str, joined: bool = False, leaving: bool = False,
                                    holders=(), granter: str = "") -> str:
@@ -31949,15 +33624,18 @@ def implement_locked_asset_message(identity: str, noun: str, asset_id: str, join
     return (f"{subject} can open the {noun} {asset_id} {whose} but cannot change it, so go/inspire did not "
             f"change it: {give}, or {other}, then build again")
 
+
 def implement_touched_outputs(plan: dict) -> list:
     return [name for name in IMPLEMENT_BUILD_ORDER
             if name in plan["build"] or name in plan["refresh"] or name in plan["rollback"] or name in plan["repoint"]
             or name in plan["retable_outputs"]]
 
+
 def inspire_workspace_transient(error) -> bool:
     text = f"{type(error).__name__}: {error}".lower()
     return (_classify_runtime_error(error) in _TRANSIENT_ERROR_KINDS
             or any(marker in text for marker in WORKSPACE_TRANSIENT_MARKERS))
+
 
 # REQ-326: the one busy predicate for every build step: a busy, rate-limited or briefly unavailable answer that the same call can get on a
 # retry. Its markers are the busy and server kinds of app_shell/web/src/failureCauses.js, pinned by tests/unit/rc2_busy_retry_test.py. A
@@ -31965,10 +33643,12 @@ def inspire_workspace_transient(error) -> bool:
 IMPLEMENT_QUOTA_RE = re.compile(r"\bRESOURCE_EXHAUSTED\b|\bQUOTA_EXCEEDED\b|\bquota (?:is |has been )?(?:exceeded|reached)\b|"
                                 r"\b(?:exceeded|reached) (?:the |its |your )?(?:\w+ )?quota\b", re.IGNORECASE)
 
+
 def implement_busy(error) -> bool:
     if IMPLEMENT_QUOTA_RE.search(str(error or "")):
         return False
     return _classify_runtime_error(error) in ("throttled", "server")
+
 
 def implement_busy_exit(result: dict, prompt: str = "") -> str:
     # REQ-326: why a Genie round ended busy after the CLI's own retries (429, 503, REQUEST_LIMIT_EXCEEDED), or '' when it did not.
@@ -31977,6 +33657,7 @@ def implement_busy_exit(result: dict, prompt: str = "") -> str:
     reason = genie_exit_reason(result, prompt)
     return reason if implement_busy(reason) else ""
 
+
 def implement_transient(error) -> bool:
     if implement_transport_cause(error):
         return True
@@ -31984,6 +33665,7 @@ def implement_transient(error) -> bool:
         return False
     return (_classify_runtime_error(error) in _TRANSIENT_ERROR_KINDS
             or inspire_is_write_conflict(f"{type(error).__name__}: {redact_error(error)}"))
+
 
 def implement_build_job_of(job: dict, session_id, use_case_id: str):
     """REQ-354: (job_id, spec_version) when the job is a build launcher job of this use case in this session, else None.
@@ -31999,19 +33681,23 @@ def implement_build_job_of(job: dict, session_id, use_case_id: str):
     version = str(tags.get("dbx_inspire_ai_spec_version") or "")
     return int(job["job_id"]), (int(version) if version.isdigit() else None)
 
+
 def implement_is_not_found(error) -> bool:
     if type(error).__name__ in ("NotFound", "ResourceDoesNotExist"):
         return True
     if str(getattr(error, "error_code", "") or "") in ("RESOURCE_DOES_NOT_EXIST", "NOT_FOUND"):
         return True
     text = str(error).lower()
-    return any(needle in text for needle in ("does not exist", "doesn't exist", "not found", "resource_does_not_exist", "not_found"))
+    return any(needle in text for needle in ("does not exist", "not found", "resource_does_not_exist", "not_found"))
+
 
 def implement_alert_gone(alert) -> bool:
     return str((alert or {}).get("lifecycle_state") or "ACTIVE").upper() in IMPLEMENT_ALERT_GONE
 
+
 def implement_alert_trashed_error(error) -> bool:
     return "in the trash" in str(error).lower()
+
 
 def implement_rename_table(text, old_table: str, new_table: str, suffixes=()) -> str:
     text = str(text or "")
@@ -32024,8 +33710,10 @@ def implement_rename_table(text, old_table: str, new_table: str, suffixes=()) ->
     text = quoted.sub(lambda m: "`{}`.`{}`.`{}".format(*new) + (m.group("suffix") or "") + "`", text)
     return plain.sub(lambda m: ".".join(new) + (m.group("suffix") or ""), text)
 
+
 def implement_retarget_instruction(instruction: str, written_for: str, result_table: str) -> str:
     return implement_rename_table(instruction, written_for, result_table, ("_model", "_actions"))
+
 
 IMPLEMENT_REASONS_HISTORY_COLUMNS = tuple(name for name in INSPIRE_HISTORY_NAMES if name != "changed_by")
 IMPLEMENT_REASONS_VIEW_COLUMNS = ("as_of_date, run_id, use_case_id, entity_id, entity_label, rank, priority_tier, "
@@ -32035,20 +33723,25 @@ IMPLEMENT_NO_RAW_JSON_RULE = ("people never see a list, an object or JSON text. 
                               "never return an ARRAY, MAP or STRUCT column or a JSON string from a query that people read; go/inspire runs "
                               "every query and rejects one that does.")
 
+
 def implement_reasons_view(result_table: str) -> str:
     return inspire_companion(result_table, "_reasons")
 
+
 IMPLEMENT_REASONS_VIEW_SELECT = ("as_of_date, run_id, use_case_id, entity_id, entity_label, rank, priority_tier, "
                                  + ", ".join(IMPLEMENT_REASONS_HISTORY_COLUMNS) + ", pos + 1 AS reason_position, reason")
+
 
 def implement_reasons_view_sql(result_table: str) -> str:
     comment = inspire_sql_literal(f"One row per reason in top_reasons of {result_table}, so filters and charts read each reason on its own")
     return (f"CREATE VIEW IF NOT EXISTS {inspire_table_name(result_table, '_reasons')} COMMENT {comment} AS SELECT "
             f"{IMPLEMENT_REASONS_VIEW_SELECT} FROM {inspire_table_name(result_table)} LATERAL VIEW POSEXPLODE(top_reasons) r AS pos, reason")
 
+
 def implement_reasons_view_alter_sql(result_table: str) -> str:
     return (f"ALTER VIEW {inspire_table_name(result_table, '_reasons')} AS SELECT {IMPLEMENT_REASONS_VIEW_SELECT} "
             f"FROM {inspire_table_name(result_table)} LATERAL VIEW POSEXPLODE(top_reasons) r AS pos, reason")
+
 
 def _implement_raw_json_kind(value):
     if hasattr(value, "asDict") or isinstance(value, dict):
@@ -32066,6 +33759,7 @@ def _implement_raw_json_kind(value):
                 return "JSON text"
     return None
 
+
 def implement_raw_json_problems(label: str, rows) -> list:
     found = {}
     for row in rows or []:
@@ -32077,6 +33771,7 @@ def implement_raw_json_problems(label: str, rows) -> list:
     return [f"{label} returns {column} as {kind}, which people would read as raw JSON; return readable text instead "
             f"(array_join({column}, ' · ') for a list, one column per field for an object), or read the one-row-per-reason view"
             for column, kind in found.items()]
+
 
 def check_alert_condition_sql(sql, allowed_tables, run_versions=None) -> list:
     plain = re.sub(r"--[^\n]*|/\*.*?\*/", " ", str(sql or ""), flags=re.S).strip().rstrip(";").strip()
@@ -32098,6 +33793,7 @@ def check_alert_condition_sql(sql, allowed_tables, run_versions=None) -> list:
         errors.append(f"alert_condition.sql reads tables outside this use case: {', '.join(unknown)}")
     return errors
 
+
 def implement_alert_threshold(outputs: dict) -> float:
     raw = outputs.get("alert_threshold")
     number = 1.0 if raw in (None, "") else implement_decimal(raw)
@@ -32105,9 +33801,11 @@ def implement_alert_threshold(outputs: dict) -> float:
         raise ValueError(f"alert_threshold {raw!r} is not a number")
     return number
 
+
 def _implement_alert_rule_text(outputs: dict) -> str:
     words = IMPLEMENT_ALERT_OPERATOR_WORDS[outputs.get("alert_operator") or ">="]
     return f"{words} {_genie_number_text(implement_alert_threshold(outputs))}"
+
 
 def implement_alert_trigger_text(outputs: dict) -> str:
     tiers = " or ".join(IMPLEMENT_ALERT_TIER_SETS[outputs.get("alert_tiers") or "act_now"])
@@ -32121,16 +33819,20 @@ def implement_alert_trigger_text(outputs: dict) -> str:
         text += f", or {outputs['alert_condition_text']}"
     return text
 
+
 def implement_not_reliable_sql(result_table: str, use_case_id: str) -> str:
     return (f"SELECT `not_reliable` IS NOT NULL FROM {inspire_table_name(result_table, INSPIRE_AI_SUMMARY_SUFFIX)} WHERE `use_case_id` = "
             f"{inspire_sql_literal(use_case_id)} ORDER BY `updated_at` DESC NULLS LAST LIMIT 1")
 
+
 IMPLEMENT_UNRELIABLE_FIX = "Change the data or the method so the run passes what it missed"
+
 
 def implement_unreliable_app_text(reason: str) -> str:
     said = " ".join(str(reason or "").split()).rstrip(".")
     return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: not published, because the latest run's results are not reliable yet: {said}. {IMPLEMENT_UNRELIABLE_FIX}, then "
             f"{inspire_rebuild_action('it')}")
+
 
 def implement_untrusted_app_text(reason: str, monitor: bool = False) -> str:
     said = " ".join(str(reason or "").split()).rstrip(".")
@@ -32138,10 +33840,12 @@ def implement_untrusted_app_text(reason: str, monitor: bool = False) -> str:
     return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: published with a '{IMPLEMENT_UNTRUSTED_BANNER}' banner{rows}, because no App was live yet and "
             f"the latest run's results are not reliable yet: {said}. {IMPLEMENT_UNRELIABLE_FIX}, then {inspire_rebuild_action('it')}")
 
+
 def implement_trusted_app_live(assets: dict, asset_status: dict, before_side: dict = None) -> bool:
     entry = (asset_status or {}).get("app") if isinstance((asset_status or {}).get("app"), dict) else {}
     live = bool((assets or {}).get("app") or ((before_side or {}).get("app") or {}).get("id"))
     return live and entry.get("state") not in IMPLEMENT_STOPPED_STATES and not entry.get(IMPLEMENT_UNTRUSTED_APP)
+
 
 IMPLEMENT_DELIVERY = "delivery"
 IMPLEMENT_UNDELIVERED_WORDS = {"app": "published", "dashboard": "published", "genie_space": "built", "alert": "set up"}
@@ -32151,11 +33855,13 @@ IMPLEMENT_REASON_PRINCIPAL = re.compile(r"(service principal) `?(?:[0-9a-f]{8}-[
 IMPLEMENT_APP_UNREAD_RE = re.compile(r"the App could not be given read access to (\S+ source tables?), so go/inspire did not deploy the App")
 IMPLEMENT_REASON_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{32}\b|\b\d{10,}\b", re.I)
 
+
 IMPLEMENT_STATUS_CODE_RE = re.compile(r"\[[A-Z][A-Z0-9_]{5,}\]|\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b|\bGRANT\s+(?:USE|CREATE|SELECT|MODIFY|MANAGE|READ|EXECUTE|ALL)\b[^.;]*|\b[A-Z][A-Za-z]*(?:Id|Class)=\S*|\bRPC \w+")
 IMPLEMENT_STATUS_TABLE_RE = re.compile(r"`?[\w-]+`?\.`?[\w-]+`?\.`?[\w-]+`?")
 _PAGE_ID = r"['\"]?[a-z]\w*\d\w*['\"]?"
 IMPLEMENT_STATUS_PAGE_RE = re.compile(rf"\bpages?(?:_id)?:? {_PAGE_ID}(?:(?:, | and |, and ){_PAGE_ID})*(?![\w-])|\b[a-z]\d{{2}}_u\d+\b", re.I)  # REQ-237: an App page id (n06_u01) is never person copy
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
+
 
 def implement_status_error(message) -> str:
     # REQ-260: the person-facing text of a build error. Reuses the table-gone and no-access patterns of implement_table_access_reason;
@@ -32172,13 +33878,15 @@ def implement_status_error(message) -> str:
     plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", IMPLEMENT_STATUS_PAGE_RE.sub("a page", text))).lstrip(" :;,-")
     return implement_short_reason(plain) or "no reason was given"
 
+
 def implement_short_reason(text) -> str:
     said = " ".join(str(text or "").split())
     said = IMPLEMENT_REASON_ID.sub("an id", IMPLEMENT_REASON_PATH.sub("a system file", IMPLEMENT_REASON_PRINCIPAL.sub(r"\1", said)))
-    said = re.split(r"(?<=[^\d\s][.;])\s(?!pages? " + _PAGE_ID + r":)", said, maxsplit=1)[0].rstrip(".;: ")  # REQ-1408: the page problem after "no page is left to show" stays
+    said = re.split(r"(?<=[^\d\s][.;])\s", said, maxsplit=1)[0].rstrip(".;: ")
     if len(said) <= IMPLEMENT_SHORT_REASON_CHARS:
         return said or "no reason was given"
     return said[:IMPLEMENT_SHORT_REASON_CHARS].rsplit(" ", 1)[0].rstrip(",;: ") + " ..."
+
 
 def implement_delivery(asked, asset_status: dict, held: dict, spec_version) -> dict:
     delivered, missing = [], []
@@ -32193,6 +33901,7 @@ def implement_delivery(asked, asset_status: dict, held: dict, spec_version) -> d
             delivered.append(name)
     return {"delivered": delivered, "not_delivered": missing, "spec_version": spec_version}
 
+
 def implement_undelivered_lines(asset_status: dict) -> set:
     delivery = asset_status.get(IMPLEMENT_DELIVERY) if isinstance(asset_status.get(IMPLEMENT_DELIVERY), dict) else {}
     lines = set()
@@ -32202,12 +33911,15 @@ def implement_undelivered_lines(asset_status: dict) -> set:
             lines.add(f"{item['label']}: {str(state['error'])[:500]}")
     return lines
 
+
 def implement_unpublished(asked, asset_status: dict, held: dict, spec_version) -> bool:
     """True when an output that publishes (the App, a dashboard) was not delivered, so the build is not published."""
     delivery = implement_delivery(asked, asset_status, held, spec_version)
     return any(IMPLEMENT_UNDELIVERED_WORDS.get(item["output"]) == "published" for item in delivery["not_delivered"])
 
+
 IMPLEMENT_NOT_DONE_NEXT = f"Next step: {IMPLEMENT_TRY_AGAIN}, or send a vibe that changes what it needs"
+
 
 def implement_final_status(asked, asset_status: dict, held: dict, spec_version, warnings) -> str:
     """An unpublished App or dashboard is failed, never ready. A requested output that was not built, or any warning, is "
@@ -32217,13 +33929,16 @@ def implement_final_status(asked, asset_status: dict, held: dict, spec_version, 
     missing = implement_delivery(asked, asset_status, held, spec_version)["not_delivered"]
     return "ready_with_warnings" if warnings or missing else "ready"
 
+
 def implement_delivery_lead(delivery: dict) -> str:
     return "; ".join(f"{item['label']} not {IMPLEMENT_UNDELIVERED_WORDS.get(item['output'], 'built')}: {item['reason']}"
                      for item in (delivery or {}).get("not_delivered") or [])
 
+
 def implement_not_reliable_text(result_table) -> str:
     return (f"Not reliable yet: the latest run marked its results not reliable and wrote why in not_reliable of "
             f"{inspire_ai_summary_table(result_table)}, which the App shows")
+
 
 def implement_alert_query(shell_sql, result_table: str, outputs: dict, condition_sql: str = "", use_case_id: str = "",
                           threshold_from: str = "", columns=(), history: dict = None, scopes: bool = False) -> dict:
@@ -32237,6 +33952,7 @@ def implement_alert_query(shell_sql, result_table: str, outputs: dict, condition
                                  history=history, scopes=scopes,
                                  scope_sql=shell_sql.scope_line_sql(result_table, use_case_id) if scopes and use_case_id else "")
 
+
 def implement_alert_baseline_now(outputs: dict, rows) -> dict:
     if outputs.get("alert_threshold_basis") != "baseline" or not rows:
         return {}
@@ -32245,9 +33961,11 @@ def implement_alert_baseline_now(outputs: dict, rows) -> dict:
             "baseline_mean": row.get("baseline_mean"), "baseline_sd": row.get("baseline_sd"), "alert_threshold": row.get("alert_threshold"),
             "previous": row.get("previous_run_value")}
 
+
 def implement_alert_previous_text(baseline: dict, shell_sql) -> str:
     return (shell_sql.CHANGE_WORDS["none"] if baseline.get("previous") is None
             else f"{_genie_number_text(baseline['previous'])} in the previous run")
+
 
 def implement_schedule_cron(schedule, cadence_cron) -> str:
     if isinstance(schedule, dict) and schedule.get("enabled") is False:
@@ -32255,14 +33973,17 @@ def implement_schedule_cron(schedule, cadence_cron) -> str:
     chosen = str((schedule or {}).get("cron") or "").strip()
     return chosen or str(cadence_cron or "")
 
+
 def implement_job_cadence(schedule: dict, current=None) -> dict:
     schedule = schedule or {}
     cron = str(schedule.get("cron") or getattr(current, "quartz_cron_expression", None) or "").strip()
     return {"cron": cron, "timezone": str(schedule.get("timezone") or "UTC"), "enabled": bool(cron and schedule.get("enabled") is not False)}
 
+
 IMPLEMENT_CRON_DAYS = {"SUN": "Sunday", "MON": "Monday", "TUE": "Tuesday", "WED": "Wednesday", "THU": "Thursday", "FRI": "Friday",
                        "SAT": "Saturday", "1": "Sunday", "2": "Monday", "3": "Tuesday", "4": "Wednesday", "5": "Thursday", "6": "Friday",
                        "7": "Saturday"}
+
 
 def implement_cron_words(cron) -> str:
     fields = [part for part in re.split(f"[{IMPLEMENT_SPEC_SPACE}]+", str(cron or "").upper()) if part]
@@ -32281,6 +34002,7 @@ def implement_cron_words(cron) -> str:
     named = [" to ".join(IMPLEMENT_CRON_DAYS[p] for p in span) for span in spans]
     return f"{at} every " + (", ".join(named[:-1]) + " and " + named[-1] if len(named) > 1 else named[0])
 
+
 def implement_alert_shown(name: str, outputs: dict, cadence: dict, clears: bool = True) -> dict:
     cron, zone = cadence.get("cron"), cadence.get("timezone") or "UTC"
     runs = ([f"Runs {implement_cron_words(cron)} ({zone})" if cadence.get("enabled") else
@@ -32291,6 +34013,7 @@ def implement_alert_shown(name: str, outputs: dict, cadence: dict, clears: bool 
             "destinations": [str(d.get("name") or d.get("id")) for d in outputs.get("alert_destinations") or [] if isinstance(d, dict)],
             "clears": bool(clears)}
 
+
 def implement_alert_cadence_text(cadence: dict) -> str:
     cron, zone = cadence.get("cron"), cadence.get("timezone") or "UTC"
     if cron and cadence.get("enabled"):
@@ -32298,6 +34021,7 @@ def implement_alert_cadence_text(cadence: dict) -> str:
     if cron:
         return f"after each run of the job; its schedule ({implement_cron_words(cron)}, {zone}) is paused, so only when someone runs the job"
     return "after each run of the job; the job has no schedule, so only when someone runs it"
+
 
 def implement_alert_threshold_reason(outputs: dict) -> str:
     tiers = " and ".join(IMPLEMENT_ALERT_TIER_SETS[outputs.get("alert_tiers") or "act_now"])
@@ -32311,8 +34035,10 @@ def implement_alert_threshold_reason(outputs: dict) -> str:
             f"and jumps when a run enters or leaves. With fewer than {IMPLEMENT_ALERT_BASELINE_MIN_RUNS} earlier runs the alert "
             f"uses the number set in the wizard ({fixed}), because a mean of so few runs swings with a single run.")
 
+
 IMPLEMENT_ALERT_SETTING_NOTE = (" Owners of the App change this threshold in its Settings without a rebuild: the alert compares with "
                                 "the value they saved last, and the alert_threshold column of each check shows the value it used.")
+
 
 def implement_alert_texts(shell_alerts, uc_id: str, use_case: dict, outputs: dict, dashboard_url: str = "", genie_url: str = "",
                           cadence: dict = None, from_settings: bool = False, app_url: str = "", notify_on_ok: bool = True,
@@ -32333,16 +34059,20 @@ def implement_alert_texts(shell_alerts, uc_id: str, use_case: dict, outputs: dic
     return (shell_alerts.cut_text(f"{name}: {trigger}", shell_alerts.SUMMARY_LIMIT),
             shell_alerts.runbook(trigger, threshold, implement_alert_cadence_text(cadence or {}), guide, notify_on_ok, first, more, scoped))
 
+
 def implement_alert_subscribers(outputs: dict) -> list:
     return ([{"user_name": email} for email in outputs.get("alert_recipients") or []]
             + [{"destination_id": d["id"]} for d in outputs.get("alert_destinations") or []])[:IMPLEMENT_ALERT_MAX_SUBSCRIBERS]
 
+
 def implement_kept_asset(entry) -> dict:
     return {key: entry[key] for key in IMPLEMENT_KEPT_ASSET_KEYS if isinstance(entry, dict) and entry.get(key)}
+
 
 def implement_digest_fields(schema) -> list:
     return [{"name": str(name), "type": re.split(r"[(<]", str(kind).strip(), maxsplit=1)[0].upper(), "type_text": str(kind).upper()}
             for name, kind in schema or []]
+
 
 def implement_digest_body(shell: dict, uc_id: str, use_case: dict, query: str, warehouse: str, subscribers: list, cadence: dict,
                           app_url: str, hosted_id: str = "", inspire_url: str = "", impact=None) -> dict:
@@ -32371,10 +34101,12 @@ def implement_digest_body(shell: dict, uc_id: str, use_case: dict, query: str, w
                              alerts.alert_subscriptions(emails, destinations), IMPLEMENT_DIGEST_CRON, (cadence or {}).get("timezone") or "UTC",
                              False, False, IMPLEMENT_ALERT_RETRIGGER_S)
 
+
 def implement_held_back_fact(shell_sql) -> str:
     return (f"priority_tier '{shell_sql.HELD_BACK}': {shell_sql.HELD_MEANING} Each one has held_back = TRUE and keeps the tier the run gave "
             "it in run_tier. Answer a question about the impact of this use case by comparing the flagged records shown to people "
             "(held_back = FALSE) with the records held back (held_back = TRUE).")
+
 
 def implement_kept_records_fact(result_table: str) -> str:
     person, since = INSPIRE_KEPT_NAMES
@@ -32383,6 +34115,7 @@ def implement_kept_records_fact(result_table: str) -> str:
             f"the App ({person} = TRUE) and this use case's runs keep people's changes. It is still a current record people act on. "
             f"Answer what the latest run found from the current rows WHERE {since} IS NULL, and when a question is about a record "
             f"whose {since} is set, say the latest run did not list it and since when.")
+
 
 IMPLEMENT_ALL_USERS = "account users"
 IMPLEMENT_READ_NEEDS = (("USE CATALOG", "catalog", ("catalog",)), ("USE SCHEMA", "schema", ("catalog", "schema")),
@@ -32397,6 +34130,7 @@ IMPLEMENT_BUILT_IN_CATALOGS = ("samples",)
 IMPLEMENT_OWN_SCHEMA_NEEDS = (("USE SCHEMA", "schema", ("catalog", "schema")), ("SELECT", "table", ("catalog", "schema", "table")),
                               ("MODIFY", "table", ("catalog", "schema", "table")))
 IMPLEMENT_OWN_SCHEMA_REFUSED = "people cannot read or change the tables this use case adds to its own schema in this App"
+
 
 def implement_is_own_schema(schema, use_case_id, business_name, session_id, inspire_database) -> bool:
     catalog, _schema = parse_two_level_name(inspire_database) if inspire_database else (None, None)
@@ -32415,12 +34149,15 @@ def implement_is_own_schema(schema, use_case_id, business_name, session_id, insp
 IMPLEMENT_FEEDBACK_REFUSED = "people cannot report issues about this use case from the App"
 IMPLEMENT_SCENARIOS_REFUSED = "people cannot save, share or choose scenarios in this App"
 
+
 IMPLEMENT_PLANS_REFUSED = "people cannot save plan versions, forecast overrides or their reasons in this App"
+
 
 def implement_in_own_schema(result_table, use_case_id, business_name, session_id, inspire_database) -> bool:
     parts = _implement_table_parts(result_table)
     return bool(parts) and implement_is_own_schema((parts[0].lower(), parts[1].lower()), use_case_id, business_name, session_id,
                                                    inspire_database)
+
 
 def implement_grant_schema(grant) -> tuple:
     if (grant or {}).get("level") not in ("schema", "table"):
@@ -32428,16 +34165,20 @@ def implement_grant_schema(grant) -> tuple:
     parts = _implement_table_parts((grant or {}).get("table"))
     return (parts[0].lower(), parts[1].lower()) if parts else ()
 
+
 def implement_grant_gone(error) -> bool:
     text = str(error).lower()
     return implement_is_not_found(error) or "principal_does_not_exist" in text or "could not find principal" in text
 
+
 def implement_assumptions_refused(impact=None) -> str:
     return f"the owners of this use case cannot change its {inspire_stake_words(impact)} assumptions in the App"
+
 
 def implement_access_args(table: str):
     parts = _implement_table_parts(table)
     return {"c": parts[0], "s": parts[1], "t": parts[2]} if parts else None
+
 
 def implement_access_sql() -> str:
     c = "catalog_name = lower(:c)"
@@ -32453,14 +34194,18 @@ def implement_access_sql() -> str:
             f"UNION ALL SELECT 'table', privilege_type, grantee FROM system.information_schema.table_privileges WHERE {t}"
             ") WHERE principal IS NOT NULL")
 
+
 def implement_grant_sql(need: dict, principal: str) -> str:
     return f"GRANT {need['privilege']} ON {need['level'].upper()} {need['object']} TO {inspire_quote_principal(principal)}"
+
 
 def implement_revoke_sql(need: dict, principal: str) -> str:
     return f"REVOKE {need['privilege']} ON {need['level'].upper()} {need['object']} FROM {inspire_quote_principal(principal)}"
 
+
 def _implement_privilege(value) -> str:
     return " ".join(str(value or "").strip().upper().replace("_", " ").split())
+
 
 def implement_access_plan(table: str, rows, principal: str = "", needs=IMPLEMENT_READ_NEEDS, groups=(), aliases=(), refused=()) -> dict:
     parts = _implement_table_parts(table)
@@ -32498,16 +34243,20 @@ def implement_access_plan(table: str, rows, principal: str = "", needs=IMPLEMENT
         plan["gaps"].append(dict(need(privilege, level), owner=owner))
     return plan
 
+
 def implement_and_list(items) -> str:
     items = [str(i) for i in items or ()]
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}" if items else ""
 
+
 IMPLEMENT_APP_UPDATED = "App updated to the current go/inspire App code"
+
 
 def implement_app_update_outputs(plan, asset_status) -> list:
     entry = (asset_status or {}).get("app") or {}
     live = entry.get("spec_version") if entry.get("state") in IMPLEMENT_DONE_STATUSES else None
     return ["app"] if live is not None and (plan.get("rollback") or {}).get("app") == live else []
+
 
 def implement_plan_message(plan) -> str:
     named = lambda names: implement_and_list([IMPLEMENT_OUTPUT_LABELS.get(n, str(n).replace("_", " ")) for n in names])
@@ -32520,16 +34269,20 @@ def implement_plan_message(plan) -> str:
         + (["updates the App to the current go/inspire App code"] if plan.get("update") else [])
     return f"Genie {implement_and_list(parts)}" if parts else "Genie keeps everything it built"
 
+
 def implement_gap_reason(who: str, gaps) -> str:
     them = "it" if len(gaps) == 1 else "them"
     return (f"go/inspire cannot grant {'this access' if len(gaps) == 1 else 'these accesses'}, because it neither owns nor holds MANAGE on {them}. If {who} does "
             f"not have {them} yet, ask your data owner to grant {them}: the commands are in Permission Required")
 
+
 def implement_access_gap_message(who: str, gaps, table: str = "the result table") -> str:
     return f"{who} may not be able to read {table}: {implement_gap_reason(who, gaps)}"
 
+
 def implement_app_write_warning(refused: str, who: str, reason: str) -> str:
     return f"{IMPLEMENT_OUTPUT_LABELS['app']}: {refused} until the App can read and change the result table. {reason}"
+
 
 def implement_app_access_message(table: str, gaps, me: str = "") -> str:
     one = len(gaps) == 1
@@ -32541,6 +34294,7 @@ def implement_app_access_message(table: str, gaps, me: str = "") -> str:
     return (f"a new App could not read the result table: the App needs {'this access' if len(gaps) == 1 else 'these accesses'}, which not all "
             f"account users have, and go/inspire can grant {'it' if one else 'them'} only with MANAGE or ownership. "
             f"Ask your data owner to grant {'it' if one else 'them'} {places}: the commands are in Permission Required{shared}; or choose a result table in a catalog and schema go/inspire manages")
+
 
 def implement_managed_result_table(table: str, rows, managed: str, app: bool = False) -> dict:
     """REQ-478, REQ-456: a result table where the identity go/inspire builds as cannot write, or (with a new App) cannot give the App
@@ -32562,17 +34316,21 @@ def implement_managed_result_table(table: str, rows, managed: str, app: bool = F
         return stay
     return {"table": managed, "note": f"go/inspire writes the result to {plain(managed)}, where it can give the new App access"}
 
+
 def implement_table_owner(rows) -> str:
     return next((str(r.get("principal") or "") for r in rows or () if str(r.get("level") or "").lower() == "table"
                  and _implement_privilege(r.get("privilege")) == "OWNER"), "")
 
+
 IMPLEMENT_INSPIRE_OWNER = "go/inspire"
 IMPLEMENT_PRINCIPAL_ID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
 
 def implement_owner_label(owner) -> str:
     # A person or group is named. A service principal id (a UUID) is no one to ask, so the page says "your data owner" instead.
     name = " ".join(str(owner or "").split())
     return "your data owner" if not name or "@" in name or IMPLEMENT_PRINCIPAL_ID.fullmatch(name) else name
+
 
 def implement_app_unread_block(client_id: str, unread: dict) -> str:
     asks = []
@@ -32584,6 +34342,7 @@ def implement_app_unread_block(client_id: str, unread: dict) -> str:
             "so go/inspire did not deploy the App, because it would answer with errors instead of data: " + "; ".join(asks)
             + ". Grant it, then build again")
 
+
 def implement_app_mark_unread(files: dict, unread: dict) -> dict:
     if not unread or IMPLEMENT_APP_SETTINGS_FILE not in files:
         return files
@@ -32594,6 +34353,7 @@ def implement_app_mark_unread(files: dict, unread: dict) -> dict:
         settings["unread_owners"] = owners
     return dict(files, **{IMPLEMENT_APP_SETTINGS_FILE: json.dumps(settings, indent=2)})
 
+
 def implement_app_audience(current) -> list:
     # The people and groups that may open an App (CAN_USE or higher). Its service principal is never one of them.
     # Unity Catalog holds no grant for the workspace-local groups: users is every account user, and admins is dropped (RC11K3-K13-01).
@@ -32603,14 +34363,21 @@ def implement_app_audience(current) -> list:
             if item["type"] in ("user", "group") and rank.get(item["best"], -1) >= rank["CAN_USE"]
             and not (item["type"] == "group" and item["name"].lower() == "admins")]
 
+
+
+
 def implement_scope_grant_needs(view: str, principal: str) -> list:
     # Every grant a principal needs to read one App object (a Data Filters view, the reasons view, a source table): the one needs
     # list, IMPLEMENT_SOURCE_NEEDS, through implement_access_plan.
     return implement_access_plan(view, None, principal, IMPLEMENT_SOURCE_NEEDS)["grants"]
 
+
 def implement_scope_grant_statements(view: str, principal: str) -> list:
     # The same grants as commands. The backend offers the same statements.
     return [implement_grant_sql(need, principal) for need in implement_scope_grant_needs(view, principal)]
+
+
+
 
 def implement_app_read_scopes(tables, columns_of, view_database="", use_case_id="") -> dict:
     # A source table a user-authorization App reads directly, with no Table Scope of its own, is read through an App-owned view:
@@ -32623,6 +34390,7 @@ def implement_app_read_scopes(tables, columns_of, view_database="", use_case_id=
         if columns:
             text[table] = {"columns": columns}
     return parse_table_scopes(json.dumps(text), view_database, view_tag=use_case_id) if text else {}
+
 
 def implement_app_page_sources(pages, candidates=(), skip=()) -> list:
     # Every table the App's pages read, in any spelling the L1 read pattern (scope_read_pattern) matches: the 3-part names the pages
@@ -32644,6 +34412,7 @@ def implement_app_page_sources(pages, candidates=(), skip=()) -> list:
             found.append(".".join(parts))
     return list(dict.fromkeys(found))
 
+
 def implement_app_read_scopes_for_pages(pages, scopes, skip, columns_of, view_database="", use_case_id="", candidates=()) -> dict:
     # Every source any page of the App reads directly (retained and merged pages included) that has no scope of its own gets an
     # App-owned read view. A source with a Table Scope keeps that scope, its selected columns and row filters.
@@ -32651,11 +34420,13 @@ def implement_app_read_scopes_for_pages(pages, scopes, skip, columns_of, view_da
     tables = [t for t in implement_app_page_sources(pages, candidates, skip) if inspire_table_scope_key(t) not in known]
     return implement_app_read_scopes(list(dict.fromkeys(tables)), columns_of, view_database, use_case_id)
 
+
 def implement_app_raw_reads(pages, scopes, skip, candidates=()) -> list:
     # The tables the App's pages still read that are not an App-owned view after the rewrite (in any spelling). A user-authorization
     # App must have none; a table found here stops the build, so no viewer is given raw table access.
     views = set(scope_views_refs(scopes))
     return [t for t in implement_app_page_sources(pages, candidates, skip) if t not in views]
+
 
 def implement_app_raw_block(raw, unreadable) -> str:
     # The reason a user-authorization build stops when its pages still read source tables directly. A table whose columns Inspire
@@ -32674,10 +34445,12 @@ def implement_app_raw_block(raw, unreadable) -> str:
                      "given raw table access.")
     return " ".join(sentences)
 
+
 IMPLEMENT_PROTECTION_RECORD = "protection"
 IMPLEMENT_VIEW_TYPES = ("VIEW", "METRIC_VIEW")
 IMPLEMENT_VIEW_DEPTH = 4
 IMPLEMENT_ABAC_KINDS = {"POLICY_TYPE_ROW_FILTER": "row_filter", "POLICY_TYPE_COLUMN_MASK": "column_mask"}
+
 
 def implement_protection_sql() -> str:
     t = "table_catalog = lower(:c) AND table_schema = lower(:s) AND table_name = lower(:t)"
@@ -32690,8 +34463,10 @@ def implement_protection_sql() -> str:
             "UNION ALL SELECT 'column', CAST(NULL AS STRING), column_name, CAST(NULL AS STRING) "
             f"FROM system.information_schema.columns WHERE {t}")
 
+
 def _implement_listed_names(text) -> list:
     return [n.strip().strip("`") for n in str(text or "").split(",") if n.strip().strip("`")]
+
 
 def implement_abac_policies(reply) -> list:
     policies = (reply or {}).get("policies") if isinstance(reply, dict) else None
@@ -32702,6 +34477,7 @@ def implement_abac_policies(reply) -> list:
         if name:
             out.append({"name": name, "kind": kind})
     return out
+
 
 def implement_protection(rows, policies=()) -> dict:
     rows = [r for r in rows or () if isinstance(r, dict)]
@@ -32716,15 +34492,19 @@ def implement_protection(rows, policies=()) -> dict:
                       for r in of("column_mask") if r.get("column_name") and r.get("function_name")},
             "abac": [dict(p) for p in policies or () if isinstance(p, dict) and p.get("name")]}
 
+
 def implement_protection_unread(reason: str) -> dict:
     return {"found": False, "view": False, "columns": [], "row_filters": [], "masks": {}, "abac": [],
             "unread": str(reason or "").strip() or "go/inspire could not read them"}
 
+
 IMPLEMENT_POLICY_DENIED_RE = re.compile(r"does not have .+ on ", re.IGNORECASE)
+
 
 def implement_abac_denied(error) -> bool:
     text = str(error)
     return bool(IMPLEMENT_POLICY_DENIED_RE.search(text))
+
 
 def implement_abac_denied_sentence(denial: dict) -> str:
     principal = str(denial.get("label") or denial.get("principal") or "").strip()
@@ -32738,6 +34518,7 @@ def implement_abac_denied_sentence(denial: dict) -> str:
     asker = "Your data owner or a manager can run" if denial.get("owner") else "Run"
     return f"{line}. {asker} the GRANT shown under Details"
 
+
 def implement_protection_through(view: dict, bases: dict) -> dict:
     out = dict(view, row_filters=list(view.get("row_filters") or ()), masks=dict(view.get("masks") or {}),
                abac=list(view.get("abac") or ()))
@@ -32750,14 +34531,17 @@ def implement_protection_through(view: dict, bases: dict) -> dict:
         out["abac"] += [a for a in p.get("abac") or () if a not in out["abac"]]
     return out
 
+
 def implement_is_protected(protection) -> bool:
     protection = protection or {}
     return bool(protection.get("row_filters") or protection.get("masks") or protection.get("abac") or protection.get("unread"))
+
 
 def implement_filters_rows(protection) -> bool:
     protection = protection or {}
     return (bool(protection.get("row_filters") or protection.get("unread"))
             or any(p.get("kind") == "row_filter" for p in protection.get("abac") or ()))
+
 
 def implement_protected_columns(protection) -> set:
     protection = protection or {}
@@ -32765,9 +34549,11 @@ def implement_protected_columns(protection) -> set:
         return {"*"}
     return set(protection.get("masks") or {})
 
+
 def implement_unblocked(context: dict, table: str) -> str:
     blocked = {_implement_plain_table(t).lower() for t in (context or {}).get("blocked") or ()}
     return "" if not table or _implement_plain_table(table).lower() in blocked else table
+
 
 def implement_protection_words(protection) -> str:
     protection = protection or {}
@@ -32782,8 +34568,10 @@ def implement_protection_words(protection) -> str:
         parts.append("row filters, column masks or ABAC policies go/inspire could not read")
     return implement_and_list(parts)
 
+
 def implement_protected_tables(*groups) -> dict:
     return {table: implement_protection_words(p) for group in groups for table, p in (group or {}).items() if implement_is_protected(p)}
+
 
 def implement_protected_access_refusal(protected: dict, outputs) -> str:
     outputs = outputs if isinstance(outputs, dict) else {}
@@ -32798,10 +34586,13 @@ def implement_protected_access_refusal(protected: dict, outputs) -> str:
                 "viewer. Pick Delta tables for the App, then build again")
     return ""
 
+
 def _implement_named_in(text: str, column: str) -> bool:
     return bool(re.search(rf"(?<![A-Za-z0-9_]){re.escape(column.lower())}(?![A-Za-z0-9_])", text))
 
+
 _IMPLEMENT_LINEAGE_COUNTS = ("count", "approx_count_distinct", "count_if")
+
 
 def _implement_lineage_sources(node, origin: dict) -> set:
     from sqlglot import exp
@@ -32820,6 +34611,7 @@ def _implement_lineage_sources(node, origin: dict) -> set:
         if not counted:
             found |= roots
     return found
+
 
 def _implement_sql_lineage(text: str, origin: dict) -> tuple:
     import sqlglot
@@ -32840,6 +34632,7 @@ def _implement_sql_lineage(text: str, origin: dict) -> tuple:
                     origin.setdefault(name, set()).update(roots)
                     changed = True
     return True, changed
+
 
 def _implement_python_lineage(tree, origin: dict, unknown: set) -> bool:
     changed = False
@@ -32899,6 +34692,7 @@ def _implement_python_lineage(tree, origin: dict, unknown: set) -> bool:
                     sql(text)
     return changed
 
+
 def implement_column_lineage(cells, masked) -> tuple:
     origin = {str(m).lower(): {str(m).lower()} for m in masked or ()}
     unknown = set()
@@ -32931,6 +34725,7 @@ def implement_column_lineage(cells, masked) -> tuple:
         if not changed:
             break
     return {name: roots for name, roots in origin.items()}, sorted(unknown)
+
 
 def implement_protection_plan(sources: dict, results: dict, aggregates=(), notebook_text: str = "", cells=None, *, owned_schema: str) -> dict:
     plan = {"apply": [], "refuse": [], "blocked": [], "traced": [], "unread": [], "grant": [], "detail": [], "denied": []}
@@ -33044,6 +34839,7 @@ def implement_protection_plan(sources: dict, results: dict, aggregates=(), noteb
     plan["detail"] = list(dict.fromkeys(plan["detail"]))
     return plan
 
+
 def implement_protection_refusal(plan: dict) -> str:
     reasons = [r.rstrip(". ") for r in (plan or {}).get("refuse") or ()]
     unread = [r.rstrip(". ") for r in (plan or {}).get("unread") or ()]
@@ -33059,6 +34855,7 @@ def implement_protection_refusal(plan: dict) -> str:
         return "go/inspire did not publish, because " + mismatch
     return head + "; also, " + mismatch
 
+
 def implement_protection_record(reason: str, version, sql=(), check: bool = True, details: str = "", tables=()) -> dict:
     record = {"state": "failed", "spec_version": version, "reason": str(reason or ""), "sql": [f"{s};" for s in dict.fromkeys(sql or ())],
               "check": bool(check)}
@@ -33068,12 +34865,14 @@ def implement_protection_record(reason: str, version, sql=(), check: bool = True
         record["tables"] = list(dict.fromkeys(str(t) for t in tables))
     return record
 
+
 def implement_app_mark_feedback(files: dict, ok: bool) -> dict:
     if ok or IMPLEMENT_APP_SETTINGS_FILE not in files:
         return files
     settings = json.loads(files[IMPLEMENT_APP_SETTINGS_FILE])
     settings.pop("feedback_table", None)
     return dict(files, **{IMPLEMENT_APP_SETTINGS_FILE: json.dumps(settings, indent=2)})
+
 
 def implement_app_mark_protected(files: dict, protected: dict, blocked=()) -> dict:
     if (not protected and not blocked) or IMPLEMENT_APP_SETTINGS_FILE not in files:
@@ -33084,6 +34883,7 @@ def implement_app_mark_protected(files: dict, protected: dict, blocked=()) -> di
     if blocked or settings.get("blocked"):
         settings["blocked"] = sorted({*(settings.get("blocked") or ()), *(blocked or ())})
     return dict(files, **{IMPLEMENT_APP_SETTINGS_FILE: json.dumps(settings, indent=2)})
+
 
 def implement_app_mark_sources(files: dict, read_tables, skip=()) -> dict:
     # SEC-01 W6: the App settings list every source table the pages read, for the viewer-read check.
@@ -33097,9 +34897,11 @@ def implement_app_mark_sources(files: dict, read_tables, skip=()) -> dict:
     settings["sources"] = sources
     return dict(files, **{IMPLEMENT_APP_SETTINGS_FILE: json.dumps(settings, indent=2)})
 
+
 def implement_app_unread_record(client_id: str, unread: dict, mode: str = "") -> dict:
     return {"app": str(client_id or ""), **({"mode": mode} if mode else {}), "tables": [{"table": table, "owner": implement_owner_label(held.get("owner")), "grants": list(held["grants"])}
                                                      for table, held in (unread or {}).items()]}
+
 
 def implement_permission_acl(principals, level: str) -> list:
     acl = []
@@ -33109,12 +34911,15 @@ def implement_permission_acl(principals, level: str) -> list:
             acl.append({key: principal["name"], "permission_level": level})
     return acl
 
+
 IMPLEMENT_PERMISSION_RANK = ("CAN_VIEW", "CAN_READ", "CAN_USE", "CAN_RUN", "CAN_MONITOR", "CAN_MANAGE_RUN", "CAN_EDIT",
                              "CAN_MANAGE", "IS_OWNER")
+
 
 def implement_principal_key(principal) -> tuple:
     principal = principal if isinstance(principal, dict) else {}
     return str(principal.get("type") or "").strip().lower(), str(principal.get("name") or "").strip().lower()
+
 
 def implement_principals_below(current, principals, level: str) -> list:
     rank = {name: index for index, name in enumerate(IMPLEMENT_PERMISSION_RANK)}
@@ -33125,12 +34930,14 @@ def implement_principals_below(current, principals, level: str) -> list:
         return []
     return [p for p in principals or [] if held(implement_principal_key(p)) < need]
 
+
 IMPLEMENT_ACL_KEYS = (("user_name", "user"), ("group_name", "group"), ("service_principal_name", "service_principal"))
 IMPLEMENT_NEVER_REVOKED = ("CAN_MANAGE", "IS_OWNER")
 IMPLEMENT_VIEWER_OUTPUTS = (("dashboard", "the dashboard"), ("genie_space", "the Genie Agent"))
 IMPLEMENT_SHARE_TARGETS = (("dashboard", "dashboards", "CAN_RUN"), ("genie_space", "genie", "CAN_RUN"), ("app", "apps", "CAN_USE"),
                            ("alert", "alertsv2", "CAN_RUN"))
 IMPLEMENT_USERS_GROUP = {"type": "group", "name": "users"}  # REQ-598: every workspace user, so every built asset is shared with it
+
 
 def implement_acl_levels(current) -> dict:
     rank = {name: index for index, name in enumerate(IMPLEMENT_PERMISSION_RANK)}
@@ -33150,12 +34957,14 @@ def implement_acl_levels(current) -> dict:
                 item["direct"] = level
     return levels
 
+
 def implement_raised(current, principals, level: str) -> list:
     levels = implement_acl_levels(current)
     return [{"type": p["type"], "name": str(p["name"]).strip(), "level": level,
              "before": (levels.get(implement_principal_key(p)) or {}).get("direct", "")}
             for p in implement_principals_below(current, principals, level)
             if p.get("type") in [kind for _key, kind in IMPLEMENT_ACL_KEYS] and str(p.get("name") or "").strip()]
+
 
 def implement_revoke_acl(current, revoke) -> tuple:
     wanted = {implement_principal_key(r): r for r in revoke or () if implement_principal_key(r)[1]}
@@ -33169,6 +34978,7 @@ def implement_revoke_acl(current, revoke) -> tuple:
             acl += implement_permission_acl([{"type": item["type"], "name": item["name"]}], level)
     return (acl if revoked else None), revoked
 
+
 def implement_companion_tables(result_table: str) -> list:
     table = str(result_table or "").strip()
     return ([table, inspire_ai_summary_table(table), implement_reasons_view(table), inspire_assumptions_table(table),
@@ -33176,10 +34986,12 @@ def implement_companion_tables(result_table: str) -> list:
              inspire_closes_table(table), inspire_plans_table(table)]
             if table else [])
 
+
 def implement_use_case_reads(allowed, result_table) -> list:
     # REQ-250: the tables a use case's pages and Genie Agent may read: its allowed tables and its result table's own companions, the
     # list the App reads and is granted (implement_app_result_reads). Another use case's companions are not in it.
     return list(dict.fromkeys(list(allowed or ()) + implement_app_result_reads(_implement_plain_table(result_table or ""))))
+
 
 def implement_written_reads(allowed, result_table) -> list:
     # FX-71 (REQ-264, REQ-250): the one list the page, dashboard and alert checks read from: the allowed tables (with the layout's companions
@@ -33187,10 +34999,12 @@ def implement_written_reads(allowed, result_table) -> list:
     # written is not in it, so no page, dashboard or alert reads a table that is not there.
     return list(dict.fromkeys(list(allowed or ()) + implement_companion_tables(_implement_plain_table(result_table or ""))))
 
+
 def implement_app_result_reads(result_table: str) -> list:
     table = str(result_table or "").strip()
     suffixes = sorted({s for c in _inspire_kinds()["contracts"].values() for s in (c.get("suffixes") or {})})
     return list(dict.fromkeys(implement_companion_tables(table) + [inspire_shell_facts.companion(table, s) for s in suffixes])) if table else []
+
 
 def implement_claimed_people(holders, principals, raised) -> list:
     mine = {implement_principal_key(p) for p in principals or () if isinstance(p, dict)}
@@ -33204,12 +35018,15 @@ def implement_claimed_people(holders, principals, raised) -> list:
                 claimed.append(dict(item))
     return claimed
 
+
 def implement_needed_principals(holders, level: str = "") -> dict:
     return {implement_principal_key(p): level for h in holders or () for p in h.get("principals") or []
             if isinstance(p, dict) and implement_principal_key(p)[1]}
 
+
 def implement_share_level(name: str) -> str:
     return next(level for output, _kind, level in IMPLEMENT_SHARE_TARGETS if output == name)
+
 
 def implement_app_made(app) -> dict:
     if not isinstance(app, dict):
@@ -33217,13 +35034,16 @@ def implement_app_made(app) -> dict:
     made, app_id = str(app.get("create_time") or "").strip(), str(app.get("id") or "").strip()
     return dict({"created": made} if made else {}, **({"app_id": app_id} if app_id else {}))
 
+
 def implement_app_remade(entry, app) -> bool:
     recorded = str((entry or {}).get("created") or "").strip() if isinstance(entry, dict) else ""
     made = implement_app_made(app).get("created", "")
     return bool(recorded and made and recorded != made)
 
+
 def implement_app_remade_text(app_name: str) -> str:
     return f"{app_name} was deleted and made again after this use case joined it, so this use case is not in it"
+
 
 def implement_lakebase_select_sql(verb: str, names, client_id: str):
     from psycopg import sql
@@ -33231,13 +35051,16 @@ def implement_lakebase_select_sql(verb: str, names, client_id: str):
     template = "GRANT SELECT ON TABLE {} TO {}" if verb == "GRANT" else "REVOKE SELECT ON TABLE {} FROM {}"
     return sql.SQL(template).format(tables, sql.Identifier(client_id))
 
+
 def implement_grant_record(asset_status, name: str, asset_id):
     record = ((((asset_status or {}).get("grants") or {}).get(name) or {}).get(str(asset_id)))
     return record if isinstance(record, dict) else None
 
+
 def _implement_grant_entry(asset_status: dict, name: str, asset_id) -> dict:
     grants = asset_status.setdefault("grants", {})
     return grants.setdefault(name, {}).setdefault(str(asset_id), {})
+
 
 def implement_record_people(asset_status: dict, name: str, asset_id, raised) -> None:
     entry = _implement_grant_entry(asset_status, name, asset_id)
@@ -33248,6 +35071,7 @@ def implement_record_people(asset_status: dict, name: str, asset_id, raised) -> 
             known.add(implement_principal_key(item))
             people.append(dict(item))
     entry["people"] = people
+
 
 def implement_record_app_grants(asset_status: dict, app_name, granted: dict) -> None:
     entry = _implement_grant_entry(asset_status, "app", app_name)
@@ -33274,6 +35098,7 @@ def implement_record_app_grants(asset_status: dict, app_name, granted: dict) -> 
                   "tables": list(dict.fromkeys(list(copies.get("tables") or []) + list(granted["lakebase"].get("tables") or [])))}
     entry["service_principal"] = dict({"name": name, "sql": sql, "genie": genie}, **({"lakebase": copies} if copies else {}))
 
+
 def implement_set_grants(asset_status: dict, name: str, asset_id, record) -> None:
     grants = (asset_status or {}).get("grants")
     if not isinstance(grants, dict) or not isinstance(grants.get(name), dict):
@@ -33286,6 +35111,7 @@ def implement_set_grants(asset_status: dict, name: str, asset_id, record) -> Non
     else:
         grants[name].pop(str(asset_id), None)
 
+
 def genie_message_text(text) -> str:
     raw = str(text or "").strip()
     try:
@@ -33296,6 +35122,7 @@ def genie_message_text(text) -> str:
         reason = " ".join(str(parsed.get("stop_reason") or "").split())
         raw = f"Stopped: {reason}" if genie_fill_stopped(parsed) and reason else str(parsed.get("summary") or "")
     return " ".join(raw.split())[:1000]
+
 
 def summarize_genie_event(event) -> str:
     if not isinstance(event, dict):
@@ -33320,7 +35147,9 @@ def summarize_genie_event(event) -> str:
         return f"Genie turn completed (input tokens {usage.get('input_tokens')}, output tokens {usage.get('output_tokens')})"
     return ""
 
+
 GENIE_STDERR_NOISE = ("Reading additional input from stdin", "codex_core::shell_snapshot")
+
 
 def genie_reply_json(text: str):
     """The JSON object Genie's last reply ends with: the whole span from its first brace to its last, else the last object in it
@@ -33346,15 +35175,18 @@ def genie_reply_json(text: str):
         at = text.find("{", end)
     return last
 
+
 def genie_exit_said(result: dict, text: str) -> str:
     said = [str(e).split("Genie error: ", 1)[-1].strip() for e in result.get("errors") or [] if str(e).strip()]
     lines = [line.strip() for line in text.splitlines()]
     lines = [line for line in lines if line and not any(noise in line for noise in GENIE_STDERR_NOISE)]
     return said[-1] if said else (lines[-1] if lines else "")
 
+
 def genie_exit_reason(result: dict, prompt: str = "") -> str:
     reason = genie_exit_said(result, inspire_redact_text(str(result.get("stderr") or ""), set(), prompt)) or "it gave no reason"
     return inspire_redact_text(reason, set(), prompt)[-500:]
+
 
 def genie_transport_failure(result: dict) -> str:
     if not result.get("exit") or result.get("timed_out") or result.get("route_refused"):
@@ -33368,11 +35200,13 @@ def genie_transport_failure(result: dict) -> str:
         return " ".join(genie_exit_reason(result).split())[:300]
     return ""
 
+
 def genie_assistant_item(item) -> bool:
     if not isinstance(item, dict):
         return False
     kind = str(item.get("type") or "message")
     return kind in GENIE_ASSISTANT_ITEM_TYPES or (kind == "message" and str(item.get("role") or "") == "assistant")
+
 
 def genie_resumable_input(items) -> tuple:
     """The Responses API input Databricks AI resends after a dropped stream, made valid for a model that rejects a history ending in
@@ -33396,6 +35230,7 @@ def genie_resumable_input(items) -> tuple:
         return items, []
     return list(reversed(kept)), list(reversed(dropped))
 
+
 def genie_output_cap(model) -> int:
     """The most output tokens the model's family may write in one answer, from LLM_FAMILY_SPECS; 0 for a model of no known family."""
     name = str(model or "")
@@ -33403,6 +35238,7 @@ def genie_output_cap(model) -> int:
         if re.search(family_pat, name, re.IGNORECASE) and not (exclude_pat and re.search(exclude_pat, name, re.IGNORECASE)):
             return int(out_tokens)
     return 0
+
 
 def genie_relay_body(method: str, path: str, encoding: str, body: bytes) -> tuple:
     """A Responses API request made safe to send on: the resent conversation repaired by genie_resumable_input, and an output
@@ -33427,14 +35263,19 @@ def genie_relay_body(method: str, path: str, encoding: str, body: bytes) -> tupl
         changed["max_output_tokens"] = cap
     return json.dumps(changed, ensure_ascii=False).encode("utf-8"), dropped, cap
 
+
+
 _GENIE_RELAY_STREAM_END_RE = re.compile(rb'(?:^|\n)event: *(' + b"|".join(re.escape(e.encode()) for e in GENIE_RELAY_STREAM_ENDS)
                                          + rb')[ \t]*\r?\n')
+
 
 def genie_relay_stream_end(seen: bytes) -> str:
     found = _GENIE_RELAY_STREAM_END_RE.findall(seen or b"")
     return found[-1].decode() if found else ""
 
+
 _GENIE_CODE_RELAYS = {}
+
 
 class GenieCodeRelay:
     """A relay on 127.0.0.1 between Databricks AI and Unity Gateway. Databricks AI resends the whole conversation when a stream drops,
@@ -33593,6 +35434,7 @@ class GenieCodeRelay:
         finally:
             response.close()
 
+
 def genie_relay_unreachable(url: str, token: str, env: dict = None, timeout_s: int = GENIE_RELAY_PROBE_TIMEOUT_S) -> str:
     import subprocess
     import sys
@@ -33605,6 +35447,7 @@ def genie_relay_unreachable(url: str, token: str, env: dict = None, timeout_s: i
         return ""
     said = [line.strip() for line in inspire_redact_text(done.stderr or "", set(), "", (token,)).splitlines() if line.strip()]
     return (said[-1] if said else f"the check stopped with exit code {done.returncode}")[:300]
+
 
 def implement_secret_files(root: str, secret: str, skip=()) -> list:
     if not secret or not root or not os.path.isdir(root):
@@ -33624,6 +35467,7 @@ def implement_secret_files(root: str, secret: str, skip=()) -> list:
                 continue
     return sorted(found)
 
+
 def implement_work_state(work_dir: str) -> dict:
     if not work_dir or not os.path.isdir(work_dir):
         return {}
@@ -33642,8 +35486,10 @@ def implement_work_state(work_dir: str) -> dict:
                 continue
     return state
 
+
 def implement_round_edits(work_dir: str, before: dict) -> list:
     return sorted(name for name, held in implement_work_state(work_dir).items() if (before or {}).get(name) != held)
+
 
 def implement_carry_files(previous_dir: str, work_dir: str) -> list:
     import shutil
@@ -33653,6 +35499,7 @@ def implement_carry_files(previous_dir: str, work_dir: str) -> list:
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copy2(os.path.join(previous_dir, relative), target)
     return carried
+
 
 def implement_cut_off_note(result: dict, edits, imported: bool, minutes: int, extra: bool) -> str:
     done = (["imported the notebook into the workspace"] if imported else []) + (
@@ -33665,6 +35512,7 @@ def implement_cut_off_note(result: dict, edits, imported: bool, minutes: int, ex
             + ". Its work is kept: the workspace notebook holds what it last imported, and the files of its working folder "
             "are in your working folder now. Resume from that work rather than starting over, and import the notebook into the "
             "workspace each time a step runs, so a round cut off at the time limit keeps its work")
+
 
 class GenieCodeRunner:
 
@@ -34029,6 +35877,7 @@ class GenieCodeRunner:
             self.on_route_refused(reason)
         return result
 
+
 PROGRESS_STAGE_PHASES = {
     "Setup": "setup",
     "Business Understanding": "context",
@@ -34069,6 +35918,7 @@ PROGRESS_PDF_CHOICES = frozenset({"PDF Catalog", "Use Cases Catalog PDF", "PDF"}
 PROGRESS_PPTX_CHOICES = frozenset({"Presentation", "PPTX"})
 RUNTIME_WARNING_KEY = "runtime_event"
 INSPIRE_SESSION_FAILED = "failed"
+
 
 class RunProgressPlan:
     DEFAULT_USE_CASES = 100
@@ -34244,6 +36094,7 @@ class RunProgressPlan:
         self._floor = max(self._floor, value)
         return self._floor
 
+
 import contextvars
 
 STEP_LEDGER_TABLE = "__inspire_step_ledger"
@@ -34258,6 +36109,7 @@ STEP_LEDGER_COLUMNS = (("session_id", "BIGINT"), ("job_run_id", "STRING"), ("sta
 STEP_LEDGER_INPUT_USD_PER_MTOK = (("claude-opus", 5.0), ("claude-sonnet", 3.0), ("claude-haiku", 1.0))
 STEP_LEDGER_CACHE_READ_DISCOUNT = 0.9
 
+
 def step_ledger_cache_saved_usd(endpoint, cache_read_tokens):
     name = str(endpoint or "").lower()
     price = next((usd for key, usd in STEP_LEDGER_INPUT_USD_PER_MTOK if key in name), None)
@@ -34265,6 +36117,7 @@ def step_ledger_cache_saved_usd(endpoint, cache_read_tokens):
 STEP_LEDGER_UNATTRIBUTED = ("unattributed", "unattributed")
 STEP_LEDGER_FUNNEL_STAGE = "Funnel"
 _STEP_LEDGER_SCOPE = contextvars.ContextVar("inspire_step_ledger_scope", default=None)
+
 
 def step_ledger_labels(prompt_name, step_name=""):
     """The (stage, step) a prompt's AI calls are listed under: the same titles the App shows for it."""
@@ -34274,6 +36127,7 @@ def step_ledger_labels(prompt_name, step_name=""):
         return STEP_STORY_TITLES.get((prompt_name, step_name)) or PROMPT_STORY_TITLES.get(prompt_name) or STEP_LEDGER_UNATTRIBUTED
     except Exception:
         return STEP_LEDGER_UNATTRIBUTED
+
 
 class StepLedger:
     """One row per (stage, step) of a Discover run in <inspire_db>.__inspire_step_ledger. Rows are buffered in memory and written with one
@@ -34519,6 +36373,7 @@ class StepLedger:
             if StepLedger.active is self:
                 StepLedger.active = None
 
+
 def step_ledger_enter(stage, step):
     ledger = StepLedger.active
     if ledger is None:
@@ -34528,6 +36383,7 @@ def step_ledger_enter(stage, step):
         return (ledger, key, _STEP_LEDGER_SCOPE.set(key))
     except Exception:
         return None
+
 
 def step_ledger_exit(handle, status="ok"):
     if handle is None:
@@ -34542,6 +36398,7 @@ def step_ledger_exit(handle, status="ok"):
     except Exception:
         pass
 
+
 def step_ledger_call(prompt_name, model, chars_in, chars_out, elapsed=0.0, usage=None):
     ledger = StepLedger.active
     if ledger is not None:
@@ -34549,6 +36406,7 @@ def step_ledger_call(prompt_name, model, chars_in, chars_out, elapsed=0.0, usage
             ledger.record_call(_STEP_LEDGER_SCOPE.get(), prompt_name, model, chars_in, chars_out, elapsed, usage=usage)
         except Exception:
             pass
+
 
 def step_ledger_run(run_method):
     """Decorator for DatabricksInspire.run: opens the step ledger and flushes it in a finally on success and error."""
@@ -34570,25 +36428,31 @@ def step_ledger_run(run_method):
                 ledger.finish(status)
     return run
 
+
 INSPIRE_CANDIDATE_TABLE = "__inspire_candidates"
 INSPIRE_CANDIDATE_COLUMNS = (("session_id", "BIGINT"), ("candidate_id", "STRING"), ("state", "STRING"), ("merged_into", "STRING"),
                              ("provisional_rank", "INT"), ("history_json", "STRING"), ("event_at", "TIMESTAMP"))
 INSPIRE_CANDIDATE_MERGE_ROWS = 500
 
+
 INSPIRE_COVERAGE_DISPOSITIONS = ("covered_by", "merged", "excluded", "uncovered", "no_signal", "not_reached")
 INSPIRE_COVERAGE_ITEM_TYPES = ("table", "table_group", "goal", "priority", "cell", "pool")
 _INSPIRE_COVERAGE_VALID = re.compile(r"^(covered_by:\S+|merged:\S+|excluded:[a-z_]+|uncovered|no_signal|not_reached)$")
 
+
 def _inspire_coverage_kind(entry) -> str:
     return str((entry or {}).get("kind") or (entry or {}).get("id") or "").strip()
 
+
 def _inspire_coverage_pool_key(pool: dict) -> str:
     return f"pool:{pool.get('pool_id')}"
+
 
 def _inspire_coverage_pool_label(pool: dict) -> str:
     split = (f" {pool.get('split_column')} in {', '.join(str(v) for v in pool.get('split_values') or [])}"
              if pool.get("split_column") else "")
     return f"{pool.get('table')}.{pool.get('money_column')}{split}: {pool.get('loss_kind')}"
+
 
 def inspire_coverage_expected(scope: dict, pools=None) -> list:
     """R11.1: the item keys a run owes one disposition each. Pure."""
@@ -34604,6 +36468,7 @@ def inspire_coverage_expected(scope: dict, pools=None) -> list:
              if isinstance(entry, dict) and _inspire_coverage_kind(entry)]
     keys += [_inspire_coverage_pool_key(pool) for pool in pools or [] if isinstance(pool, dict) and pool.get("pool_id")]
     return list(dict.fromkeys(keys))
+
 
 def inspire_coverage_check(ledger: dict, expected=None) -> dict:
     """R11.3: the 100% check, recomputed from the expected keys and the rows. A stored flag is never read."""
@@ -34622,6 +36487,7 @@ def inspire_coverage_check(ledger: dict, expected=None) -> dict:
     return {"expected": len(expected), "recorded": recorded, "missing": missing, "invalid": invalid, "duplicates": duplicates,
             "complete": not (missing or invalid or duplicates),
             "percent": round(recorded / len(expected) * 100, 1) if expected else 100.0}
+
 
 def inspire_coverage_ledger(scope: dict, selected, candidates=None, merged=None, pools=None, partial=False) -> dict:
     """R11.1: one disposition per expected item (covered_by > excluded > merged > uncovered > no_signal / not_reached). Pure."""
@@ -34734,6 +36600,7 @@ def inspire_coverage_ledger(scope: dict, selected, candidates=None, merged=None,
     ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {inspire_plural(len(expected), 'disposition')} recorded ({parts})"
                          + (f"; the run is partial, so {counts['not_reached']} items were not reached" if partial else ""))
     return ledger
+
 
 class InspireCandidateLedger:
     """c36: one row per Discover candidate in <inspire_db>.__inspire_candidates, written as the candidate moves through the run
@@ -34920,6 +36787,7 @@ class InspireCandidateLedger:
             except Exception:
                 pass
 
+
 def step_ledger_error(field):
     ledger = StepLedger.active
     if ledger is not None:
@@ -34928,6 +36796,7 @@ def step_ledger_error(field):
         except Exception:
             pass
 
+
 def step_ledger_candidates(stage, n_in, n_out):
     ledger = StepLedger.active
     if ledger is not None:
@@ -34935,6 +36804,7 @@ def step_ledger_candidates(stage, n_in, n_out):
             ledger.record_candidates(stage, n_in, n_out)
         except Exception:
             pass
+
 
 class PipelineStepRun:
     def __init__(self, owner, stage_name: str, step_name: str, message: str, started=None):
@@ -34972,6 +36842,7 @@ class PipelineStepRun:
             pass
         return False
 
+
 def inspire_run_plan_order(plan):
     """REQ-587 G5: the plan's order number (>= 1), or None for a run with no plan."""
     try:
@@ -34980,15 +36851,18 @@ def inspire_run_plan_order(plan):
         return None
     return order if order >= 1 else None
 
+
 def inspire_run_plan_token(plan) -> str:
     """REQ-587 G5: the plan id as a file-safe token; empty for a run with no plan."""
     plan_id = str((plan or {}).get("plan_id") or "").strip()
     return re.sub(r"[^A-Za-z0-9._-]+", "_", plan_id).strip("._-")
 
+
 def inspire_run_scoped_folder(base: str, plan) -> str:
     """REQ-587 G5: a planned run writes its artifacts in its own sub-folder, so two runs of one session never write one path."""
     token = inspire_run_plan_token(plan)
     return os.path.join(base, f"plan_{token}") if token else base
+
 
 def inspire_merge_plan_results(saved, fresh, run_seq) -> dict:
     """REQ-587 G5b: the session results after a planned run published: every entry of another run kept, the entries whose id starts
@@ -35013,9 +36887,11 @@ def inspire_merge_plan_results(saved, fresh, run_seq) -> dict:
     merged["domains"] = domains
     return merged
 
+
 INSPIRE_PLAN_MERGE_ATTEMPTS = 5
 INSPIRE_PLAN_TERMINAL = ("done", "failed")
 INSPIRE_PLAN_IN_FLIGHT = ("queued", "running")
+
 
 def inspire_session_state_from_plans(statuses) -> tuple:
     """REQ-587 G5b: (processing_status, completed_percent) of a session from the statuses of its plans; planned, deferred and
@@ -35028,11 +36904,13 @@ def inspire_session_state_from_plans(statuses) -> tuple:
         return "running", percent
     return ("failed" if all(s == "failed" for s in live) else "done"), percent
 
+
 INSPIRE_RUN_PLAN_LINE = "- RUN PLAN: "
 INSPIRE_RUN_PLAN_KEYS = ("plan_version", "plan_id", "session_id", "run_type", "order", "domain", "subdomains", "core_tables", "context_tables",
                          "links", "removed_links", "user_use_cases", "exclusions", "advanced", "planned_at")
 INSPIRE_RUN_PLAN_REQUIRED = ("plan_version", "plan_id", "session_id", "run_type", "domain", "core_tables", "planned_at")
 INSPIRE_RUN_PLAN_TYPES = ("Discover", "Match")
+
 
 def inspire_run_plan_id(generation_instructions):
     """REQ-587 G2: the plan id of the one "- RUN PLAN: <plan_id>" line the wizard puts in the generation instructions, else None."""
@@ -35040,6 +36918,7 @@ def inspire_run_plan_id(generation_instructions):
         if line.startswith(INSPIRE_RUN_PLAN_LINE):
             return line[len(INSPIRE_RUN_PLAN_LINE):].strip() or None
     return None
+
 
 def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
     """REQ-587 G2: why a loaded plan is unusable (empty list = valid). Mirrors app/shared/run_plan.schema.json (required fields, closed key
@@ -35057,15 +36936,10 @@ def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
         problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
     if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
         problems.append("order must be an integer of 1 or more")
-    # REQ-1484: a Match run has no tables and carries the business name the user typed (any words), as the backend validator allows.
-    match_run = plan.get("run_type") == "Match"
-    if "domain" in plan:
-        domain_ok = (isinstance(plan["domain"], str) and bool(plan["domain"].strip())) if match_run else (
-            isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"]))
-        if not domain_ok:
-            problems.append("domain must be one word")
+    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
+        problems.append("domain must be one word")
     fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
-    for key, minimum in (("core_tables", 0 if match_run else 1), ("context_tables", 0)):
+    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
         if key in plan:
             tables = plan[key]
             if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)
@@ -35074,6 +36948,7 @@ def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
     if "planned_at" in plan and not isinstance(plan["planned_at"], str):
         problems.append("planned_at must be a string")
     return problems
+
 
 class AtomicWriter:
     def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None, run_plan: dict = None):
@@ -36196,12 +38071,14 @@ class AtomicWriter:
             raise RuntimeError(
                 f"go/inspire session {self.session_id} completion could not be recorded in {self.session_table}")
 
+
 BUSINESS_CONTEXT_ASSUMPTION_FIELDS = ("business_context", "value_chain")
 BUSINESS_CONTEXT_USER_ONLY_FIELDS = ("strategic_initiative", "revenue_model")
 _MONETARY_FIGURE_RE = re.compile(
     r"(?:[$€£¥]\s?|\b(?:usd|eur|gbp|aed|sar|inr|jpy|cny)\s?)\d[\d,.]*(?:\s?(?:k|m|mm|bn|b|million|billion|trillion|thousand)\b)?"
     r"|\b\d[\d,.]*\s?(?:million|billion|trillion)\b",
     re.IGNORECASE)
+
 
 def label_inferred_business_context(context_data, business_name):
     if not isinstance(context_data, dict):
@@ -36229,7 +38106,9 @@ def label_inferred_business_context(context_data, business_name):
         labeled["business_priorities"] = [text] if text.startswith("[ASSUMPTION") else text
     return labeled
 
+
 WORKSPACE_TREE_ROOTS = ("/Users/", "/Shared/", "/Repos/")
+
 
 def canonical_workspace_path(path) -> str:
     text = str(path or "").strip()
@@ -36237,8 +38116,10 @@ def canonical_workspace_path(path) -> str:
         return "/Workspace" + text
     return text
 
+
 def is_workspace_path(path) -> bool:
     return canonical_workspace_path(path).startswith("/Workspace/")
+
 
 def documents_base_folder(generation_path, folder_name, json_file_path=None) -> str:
     """The folder a run writes into. A documents-only run (json_file_path) writes beside the saved English catalog it
@@ -36249,6 +38130,7 @@ def documents_base_folder(generation_path, folder_name, json_file_path=None) -> 
         return os.path.dirname(os.path.dirname(str(json_file_path)))
     return os.path.join(generation_path, folder_name)
 
+
 def resolve_generation_path(generation_path, notebook_path=None) -> str:
     path = str(generation_path or "").strip()
     if path.startswith("./"):
@@ -36256,6 +38138,7 @@ def resolve_generation_path(generation_path, notebook_path=None) -> str:
     elif '/..' in path or path.startswith('..'):
         path = os.path.normpath(path)
     return canonical_workspace_path(path)
+
 
 def read_user_file_bytes(path, w_client=None, limit: int = None) -> bytes:
     text_path = str(path or "").strip()
@@ -36287,6 +38170,7 @@ def read_user_file_bytes(path, w_client=None, limit: int = None) -> bytes:
             last_error = export_error
     raise last_error
 
+
 def read_user_text_file(path, w_client=None) -> str:
     return read_user_file_bytes(path, w_client).decode("utf-8")
 
@@ -36298,8 +38182,10 @@ def _strategy_name(value, what: str) -> str:
         raise ValueError(f"Strategic Context: {what} {text[:60]!r}... is longer than {STRATEGY_MAX_NAME_CHARS} characters")
     return text
 
+
 def _strategy_optional_text(value) -> str:
     return str(value).strip() if value is not None and str(value).strip() else ""
+
 
 def parse_strategic_context(raw, read_file=None):
     if raw is None:
@@ -36469,6 +38355,7 @@ def parse_strategic_context(raw, read_file=None):
         parsed["priority_level"] = priority_level
     return parsed
 
+
 def _split_outside_parentheses(text: str) -> list:
     parts, depth, current = [], 0, []
     for char in str(text or ""):
@@ -36484,6 +38371,7 @@ def _split_outside_parentheses(text: str) -> list:
     parts.append("".join(current))
     return [part.strip() for part in parts if part.strip()]
 
+
 def strategy_business_priorities(customer, widget_priorities) -> list:
     """The customer's priorities replace 07_business_priorities, except when they come from a priority level of the
     tree: then the widget's picks are kept after them, because the widget is that level's built-in vocabulary."""
@@ -36493,9 +38381,11 @@ def strategy_business_priorities(customer, widget_priorities) -> list:
     seen = {p.casefold() for p in priorities}
     return priorities + [p for p in widget_priorities or [] if str(p).casefold() not in seen]
 
+
 def inspire_priority_key(value) -> str:
     """Wording-tolerant key: case, punctuation and spacing never separate a priority from the model's echo of it."""
     return " ".join(re.sub(r"[^\w]+", " ", str(value or "").casefold()).split())
+
 
 def inspire_priority_list(value) -> list:
     if isinstance(value, (list, tuple)):
@@ -36523,6 +38413,7 @@ def inspire_priority_list(value) -> list:
             out.append(item)
     return out
 
+
 def build_builtin_strategy(goals) -> dict:
     if isinstance(goals, (list, tuple)):
         goals = ", ".join(str(goal) for goal in goals if str(goal or "").strip())
@@ -36542,6 +38433,7 @@ def build_builtin_strategy(goals) -> dict:
             "levels": [STRATEGY_DEFAULT_LEVEL] if entries else [], "strategy": entries,
             "priorities": [], "sponsors": [], "labels": {}, "warnings": []}
 
+
 def iter_strategy_entries(tree):
     def _walk(nodes, ancestors):
         for node in nodes or []:
@@ -36550,8 +38442,11 @@ def iter_strategy_entries(tree):
             yield from _walk(node.get("children"), path)
     yield from _walk((tree or {}).get("strategy"), [])
 
+
 def strategy_entry_index(tree) -> dict:
     return {node["id"]: path for node, path in iter_strategy_entries(tree)}
+
+
 
 def strategy_catalog(tree) -> dict:
     """Entries by path id with their verbatim path and ancestors, and the tree's KPIs and key results
@@ -36567,12 +38462,15 @@ def strategy_catalog(tree) -> dict:
             key_results[key_result["id"]] = dict(key_result, entry_id=node["id"])
     return {"entries": entries, "kpis": kpis, "key_results": key_results}
 
+
 def strategy_levels_in_use(tree) -> list:
     used = {node.get("level") for node, _path in iter_strategy_entries(tree)}
     return [str(level) for level in (tree or {}).get("levels") or [] if level in used]
 
+
 def declared_strategy_levels(tree) -> list:
     return [str(level) for level in (tree or {}).get("levels") or []]
+
 
 def strategy_level_names(tree, alignments) -> dict:
     index = strategy_entry_index(tree)
@@ -36583,6 +38481,7 @@ def strategy_level_names(tree, alignments) -> dict:
             if node.get("name") not in at_level:
                 at_level.append(node.get("name"))
     return {level: "; ".join(values) for level, values in names.items()}
+
 
 def strategy_prompt_lines(tree) -> str:
     lines = []
@@ -36601,6 +38500,7 @@ def strategy_prompt_lines(tree) -> str:
                          + (f" (KPI {key_result['kpi_id']})" if key_result.get("kpi_id") else ""))
     return "\n".join(lines) or "(no strategy entries: every use case is Not aligned)"
 
+
 def strategy_name_rule(tree) -> str:
     """REQ-299 (Amr): a customer strategy names the goals a use case serves in the customer's own words, so the Data Filter
     re-ask reuses them ("Grow Revenue", never "Increase Revenue"). Only a strategy the customer defined counts: go/inspire's built-in
@@ -36614,6 +38514,7 @@ def strategy_name_rule(tree) -> str:
     return ("\n    *   The customer's own strategy names these goals: " + "; ".join(names) + ". When a use case serves one of them, "
             "name it with the customer's own words for that goal, never a synonym: write \"Grow Revenue\", not \"Increase Revenue\". "
             "The 2 to 6 word rule still applies.")
+
 
 def apply_customer_goal_name(uc, record, tree, names_in_use: set) -> bool:
     """REQ-299 (Amr): an aligned use case takes the customer's own goal words as its name ("Grow Revenue", not "Increase Revenue").
@@ -36630,6 +38531,7 @@ def apply_customer_goal_name(uc, record, tree, names_in_use: set) -> bool:
     set_use_case_name(uc, new_name)
     return True
 
+
 def use_case_key(uc) -> str:
     """Stable identity across runs: the normalized title plus the normalized primary table."""
     title = re.sub(r"[^a-z0-9]+", " ", str((uc or {}).get("Name") or "").lower()).strip()
@@ -36637,23 +38539,29 @@ def use_case_key(uc) -> str:
     primary = re.sub(r"\s*\.\s*", ".", tables[0].replace("`", "")).lower() if tables else ""
     return f"{title}|{primary}"[:300]
 
+
 FEEDBACK_REWORDED_MIN_SUBJECT = 0.6
 FEEDBACK_REWORDED_MIN_TITLE = 0.5
 _FEEDBACK_TITLE_STOP_WORDS = frozenset({"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "the", "to", "with"})
+
 
 def _feedback_stem(token) -> str:
     token = _singular_token(token)
     return token[:-3] if len(token) > 6 and token.endswith("ing") else token
 
+
 def _feedback_title_tokens(text) -> frozenset:
     return frozenset(_feedback_stem(t) for t in re.split(r"[^a-z0-9]+", str(text or "").lower())
                      if t and t not in _FEEDBACK_TITLE_STOP_WORDS)
 
+
 def _feedback_jaccard(left, right) -> float:
     return len(left & right) / len(left | right) if left | right else 0.0
 
+
 def _feedback_subject(text) -> str:
     return str(text or "").lower().split(" with ", 1)[0]
+
 
 def feedback_rewording_similarity(title, rejected_title) -> tuple:
     subject = _feedback_jaccard(_feedback_title_tokens(_feedback_subject(title)),
@@ -36661,15 +38569,18 @@ def feedback_rewording_similarity(title, rejected_title) -> tuple:
     whole = _feedback_jaccard(_feedback_title_tokens(title), _feedback_title_tokens(rejected_title))
     return subject, whole
 
+
 def feedback_is_rewording(title, rejected_title) -> bool:
     subject, whole = feedback_rewording_similarity(title, rejected_title)
     return subject >= FEEDBACK_REWORDED_MIN_SUBJECT and whole >= FEEDBACK_REWORDED_MIN_TITLE
+
 
 def strategic_context_session_json(tree) -> str:
     if not tree:
         return ""
     payload = {key: value for key, value in tree.items() if key != "warnings"}
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
 
 class _RegistryTable:
     """A class-level table read from the kind registry on first use. The class body runs before the notebook's assets exist, so the
@@ -36684,7 +38595,9 @@ class _RegistryTable:
             self.value = self.build(owner or type(obj))
         return self.value
 
+
 INSPIRE_PRIORITY_WEIGHTS = {"pool": 0.4, "exposure": 0.3, "kpi": 0.2, "ready": 0.1}
+
 
 def _inspire_priority_tables(uc) -> list:
     out = []
@@ -36694,8 +38607,10 @@ def _inspire_priority_tables(uc) -> list:
             out.append(ref)
     return out
 
+
 def _inspire_priority_number(value):
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value else None
+
 
 def inspire_priority(uc: dict, signals: dict) -> dict:
     """R10.7: a deterministic scheduling priority in [0, 1] from measured or metadata signals only: the loss-pool share, the measured
@@ -36720,6 +38635,7 @@ def inspire_priority(uc: dict, signals: dict) -> dict:
     score = sum(INSPIRE_PRIORITY_WEIGHTS[name] * value for name, value in parts.items())
     return {"score": float(min(1.0, max(0.0, score))), "parts": parts}
 
+
 def inspire_schedule_stratum(uc: dict) -> str:
     """R10.7: '<table group>|<mechanism>|<kind>', the variety key of the exploration sample."""
     uc = uc or {}
@@ -36730,6 +38646,7 @@ def inspire_schedule_stratum(uc: dict) -> str:
         spec = next((k for k in uc.get("KPIs") or [] if isinstance(k, dict) and str(k.get("direction") or "").strip()), None)
         mechanism = "" if spec is None else ("cost" if _inspire_kpi_down(spec) else "revenue")
     return f"{group}|{mechanism}|{uc.get('use_case_kind') or uc.get('Use Case Kind') or ''}"
+
 
 def inspire_schedule(use_cases: list, signals: dict, seed, batch_size: int, exploration_share: float = 0.2) -> list:
     """R10.7: the measurement schedule. Candidates are ordered by (-priority, No); each batch takes the next top-priority slice plus an
@@ -36780,6 +38697,7 @@ INSPIRE_DOMAIN_MAX_CHALLENGERS = 12   # R8.4: at most this many challenger pairs
 INSPIRE_DOMAIN_NAME_BATCH = 8         # R8.5: domains named per LLM call
 INSPIRE_DOMAIN_NAME_PARALLELISM = 4   # R8.5: naming calls in flight at once (never above the run's max_parallelism)
 
+
 def inspire_domain_fallback_name(domain) -> str:
     """R8.5: a deterministic name from the domain's tables: the short name of its first primary table (else its first member
     table, sorted), split on non-alphanumerics and title-cased. Pure."""
@@ -36787,6 +38705,7 @@ def inspire_domain_fallback_name(domain) -> str:
     anchor = primaries[0] if primaries else (sorted(tables)[0] if tables else "")
     words = [w for w in re.split(r"[^0-9A-Za-z]+", str(anchor).split(".")[-1]) if w]
     return " ".join(w.title() for w in words) or str(domain.get("id") or "Domain")
+
 
 def inspire_adjusted_rand_index(first, second):
     """R8.6: Hubert-Arabie adjusted Rand index between two {item: label} partitions over their shared items. None when fewer
@@ -36807,8 +38726,10 @@ def inspire_adjusted_rand_index(first, second):
     denominator = (sum_rows + sum_cols) / 2.0 - expected
     return 1.0 if denominator == 0 else (index - expected) / denominator
 
+
 def _inspire_domain_order(domain_id):
     return int(str(domain_id)[1:]) if str(domain_id)[1:].isdigit() else 0
+
 
 def _inspire_modularity_partition(nodes, weights) -> list:
     """Deterministic greedy modularity agglomeration (CNM) over one connected group of tables. weights[(a, b)] with a < b.
@@ -36874,6 +38795,7 @@ def _inspire_modularity_partition(nodes, weights) -> list:
     for n in nodes:
         groups.setdefault(root(n), []).append(n)
     return [sorted(v) for _k, v in sorted(groups.items())]
+
 
 def inspire_table_domains(tables, edges, categories=None) -> dict:
     """REQ-573 R8.1-R8.4: group tables into domains over the weighted join graph. Pure and deterministic.
@@ -36990,6 +38912,7 @@ def inspire_table_domains(tables, edges, categories=None) -> dict:
             "challenger_pairs": [{"domains": list(k), "via": v} for k, v in ranked[:cap]],
             "challenger_dropped": [{"domains": list(k), "via": v, "reason": "challenger_cap"} for k, v in ranked[cap:]],
             "unattached": unattached, "edges": edge_rows, "skip_domain_step": len(domains) <= 1}
+
 
 class DatabricksInspire:
 
@@ -37680,8 +39603,10 @@ class DatabricksInspire:
         self.llm_timeout_seconds = _runtime["llm_timeout_seconds"]
         self.max_retry_attempts = max(0, _runtime["max_retry_attempts"])
 
+        # === NEW: Initialize merged business context ===
         self.merged_business_context = {}
 
+        # === NEW: JSON file path for docs-only mode ===
         self.json_file_path = kwargs.get("json_file_path", None)
         self.final_inspire_results_json = {}
         self.executive_summary = ""
@@ -37829,7 +39754,6 @@ class DatabricksInspire:
                 self.logger.info(f"Generate mode: preserving existing session directory {self.session_output_dir}.")
 
             self._ensure_output_directories()
-            self._grant_app_output_folder()
         except Exception as e:
             self.logger.error(f"Failed to create workspace directories: {redact_error(e)}")
         try:
@@ -37864,9 +39788,11 @@ class DatabricksInspire:
 
         self.translation_service = TranslationService(ai_agent=self.ai_agent, logger=self.logger, instructions_for=self._get_generation_instruction_for_prompt)
 
+        # === NEW: Column Registry (Bitmap Technique) ===
         self.column_id_map = {}   # FQN -> ID
         self.id_column_map = {}   # ID -> {fqn, description}
         self.next_column_id = 1
+        # === NEW: Table Registry (Bitmap Technique) ===
         self.table_id_map = {}    # Table FQN -> ID
         self.id_table_map = {}    # ID -> table FQN
         self.next_table_id = 1
@@ -38515,23 +40441,6 @@ class DatabricksInspire:
             self.logger.warning(f"{inspire_plural(len(failed_dirs), 'output directory', 'output directories')} could not be pre-created; each artifact writer recreates its parent folder before writing: {failed_dirs}")
         else:
             self.logger.info(f"Successfully ensured all output directories.")
-
-    def _grant_app_output_folder(self) -> list:
-        """REQ-025/REQ-097: the go/inspire App saves the run's strategy document and other documents into docs_<session id> under the run's
-        output folder, so its service principal gets CAN_MANAGE there when the run makes the folder: the person never opens or shares it.
-        A refusal is a warning in the log; the run goes on."""
-        principal = self._implement_inspire_principal()
-        if not principal:
-            return []
-        folder = self.session_output_dir
-        try:
-            found = self._implement_api("GET", "/api/2.0/workspace/get-status", query={"path": folder})
-            self._implement_grant("directories", found["object_id"], [{"type": "service_principal", "name": principal}], "CAN_MANAGE")
-        except Exception as error:
-            warning = f"the go/inspire App could not be given CAN MANAGE on the run folder {folder}, so it cannot save the strategy document there: {redact_error(error)[:300]}"
-            self.logger.warning(warning)
-            return [warning]
-        return []
 
     @staticmethod
     def _require_use_cases(rows, step: str, language: str):
@@ -41645,6 +43554,8 @@ Start your response with the CSV header line: use_case_id,domain
                 translated_domain_name = f"{translated_domain_name} ({en_domain})"
             aligned_data[translated_domain_name] = translated_group
         return aligned_data
+    # === END HELPER FUNCTIONS ===
+
 
     def _build_dedup_markdown(self, use_cases: list) -> str:
         """
@@ -43791,6 +45702,7 @@ Start your response with the CSV header line: use_case_id,domain
                                 f"{minimum} {what}" + (f" to show {statement}" if statement else " to show its effect"))
         return failures
 
+
     def _run_data_signal_check(self, use_cases: list, schema_details: list) -> tuple:
         mode = canonical_discovery_type(getattr(self, "discovery_type", None))
         fresh = [uc for uc in use_cases if not isinstance(uc.get("data_signal"), dict)]
@@ -45897,6 +47809,7 @@ Start your response with the CSV header line: use_case_id,domain
         if self._start_run_plan():
             return
 
+        # === NEW: Call Business Context Worker first ===
         self.logger.info("=" * 80)
         self.logger.info("🚀 STEP 1: EXTRACTING BUSINESS CONTEXT, STRATEGIC GOALS, AND PRIORITIES")
         self.logger.info("=" * 80)
@@ -46009,6 +47922,7 @@ Start your response with the CSV header line: use_case_id,domain
         self.funnel_ledger = []
         self.signal_check_outcome = None
 
+
         try:
             if self.data_loader:
                 self.logger.debug("Data loader found. Starting batched table processing with MAX_CONTEXT_CHARS management...")
@@ -46113,6 +48027,7 @@ Start your response with the CSV header line: use_case_id,domain
                     batches_to_process = adjusted_batches
                     self.logger.info(f"Table-based batching: {tables_per_call} tables per call, {inspire_plural(len(batches_to_process), 'batch', 'batches')}")
 
+
                 # === TABLE JOIN MERGE: Combine batches containing user-specified joined tables ===
                 table_joins = self.parsed_generation_instructions.get("table_joins", [])
                 if table_joins:
@@ -46149,6 +48064,7 @@ Start your response with the CSV header line: use_case_id,domain
                                 missing.append(right_tbl)
                             self.logger.warning(f"  ⚠️ Could not find {'table' if len(missing) == 1 else 'tables'} {missing} in any batch for join")
 
+
                 # === POST-MERGE CONTEXT SIZE VALIDATION ===
                 if table_joins:
                     overflow_batches = []
@@ -46172,6 +48088,7 @@ Start your response with the CSV header line: use_case_id,domain
                         batches_to_process = new_batches
                         self.logger.info(f"  📦 Post-merge re-split: {inspire_plural(len(batches_to_process), 'batch', 'batches')}")
 
+                # === NEW: Filter business vs technical tables ===
                 with self._pipeline_step("Data Preparation", "Filter Business Tables",
                                          "Classifying tables as BUSINESS vs TECHNICAL") as _filter_step:
                     self.logger.info("🔍 Filtering tables into BUSINESS vs TECHNICAL categories...")
@@ -46692,6 +48609,7 @@ Start your response with the CSV header line: use_case_id,domain
                     self.logger.info(f"🎯 Goal filter removed {inspire_plural(pre_goal_filter_count - len(unique_use_cases), 'use case')} "
                                      f"({implement_number_text(len(unique_use_cases))} remaining)")
 
+
                 all_columns_for_sql = []
                 _seen_detail_keys = set()
                 def _dedupe_add(_detail, _bucket):
@@ -46755,6 +48673,7 @@ Start your response with the CSV header line: use_case_id,domain
                 gc.collect()
                 self.logger.debug("🧹 Cleared batches_to_process from memory")
 
+                # === NEW: Catch uncovered tables BEFORE clustering/scoring/SQL ===
                 self.logger.info("🔍 Checking table coverage before clustering and scoring...")
                 _pre_catchall_count = len(unique_use_cases)
                 catchall_rounds = 3
@@ -47145,6 +49064,7 @@ Start your response with the CSV header line: use_case_id,domain
             except Exception as _track_err:
                 self.logger.error(f"⚠️ Tracking table UPDATE 1/2 (post-CSV) failed (non-fatal): {redact_error(_track_err)}")
 
+
         # === PHASE 2: GENERATE SUMMARY & DOCUMENTATION ===
         if final_consolidated_use_cases and not self.json_file_path:
             if summary_dict is None:
@@ -47154,6 +49074,7 @@ Start your response with the CSV header line: use_case_id,domain
 
         _defer_artifacts = (getattr(self, "operation", "") == "Discover Use Cases" and not self.json_file_path
                             and not discover_flag_on("discover_inline_artifacts"))
+        # === START DOCUMENTATION GENERATION ===
         doc_generation_future = None
         doc_generation_executor = None
         remaining_langs = [lang for lang in self.output_languages if lang != "English"]
@@ -47326,6 +49247,7 @@ Start your response with the CSV header line: use_case_id,domain
         self.logger.info("Uploading log file...")
         self._upload_log_file()
 
+
     _SUMMARY_HEADLINE_RE = re.compile(r"\b(?!From\b)[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)+\s+to\s+[A-Z][\w'-]*")
     _SUMMARY_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
@@ -47442,6 +49364,7 @@ Start your response with the CSV header line: use_case_id,domain
 
             self.logger.info(f"Found CSV header at index {header_start_index}. Parsing as {3 if is_3_col else 2}-column.")
             summary_csv_clean = summary_csv_raw[header_start_index:]
+            # ==================================
 
             # Use centralized CSV parser
             csv_rows = CSVParser.parse_csv_list(
@@ -53244,6 +55167,7 @@ Only include entries for subdomains that need renaming. Start your response with
 
     NOT_SCORED_LABEL = "Not scored"
 
+
     _KPI_UP = re.compile(r"\b(increase|increasing|up|higher|maximi[sz]e|raise|grow|growth)\b", re.I)
     _KPI_DOWN = re.compile(r"\b(decrease|decreasing|down|lower|minimi[sz]e|reduce|reduction|cut|decline)\b", re.I)
 
@@ -53353,6 +55277,7 @@ Only include entries for subdomains that need renaming. Start your response with
             return self._build_notebook_url(object_id) if object_id else ''
         except Exception:
             return ''
+
 
     def assemble_use_case_notebooks(self, all_use_cases: list, translations: dict, summary_dict: dict = None):
         self.logger.debug("--- Starting Use Case Notebook Assembly (English) ---")
@@ -53867,6 +55792,9 @@ Only include entries for subdomains that need renaming. Start your response with
         def names_at(level):
             return lambda uc, _rank: strategy_level_names(tree, uc.get("Strategy Alignment")).get(level, "")
         return [(level, names_at(level), False) for level in declared_strategy_levels(tree)]
+
+    def _has_value_fields(self, uc: dict) -> bool:
+        return any(uc.get(source) for _key, source, _kind in self._USE_CASE_VIEW_VALUE) or bool(uc.get("Foundations"))
 
     def _kpi_text(self, spec: dict, name, t: dict, language: str) -> str:
         name = str(name or inspire_plain_text(spec.get("name"))).strip()
@@ -56861,6 +58789,7 @@ Only include entries for subdomains that need renaming. Start your response with
                             + ", ".join(f"{reason}={n}" for reason, n in sorted(dropped_rows.items())) if dropped_rows else ""))
         return parsed_rows
 
+
     # === REQ-413 (R1-R4, R6): join groups, the full business coverage set, and signal columns ===
     _JOIN_CONTEXT_HOPS = 2
     _JOIN_SIGNAL_ROLES = ("money", "cost", "budget_target", "latitude", "longitude", "case_id", "approver_creator")
@@ -57263,10 +59192,7 @@ Only include entries for subdomains that need renaming. Start your response with
                              if not re.search(r"(?<![a-z0-9_])" + re.escape(c.lower()) + r"(?![a-z0-9_])", text))
             if unnamed:
                 gaps[fqtn] = unnamed
-        # REQ-700-c27: the results readout reads this. The catch-all loop calls this once per round, so keep every
-        # table seen in an earlier round; a later round with no gaps must not erase them.
-        seen = getattr(self, "signal_column_gaps", None) or {}
-        self.signal_column_gaps = {t: sorted(set(seen.get(t, [])) | set(gaps.get(t, []))) for t in sorted(set(seen) | set(gaps))}
+        self.signal_column_gaps = {t: list(c) for t, c in sorted(gaps.items())}  # REQ-700-c27: the results readout reads this
         if gaps:
             self.logger.info(f"[SIGNAL-COLUMN FIRED] {inspire_plural(len(gaps), 'table')} with high-signal columns that no use "
                              f"case names; one targeted retry each: "
@@ -57844,6 +59770,7 @@ Only include entries for subdomains that need renaming. Start your response with
         previous_use_cases_feedback = previous_use_cases_feedback or ""
         sub_batch_results = []
 
+        # === NEW: Register columns and tables for Bitmap ID generation ===
         with self.registry_lock:
             for col_tuple in column_details:
                 # col_tuple: (catalog, schema, table, column, type, comment)
@@ -57894,7 +59821,7 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
             additional_context_section = "*(No goal set in the Generation Instructions - proceed with standard business analysis)*"
         if self.user_business_domains:
             domains_list = ", ".join([f'"{domain}"' for domain in self.user_business_domains])
-            focus_areas_instruction = f"""  - **🚨 CRITICAL - USER-SPECIFIED BUSINESS DOMAINS 🚨**: You MUST assign use cases ONLY to the following business domains: {domains_list}.
+            focus_areas_instruction = f"""  - **🚨 CRITICAL - USER-SPECIFIED BUSINESS DOMAINS 🚨**: You MUST assign use cases ONLY to the following business domains: {domains_list}. 
    * These are the ONLY valid Business Domain values - DO NOT invent new domains.
    * ALL use cases MUST be categorized into one of these exact domains.
    * DO NOT create any domain that is not in this list.
@@ -63056,8 +64983,8 @@ class JobLauncher:
                                 f"its outputs build, and the Sharing step tries again: {implement_compose(early)[:600]}")
         for name in touched:
             build_output(name)
-        if not hold_mode:
-            warnings += self._implement_regrant_after_publish(context, asset_status, assets)
+        if set(context.get("published_views") or ()) & {"genie_space", "dashboard"}:
+            warnings += self._implement_regrant_app_readers(context, asset_status, assets.get("app") or "")
         self._implement_vibe_checklist(context)
         if hold_mode:
             unmet = implement_build_unmet(implement_unmet_asks(asset_status), dict(spec, vibes=build_spec_in.get("vibes")), previous_spec, asset_status, key[2])
@@ -63077,8 +65004,6 @@ class JobLauncher:
                 self._implement_vibe_checklist(context)
             if unmet:
                 warnings.append(implement_unmet_published_text(unmet, key[2], not implement_unpublished(asked, asset_status, held_outputs, key[2]), implement_asset_titles(asset_status)))
-            # REQ-185: a hold-mode build publishes its Genie space and dashboard in this second pass, after the first regrant point.
-            warnings += self._implement_regrant_after_publish(context, asset_status, assets)
         app_entry = asset_status.get("app") if isinstance(asset_status.get("app"), dict) else None
         if untrusted_app and app_entry and app_entry.get("state") == "ready" and app_entry.get("spec_version") == key[2]:
             app_entry[IMPLEMENT_UNTRUSTED_APP] = True
@@ -63874,14 +65799,6 @@ class JobLauncher:
                     self._implement_emit(uc_id, "Genie build", fill.get("summary") or "built", "ended_success",
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
-            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_UNRUNNABLE_CHECKS)] if refill else []
-            # REQ-1470: the cell check above is skipped when Genie stopped and never runs for a re-preview of a stored notebook (no refill), so a
-            # notebook with no usable VALUE_AT_STAKE_FORMULA reached a preview run and stopped with InspireOutcomeMissing; check it on every route.
-            unrunnable = unrunnable or self._implement_formula_problems(notebook_path)
-            if unrunnable:
-                error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
-                self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
-                return ended(({"status": "failed", "launched": False, "error": error}, job_id, fill))
             self._implement_update(key, status="previewing")
             outcome, job_id, run_id = self._implement_preview(uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names)
             self._implement_update(key, job_id=job_id, last_preview_run_id=run_id,
@@ -63989,10 +65906,6 @@ class JobLauncher:
                            + "".join(f" {hint}." for hint in self._implement_slow_step_problems(notebook_path))
                            if outcome.get("overran") else "")
                         + " Fix the notebook so that run succeeds."
-                        + (" Each setting the error names is a widget the notebook exposes: a step must read it, so the notebook "
-                           f"{INSPIRE_SETTINGS_READ_RULE} and a step uses that variable inside the step when it runs, never a literal "
-                           "value or a copy in another top-level value; a widget no step can use is removed from the Parameters cell."
-                           if IMPLEMENT_SETTINGS_UNREAD_MARK in error else "")
                         + (" The run was denied a privilege on an object this use case does not own: write only to the result "
                            "table, register only the model the widgets name, and never catch a permission error."
                            if _IMPLEMENT_TABLE_DENIED_RE.search(error) else "")
@@ -64265,7 +66178,7 @@ class JobLauncher:
             return []
         told = []
         for index, cell in enumerate(notebook["cells"], 1):
-            if not isinstance(cell, dict) or cell.get("cell_type") != "code" or implement_cell_title(cell) in self._IMPLEMENT_INSPIRE_CELLS:
+            if cell.get("cell_type") != "code" or implement_cell_title(cell) in self._IMPLEMENT_INSPIRE_CELLS:
                 continue
             fixed, dropped = implement_drop_scope_filters(implement_cell_text(cell), row_scope, row_columns)
             if not dropped:
@@ -64279,10 +66192,6 @@ class JobLauncher:
                                 f"go/inspire {'; '.join(told)}")
         return told
 
-    def _implement_formula_problems(self, path: str) -> list:
-        """REQ-1470: the value formula check alone, for a notebook about to be launched on a route that skips the full cell check."""
-        return implement_value_formula_problems(self._implement_genie_cells(path, "to check its value formula before the preview run") or [])
-
     def _implement_genie_cells(self, path: str, purpose: str):
         try:
             notebook = json.loads(self._implement_export_text(path))
@@ -64292,8 +66201,7 @@ class JobLauncher:
             self.logger.warning(f"[IMPLEMENT-CELLS] {path} could not be read {purpose}: {redact_error(error)}")
             return None
         return [(f"cell {index}", implement_cell_text(cell)) for index, cell in enumerate(notebook.get("cells") or [], 1)
-                if isinstance(cell, dict) and cell.get("cell_type") == "code"
-                and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
+                if cell.get("cell_type") == "code" and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
 
     def _implement_grouping(self, use_case: dict, spec: dict, key: tuple, cache: dict) -> dict:
         uc_id = str(key[1])
@@ -64427,10 +66335,7 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
-                + implement_value_formula_problems(cells) + implement_date_leakage_problems(cells) + implement_ai_categories_problems(cells)
-                + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
-                + implement_dataframe_schema_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
                 + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
@@ -64585,31 +66490,7 @@ class JobLauncher:
     def _implement_run_known(self, use_case: dict, spec) -> str:
         return f"{(use_case or {}).get('result_table') or ''}\n{json.dumps(spec, ensure_ascii=False, default=str)}"
 
-    def _implement_notebook_digest(self, path: str) -> str:
-        try:
-            return hashlib.sha256(self._implement_export_text(path).encode("utf-8")).hexdigest()
-        except Exception:
-            return ""
-
     def _implement_preview(self, uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names, overrides=None) -> tuple:
-        # REQ-1470, REQ-1477: a notebook whose run stopped with InspireOutcomeMissing or on the unread-settings guard is never launched
-        # again unchanged: the same check fails the same way.
-        missing = self.__dict__.setdefault("_implement_outcome_missing", {})
-        digest = self._implement_notebook_digest(notebook_path) if (uc_id, notebook_path) in {k[:2] for k in missing} else ""
-        if digest and (uc_id, notebook_path, digest) in missing:
-            said, job_id, run_id, mark = missing[(uc_id, notebook_path, digest)]
-            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {mark} and the "
-                     f"notebook has not changed since, so it would stop the same way. The failing check: {said}")
-            self.logger.warning(f"[PREVIEW REPEAT STOP] {uc_id}: {error[:600]}")
-            self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
-            return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
-        # REQ-1485: a notebook with a cell that does not parse as Python is never submitted: the run would stop on the SyntaxError.
-        unparsed = implement_unparseable_cell_problems(self._implement_genie_cells(notebook_path, "to check that every cell parses before the run") or [])
-        if unparsed:
-            error = ("go/inspire did not run this notebook: " + "; ".join(unparsed))[:1500]
-            self.logger.warning(f"[PREVIEW SYNTAX STOP] {uc_id}: {error[:600]}")
-            self._implement_emit(uc_id, "Preview run", error, "ended_error", {"spec_version": key[2]})
-            return {"status": "failed", "launched": False, "syntax_blocked": True, "error": error}, None, None
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
         tags = self._implement_tags(spec_nb, key, notebook_path)
         scheduled = implement_job_parameters(widget_names, spec, "full", key[0])
@@ -64642,10 +66523,6 @@ class JobLauncher:
                                                       record=lambda text: self._implement_update(key, status="failed", status_message=text[:4000]))
         else:
             outcome = {"status": "failed", "error": waited.get("error") or waited.get("status")}
-            mark = next((m for m in IMPLEMENT_REPEAT_STOP_MARKS if m in str(outcome["error"])), "")
-            digest = self._implement_notebook_digest(notebook_path) if mark else ""
-            if digest:
-                missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"], mark)
         known = self._implement_run_known(use_case, spec)
         outcome.update({name: inspire_redact_text(outcome[name], set(), known)
                         for name in ("error", "stop_reason", "text") if outcome.get(name)})
@@ -65934,7 +67811,7 @@ class JobLauncher:
 
     def _implement_cell_texts(self, exported: str) -> list:
         notebook = json.loads(exported)
-        return [implement_cell_text(cell) for cell in notebook.get("cells") or [] if isinstance(cell, dict) and cell.get("cell_type") == "code"
+        return [implement_cell_text(cell) for cell in notebook.get("cells") or [] if cell.get("cell_type") == "code"
                 and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
 
     def _implement_notebook_before_text(self, uc_id: str, exported):
@@ -67804,7 +69681,7 @@ class JobLauncher:
             entry = status.get(name) or {}
             version = entry.get("spec_version")
             if entry.get("state") == "ready" and entry.get("snapshot") and isinstance(version, int) and version < int(key[2]):
-                return self._implement_live_names(context, self._implement_snapshot(key, name, version)["artifact"], name)
+                return self._implement_snapshot(key, name, version)["artifact"]
         return None
 
     def _implement_genie_kpi_sync(self, context: dict, touched) -> list:
@@ -69658,7 +71535,7 @@ class JobLauncher:
         foreign = implement_foreign_page_tables(pages, self._implement_table_owner, self._implement_principal())
         if foreign:
             raise ImplementBlocked(f"the App {name} holds pages whose tables another principal owns ("
-                                   + redact_error("; ".join(f"{table} is owned by {implement_owner_shown(owner)}" for table, owner in foreign[:5]))
+                                   + redact_error("; ".join(f"{table} is owned by {owner}" for table, owner in foreign[:5]))
                                    + "), so this build cannot give the App access to them; build a new App for this use case")
         problems = core.settings_problems(dict(settings, version=core.SETTINGS_VERSION,
                                                jobs=implement_app_kept_jobs(settings, [p.get("id") for p in pages]),
@@ -70210,7 +72087,7 @@ class JobLauncher:
             files, on_lakebase = scope_publish_rename(lakebase["delta_files"], publish_pairs), False
             warnings.append(implement_lakebase_fallback(reason, statement))
             if statement:
-                permissions.append(implement_lakebase_app_grant_entry(client_id, statement))
+                permissions.append(implement_permission_entry(client_id, [statement], "The App needs this access to read its Lakebase tables."))
             self.logger.warning(f"[IMPLEMENT-LAKEBASE] {context['uc_id']}: {warnings[-1]}" + (f" (grant: {statement})" if statement else ""))
         try:
             app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
@@ -70322,14 +72199,14 @@ class JobLauncher:
                                                                     IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
                     warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
-                for held_space in implement_app_space_ids(files, space_id):
+                if space_id:
                     try:
-                        spaces += [{"space_id": held_space, "level": r["level"], "before": r["before"]} for r in
-                                   self._implement_grant("genie", held_space, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
+                        spaces += [{"space_id": space_id, "level": r["level"], "before": r["before"]} for r in
+                                   self._implement_grant("genie", space_id, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
                                    or []]
                     except Exception as error:
                         warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
-                                        f"Genie Agent {held_space}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
+                                        f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
                 denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
                 if denied_scope:
@@ -70897,8 +72774,10 @@ class JobLauncher:
                                    f"so go/inspire did not deploy the App, because people could not report issues: " + "; ".join(warnings))
         return warnings
 
+
     def _implement_inspire_principal(self) -> str:
         return self._implement_param(IMPLEMENT_INSPIRE_CLIENT_PARAM)
+
 
     def _implement_app_feedback_inside(self, table: str, ran: list) -> list:
         made = self._implement_app_feedback_create(table, True)
@@ -70909,6 +72788,7 @@ class JobLauncher:
             return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: this build did not receive go/inspire's own App identity, so go/inspire cannot write the reports in {table}; {inspire_rebuild_action('the App')} so it can write them"]
         return self._implement_app_write_access(table, principal, self._implement_access_rows(table),
                                                 IMPLEMENT_READ_NEEDS + (IMPLEMENT_MODIFY_NEED,), IMPLEMENT_FEEDBACK_REFUSED, ran)
+
 
     def _implement_ledger_access(self, database: str, client_id: str, ran: list = None) -> None:
         table = inspire_shell_facts.ledger_table(database)
@@ -71003,7 +72883,10 @@ class JobLauncher:
         return implement_abac_policies(reply)
 
     def _implement_table_owner(self, table: str) -> str:
-        return implement_table_owner_read(self.w_client.tables.get, table)
+        try:
+            return str(self.w_client.tables.get(str(table).replace("`", "")).owner or "")
+        except Exception:
+            return ""
 
     def _implement_principal(self) -> str:
         try:
@@ -71257,13 +73140,6 @@ class JobLauncher:
         if asset_status is not None:
             implement_set_grants(asset_status, "app_audience", app_name, {"sql": ran})
         return problems
-
-    def _implement_regrant_after_publish(self, context: dict, asset_status: dict, assets: dict) -> list:
-        # Runs once the Genie space and dashboard have published their views (a hold-mode build publishes them late), so the App's readers
-        # hold their grants on the views as rewritten.
-        if set(context.get("published_views") or ()) & {"genie_space", "dashboard"}:
-            return self._implement_regrant_app_readers(context, asset_status, assets.get("app") or "")
-        return []
 
     def _implement_regrant_app_readers(self, context: dict, asset_status: dict, app_name: str) -> list:
         # A Genie space or a dashboard publish rewrites the live Table Scope views the App reads (CREATE OR REPLACE VIEW), and a rewrite
@@ -73443,6 +75319,7 @@ class JobLauncher:
             batches.append(batch_cols)
         return batches
 
+    # === MODIFIED: _format_schema_for_prompt ===
     def _format_schema_for_prompt(self, db_details: list, load_column_tracking: bool = False,
                                   max_columns: int = None, max_column_comment: int = None,
                                   max_table_comment: int = 600) -> str:
@@ -73707,12 +75584,14 @@ class JobLauncher:
             domain_counts.append(f"{domain_name}: {count_text(len(use_cases))}")
         domains_summary = ", ".join(domain_counts)
 
+        # === NEW: Build Column Bitmap and replace names with IDs ===
         import copy
         column_registry = {}
         # Format: ID -> "FQN, Description"
         for col_id, info in id_column_map.items():
             column_registry[col_id] = f"{info['fqn']}, {info['description']}"
 
+        # === NEW: Build Table Registry ===
         table_registry = {}
         # Format: ID -> Table FQN
         for table_id, table_fqn in id_table_map.items():
@@ -74013,6 +75892,7 @@ class JobLauncher:
                 "Executive": catalog_json.get("executive_summary", "")
             }
 
+            # === NEW: Restore Column Names from IDs ===
             column_registry = catalog_json.get("column_registry", {})
             # Parse registry: ID -> FQN
             id_to_fqn = {}
@@ -74060,6 +75940,7 @@ class JobLauncher:
 
             self.logger.info(f"Loaded {inspire_plural(len(final_consolidated_use_cases), 'use case')} from {inspire_plural(len(english_grouped_data), 'domain')}")
 
+            # === NEW: Filter out any use cases with "Pending" priority (safety check) ===
             pending_use_cases = [uc for uc in final_consolidated_use_cases if uc.get('Priority') == 'Pending']
             if pending_use_cases:
                 self.logger.warning(f"⚠️ Found {inspire_plural(len(pending_use_cases), 'use case')} with 'Pending' priority in JSON - these will be filtered out")
@@ -74172,14 +76053,18 @@ class JobLauncher:
 # COMMAND ----------
 
 # DBTITLE 1,JobLauncher
+# ==============================================================================
 # JOB LAUNCHER — Self-Launching Databricks Job Pattern
+# ==============================================================================
 
 exec(compile(DatabricksInspire._JOB_LAUNCHER_CLASS_SOURCE, "<JobLauncher>", "exec"), globals())
 
 # COMMAND ----------
 
 # DBTITLE 1,Main
+# ==============================================================================
 # 4. MAIN EXECUTION METHOD (MODIFIED)
+# ==============================================================================
 
 def _detect_is_job_context():
     """B15: return True iff running inside a Databricks Job (not interactive notebook).
@@ -74268,7 +76153,7 @@ def main():
             import uuid as _jl_uuid
             _generated_sid = str((_jl_uuid.uuid4().int >> 64) & 9223372036854775807)
             _job_widgets = {}
-            for _wn in _NOTEBOOK_WIDGET_NAMES + _JOB_ONLY_PARAM_NAMES:
+            for _wn in _NOTEBOOK_WIDGET_NAMES:
                 try:
                     _job_widgets[_wn] = dbutils.widgets.get(_wn)
                 except Exception:
@@ -74383,6 +76268,7 @@ def main():
     drop_stale_scope_views(spark, inspire_database or "")
     SCOPE_BYPASSES.clear()
 
+
     # --- Table Election Mode ---
     table_election_mode = canonical_table_election(dbutils.widgets.get("04_table_election"))
     log_print(f"🗳️ Table Election: {table_election_mode}")
@@ -74461,6 +76347,7 @@ def main():
     if not generate_genie_code_for_raw:
         generate_genie_code_for_raw = GENIE_CODE_DEFAULT_COUNT
 
+    # ============================================================================
     # --- 2. VALIDATE ALL WIDGET VALUES (FAIL FAST BEFORE ANY PROCESSING) ---
     log_print("=" * 80)
     log_print("🔍 VALIDATING WIDGET INPUTS...")
@@ -74566,6 +76453,7 @@ def main():
     except ValueError as _best_of_best_err:
         validation_errors.append(f"❌ Best of Best Count: {redact_error(_best_of_best_err)}")
 
+
     # Log Business Priorities (optional)
     if business_priorities_str:
         log_print(f"✅ Business Priorities: '{business_priorities_str}'")
@@ -74617,6 +76505,7 @@ def main():
         validation_errors.append("❌ Generation Path is required")
     else:
         log_print(f"✅ Generation Path: '{generation_path}'")
+
 
     # The catalog languages are optional: English when none is given.
     if not output_language_str:
@@ -74768,6 +76657,7 @@ def main():
     if run_outcome:
         dbutils.notebook.exit(run_outcome)
 
+
 # The technique registry is checked at import, once the asset loader and the pins exist: its prompt is read from the pinned prompts asset.
 # REQ-414: AI-native guidance comes from kinds.json technique_guidance.
 TECHNIQUE_IMPLEMENTATION_GUIDANCE.update(_inspire_kinds()["technique_guidance"])
@@ -74782,11 +76672,14 @@ AI_PROBE_INDEX = inspire_shell_build.AI_PROBE_INDEX
 _workspace_api_client = inspire_shell_build._workspace_api_client
 classify_ai_function_result = inspire_shell_build.classify_ai_function_result
 
+
 def probe_ai_functions(spark_session, logger, workspace_key: str = "default", api=None) -> dict:
     return inspire_shell_build.probe_ai_functions(spark_session, logger, workspace_key, api, _run_tagged_spark_work,
                                                   TECHNICAL_CONTEXT.setdefault("ai_function_status", {}))
 
+
 IMPLEMENT_REBUILD_ACTION = inspire_rebuild_action()
+
 
 # --- REQ-573 R10.4, R10.5, R9.3: the SQL loss-pool enumerator (plan, totals, coverage) ---
 INSPIRE_LOSS_POOL_MATERIAL_SHARE = 0.01  # a pool is material from this share of the same money column's total, in the same currency
@@ -74813,12 +76706,14 @@ INSPIRE_LOSS_NEUTRAL_WORDS = frozenset((
 INSPIRE_LOSS_FLOW_WORDS = (("payment", ("payment", "paid", "receipt", "settlement")), ("invoice", ("invoice", "bill", "billing")),
                            ("order", ("order", "booking", "reservation", "sale")))
 
+
 def _inspire_loss_column_kind(name) -> str:
     tokens = DatabricksInspire._role_tokens(name)
     for token in tokens:
         if token in INSPIRE_LOSS_COLUMN_WORDS:
             return INSPIRE_LOSS_COLUMN_WORDS[token]
     return "written_off" if any(a in ("write", "written") and b == "off" for a, b in zip(tokens, tokens[1:])) else ""
+
 
 def _inspire_loss_value_kind(value) -> str:
     """The loss kind of one status value: a kind, "neutral" (every word is a known no-loss word) or "" (a word no list knows)."""
@@ -74834,6 +76729,7 @@ def _inspire_loss_value_kind(value) -> str:
         return next(iter(kinds))
     return "neutral" if not kinds and all(token in INSPIRE_LOSS_NEUTRAL_WORDS for token in tokens) else ""
 
+
 def _inspire_loss_flow(table, money_columns) -> str:
     for text in (str(table).split(".")[-1], " ".join(money_columns)):
         tokens = DatabricksInspire._role_tokens(text)
@@ -74841,6 +76737,7 @@ def _inspire_loss_flow(table, money_columns) -> str:
             if any(token.startswith(word) for token in tokens for word in words):
                 return flow
     return "other"
+
 
 def inspire_loss_pool_plan(metadata) -> list:
     """One plan per table: the money columns to split by status, the status columns, the currency column and the loss columns that
@@ -74867,6 +76764,7 @@ def inspire_loss_pool_plan(metadata) -> list:
                           "currency_column": currency, "loss_columns": loss_columns, "flow": _inspire_loss_flow(table, money)})
     return plans
 
+
 def inspire_loss_pool_totals(pools) -> list:
     """Totals per (flow, currency, unit), never across them. An unknown amount is counted, never added as 0."""
     totals = {}
@@ -74881,13 +76779,16 @@ def inspire_loss_pool_totals(pools) -> list:
             row["amount"] = (row["amount"] or 0.0) + float(pool["amount"])
     return list(totals.values())
 
+
 def _inspire_loss_pool_table_key(name) -> str:
     return str(name or "").replace("`", "").strip().lower()
+
 
 INSPIRE_DOMAIN_AUTO_DEEPEN = 1  # R9.4: domains the ranking deepens on its own
 INSPIRE_DOMAIN_SUGGEST = 5  # R9.4: domains it suggests after them (pins come on top)
 INSPIRE_DOMAIN_CLOSE_CALL = 0.10  # two measured scores this close (share of the larger) are a close call
 INSPIRE_DOMAIN_CHOICE_KEYS = ("pin", "exclude", "launch")
+
 
 def inspire_domain_choices(generation_instructions, runtime_choices) -> dict:
     """The person's domain choices (REQ-573 R9.4): the runtime lists first, then the "- DOMAIN PIN/EXCLUDE/LAUNCH: " lines of the generation
@@ -74909,6 +76810,7 @@ def inspire_domain_choices(generation_instructions, runtime_choices) -> dict:
             if line.startswith(prefix):
                 add(key, line[len(prefix):].split(","))
     return out
+
 
 def inspire_domain_ranking(table_domains, pools, choices=None, loss_status="ok") -> dict:
     """SCAN ranks the table domains by measured fixable losses; DEEP picks one, suggests up to five and the pairs (REQ-573 R9.1-R9.5).
@@ -75073,6 +76975,7 @@ def inspire_domain_ranking(table_domains, pools, choices=None, loss_status="ok")
             "unattributed_pools": sorted(str(x) for x in unattributed),
             "choices": {"pin": matched["pin"], "exclude": matched["exclude"], "launch": matched["launch"],
                         "unmatched": unmatched, "conflicts": conflicts}}
+
 
 def inspire_loss_pool_coverage(pools, use_cases) -> list:
     """One row per pool: the use cases that cover it, or the reason it has none. A use case covers a pool through its

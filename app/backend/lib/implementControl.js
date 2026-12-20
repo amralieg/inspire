@@ -288,7 +288,7 @@ function controlLogOwnerFix(rows, logTable) {
   for (const row of rows || []) owners[str(row.table_name).toLowerCase()] = str(row.table_owner);
   const want = owners[I.IMPLEMENT_TABLE];
   const have = owners[CONTROL_LOG_TABLE];
-  if (!want || !have || want === have || want.includes('`') || want.toLowerCase() === 'unknown') return ''; // REQ-1531: 'unknown' is what Unity Catalog holds for a gone owner, never a principal to hand the log to
+  if (!want || !have || want === have || want.includes('`')) return '';
   return `ALTER TABLE ${logTable} OWNER TO \`${want}\``;
 }
 

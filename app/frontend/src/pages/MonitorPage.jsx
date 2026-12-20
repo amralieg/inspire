@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ConsultantSavedBox } from '../components/ValueTotalsPanel';
-import ValueDisclaimer from '../components/ValueDisclaimer';
 import { consultantSaved, consultantPrefs, consultantCounts } from '../lib/consultantSaved';
 import { usePortfolio } from '../components/PortfolioCards';
 import {
@@ -81,6 +80,14 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [planRunId, setPlanRunId] = useState(null);
   const [planId, setPlanId] = useState('');
   const actRunId = runId || planRunId;
+  useEffect(() => {
+    if (!sessionId || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
+    let alive = true;
+    const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId, runId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); setPlanId(r.planId); } }).catch(() => {});
+    read();
+    const stop = pollEvery(read, 30000);
+    return () => { alive = false; stop(); };
+  }, [sessionId, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
   const [sent, setSent] = useState('');
   const [again, setAgain] = useState({ busy: false, error: '' });
   const [runPhase, setRunPhase] = useState(PHASE_PENDING);
@@ -90,21 +97,11 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [steps, setSteps] = useState([]);
   const [polling, setPolling] = useState(true);
   const [pollProblem, setPollProblem] = useState(null);
-  // The session read was refused for this person (403, request 'person'): { message, tables }. The page names the tables and offers Request Access; it reads none of the run's other routes.
-  const [sessionRefusal, setSessionRefusal] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const failuresRef = useRef(0);
   const [now, setNow] = useState(() => Date.now());
   const lastPollRef = useRef(null);
   const trackedSessionRef = useRef(null);
-  useEffect(() => {
-    if (!sessionId || sessionRefusal || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
-    let alive = true;
-    const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId, runId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); setPlanId(r.planId); } }).catch(() => {});
-    read();
-    const stop = pollEvery(read, 30000);
-    return () => { alive = false; stop(); };
-  }, [sessionId, sessionRefusal, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -203,7 +200,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         try {
           const sessQ = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) });
           const sessData = await apiFetch(`/api/inspire/session?${sessQ}`);
-          setSessionRefusal(null);
           if (sessData.session) {
             const sess = sessData.session;
             sessionSeen = true;
@@ -248,10 +244,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             if (runDone && sessionFinished(sess)) setPolling(false);
           }
         } catch (e) {
-          if (e.status === 403 && e.body?.request === 'person') {
-            setSessionRefusal({ message: e.message, tables: (Array.isArray(e.body.unreadable) ? e.body.unreadable : []).map((t) => String((t && (t.full_name || t.table)) || t)).filter(Boolean) });
-            setPolling(false);
-          } else failed.push(e);
+          failed.push(e);
         }
       } else if (!runId) {
         setPolling(false);
@@ -278,7 +271,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
   const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
   // REQ-165: the count is the server's run figures, the one Review shows; the page shows no count while they load, and the stored quality bar stands in only if they fail.
-  const figures = useValueRead(apiFetch, session && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '', figuresKeyOf(session));
+  const figures = useValueRead(apiFetch, sessionId && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '', figuresKeyOf(session));
   const liveBar = liveCountsOf(figures);
   const outcome = runOutcomeOf(session?.results_json, liveBar);
   const runFailed = runEndedBadly(runInfo) || (!isStaleSession && sessionFailed(session));
@@ -293,15 +286,13 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const phase = recordWaiting && session ? PHASE_RUNNING : runPhase;
   const isFailed = cannotRead || runFailed || (finished && outcome.failed);
   const isComplete = finished && !outcome.failed;
-  const isPending = !cannotRead && !noRunOpen && !(sessionRefusal && !session) && (sessionOnly ? (!session) : (phase === PHASE_PENDING));
+  const isPending = !cannotRead && !noRunOpen && (sessionOnly ? (!session) : (phase === PHASE_PENDING));
   const isRunning = sessionOnly
     ? (Boolean(session) && !isComplete && !isQuiet && !isFailed)
     : (phase === PHASE_RUNNING && !isComplete && !isFailed);
   const stepsLive = isPending || isRunning;
   const isWarning = isComplete && outcome.warning;
-  // RC6-593-01: Request Access for the tables the run could not read; a run the person may not open names the tables the refusal lists (c104fx06).
-  const refusedTables = !session && sessionRefusal ? sessionRefusal.tables : [];
-  const unreadTables = [...new Set([...(session?.results_json?.data_access?.tables_unreadable || []).map(String), ...refusedTables])];
+  const unreadTables = (session?.results_json?.data_access?.tables_unreadable || []).map(String); // RC6-593-01: Request Access for the tables the run could not read
   const isCleanComplete = isComplete && !isWarning;
 
   let statusLabel = 'Initializing';
@@ -311,7 +302,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // busy-ok: before the first poll returns the run is pending, so StatusIcon spins
   else if (!loaded && !session && !runInfo && !cannotRead) { statusLabel = 'Loading'; statusDetail = 'Loading the run...'; }
   else if (pollProblem?.transient && !session && !runInfo) { statusLabel = 'Connection lost'; statusDetail = 'go/inspire cannot reach the workspace right now, so it cannot show this run. It keeps checking and shows the run as soon as it is back.'; }
-  else if (!session && sessionRefusal) { statusLabel = 'Cannot open this run'; statusDetail = sessionRefusal.message; }
   else if (isPending && sessionOnly) { statusLabel = 'Waiting'; statusDetail = MONITOR_NO_PROGRESS; }
   else if (isPending) { statusLabel = 'Starting'; statusDetail = 'Databricks is starting the run...'; }
   else if (isRunning && stopSent) { statusLabel = 'Stopping'; statusDetail = 'What the run already wrote stays.'; }
@@ -378,10 +368,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // REQ-593 C4 B4: a use case that lands while the run streams gets its value on arrival, the same as on Results.
   const apiPostJson = useMemo(() => makeApiPostJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   const apiPutJson = useMemo(() => makeApiPutJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
-  const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || '' }); // a session the person may not open is never read: its answers route would answer 403
+  const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
   const { portfolio } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
   const savedCounts = consultantCounts({ useCases: liveUseCases.length, mvpsLive: portfolio?.sessions?.[String(session?.session_id || sessionId)]?.mvps_live, docs: liveRaw.filter((uc) => uc.docs_generated_at).length }); // F18: the same counts as Results and Start
-  const monitorSaved = consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides); // REQ-481: the discovery cost is a dollar figure, so its disclaimer shows with it
   useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, mayEdit: session?.mayEdit === true, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
 
   // Group steps by stage, applying filters
@@ -515,7 +504,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                 }`} text={statusDetail} {...(isFailed ? { 'data-testid': 'monitor-failure-reason' } : {})} />
               )}
               <TechnicalDetails items={statusDetails} className="mt-1" />
-              {(isComplete || refusedTables.length > 0) && unreadTables.length > 0 && <div className="mt-1" data-unreadable-tables=""><p className="text-xs text-text-secondary mb-1">{refusedTables.length > 0 ? 'You cannot read' : 'go/inspire could not read'} {unreadTables.join(', ')}.</p><RequestAccessBar objects={unreadTables.map((full_name) => ({ type: 'TABLE', full_name }))} onSent={() => {}} /></div>}
+              {isWarning && unreadTables.length > 0 && <div className="mt-1"><RequestAccessBar objects={unreadTables.map((full_name) => ({ type: 'TABLE', full_name }))} onSent={() => {}} /></div>}
               {runInfo?.started_by && <p data-started-by="" className="mt-0.5 text-xs text-text-tertiary">Started by {runInfo.started_by}</p>}
               {heroState === 'offline' && <p className="mt-1 text-xs text-warning-fg" data-offline-note="">Databricks is not answering right now. go/inspire keeps the use cases it already has on screen.</p>}
               {pollProblem && (
@@ -653,14 +642,13 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       )}
 
       {/* c33 (REQ-579): a Match run shows its input use cases and their match status; lane C owns the component. */}
-      {session && sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
+      {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete && figures !== undefined ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
             empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
-            {monitorSaved.amount > 0 && consultantPrefs().enabled && <ValueDisclaimer />}
-            <ConsultantSavedBox className="w-full" counts={savedCounts} got={monitorSaved} />
+            <ConsultantSavedBox className="w-full" counts={savedCounts} got={consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
               <button data-variant="secondary" type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"

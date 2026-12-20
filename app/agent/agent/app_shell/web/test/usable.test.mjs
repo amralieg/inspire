@@ -7,7 +7,7 @@ import {
   DEFAULT_PREFS, MY_KEY, browserZone, cleanPrefs, isFolded, listLimit, listWindow, localDay, markVisit, narrowWindow, nextDay, readPrefs, setFolds, utcOffset, visitedAt,
   windowLabel, windowParams, writePrefs,
 } from '../src/prefs.js';
-import { buildLineOf, isQuiet, progressShare, progressText, stepText, untilText } from '../src/freshness.js';
+import { isQuiet, progressShare, progressText, stepText, untilText } from '../src/freshness.js';
 import {
   CODES, NO_AS_OF, STALE_LIST, UNDO_CLOSE, actError, actOutcome, actedText, asOfText, batchText, byWords, changeWords, closedText, conflictText, isOverdue, isStaleRecord,
   listAsOf, matchOf, overdueFirst, recordsText, undoBatchOf, undoText, closedBatchOf, UNDO_THEIRS,
@@ -348,14 +348,4 @@ test('undo names the records it left, and a match act says how many of the match
   assert.equal(actedText(actOutcome({ written: 3, matched: 3, conflicts: [], conflicts_count: 0 }), { action_status: 'Done' }), '3 records marked done.');
   assert.equal(actOutcome(CONTRACT.act_keys.response).matched, null, 'an act on picked records names no match');
   assert.equal(actedText(actOutcome(CONTRACT.act_keys.response), CONTRACT.act_keys.request.body.values).startsWith('1 record '), true);
-});
-
-test('REQ-092: the Genie build line reads the freshness response (result, not the runs-list status): a live step, else how the last run ended', () => {
-  const NOW_ = Date.parse('2026-12-18T17:00:00Z');
-  const last_run = { run_id: '1', state: 'terminated', result: 'succeeded', started: '2026-12-18T16:12:34Z', ended: '2026-12-18T16:15:31Z', message: '' };
-  assert.match(buildLineOf({ active: null, last_run }, NOW_), /^Latest run.*: Refreshed\.$/);
-  assert.match(buildLineOf({ active: null, last_run: { ...last_run, result: 'failed', message: 'out of memory' } }, NOW_), /^Latest run.*: The latest run failed: out of memory\.$/);
-  assert.match(buildLineOf({ active: { result: 'running', started: '2026-12-18T16:58:00Z', stage: 'Scoring', stage_index: 2, stage_total: 4 }, last_run }, NOW_), /^Step 2 of 4: Scoring/);
-  assert.equal(buildLineOf({ active: null, last_run: null }, NOW_), '');
-  assert.equal(buildLineOf(null, NOW_), '');
 });

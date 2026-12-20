@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GenieMark, Icon } from './icons.jsx';
 import { agentAsk, agentBriefing, agentFeedback, agentPrepare, agentStatus, agentTurn, askGenie, explainGenie, getFreshness, getPage, retryable, undoRecords, waitingOf, writeRecord } from './api.js';
-import { POLL_MS, buildLineOf } from './freshness.js';
+import { POLL_MS, latestRunText, runFlag, stepText } from './freshness.js';
+import { NOT_RECORDED } from './format.js';
 import GuidedAnswer from './GuidedAnswer.jsx';
 import { guideOf } from './guide.js';
 import WaitingForAccess from './WaitingForAccess.jsx';
@@ -500,7 +501,7 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
     look();
     return () => { alive = false; clearTimeout(timer); };
   }, [key]);
-  const buildLine = buildLineOf(build);
+  const buildLine = build?.active ? stepText(build.active) : build?.last_run && runFlag(build.last_run.status).text !== NOT_RECORDED ? latestRunText(build.last_run) : '';
   const agent = mode?.mode === 'agent';
   const width = useGenieWidth(panel);
   const tick = useCallback((n, shown) => setThread((t) => t.map((m) => (m.n === n ? { ...m, shown } : m))), [setThread]);

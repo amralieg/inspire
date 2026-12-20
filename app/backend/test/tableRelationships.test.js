@@ -41,7 +41,6 @@ test('the launch sends only the joins whose both tables the run reads', async ()
 
 test('the job params carry the joins the picks read, and refuse a malformed list', () => {
   const kept = jobParams.sanitizeInspireNotebookJobParams({
-    '00_business_name': 'Test Business',
     '01_uc_metadata': 'main.sales',
     '18_table_relationships': JSON.stringify([JOIN, { from: { table: PRODUCTS, column: 'id' }, to: { table: PRODUCTS, column: 'id' } }]),
   });
@@ -54,8 +53,8 @@ test('the job params carry the joins the picks read, and refuse a malformed list
 });
 
 test('a launch with no join sends no 18_table_relationships key, as before REQ-373', () => {
-  const none = jobParams.sanitizeInspireNotebookJobParams({ '00_business_name': 'Test Business', '01_uc_metadata': 'main.sales', '18_table_relationships': '' });
+  const none = jobParams.sanitizeInspireNotebookJobParams({ '01_uc_metadata': 'main.sales', '18_table_relationships': '' });
   assert.equal('18_table_relationships' in none, false);
-  const plain = jobParams.sanitizeInspireNotebookJobParams({ '00_business_name': 'Test Business', '01_uc_metadata': 'main.sales' });
+  const plain = jobParams.sanitizeInspireNotebookJobParams({ '01_uc_metadata': 'main.sales' });
   assert.equal('18_table_relationships' in plain, false);
 });

@@ -72,24 +72,6 @@ for (const [kind, spec, block] of [['allocation', ALLOCATION, 'before_after'], [
   });
 }
 
-test('(a2) REQ-766: the wizard asks for the same open work as the Work list (window all), so held back records are never queued', async () => {
-  // A held back record is kept off the to fix list and records/act answers 409 for it; the server leaves it out of every windowed list.
-  const asked = [];
-  const { page, context } = await openFocus({ routes: { records: ({ route, json, seen }) => {
-    const body = route.request().postDataJSON();
-    asked.push(body);
-    seen.records.push(body);
-    return json(200, { rows: THREE.slice(body.offset, body.offset + body.limit), total: 3, offset: body.offset, limit: body.limit, actions: true, changes: true,
-      summary: SUMMARY, errors: {}, window: body.window ? { window: body.window, limit: null, shown: 3, more: 0, today: '2026-10-27' } : null });
-  } } });
-  await wizard(page).waitFor();
-  await at(page, 'Item 1 of 3');
-  const wizardAsks = asked.filter((b) => !b.limit || b.limit > 1);
-  assert.ok(wizardAsks.length > 0, 'the wizard loaded its records');
-  for (const body of wizardAsks) assert.equal(body.window, 'all', `the wizard list is the windowed Work list: ${JSON.stringify(body)}`);
-  await context.close();
-});
-
 test('(b) Next and Back move between steps, and Skip item goes to item 2', async () => {
   const { page, context } = await openFocus();
   await at(page, 'Item 1 of 3');
@@ -235,21 +217,6 @@ test('(g3) the drawer stack offers the compare toggle on a step that has one, an
   await chart.locator('svg').waitFor();
   assert.equal(await chart.locator('svg circle.vz-mark').count(), 4 + 1, 'four points plus this record');
   assert.ok(seen.compares.some((q) => q.mode === 'population' && q.record_key === THREE[0].record_key));
-  await context.close();
-});
-
-test('(g5) REQ-766: a compare on a before_after step (no value role) measures the after column, never the string "undefined"', async () => {
-  const spec = structuredClone(ALLOCATION);
-  const step = spec.steps[0];
-  assert.equal(step.visual.block, 'before_after');
-  step.visual.compare = 'population'; step.visual.default_compare = true;
-  const { page, seen, context } = await openFocus({ spec });
-  await at(page, 'Item 1 of 3');
-  await page.locator('[data-focus-compare-chart] svg').waitFor();
-  const first = seen.compares[0];
-  assert.equal(first.mode, 'population');
-  assert.equal(first.measure, 'after', `measure sent: ${first.measure}`);
-  assert.ok(!seen.compares.some((q) => q.measure === 'undefined'));
   await context.close();
 });
 

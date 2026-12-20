@@ -674,10 +674,9 @@ def genie_note(answer: str, result: dict) -> str:
     return f"Genie counted {kpi_shown({}, value)} for {sql_scope(result.get('sql'))}."
 
 
-WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|sixty|ninety"
+WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirty|sixty|ninety"
 RELATIVE_WINDOW = re.compile(rf"\b(?:last|past|previous|prior)\s+(?:{WINDOW_NUMBER})\s+(?:days?|weeks?|months?|quarters?|years?)\b"
-                             r"|\b(?:this|last|previous|past|this past)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b"
-                             r"|\b(?:year|month|quarter)[- ]to[- ]date\b|\b(?:ytd|mtd|qtd)\b", re.I)
+                             r"|\b(?:this|last|previous)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b", re.I)
 
 
 def window_phrase(question) -> str:
@@ -686,18 +685,12 @@ def window_phrase(question) -> str:
 
 
 WINDOW_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-                "eleven": 11, "twelve": 12, "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "sixty": 60, "ninety": 90}
-# REQ-215: "so far" windows count from the start of the period to the as-of date, the same as "this month" and "this year".
-TO_DATE_WINDOWS = {"year to date": "this year", "ytd": "this year", "month to date": "this month", "mtd": "this month",
-                   "quarter to date": "this quarter", "qtd": "this quarter"}
+                "twelve": 12, "thirty": 30, "sixty": 60, "ninety": 90}
 
 
 def window_span(phrase: str, as_of: datetime.date):
     """The inclusive (first, last) days of a relative window counted back from the as-of date. Months and quarters use the page's own
     preset rule (shell_sql.preset_start), so a Genie question and a page preset agree on every boundary."""
-    phrase = TO_DATE_WINDOWS.get(phrase.replace("-", " "), phrase)
-    # "past week" and "this past month" are the rolling window of one unit, like "last 1 week"; "last week" stays the calendar week before.
-    phrase = re.sub(r"^(?:this )?past (week|month|quarter|year)$", r"past 1 \1", phrase)
     if phrase in ("today", "yesterday"):
         day = as_of - datetime.timedelta(days=0 if phrase == "today" else 1)
         return day, day
@@ -735,18 +728,15 @@ def window_span(phrase: str, as_of: datetime.date):
 
 
 def explicit_question(question: str, as_of: datetime.date) -> str:
-    """The question with every relative window rewritten into the explicit dates it covers (REQ-215: a second window, as in this month
-    against last month, must not be left for Genie's own clock)."""
-    out, at = "", 0
-    for found in RELATIVE_WINDOW.finditer(question):
-        span = window_span(" ".join(found.group(0).lower().split()), as_of)
-        if span is None or found.start() < at:
-            continue
-        first, last = span
-        text = f"on {last.isoformat()}" if first == last else f"between {first.isoformat()} and {last.isoformat()}"
-        out += re.sub(r"\b(?:in|over|for|during|within|since)\s+(?:the\s+)?$", "", question[at:found.start()], flags=re.I) + text
-        at = found.end()
-    return out + question[at:] if at else question
+    """The question with its first relative window rewritten into the explicit dates it covers."""
+    found = RELATIVE_WINDOW.search(question)
+    span = window_span(" ".join(found.group(0).lower().split()), as_of) if found else None
+    if span is None:
+        return question
+    first, last = span
+    text = f"on {last.isoformat()}" if first == last else f"between {first.isoformat()} and {last.isoformat()}"
+    lead = re.sub(r"\b(?:in|over|for|during|within|since)\s+(?:the\s+)?$", "", question[:found.start()], flags=re.I)
+    return lead + text + question[found.end():]
 
 
 def genie_question(question, as_of, today) -> str:
@@ -934,27 +924,16 @@ def read_sample(genie=None) -> bool:
     return any(reads_sample(g) for g in genie or [])
 
 
-COUNT_ASK = re.compile(r"\b(?:how\s+many|how\s+much|count|total|number\s+of)\b", re.I)
-
-
-def sample_line(scope) -> str:
-    scope = scope or {}
-    if scope.get("scope") in (None, "", "all"):
-        return ""
-    records = scope.get("records")
-    return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
-            if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
-
-
-def counted_line(genie: list, question: str = "", scope=None) -> str:
-    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table.
-    A count answered from the page context (no Genie call) reads the page's result tables, so it covers the first-run sample too (REQ-269)."""
+def counted_line(genie: list) -> str:
+    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table."""
     if not genie:
-        return sample_line(scope) if COUNT_ASK.search(str(question or "")) else ""
+        return ""
     last = genie[-1] or {}
     scope = last.get("scope") or {}
     if read_sample([last]) and scope.get("scope") not in (None, "", "all"):
-        return sample_line(scope)
+        records = scope.get("records")
+        return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
+                if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
     named = FROM_TABLE.search(str(last.get("sql") or ""))
     label = plain_name(named.group(1).replace("`", "")) if named else ""
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
@@ -970,7 +949,7 @@ def asks_one(question) -> bool:
     return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
-def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
+def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None) -> str:
     text = drop_tables(text, genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
@@ -984,7 +963,7 @@ def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: in
     if not clashes and not notes and listed is not None:
         notes = [n for n in [listing_note(shaped, listed, key_numbers, nouns or DEFAULT_NOUNS)] if n]
     answer = with_scopes(shaped, clashes, notes) if shaped else shaped
-    line = counted_line(genie or [], question, scope) if answer else ""
+    line = counted_line(genie or []) if answer else ""
     return f"{answer}\n\n{line}" if line else answer
 
 
@@ -2088,10 +2067,8 @@ class Agent:
         if rows_as_bullets(content, answer_rows(turn)):
             content = bullets_to_table(content)
         turn.spoken = content
-        question = job.get("question") or ""
-        scope = self.shell.genie_scope(ws, who, job["page"]) if not job.get("genie") and COUNT_ASK.search(question) else None
-        final = finish_text(content, question, job.get("key_numbers"), job.get("genie") or [],
-                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]), scope=scope)
+        final = finish_text(content, job.get("question") or "", job.get("key_numbers"), job.get("genie") or [],
+                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]))
         print(f"[AGENT-ANSWER-SHAPE FIRED] page={turn.page_id} problems={len(problems)} rewritten={rewritten} "
               f"words={words_of(content)}->{words_of(final)}", flush=True)
         return final

@@ -162,24 +162,14 @@ test('a run skips a chosen table the App cannot read and says so, is refused onl
   await withInspire(async (url, workspace) => {
     const refused = await launch(url, { '01_uc_metadata': 'main.s.missing' });
     assert.equal(refused.status, 403, JSON.stringify(refused.data));
-    // D-G17-6 (4g, REQ-826/REQ-1454): the refusal says to Request Access first, and carries the GRANTs that table needs and who asks for them.
-    assert.deepEqual(refused.data, {
-      error: 'You cannot read 1 table of this scope, so the run did not start. Request Access to them first, or choose other tables you can read.',
-      unreadable: ['main.s.missing'],
-      request: 'person',
-      permissions: [{
-        principal: PERSON_EMAIL, why: 'You cannot read main.s.missing yet.', steps: [], instructions: [],
-        statements: ['GRANT USE CATALOG ON CATALOG `main` TO `' + PERSON_EMAIL + '`', 'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `' + PERSON_EMAIL + '`',
-          'GRANT SELECT ON TABLE `main`.`s`.`missing` TO `' + PERSON_EMAIL + '`'],
-      }],
-    });
+    assert.deepEqual(refused.data, { error: tableCannotRead(), unreadable: ['main.s.missing'] });
     assert.deepEqual(launched(workspace), [], 'no job is created');
     const ok = await launch(url, { '01_uc_metadata': ' main.s.orders ,　main.s.returns\x85' });
     assert.equal(ok.status, 200, JSON.stringify(ok.data));
     assert.equal(ok.data.run_id, '99');
     const reads = workspace.calls.filter((c) => /^\/api\/2\.1\/unity-catalog\/tables\//.test(c.path));
     assert.deepEqual(reads.map((c) => `${c.token} ${c.path}`).sort(), [
-      `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`, `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`, // D-G17-6 (4g): the missing table is now read twice across the two launches (current behaviour)
+      `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`,
       `${PERSON} /api/2.1/unity-catalog/tables/main.s.orders`, `${PERSON} /api/2.1/unity-catalog/tables/main.s.returns`],
       'each chosen table is checked with the person’s token, after the same strip the agent does');
     assert.equal(ok.data.warnings, undefined, 'nothing skipped, nothing to say');

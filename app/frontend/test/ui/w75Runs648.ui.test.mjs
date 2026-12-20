@@ -41,12 +41,4 @@ test('REQ-648: the top names the next best run (first queued) and its benefit; w
     await line.waitFor({ timeout: 15000 });
     assert.equal(await line.getAttribute('data-next-best-run'), 'y');
   } finally { await ui2.close(); }
-  // a plan without a benefit text still names its next best run (the line is never dropped for a missing reason)
-  const ui3 = await open([run('p', 2, 'deferred', { reason: '' }), run('q', 1, 'queued', { reason: '' })]);
-  try {
-    const line = ui3.page.locator('[data-next-best-run]');
-    await line.waitFor({ timeout: 15000 });
-    assert.equal(await line.getAttribute('data-next-best-run'), 'q');
-    assert.match(await line.innerText(), /Next best run: Domq\./);
-  } finally { await ui3.close(); }
 });

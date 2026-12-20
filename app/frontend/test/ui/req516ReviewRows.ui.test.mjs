@@ -248,24 +248,3 @@ test('RC11KF-K15-05: the verb label keeps >= 4px inside the value cell at 1440 a
     } finally { await ui.close(); }
   }
 });
-
-// REQ-516 + REQ-485 (T-RES-10, D-C107-5): the below-bar reason stays in the row (decided c32ResBoxes regex) but is one clamped line, so the card keeps its compact height.
-test('REQ-516 f516keep: the below-bar reason is a single clamped line and the row stays 140-192px at 1440', async () => {
-  const REASON = 'Scored below your quality bar because the data it needs is only partly available and the expected value is still an estimate, so the team should confirm the inputs before building it';
-  const below = { ...edited, domains: edited.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => (u.No === 'N01-U03' ? { ...u, meets_quality_bar: 'N', below_bar_reason: REASON } : u)) })) };
-  const ui = await openUi('results', { ...REVIEW_STATE, results: below }, '', { mount });
-  try {
-    await ui.page.setViewportSize({ width: 1440, height: 900 });
-    const row = ui.page.locator('[data-use-case-row][data-use-case-no="N01-U03"]');
-    await row.waitFor({ timeout: 15000 });
-    const got = await row.locator('[data-testid="quality-bar-reason"]').evaluate((e) => {
-      const cs = getComputedStyle(e);
-      return { clamp: cs.webkitLineClamp, lines: Math.round(e.getBoundingClientRect().height / parseFloat(cs.lineHeight)), size: parseFloat(cs.fontSize), mt: parseFloat(cs.marginTop) };
-    });
-    assert.equal(got.clamp, '1', 'the reason clamps to 1 line');
-    assert.equal(got.lines, 1, 'the reason takes one line');
-    assert.ok(got.size <= 12 && got.mt === 0, `the reason is small (${got.size}px) with no extra margin (${got.mt}px)`);
-    const b = await row.boundingBox();
-    assert.ok(b.height >= 140 && b.height <= 192, `below-bar row height ${b.height}px in 140-192`);
-  } finally { await ui.close(); }
-});
