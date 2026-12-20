@@ -85,3 +85,8 @@ export function results(out, meta) {
 }
 
 export const RAG = { PASS: '🟢', FAIL: '🔴', AMBER: '🟡', 'NOT-RUN': '⚫' };
+
+// REQ-002: a step of the Build wizard may hold folds (Data & results opens its data fold, then its results fold). The step label stays, the dialog text changes: that Next moved on.
+export function stepMoved(before, after) {
+  return before.label !== after.label || before.text !== after.text;
+}
