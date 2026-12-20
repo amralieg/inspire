@@ -430,6 +430,9 @@ export async function openApp(browser, base, info, { width = 1440, height = 900,
   await page.goto(`${base}${hash}`);
   await page.locator('[data-ready], .fatal').first().waitFor({ state: 'attached', timeout: 60000 });
   await page.waitForSelector(ready, { timeout: 60000 });
+  // the charts load their library as a lazy chunk after the page's data lands: ready is not drawn, so wait for the chunk fetches to finish and the canvases to appear
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => [...document.querySelectorAll('.chart-skel')].length === 0, null, { timeout: 5000 }).catch(() => {});
   return { page, seen, context };
 }
 
