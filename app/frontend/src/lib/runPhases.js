@@ -40,6 +40,12 @@ const PHASE_OF_STAGE = {
 };
 const GENERATE_PREFIX = 'Generate ';
 
+// REQ-1556: the agent names one stage both "Use Cases Generation" and "Use Case Generation"; a person reads one label.
+export function stageLabel(name) {
+  const stage = String(name || '');
+  return stage === 'Use Cases Generation' ? 'Use Case Generation' : stage;
+}
+
 export function phaseOfStage(name) {
   const stage = String(name || '');
   if (Object.hasOwn(PHASE_OF_STAGE, stage)) return PHASE_OF_STAGE[stage];
