@@ -99,12 +99,20 @@ def download_diagnostics(url):
     lines.append("existing node --version rc=%d: %s" % (code, out.strip()[:200]))
     root = url.split("/", 3)[:3]
     base = "/".join(root)
+    code, out = run([sys.executable, "-m", "pip", "config", "list"], "/")
+    lines.append("pip config: " + re.sub(r"//[^/@\s]*@", "//<redacted>@", out.strip())[:400])
+    lines.append("env: " + " ".join(sorted("%s=%s" % (k, re.sub(r"//[^/@\s]*@", "//<redacted>@", v)[:100]) for k, v in os.environ.items()
+                                       if re.search(r"PIP|NPM|REGISTRY|INDEX", k) and not re.search(r"TOKEN|KEY|SECRET|PASS", k))))
     for label, target, headers in (
             ("url default-UA", url, {}),
             ("url curl-UA", url, {"User-Agent": "curl/8.5.0"}),
             ("metadata", base + "/" + url.split("/")[3], {"Accept": "application/vnd.npm.install-v1+json"}),
             ("ping", base + "/-/ping", {}),
-            ("root", base + "/", {})):
+            ("root", base + "/", {}),
+            ("pkg path /npm/", base + "/npm/" + url.split("/")[3], {}),
+            ("pkg path /repository/npm/", base + "/repository/npm/" + url.split("/")[3], {}),
+            ("pkg path /api/npm/npm/", base + "/api/npm/npm/" + url.split("/")[3], {}),
+            ("pkg path /registry/", base + "/registry/" + url.split("/")[3], {})):
         try:
             with urllib.request.urlopen(urllib.request.Request(target, headers=headers), timeout=30) as r:
                 lines.append("%s -> %s" % (label, r.status))
