@@ -96,7 +96,13 @@ def fetch_package(name, version, dest, opener=None):
     import hashlib
     import json
     import urllib.request
-    opener = opener or (lambda url: urllib.request.urlopen(url, timeout=300).read())
+    def default_opener(url):  # the proxy answered the bare urllib agent with 404 on serverless: send npm's own headers, and name url+body on failure
+        req = urllib.request.Request(url, headers={"User-Agent": "npm/11.6.2 node/v24.24.0 linux", "Accept": "application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*"})
+        try:
+            return urllib.request.urlopen(req, timeout=300).read()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError("GET %s -> HTTP %d: %s" % (url, e.code, e.read()[:300])) from None
+    opener = opener or default_opener
     dist = json.loads(opener("%s/%s/%s" % (NPM_REGISTRY, name, version)))["dist"]
     blob = opener(dist["tarball"])
     if hashlib.sha1(blob).hexdigest() != dist["shasum"]:
