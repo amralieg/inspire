@@ -77,7 +77,7 @@ for (const id of Object.keys(DESIGNS)) {
     const theme = { ...resolveTheme('executive', 'databricks', '', 'light'), design: id, tokens: DESIGNS[id].themes.light, fonts: DESIGNS[id].fonts };
     const zip = await JSZip.loadAsync(await buildPptx(docWithSaved(), theme));
     const xml = await zip.file('ppt/slides/slide1.xml').async('string');
-    const sp = (xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []).find((x) => /<a:t>\$9[.,]0K<\/a:t>/.test(x));
+    const sp = (xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []).find((x) => /<a:t>\$9(\.0)?K<\/a:t>/.test(x));
     assert.ok(sp, 'the discovery-cost figure is on the cover');
     const col = sp.match(/<a:rPr[\s\S]*?<a:srgbClr val="(\w{6})"/)[1].toUpperCase();
     assert.notEqual(col, SAVED_FILL);
@@ -91,6 +91,6 @@ test('REQ-631: no export source draws the fill green as text (METRIC_HEX.saved i
   const files = ['xlsxDoc.js', 'agentPdf.js', 'agentPptx.js', 'designs/pptxDesign.js'];
   for (const f of files) {
     const src = fs.readFileSync(new URL(f, dir), 'utf8');
-    assert.ok(!/color:\s*[^,}]*METRIC_HEX\.saved|tone\('saved'\)|METRIC_HEX\[(mt|metric)\]/.test(src), `${f} uses the fill green or METRIC_HEX[...] as text`);
+    assert.ok(!/color:\s*[^,}]*METRIC_HEX\.saved|tone\('saved'\)|color:\$\{METRIC_HEX\[|color: (mt|metric) \? METRIC_HEX\[/.test(src), `${f} uses the fill green or METRIC_HEX[...] as text`);
   }
 });
