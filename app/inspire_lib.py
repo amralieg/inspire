@@ -30830,6 +30830,20 @@ def implement_app_host(name: str) -> dict:
     return {"name": name, "app": None, "owner": None, "merged": False, "source": "", "settings": None, "pages": [], "notes": [],
             "info": []}
 
+IMPLEMENT_OWNER_UNREADABLE = "unknown"  # REQ-1531: what Unity Catalog stores for a table whose owner principal is gone; a lookup that fails or answers nothing is the same
+
+def implement_table_owner_read(get, table) -> str:
+    """REQ-1531: the owner Unity Catalog holds for a table. An owner the lookup cannot read is never assumed to be the build's own or
+    to be nobody's: it comes back as IMPLEMENT_OWNER_UNREADABLE, which implement_foreign_page_tables refuses like any other principal."""
+    try:
+        owner = " ".join(str(get(str(table).replace("`", "")).owner or "").split())
+    except Exception:
+        owner = ""
+    return owner or IMPLEMENT_OWNER_UNREADABLE
+
+def implement_owner_shown(owner) -> str:
+    return "an owner go/inspire cannot read" if str(owner or "").strip().lower() in ("", IMPLEMENT_OWNER_UNREADABLE) else str(owner)
+
 def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
     """D-C90-03: the page tables of an App a build joins that another principal owns. This build's identity cannot grant the App read
     access to them, so the build is refused up front with the table named, never left to fail late on 'cannot read a table it needs'."""
@@ -69584,7 +69598,7 @@ class JobLauncher:
         foreign = implement_foreign_page_tables(pages, self._implement_table_owner, self._implement_principal())
         if foreign:
             raise ImplementBlocked(f"the App {name} holds pages whose tables another principal owns ("
-                                   + redact_error("; ".join(f"{table} is owned by {owner}" for table, owner in foreign[:5]))
+                                   + redact_error("; ".join(f"{table} is owned by {implement_owner_shown(owner)}" for table, owner in foreign[:5]))
                                    + "), so this build cannot give the App access to them; build a new App for this use case")
         problems = core.settings_problems(dict(settings, version=core.SETTINGS_VERSION,
                                                jobs=implement_app_kept_jobs(settings, [p.get("id") for p in pages]),
@@ -70929,10 +70943,7 @@ class JobLauncher:
         return implement_abac_policies(reply)
 
     def _implement_table_owner(self, table: str) -> str:
-        try:
-            return str(self.w_client.tables.get(str(table).replace("`", "")).owner or "")
-        except Exception:
-            return ""
+        return implement_table_owner_read(self.w_client.tables.get, table)
 
     def _implement_principal(self) -> str:
         try:

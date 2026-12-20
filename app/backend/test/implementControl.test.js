@@ -700,6 +700,7 @@ test('the control log is handed to the owner of the other tracking tables, so pe
   assert.equal(C.controlLogOwnerFix([{ table_name: '__inspire_implement', table_owner: 'amr@example.com' }], log), '', 'no log yet');
   assert.equal(C.controlLogOwnerFix([], log), '');
   assert.equal(C.controlLogOwnerFix(rows('a`b', 'sp-1'), log), '', 'an owner name with a backtick is never put in SQL');
+  assert.equal(C.controlLogOwnerFix(rows('unknown', 'sp-1'), log), '', 'REQ-1531: an owner Unity Catalog cannot name is never an OWNER TO target');
   const q = C.controlLogOwnerSql('main', 'inspire');
   assert.equal(q.sql, "SELECT table_name, table_owner FROM `main`.information_schema.tables WHERE table_schema = lower(:schema) AND table_name IN ('__inspire_implement', '__inspire_control_log')");
   assert.deepEqual(q.parameters, [{ name: 'schema', value: 'inspire', type: 'STRING' }]);
