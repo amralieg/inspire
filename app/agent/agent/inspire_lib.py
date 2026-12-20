@@ -12640,7 +12640,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "00d22a9cfd3b25b7b97f57f1c00185a33446cabfd6b253aa5ec5015e0f1e8e31", "size": 2052288}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "dc1be1e14da96463854a067538e83bb45151aa9b30db668ec0da09cc47a52ae5", "size": 2052824}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -29098,6 +29098,12 @@ def implement_lakebase_permission_entry(error, builder: str = ""):
         return None
     return {**implement_permission_entry(builder, [refusal.statement],
                                       f"Optional: pages load faster with Lakebase. Until then the App reads Delta tables: {refusal.args[0]}."), "optional": True}
+
+def implement_lakebase_app_grant_entry(principal: str, statement: str) -> dict:
+    """REQ-216: the Permission Required entry for the App's own Lakebase read grant. The App reads Delta without it, so it is optional and
+    never gates a build or a rebuild (the same flag the builder's database grant carries)."""
+    return {**implement_permission_entry(principal, [statement], "Optional: pages load faster with Lakebase. Until this access is granted the App "
+                                                                 "reads Delta tables."), "optional": True}
 
 def implement_lakebase_column(name: str, text: str) -> dict:
     text = " ".join(str(text or "").split())
@@ -70084,7 +70090,7 @@ class JobLauncher:
             files, on_lakebase = scope_publish_rename(lakebase["delta_files"], publish_pairs), False
             warnings.append(implement_lakebase_fallback(reason, statement))
             if statement:
-                permissions.append(implement_permission_entry(client_id, [statement], "The App needs this access to read its Lakebase tables."))
+                permissions.append(implement_lakebase_app_grant_entry(client_id, statement))
             self.logger.warning(f"[IMPLEMENT-LAKEBASE] {context['uc_id']}: {warnings[-1]}" + (f" (grant: {statement})" if statement else ""))
         try:
             app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
