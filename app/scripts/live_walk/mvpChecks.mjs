@@ -35,7 +35,7 @@ export function mvpAssetsGreen({ body = '' }) {
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}" in "...${text.slice(Math.max(0, bad.index - 120), bad.index + bad[0].length + 160)}..."` };
   // REQ-1197: when the page header says what the build delivered ("2 Genie Agents, 2 Apps delivered"), only those assets are asked to be green; an asset the spec never requested is not a defect.
   const asked = deliveredAssets(text);
-  const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([n]) => !asked || asked.has(n)).filter(([, re]) => !re.test(text)).map(([n]) => n);
+  const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alerts?\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([n]) => !asked || asked.has(n)).filter(([, re]) => !re.test(text)).map(([n]) => n);
   // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
   // A count in the delivered header ("1 alert delivered") or in prose is not the asset tile: prefer the capitalised label not preceded by a digit.
   const seen = (n) => { const m = new RegExp(`(?<!\\d )\\b${n}\\b`).exec(text); const i = m ? m.index : text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };

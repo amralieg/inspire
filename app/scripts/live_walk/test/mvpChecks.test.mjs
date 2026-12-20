@@ -32,6 +32,12 @@ test('B06 must-fail: a stopped or failed asset is caught', () => {
   // The cause shows where on the page the match sits (tile state or prose).
   assert.match(mvpAssetsGreen({ body: 'Intro / The App cannot read part of its data / tail' }).cause, /Intro \/ The App cannot read part of its data \/ tail/);
 });
+test('B06 REQ-E2E-01: the built page labels the asset tile "Alerts" (plural); Alerts Not checked yet is green', () => {
+  const tiles = 'App / Running / Open / Dashboard / Published / Open / Genie Agent / Live / Open / Alerts / Not checked yet / Open / Notebook / Notebook ready';
+  assert.equal(mvpAssetsGreen({ body: `2 dashboards / 2 Genie Agents / 2 Apps / 2 alerts delivered / Alert 2 / ${tiles}` }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: tiles.replace('Not checked yet', 'Check failed') }).cause, /Check failed/);
+});
+
 test('B06 must-keep: Dashboard Published with an Alert OK, Triggered or Not checked yet passes', () => {
   for (const alert of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `App Running / Dashboard Published / Genie Agent Live / Alert ${alert}` }).rag, 'PASS', alert);
 });
