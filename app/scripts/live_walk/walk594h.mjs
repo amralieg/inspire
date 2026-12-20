@@ -14,7 +14,7 @@ export const spec = {
   async expect(page) {
     const c = checks();
     c.ok(await page.getByRole('checkbox', { name: UC_SELECT }).count() > 0, 'no use case rows on the Review list');
-    c.ok(await NONE(page).count() === 0, `${await NONE(page).count()} use case(s) still show "Calculate value"`);
+    c.ok(await NONE(page).count() === 0, `use cases still showing "Calculate value": ${await NONE(page).count()}`);
     c.ok(await DONE(page).count() > 0, 'no use case shows "Edit value"');
     return c.failures;
   },

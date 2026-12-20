@@ -1,4 +1,4 @@
-// REQ-427: on the Results page every use case row shows App, Dashboard, Lakebase and Genie Agent as Yes or No. Usage: --session <run id>.
+// REQ-427: on the Review tab every use case row shows App, Dashboard, Lakebase and Genie Agent as Yes or No. Usage: --session <run id>.
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 export const LABELS = ['app', 'dashboard', 'lakebase', 'genie'];
