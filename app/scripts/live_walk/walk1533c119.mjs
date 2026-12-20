@@ -16,6 +16,8 @@ export const spec = {
       if (a.responses.some((x) => /case-plan/.test(x))) break;
       const dump = await d.evaluate((e) => ({ text: e.innerText.slice(0, 700), buttons: [...e.querySelectorAll('button')].map((b) => `${b.innerText.trim().slice(0, 30)}${b.disabled ? '(disabled)' : ''}`) })).catch(() => ({}));
       console.log('DIALOG', i, JSON.stringify(dump));
+      const rec = d.getByRole('radio', { name: /Recommended/ }).or(d.getByText(/^Recommended/)).first();
+      if (await rec.count()) await rec.click().catch(() => {});
       const next = d.getByRole('button', { name: /^(Recalculate|Next|Plan cases|Plan|Calculate now|Continue|Calculate)/ }).locator('visible=true').first();
       if (await next.count() && await next.isEnabled()) await next.click().catch(() => {});
     }
