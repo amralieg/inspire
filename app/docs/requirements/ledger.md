@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (204)
+### Other (203)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -126,7 +126,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-197 | HANDOFF | BUILDING | Important
 - REQ-199 | HANDOFF | BUILDING | Important
 - REQ-201 | RC2 | OPEN | Important
-- REQ-202 | RC2 | OPEN | Important
 - REQ-203 | HANDOFF | OPEN | Important
 - REQ-204 | HANDOFF | SUPERSEDED | Important
 - REQ-205 | RC2 | OPEN | Important
@@ -222,9 +221,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | DONE | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 204 rows (66 HANDOFF, 138 RC2 not DONE).
+Hand-off totals: 203 rows (66 HANDOFF, 137 RC2 not DONE).
 
-Ledger totals: features 244/473 done, issues 374/983 done, open issues by severity: Critical 10, High 141, Medium 301, Low 76, Very Low 70, unlabelled 166.
+Ledger totals: features 244/473 done, issues 375/983 done, open issues by severity: Critical 10, High 140, Medium 301, Low 76, Very Low 70, unlabelled 166.
 
 ## Ledger
 
@@ -448,7 +447,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-199 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-14 22:17 / (E2E W-KINDS, rc7 b53dcdb64) a rebuild vibe "Use Global grouping: fit one model for all groups" (N06-U02, job <id>) was not applied: the generated grouping control still defaulted to paymentMethod (user vibe overridden, CLAUDE.md §3c) / DEV [cr: cr199 already on dev e80ada8d6, rc2_vibe_grouping_status_test 24 pass] (was INT2 (in d5eb22b84) (P41 merged into rc2) EVIDENCE [builder q199n paused mid-task (scratch b406692b4, 18 Dec); continuation queued] / coordinator 27 (was: coordinator) / a vibe naming the grouping wins over the planned Grouping default; reopened c27 20261202T2301Z orphan |  | HANDOFF |  | issue | Critical |
 | REQ-200 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-14 22:17 / (E2E W-KINDS) the same build ended ready_with_warnings with app_url null and "App not published ... App files do not hold together: page n06_u02", while its status also said "v2 is published with 1 unmet ask" / DONE [dev e5168e3f0, v1.6.2-rc.9 live walk 1440x900 and 1280x800: app_url set and App health running for 2 of 2 builds; wkmvp1r4] (was DEV [cr: 7a5e91ea8 (reconciled, cr200 a4089bb90; 24 pass, wa) / coordinator 27 (was: coordinator) / the status never says published when no App was published; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | issue | Critical |
 | REQ-201 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-14 22:17 / (E2E W-KINDS) a Genie answer in the N05-U02 App leaked internal reasoning: "Genie counted 3,865 for every row of every run, where rnk = 1." / LIVE-PASS 00:03 (04482f2f4: N02-U01 v2 Genie answers in plain words, no SQL fragment) / coordinator / answers carry plain words only |  | RC2 |  | issue | Medium |
-| REQ-202 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-14 22:22 / (from REQ-197 root cause, P40) every build attempt and Genie round CREATE OR REPLACEs the App-owned scope views a published App reads, so during a rebuild the live App reads candidate definitions; a full fix builds under candidate names and swaps on publish (Genie space, results, companion and Lakebase sweep) / LIVE-PASS (FW3 + RW3: live v6 up at 06:30, 06:48, 06:57, 07:07, 07:16) / coordinator / P40 estimate 2-3 days; D-AUTO: own lane now, per-round restore backstop ships with REQ-197 |  | RC2 |  | issue | High |
+| REQ-202 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-14 22:22 / (from REQ-197 root cause, P40) every build attempt and Genie round CREATE OR REPLACEs the App-owned scope views a published App reads, so during a rebuild the live App reads candidate definitions; a full fix builds under candidate names and swaps on publish (Genie space, results, companion and Lakebase sweep) / DONE [fix e80ada8d6 + fail-first 78dbb5166 ancestors of dev 2f7e592a5; serverless <id> TERMINATED SUCCESS 8/8; close-by-test confirmed by Governor 27 14:16Z] (was LIVE-PASS (FW3 + RW3: live v6 up at 06:30, 06:48, 06:57, 07:) / coordinator / P40 estimate 2-3 days; D-AUTO: own lane now, per-round restore backstop ships with REQ-197 |  | RC2 |  | issue | High |
 | REQ-203 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-14 22:44 / (P42 regression run) v164 test_a_published_run_prunes_the_older_folders_and_the_held_one_it_replaced_once_its_record_is_saved fails on the P40 code merged in rc2/int2: the run ends ready_with_warnings but the App record stays at v2, not v4 (hosted publish path); passes on d1a3ddfeb. Also v142 sensitive-merge IndexError in create_scope_views: passes 7460c81bc, fails 083fc85a6 (P40 merge) / INT2 (in d5eb22b84) (04482f2f4: production correct; the Spark test doubles returned no row for SHOW CREATE TABLE; shared absent_scope_views double; v142 + v164 green) / coordinator 27 (was: coordinator) / rc2/fix-prune-regression; reopened c27 20261202T2301Z orphan |  | HANDOFF |  | issue | Medium |
 | REQ-204 | Not Urgent | Important | SUPERSEDED |  | State as recorded: Superseded; Superseded / 11-14 23:10 / (live, rc7) N01-U01 "Rebuild the MVP as is" re-asks Genie to write the App page every time; v7 and v8 each wrote a different page and failed (v8: "page.json does not fit the App: a dataset reads the versions of …_results run by run …"), after v6 published / SUPERSEDED [duplicate of REQ-290 (builder h204, result origin/scratch/c98_h204, verified on dev)] (was REOPENED (WD1: as-is rebuild failed in 6 rounds) -> REQ-290 ) / coordinator 27 (was: coordinator) / an as-is rebuild reuses the published App files; rc2/fix-as-is-reuse; reopened c27 20261202T2301Z orphan |  | HANDOFF |  | issue | High |
 | D-CI6 | 11-14 23:22 | (Amr) "you can increase CI slots to double if this will speed up your delivery, also increase the agents if required" | DONE | coordinator | coordinator | CI slots 3 -> 6 (slot.sh SLOT_COUNT=6), more parallel walkers/builders; crash guard (load 90 / free 15%) still stops dispatch | not in RC2 scope |  | governance | - |
