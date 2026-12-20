@@ -2753,13 +2753,20 @@ function scopeTextOf(scope, tables) {
   return named.length ? named.join(',') : sessionScopeText(scope);
 }
 
+function tableInScope(table, scope) {
+  const norm = (v) => String(v || '').replace(/`/g, '').trim().toLowerCase();
+  const { catalogs, schemas, tables } = ucMetadataParts(sessionScopeText(scope));
+  const [catalog, schema] = norm(table).split('.');
+  return tables.some((t) => norm(t) === norm(table)) || schemas.some((x) => norm(x) === `${catalog}.${schema}`) || catalogs.some((x) => norm(x) === catalog);
+}
+
 // A verdict that let a person in is kept SESSION_ALLOW_MS: every implement request runs this check, and each run re-read the launch record, the
 // scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
 const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
-  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
   if (key && !hidden && forwardedTokenOf(req)) {
@@ -2769,7 +2776,7 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   return hidden;
 }
 
-async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession } = {}) {
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, withinScope } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2777,6 +2784,8 @@ async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: 
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
   if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
+  // REQ-1533: a table the person picked stands in for the run scope only when it is in that scope (the table, its schema or its catalog); any other table is no way into this session.
+  if (withinScope && !(Array.isArray(tables) ? tables : []).every((t) => tableInScope(t, scope))) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
     return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2880,7 +2889,7 @@ async function requestedInspireDb(req) {
   return { inspireDatabase: asked || DEFAULT_INSPIRE_DB, warehouseId: warehouse };
 }
 
-async function sessionHidden(req, sessionId, { tables } = {}) {
+async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
   let noSession = false;
@@ -2906,7 +2915,7 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
