@@ -331,6 +331,11 @@ def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_gr
     assert "incomplete" in ci.dropped_error(dropped, "abortmod", "x", False)
 
 
+def test_a_long_crash_dump_keeps_the_rc_and_signal_in_the_dropped_error():
+    err = ci.dropped_error(["test_bad.py"], "abortmod", "rc=-6 signal=SIGABRT " + "frame\n" * 2000, True)
+    assert "SIGABRT" in err and "rc=-6" in err and len(err) < 2000
+
+
 def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
     import sys
     (tmp_path / "okmod.py").write_text("X = 1\n")
