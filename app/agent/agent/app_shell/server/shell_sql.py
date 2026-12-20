@@ -3256,6 +3256,9 @@ def chart_query(page: dict, ident: str, values: dict) -> tuple:
                    for i, y in enumerate(chart["y"]))
     if chart["type"] == "scatter":
         group = quote(chart["group"])
+        by = money_scope(page, chart["dataset"])["currency"] if money else ""
+        if by:
+            group = f"concat_ws(' · ', CAST({group} AS STRING), CAST({quote(by)} AS STRING))"
         text = (f"SELECT CAST({group} AS STRING) AS x_label, {chart['x']['expression']} AS x, {ys} FROM ({sql}) AS d{where} "
                 f"GROUP BY {group} LIMIT {int(chart.get('limit', 200))}")
         return text, params.items

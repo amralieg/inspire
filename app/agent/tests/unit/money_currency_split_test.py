@@ -193,6 +193,13 @@ def test_a_money_bar_chart_names_each_currency_in_its_bars_label():
     assert {(r["x"], r["y0"]) for r in got} == {("web · AED", 125.0), ("web · USD", 50.0), ("agent · AED", 10.0)}
 
 
+def test_a_money_scatter_names_each_currency_in_its_points_label_and_never_adds_across_currencies():
+    scatter = {"id": "peers", "dataset": "rows", "type": "scatter", "group": "channel", "x": {"expression": "COUNT(*)"},
+               "y": [{"expression": "SUM(value_at_stake)", "format": "currency", "currency": "USD"}]}
+    got = _run(shell_sql.chart_query(dict(PAGE, charts=[scatter]), "peers", {})[0])
+    assert {(r["x_label"], r["y0"]) for r in got} == {("web · AED", 125.0), ("web · USD", 50.0), ("agent · AED", 10.0)}
+
+
 def test_genie_answers_within_the_page_window_and_says_which_window_it_used(agent_ns):
     rule = agent_ns["genie_value_at_stake_rule"]("predicted")
     assert "Answer within the page's default window, the closed periods of the last 12 months" in rule
