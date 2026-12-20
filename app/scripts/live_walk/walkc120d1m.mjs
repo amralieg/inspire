@@ -24,6 +24,7 @@ try {
   await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
   r.served = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.src.split('/').pop()));
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 90000 });
+  if (a.uc) { const boxes = page.getByRole('checkbox', { name: /^Select / }); const n = await boxes.count(); r.ucBoxes = []; for (let i = 0; i < n; i++) { const b = boxes.nth(i); const nm = await b.evaluate((el) => el.getAttribute('aria-label') || (el.labels && el.labels[0] ? el.labels[0].innerText : '') || el.closest('tr,li,div')?.innerText?.slice(0, 120) || '').catch(() => ''); r.ucBoxes.push(nm); await b.setChecked(nm.includes(String(a.uc)), { force: true }).catch(() => {}); } await page.waitForTimeout(1000); }
   await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   for (let k = 0; k < 14; k++) {
