@@ -157,7 +157,14 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
     await page.waitForTimeout(60000);
   }
   meta.mvpCell = label;
-  if (!/Open MVP/.test(label)) return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  if (!/Open MVP/.test(label)) {
+    // REQ-460: a failed build only says "Rebuild MVP" here; record the Build page's per-step errors so the cause is readable without another run.
+    await page.getByRole('link', { name: /Build/ }).first().click().catch(() => {}); await settle(page, 5000);
+    meta.failedBuildUrl = page.url().replace(APP, '');
+    meta.failedBuildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 3000);
+    meta.failedBuildAlerts = await page.locator('[role=alert]').allInnerTexts().catch(() => []);
+    return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  }
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
   meta.openUrl = page.url().replace(APP, '');
 });
