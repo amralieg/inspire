@@ -30,8 +30,12 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1280, 420]]) {
       await stable();
       await rows.last().evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
       await stable();
-      const last = await rows.last().boundingBox();
-      const box = await body.boundingBox();
+      // both boxes in one page task: a footer note that lands between two separate reads shrinks the body after the row was read (the row read at 317 against a body bottom of 283 that the later compensation had already moved the row away from)
+      const { last, box } = await page.evaluate(() => {
+        const pick = (el) => { const r = el.getBoundingClientRect(); return { y: r.y, height: r.height }; };
+        const rowEls = document.querySelectorAll('[data-picked-value]');
+        return { last: pick(rowEls[rowEls.length - 1]), box: pick(document.querySelector('[data-wizard-body]')) };
+      });
       assert.ok(last && last.y >= box.y - 1 && last.y + last.height <= box.y + box.height + 1,
         `after scrolling it into view the last chosen option is inside the body (row y=${last?.y}, body ${box.y}..${box.y + box.height})`);
       if (h < 600) assert.ok(await body.evaluate((el) => el.scrollHeight > el.clientHeight), 'a short window needs the scroll');
