@@ -19,3 +19,4 @@ Continuation f460r8: first MVP build run 841470252395881 (my-gcp) ended INTERNAL
 REQ-460 NOT-YET-WALKED (first MVP build failed; step error being read; second use case missing)
 REQ-460 NOT-YET-WALKED (first MVP build run 841470252395881 failed; run output has no per-step error; results of f460r8 walk 673528396778428: B04 cell "Rebuild MVP", Build page not read)
 Continuation f460r9: walker mvp.mjs now records the Build page text and alerts into results.json meta (failedBuildText) when a build ends as Rebuild MVP. Resubmitting mvp.mjs --no-start --wait-min 1 on my-gcp to read the per-step error.
+WAITING 410462764947529 my-gcp when TERMINATED, export-dir /Workspace/Users/amr.ali@databricks.com/walks/f460r9_a/f460r9_20261220T000734Z, read results.json meta.failedBuildText for the per-step error of AI068UC001; if product bug fix with a fail-first test, if infra resubmit mvp.mjs once on my-aws; then second use case and walk460.mjs at both viewports
