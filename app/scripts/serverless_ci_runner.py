@@ -12,7 +12,9 @@ import signal
 import subprocess
 import sys
 import tarfile
+import stat
 import tempfile
+import urllib.request
 import xml.etree.ElementTree as ET
 
 SUITES = ("py", "installer", "backend", "shell", "frontend")
@@ -70,6 +72,53 @@ def dropped_error(dropped, module, detail, named):
         detail = detail[:300] + "\n...\n" + detail[-1200:]
     return ("%s: %d test file(s) dropped because %s does not import on this image: %s\nimport error: %s"
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
+
+
+NPM_REGISTRY = "https://npm-proxy.cloud.databricks.com"  # the internal proxy; reachable from serverless (probe run 496838266671749)
+NODE_VERSION, NPM_VERSION = "24.24.0", "12.2.3"
+NODE_BUILDS = {"aarch64": "linux-arm64", "arm64": "linux-arm64", "x86_64": "linux-x64", "amd64": "linux-x64"}
+
+
+def node_build(machine):
+    """REQ-1471: the serverless image is aarch64 but ships an x86 /usr/local/bin/node (Exec format error). Returns (npm package, tarball
+    platform) of the node build that matches platform.machine()."""
+    plat = NODE_BUILDS.get((machine or "").lower())
+    if not plat:
+        raise ValueError("no node build for machine %r (known: %s)" % (machine, ", ".join(sorted(NODE_BUILDS))))
+    return "node-" + plat, plat
+
+
+def npm_tarball_url(package, version, registry=NPM_REGISTRY):
+    return "%s/%s/-/%s-%s.tgz" % (registry, package, package, version)
+
+
+def fetch_tarball(url, dest_dir):
+    """Download an npm tarball and extract it; returns the extracted `package` folder."""
+    os.makedirs(dest_dir, exist_ok=True)
+    tgz = os.path.join(dest_dir, "pkg.tgz")
+    with urllib.request.urlopen(url, timeout=120) as r, open(tgz, "wb") as f:
+        shutil.copyfileobj(r, f)
+    with tarfile.open(tgz) as tf:
+        tf.extractall(dest_dir)
+    return os.path.join(dest_dir, "package")
+
+
+def provision_node(work, machine=None, fetch=fetch_tarball):
+    """REQ-1471: CI-only. Fetch the host-matching node and npm from the internal npm proxy into `work` and return a bin folder holding
+    `node` and `npm` (to be put first on PATH). Nothing is installed into the product."""
+    package, _ = node_build(machine or platform.machine())
+    node_dir = fetch(npm_tarball_url(package, NODE_VERSION), os.path.join(work, "node"))
+    npm_dir = fetch(npm_tarball_url("npm", NPM_VERSION), os.path.join(work, "npm"))
+    bin_dir = os.path.join(work, "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    node = os.path.join(bin_dir, "node")
+    shutil.copy(os.path.join(node_dir, "bin", "node"), node)
+    os.chmod(node, os.stat(node).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    npm = os.path.join(bin_dir, "npm")
+    with open(npm, "w") as f:
+        f.write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (node, os.path.join(npm_dir, "bin", "npm-cli.js")))
+    os.chmod(npm, 0o755)
+    return bin_dir
 
 
 def node_refusal(suite, which=shutil.which):
@@ -249,10 +298,18 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
+    backend = os.path.join(root, "app", "backend")
+    if suite == "backend":
+        os.environ["PATH"] = provision_node(work) + os.pathsep + os.environ["PATH"]
+        code, out = run(["node", "--version"], root)
+        print("node %s (machine %s)" % (out.strip(), platform.machine()))
+        if code:
+            raise RuntimeError("provisioned node does not run: " + out[-500:])
+        code, out = run(["npm", "ci", "--registry", NPM_REGISTRY, "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], backend)
+        print(("npm ci failed: " + out[-1500:]) if code else "npm ci ok")
     refusal = node_refusal(suite)
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
-    backend = os.path.join(root, "app", "backend")
     seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
     refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
     if refusal:
