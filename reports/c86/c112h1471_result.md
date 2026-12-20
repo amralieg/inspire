@@ -7,3 +7,5 @@ REQ-1471 ON-DEV: f40e30a75 (backend deps refusal; with b27a6ed39 shell/frontend 
 - Live walk: none needed. Resources created (D-33): none.
 - Lines added/removed: src 0/0, tests 14/0.
 
+
+DONE 8b4ff466a
