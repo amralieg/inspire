@@ -74,6 +74,6 @@ test('REQ-550: the value dialog Over time and cost (ramp) page fills its body wi
     const next = await dialog.getByRole('button', { name: 'Next', exact: true }).boundingBox();
     assert.ok(next.y >= b.y + b.height - 1 && next.y + next.height <= page.viewportSize().height, 'footer in view below the body');
     const steps = (await dialog.getByRole('list', { name: 'Steps' }).locator('li').allInnerTexts()).map((s) => s.replace(/^[\d✓]+\s*/, '').trim());
-    assert.deepEqual(steps.filter((s) => ['Data', 'Kinds', 'Each kind', 'Value story', 'Terms and accept'].includes(s)), ['Data', 'Kinds', 'Each kind', 'Value story', 'Terms and accept']);
+    assert.deepEqual(steps.filter((s) => ['Your data', 'What it is worth', 'Check and save'].includes(s)), ['Your data', 'What it is worth', 'Check and save']);
   } finally { await ui.close(); }
 });
