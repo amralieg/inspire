@@ -30,31 +30,33 @@ def test_deep_value_calls_overlap_within_the_limit(agent_ns, monkeypatch):
     assert 1 < gauge.peak <= 4, f"peak {gauge.peak}"
 
 
-def test_deep_value_backs_off_on_429_and_does_not_fail(agent_ns, monkeypatch):
-    waits = fast_sleep(agent_ns, monkeypatch)
-    seen = {}
+def _real_agent(ns, spark_responder):
+    """A real AIAgent over a fake Spark: the 429 retry under test is the one in _call_ai_query_impl, not a stub of it."""
+    from unit.v120_runtime_reliability_test import FakeConnectSpark, RecordingLogger, make_agent, use_roster
+    use_roster(ns, "databricks-claude-opus-4-8")
+    waits = []
+    ns["_cancellable_sleep"] = lambda seconds, poll_interval=1.0: waits.append(seconds) and False
+    return make_agent(ns, FakeConnectSpark(spark_responder), RecordingLogger(), retries=3), waits
 
-    def call(**kw):
-        n = seen[kw["display_name"]] = seen.get(kw["display_name"], 0) + 1
-        if n <= 2:
-            raise RuntimeError(THROTTLE)
+
+def test_deep_value_429_is_retried_by_the_one_inner_retry_path(fresh_ns):
+    import threading
+    seen, lock = {}, threading.Lock()
+
+    def responder(op):
+        key = op["args"]["prompt_text"].split("Use case: ")[1].split("\n")[0]
+        with lock:
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] == 1:
+                raise RuntimeError(THROTTLE)
         return json.dumps(DEEP)
+    agent, waits = _real_agent(fresh_ns, responder)
     ucs = use_cases(3)
-    agent_ns["DatabricksInspire"]._deep_value_shortlist(_deep_worker(agent_ns, call), ucs)
+    fresh_ns["DatabricksInspire"]._deep_value_shortlist(make_inspire(fresh_ns, ai_agent=agent), ucs)
     assert all(uc.get("Deep Value") for uc in ucs), "a throttled call was dropped instead of retried"
-    assert len(waits) >= 6 and max(waits) > min(waits), f"waits did not grow: {waits}"
-
-
-def test_non_throttle_error_is_not_retried(agent_ns, monkeypatch):
-    fast_sleep(agent_ns, monkeypatch)
-    calls = []
-
-    def call(**kw):
-        calls.append(1)
-        raise ValueError("bad schema")
-    ucs = use_cases(1)
-    agent_ns["DatabricksInspire"]._deep_value_shortlist(_deep_worker(agent_ns, call), ucs)
-    assert len(calls) == 1 and "Deep Value" not in ucs[0]
+    assert len(waits) == 3, f"one inner wait per throttled call, got {waits}"
+    assert all(n == 2 for n in seen.values()), f"each call is sent twice (one 429, one answer), not once per retry layer: {seen}"
+    assert not hasattr(fresh_ns.get("inspire_call_with_backoff"), "__call__"), "a second retry layer was added again"
 
 
 def _full_text_worker(ns, run_worker):
@@ -86,17 +88,22 @@ def test_full_text_batches_overlap_within_the_limit(agent_ns, monkeypatch):
     assert 1 < gauge.peak <= 3, f"peak {gauge.peak}"
 
 
-def test_full_text_backs_off_on_429(agent_ns, monkeypatch):
-    runtime = agent_ns["TECHNICAL_CONTEXT"]["runtime"]
-    monkeypatch.setitem(runtime, "full_text_batch_size", 2)
-    waits = fast_sleep(agent_ns, monkeypatch)
-    tries = {}
+def test_full_text_429_is_retried_by_the_one_inner_retry_path(fresh_ns, monkeypatch):
+    import re
+    import threading
+    monkeypatch.setitem(fresh_ns["TECHNICAL_CONTEXT"]["runtime"], "full_text_batch_size", 2)
+    tries, lock = {}, threading.Lock()
 
-    def run_worker(**kw):
-        tries[kw["step_name"]] = tries.get(kw["step_name"], 0) + 1
-        if tries[kw["step_name"]] == 1:
-            raise RuntimeError(THROTTLE)
-        return _full_text_answer(kw)
-    out = agent_ns["DatabricksInspire"]._write_full_text(_full_text_worker(agent_ns, run_worker), use_cases(6))
+    def responder(op):
+        text = op["args"]["prompt_text"]
+        nos = re.findall(r'"No": "(N01-U\d+)"', text)
+        with lock:
+            tries[nos[0]] = tries.get(nos[0], 0) + 1
+            if tries[nos[0]] == 1:
+                raise RuntimeError(THROTTLE)
+        return json.dumps([{"No": no, "Solution": f"S {no}", "Business Value": f"V {no}", "High Level Design": f"D {no}"} for no in nos])
+    agent, waits = _real_agent(fresh_ns, responder)
+    worker = make_inspire(fresh_ns, ai_agent=agent, _business_column_details_global=[], llm_timeout_seconds=300)
+    out = fresh_ns["DatabricksInspire"]._write_full_text(worker, use_cases(6))
     assert out["written"] == 6 and not out["kept_compact"], out
-    assert waits, "no back-off wait was taken"
+    assert len(waits) == 3 and all(n == 2 for n in tries.values()), (waits, tries)

@@ -6223,17 +6223,6 @@ def inspire_retry_wait(attempt: int, error=None, base: float = 5.0, cap: float =
 
 INSPIRE_PROGRESS_STEP_SECONDS = 120  # REQ-1558: a long stage writes a progress step at least this often
 
-def inspire_call_with_backoff(call, *args, attempts: int = 6, base: float = 2.0, cap: float = 60.0, **kwargs):
-    """REQ-1535: one LLM call that waits and tries again on a throttle (429, rate limit) with exponential backoff and jitter
-    (a Retry-After in the error wins); any other error, and a throttle after the last attempt, is raised as it is."""
-    for attempt in range(1, max(1, int(attempts)) + 1):
-        try:
-            return call(*args, **kwargs)
-        except Exception as error:
-            if attempt >= attempts or _classify_runtime_error(error) != "throttled":
-                raise
-            time.sleep(inspire_retry_wait(attempt, error, base=base, cap=cap))
-
 def inspire_stage_workers(items: int) -> int:
     """REQ-1535: how many calls one stage loop keeps in flight: the configured llm_stage_concurrency, never above the shared limit."""
     runtime = TECHNICAL_CONTEXT["runtime"]
@@ -6272,6 +6261,8 @@ def inspire_run_bounded(items, work, label: str, logger=None, progress=None):
                                                  return_exceptions=True)
     finally:
         stop.set()
+        if ticker:
+            ticker.join(timeout=5)  # no progress step is written after the stage's own end step
 
 WAIT_HEARTBEAT_LOG_SECONDS = 60
 
@@ -39082,8 +39073,7 @@ class DatabricksInspire:
                     payload.append({"No": uc.get("No"), "Name": uc.get("Name"), "Statement": uc.get("Statement"),
                                     "Tables Involved": uc.get("Tables Involved"), "columns": own,
                                     **{f: uc.get(f) for f in fields}})
-                raw = inspire_call_with_backoff(
-                    self.ai_agent.run_worker,
+                raw = self.ai_agent.run_worker(
                     step_name=f"FullText_{start // size + 1}", worker_prompt_path="USE_CASE_FULL_TEXT_PROMPT",
                     prompt_vars={"business_name": getattr(self, "business_name", "") or "",
                                  "business_context": merged.get("business_context") or "",
@@ -42041,8 +42031,9 @@ Start your response with the CSV header line: use_case_id,domain
                 unique_use_cases = self._request_dedup("Deduplicate_Global", prompt_vars, all_use_cases, "Global Deduplication",
                                                        rank=rank, start_from_model=thinker_endpoint)
                 self.logger.info(f"✅ Received and parsed the global dedup response")
-                self._dedup_reviewed_keys = set(getattr(self, "_dedup_reviewed_keys", None) or ()) | {use_case_key(uc) for uc in all_use_cases}
-                self._dedup_reviewed_cards = {**(getattr(self, "_dedup_reviewed_cards", None) or {}), **{id(uc): uc for uc in all_use_cases}}  # the dicts are held so an id is never reused
+                # only the cards the dedup KEPT count as reviewed: a dropped card that comes back later was never kept apart from its twin
+                self._dedup_reviewed_keys = set(getattr(self, "_dedup_reviewed_keys", None) or ()) | {use_case_key(uc) for uc in unique_use_cases}
+                self._dedup_reviewed_cards = {**(getattr(self, "_dedup_reviewed_cards", None) or {}), **{id(uc): uc for uc in unique_use_cases}}  # the dicts are held so an id is never reused
                 return unique_use_cases
 
             except Exception as e:
@@ -45803,6 +45794,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _run_core(self):
         import time
         self._run_start_time = time.time()
+        self._dedup_reviewed_keys, self._dedup_reviewed_cards = set(), {}  # REQ-1557: "already reviewed" never outlives one run
         self.coverage_ledger = None
         self._coverage_given_pools = list(getattr(self, "loss_pools", None) or [])  # pools handed to the run; used only when the enumerator is off
         self.failed_steps = []
@@ -49516,9 +49508,9 @@ Only include entries for subdomains that need renaming. Start your response with
         done = 0
         with self._pipeline_step(stage, step, f"go/inspire is valuing {inspire_plural(total, 'shortlisted use case')}") as run:
             if call is not None and total:
-                # REQ-1535: one value call per use case, several in flight, a throttle waits and tries again
+                # REQ-1535: one value call per use case, several in flight; a 429 is retried by _call_ai_query itself (one retry path)
                 def value(uc):
-                    return inspire_deep_value(uc, lambda **kw: inspire_call_with_backoff(call, **kw))
+                    return inspire_deep_value(uc, call)
 
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
                     self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",

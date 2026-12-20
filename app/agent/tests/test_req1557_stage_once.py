@@ -40,6 +40,23 @@ def test_a_renamed_reviewed_use_case_is_still_skipped(agent_ns, monkeypatch):
     assert calls == [8], "a rename made the reviewed use cases look new"
 
 
+def test_a_dropped_card_that_comes_back_is_deduped_again(agent_ns, monkeypatch):
+    worker, calls = _worker(agent_ns, monkeypatch, 5)
+    cls = agent_ns["DatabricksInspire"]
+    ucs = use_cases(8)
+    cls._deduplicate_use_cases(worker, ucs)  # keeps ucs[:5], drops ucs[5:]
+    cls._deduplicate_use_cases(worker, ucs[:3] + [ucs[6]])
+    assert len(calls) == 2, "a card the dedup dropped was treated as reviewed"
+
+
+def test_the_reviewed_set_is_cleared_at_run_start():
+    run_core = next(f for c in ast.walk(agent_ast()) if isinstance(c, ast.ClassDef) and c.name == "DatabricksInspire"
+                    for f in c.body if isinstance(f, ast.FunctionDef) and f.name == "_run_core")
+    names = {t.attr for n in ast.walk(run_core) if isinstance(n, ast.Assign) for tgt in n.targets
+             for t in ([tgt] if isinstance(tgt, ast.Attribute) else [e for e in getattr(tgt, "elts", []) if isinstance(e, ast.Attribute)])}
+    assert {"_dedup_reviewed_keys", "_dedup_reviewed_cards"} <= names
+
+
 def test_dedup_of_a_new_use_case_still_runs(agent_ns, monkeypatch):
     worker, calls = _worker(agent_ns, monkeypatch, 5)
     cls = agent_ns["DatabricksInspire"]
