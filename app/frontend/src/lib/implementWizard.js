@@ -3475,3 +3475,10 @@ export function mergeSwaps(prior = [], arriving = []) {
   return [...arriving, ...prior].filter((s) => (seen.has(s.table) ? false : seen.add(s.table)))
     .sort((a, b) => Number(Boolean(b.copy)) - Number(Boolean(a.copy)));
 }
+
+// REQ-131: the Share with picker searches one kind at a time, so a group search never reads the Users directory (and a user search never reads Groups).
+export const PRINCIPAL_KINDS = [{ id: 'group', label: 'Groups' }, { id: 'user', label: 'Users' }];
+export function principalSearchUrl(query, text, kind) {
+  const type = PRINCIPAL_KINDS.some((k) => k.id === kind) ? kind : 'group';
+  return `/api/inspire/implement/principals?${query}&q=${encodeURIComponent(text)}&type=${type}`;
+}
