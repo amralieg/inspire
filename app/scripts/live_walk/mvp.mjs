@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--outputs dashboard,alert: tick those wizard output cards] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow, alertRecipient, wizardLoading, walkExitCode } from './mvpChecks.mjs';
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow, buildBlocked, alertRecipient, wizardLoading, walkExitCode } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -129,6 +129,8 @@ if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice
 });
 if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(walkExitCode(res.rows)); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
+  const blocked = buildBlocked(await dlg.innerText().catch(() => ''));
+  if (blocked) throw new Error(`Build it Now is blocked by the data, not clickable: ${blocked}`.slice(0, 280));
   await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);

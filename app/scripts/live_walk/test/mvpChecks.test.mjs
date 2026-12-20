@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { walkExitCode, alertRecipient, wizardLoading, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
+import { walkExitCode, alertRecipient, wizardLoading, mvpPageData, mvpAssetsGreen, buildBlocked } from '../mvpChecks.mjs';
 const WARN = 'Notebook: No data yet / Too few usable rows / registry monitoring (0)';
 const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Dashboard Published / Genie Agent Live / Alert OK / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
 // The pre-fix check: a free-text match anywhere on the page plus a numbers floor.
@@ -170,4 +170,11 @@ test('c119b1: a walk with any FAIL row, or no rows, exits nonzero', () => {
   assert.equal(walkExitCode([{ rag: 'PASS' }, { rag: 'FAIL' }]), 1);
   assert.equal(walkExitCode([]), 1);
   assert.equal(walkExitCode([{ rag: 'PASS' }]), 0);
+});
+
+// c125c1: the c124w3 MVP walk timed out 20 s on a disabled Build it Now; the wizard said why (12 rows, 200 needed).
+test('B03 must-fail with the cause: a wizard that blocks the build is named, not timed out', () => {
+  const t = 'Not picked in What to deliver. / The data cannot meet the minimum the Classification technique of this use case needs: it has 12 rows, and at least 200 are needed. Build is blocked. To go on, use a source with more rows. / Back All Good, Build it Now';
+  assert.match(buildBlocked(t), /it has 12 rows, and at least 200 are needed\. Build is blocked\./);
+  assert.equal(buildBlocked('Value of this use case / All Good, Build it Now'), '');
 });

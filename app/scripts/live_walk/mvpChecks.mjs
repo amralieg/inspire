@@ -70,6 +70,8 @@ export function mvpStorageStep({ steps = [] }) {
 export function alertRecipient(v) { return typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : 'walk-alert@example.com'; }
 // B02: the wizard shows "Loading the steps" until its use case arrives (it retries by itself); that is a wait, not a missing Next button.
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
+// REQ-330/067/1482 (c125c1): the wizard's last step names why Build it Now is disabled (data minimum rows or history). A walk reads that notice and fails with it instead of a click timeout.
+export function buildBlocked(text = '') { const m = String(text).replace(/\s+/g, ' ').match(/(?:[^.]*\.\s)?[^.]*Build is blocked\.[^.]*\./); return m ? m[0].trim() : ''; }
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
