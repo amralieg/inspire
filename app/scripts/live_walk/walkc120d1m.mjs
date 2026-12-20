@@ -30,9 +30,23 @@ try {
     for (const f of await dlg.getByRole('button', { name: /How people start|Who uses|Data filters|Focus on/i }).all()) { if ((await f.getAttribute('aria-expanded').catch(() => null)) === 'false') await f.click().catch(() => {}); }
     await page.waitForTimeout(1500);
     const txt = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ');
+    if (a.drop && !r.drop && (await dlg.locator('[data-discover-filters]').count())) {
+      const chips = () => dlg.locator('[data-scope-chip]').count(); const d = { step: k, chipsBefore: await chips() };
+      await page.screenshot({ path: `${out}/shots/c120d1_drop0_${viewport}.png` }).catch(() => {});
+      await dlg.locator('[data-scope-chip-remove]').first().click(); await page.waitForTimeout(1200); d.chipsAfterRemove = await chips();
+      await page.screenshot({ path: `${out}/shots/c120d1_drop1_removed_${viewport}.png` }).catch(() => {});
+      const restore = dlg.locator('[data-discover-filters-restore]'); d.restoreShown = await restore.count();
+      if (d.restoreShown) { await restore.click(); await page.waitForTimeout(1200); d.chipsAfterRestore = await chips(); }
+      await dlg.locator('[data-whole-data]').click(); await page.waitForTimeout(1200);
+      d.wholeNote = (await dlg.locator('[data-whole-data-note]').count()) ? (await dlg.locator('[data-whole-data-note]').innerText()).trim() : ''; d.chipsAfterWhole = await chips();
+      d.wholePressed = await dlg.locator('[data-whole-data]').getAttribute('aria-pressed');
+      await page.screenshot({ path: `${out}/shots/c120d1_drop2_whole_${viewport}.png` }).catch(() => {});
+      d.rag = d.chipsBefore > 0 && d.chipsAfterRemove < d.chipsBefore && d.restoreShown && d.chipsAfterRestore === d.chipsBefore && d.wholeNote && d.chipsAfterWhole === 0 ? 'PASS' : 'FAIL';
+      r.drop = d; r.req389drop = d.rag;
+    }
     r.steps.push({ k, hasFilter: txt.toLowerCase().includes(String(a['filter-text'] || 'visa').toLowerCase()), text: txt.slice(0, 1200) });
     await page.screenshot({ path: `${out}/shots/c120d1_step${k}_${viewport}.png` }).catch(() => {});
-    if (/All Good, Build it Now/.test(txt)) break;
+    if (/All Good, Build it Now/.test(txt)) { r.finalText = txt.slice(0, 1500); break; }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
@@ -62,4 +76,4 @@ try {
 Object.assign(r, since(log, m)); res.rows.push(r); res.save();
 console.log(`${r.error ? 'FAIL' : 'DONE'} ${r.id} ${viewport} req389=${r.req389} req486=${r.req486} err=${r.error || ''} bad=${(r.badResponses || []).join(',')} con=${(r.consoleErrors || []).length}`);
 await browser.close();
-process.exit(r.error || r.req389 === 'FAIL' || r.req486 === 'FAIL' ? 1 : 0);
+process.exit(r.error || r.req389 === 'FAIL' || r.req389drop === 'FAIL' || r.req486 === 'FAIL' ? 1 : 0);
