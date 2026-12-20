@@ -3498,15 +3498,21 @@ function registerImplementRoutes(app, deps) {
     // The all-runs read hands over the runs' Table Scope text and one memo: runs on one table share one basis read.
     const scopes = read && read.scopeTexts ? previewScopesOf(undefined, parseTableScopeText(read.scopeTexts.get(String(sid))).scopes) : await launchScopesOf(req, warehouseId, undefined, sid);
     const basisOf = (read && read.basisOf) || new Map();
+    const sourceToken = P.personTokenOf(req);
     const eligibleOf = (table) => {
       const key = `${table}|${JSON.stringify(scopes)}`;
       if (!basisOf.has(key)) {
         basisOf.set(key, (async () => {
+          // REQ-593d: the source table's columns and eligible count are read as the signed-in person, never as the App's principal; a person
+          // who cannot read the table (or no token) gives no basis, so no figure is derived from data they cannot see.
+          if (!sourceToken) return null;
           const asked = I.columnsStatement(table);
-          const columns = GP.scopedColumns(await sqlRows(req.dbHost, req.dbToken, warehouseId, asked), scopes, table);
+          const columns = GP.scopedColumns(await sqlRows(req.dbHost, sourceToken, warehouseId, asked), scopes, table);
           const dateColumn = VY.dateColumnOf(columns);
           const made = GP.eligibleSql(table, dateColumn, scopes, dateColumn ? VY.isTextDate(columns, dateColumn) : false);
-          return made ? (await readOrEmpty(made.sql, made.parameters))[0] || null : null;
+          if (!made) return null;
+          const counted = sqlResultToObjects(await executeSql(req.dbHost, sourceToken, warehouseId, made.sql, made.parameters));
+          return counted[0] || null;
         })().catch(() => null));
       }
       return basisOf.get(key);
