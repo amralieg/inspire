@@ -68,10 +68,10 @@ export const waitingError = (data) => {
   error.detail = data;
   return error;
 };
-const json = async (method, path, body) => {
+const json = async (method, path, body, query = '') => {
   let data;
   try {
-    data = await (await send(method, path, body)).json();
+    data = await (await send(method, path + query, body)).json();
   } catch (error) {
     // REQ-313: a write the warehouse refuses answers 403 with the waiting state; its body opens the Permission Required dialog too.
     if (error?.detail?.state === WAITING_FOR_ACCESS_CODE) throw waitingError(error.detail);
@@ -153,10 +153,10 @@ export const actRecords = async (body) => {
   const sent = { request_id: requestId(), ...body };
   if (VALUE_NAMED_ACTIONS.includes(sent.action)) delete sent.action;
   try {
-    return acted(await json('POST', 'records/act', sent));
+    return acted(await json('POST', 'records/act', sent, '?rows=1'));
   } catch (err) {
     if (err?.status) throw err;
-    return acted(await json('POST', 'records/act', sent));
+    return acted(await json('POST', 'records/act', sent, '?rows=1'));
   }
 };
 export const writeRecord = (kind, body) => (kind === 'act' ? actRecords(body) : json('POST', `records/${kind}`, body));
