@@ -20,8 +20,9 @@ async function openReview(page, a) {
     for (let i = 0; i < n && !opened; i++) {
       const txt = (await rows.nth(i).innerText()).toLowerCase();
       if (/running|queued|planned|deferred|failed/.test(txt)) continue;
-      await rows.nth(i).click();
-      await page.getByRole('button', { name: 'Open', exact: true }).last().click();
+      await page.getByRole('button', { name: 'Open', exact: true }).first().click();
+      await page.waitForTimeout(4000);
+      console.log('AFTER_OPEN', page.url().split('#')[1], JSON.stringify((await page.locator('body').innerText()).replace(/\s+/g,' ').slice(0, 300)));
       if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; console.log('RUN_URL', page.url().split('#')[1]); break; }
       await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
@@ -117,7 +118,7 @@ let red = 0;
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light', acceptDownloads: true });
   const row0 = { id: `served_${viewport}`, viewport, title: 'served assets' };
-  try { await openReview(page, a); row0.served = await lib.servedAssets?.(page); } catch (e) { row0.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
+  try { await openReview(page, a); row0.served = await lib.servedAssets?.(page); } catch (e) { console.log('OPEN_FAIL', e.message.split('\n')[0]); row0.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
   const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop())).catch(() => []);
   console.log('ASSETS', viewport, JSON.stringify(served));
   for (const [id, fn] of [['REQ-657', row657], ['REQ-658', row658], ['REQ-660', row660], ['REQ-668', (p) => row668(p, viewport, out)]]) {
