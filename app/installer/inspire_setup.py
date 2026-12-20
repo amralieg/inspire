@@ -1937,22 +1937,12 @@ def _lakebase_project_access(api, sp, project):
     )
 
 
-LAKEBASE_PSYCOPG = "psycopg[binary]==3.3.6"
-
-
 def _lakebase_psycopg():
-    """psycopg for the one database statement the install runs; installed on the spot when the notebook lacks it, None when it cannot be."""
+    """psycopg for the one database statement the install runs; None when the notebook lacks it (nothing is installed at run time)."""
     try:
         import psycopg
         return psycopg
     except ImportError:
-        pass
-    try:
-        import subprocess, sys
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", LAKEBASE_PSYCOPG], check=True, capture_output=True, timeout=300)
-        import psycopg
-        return psycopg
-    except Exception:
         return None
 
 

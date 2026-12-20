@@ -75,6 +75,26 @@ class DatabaseCreateTest(unittest.TestCase):
             self.assertEqual(ran, [])
             self.assertIn(setup.LAKEBASE_DELTA, said)
 
+    def test_a_notebook_without_psycopg_installs_nothing_and_returns_the_fallback_line(self):
+        import builtins, subprocess
+        from unittest import mock
+        real = builtins.__import__
+
+        def no_psycopg(name, *a, **k):
+            if name == "psycopg":
+                raise ImportError(name)
+            return real(name, *a, **k)
+
+        api = lambda method, path, body=None: (Resp(200, {"roles": [{"status": {"postgres_role": "sp-id"}}]}) if path == ROLES else
+                                               Resp(200, {"status": {"hosts": {"host": "pg.example"}}}) if path == ENDPOINT else Resp(200, {"token": "t"}))
+        ctx = {"api": api, "USER_EMAIL": "owner@example.com", "LAKEBASE": LAKEBASE}
+        with mock.patch("builtins.__import__", no_psycopg), mock.patch.object(subprocess, "run") as sub, mock.patch.object(subprocess, "Popen") as pop:
+            ok, said = setup._lakebase_database_create(ctx, "sp-id", LAKEBASE)
+        sub.assert_not_called()
+        pop.assert_not_called()
+        self.assertFalse(ok)
+        self.assertIn(f'GRANT CREATE ON DATABASE {LAKEBASE["database"]} TO "sp-id"', said)
+
     def test_the_install_runs_it_after_the_project_access_for_the_new_app_identity(self):
         src = open(setup.__file__, encoding="utf-8").read()
         self.assertLess(src.index("_lakebase_project_access(api, sp,"), src.index("_lakebase_database_create(ctx, sp, lakebase)"))
