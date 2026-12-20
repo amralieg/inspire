@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (218)
+### Other (216)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -148,8 +148,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-212 | RC2 | OPEN | Important
 - REQ-213 | RC2 | BUILDING | Important
 - REQ-214 | HANDOFF | BUILDING | Important
-- REQ-215 | RC2 | OPEN | Important
-- REQ-216 | RC2 | OPEN | Important
 - REQ-217 | RC2 | OPEN | Important
 - REQ-218 | RC2 | OPEN | Important
 - REQ-219 | RC2 | OPEN | Important
@@ -236,9 +234,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | DONE | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 218 rows (66 HANDOFF, 152 RC2 not DONE).
+Hand-off totals: 216 rows (66 HANDOFF, 150 RC2 not DONE).
 
-Ledger totals: features 238/473 done, issues 344/978 done, open issues by severity: Critical 10, High 166, Medium 301, Low 76, Very Low 70, unlabelled 166.
+Ledger totals: features 238/473 done, issues 346/978 done, open issues by severity: Critical 10, High 164, Medium 301, Low 76, Very Low 70, unlabelled 166.
 
 ## Ledger
 
@@ -477,11 +475,11 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-212 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-14 23:56 / (BW2) answer note "counted 3,333 for every row of every run" is confusing; the off-scope refusal "This is not related to this use case." is terse / LIVE-PASS 1dc9051e1 (W2-C 21:00, forecast MVP on rc7) final-build sample; was: LIVE-PASS 1dc9051e1 (W2-G 20:46, MVP v4 Genie) final-build sample; was: LIVE-PASS c38000ab0 (WG: off / coordinator / plain counted-what note; a polite refusal with example questions; rc2/fix-ask-wording |  | RC2 |  | issue | Low |
 | REQ-213 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 00:03 / (full Python suite on 04482f2f4) 35 failures, 14,207 pass: v120_metadata_only_guard 15, v172_message_interpolation_gate 11, v120_artifacts_translation 2, rc13_data_filters 2, v219, v218, v168, v161, v120_integration_3 one each; da1d20767 had 1 (since fixed); regressions from the merges after da1d / DEV 56e8356c1 (R1+R2+R3+R4: 35 of 36 fixed, v219 not reproduced; v120 guard 67/67; full suite running) / coordinator 27 (was: coordinator) / rc2/fix-python-regressions; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | High |
 | REQ-214 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 00:05 / (BW1, rc7 final) vibe "Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise" on N02-U01: the chart renders but is listed as the 1 unmet ask, and the missing franchise filter is not reported at all (lying scoreboard both ways) / DEV f5b40b87c (P45 rounds 1-4: served page/column filters, served shown columns, chart measure, ordering; residual: tables and empty lists judged on spec, labelled) EVIDENCE [builder q214n DONE on scratch 32e3db9b0, 18 Dec; waiting merge to dev and live walk] EVIDENCE [on_dev_9e9873b69_trainA_walk_owed] / coordinator 27 (was: coordinator) / each ask checked against the published App files; rc2/fix-vibe-scoreboard; reopened c27 20261202T2301Z orphan |  | HANDOFF |  | issue | Critical |
-| REQ-215 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:05 / (BW1) in the N02-U01 v2 App the "last 30 days" chart shows bars while Genie answers "$0" for the same window: the page anchors relative windows to the data as-of (2024-05-17), Genie to today / LIVE-PASS f80540dd9 (FW3: dated questions answered with dates; numbers not cross-checked, table unreadable) / coordinator / Genie uses the page anchor; rc2/fix-ask-window |  | RC2 |  | issue | High |
+| REQ-215 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 00:05 / (BW1) in the N02-U01 v2 App the "last 30 days" chart shows bars while Genie answers "$0" for the same window: the page anchors relative windows to the data as-of (2024-05-17), Genie to today / DONE [dev 4f5eabbf4 (fix 8e4270b90); the scratch workspace serverless run <id> SUCCESS 15 passed on dev cd9e2609d] (was LIVE-PASS f80540dd9 (FW3: dated questions answered with date) / coordinator / Genie uses the page anchor; rc2/fix-ask-window |  | RC2 |  | issue | High |
 | D-ETA2 | 11-15 00:09 | (Amr) "from now on include in your heartbeat final RC ETA, and Final RC + Agentic app ETA" | DONE | coordinator | coordinator | every heartbeat shows both ETAs | not in RC2 scope |  | governance | - |
 | D-KEEP | 11-15 00:09 | (coordinator, D-AUTO) keep "keep the previous App" as the vibe default (designed side-by-side compare, -vN App); the side App reads its own versioned views and the live views are never swapped under it; on remove, swap and grant in one step | DONE | coordinator | coordinator | P42 builds it on rc2/fix-candidate-leak | not in RC2 scope |  | issue | - |
 | D-EXP | 11-15 00:35 | (D-AUTO) A rebuild keeps the App's own experience: a spec without the key stays "ui", new builds default to "agentic" in the wizard. Phase 2 of REQ-207 approved under D-AUTO: every UI action through the agent, saved threads, kind charts, the 4 planner tools, a shared action registry used by the Work page | OPEN |  | State as recorded: DECIDED; coordinator | Amr's ask: agent does everything the UI can do | not in RC2 scope |  | feature | - |
-| REQ-216 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3, rc7 04482f2f4) N01-U01 rebuild (Vibe/Add/Remove → Rebuild) blocked by a "Permission Required" Lakebase grant dialog (Inspire identity cannot create objects in databricks_postgres); first build of the same use case published with only a "Lakebase not set up" warning. No run submitted / LIVE-PASS 78d3d2361 (RW3: optional dialog did not block; rebuild submitted 06:29:22) / coordinator / rebuild path must treat Lakebase as optional like the first build |  | RC2 |  | issue | High |
+| REQ-216 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 00:47 / (BW3, rc7 04482f2f4) N01-U01 rebuild (Vibe/Add/Remove → Rebuild) blocked by a "Permission Required" Lakebase grant dialog (Inspire identity cannot create objects in databricks_postgres); first build of the same use case published with only a "Lakebase not set up" warning. No run submitted / DONE [dev 4f5eabbf4 (fix 4d9911d91); the scratch workspace serverless run <id> SUCCESS 15 passed on dev cd9e2609d] (was LIVE-PASS 78d3d2361 (RW3: optional dialog did not block; reb) / coordinator / rebuild path must treat Lakebase as optional like the first build |  | RC2 |  | issue | High |
 | REQ-217 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3) Close on that Permission Required dialog not clickable within 10 s / OPEN (was: INT2 (R17 r4 with REQ-220) live pending) / coordinator 27 (was: coordinator) / reopened c27 20261202T2301Z orphan,amber/red / |  | RC2 |  | issue | Medium |
 | REQ-218 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3) App home of N01-U01 shows "Could not fix" text; meaning and copy unverified / LIVE-PASS (FW5 + RW4) / coordinator / REQ-059 customer-line rules |  | RC2 |  | issue | Low |
 | REQ-219 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3) Genie Q2 on N01-U01 answered with a franchise split when asked by payment method / LIVE-PASS c38000ab0 (WG: re-ask by gap driver answered 18/3/1, sums to 22) final-build sample / coordinator / re-ask on the final build; if it repeats, trace the Genie instructions |  | RC2 |  | issue | High |
