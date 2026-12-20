@@ -1,5 +1,6 @@
 import argparse
 import base64
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -498,8 +499,11 @@ def main():
     w = client()
     ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
     pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
-    with owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
-                                         keep_on_success=not args.delete_app, log=say):
+    # only the "all" stage creates an App; "verify" reads an install that already ran, so it asks the workspace nothing about Apps
+    guard = (owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
+                                             keep_on_success=not args.delete_app, log=say)
+             if args.stage == "all" else contextlib.nullcontext())
+    with guard:
         run_install(args, w, app_name, work)
 
 

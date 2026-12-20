@@ -507,3 +507,10 @@ def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
     unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit")
     kept, dropped = ci.drop_mentioning(unit, ["v140_implement_test.py"], "psycopg")
     assert kept == ["v140_implement_test.py"] and dropped == []
+
+
+def test_a_long_abort_trace_does_not_push_the_signal_name_out_of_the_dropped_error():
+    """REQ-1475: Python 3.14 prints a long faulthandler trace; the rc and signal lead the detail and must survive the cut."""
+    detail = "rc=-6 signal=SIGABRT " + "Binary file frame\n" * 400
+    err = ci.dropped_error(["test_bad.py"], "abortmod", detail, True)
+    assert "SIGABRT" in err and "rc=-6" in err and "Binary file frame" in err and len(err) < 2200
