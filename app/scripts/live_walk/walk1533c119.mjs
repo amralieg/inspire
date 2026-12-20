@@ -19,13 +19,23 @@ export const spec = {
       const rec = d.getByRole('radio', { name: /Recommended/ }).or(d.getByText(/^Recommended/)).first();
       if (await rec.count()) await rec.click().catch(() => {});
       const next = d.getByRole('button', { name: /^(Recalculate|Next|Plan cases|Plan|Calculate now|Continue|Calculate)/ }).locator('visible=true').first();
-      if (await next.count() && await next.isEnabled()) await next.click().catch(() => {});
+      if (await next.count()) {
+        // REQ-1533: 'Calculate now' stays disabled while go/inspire reads the data or counts the scope; wait up to 30s instead of skipping the click.
+        const t0 = Date.now(); let on = false;
+        while (Date.now() - t0 < 30000 && !(on = await next.isEnabled().catch(() => false))) await page.waitForTimeout(500);
+        if (on) await next.click().catch(() => {});
+        else {
+          a.stuck = { waitedMs: Date.now() - t0, dom: await d.evaluate((e) => e.innerText.slice(0, 1500)).catch(() => ''), requests: a.responses.slice() };
+          console.log('CALC_DISABLED_30S', JSON.stringify(a.stuck));
+        }
+      }
     }
     await page.waitForTimeout(5000);
   },
   async expect(page, a) {
     const c = checks();
     console.log('VALUE_RESPONSES', JSON.stringify(a.responses));
+    c.ok(!a.stuck, `'Calculate now' stayed disabled for 30s after the scope pick (App defect): ${JSON.stringify(a.stuck || {})}`);
     c.ok(a.responses.some((x) => /POST \/api\/inspire\/value\/case-plan/.test(x)), 'no POST value/case-plan was made: the dialog never reached Plan cases');
     c.ok(!a.responses.some((x) => x.startsWith('403')), `a value route answered 403: ${a.responses.join(', ')}`);
     c.ok(a.responses.filter((x) => /case-plan/.test(x)).every((x) => x.startsWith('200')), `case-plan not 200: ${a.responses.join(', ')}`);
