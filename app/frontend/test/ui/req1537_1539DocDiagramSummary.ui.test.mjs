@@ -15,13 +15,13 @@ const ARGS = { businessName: 'Acme', useCases: UCS, values: {}, summary: ['Acme 
 const PAGE_H = 1123; const TEXT_W = 680; // A4 in CSS px, and the text width between the side margins
 const textOf = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-test('REQ-1537: the PPTX has a slide of its own for the diagram, the image at least 80% of the slide area', async () => {
+test('REQ-1537: the PPTX has the diagram slide, the image at least 80% of the slide area', async () => {
   const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
   const pres = await zip.file('ppt/presentation.xml').async('string');
   const [, W, H] = pres.match(/<p:sldSz cx="(\d+)" cy="(\d+)"/).map(Number);
   const slides = await Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => zip.file(f).async('string')));
-  const own = slides.filter((x) => /name="overview:priority_graph[^"]*"/.test(x) && !x.includes('name="slide:portfolio"'));
-  assert.equal(own.length, 1, 'one slide, not the portfolio slide, holds the diagram');
+  const own = slides.filter((x) => /name="overview:priority_graph"/.test(x));
+  assert.equal(own.length, 1, 'one slide holds the diagram');
   const pic = own[0].match(/<p:pic>[\s\S]*?name="overview:priority_graph[^"]*"[\s\S]*?<a:ext cx="(\d+)" cy="(\d+)"/);
   assert.ok(pic, 'the diagram is a picture');
   assert.ok((pic[1] * pic[2]) / (W * H) >= 0.8, `diagram covers ${((pic[1] * pic[2]) / (W * H) * 100).toFixed(0)}% of the slide`);

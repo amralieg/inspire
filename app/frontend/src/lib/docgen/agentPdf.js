@@ -786,9 +786,9 @@ function sections(m) {
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
   // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
   if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-    // REQ-1538: the use case diagram (priority graph) is the full text width and at least 45% of the page height; the quality mix follows on its own row.
-    { html: `<div class="pcharts">${portfolioChartSvg('matrix', m.ranked, { w: CW, h: DIAGRAM_H })}</div>`, h: DIAGRAM_H + 18 },
     { html: `<div class="pcharts">${portfolioChartSvg('quality-mix', m.ranked, { w: CW, h: ph2 })}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
+  // REQ-1538: the use case diagram (priority graph) is the full text width and at least 45% of the page height, on a page of its own (the purpose page kind, so the section order holds).
+  if (hasPurpose) flow(out, 'purpose', { head: heading('purpose', T('doc_purpose_kicker'), T('doc_portfolio_glance')), blocks: [{ html: `<div class="pcharts">${portfolioChartSvg('matrix', m.ranked, { w: CW, h: DIAGRAM_H })}</div>`, h: DIAGRAM_H + 18 }], extra: { section: 'purpose' } });
   // How to read
   const half = CW / 2 - 6 - 28;
   const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');
