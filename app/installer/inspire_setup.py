@@ -1953,6 +1953,11 @@ def _lakebase_database_create(ctx, sp, lakebase, connect=None):
     roles = f"/api/2.0/postgres/{lakebase['branch']}/roles"
     fallback = (f"Lakebase owner can run GRANT CREATE ON DATABASE {lakebase['database']} TO \"{sp}\", or run this installer again; "
                 f"{LAKEBASE_DELTA}")
+    if connect is None:
+        driver = _lakebase_psycopg()
+        if driver is None:
+            return False, f"The installer cannot reach Lakebase from this notebook. A {fallback}"
+        connect = driver.connect
     listed = api("GET", roles)
     if listed.status_code != 200:
         return False, f"Databricks refused to read the Lakebase roles ({_lakebase_said(listed)}). A {fallback}"
@@ -1967,11 +1972,6 @@ def _lakebase_database_create(ctx, sp, lakebase, connect=None):
     token = api("POST", "/api/2.0/postgres/credentials", {"endpoint": lakebase["endpoint"]})
     if not host or token.status_code != 200:
         return False, f"Databricks gave the installer no Lakebase connection ({_lakebase_said(token if host else found)}). A {fallback}"
-    if connect is None:
-        driver = _lakebase_psycopg()
-        if driver is None:
-            return False, f"The installer cannot reach Lakebase from this notebook. A {fallback}"
-        connect = driver.connect
     quote = lambda name: '"' + str(name).replace('"', '""') + '"'
     try:
         with connect(host=host, port=5432, dbname=lakebase["database"], user=me, password=str((token.json() or {}).get("token") or ""),

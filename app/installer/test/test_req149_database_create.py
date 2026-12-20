@@ -85,12 +85,14 @@ class DatabaseCreateTest(unittest.TestCase):
                 raise ImportError(name)
             return real(name, *a, **k)
 
-        api = lambda method, path, body=None: (Resp(200, {"roles": [{"status": {"postgres_role": "sp-id"}}]}) if path == ROLES else
+        posts = []
+        api = lambda method, path, body=None: (posts.append(path) or Resp(200, {"roles": [{"status": {"postgres_role": "sp-id"}}]}) if path == ROLES else
                                                Resp(200, {"status": {"hosts": {"host": "pg.example"}}}) if path == ENDPOINT else Resp(200, {"token": "t"}))
         ctx = {"api": api, "USER_EMAIL": "owner@example.com", "LAKEBASE": LAKEBASE}
         with mock.patch("builtins.__import__", no_psycopg), mock.patch.object(subprocess, "run") as sub, mock.patch.object(subprocess, "Popen") as pop:
             ok, said = setup._lakebase_database_create(ctx, "sp-id", LAKEBASE)
         sub.assert_not_called()
+        self.assertEqual(posts, [], "no role or credential is made when the notebook cannot connect")
         pop.assert_not_called()
         self.assertFalse(ok)
         self.assertIn(f'GRANT CREATE ON DATABASE {LAKEBASE["database"]} TO "sp-id"', said)
