@@ -1,0 +1,3 @@
+Finding so far: walk466.mjs targets the demo route; the demo refuses document generation by design (GenerateDocsDialog calls onReadOnly and closes; DemoNote shows the read-only text). REQ-466/503 need a real-session walk.
+WAITING 260150566091171 my-aws read results at /Workspace/Users/amr.ali@databricks.com/walks_c112d466r2/c112d466r2_20261220T033801Z (REQ-466 REQ-503 rows PASS/FAIL, screenshots), fix product bug if FAIL, then DONE
+WAITING 260150566091171 my-aws read results at /Workspace/Users/amr.ali@databricks.com/walks_c112d466r2/c112d466r2_20261220T033801Z (REQ-466 REQ-503 rows PASS/FAIL, screenshots), fix product bug if FAIL, then DONE
