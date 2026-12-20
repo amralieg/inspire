@@ -100,3 +100,14 @@ class CreatedAppGuard(unittest.TestCase):
     def test_rc_install_runs_its_install_inside_the_guard(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "agent", "release", "rc_install.py")).read()
         self.assertIn("owned_cleanup.created_app_guard(", src)
+
+    def test_ledger_records_the_created_app_and_a_walk_that_created_nothing_deletes_nothing(self):
+        # REQ-1479 guard: the delete goes through the owned ledger; a failing walk that never created its App deletes nothing
+        with self.assertRaises(RuntimeError):
+            with self.guard("inspire-c98-none", lambda n: n in self.apps, self.delete, self.ledger, log=lambda m: None):
+                raise RuntimeError("failed before the install created anything")
+        self.assertEqual(self.deleted, [])
+        with self.assertRaises(RuntimeError):
+            self.walk("inspire-c98-led", fail=True)
+        self.assertIn("inspire-c98-led", open(self.ledger).read())
+
