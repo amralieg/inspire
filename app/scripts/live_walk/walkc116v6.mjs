@@ -28,10 +28,11 @@ export const spec = {
   route: () => '/#/runs',
   async steps(page, a) {
     const vp = page.viewportSize().width; a.m = { vp, build: await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop())) };
+    a.m.pages = []; let shotted = false;
+    try {
     await openFinishedReview(page, a);
     await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
-    const d = await openValueDialog(page, a); a.m.pages = [];
-    let shotted = false;
+    const d = await openValueDialog(page, a);
     await eachPage(page, d, async (dd, name) => {
       const m = await dd.evaluate((root) => {
         const body = (root.querySelector('[data-wizard-body]') || root).getBoundingClientRect(); const dlg = root.getBoundingClientRect();
@@ -48,6 +49,7 @@ export const spec = {
       await page.screenshot({ path: `${a.out}/shots/REQ-650_${name.replace(/\W+/g, '_')}_${vp}.png` }).catch(() => {});
       if (/factor/i.test(name) && !shotted) { shotted = true; await page.screenshot({ path: `${a.out}/shots/REQ-782_${vp}.png` }).catch(() => {}); a.m.factorsText = (await dd.innerText()).replace(/\s+/g, ' ').slice(0, 600); }
     });
+    } catch (e) { a.m.openError = String(e.message).split('\n')[0].slice(0, 200); }
     // REQ-543: the first-start questions (?onboard=1 asks them in an automated browser).
     const base = page.url().split('#')[0].replace(/\/$/, '');
     await page.goto(`${base}/?onboard=1`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(6000);
@@ -57,7 +59,7 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks(); const m = a.m || {}; const pages = m.pages || [];
-    c.ok(pages.length >= 3, `REQ-650: too few wizard pages seen: ${pages.map((p) => p.name).join(' | ')}`);
+    c.ok(pages.length >= 3, `REQ-650/653/782 BLOCKED: ${m.openError || ''} too few wizard pages seen: ${pages.map((p) => p.name).join(' | ')}`);
     for (const p of pages) {
       c.ok(p.rightGap === null || p.rightGap <= 48, `REQ-650: ${p.name}: ${p.rightGap}px empty right of the content in a ${p.bodyW}px body (dialog ${p.dlgW}px)`);
       if (p.hasCharts) c.ok(p.chartFill >= 0.9 && p.chartRightGap <= 48, `REQ-650: ${p.name}: charts fill ${p.chartFill}, right gap ${p.chartRightGap}px`);
