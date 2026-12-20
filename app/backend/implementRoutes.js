@@ -2199,6 +2199,11 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-802: the one place an Uninstall version is queued from a use case's newest built version (REQ-460 holders and the bulk Uninstall use it).
   // Returns null when the use case has nothing built.
+  // REQ-1469: Uninstall All cannot also vibe, retry, roll back or remove a kept version (the validator refuses it), so the actions the built version
+  // itself carried (its vibe, its retried outputs, its roll back) are not copied into the Uninstall version.
+  const VERSION_ACTION_FIELDS = ['vibes', 'vibe_previous', 'retry_outputs', 'retry_asks', 'rollback_outputs', 'remove_kept'];
+  const withoutVersionActions = (spec) => Object.fromEntries(Object.entries(spec || {}).filter(([key]) => !VERSION_ACTION_FIELDS.includes(key)));
+
   async function queueUninstall(req, { warehouseId, catalog, schema }, sessionId, useCaseId) {
     const built = I.previousBuilt(await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sessionId, useCaseId));
     if (!built) return null;
@@ -2206,7 +2211,7 @@ function registerImplementRoutes(app, deps) {
     Object.defineProperties(sub, {
       query: { value: { ...req.query, session_id: sessionId, use_case_id: useCaseId } },
       body: { value: { inspire_database: q(req, 'inspire_database'), warehouse_id: warehouseId,
-        spec: { ...built.spec_json, uninstall: true, based_on_version: built.spec_version } } },
+        spec: { ...withoutVersionActions(built.spec_json), uninstall: true, based_on_version: built.spec_version } } },
     });
     const got = await oneBuildAtATime(sub, async () => startVersion(sub, await prepareSubmission(sub)));
     return { session_id: sessionId, use_case_id: useCaseId, spec_version: got.spec_version };
