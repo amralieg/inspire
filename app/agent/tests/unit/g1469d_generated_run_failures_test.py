@@ -18,6 +18,13 @@ def test_a_missing_count_is_unknown_and_a_bad_count_is_a_clear_value_error(fresh
             record("naive_error", bad)
 
 
+def test_a_measured_count_is_kept_including_zero(fresh_ns):
+    record = fresh_ns["inspire_record_denominator"]
+    for count in (0, 5, 2.5):
+        assert record("naive_error", count) == count
+        assert fresh_ns["INSPIRE_DENOMINATORS"]["naive_error"] == float(count)
+
+
 def test_a_formula_naming_only_constants_is_refused_before_any_run(agent_ns):
     check = lambda src: agent_ns["implement_value_formula_problems"]([("cell 3", src)])
     only_constants = "WEEKS = 4\nVALUE_AT_STAKE_FORMULA = '{WEEKS:number} weeks'\n" + STAKE
