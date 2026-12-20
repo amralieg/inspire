@@ -207,7 +207,7 @@ export const AGENT_VALUE_EN = {
   doc_purpose_kicker: 'About this catalog', doc_purpose_title: 'What this catalog is for', doc_domains_list_kicker: 'The portfolio', doc_domains_list_title: 'Business domains',
   doc_domains_list_lead: 'Every business domain in this catalog, with its use cases, its value and its best score.', doc_dl_count: 'Use cases', doc_dl_best: 'Best score',
   what_we_serve: 'What we serve', how_it_works: 'How it works', value_source: 'Where the value comes from', objective_label: 'Objective',
-  value_disclaimer: disclaimer.full,
+  value_disclaimer: disclaimer.full, value_disclaimer_short: disclaimer.short, // REQ-593f: the short line that closes the PDF
   // REQ-594m: the three disclaimers beside every headline value total (the one text of backend/lib/valueDisclaimer.json).
   value_caveats: VALUE_CAVEATS,
   strategy: 'Strategy', strategy_serves: 'Serves {goal}', strategy_part_of: 'part of {under}', strategy_priorities: 'Business priorities', strategy_measured: 'Measured by',

@@ -224,6 +224,7 @@ table.found td { vertical-align: top; }
 .closing .gold { font-family: __DISPLAY__; font-size: __F_title__; color: #__C_gold_text__; font-weight: 700; margin-top: 4px; }
 .closing .sum { font-size: __F_lead__; color: #__C_mint__; margin-top: 16px; }
 .closing .wordmark { display: block; margin-top: 30px; }
+.closing .short { margin-top: 18px; font-size: __F_small__; color: #__C_mint2__; font-style: italic; }
 .closing .meta { margin-top: 6px; font-size: __F_small__; color: #__C_mint2__; }
 .ap.nocaps .eyebrow, .ap.nocaps .uc .kick, .ap.nocaps .uc h5, .ap.nocaps .elite .k, .ap.nocaps .cover .kick, .ap.nocaps .closing .kick { letter-spacing: 0; text-transform: none; }
 .ap.rtl .cover .art, .ap.rtl .opener .band .art, .ap.rtl .closing .art { transform: scaleX(-1); }
@@ -855,7 +856,7 @@ function sections(m) {
   // Closing
   out.push({ kind: 'closing', bleed: true, room: H, used: 700, parts: [`<section class="closing">${artSvg('rings')}<div class="in"><div class="kick">${esc(T('doc_next_steps'))}</div>`
     + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${wordmark('light big')}`
-    + `<div class="meta">${b.html(genBy(m))}</div></div></section>`] });
+    + `<div class="meta">${b.html(genBy(m))}</div><div class="short" data-closing-disclaimer="">${esc(T('value_disclaimer_short'))}</div></div></section>`] });
   return out;
 }
 
