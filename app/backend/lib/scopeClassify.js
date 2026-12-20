@@ -122,7 +122,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
-    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return over() ? { late: true } : { failed: true }; }
+    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return over() || err?.message === 'budget' ? { late: true } : { failed: true }; } // a timer that fires a tick before the clock shows the budget spent is still a late call
   };
   const pool = async (items, run, size = AT_ONCE) => {
     let next = 0;

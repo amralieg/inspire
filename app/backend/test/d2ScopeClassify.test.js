@@ -310,6 +310,28 @@ test('RC11K3-K00-01: the default budget is under the 60 s proxy limit; a hung mo
   assert.ok(Number(/REQUEST_CAP_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
 });
 
+test('RC11K3-K00-01: a hung call whose timer fires before the clock shows the budget spent is a late call, so the result is partial', async () => {
+  const { classifyScope } = load();
+  const t0 = Date.now();
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
+      if (/\.schemata/i.test(sql)) return [{ catalog_name: 'main', schema_name: 'a', comment: '' }];
+      if (/\.tables/i.test(sql)) return [{ table_catalog: 'main', table_schema: 'a', table_name: 't1', table_type: 'MANAGED', comment: '' }];
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/TABLES:/.test(prompt)) { await new Promise((r) => setTimeout(r, 3000)); return ''; }
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      return lines.map(([, n]) => `${n}|b`).join('\n');
+    },
+    now: () => t0 + (Date.now() - t0) / 2, // a clock that runs behind the timers, as a coarse CI clock can
+  };
+  const out = await classifyScope(deps, { budgetMs: 600 });
+  assert.equal(out.partial, true);
+});
+
 // c29 RC11K5-K00-01 / RC11K3-K00-02: a catalog whose read outruns the read share is kept pending (resumable), not silently unread; a follow-up
 // call with picks reads only the picked catalog (with more of the budget) and finishes it, so the person ends with a full split.
 test('RC11K5-K00-01: a slow catalog read leaves that catalog pending with the rest classified; a follow-up with picks finishes it and reads nothing else', async () => {
