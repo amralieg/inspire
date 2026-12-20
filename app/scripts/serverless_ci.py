@@ -21,6 +21,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
+from owned_cleanup import RunAssets  # noqa: E402  (REQ-1534: one run-stamped cleanup path)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -261,6 +262,17 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
     return 1 if rc else 0
 
 
+def wait_cleaned(api, run_id, wait_fn=None):
+    """REQ-1534: a waiter killed (SIGTERM, SIGINT) or failing before the run ends cancels that run instead of leaving it burning compute."""
+    cancel = lambda kind, rid: api.post("/api/2.2/jobs/runs/cancel", {"run_id": int(rid)})
+    ledger = os.path.join(tempfile.mkdtemp(prefix="ci_assets_"), "ledger.tsv")
+    with RunAssets("ci-%s" % run_id, cancel, ledger) as assets:
+        assets.register("run", run_id)
+        result = (wait_fn or wait)(api, run_id)
+        assets.release("run", run_id)
+        return result
+
+
 def main_gate(argv, apis=None):
     ap = argparse.ArgumentParser(prog="serverless_ci.py gate", description="REQ-1474 per-merge gate on serverless")
     ap.add_argument("--sha", help="full commit to gate (default: HEAD of --repo)")
@@ -296,7 +308,7 @@ def main(argv=None, api=None):
     print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
     if args.no_wait:
         return 0
-    ok, st = wait(api, run_id)
+    ok, st = wait_cleaned(api, run_id)
     print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
     print(run_report(api, run_id))
     return 0 if ok else 1

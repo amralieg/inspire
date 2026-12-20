@@ -100,3 +100,4 @@ class CreatedAppGuard(unittest.TestCase):
     def test_rc_install_runs_its_install_inside_the_guard(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "agent", "release", "rc_install.py")).read()
         self.assertIn("owned_cleanup.created_app_guard(", src)
+
