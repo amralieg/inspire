@@ -10,4 +10,4 @@ STALE python unit 7/10 v210_release_tools_test (5 cases): REQ-1479 (d5a37b422) c
 OPEN python unit 9/10 test_serverless_ci abortmod: passes locally (47/47); CI-image dependent, not reproduced
 OPEN python unit 8/10 v162_app_warehouse o06 (models() empty on CI shard only; passes alone locally): suspect shared LLM_ENDPOINT_HEALTH state polluted by an earlier test in the shard; bisect run pending
 OPEN checks job (notebook/size/embed/leak): "unpushed commit messages: 1 hit(s)" on the leak scan, not investigated
-WAITING github CI for scratch/c98_c111ci2fer1 read failed jobs when the run completes
+WAITING 50563027375 github read failed jobs when the run completes (branch merged with dev 84d185847, CI dispatched on scratch/c98_c111ci2fer2)
