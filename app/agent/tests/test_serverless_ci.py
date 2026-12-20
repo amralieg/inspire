@@ -500,3 +500,10 @@ def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                   archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
         assert api.posts, suite
+
+
+def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
+    """REQ-1475: the shipped v140_implement_test.py names psycopg only in a string; running the real drop on it must keep it."""
+    unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit")
+    kept, dropped = ci.drop_mentioning(unit, ["v140_implement_test.py"], "psycopg")
+    assert kept == ["v140_implement_test.py"] and dropped == []
