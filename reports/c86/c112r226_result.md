@@ -1,0 +1,7 @@
+REQ-226 NO-DEFECT on dev 125d413f3. Evidence:
+- app/backend/lib/inspireImplement.js:3622 appGrantees(): the App's own audience is read at run time from its ACL (appAudience, :3608); the workspace group admins is dropped (REQ-483), so no GRANT is ever generated TO `admins`; users maps to account users. The App service principal is never an audience member (comment at :3605).
+- app/backend/lib/sourceAccess.js:321 feeds appGrantees(appAudience(<live ACL>)); app/backend/implementRoutes.js:1594 builds each dialog entry per real grantee with appReadGrantFor(g, p) (only statements TO that principal pass).
+- Copy: inspireImplement.js:4173 opensAppSentence names a group as "People in <group> open the App <name> ..." and a person by name; the service-principal branch (implementRoutes.js:1604) names the App; PermissionRequired.jsx ADVANCED_LINE says who runs it ("pass it on to your Databricks admin"); grantAsk() shows "For <principal>".
+- Tests already on dev (fail-first/must-keep): backend/test/appReadsUser.test.js:270 (REQ-483: planted admins/users group rows produce no TO `admins` grant; real viewers kept) and backend/test/audienceSentence.test.js (group vs person copy, must-exclude "<group> opens"). Run: appReadsUser 13/13 pass, audienceSentence 3/3 pass (local, node).
+- The rc7 "admins" wording was the pre-f80540dd9 copy; dev's current code shows admins only as a named audience group in the sentence, never as a grantee. No code change; no App created or deleted; nothing run on serverless.
+DONE 1b63bdb84
