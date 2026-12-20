@@ -1,0 +1,153 @@
+{
+ "window_from": 1797757718722,
+ "profiles": {
+  "my-uae": {
+   "runs_listed": 85,
+   "runs_with_output": 85,
+   "capped": false,
+   "matches": {
+    "REQ-1483:float\\(None\\)": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1483:float\\(\\) argument must be [^\\\"]{0,60}NoneType": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:domain must be one word": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:core_tables must be a list": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:unterminated f-string literal": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:CANNOT_DETERMINE": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    }
+   }
+  },
+  "my-aws": {
+   "runs_listed": 74,
+   "runs_with_output": 74,
+   "capped": false,
+   "matches": {
+    "REQ-1483:float\\(None\\)": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1483:float\\(\\) argument must be [^\\\"]{0,60}NoneType": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:domain must be one word": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:core_tables must be a list": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:unterminated f-string literal": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:CANNOT_DETERMINE": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    }
+   }
+  },
+  "my-gcp": {
+   "runs_listed": 111,
+   "runs_with_output": 111,
+   "capped": false,
+   "matches": {
+    "REQ-1483:float\\(None\\)": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1483:float\\(\\) argument must be [^\\\"]{0,60}NoneType": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:domain must be one word": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:core_tables must be a list": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:unterminated f-string literal": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:CANNOT_DETERMINE": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    }
+   }
+  },
+  "my-adp": {
+   "runs_listed": 0,
+   "runs_with_output": 0,
+   "capped": false,
+   "matches": {
+    "REQ-1483:float\\(None\\)": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1483:float\\(\\) argument must be [^\\\"]{0,60}NoneType": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:domain must be one word": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1484:core_tables must be a list": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:unterminated f-string literal": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    },
+    "REQ-1485:CANNOT_DETERMINE": {
+     "count": 0,
+     "newest_run_id": null,
+     "newest_name": null
+    }
+   }
+  }
+ }
+}
