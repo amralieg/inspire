@@ -26,8 +26,10 @@ try {
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 90000 });
   await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
-  for (let k = 0; k < 8; k++) {
-    for (const f of await dlg.getByRole('button', { name: /How people start|Who uses|Data filters|Focus on/i }).all()) { if ((await f.getAttribute('aria-expanded').catch(() => null)) === 'false') await f.click().catch(() => {}); }
+  for (let k = 0; k < 14; k++) {
+    await page.getByText(/Loading the (steps|use case)/).first().waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {});
+    if (a.advanced && (await dlg.locator('[data-build-choice=advanced]').count())) { await dlg.locator('[data-build-choice=advanced] input').click(); await page.waitForTimeout(1500); r.advancedChosen = true; }
+    for (const f of await dlg.getByRole('button', { name: /How people start|Who uses|Data filters|Focus on|Advanced|Row filters|Data/i }).all()) { if ((await f.getAttribute('aria-expanded').catch(() => null)) === 'false') await f.click().catch(() => {}); }
     await page.waitForTimeout(1500);
     const txt = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ');
     if (a.drop && !r.drop && (await dlg.locator('[data-discover-filters]').count())) {
@@ -52,7 +54,7 @@ try {
     if (!(await n.count())) break;
     await n.first().click(); await page.waitForTimeout(2500);
   }
-  r.req389 = r.steps.some((s) => s.hasFilter) ? 'PASS' : 'FAIL'; r.filterOnSteps = r.steps.filter((s) => s.hasFilter).map((s) => s.k);
+  r.req389 = r.drop ? r.drop.rag : 'FAIL'; r.filterOnSteps = r.steps.filter((s) => s.hasFilter).map((s) => s.k); r.dataStepSeen = r.steps.some((s) => /Data & results|reads from each table/.test(s.text));
   if (a.press) {
     const btn = dlg.getByRole('button', { name: /All Good, Build it Now/ });
     await btn.waitFor({ timeout: 20000 });
