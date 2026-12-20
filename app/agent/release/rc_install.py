@@ -90,7 +90,7 @@ def stage_remote(w, tag, folder, mode, files):
         environment_key="default", max_retries=0, disable_auto_optimization=True)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
     say(f"staging job submitted: run {run} ({mode})")
-    done = wait(w, run)
+    done = wait_cleaned(w, run)
     output = retried(w.jobs.get_run_output, done.tasks[-1].run_id)
     result = done.state.result_state.value if done.state.result_state else None
     say(f"staging job ended: {result}; {(output.notebook_output.result if output.notebook_output else '') or output.error}")
@@ -186,7 +186,7 @@ def split_upload(w, path, folder):
         task_key="join", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/{join_name}", source=jobs.Source.WORKSPACE),
         environment_key="default", max_retries=0)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
-    done = wait(w, run_id)
+    done = wait_cleaned(w, run_id)
     result = done.state.result_state.value if done.state.result_state else None
     if result != "SUCCESS":
         raise SystemExit(f"assets join job {run_id} ended {result}; the parts are kept in {folder} for diagnosis")
@@ -326,6 +326,15 @@ def wait(w, run_id):
         if state.life_cycle_state and state.life_cycle_state.value in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
             return run
         time.sleep(20)
+
+
+def wait_cleaned(w, run_id):
+    """REQ-1534: a waiter killed (SIGTERM, SIGINT) or failing before the run ends cancels that run instead of leaving it consuming compute."""
+    with owned_cleanup.run_assets(f"rc-{os.getpid()}", lambda rid: w.jobs.cancel_run(int(rid))) as assets:
+        assets.register("run", run_id)
+        done = wait(w, run_id)
+        assets.release("run", run_id)
+        return done
 
 
 def output_text(w, run):
@@ -520,7 +529,7 @@ def run_install(args, w, app_name, work):
         run_id = submit(w, args.tag, folder, app_name, online=args.online)
         state_path.write_text(json.dumps({"run_id": run_id, "folder": folder}), encoding="utf-8")
         say(f"installer job submitted: run {run_id}")
-        run = wait(w, run_id)
+        run = wait_cleaned(w, run_id)
         say(f"installer job ended: {run.state.life_cycle_state.value} {run.state.result_state.value if run.state.result_state else None} "
             f"in {(run.end_time - run.start_time) // 1000} s")
     run_id = json.loads(state_path.read_text(encoding="utf-8"))["run_id"]

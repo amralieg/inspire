@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import subprocess
 import sys
 import time
@@ -21,6 +22,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "live_walk"))
+from owned_cleanup import run_assets  # noqa: E402  (REQ-1534)
 from v101_pull_ucs import _rows_to_dicts  # noqa: E402
 from v101_swarm_launch import BASE_WIDGETS as _SWARM_WIDGETS, _mint_session_id  # noqa: E402
 
@@ -109,21 +112,26 @@ def cmd_submit(ws, args, git_show) -> int:
     agents, runs = {}, []
     for agent, sha in (("OLD", args.old_sha), ("NEW", args.new_sha)):
         agents[agent] = {"sha": sha, "notebook_path": _import_notebook(ws, sha, directory, git_show)}
-    for agent in ("OLD", "NEW"):
-        for scope in scopes:
-            for rep in range(1, args.reps + 1):
-                sid = _mint_session_id()
-                params = {**BASE_WIDGETS, **_scope_widgets(scope),
-                          "02_inspire_database": args.inspire_db,
-                          # per-run name and path so OLD/NEW never share a business-name lock or output folder
-                          "00_business_name": f"ab_{agent.lower()}_{scope['id']}_{rep}",
-                          "11_generation_path": f"{directory}/out/{agent}/{scope['id']}/{rep}",
-                          "15_operation": "Discover Use Cases", "14_session_id": sid}
-                rid = _submit_run(ws, f"c35_ab_{agent}_{scope['id']}_{rep}_{sid[:8]}",
-                                  agents[agent]["notebook_path"], params)
-                runs.append({"agent": agent, "scope": scope["id"], "rep": rep, "session_id": sid, "run_id": rid,
-                             "state": "PENDING", "submitted_at": _now(), "ended_at": None})
-                print(f"[submit] {agent} {scope['id']} rep={rep} run_id={rid} sid={sid}", flush=True)
+    # REQ-1534: a submit loop that dies half way cancels the runs it started (a partial matrix is useless); on success the runs are released to cmd_watch.
+    with run_assets(f"c35ab-{os.getpid()}", lambda rid: ws.api_client.do("POST", "/api/2.1/jobs/runs/cancel", body={"run_id": int(rid)})) as assets:
+        for agent in ("OLD", "NEW"):
+            for scope in scopes:
+                for rep in range(1, args.reps + 1):
+                    sid = _mint_session_id()
+                    params = {**BASE_WIDGETS, **_scope_widgets(scope),
+                              "02_inspire_database": args.inspire_db,
+                              # per-run name and path so OLD/NEW never share a business-name lock or output folder
+                              "00_business_name": f"ab_{agent.lower()}_{scope['id']}_{rep}",
+                              "11_generation_path": f"{directory}/out/{agent}/{scope['id']}/{rep}",
+                              "15_operation": "Discover Use Cases", "14_session_id": sid}
+                    rid = _submit_run(ws, f"c35_ab_{agent}_{scope['id']}_{rep}_{sid[:8]}",
+                                      agents[agent]["notebook_path"], params)
+                    assets.register("run", rid)
+                    runs.append({"agent": agent, "scope": scope["id"], "rep": rep, "session_id": sid, "run_id": rid,
+                                 "state": "PENDING", "submitted_at": _now(), "ended_at": None})
+                    print(f"[submit] {agent} {scope['id']} rep={rep} run_id={rid} sid={sid}", flush=True)
+        for r in runs:
+            assets.release("run", r["run_id"])
     (out / "manifest.json").write_text(json.dumps({"agents": agents, "runs": runs}, indent=2))
     return 0
 

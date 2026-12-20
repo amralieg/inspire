@@ -21,7 +21,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
-from owned_cleanup import RunAssets  # noqa: E402  (REQ-1534: one run-stamped cleanup path)
+from owned_cleanup import run_assets  # noqa: E402  (REQ-1534: one run-stamped cleanup path)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -231,16 +231,26 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
 def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
+    with ci_assets("gate-%s-%d" % (sha[:8], os.getpid()), apis) as assets:
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, assets)
+
+
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, assets):
+    """REQ-1534: every submitted shard run is registered at once and released as it ends; a killed or crashing gate cancels the rest."""
     jobs, runs = gate_jobs(suites), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
         try:
-            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
+            rid = submit(args, apis[prof])
+            assets.register("run", "%s:%s" % (prof, rid))
+            runs.append({"suite": suite, "profile": prof, "run_id": rid, "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
     if no_wait:
         for r in runs:
+            if r["run_id"]:
+                assets.release("run", "%s:%s" % (r["profile"], r["run_id"]))
             out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
         return 0 if all(r["run_id"] for r in runs) else 1
     while any(r["res"] is None for r in runs):
@@ -248,6 +258,7 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
             if r["res"] is None:
                 done, ok, st = poll_state(apis[r["profile"]], r["run_id"])
                 if done:
+                    assets.release("run", "%s:%s" % (r["profile"], r["run_id"]))
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
         if any(r["res"] is None for r in runs):
             time.sleep(poll)
@@ -262,15 +273,24 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
     return 1 if rc else 0
 
 
-def wait_cleaned(api, run_id, wait_fn=None):
-    """REQ-1534: a waiter killed (SIGTERM, SIGINT) or failing before the run ends cancels that run instead of leaving it burning compute."""
-    cancel = lambda kind, rid: api.post("/api/2.2/jobs/runs/cancel", {"run_id": int(rid)})
-    ledger = os.path.join(tempfile.mkdtemp(prefix="ci_assets_"), "ledger.tsv")
-    with RunAssets("ci-%s" % run_id, cancel, ledger) as assets:
-        assets.register("run", run_id)
-        result = (wait_fn or wait)(api, run_id)
-        assets.release("run", run_id)
-        return result
+def ci_assets(stamp, apis, log=print):
+    """Run ids are '<profile>:<run id>' (apis: profile -> Cli) or a bare id with one api."""
+    def cancel(rid):
+        prof, _, num = rid.rpartition(":")
+        (apis[prof] if isinstance(apis, dict) else apis).post("/api/2.2/jobs/runs/cancel", {"run_id": int(num)})
+    return run_assets(stamp, cancel, log)
+
+
+def wait_cleaned(api, run_id, wait_fn=None, assets=None):
+    """REQ-1534: a waiter killed (SIGTERM, SIGINT) or failing before the run ends cancels that run instead of leaving it burning compute.
+    assets: an already entered RunAssets (main enters it before submit); otherwise one is opened here."""
+    if assets is None:
+        with ci_assets("ci-%s" % run_id, api) as own:
+            return wait_cleaned(api, run_id, wait_fn, own)
+    assets.register("run", run_id)
+    result = (wait_fn or wait)(api, run_id)
+    assets.release("run", run_id)
+    return result
 
 
 def main_gate(argv, apis=None):
@@ -300,15 +320,16 @@ def main(argv=None, api=None):
         return main_gate(argv[1:], api)
     args = parse_args(argv)
     api = api or Cli(args.profile)
-    try:
-        run_id = submit(args, api)
-    except ValueError as e:
-        print("NOT SUBMITTED: %s" % e, file=sys.stderr)
-        return 2
-    print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
-    if args.no_wait:
-        return 0
-    ok, st = wait_cleaned(api, run_id)
+    with ci_assets("ci-%s-%d" % (args.sha[:8], os.getpid()), api) as assets:  # entered before submit: a TERM during submit is already handled
+        try:
+            run_id = submit(args, api)
+        except ValueError as e:
+            print("NOT SUBMITTED: %s" % e, file=sys.stderr)
+            return 2
+        print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
+        if args.no_wait:
+            return 0
+        ok, st = wait_cleaned(api, run_id, None, assets)
     print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
     print(run_report(api, run_id))
     return 0 if ok else 1

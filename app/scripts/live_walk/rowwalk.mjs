@@ -61,8 +61,15 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   const res = lib.results(out, { walk: spec.id, title: spec.title });
   const browser = await lib.launch();
   let red = 0;
+  // REQ-1534: every build this walk submits is uninstalled through the product's uninstall route when the walk ends, fails or is killed.
+  const { currentToken } = await import('./walkToken.mjs');
+  const { createGuard, guarded, appUninstaller, SUBMIT_RE } = await import('./submitGuard.mjs');
+  const api = async (method, path, body) => { const r = await fetch(lib.APP + path, { method, headers: { Authorization: `Bearer ${currentToken()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); return { ok: r.ok, status: r.status, text: (await r.text()).slice(0, 300) }; };
+  const guard = createGuard({ uninstall: appUninstaller(api) }).install();
+  await guarded(guard, async () => {
   for (const viewport of a.viewport ? [a.viewport] : SCREENS) {
     const { context, page, log: rawLog } = await lib.openContext(browser, { viewport, theme: 'light' });
+    page.on('request', (r) => { if (r.method() === 'POST' && SUBMIT_RE.test(r.url())) guard.noteRequest(r.url(), r.postData() || ''); });
     let log = rawLog;
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
@@ -83,6 +90,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     res.rows.push(row);
     await context.close();
   }
+  });
   await browser.close();
   res.save();
   process.exit(red ? 1 : 0);

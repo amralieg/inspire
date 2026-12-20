@@ -7,7 +7,7 @@ A dry-run list is printed before any delete. Never select assets by prefix, glob
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME   # dry run: prints the plan only
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME --execute
 """
-import argparse, atexit, contextlib, os, re, signal, subprocess, sys, threading
+import argparse, atexit, contextlib, fcntl, os, re, signal, subprocess, sys, threading
 
 PROTECTED = re.compile(r"^(inspire-live-walk-sales|inspire-c98-mvp-)")
 WILDCARD = re.compile(r"[*?\[\]{}\s]")
@@ -94,33 +94,58 @@ def require_existing_app(name, exists):
 STAMPED_KINDS = ("dashboard", "genie", "alert", "job", "run")
 
 
-def sweep_ledger(ledger, run_id, delete, log=print):
-    """Deletes exactly the ledger rows stamped run_id (tab-separated run_id, kind, id); other run ids are never touched.
-    A failed delete is logged and kept in the ledger so a later sweep retries it. Returns the ids still left."""
-    if not run_id or not os.path.exists(ledger):
+@contextlib.contextmanager
+def _locked(ledger):
+    """REQ-1534: one exclusive flock on a sidecar file serialises every ledger read-modify-write (register, release, sweep)."""
+    with open(ledger + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def _rewrite(ledger, rows):
+    tmp = "%s.%d.tmp" % (ledger, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as handle:
+        handle.writelines("\t".join(row) + "\n" for row in rows)
+    os.replace(tmp, ledger)
+
+
+def _read_rows(ledger):
+    if not os.path.exists(ledger):
         return []
     with open(ledger, encoding="utf-8") as handle:
-        rows = [line.rstrip("\n").split("\t") for line in handle if line.strip()]
-    left, mine_left = [], []
-    for row in rows:
-        if len(row) == 3 and row[0] == run_id:
-            try:
-                delete(row[1], row[2])
-                log("  deleted %s %s (run %s)" % (row[1], row[2], run_id))
-                continue
-            except Exception as exc:
-                log("  FAILED to delete %s %s: %s" % (row[1], row[2], exc))
-                mine_left.append(row[2])
-        left.append(row)
-    with open(ledger, "w", encoding="utf-8") as handle:
-        handle.writelines("\t".join(row) + "\n" for row in left)
+        return [line.rstrip("\n").split("\t") for line in handle if line.strip()]
+
+
+def sweep_ledger(ledger, run_id, delete, log=print):
+    """Deletes exactly the ledger rows stamped run_id (tab-separated run_id, kind, id); other run ids are never touched.
+    A failed delete (any exception, a signal's SystemExit included) is logged and kept in the ledger so a later sweep retries it.
+    The lock is held per row for the rewrite only, never across a delete, so a concurrent run keeps appending. Returns the ids still left."""
+    if not run_id:
+        return []
+    with _locked(ledger):
+        mine = [row for row in _read_rows(ledger) if len(row) == 3 and row[0] == run_id]
+    mine_left = []
+    for row in mine:
+        try:
+            delete(row[1], row[2])
+            log("  deleted %s %s (run %s)" % (row[1], row[2], run_id))
+        except BaseException as exc:  # noqa: BLE001 - a second signal must not abort the sweep
+            log("  FAILED to delete %s %s: %r" % (row[1], row[2], exc))
+            mine_left.append(row[2])
+            continue
+        with _locked(ledger):
+            _rewrite(ledger, [r for r in _read_rows(ledger) if r != row])
     return mine_left
 
 
 class RunAssets:
     """REQ-1534: every dashboard, Genie space, alert and job (and in-flight run) a CI run, walk or benchmark creates is
     recorded with its run id stamp and deleted when the run ends: normal exit, exception, SIGTERM or SIGINT.
-    delete(kind, id) removes one asset. The ledger file is shared and append-only; only rows stamped with this run id are deleted."""
+    delete(kind, id) removes one asset. The ledger file is shared; every change to it holds a file lock; only rows stamped with this run id are deleted.
+    Signals are ignored while the sweep runs (a second TERM or Ctrl-C never aborts it) and the atexit backstop is removed only after the sweep returns."""
 
     def __init__(self, run_id, delete, ledger, log=print):
         if not run_id:
@@ -133,19 +158,25 @@ class RunAssets:
             refuse_app_create(asset_id)
         if kind not in STAMPED_KINDS:
             raise ValueError("unknown asset kind %r" % kind)
-        with open(self.ledger, "a", encoding="utf-8") as handle:
-            handle.write("%s\t%s\t%s\n" % (self.run_id, kind, asset_id))
+        with _locked(self.ledger):
+            with open(self.ledger, "a", encoding="utf-8") as handle:
+                handle.write("%s\t%s\t%s\n" % (self.run_id, kind, asset_id))
 
     def release(self, kind, asset_id):
         """The asset is already gone (for example a run that finished): drop its row without deleting."""
-        if os.path.exists(self.ledger):
-            with open(self.ledger, encoding="utf-8") as handle:
-                rows = [l for l in handle if l.rstrip("\n") != "%s\t%s\t%s" % (self.run_id, kind, asset_id)]
-            with open(self.ledger, "w", encoding="utf-8") as handle:
-                handle.writelines(rows)
+        with _locked(self.ledger):
+            _rewrite(self.ledger, [r for r in _read_rows(self.ledger) if r != [self.run_id, kind, str(asset_id)]])
 
     def cleanup(self):
-        return sweep_ledger(self.ledger, self.run_id, self.delete, self.log)
+        saved = {}
+        if threading.current_thread() is threading.main_thread():
+            for sig in (signal.SIGTERM, signal.SIGINT):
+                saved[sig] = signal.signal(sig, signal.SIG_IGN)
+        try:
+            return sweep_ledger(self.ledger, self.run_id, self.delete, self.log)
+        finally:
+            for sig, old in saved.items():
+                signal.signal(sig, old)
 
     def _on_signal(self, signum, _frame):
         self.log("signal %s: cleaning up run %s" % (signum, self.run_id))
@@ -161,8 +192,8 @@ class RunAssets:
     def __exit__(self, *exc):
         try:
             self.cleanup()
-        finally:
             atexit.unregister(self.cleanup)
+        finally:
             for sig, old in self._old.items():
                 signal.signal(sig, old)
         return False
@@ -172,9 +203,31 @@ CLI_DELETE = {"dashboard": ["lakeview", "trash"], "genie": ["genie", "trash-spac
               "job": ["jobs", "delete"], "run": ["jobs", "cancel-run"]}
 
 
+def run_ledger():
+    """One known per-user ledger for in-flight runs, so a run kept after a failed cancel can be swept with --sweep-run and no temp dir leaks per run."""
+    import tempfile
+    d = os.path.join(tempfile.gettempdir(), "run_assets_%d" % os.getuid())
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, "ledger.tsv")
+
+
+def run_assets(stamp, cancel, log=print):
+    """REQ-1534: RunAssets for in-flight runs; cancel(run_id) cancels one. A failed cancel prints the ledger and the sweep command."""
+    ledger = run_ledger()
+
+    def logged(msg):
+        log(msg)
+        if "FAILED" in msg:
+            log("  kept in %s: owned_cleanup.py --ledger %s --sweep-run %s --profile <profile>" % (ledger, ledger, stamp))
+    return RunAssets(stamp, lambda kind, rid: cancel(rid), ledger, logged)
+
+
 def cli_deleter(profile):
     def delete(kind, asset_id):
-        subprocess.run(["databricks", *CLI_DELETE[kind], asset_id, "--profile", profile], check=True)
+        prof = profile
+        if kind == "run" and ":" in asset_id:  # a gate's run rows are "<profile>:<run id>"
+            prof, _, asset_id = asset_id.rpartition(":")
+        subprocess.run(["databricks", *CLI_DELETE[kind], asset_id, "--profile", prof], check=True)
     return delete
 
 

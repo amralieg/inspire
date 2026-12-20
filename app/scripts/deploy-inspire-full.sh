@@ -73,6 +73,29 @@ echo "==> 1) Build release $TAG into $RELEASE_DIR"
 rm -rf "$RELEASE_DIR"
 python3 "$APP_ROOT/installer/release.py" build --assets "$INSPIRE_ASSETS_DIR" --out "$RELEASE_DIR" --tag "$TAG"
 
+# REQ-1534: submit a one-time run and wait for it; a killed script (TERM, INT) or any exit before the run ends cancels it instead of leaving it consuming compute.
+RUN_IN_FLIGHT=""
+cancel_in_flight_run() { if [ -n "$RUN_IN_FLIGHT" ]; then "${DB[@]}" jobs cancel-run "$RUN_IN_FLIGHT" >/dev/null 2>&1 || true; fi; }
+trap cancel_in_flight_run EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+submit_and_wait() {  # $1 = request json file, $2 = timeout in seconds
+  local rid state deadline=$((SECONDS + $2))
+  rid="$("${DB[@]}" jobs submit --json "@$1" --no-wait -o json | python3 -c "import json, sys; print(json.load(sys.stdin)['run_id'])")"
+  RUN_IN_FLIGHT="$rid"
+  while :; do
+    state="$("${DB[@]}" jobs get-run "$rid" -o json | python3 -c "import json, sys; s = json.load(sys.stdin)['state']; print(s.get('life_cycle_state', ''), s.get('result_state', ''))")"
+    case "$state" in
+      TERMINATED*|SKIPPED*|INTERNAL_ERROR*) break ;;
+    esac
+    if [ "$SECONDS" -ge "$deadline" ]; then echo "run $rid did not finish in $2 s"; return 1; fi
+    sleep 15
+  done
+  RUN_IN_FLIGHT=""
+  if [ "$state" = "TERMINATED SUCCESS" ]; then return 0; fi
+  echo "run $rid ended: $state"; return 1
+}
+
 USER_EMAIL="$( "${DB[@]}" current-user me -o json | python3 -c "import json,sys; print(json.load(sys.stdin)['userName'])")"
 FOLDER="/Workspace/Users/${USER_EMAIL}/inspire-install"
 STAGED=()
@@ -113,7 +136,7 @@ PY
   rm -f "$STAGE_NOTEBOOK"
   STAGE_JSON="$(mktemp)"
   python3 -c "import json, sys; json.dump({'run_name': 'inspire-stage-files', 'tasks': [{'task_key': 'stage', 'notebook_task': {'notebook_path': sys.argv[2], 'base_parameters': {'source': sys.argv[3], 'target': sys.argv[4], 'names': sys.argv[5]}}, 'environment_key': 'default', 'max_retries': 0}], 'environments': [{'environment_key': 'default', 'spec': {'client': '2'}}]}, open(sys.argv[1], 'w'))" "$STAGE_JSON" "$FOLDER/inspire_stage_files" "${INSPIRE_STAGE_VOLUME%/}" "$FOLDER" "$(IFS=,; echo "${STAGED[*]}")"
-  "${DB[@]}" jobs submit --json "@${STAGE_JSON}" --timeout 20m
+  submit_and_wait "$STAGE_JSON" 1200
   rm -f "$STAGE_JSON"
 fi
 
@@ -122,7 +145,7 @@ SUBMIT_JSON="$(mktemp)"
 python3 -c "import json, sys; json.dump({'run_name': 'inspire-installer', 'tasks': [{'task_key': 'installer', 'notebook_task': {'notebook_path': sys.argv[2]}, 'environment_key': 'default', 'max_retries': 0, 'disable_auto_optimization': True}], 'environments': [{'environment_key': 'default', 'spec': {'client': '2'}}]}, open(sys.argv[1], 'w'))" "$SUBMIT_JSON" "$FOLDER/inspire_installer"
 # C93-CLEANUP-COLLISION: record the App name this machine installs before the job is submitted.
 python3 "$APP_ROOT/scripts/live_walk/owned_cleanup.py" --ledger "${INSPIRE_CLEANUP_LEDGER:-$APP_ROOT/dist/owned_cleanup_ledger.txt}" --record "${INSPIRE_APP_NAME:-inspire-ai}"
-"${DB[@]}" jobs submit --json "@${SUBMIT_JSON}" --timeout 45m
+submit_and_wait "$SUBMIT_JSON" 2700
 rm -f "$SUBMIT_JSON"
 
 echo ""

@@ -16,6 +16,10 @@ import os
 import sys
 import time
 import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "live_walk"))
+from owned_cleanup import run_assets  # noqa: E402  (REQ-1534)
 
 ENVIRONMENT_KEY = "Default"
 ENVIRONMENT_VERSION = "4"
@@ -70,39 +74,43 @@ def run_probe(ws, notebook_path, n, out, sleep=time.sleep, clock=time.time):
     os.makedirs(out, exist_ok=True)
     _upload_probe(ws, notebook_path)
     tag = uuid.uuid4().hex[:8]
-    pending = {}
-    for i in range(n):
-        submitted = clock()
-        run_id = _submit(ws, notebook_path, f"startup_probe_{tag}_{i:02d}")
-        pending[run_id] = submitted
-    rows = []
-    while pending:
-        for run_id in list(pending):
-            run = ws.jobs.get_run(run_id)
-            life = str(getattr(run.state, "life_cycle_state", ""))
-            if "TERMINATED" not in life and "INTERNAL_ERROR" not in life and "SKIPPED" not in life:
-                continue
-            submitted = pending.pop(run_id)
-            row = {
-                "run_id": run_id,
-                "submitted_at": submitted,
-                "started_at": (run.start_time or 0) / 1000.0 or None,
-                "ended_at": (run.end_time or 0) / 1000.0 or None,
-                "first_cell_at": None,
-                "startup_s": None,
-                "state": "failed",
-            }
-            if "SUCCESS" in str(getattr(run.state, "result_state", "")):
-                try:
-                    out_ = ws.jobs.get_run_output(run.tasks[0].run_id)
-                    row["first_cell_at"] = float(out_.notebook_output.result)
-                    row["startup_s"] = row["first_cell_at"] - submitted
-                    row["state"] = "ok"
-                except Exception as e:  # noqa: BLE001
-                    row["error"] = str(e)[:200]
-            rows.append(row)
-        if pending:
-            sleep(POLL_SLEEP_S)
+    # REQ-1534: a killed or failing probe cancels the runs still in flight.
+    with run_assets(f"probe-{tag}", lambda rid: ws.jobs.cancel_run(int(rid))) as assets:
+        pending = {}
+        for i in range(n):
+            submitted = clock()
+            run_id = _submit(ws, notebook_path, f"startup_probe_{tag}_{i:02d}")
+            assets.register("run", run_id)
+            pending[run_id] = submitted
+        rows = []
+        while pending:
+            for run_id in list(pending):
+                run = ws.jobs.get_run(run_id)
+                life = str(getattr(run.state, "life_cycle_state", ""))
+                if "TERMINATED" not in life and "INTERNAL_ERROR" not in life and "SKIPPED" not in life:
+                    continue
+                submitted = pending.pop(run_id)
+                assets.release("run", run_id)
+                row = {
+                    "run_id": run_id,
+                    "submitted_at": submitted,
+                    "started_at": (run.start_time or 0) / 1000.0 or None,
+                    "ended_at": (run.end_time or 0) / 1000.0 or None,
+                    "first_cell_at": None,
+                    "startup_s": None,
+                    "state": "failed",
+                }
+                if "SUCCESS" in str(getattr(run.state, "result_state", "")):
+                    try:
+                        out_ = ws.jobs.get_run_output(run.tasks[0].run_id)
+                        row["first_cell_at"] = float(out_.notebook_output.result)
+                        row["startup_s"] = row["first_cell_at"] - submitted
+                        row["state"] = "ok"
+                    except Exception as e:  # noqa: BLE001
+                        row["error"] = str(e)[:200]
+                rows.append(row)
+            if pending:
+                sleep(POLL_SLEEP_S)
     with open(os.path.join(out, "startup.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")

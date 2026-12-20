@@ -4,6 +4,7 @@
 // Usage (submit_walk.py): walk1469.mjs wk53r5 -- --session ID --uc AI045UC005 --database cat.schema --warehouse ID [--max-min 4] [--read-only: no submit, only read status] [--keep: no uninstall]
 import { args, results, APP } from './walklib.mjs';
 import { currentToken } from './walkToken.mjs';
+import { createGuard, guarded, appUninstaller } from './submitGuard.mjs';
 import { runStatesOf, UNINSTALL_PATH, uninstallFailure, waitingDetail, noVersion, noVersionDetail, statusRefused } from './walk1469States.mjs';
 
 const a = args();
@@ -25,17 +26,22 @@ const row = (id, title, failures, detail) => { const r = { id, title, rag: failu
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || (r.json.latest || {}).status || '').toLowerCase() }; };
 const DONE = /^(ready|ready_with_warnings|failed|uninstalled)/;
 
+// REQ-1534: a failed row, a crash, a timeout or SIGTERM/SIGINT still uninstalls the version this walk submitted (--keep is the user's choice to keep it).
+const target = { session_id: a.session, inspire_database: a.database, warehouse_id: a.warehouse, use_case_id: a.uc };
+const guard = createGuard({ uninstall: appUninstaller(api) }).install();
+const code = await guarded(guard, async () => {
 let finished = null;
 let readOnly = Boolean(a['read-only']);
-if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); process.exit(1); } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
+if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); return 1; } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
 if (!readOnly) {
   const s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
+  if (!a.keep) guard.note(target);
   row('R00_submit', 'implement/submit without an App is accepted', s.ok ? [] : [`submit ${s.status} ${s.text.slice(0, 300)}`], `status ${s.status}`);
-  if (!s.ok) { res.save(); process.exit(1); }
+  if (!s.ok) { res.save(); return 1; }
 }
 const t0 = Date.now();
 for (;;) { const s = await statusOf(); if (DONE.test(s.st)) { finished = s; break; } if (Date.now() - t0 > MAX_MS) break; await sleep(10000); }
-if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); process.exit(2); }
+if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); return 2; }
 const body = JSON.stringify(finished.r.json);
 const live = await api('GET', `/api/inspire/implement/live?${dbq()}`);
 const all = body + live.text;
@@ -50,7 +56,10 @@ if (!a.keep && /^ready/.test(finished.st)) {
   const u = await api('POST', `${UNINSTALL_PATH}?${dbq()}`, {});
   let s = null; const t1 = Date.now();
   while (u.ok && Date.now() - t1 < 180000) { s = await statusOf(); if (/uninstalled|failed/.test(s.st)) break; await sleep(10000); }
+  if (u.ok && s && /uninstalled/.test(s.st)) guard.done(target);
   row('R03_cleanup', 'D-33 the version is uninstalled', u.ok && s && /uninstalled/.test(s.st) ? [] : uninstallFailure(u, s ? s.st : ''), '');
 }
 res.save();
-process.exit(res.rows.every((r) => r.rag === 'PASS') ? 0 : 1);
+return res.rows.every((r) => r.rag === 'PASS') ? 0 : 1;
+});
+process.exit(code);
