@@ -8,4 +8,4 @@ Lines added/removed: src 0/0, tests 0/0 (the existing fail-first tests already c
 Live walk: not needed to close; the coordinator's 1 h sweep for the failure class is the live check.
 Cleanup: no Apps, jobs, alerts, dashboards or Genie spaces created.
 
-DONE 473b212f4
+DONE cc9285540
