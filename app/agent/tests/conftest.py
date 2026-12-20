@@ -126,15 +126,18 @@ def agent_ns():
 
 @pytest.fixture(autouse=True)
 def _restore_shared_agent_ns(request):
-    if "agent_ns" not in request.fixturenames:
-        yield
-        return
-    ns = request.getfixturevalue("agent_ns")
-    saved = dict(ns)
+    """REQ-0048: restore every cached shared namespace after each test, not only when the test asks for `agent_ns`.
+    Files with their own `ns` fixture over `load_agent_namespace()` hand out the same dict; a rebind there (v140 `_inspire`
+    binds implement_app_models) leaked into later tests (v162 test_c47_cuj_c_o06 failed in python unit shard 8/10)."""
+    if "agent_ns" in request.fixturenames:
+        request.getfixturevalue("agent_ns")
+    shared = list(_agentload._NS_CACHE.values())
+    saved = [dict(ns) for ns in shared]
     yield
-    for name in [name for name in ns if name not in saved]:
-        del ns[name]
-    ns.update(saved)
+    for ns, snap in zip(shared, saved):
+        for name in [name for name in ns if name not in snap]:
+            del ns[name]
+        ns.update(snap)
 
 
 @pytest.fixture
