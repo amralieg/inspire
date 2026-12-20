@@ -104,7 +104,7 @@ function planMessages({ table, columns, useCase = null, rows = null }) {
     'Use only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.',
     `Drivers and inputs: ${DEF.drivers.map((d) => `${d.id} (${d.inputs.map((i) => `${i.id}:${i.kind}`).join(', ')})`).join('; ')}`,
     'For time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.',
-    'Every count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.',
+    'Every count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.',
     'Plan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user\'s own input always wins.',
   ].join('\n');
   const numeric = columns.filter((c) => NUMERIC.test(String(c.data_type))).map(nameOf);
@@ -168,10 +168,8 @@ function planFrom(data, columns, groupBy = '', rows = null) {
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
         // REQ-768: with the facts read (rows), a proposed number is a basis only when its why names the row count or a numeric column; any other is marked assumed.
         const why = text(a.why, 160);
-        const based = why && (rows === null || namesFact(why, ROWS_ONLY.includes(input.id) || input.kind === 'pct' ? [] : columns, rows));
-        // REQ-768 (fix768c): a revenue or spend total whose why gives its own figures (a made-up count times a made-up price) and names no row count or numeric column is a guess: no number, "not known: set it", never the model's figure. A why with no figures of its own keeps the model's number, marked assumed (the value range check tunes it).
-        const guess = !based && NO_BASIS.includes(input.id) && /\d/.test(why);
-        asked.set(input.id, askOf(def, input, { source: 'estimate', default: guess ? 0 : Number(a.default), why: based ? why : (why && !guess ? `${why} (${assumedWhy(input.id)})` : assumedWhy(input.id)), ...(based ? {} : { assumed: true }) }));
+        const based = why && (rows === null || namesFact(why, ROWS_ONLY.includes(input.id) ? [] : columns, rows));
+        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: based ? why : (why ? `${why} (${assumedWhy(input.id)})` : assumedWhy(input.id)), ...(based ? {} : { assumed: true }) }));
       }
     }
     return { id: def.id, label: text(d.label, 200) || def.label, verb: VERBS[def.id], on: d.on === true, why: text(d.why, 200),

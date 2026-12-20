@@ -26,8 +26,7 @@ export function planProblems(steps = STEPS) {
 
 // Run the plan: handlers[id](ctx) returns { ok, failures[], detail }. A throw or a missing handler is a FAIL; once a step is red every later step is BLOCKED
 // (a vibe change on a failed build proves nothing). Refuses to run an incomplete plan.
-/** REQ-1479 (D-33): opts.cleanup deletes the App the walk created when the uninstall step did not pass (an earlier red step leaves it BLOCKED); the outcome is on the uninstall row. */
-export async function runPlan(steps, handlers, ctx = {}, opts = {}) {
+export async function runPlan(steps, handlers, ctx = {}) {
   const bad = planProblems(steps);
   if (bad.length) throw new Error(`lifecycle plan incomplete: ${bad.join('; ')}`);
   const rows = [];
@@ -42,111 +41,5 @@ export async function runPlan(steps, handlers, ctx = {}, opts = {}) {
     rows.push({ id: s.id, title: s.title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: r.detail || '' });
     if (failures.length) stop = s.id;
   }
-  const un = rows.find((r) => r.id === 'L07-uninstall');
-  if (un && un.rag !== 'PASS' && ctx.appSubmitted && opts.cleanup) {
-    try { await opts.cleanup(ctx); un.cleanup = 'deleted'; } catch (e) { un.cleanup = `failed: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
-  }
   return rows;
-}
-
-/** The /api/run params of the discovery launch, keyed by the agent's own widget names (01_uc_metadata is required; an unknown key is dropped by the agent). */
-/** The POST /api/run body, as the frontend sends it: params plus warehouse_id (without it the App reads the metadata snapshot on its default warehouse, which the person may not be able to use). */
-export function launchBody({ warehouse, ...rest }) {
-  return { params: discoveryParams(rest), warehouse_id: warehouse };
-}
-
-export function discoveryParams({ business, db, tables, out }) {
-  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out };
-}
-
-/** POST /api/run answers 202 { state: 'starting', launch_id } while the workspace is slow; follow GET /api/run/launch/:id until it holds the run (mirrors frontend/src/lib/launchPoll.js). send(path) returns { status, ok, json, text }. */
-export async function followLaunch(first, send, { pollMs = 2000, maxMs = 600000 } = {}) {
-  const t0 = Date.now();
-  let r = first;
-  while (r && r.json && r.json.state === 'starting' && r.json.launch_id && Date.now() - t0 < maxMs) {
-    await new Promise((resolve) => setTimeout(resolve, pollMs));
-    r = await send(`/api/run/launch/${encodeURIComponent(r.json.launch_id)}`);
-  }
-  return r;
-}
-
-/** The App log lines that name why a launch could not write its metadata snapshot (the 502 hides the cause): the last few "metadata snapshot:" warnings. */
-export function snapshotLogLines(text, max = 5) {
-  return String(text || '').split('\n').filter((l) => /metadata snapshot:/.test(l)).slice(-max).map((l) => l.trim().slice(0, 300));
-}
-
-/** The id of the first use case the discovered session holds (GET /api/inspire/usecases rows carry it as `id`); '' when there is none. Ids are not always N01-U01, so a build step must use the session's own. */
-export function firstUseCaseId(json) {
-  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
-  const u = list[0] || {};
-  return String(u.id || u.use_case_id || '');
-}
-
-/** Every use case id the discovered session holds, in order. */
-export function useCaseIds(json) {
-  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
-  return list.map((u) => String((u && (u.id || u.use_case_id)) || '')).filter(Boolean);
-}
-
-/** True when a submit was turned away by the one-build-at-a-time 409 "spec vN is still <active>". This walk sends one first submit per use case, so a use case that answers it
- *  already holds a version another walker queued on the shared Inspire database (SEC-07: every caller of an App uses the App's own database, so walkers see each other's
- *  sessions); the walk builds on the session's next use case instead of waiting on a build that is not its own. */
-export function takenByAnotherBuild(r) {
-  const msg = String((r && r.json && r.json.error) || (r && r.text) || '');
-  return !!r && r.status === 409 && /spec v\d+ is still (queued|filling|previewing|building_outputs|checking)\b/.test(msg);
-}
-
-/** Submit the first build on the first use case no other walker holds. submit(id) returns { status, ok, json, text }; returns { id, r } for the use case built, or { id: '', r } with the last refusal. */
-export async function submitOnFreeUseCase(ids, submit) {
-  let last = { status: 0, ok: false, json: {}, text: 'no use case id' };
-  for (const id of ids) {
-    last = await submit(id);
-    if (last.ok || !takenByAnotherBuild(last)) return { id: last.ok ? id : '', r: last, tried: id };
-  }
-  return { id: '', r: last, tried: '' };
-}
-
-/** The discovery session this walk started: the shared Inspire database lists every walker's sessions, so match the unique business name the walk sent, never the first row. */
-export function ownSession(list, business) {
-  return (Array.isArray(list) ? list : []).find((s) => s && String(s.business_name || '') === String(business)) || null;
-}
-
-/** A session is finished when it reports 100%, or a terminal status (done, complete, finished, failed). 'ready' is not terminal: the notebook writes it on every progress flush (REQ-1469). */
-export function sessionFinished(se) {
-  return Number((se || {}).completed_percent) >= 100 || /^(done|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
-}
-
-// REQ-515: a build wait that times out names the last status body it saw, so a red L04 says what status it sat in instead of "timed out".
-export function timeoutDetail(what, last) {
-  return `timed out waiting for ${what}; last status: ${last == null ? 'none read' : JSON.stringify(last).slice(0, 300)}`;
-}
-
-// REQ-515: a 401/403 on a poll is a lost sign-in, never "still building"; name it at once instead of polling an empty body for the whole wait.
-export function authLost(r) {
-  return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
-}
-// REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
-export function appServedVerdict(statusBody, version) {
-  const a = (statusBody || {}).app_status;
-  if (!a) return ['the status body has no app_status'];
-  if (a.ok === false) return [`the built App is unreadable: ${a.error || ''}`];
-  const f = [];
-  if (a.app_state !== 'RUNNING') f.push(`App state ${a.app_state || 'unknown'}, not RUNNING`);
-  if (a.deployment_state !== 'SUCCEEDED') f.push(`deployment ${a.deployment_state || 'unknown'}, not SUCCEEDED`);
-  if (Number(a.spec_version) !== Number(version)) f.push(`the App serves version ${a.spec_version}, not the vibe's ${version}`);
-  return f;
-}
-/** REQ-189: the reason a build failed, from the status body's own messages (status_message, error, run state_message) and never its spec_json. */
-export function buildFailureDetail(body) {
-  const found = [];
-  const walk = (v, key) => {
-    if (!v || typeof v !== 'object' || key === 'spec_json') return;
-    for (const [k, x] of Object.entries(v)) {
-      if (typeof x === 'string' && x && /^(status_message|error|state_message|message|reason)$/.test(k)) found.push(`${k}: ${x.slice(0, 300)}`);
-      else walk(x, k);
-    }
-  };
-  walk(body || {}, '');
-  const st = String((body || {}).status || ((body || {}).latest || {}).status || '');
-  return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
 }

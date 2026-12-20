@@ -893,14 +893,6 @@ def _create_app(api, app_name, description, scopes):
     return resp, ""
 
 
-def _app_exists(api_get, app_name):
-    """REQ-1419: a workspace at its App limit refuses the create with a limit error, not "already exists"; an App that reads back is updated in place."""
-    try:
-        return bool((api_get(f"/api/2.0/apps/{app_name}") or {}).get("name"))
-    except Exception:
-        return False
-
-
 def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
     sleep = sleep or time.sleep
     resp = api("POST", f"/api/2.0/apps/{app_name}/update", {"update_mask": ",".join(fields), "app": dict(fields, name=app_name)})
@@ -1377,30 +1369,13 @@ def step_schema_and_notebooks(ctx):
     ctx["GENERATE_DEMO_DEST"] = generate_demo_dest
 
 
-DEPLOY_WAIT_MINUTES = 20
-COMPUTE_WAIT_MINUTES = 30
-WAIT_POLL_SECONDS = 10
-WAIT_PROGRESS_SECONDS = 120
-
-
-def _wait_polls(minutes):
-    return minutes * 60 // WAIT_POLL_SECONDS
-
-
-def _wait_progress(what, poll, state):
-    """One line every 2 minutes while an install wait runs (poll is 0-based)."""
-    elapsed = (poll + 1) * WAIT_POLL_SECONDS
-    if elapsed % WAIT_PROGRESS_SECONDS == 0:
-        print(f"  Still waiting for {what} ({elapsed // 60} min, {state})")
-
-
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
         raise RuntimeError(f"Deploy failed: {_api_message(resp)}")
     deploy_id = resp.json().get("deployment_id", "")
     said = ""
-    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
+    for _ in range(30):
         data = api_get(f"/api/2.0/apps/{app_name}")
         pending, active = data.get("pending_deployment", {}), data.get("active_deployment", {})
         deployment = (
@@ -1417,9 +1392,8 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             return deploy_id, app_url
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
-        _wait_progress("the deployment", poll, state)
-        time.sleep(WAIT_POLL_SECONDS)
-    raise RuntimeError(f"The App {app_name} was still deploying after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+        time.sleep(10)
+    raise RuntimeError(f"The App {app_name} was still deploying after 5 minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
 def step_create_app_and_find_sp(ctx):
@@ -1468,7 +1442,7 @@ def step_create_app_and_find_sp(ctx):
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower() or _app_exists(api_get, app_name):
+    elif "already exists" in resp.text.lower():
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
@@ -1494,7 +1468,7 @@ def step_create_app_and_find_sp(ctx):
     compute_ready = False
     start_requested = False
     said = ""
-    for poll in range(_wait_polls(COMPUTE_WAIT_MINUTES)):
+    for _ in range(30):
         info = api_get(f"/api/2.0/apps/{app_name}")
         app_url = _noted_app_url(app_url, info)
         state = info.get("compute_status", {}).get("state", "?")
@@ -1510,12 +1484,11 @@ def step_create_app_and_find_sp(ctx):
         if state != said:
             print(f"  Compute: {state}")
             said = state
-        _wait_progress("the App compute", poll, state)
-        time.sleep(WAIT_POLL_SECONDS)
+        time.sleep(10)
 
     if not compute_ready:
         raise RuntimeError(
-            f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
             f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
         )
 
@@ -1996,22 +1969,6 @@ def _shared_output_access(api, notebook_path, sp):
         return True, f"CAN_MANAGE on {folder} for {sp}, the folder a run falls back to when a person's own folder cannot take the App: ✅"
     return False, (f"{sp} cannot write {folder} ({_api_message(resp)}), so a run has no folder the App can always write. "
                    f"A workspace admin can give {sp} Can Manage on it")
-
-
-OWN_OUTPUT_FOLDER_NAME = "inspire_output"  # the backend's default output folder under a person's home (FALLBACK_FOLDER in ucReads.js)
-
-
-def _own_inspire_output_access(api, person, sp):
-    """REQ-1476: Generate docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
-    for the installing person and gives the principal CAN_MANAGE on it (the same grant helper as every other folder), instead of a 404 on save."""
-    if not person or "/" in person or person in (".", ".."):
-        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Generate docs may not save until {sp} has Can Manage on that folder"
-    folder = f"/Users/{person}/{OWN_OUTPUT_FOLDER_NAME}"
-    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
-    if made.status_code != 200:
-        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Generate docs may not save there. "
-                f"A workspace admin can create it and give {sp} Can Manage on it")
-    return _app_folder_access(api, folder, sp)
 
 
 MVP_FOLDER_NAME = "mvp"  # the folder every Implement build writes to; the agent's IMPLEMENT_ROOT_DIR is the same name (C67-MVP-BUILD-FAIL)
@@ -2619,7 +2576,6 @@ def step_grant_permissions(ctx):
             print(line)
         shared_ok, shared_said = _shared_output_access(api, ctx["NOTEBOOK_PATH"], sp)
         print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
-        print(f"  {_own_inspire_output_access(api, ctx.get('USER_EMAIL'), sp)}")
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)

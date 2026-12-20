@@ -7,7 +7,6 @@ const path = require('path');
 const { APP_DIR } = require('./appPaths');
 const { AGENT_NOTEBOOKS } = require('./inspireJobParams');
 const { accessDenied } = require('./permissionError');
-const { parseExactJson } = require('./exactJson');
 
 const AGENT_LIB = 'inspire_lib.py';
 const NOTEBOOK_NAMES = [AGENT_NOTEBOOKS.discover, AGENT_NOTEBOOKS.generate];
@@ -24,17 +23,6 @@ function agentFilePath(dir, file) {
   const shipped = path.join(dir, file);
   const sidecar = path.join(dir, sidecarName(file));
   return !fs.existsSync(shipped) && file.endsWith('.ipynb') && fs.existsSync(sidecar) ? sidecar : shipped;
-}
-
-/** The preview facts of a shipped notebook. The file is always a Jupyter notebook; where the installer wrote it as agent_notebooks/<name>.ipynb.json the path no longer ends in .ipynb, so the name decides, never the path. */
-function notebookInfo(filePath, name) {
-  const nb = parseExactJson(fs.readFileSync(filePath, 'utf8'));
-  const cells = nb.cells || [];
-  const kernel = nb.metadata?.kernelspec?.language || 'python';
-  return {
-    file: name, size: fs.statSync(filePath).size, format: 'JUPYTER', entry_count: 1,
-    notebooks: [{ name, language: kernel, cell_count: cells.length, code_cells: cells.filter((c) => c.cell_type === 'code').length, markdown_cells: cells.filter((c) => c.cell_type === 'markdown').length }],
-  };
 }
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
@@ -125,4 +113,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { notebookInfo, agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, publishOrReuse, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, publishOrReuse, agentFingerprint, AGENT_FILES, AGENT_LIB };

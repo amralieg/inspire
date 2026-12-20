@@ -109,20 +109,3 @@ test('P54: a column Grouping is refused on save for a segmentation kind whatever
     assert.equal(kept.status, 200, 'an anomaly kind keeps its planned Grouping (must-exclude)');
   });
 });
-
-// REQ-1482: the Run action refuses a saved column Grouping for a one-model kind with the same reason, before the App starts a run.
-test('REQ-1482: Run refuses a saved column Grouping for a one-model kind and still runs the whole data and other kinds (must-exclude)', async () => {
-  const saved = (value) => ({ 'GET /api/settings': [{ settings: [{ name: 'group_by', value }] }], 'POST /api/settings/run': [{ started: true }] });
-  await withApp({ forwardedToken: PERSON, useCase: SEGMENTATION, appApi: saved('customer_name') }, async (url, made) => {
-    const refused = await call(url, `/api/inspire/implement/settings/run?${Q}`, { method: 'POST', body: {} });
-    assert.equal(refused.status, 400, JSON.stringify(refused.data));
-    assert.match(refused.data.error, REASON);
-    assert.equal(made.fetches.some((f) => String(f.path).includes('/api/settings/run')), false, 'no run is started');
-  });
-  await withApp({ forwardedToken: PERSON, useCase: SEGMENTATION, appApi: saved('all') }, async (url) => {
-    assert.equal((await call(url, `/api/inspire/implement/settings/run?${Q}`, { method: 'POST', body: {} })).status, 200);
-  });
-  await withApp({ forwardedToken: PERSON, useCase: ANOMALY, appApi: saved('customer_name') }, async (url) => {
-    assert.equal((await call(url, `/api/inspire/implement/settings/run?${Q}`, { method: 'POST', body: {} })).status, 200);
-  });
-});

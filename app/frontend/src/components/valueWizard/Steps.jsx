@@ -51,7 +51,7 @@ export function StepKinds({ plan, answers, onToggle }) {
           const on = Boolean(answers.drivers[d.id]?.on);
           return (
             <label key={d.id} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
-              <input type="checkbox" aria-label={`Include ${d.label}`} data-driver-id={d.id} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
+              <input type="checkbox" aria-label={`Include ${d.label}`} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
               <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id] || Sparkles; return <I size={20} />; })()}</span>
               <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{rangesAsMoney(d.why, answers.currency)}</span>
                 <span className="mt-0.5 block text-sm font-semibold uppercase tracking-wide text-text-secondary">{d.verb}</span></span>

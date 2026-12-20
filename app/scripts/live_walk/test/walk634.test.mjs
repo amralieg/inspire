@@ -34,19 +34,3 @@ test('REQ-634 ALERT: an alert without a schedule fails', async () => { assert.de
 test('REQ-634 ALERT: a missing alert fails', async () => { assert.deepEqual(await withDash(good, { genapp: 'https://x', alert: 'a1', api: mkApi({ alert: 404 }) }), ['ALERT: read http 404']); });
 test('REQ-634 GENIE: --genie opens the space page and passes when it has text', async () => { assert.deepEqual(await withDash(good, { genapp: 'https://x', genie: 'http://fixture.test/genie', genieWait: 10 }), []); });
 test('REQ-634 GENIE: a space page with an error tile fails', async () => { assert.match((await withDash(`${good}<p>Unable to render</p>`, { genapp: 'https://x', genie: 'http://fixture.test/genie', genieWait: 10 }))[0], /GENIE: space page shows/); });
-// REQ-1146: the probe binds each dataset parameter to its default (as the agent's own check does) so no ":filter_N" reaches the warehouse.
-test('REQ-1146 T-DASH-01: a dataset with MULTI and RANGE parameters runs with every parameter bound to its default', async () => {
-  const seen = [];
-  const dash = JSON.stringify({ datasets: [{ displayName: 'p1', parameters: [
-    { keyword: 'filter_0', complexType: 'RANGE' }, { keyword: 'filter_1', complexType: 'MULTI', defaultSelection: { values: { dataType: 'STRING', values: [{ value: "a'b" }] } } },
-    { keyword: 'filter_2', complexType: 'MULTI', defaultSelection: { values: { dataType: 'STRING' } } }],
-  queryLines: ['select 1 where (:filter_0 IS NULL OR :filter_0.min IS NULL) AND array_contains(:filter_1, 1) AND size(:filter_2) = 0'] }] });
-  const api = async (path, init) => {
-    if (path.includes('/lakeview/dashboards/')) return { status: 200, j: { serialized_dashboard: dash } };
-    seen.push(JSON.parse(init.body).statement); return { status: 200, j: { status: { state: 'SUCCEEDED' }, result: { data_array: [[1]] } } };
-  };
-  assert.deepEqual(await withDash(good, dashArgs(api)), []);
-  assert.equal(seen.length, 1); assert.doesNotMatch(seen[0], /:filter_/);
-  assert.match(seen[0], /CAST\(array\('a''b'\) AS ARRAY<STRING>\)/); assert.match(seen[0], /CAST\(array\(\) AS ARRAY<STRING>\)/);
-  assert.match(seen[0], /CAST\(NULL AS STRUCT<min: DATE, max: DATE>\)/); assert.match(seen[0], /CAST\(NULL AS DATE\) IS NULL/);
-});

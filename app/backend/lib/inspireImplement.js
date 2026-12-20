@@ -163,11 +163,6 @@ const IMPLEMENT_VARIANT_COLUMNS = IMPLEMENT_COLUMNS.filter(([, t]) => t === 'VAR
 const IMPLEMENT_NOT_AVAILABLE =
   'Start Use Case MVP with Genie needs the go/inspire Database: set it in Settings, then try again.';
 
-// REQ-1457: the one sentence for an alert recipient who is not a workspace user; the agent refuses with the same words.
-function alertRecipientsRefusal(emails) {
-  return `${emails.join(', ')} ${emails.length === 1 ? 'is not a user' : 'are not users'} of this workspace, and an alert emails only workspace users; change the alert recipients`;
-}
-
 function badRequest(message, statusCode = 400) {
   const err = new Error(message);
   err.statusCode = statusCode;
@@ -3597,17 +3592,6 @@ function appReadsLeft(record, tables, plans, app) {
   }).filter((t) => t.grants.length);
 }
 
-// REQ-226: the Permission Required entry for the App's own reads. The grantee is the App's service principal (`appId`, read at run
-// time) and nothing else: a statement for a group or person is dropped, never shown. The copy names the App and who can run the grant.
-function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
-  const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
-  const name = str(appName).trim();
-  const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
-  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), wholeCatalogs,
-    why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${require('./permissions').tablesText(tables)}, so the build cannot show that data. `
-      + 'The data owner or a workspace admin runs the grant.' });
-}
-
 // Every statement the dialog shows, in order. The person runs them all; the workspace refuses the ones the person may not grant.
 function appReadsGrantable(left, app) {
   return [...new Set(left.flatMap((t) => t.grants))].filter((g) => appReadGrantFor(g, app));
@@ -3625,15 +3609,6 @@ function appAudience(acl) {
     if (shared) people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name });
   }
   return [...people.values()];
-}
-
-// The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
-// no grant can name: a new App is always shared with it (CAN_MANAGE), so asking for grants for it left every non-admin person reading
-// "the App cannot read part of its data" (REQ-483). The notebook reads the audience the same way (implement_app_audience).
-function appGrantees(audience) {
-  const names = (audience || []).filter((p) => !(p.type === 'group' && str(p.name).toLowerCase() === 'admins'))
-    .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
-  return [...new Set(names)];
 }
 
 // What each principal still needs on each App object, checked live. Service-principal and user-authorization Apps share this path.
@@ -4222,7 +4197,6 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
 module.exports = {
   IMPLEMENT_METADATA_ONLY_PRIVILEGES,
   opensAppSentence,
-  appIdentityReadPermission,
   uninstallRunId,
   settleUninstallRunJob,
   tableTypeStatement,
@@ -4284,7 +4258,6 @@ module.exports = {
   implementNotebookImpact,
   implementHasBuiltNotebook,
   IMPLEMENT_ALERT_TIER_SETS,
-  alertRecipientsRefusal,
   IMPLEMENT_ALERT_OPERATORS,
   IMPLEMENT_ALERT_THRESHOLD_BASES,
   IMPLEMENT_ALERT_BASELINE_DIRECTIONS,
@@ -4556,7 +4529,6 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
-  appGrantees,
   appReadsLeftFor,
   appReadsGrantableFor,
   scopeGrantStatements,

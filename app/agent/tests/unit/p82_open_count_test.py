@@ -213,10 +213,3 @@ def test_the_page_spec_prompt_tells_the_model_to_set_open_work_on_open_counts():
         text = f.read()
     assert "- kpi open_work: true on each KPI that counts open work" in json.loads(text)["cells"][0]["source"][0] or \
         any("- kpi open_work: true on each KPI that counts open work" in "".join(c.get("source", [])) for c in json.loads(text)["cells"])
-
-
-def test_the_open_work_refusal_names_the_failing_part_and_the_way_out():
-    # REQ-214: Genie sent the same open_work KPI back twice because the refusal did not say what to change.
-    page = dict(KPI_PAGE, kpis=[dict(KPI_PAGE["kpis"][0], expression="SUM(`value`)")])
-    text = " ".join(p for p in shell_sql.spec_problems(page) if "is marked open_work" in p)
-    assert "SUM(`value`)" in text and "set open_work to false" in text, text

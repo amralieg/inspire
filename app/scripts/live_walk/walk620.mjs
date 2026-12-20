@@ -3,7 +3,7 @@
 // The c72 walkS run stayed on the default Overall scope and so never saw the infographic; this walk picks the scope on purpose.
 // Usage: --session <id of a run with >= 2 use cases> [--each-generate: also generate every file of the Each scope (4 kinds x N use cases)]
 //   [--grant-folder <the run's business folder> --app-sp <App service principal client id>: give the App CAN MANAGE there first (REQ-620, walk620j)]
-// Rows per viewport (desktop 1440x900, laptop 1280x800): R01 select all, R02 Overall scope kinds, R03 Each scope kinds + planned file names, R04 generate Overall and list, R05 (opt-in) generate Each. --no-generate skips R04/R05 (dialog rows R01-R03 only).
+// Rows per viewport (desktop 1440x900, laptop 1280x800): R01 select all, R02 Overall scope kinds, R03 Each scope kinds + planned file names, R04 generate Overall and list, R05 (opt-in) generate Each.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { grantAppFolder, DOCS_BUTTON, OVERALL_NAMES, DOCS_WAIT_MS } from './fixture.mjs';
@@ -142,8 +142,8 @@ for (const viewport of ['desktop', 'laptop']) {
     return { kinds: k, label, rag: problems.length ? 'FAIL' : 'PASS', error: problems.length ? problems.join('; ') : undefined };
   });
   await closeDialog(page);
-  if (!a['no-generate']) await generate(ctx, 'REQ-620_R04', 'Select all, Overall: generate PowerPoint, PDF catalog and Excel', 'one', ['pptx', 'pdf', 'xlsx'], OVERALL_NAMES);
-  if (a['each-generate'] && !a['no-generate']) await generate(ctx, 'REQ-620_R05', 'Select all, Each use case: generate infographic, PowerPoint, PDF catalog and Excel', 'each', ['infographic', 'pptx', 'pdf', 'xlsx'], [/infograph/i, /catalog/i, /\.pptx$/, /\.xlsx$/]);
+  await generate(ctx, 'REQ-620_R04', 'Select all, Overall: generate PowerPoint, PDF catalog and Excel', 'one', ['pptx', 'pdf', 'xlsx'], OVERALL_NAMES);
+  if (a['each-generate']) await generate(ctx, 'REQ-620_R05', 'Select all, Each use case: generate infographic, PowerPoint, PDF catalog and Excel', 'each', ['infographic', 'pptx', 'pdf', 'xlsx'], [/infograph/i, /catalog/i, /\.pptx$/, /\.xlsx$/]);
   await ctx.context.close();
 }
 writeFileSync(`${out}/meta.json`, JSON.stringify(meta, null, 1));

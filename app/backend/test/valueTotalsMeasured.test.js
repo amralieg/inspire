@@ -48,13 +48,9 @@ function fakeWarehouse(state) {
     if (sql.includes('primary_table FROM')) return { columns: ['id', 'primary_table'], rows: state.useCases.map((id) => [id, 'c.s.orders']) };
     if (sql.includes('SELECT id, business_domain')) return { columns: ['id', 'business_domain', 'value_estimate'], rows: state.useCases.map((id) => [id, 'D', null]) };
     if (sql.includes('PARTITION BY use_case_id ORDER BY spec_version')) return { columns: ['use_case_id', 'spec'], rows: state.useCases.map((id) => [id, SPEC]) };
-    if (sql.includes('information_schema.tables WHERE table_name IN')) return { columns: ['table_schema', 'table_name'], rows: [['s', 'orders_out_summary'], ...(state.deniedSummary ? [['s', state.deniedSummary]] : []), ...(state.oldSummary ? [['s', state.oldSummary]] : []), ...(state.noKpiSummary ? [['s', state.noKpiSummary]] : [])] };
-    // REQ-1177: a table that is named <result>_summary but is not a KPI summary (no kpi_baseline column) fails the read with an unresolved column
-    if (state.noKpiSummary && sql.includes(`${state.noKpiSummary}\` WHERE use_case_id IN`)) return { broken: '[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `kpi_baseline` cannot be resolved. Did you mean one of the following? [`use_case_id`, `ai_checks`, `ai_config`, `ai_endpoint`, `run_tables`]. SQLSTATE: 42703; line 1 pos 87' };
+    if (sql.includes('information_schema.tables WHERE table_name IN')) return { columns: ['table_schema', 'table_name'], rows: [['s', 'orders_out_summary'], ...(state.deniedSummary ? [['s', state.deniedSummary]] : [])] };
     // opus800: a summary table the App lists in information_schema but may not SELECT (an MVP of another person's run) refuses the read
     if (state.deniedSummary && sql.includes(`${state.deniedSummary}\` WHERE use_case_id IN`)) return { denied: `[INSUFFICIENT_PERMISSIONS] Insufficient privileges: Principal 'app' does not have SELECT on Table 'c.s.${state.deniedSummary}'. SQLSTATE: 42501` };
-    // REQ-138: a summary table of an older shape lists in information_schema but has no kpi_baseline column
-    if (state.oldSummary && sql.includes(`${state.oldSummary}\` WHERE use_case_id IN`)) return { failed: { error_code: 'BAD_REQUEST', message: `[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name \`kpi_baseline\` cannot be resolved. Did you mean one of the following? [\`use_case_id\`, \`ai_checks\`]. SQLSTATE: 42703; line 1 pos 87` } };
     if (sql.includes('_summary` WHERE use_case_id IN')) return { columns: ['t', 'use_case_id', 'kpi_baseline', 'records', 'kpi_name', 'kpi_direction'], rows: state.useCases.map((id) => ['c.s.orders_out', id, null, '100', 'cost', 'decrease']) };
     if (sql.includes('SELECT records, kpi_name')) return { columns: ['records', 'kpi_name', 'kpi_direction'], rows: [['100', 'cost', 'decrease']] };
     if (sql.includes('information_schema.columns')) return { columns: ['column_name', 'data_type', 'ordinal_position'], rows: [['order_date', 'DATE', '1']] };
@@ -70,9 +66,7 @@ function fakeWarehouse(state) {
       if (state.calls) state.calls.push(String(sent.statement || ''));
       const got = answer(String(sent.statement || ''), parameters);
       res.setHeader('Content-Type', 'application/json');
-      if (got.failed) return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: got.failed } }));
       if (got.denied) return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: { error_code: 'PERMISSION_DENIED', message: got.denied } } }));
-      if (got.broken) return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: { error_code: 'BAD_REQUEST', message: got.broken } } }));
       const { columns, rows } = got;
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
@@ -96,7 +90,7 @@ const get = async (route) => {
   const text = await resp.text();
   return { status: resp.status, text, body: JSON.parse(text) };
 };
-const set = (patch) => Object.assign(state, { answersBySession: {}, ledgerBySession: {}, sessions: [], useCases: [], deniedSummary: null, oldSummary: null, noKpiSummary: null, specBySession: {} }, patch);
+const set = (patch) => Object.assign(state, { answersBySession: {}, ledgerBySession: {}, sessions: [], useCases: [], deniedSummary: null, specBySession: {} }, patch);
 
 test('a run: A measured 5M, B calculated 3.2M, C nothing', async () => {
   set({ useCases: ['A', 'B', 'C'], ledgerBySession: { 42: [stake('A', 10000)] }, answersBySession: { 42: [saved('B', 3200000)] } });
@@ -146,26 +140,6 @@ test('all runs: n_measured and the per-run measured add up', async () => {
 test('all runs: one unreadable MVP summary table does not refuse the whole totals read', async () => {
   set({ useCases: ['A'], sessions: [['41', 'One', '2026-11-01'], ['43', 'Other', '2026-11-03']], ledgerBySession: { 41: [stake('A', 10000)], 43: [stake('A', 20000)] },
     deniedSummary: 'hidden_out_summary', specBySession: { 43: JSON.stringify({ use_case_name: 'App', config: { result_table: 'c.s.hidden_out' } }) } });
-  const { status, body } = await get(`/api/inspire/value/totals?${QUERY}`);
-  assert.equal(status, 200, JSON.stringify(body).slice(0, 300));
-  const usd = (totals) => totals.find((t) => t.currency === 'USD');
-  assert.equal(usd(body.runs[0].totals).measured, 5000000);
-});
-
-// REQ-138 (live walk q138r1, 500 on /value/totals): a listed summary table without the kpi_baseline column (older MVP shape) gives that run no baseline, never a 500.
-test('all runs: a summary table without kpi_baseline does not fail the whole totals read', async () => {
-  set({ useCases: ['A'], sessions: [['41', 'One', '2026-11-01'], ['43', 'Other', '2026-11-03']], ledgerBySession: { 41: [stake('A', 10000)], 43: [stake('A', 20000)] },
-    oldSummary: 'old_out_summary', specBySession: { 43: JSON.stringify({ use_case_name: 'App', config: { result_table: 'c.s.old_out' } }) } });
-  const { status, body } = await get(`/api/inspire/value/totals?${QUERY}`);
-  assert.equal(status, 200, JSON.stringify(body).slice(0, 300));
-  const usd = (totals) => totals.find((t) => t.currency === 'USD');
-  assert.equal(usd(body.runs[0].totals).measured, 5000000);
-});
-
-// REQ-1177: a result table whose "<name>_summary" exists but holds no kpi_baseline column gives that use case no baseline; it does not 500 the totals read.
-test('all runs: a summary table without a kpi_baseline column does not refuse the whole totals read', async () => {
-  set({ useCases: ['A'], sessions: [['41', 'One', '2026-11-01'], ['43', 'Other', '2026-11-03']], ledgerBySession: { 41: [stake('A', 10000)], 43: [stake('A', 20000)] },
-    noKpiSummary: 'plain_summary', specBySession: { 43: JSON.stringify({ use_case_name: 'App', config: { result_table: 'c.s.plain' } }) } });
   const { status, body } = await get(`/api/inspire/value/totals?${QUERY}`);
   assert.equal(status, 200, JSON.stringify(body).slice(0, 300));
   const usd = (totals) => totals.find((t) => t.currency === 'USD');

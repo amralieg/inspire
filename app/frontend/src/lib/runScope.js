@@ -322,12 +322,9 @@ export function withGroupingDefault(values, profile, raw = '') {
 
 export function groupingChoices(profile, settingChoices = []) {
   const oneModel = profile?.one_model === true;
-  // REQ-353: a column that holds one value in the Launch scope makes one group, so it is never offered.
-  const oneValue = new Set(groupingOneValueColumns({ columns: (Array.isArray(profile?.columns) ? profile.columns : []).filter(isMap).map((c) => text(c.name)) }, profile).map((n) => n.toLowerCase()));
-  const offered = (name) => !oneValue.has(name.toLowerCase());
-  const recommended = oneModel ? [] : (Array.isArray(profile?.recommended) ? profile.recommended : []).map(text).filter(Boolean).filter(offered);
+  const recommended = oneModel ? [] : (Array.isArray(profile?.recommended) ? profile.recommended : []).map(text).filter(Boolean);
   const columns = oneModel ? [] : (Array.isArray(profile?.columns) ? profile.columns : []).filter(isMap);
-  const shown = columns.map((c) => text(c.name)).filter(Boolean).filter(offered);
+  const shown = columns.map((c) => text(c.name)).filter(Boolean);
   const joinOf = new Map(columns.filter((c) => isMap(c.join)).map((c) => [text(c.name), c.join]));
   const extra = recommended.length || shown.length || oneModel ? [] : (settingChoices || []).map(text).filter((c) => c && ![GROUP_ALL, GROUP_CUSTOM].includes(c.toLowerCase()));
   const known = [...new Set([...recommended, ...shown, ...extra])];
@@ -336,7 +333,7 @@ export function groupingChoices(profile, settingChoices = []) {
     return via.length ? { ...choice, note: `${via.join('; ')}. ${GROUPING_JOINED_NOTE}` } : choice;
   };
   const list = [{ value: GROUP_ALL, label: GROUPING_GLOBAL_LABEL, columns: [] }];
-  const deep = deepGrouping(profile).filter(offered);
+  const deep = deepGrouping(profile);
   if (deep.length) {
     list.push(withJoin({ value: deep.join(', '), label: deep.join(', then '), columns: deep, deep: true, recommended: sameGrouping(deep.join(','), recommended.join(',')) }));
   }

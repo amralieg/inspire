@@ -94,9 +94,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   const rowTry = (link) => (readNow.has(link.full_name)
     ? <span className="ms-2 text-xs text-success-fg">You can read {link.full_name} now</span>
     : <button data-variant="secondary" type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
-  // REQ-230: pressing a Copy button is a choice to keep Advanced open, so the access offer arriving later cannot fold it over the Copied label.
   const copySteps = async () => {
-    setAdvancedState(true);
     try {
       await navigator.clipboard.writeText(steps);
       setStepsStatus('Copied');
@@ -105,7 +103,6 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     }
   };
   const copy = async () => {
-    setAdvancedState(true);
     try {
       await navigator.clipboard.writeText(text);
       setStatus('Copied');

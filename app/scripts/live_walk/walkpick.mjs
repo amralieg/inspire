@@ -1,22 +1,10 @@
 // Pure page helpers shared by the live walks (no playwright import, so a fixture test can drive them).
 // Use-case row checkboxes are labelled "Select <title>"; the Results header checkbox is "Select all" and is not a use case.
 export const UC_SELECT = /^Select (?!all$)/;
-// REQ-492: the smallest element holding both one use case's checkbox and its row buttons. A page-wide button match after opening the use case
-// detail drawer hits a row the drawer covers (click timeout), so a walk that clicks a row button scopes it with this.
-export const rowOfUc = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
-// REQ-1170: the catalog grid labels a schema "Expand <catalog>.<schema>"; a bare `.*<schema>$` also matched a schema that merely ends with it (c_fx vs fx) and tripped strict mode.
-export const expandSchemaName = (schema) => new RegExp(`^Expand (?:.*\\.)?${String(schema).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
-export const expandSchema = (page, schema) => page.getByRole('button', { name: expandSchemaName(schema) });
 // REQ-C87-W03-PICK: --unreadable names tables the signed-in identity cannot read; the Data step renders no checkbox for them, so a walk lists them but never ticks them.
 export const tablesToTick = (tables, unreadable = '') => {
   const skip = String(unreadable || '').split(',').filter(Boolean);
   return tables.filter((t) => !skip.some((u) => t === u || t.split('.').pop() === u));
-};
-// REQ-669: the Data step lists each schema collapsed, so every distinct catalog and catalog.schema among --tables must be expanded, not only the first table's (a second schema's tables were never listed).
-export const expansions = (tables) => {
-  const cats = [...new Set(tables.map((t) => t.split('.')[0]))];
-  const schemas = [...new Set(tables.map((t) => t.split('.').slice(0, 2).join('.')))];
-  return { cats, schemas };
 };
 // C93-W03-PICK-TIMEOUT: the grid renders a checkbox only for a row both the walk identity and the App can read, so a missing checkbox is
 // named by its row state (data-grid-state: person = the walk identity cannot read it, app = the App cannot) instead of a bare 20 s timeout.
@@ -68,34 +56,3 @@ export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.
     await page.waitForTimeout(Math.min(5000, Math.max(50, ms / 10)));
   }
 }
-
-// REQ-554 walk fix: the use case whose own row offers "Calculate value". The banner link of the same name sits above the table and shares an ancestor with the "Select all" header, so a climb from the first such button returned "all". Climb from each row checkbox instead and stop at the first ancestor that holds a second row checkbox.
-export async function rowOfferingCalculate(page) {
-  return page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((boxes) => {
-    for (const b of boxes) {
-      let e = b.parentElement;
-      while (e && e.querySelectorAll('input[type=checkbox]').length < 2) {
-        if ([...e.querySelectorAll('button')].some((x) => /^Calculate value/.test(x.textContent.trim()))) return b.getAttribute('aria-label').replace(/^Select /, '');
-        e = e.parentElement;
-      }
-    }
-    return '';
-  });
-}
-// REQ-435: ranking moves as walks save values, so the use case a brief names may fall outside the listed rows; the walk then takes the first listed row instead of timing out on a missing button.
-export async function listedUc(page, want) {
-  const titles = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label').replace(/^Select /, '')));
-  return titles.includes(want) ? want : (titles[0] || want);
-}
-// REQ-554 walk fix: whether the picked row offers "Calculate value" is a fact about that row, not the page. The banner link of the same name made a page-wide count non-zero when every listed row already showed "Edit value", so the walk looked for a button the row did not have (click timeout).
-export async function pickReviewRow(page, titles) {
-  const label = await rowOfferingCalculate(page);
-  return { uc: label || titles[0], offersCalculate: Boolean(label) };
-}
-// REQ-357: when the review phase --wait ends. The Monitor shows "Databricks job: <state>" only when its URL carries a run id; for a session opened without one
-// (the Discover walk's session id alone) no job line ever appears, so the finished session itself (the session API the Monitor polls) ends the wait.
-export const discoverEnd = (jobLine, session) => {
-  if (jobLine && jobLine !== '?') return /Running|Queued|Pending|Waiting|Starting/i.test(jobLine) ? '' : jobLine;
-  if (!session || !(session.completed_on || Number(session.completed_percent) >= 100)) return '';
-  return String(session.processing_status || '').toLowerCase() === 'failed' ? 'Failed (session finished as failed)' : 'Succeeded (session finished)';
-};
