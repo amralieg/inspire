@@ -6,3 +6,4 @@ REQ-532 NOT-WALKABLE surface is the generated App shell (app/agent/agent/app_she
 REQ-533 NOT-WALKABLE generated App shell surface (see REQ-532); story.test.mjs, explainers.test.mjs and money.test.mjs ran together: 28 pass, 0 fail
 REQ-534 NOT-WALKABLE generated App shell surface (see REQ-532); explainers.test.mjs green (28 pass in the 3-file run above)
 REQ-535 NOT-WALKABLE generated App shell surface (see REQ-532); genieLayout.test.mjs green (20 pass in the 2-file run above)
+WAITING 821682849612012 my-aws fetch walk482 result from /Workspace/Users/amr.ali@databricks.com/c112wb3walks/c112wb3r1_20261220T032412Z, then record REQ-482 and the NOT-WALKABLE evidence for REQ-477, REQ-498 and REQ-536 (not yet collected)
