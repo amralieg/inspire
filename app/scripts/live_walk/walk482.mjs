@@ -18,6 +18,13 @@ export const spec = {
     const body = d.locator('[data-wizard-loading]');
     // The Data step shows the same loading body while it reads the facts (no footer money yet); wait for that step's page, then Next asks the plan (held 12 s).
     await d.locator('[data-wizard-page]').first().waitFor({ timeout: 60000 });
+    // A calculated value reopens with its saved plan (first ask only, CalculateValueDialog kept), so no plan request is made and no loading body shows.
+    // Picking a scope card that is not the pressed one makes a fresh plan ask (held 12 s by the route above); it fires 1 s after the pick settles.
+    const cards = d.locator('[data-scope-choice]:not([data-scope-choice="filter"])[aria-pressed="false"]');
+    await cards.first().waitFor({ timeout: 20000 });
+    const pick = cards.locator('xpath=self::*[@data-scope-choice="all"]');
+    await ((await pick.count()) ? pick : cards).first().click();
+    await page.waitForTimeout(1500);
     const next = d.getByRole('button', { name: /^Next/ }).first();
     await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return b && !b.disabled; }, null, { timeout: 30000 });
     await next.click();
