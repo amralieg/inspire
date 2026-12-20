@@ -44,6 +44,9 @@ export function mvpAssetsGreen({ body = '' }) {
 }
 
 // B01 (REQ-E2E-01): the Review list offers Build MVP (or Rebuild MVP) on a fresh use case. A named use case walked with --no-start may already be built or building, so its row offers Open MVP or Building.
+// REQ-E2E-01: a saved spec may already hold a recipient that is not a workspace user; the wanted one replaces it.
+export function alertEmailNeedsFill({ current = '', wanted = '' }) { return Boolean(wanted) && String(current).trim() !== String(wanted).trim(); }
+
 export function mvpListRow({ labels = [], named = false, noStart = false }) {
   if (labels.some((l) => /^(Re)?build MVP/i.test(l))) return { rag: 'PASS' };
   if (named && noStart && labels.some((l) => /^(Open MVP|Building)/i.test(l))) return { rag: 'PASS', alreadyBuilt: true };

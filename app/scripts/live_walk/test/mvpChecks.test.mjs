@@ -116,7 +116,7 @@ test('REQ-214 vibe scoreboard: each ask is listed once and its state matches wha
 });
 
 // REQ-E2E-01 (qe2e01r5 B01 FAIL): a use case already built offers Open MVP, not Build MVP; a walk that names that use case with --no-start must accept it.
-import { mvpListRow } from '../mvpChecks.mjs';
+import { mvpListRow, alertEmailNeedsFill } from '../mvpChecks.mjs';
 test('B01 must-keep: a fresh list offers Build MVP', () => {
   assert.equal(mvpListRow({ labels: ['Build MVP', 'Build MVP'] }).rag, 'PASS');
   assert.equal(mvpListRow({ labels: ['Rebuild MVP'] }).rag, 'PASS');
@@ -153,4 +153,11 @@ test('B06 seen quotes the Alert tile, not the "1 alert" delivered count (REQ-E2E
   const r = mvpAssetsGreen({ body: 'App Running / Dashboard Published / Genie Agent Live / 1 alert delivered / Estimated or calculated value / Alert Creating it' });
   assert.equal(r.rag, 'FAIL');
   assert.match(r.seen, /Alert seen: "Alert Creating it/);
+});
+
+test('B02 replaces a saved alert recipient that is not the wanted one (REQ-E2E-01)', () => {
+  assert.equal(alertEmailNeedsFill({ current: '', wanted: 'a@x.test' }), true);
+  assert.equal(alertEmailNeedsFill({ current: 'walk@example.com', wanted: 'a@x.test' }), true);
+  assert.equal(alertEmailNeedsFill({ current: 'a@x.test', wanted: 'a@x.test' }), false);
+  assert.equal(alertEmailNeedsFill({ current: 'x', wanted: '' }), false);
 });

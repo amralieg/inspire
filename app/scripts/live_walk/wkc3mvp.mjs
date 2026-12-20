@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen } from './mvpChecks.mjs';
+import { mvpPageData, mvpAssetsGreen, alertEmailNeedsFill } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -57,7 +57,7 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
       if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
       const mail = dlg.getByLabel(/Email recipients/).first();
-      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
+      if (await mail.count() && alertEmailNeedsFill({ current: await mail.inputValue().catch(() => String(a['alert-email'])), wanted: String(a['alert-email']) })) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
     // wkc3: dump each step's text; tick the --grouping column when the step offers it.
     (meta.stepTexts ||= []).push((await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 700));
