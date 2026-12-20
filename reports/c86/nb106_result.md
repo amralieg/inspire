@@ -1,5 +1,0 @@
-# nb106 result (REQ-189)
-REQ-189 ON-DEV fb6fad74e test app/agent/tests/unit/p87_asof_window_test.py (+ p87_zero_run_reason_test.py, p84_group_column_test.py) 17 passed (pytest, 3 files, on origin/dev f45dcc13f): Data Filters as-of window and zero-run reason.
-REQ-189 FIXED d43030486 test app/scripts/live_walk/test/lifecyclePlan.test.mjs fail-before pass-after: the lifecycle walk's L06 judged the vibe from the static app-look catalog (now appServedVerdict on the status body's app_status) and a failed build reported the spec's first 300 chars (now buildFailureDetail); both ported from unmerged branches q189f5r2/q189f5r3 onto dev. 29 pass, 0 fail; noCompanyNames 11 pass; notebook cmp and bundle clean.
-REQ-189 BLOCKED live E2E walk (Start to Genie to vibe) is a coordinator walk on an installed App; no App create/delete, no my-adp/my-uae allowed to this builder, nothing submitted, D-33 cleanup empty. Node suites to be proven by GitHub CI on this branch (serverless node hold D-G13-14).
-DONE d43030486

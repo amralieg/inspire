@@ -1,6 +1,0 @@
-# c111wl10r2 result (REQ-564, REQ-566, REQ-580, REQ-585, REQ-595d, REQ-595e, REQ-593g, REQ-702, REQ-750)
-Build: dry-run release v1.6.2-rc.8-dry of origin/dev e0aa876eb (leak scan 0 hits), installing onto existing App inspire-c98-h1388 on my-aws; installer run 72942483123637.
-Install verified: App inspire-c98-h1388 (my-aws) RUNNING, active deployment SUCCEEDED 2026-12-19T21:59:29Z, installer run 72942483123637 SUCCESS.
-Built entry asset (committed dist at e0aa876eb) index-Cvo2vtHT.js; a fresh local vite build gives index-DrybXam6.js, so the served hash is compared against both.
-HASH walk 543539071198384 (my-aws) ran fine: SERVED index-DrybXam6.js = fresh vite build of e0aa876eb; the committed dist hash index-Cvo2vtHT.js is stale, so walkhash.mjs went red by comparing to it. Served = release build; no product fault. Cause of walker red: stale committed dist, compare against a fresh build.
-WAITING 840613358932484 my-aws read SESSIONS line in walk.log (results /Workspace<home>/walks_c111wl10r2/c111wl10r2probe_20261219T221754Z), then walk rows 593g3 (walk593g3.mjs --session), journey_docs.mjs, 595d/595e (walkc104w100.mjs --row d, report dialog), 580 at both viewports; 702 and 750 are process rows: NOT-WALKABLE

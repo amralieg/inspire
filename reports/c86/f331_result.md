@@ -1,3 +1,0 @@
-REQ-331 FIXED 5936e0b6b test app/agent/tests/unit/req331_grouping_kept_test.py READY-TO-WALK
-Evidence: already fixed on dev (restore of the planned group_by default before the guard, REQ-349/REQ-331; guard refuses an unrestorable swap naming the grouping). New test runs that path for the recorded shape (transaction_type swapped to all): 2 pass; with rc2_choice_guard_test + f20_grouping_repair_test 22 pass locally. No code change was needed, so no fail-before is possible; walk owed: walks/walk_f331.mjs (1440x900, 1280x800, console/4xx/5xx, served hash). Notebook copies cmp identical, bundle diff empty, noCompanyNames run. No App created.
-DONE c8cd28e73

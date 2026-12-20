@@ -1,7 +1,0 @@
-# f1441 (REQ-1441)
-Base: origin/dev 47555b1f7. Ledger row: "walk634q BLOCKED partial: generated App R01/R02 PASS; R03-R06 dashboard/Genie/alert need a walk script that opens them".
-Evidence: the walk script exists on dev (app/scripts/live_walk/walk634.mjs with --dash, --genie, --alert; test app/scripts/live_walk/test/walk634.test.mjs; added under REQ-1146, commits ec1bb7543, b279d251b). Earlier builders g1441, g1441r2, xreq1441, hz14 reached the same finding: no code defect. The remaining blockers are (1) a generated App with a dashboard, Genie space and alert, which needs a full MVP build of about 100 min, and (2) the dashboard workspace UI needing a signed-in browser (REQ-1231, REQ-634/REQ-1408).
-Local test run here: walk634.test.mjs could not run (Cannot find module 'playwright'; node deps not installed in this clone), so no fresh pass is claimed. I did not install a build or walk: R03-R06 have no surface to walk, and a home-page load walk would not be row proof (hz14 already did that, served hash = build).
-REQ-1441 NOT-WALKABLE process/walk row with no code defect; the walk script is on dev, and the R03-R06 walk belongs to REQ-634/REQ-1408 (needs a generated App with dashboard, Genie and alert) and REQ-1231 (signed-in dashboard host).
-Not worked on: building an MVP, installing onto inspire-c98-q406, any walk. D-33: created no App, job, alert, dashboard or Genie space.
-DONE fab9af764

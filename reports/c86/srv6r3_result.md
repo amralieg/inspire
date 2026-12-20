@@ -1,9 +1,0 @@
-# srv6r3 result (continues srv6r2; row lines copied, REQ-317 restored from srv6r1)
-Profile: my-aws (python only). Dev 6e18ce464db62cb4fe9cdb0b2a4e1c4f8f5fd4f3. No App, job, alert, dashboard or Genie space created (D-33 nothing to delete). No new serverless run submitted by srv6r3.
-REQ-317 PASS 13827170594901 my-aws 12 named files plus v161/v172/v198 globs 843/844 (843 passed, 1 skipped, 0 failed, 0 errors) dev 6e18ce464
-REQ-333 PASS 818955274519428 my-aws 5 files 42/42 (0 failed, 0 errors) dev 6e18ce464
-REQ-338 BLOCKED node suites (backend, frontend, shell): serverless node runs held (D-G13-14); proof is GitHub CI run 50520877017 of scratch/c98_srv6r1 (same source tree), still queued at 18:08Z (all jobs status=queued, none started)
-REQ-346 PASS 898925667112882 my-aws rc2_choice_guard_test.py 9/9 (0 failed, 0 errors) dev 6e18ce464
-REQ-348 PASS 500585837015217 my-aws 9 files 957/957 (0 failed, 0 errors, 1 warning) dev 6e18ce464
-REQ-374 PASS 11769434101239 my-aws v154_req357_value_facts_test.py 25/25 (0 failed, 0 errors) dev 6e18ce464
-WAITING 50520877017 github-ci read the ci run of scratch/c98_srv6r1 (gh run view 50520877017 -R amralieg/inspire) for backend, frontend and shell suites, write REQ-338 PASS|FAIL with passed/total, push, then DONE

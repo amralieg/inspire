@@ -1,6 +1,0 @@
-REQ-1410 ALREADY-ON-DEV 43b998d47 app/backend/test/sec02_at2_session_routes.test.js + app/backend/test/c98PersonScope403.test.js: 67 pass, 0 fail on origin/dev
-REQ-1410 ON-DEV: fix commits 07445c892, 311138b66, 404e8f3f6, a1318506b (app/backend/server.js, session-scope read: a missing __inspire_session reads as no scope, 200 empty, only when the App's own read says so; a 403 or other error stays 403/500). Closing grep: every isMissingTableError site in server.js reviewed; the two routes (run-figures, value/answers) share the one scope read at server.js:2885-2910.
-REQ-1410 FAIL-FIRST: sec02_at2_session_routes.test.js on server.js from 7c11b860d (the commit before the fix): 33 pass, 8 fail (the REQ-1410 missing-table and no-launch-record cases, both routes); on dev: all pass. Must-keep cases (another person's launch record stays 403, unreadable table stays 403, App read 403 stays 403) pass on both.
-REQ-1410 LIVE: NOT-WALKED (the row needs no live proof here; earlier walks: value/answers 200 at 1440x900 and 1280x800, q1410r8 274f6fa83). No code change in this branch, so no APP sha, no notebook or UI rebuild. noCompanyNames.test.js: pass.
-Created nothing to delete (no App, job, alert, dashboard or Genie space).
-DONE bdcf843f8

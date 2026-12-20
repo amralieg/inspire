@@ -1,4 +1,0 @@
-REQ-477 ON-DEV: no product code path. The row is a process ask from Amr (give Inspire priority over another project and more CI slots; confirm receipt of REQ-469..476). git log origin/dev --grep REQ-477 (dev 4490d0130) finds only docs commits (2b38d322b, aa57143f0, 2fd5300cd); grep -rIl "REQ-477" outside node_modules finds only app/docs/requirements/ledger.md:769. The receipt confirmation is verifiable: ledger rows REQ-469, 470, 471, 473, 474, 475, 476 each appear once and REQ-472 twice (duplicate row, not touched here).
-No fail-first test added: there is no behaviour to fix, and a test that is green on dev would be vacuous. No code, agent notebook or UI changed, so no bundle, cmp or build step applies. Tests run: none (nothing to run).
-Not worked: the priority/CI-slot part is a coordinator scheduling policy, not code. Closing the ledger row is the coordinator's call. Live walk: NOT-WALKED (no code change).
-DONE 729d1386b

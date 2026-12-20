@@ -1,3 +1,0 @@
-REQ-AUD-08 ALREADY-ON-DEV d8719c206 (origin/dev 43b998d47): the Run tab shows each use case that has its own App with an "Open App" link (frontend/src/lib/runPages.js runAppUrl, RUN_OPEN_APP; frontend/src/pages/RunPage.jsx OwnAppView), so an owner can open and run a deployed use-case App. Tests: backend/test/implementInside.test.js 19/19 pass, frontend/test/ui/implementRun.ui.test.mjs 18/18 pass (run locally on this branch). No commit on dev names REQ-AUD-08; the audit row (W74) said "none" because the code is tagged to other rows.
-No code change, no new test (existing tests cover the behaviour). Live walk: NOT-WALKED (row needs none; no App created, nothing to delete).
-DONE a17e7fa64

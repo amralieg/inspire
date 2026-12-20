@@ -1,3 +1,0 @@
-REQ-1184 ON-DEV: origin/dev 43b998d47. Items: req593a fixed on dev by e4af037f3 (every App-token use carries a named reason, debt list empty; ledger dbd05b7cc Critical DONE); hostedRun and c32Stab2 test fixes d8241c422 on dev; fix044 merged 1cd29617e. Tests run locally on dev: req593a_identity.test.js 5/5 pass (includes must-fail cases for a person route moved to the SP token and the reverse); c32Stab2.test.js + hostedRun.test.js 35/35 pass, 0 fail. No new code needed; no test edited. Not walked (no live proof needed).
-NOT worked: the req593a "needs Amr's decision" question and the High issue row for unaudited routes are moot, since the scan's debt list is empty on dev.
-DONE 14177ca1e

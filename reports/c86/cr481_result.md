@@ -1,4 +1,0 @@
-REQ-481 ALREADY-ON-DEV 2b2da48c2 (Monitor disclaimer, fail-first per nb33: pass 0 fail 1 before, pass 1 after), FX-99 171dcc295 (page footer), 3f8e42065 (Results footer). Tests run on origin/dev 43b998d47: app/frontend/test/req481MonitorDisclaimer.test.mjs pass 1 fail 0; test/ui/valueDisclaimerFooter.ui.test.mjs + valueDisclaimerTotals.ui.test.mjs pass 5 fail 0; test/ui/fx63cResultsFooter.ui.test.mjs pass 3 fail 0; backend/test/valueDisclaimerSource.test.js + noCompanyNames.test.js pass 14 fail 0.
-Closing check: pages showing a dollar value (Choose, Implement, Monitor, Results, Runs) each reference ValueDisclaimer/valueFooter; ImplementWizard's MVP value panel renders inside Implement/Results, which show the footer from the same totals source. Single source app/backend/lib/valueDisclaimer.json.
-No code changed. Live walk: NOT-WALKED (no code change; prior walk evidence predates 2b2da48c2 Monitor fix; needs a my-aws walk by the coordinator).
-DONE adad7c484

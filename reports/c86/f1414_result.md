@@ -1,2 +1,0 @@
-REQ-1414 FIXED f72623785 (on dev) test app/agent/tests/unit/c47_shared_app_sibling_page_test.py::test_the_result_tables_companions_are_read_as_is_and_get_no_scope_view READY-TO-WALK; fail-first proven: with the one fix line removed from both notebook copies the test FAILS, with it 4 passed. Closing grep: implement_app_page_sources is the only site listing page sources for implement_app_read_scopes_for_pages / implement_app_raw_reads.
-WAITING install run on my-aws: dry-run build from dev 47555b1f7 onto inspire-c98-o1427b, then walk at 1440x900 and 1280x800

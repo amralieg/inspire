@@ -1,5 +1,0 @@
-REQ-AUD-01 ON-DEV: umbrella row; R13 value shortlist landed on dev (45548a676 results shortlist of 20, 72d553f83 docs shortlist, 12a7cb563 + 3a78d761e discover rows re-priced and run review fired once); fail-first tests e186bb40a and f372826f1. Run on 43b998d47: frontend valueShortlist, c49ReqAud01Shortlist, reqAud01dDiscoverReview 9/9 pass; backend reqAud01dDiscoverRows, reqAud01dValueGoldens 8/8 pass (npm ci in app, frontend, backend); noCompanyNames pass. Open parts of the umbrella are owned by child rows REQ-586 (APP job x n with tags), REQ-590 (latency budget), REQ-754-c27 (deep value per use case); nothing left to build under AUD-01 itself (earlier finding in reports/c86/c104w103_result.md).
-REQ-AUD-01 ALREADY-ON-DEV 43b998d47 reqAud01dDiscoverReview + c49ReqAud01Shortlist + valueShortlist (9/9), reqAud01dDiscoverRows + reqAud01dValueGoldens (8/8)
-NOT-WALKED: no UI or agent change in this branch; no App created, no job, no run submitted.
-Not done: no live walk, no new test (existing fail-first tests cover the behaviour), no code commit (no "APP <sha>").
-DONE 52abecd2f

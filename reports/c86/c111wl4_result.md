@@ -1,6 +1,0 @@
-# c111wl4 result
-Build: dry-run v1.6.2-rc.9-dry of origin/dev ce44a11c6, installed onto existing App inspire-c98-c104w15 (my-aws), installer run 744482012426044 SUCCESS, App RUNNING. Built entry asset index-DrybXam6.js.
-Session used for value rows: 1797624273280952369 (Review of 18 use cases). No App, schema or job created by this builder except walk runs and workspace folder c98c111wl4 (D-33 list at the end).
-REQ-653 PASS build ce44a11c6 App https://inspire-c98-c104w15-7474654331476930.aws.databricksapps.com run 524605786287959 viewports 1440x900,1280x800 shots reports/c86/shots/REQ-653_1440x900.png,reports/c86/shots/REQ-653_1280x800.png (walk653: opened Calculate value dialog, Next through every page; each page one question >=16px, no text <14px; 0 console errors, 0 4xx/5xx)
-REQ-655 PASS build ce44a11c6 App https://inspire-c98-c104w15-7474654331476930.aws.databricksapps.com run 218302280284970 viewports 1440x900,1280x800 shots reports/c86/shots/REQ-655_1440x900.png,reports/c86/shots/REQ-655_1280x800.png (walk655: footer action y identical on every page, Accept and save on the Back row; 0 console errors, 0 4xx/5xx)
-WAITING 732661325903872 my-aws read walk465 results, then walks 650 651 457a 647 hash (resubmitted) and write the rest of the rows

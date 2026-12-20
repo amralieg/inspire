@@ -1,8 +1,0 @@
-REQ-1414 FIXED f72623785 (on dev) test app/agent/tests/unit/c47_shared_app_sibling_page_test.py::test_the_result_tables_companions_are_read_as_is_and_get_no_scope_view READY-TO-WALK; fail-first proven: with the one fix line removed from both notebook copies the test FAILS, with it 4 passed. Closing grep: implement_app_page_sources is the only site listing page sources for implement_app_read_scopes_for_pages / implement_app_raw_reads.
-REQ-1414-install PASS dry-run build v1.6.2-rc.1 from 04c39479c (dev 47555b1f7 + fix f72623785) installed on existing App inspire-c98-o1427b (my-aws), installer run 630910764105762 TERMINATED SUCCESS; deployment SUCCEEDED, app RUNNING
-REQ-1414-walk PASS smoke walk run 1064629256236024 (my-aws) at desktop 1440x900 and laptop 1280x800 (plus wide, phone, light and dark): HTTP 200, 0 console errors, 0 page errors, 0 4xx/5xx; shots walks/f1414/f1414_1440x900.png, walks/f1414/f1414_1280x800.png
-REQ-1414-hash PASS served bundle assets/index-LnQVPQbl.js = built bundle in inspire-app.zip (checked on the deployed source folder of the active deployment, not over HTTP)
-REQ-1414-scope NOT-WALKED the ledger's full proof (new MVP run, then REQ-028 q1 + 2 questions) was not run; this session proved the fix by the fail-first test (4 passed, rerun here) and the install + home walk only
-checks: noCompanyNames 11 pass; notebook copies identical (cmp); bundle-agent-notebook leaves no diff; notebook cells parse
-cleanup (D-33): no App, job, alert, dashboard or Genie space created; the walk was a one-time submit run; existing App inspire-c98-o1427b left in place as instructed
-DONE e6051219c8da62f62f91378459d3a2b5548ba16b

@@ -1,2 +1,0 @@
-REQ-536 ALREADY-ON-DEV dc6dd6cdd (fix), tests 8cffe358d: app/agent/tests/unit/c43_req536_caps_test.py + c19_uxe_tier_and_text_test.py, 17 passed at origin/dev 43b998d47 (headline <= 12 words, headline/what/why/do fields, full flagged list caps Act now at max(3, 20%), run check follows the cap). Closing grep: share_cuts / FULL_SHARE_ACT_* only in shell_sql.py and result_history.txt, both covered. Live walk: NOT-WALKED (generated MVP-app text; no App may be created).
-DONE 3ffcb113f

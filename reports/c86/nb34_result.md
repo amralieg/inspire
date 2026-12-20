@@ -1,3 +1,0 @@
-REQ-515 FIXED 58242f038 test app/scripts/live_walk/test/lifecyclePlan.test.mjs (27 pass), test_submit_walk.py + test_walk_token.py (11 pass); fail-before per g515/g515r3/g515r7 live runs (401 after token expiry; NameError __file__), not re-run by nb34. Harness fixes were only on scratch/c98_g515r7; cherry-picked 8560fe7a5 ab48a2853 3165438a4 bf080ffa7 onto dev. noCompanyNames 11 pass, notebook cmp OK, bundle no diff.
-REQ-515 NOT live-proven: the lifecycle walk (L01-L07) is run 644130057920765 on my-gcp (g515r7, RUNNING 101 min at 17:3xZ); L01-L03 PASS earlier, L04 build never passed. I created no App (hard stop) and submitted nothing new. Cleanup (D-33) of inspire-c98-g515 and its schemas belongs to g515r7, not done by nb34.
-DONE 58242f038

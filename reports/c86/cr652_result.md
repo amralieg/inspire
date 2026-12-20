@@ -1,2 +1,0 @@
-REQ-652 ALREADY-ON-DEV 78df6b550 app/frontend/test/ui/c47DriverExplainer.test.mjs (+ w84ValueWizardEveryStep.ui.test.mjs, c26Sw3bValueScreens.ui.test.mjs): 23 tests, 23 pass, 0 fail on origin/dev 4490d0130. Fix: explainerOf (valueWizard.js) gives every driver page a plain explainer; StepQuestion (c26 sw3b e679c4fde) gives each step a question, explainer and example. Test bb02c8231 precedes the fix 78df6b550 (red before, green after). Live walk: NOT-WALKED (row needs none; no Apps created).
-DONE b99542b01

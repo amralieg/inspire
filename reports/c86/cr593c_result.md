@@ -1,3 +1,0 @@
-REQ-593c ALREADY-ON-DEV 96b3576e3 (infographic story cards) + 9de1a2f6f (bytes test); origin/dev 4490d0130. app/frontend/test/c43Infog2.test.mjs 2/2 pass, app/frontend/test/c65Wk3Docs.test.mjs 6/6 pass (8/8 total), including "REQ-593c: the infographic page is in the PDF bytes by default with its four parts, and the include switch removes it" (default on, off drops exactly one page, PDF defaults to infographic layout, deck has at-a-glance slide with Problem/Opportunity, Solution, Benefits, Value).
-REQ-593c ON-DEV: docs walk 733840818488543 PASS on content (commit 4cd349a9a); served-hash probe committed in e8c6741a0. No new walk run here: NOT-WALKED. No code change, no App/job created, nothing to clean up (D-33).
-DONE 3da90db7e
