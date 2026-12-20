@@ -17,7 +17,8 @@ export const spec = {
   id: 'REQ-548', title: 'Dark theme follows the Omnigent surfaces', needs: [],
   route: () => '/#/home',
   async steps(page) {
-    await page.evaluate(() => { localStorage.setItem('inspire_theme', 'dark'); });
+    // walklib's init script sets light on every load; an init script added later runs after it.
+    await page.addInitScript(() => { try { localStorage.setItem('inspire_theme', 'dark'); } catch (e) { /* storage blocked */ } });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(4000);
   },
