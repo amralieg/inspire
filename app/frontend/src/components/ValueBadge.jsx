@@ -24,7 +24,7 @@ export default function ValueBadge({ atStake, saved, measured = true, mvps = nul
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
         <div data-value-side="at stake">
           <p className="text-caption font-semibold uppercase tracking-[0.14em] text-text-secondary">At stake</p>
-          <p data-value-headline="at stake" className={`mt-0.5 text-2xl font-bold tabular-nums leading-none ${headStake ? 'text-warning-fg' : 'text-text-secondary'}`}>
+          <p data-value-headline="at stake" className={`mt-0.5 text-2xl font-bold tabular-nums leading-none ${headStake ? 'text-db-red-fg' : 'text-text-secondary'}`}>
             {headStake ? headStake.text : 'none yet'}
           </p>
         </div>

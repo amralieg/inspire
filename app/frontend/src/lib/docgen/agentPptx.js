@@ -10,7 +10,7 @@ import { linesOf as wrapLines } from './agentPdf.js';
 import { portfolioChartSvg } from './designs/ucCharts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
-import { METRIC_HEX } from '../metricStyle.js';
+import { METRIC_HEX, metricInk } from '../metricStyle.js';
 import { withDocLanguage } from '../valueWizard.js';
 import { VALUE_BRIEF } from '../valueLabels.js';
 
@@ -446,7 +446,7 @@ function valueSlide(d, m) {
   d.text(s, 0.6, CT + 1.3, 12.13, 0.3, VALUE_BRIEF, { size: 12, color: C.muted, name: 'value-brief' });
   s.addNotes([T('value_caveats'), ...rest].join('\n')); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
   const y0 = CT + 1.65; const h = CB - y0 - (consultant ? 0.6 : 0);
-  if (consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, consultant, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
+  if (consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, consultant, { size: 12, color: metricInk('saved', `#${C.page}`), anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
   const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
   shown.forEach((dom, i) => {
