@@ -2351,7 +2351,10 @@ export default function ImplementWizard({
             )}
 
             {folderWarning && <p role="note" aria-label="Where go/inspire saves the MVP" className="text-xs text-warning-fg">{folderWarning}</p>}
-            {plan?.summary?.app_reads?.text && <p role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg">{plan.summary.app_reads.text}</p>}
+            {plan?.summary?.app_reads?.text && (
+              <PlainMessage as="p" role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg" copy
+                text={plan.summary.app_reads.text} extra={[...new Set((plan.summary.app_reads.tables || []).flatMap((t) => t.grants || []))]} />
+            )}
             {generalChecks.some(([, v]) => !v.ok || v.warn) && (
               <section className="space-y-1" aria-label="Access checks">
                 {generalChecks.filter(([, v]) => !v.ok || v.warn).map(([k, v]) => <CheckLine key={k} check={v} label={PREFLIGHT_LABELS[k] || k.replace(/_/g, ' ')} />)}

@@ -1945,7 +1945,7 @@ function registerImplementRoutes(app, deps) {
     const warnings = [asksWarning, ...readWarnings, empty, appReadsWarning, ...scopeIssues.carried.map((p) => `${I.FIRST_RUN_CARRIED}${p}.`)].filter(Boolean);
     const warningDetails = readDetails || [];
     if (unshared.length) {
-      plan.summary.app_reads = { tables: unshared.map(({ table, owner }) => ({ table, owner })), text: appReadsWarning };
+      plan.summary.app_reads = { tables: unshared.map(({ table, owner, gaps }) => ({ table, owner, grants: I.appAccessPermission(gaps).statements })), text: appReadsWarning };
     }
     return { sid, warehouseId, inspire_database, catalog, schema, spec: plan.spec, useCaseId, useCase, session, history, plan, person, warnings, warningDetails };
   }
