@@ -1,0 +1,5 @@
+profile	before_counts
+my-aws	{"profile": "my-aws", "counts": {"apps": 100, "jobs": 690, "genie": 68, "dashboards": 10, "alerts": 0}}
+my-gcp	{"profile": "my-gcp", "counts": {"apps": 100, "jobs": 488, "genie": 61, "dashboards": 4, "alerts": 0}}
+my-uae	{"profile": "my-uae", "counts": {"apps": 77, "jobs": 388, "genie": 162, "dashboards": 12, "alerts": 0}}
+my-adp	{"profile": "my-adp", "counts": {"apps": 48, "jobs": 176, "genie": 21, "dashboards": 1, "alerts": 0}}
