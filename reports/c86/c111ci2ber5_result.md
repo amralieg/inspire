@@ -18,3 +18,4 @@ FIXED server.js /api/catalogs: grant reads that ended at the budget left catalog
 FIXED (ber4, 7436bcabe) L6c small-text, SaveButton reason, dropped-file error: tests/test_serverless_ci.py and v162_app_warehouse_test pass locally (67)
 OPEN not reproduced locally: app_shell web 1/4 and 4/4 (pageFailure.test.mjs:136, focusJourney.test.mjs:256), frontend browser (req765 same CUJ, w63Scale600 task 1094 ms on slow CPU), frontend unit liveWalkDryRun (playwright module missing in CI), notebook/size/embed/leak and release gate (failing step unnamed); first re-check on this branch's CI run
 Local checks: noCompanyNames 11 pass, notebook cmp identical, bundle leaves no diff. No App, job, alert, dashboard or Genie space created (nothing to delete).
+WAITING github-ci:50567788665 read failed job logs of wip/c98_c111ci2ber5 with a Haiku subagent, fix remaining roots (app_shell web, browser, release gate, notebook checks) with fail-first tests
