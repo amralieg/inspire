@@ -278,3 +278,34 @@ test('POST /api/data-management/columns honours the wildcards: seg* answers name
     srv.close?.();
   }
 });
+
+// REQ-180: a catalog that is gone reads nothing; it must not surface as the red "information_schema.columns does not exist" error.
+const GONE = '[TABLE_OR_VIEW_NOT_FOUND] The table or view `gone_catalog`.`information_schema`.`columns` cannot be found. SQLSTATE: 42P01';
+test('the column search over a missing catalog answers no hits, not the information_schema error (REQ-180)', async () => {
+  const made = makeApp({ sqlErrors: { 'information_schema.columns': GONE } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/data-management/columns?${Q}`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
+      body: JSON.stringify(search({ catalogs: ['gone_catalog'], schemas: [], tables: [] }, 'brand')) });
+    const got = await resp.json();
+    assert.equal(resp.status, 200, JSON.stringify(got));
+    assert.deepEqual(got.hits, []);
+    assert.doesNotMatch(JSON.stringify(got), /information_schema/);
+  } finally {
+    srv.close?.();
+  }
+});
+
+test('a permission error on the column search still passes through (REQ-180 does not hide real faults)', async () => {
+  const made = makeApp({ sqlErrors: { 'information_schema.columns': '[PERMISSION_DENIED] no SELECT' } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/data-management/columns?${Q}`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
+      body: JSON.stringify(search({ catalogs: ['gone_catalog'], schemas: [], tables: [] }, 'brand')) });
+    assert.notEqual(resp.status, 200);
+  } finally {
+    srv.close?.();
+  }
+});

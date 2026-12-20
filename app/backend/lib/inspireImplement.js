@@ -2394,6 +2394,17 @@ function unreadableTableError(table) {
     + 'or your access does not include it. Swap it in Edit > Data step for the table you mean.'), { statusCode: 404 });
 }
 
+/** A per-catalog scope read: a catalog that is gone has nothing to read, so it answers no rows instead of the information_schema error (REQ-180). */
+async function emptyWhenCatalogMissing(read) {
+  try {
+    return await read();
+  } catch (err) {
+    const message = String((err && err.message) || err || '');
+    if (isMissingObjectError(message) && /information_schema/i.test(message)) return [];
+    throw err;
+  }
+}
+
 /** Runs one read of a picked table and names the picked table in its error (see pickedTableError). */
 async function readPickedTable(table, read) {
   try {
@@ -4432,7 +4443,7 @@ module.exports = {
   tableParts,
   pickedTableError,
   unreadableTableError,
-  readPickedTable,
+  readPickedTable, emptyWhenCatalogMissing,
   columnsStatement,
   primaryKeysStatement,
   tableSwapStatement,

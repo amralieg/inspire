@@ -993,7 +993,7 @@ function registerImplementRoutes(app, deps) {
       let done = 0;
       onProgress({ done, total });
       // RC7W-W1b-02: a read still running at the time budget is left to finish unused; its tables come back as `pending` and the answer is partial.
-      const per = (statement) => Promise.all(chunks.map((c, i) => within(sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names)), budget).catch((err) => {
+      const per = (statement) => Promise.all(chunks.map((c, i) => within(I.emptyWhenCatalogMissing(() => sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names))), budget).catch((err) => {
         if (err.message !== 'budget') throw err;
         late.add(i);
         return [];
@@ -1060,7 +1060,7 @@ function registerImplementRoutes(app, deps) {
       const token = appReadToken(req);
       const statements = DM.columnSearchStatements(req.body?.scope || {}, q);
       const parts = await Promise.all(statements.map(async ({ catalog, statement }) => ({
-        catalog, rows: await sqlRows(req.dbHost, token, warehouseId, statement),
+        catalog, rows: await I.emptyWhenCatalogMissing(() => sqlRows(req.dbHost, token, warehouseId, statement)),
       })));
       const { hits, total } = DM.mergeColumnHits(parts);
       res.json({ hits, total, shown: hits.length, limit: DM.COLUMN_SEARCH_LIMIT });
