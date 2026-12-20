@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
-// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep } from './mvpChecks.mjs';
+// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--outputs dashboard,alert: tick those wizard output cards] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow, alertRecipient, wizardLoading } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -40,8 +40,12 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
   const btn = page.getByRole('button', { name: /^Build MVP/ });
   meta.buildButtons = await btn.count();
+  // REQ-E2E-01: a named use case that is already built (--no-start) offers Open MVP or Building, which is the state B04 reads.
+  const labels = a.uc ? await rowOf(a.uc).getByRole('button').allInnerTexts().catch(() => []) : await page.getByRole('button', { name: /MVP|Building/ }).allInnerTexts();
+  const v = mvpListRow({ labels: meta.buildButtons && !a.uc ? ['Build MVP'] : labels, named: !!a.uc, noStart: !!a['no-start'] });
+  if (v.rag !== 'PASS') throw new Error(v.cause);
+  meta.alreadyBuilt = !!v.alreadyBuilt;
   meta.ucs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((c) => c.getAttribute('aria-label').replace(/^Select /, '')));
-  if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
 });
@@ -61,9 +65,14 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
       if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
       const mail = dlg.getByLabel(/Email recipients/).first();
-      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
+      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(alertRecipient(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
     stepsSeen.push({ radios: await dlg.locator('[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.closest('label')?.innerText || e.parentElement?.innerText || '').map((t) => t.replace(/\s+/g, ' ').trim())), text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
+    // REQ-E2E-01 (--outputs dashboard,alert): tick those output cards so B06 has a Dashboard and an Alert to check.
+    for (const id of String(a.outputs || '').split(',').filter(Boolean)) {
+      const card = dlg.locator(`[data-output-card="${id}"]`).first();
+      if (await card.count() && (await card.getAttribute('aria-checked')) !== 'true') { await card.click(); (meta.outputsTicked = meta.outputsTicked || []).push(id); await page.waitForTimeout(1500); }
+    }
     // REQ-091 (--no-app): untick the App output card so this build has no App asset.
     if (a['no-app']) {
       const card = dlg.locator('[data-output-card="app"]').first();
@@ -93,6 +102,7 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
         meta.pickedSchema = `${cat}.${sch}`; await page.waitForTimeout(1500);
       }
     }
+    for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
