@@ -45,9 +45,11 @@ if ((a.phase || 'start') === 'start') {
   await row('REQ-214-check', 'Scoreboard lists the chart and the filter and matches what the published App serves', async () => {
     await openBuild();
     const checks = await page.locator('[data-check]').evaluateAll((els) => els.map((e) => ({ ask: e.querySelector('p')?.textContent || '', done: e.getAttribute('data-check') === 'done' })));
-    const buildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 900);
+    const fullText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ');
+    const buildText = fullText.slice(0, 900);
+    const failure = (fullText.match(/(?:failed|not built)[^/]*(?: \/ [^/]*){0,4}/gi) || []).join(' || ').slice(0, 3000);
     href = await page.locator('a:has-text("Open App")').first().getAttribute('href').catch(() => null);
-    if (!href) return { rag: 'FAIL', cause: 'no Open App link', checks, buildText };
+    if (!href) return { rag: 'FAIL', cause: 'no Open App link', checks, buildText, failure };
     await page.goto(href, { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(page, 8000);
     const scr = page.getByRole('button', { name: /^Screen$/ }).first();
     if (await scr.count()) { await scr.click().catch(() => {}); await settle(page, 6000); }
@@ -55,7 +57,7 @@ if ((a.phase || 'start') === 'start') {
       chart: !!document.querySelector('canvas, svg.recharts-surface, .recharts-wrapper, [class*=chart i] svg, [data-chart]'),
       filter: !!document.querySelector('select, [role=combobox], input[placeholder*=ilter i], [aria-label*=ilter i]'),
     }));
-    return { ...vibeScoreboardVerdict({ checks, served }), checks, served, buildText };
+    return { ...vibeScoreboardVerdict({ checks, served }), checks, served, buildText, failure };
   });
 }
 res.save(); await browser.close();

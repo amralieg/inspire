@@ -1,26 +1,32 @@
 // REQ-599: the Build MVP wizard defaults the App to per-user access (each viewer signs in as themselves), never the shared service principal.
 // Opens the demo from Home, its Review page, Build MVP on the first use case, steps the wizard (never pressing Build it Now), and reads the access line.
-// Usage: no extra args.
+// Usage: no extra args (demo), or --session <id of a finished Discover run on the App>.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-599', title: 'Build MVP wizard: App access defaults to per-user', needs: [],
   route: () => '/#/home',
   async steps(page, a) {
+    if (a.session) { // a finished Discover run on this App (rows offer Build MVP)
+      await page.evaluate((h) => { location.hash = h; }, `#/review/${a.session}`); await page.waitForTimeout(6000);
+    } else {
     await page.getByRole('button', { name: 'Get Started' }).first().click({ timeout: 20000 }).catch(() => {});
     await page.getByRole('button', { name: /Open the demo/ }).first().click({ timeout: 20000 });
     await page.waitForTimeout(4000);
     const m = /^#\/demo\/([^/]+)/.exec(await page.evaluate(() => location.hash));
     if (!m) throw new Error('demo did not open');
     await page.evaluate((h) => { location.hash = h; }, `#/demo/${m[1]}/review`);
+    }
     // The demo run has every MVP built, so rows read Open MVP: tick the first row and open the wizard from the bulk bar ("Build MVP for 1") (ValueBulkBar.jsx).
     const rowBtn = page.getByRole('button', { name: /^(Re)?build MVP$/i }).first();
     if (await rowBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)) await rowBtn.click();
     else {
-      await page.getByRole('checkbox', { name: /^Select /i }).first().check({ timeout: 60000 });
+      await page.getByRole('checkbox', { name: /^Select (?!all$)/i }).first().check({ timeout: 30000, force: true });
       await page.getByRole('button', { name: /^Build MVP for \d+/i }).first().click({ timeout: 20000 });
     }
     const dlg = page.locator('[role=dialog]').first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
+    // The wizard loads the use case and its steps first (spinner text): wait for it to settle before reading, else the first read sees only the spinner and the loop ends.
+    await page.waitForFunction(() => { const d = document.querySelector('[role=dialog]'); return d && !/Loading the/i.test(d.innerText); }, null, { timeout: 90000 }).catch(() => {});
     a.texts = [];
     for (let i = 0; i < 12; i++) {
       await page.waitForTimeout(1500);

@@ -119,3 +119,26 @@ test('C36-UPG-02: the Current number equals the product the panel lines show, sh
     assert.match(text, /60% Share of this value the use case earns = \$270K/, 'the share factor line ends in the current number');
   } finally { await ui.close(); }
 });
+
+// REQ-099: the Save of the manual value shows a spinner and Saving… at once, cannot be pressed twice, and the write is sent once. Fails on origin/dev: there Save stays "Save" and enabled.
+test('REQ-099: the manual value Save shows a spinner and Saving… while the write is open and sends one write on a double click', async () => {
+  const puts = [];
+  const { ui, card, page } = await openCard(mountWizard({ puts, putDelay: 1500, putReply: { status: 200, body: { version: 3, yearly: manualYearly, disclaimer: 'x' } } }));
+  try {
+    await card.getByRole('button', { name: 'Edit value' }).click();
+    const panel = page.getByRole('dialog', { name: 'Edit value' });
+    await panel.getByRole('button', { name: 'Let me add manually' }).click();
+    await panel.getByLabel('Number').fill('250000');
+    await panel.getByLabel('By whom').fill('Finance team');
+    await panel.getByLabel('Reason').fill('Q3 board figure');
+    const save = panel.locator('button[type="button"]').filter({ hasText: /^Save$/ });
+    await save.dblclick();
+    const busy = panel.locator('[data-saving]');
+    await busy.waitFor({ timeout: 1000 });
+    assert.equal((await busy.innerText()).trim(), 'Saving…');
+    assert.equal(await busy.locator('svg.animate-spin').count(), 1, 'a spinner');
+    assert.equal(await busy.isDisabled(), true, 'cannot be pressed twice');
+    await panel.waitFor({ state: 'hidden', timeout: 10000 });
+    assert.equal(puts.length, 1, 'one write');
+  } finally { await ui.close(); }
+});

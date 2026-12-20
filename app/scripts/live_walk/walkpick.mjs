@@ -82,8 +82,20 @@ export async function rowOfferingCalculate(page) {
     return '';
   });
 }
+// REQ-435: ranking moves as walks save values, so the use case a brief names may fall outside the listed rows; the walk then takes the first listed row instead of timing out on a missing button.
+export async function listedUc(page, want) {
+  const titles = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label').replace(/^Select /, '')));
+  return titles.includes(want) ? want : (titles[0] || want);
+}
 // REQ-554 walk fix: whether the picked row offers "Calculate value" is a fact about that row, not the page. The banner link of the same name made a page-wide count non-zero when every listed row already showed "Edit value", so the walk looked for a button the row did not have (click timeout).
 export async function pickReviewRow(page, titles) {
   const label = await rowOfferingCalculate(page);
   return { uc: label || titles[0], offersCalculate: Boolean(label) };
 }
+// REQ-357: when the review phase --wait ends. The Monitor shows "Databricks job: <state>" only when its URL carries a run id; for a session opened without one
+// (the Discover walk's session id alone) no job line ever appears, so the finished session itself (the session API the Monitor polls) ends the wait.
+export const discoverEnd = (jobLine, session) => {
+  if (jobLine && jobLine !== '?') return /Running|Queued|Pending|Waiting|Starting/i.test(jobLine) ? '' : jobLine;
+  if (!session || !(session.completed_on || Number(session.completed_percent) >= 100)) return '';
+  return String(session.processing_status || '').toLowerCase() === 'failed' ? 'Failed (session finished as failed)' : 'Succeeded (session finished)';
+};

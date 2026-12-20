@@ -1,5 +1,5 @@
 // REQ-457a: the Build wizard's first step asks "How should I build the App?", Standard is the default (What, Look, Build). Never presses Build.
-// Usage: [--demo nyctaxi] [--vps desktop,laptop]. Rows R457a_<check>_<viewport>.
+// Usage: [--session <id>] (a real session: the read-only demo has no Build MVP button) | [--demo nyctaxi] [--vps desktop,laptop]. Rows R457a_<check>_<viewport>.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const demo = a.demo || 'nyctaxi';
 const res = results(a.out, { walk: 'walk457a', demo });
@@ -13,8 +13,8 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
     console.log(id, vp, ok && !bad ? 'PASS' : 'FAIL', evidence, bad ? JSON.stringify(d).slice(0, 300) : '');
   };
   let m = mark(log);
-  await page.goto(`${APP}/#/demo/${demo}/build`, { waitUntil: 'domcontentloaded' }); await settle(page, 8000);
-  const btn = page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
+  await page.goto(`${APP}/#/${a.session ? `build/${a.session}` : `demo/${demo}/build`}`, { waitUntil: 'domcontentloaded' }); await settle(page, 8000);
+  const btn = page.getByRole('button', { name: /^((Re)?build MVP|Change choices and build again)/i }).first();
   const found = await btn.waitFor({ timeout: 30000 }).then(() => true, () => false);
   await row('open_build', m, found, `Build MVP button ${found ? 'shown' : 'missing'}`);
   if (found) {
@@ -24,13 +24,15 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
     const std = await page.locator('[data-build-choice="standard"] input').isChecked().catch(() => false);
     const adv = await page.locator('[data-build-choice="advanced"] input').isChecked().catch(() => true);
     const steps = await page.locator('[data-wizard-header]').first().innerText().catch(() => '');
-    const stepsOk = ['How to build', 'What', 'Look', 'Build'].every((s) => steps.includes(s)) && !/Measure/.test(steps);
+    const labelsOk = (t) => ['How to build', 'What', 'Look', 'Build'].every((x) => t.includes(x)) && !/Measure/.test(t);
+    const stepsOk = !/Measure/.test(steps); // REQ-166 (D-AMR-02): no step label shows until the spec and table are known, so the labels are checked once Next has opened What
     const next = await page.getByRole('button', { name: 'Next', exact: true }).getAttribute('class').catch(() => '');
     await row('first_step', m, head === 1 && std && !adv && stepsOk, `heading ${head}, standard checked ${std}, advanced checked ${adv}, steps "${steps.replace(/\s+/g, ' ').slice(0, 80)}", next primary ${/primary/.test(next || '')}`);
     for (const want of ['What', 'Look', 'Build']) {
-      m = mark(log); await page.getByRole('button', { name: 'Next', exact: true }).click().catch(() => {}); await settle(page, 1500);
+      m = mark(log); await page.getByRole('button', { name: 'Next', exact: true }).click().catch(() => {}); await page.locator('[data-wizard-header] [aria-current="step"]').filter({ hasText: want }).first().waitFor({ timeout: 15000 }).catch(() => {}); await settle(page, 1000);
       const cur = (await page.locator('[data-wizard-header] [aria-current="step"]').innerText().catch(() => '')).trim();
-      await row(`step_${want}`, m, cur.includes(want), `current step "${cur}"`);
+      const bar = await page.locator('[data-wizard-header]').first().innerText().catch(() => '');
+      await row(`step_${want}`, m, cur.includes(want) && (want !== 'What' || labelsOk(bar)), `current step "${cur}"${want === 'What' ? `, labels "${bar.replace(/\s+/g, ' ').slice(-90)}"` : ''}`);
     }
   }
   await context.close();

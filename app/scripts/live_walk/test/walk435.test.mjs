@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { dryRunSuite } from './dryRun.mjs'; import { spec, PARTS, problemsOf, hasPart } from '../walk435.mjs';
+import { dryRunSuite } from './dryRun.mjs'; import { spec, PARTS, problemsOf, hasPart, findRow } from '../walk435.mjs';
 // REQ-435: the walk reads the Kinds page of the wizard (the old "Value that is not in your data" section is gone), so a state with all five Kinds passes.
 const good = { kinds: [...PARTS, 'Brand perception'], editVisible: true, panelButtons: ['Keep', 'Let me add manually', 'Recalculate'], boxAfterCalc: '$5,000', boxAfterEdit: '$123,456', editVisibleAfter: true };
 dryRunSuite(test, assert, spec, '<p>box</p>', [
@@ -106,5 +106,23 @@ test('REQ-435: steps fill By whom and Reason before Save in the Edit value panel
     });
     await spec.steps(p, { uc: 'Mine', out: '/tmp' }).catch(() => {});
     assert.equal(await p.evaluate(() => window.__saved === true), true);
+  } finally { await b.close(); }
+});
+
+// REQ-435 fail-first (hz18r3, live run 400905358281639): the App tailors every kind label ("Revenue protected on high-risk orders" is Revenue uplift), so the walk finds a part by its data-driver-id.
+test('REQ-435: tailored labels that name no part still count when the driver ids are all there', () => {
+  const kinds = ['Manager triage time saved', 'People productivity', 'Revenue protected on high-risk orders', 'Cost cut', 'Late shipments avoided', 'Brand perception'];
+  const kindIds = ['time_saved', 'productivity', 'revenue_uplift', 'cost_cut', 'risk_avoided', 'brand', 'external'];
+  assert.deepEqual(problemsOf({ ...good, kinds, kindIds }), []);
+  assert.ok(problemsOf({ ...good, kinds, kindIds: kindIds.filter((i) => i !== 'risk_avoided') }).some((m) => /Risk avoided/.test(m)));
+});
+// REQ-435 fail-first (hz18r3): the list is sorted by value, so a hand-typed lower number drops the row out of the 20 shown; the walk must find it again through Show all.
+test('REQ-435: findRow presses Show all when the use case left the shortlist', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(2000);
+    await p.setContent(`<div id="l"><div><input type="checkbox" aria-label="Select Other"><button>Build MVP</button></div></div><button id="s">Show all 47</button>`);
+    await p.evaluate(() => { document.getElementById('s').onclick = () => { document.getElementById('l').insertAdjacentHTML('beforeend', '<div id="m"><input type="checkbox" aria-label="Select Mine"><button>Build MVP</button></div>'); }; });
+    assert.equal(await (await findRow(p, 'Mine')).count(), 1);
   } finally { await b.close(); }
 });

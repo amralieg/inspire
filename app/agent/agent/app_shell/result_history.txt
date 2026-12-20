@@ -820,6 +820,42 @@ def inspire_decimals_to_float(data, schema):
     return rows
 
 
+def inspire_decimals_read(pdf, schema):
+    """REQ-1473: Spark Connect's toPandas() returns a DECIMAL column as Python Decimal objects, and pandas stops a float * Decimal with
+    'unsupported operand types for *'. A DECIMAL column with a scale becomes float64, one without a scale a nullable Int64."""
+    fields = getattr(schema, "fields", None) or []
+    for field in fields:
+        kind = field.dataType
+        if getattr(kind, "typeName", lambda: "")() != "decimal" or field.name not in getattr(pdf, "columns", []):
+            continue
+        number = pdf[field.name].map(lambda v: float(v) if isinstance(v, _inspire_decimal.Decimal) else v)
+        pdf[field.name] = number.astype("Int64") if not getattr(kind, "scale", 1) else number.astype("float64")
+    return pdf
+
+
+def inspire_guard_to_pandas(frame_classes=None):
+    """REQ-1473: every toPandas() of the run hands back its DECIMAL columns as numbers (inspire_decimals_read); installed once per class."""
+    if frame_classes is None:
+        frame_classes = []
+        for module, name in (("pyspark.sql.connect.dataframe", "DataFrame"), ("pyspark.sql.classic.dataframe", "DataFrame"),
+                             ("pyspark.sql.dataframe", "DataFrame")):
+            try:
+                frame_classes.append(getattr(__import__(module, fromlist=[name]), name))
+            except Exception:
+                pass
+    for cls in frame_classes:
+        original = getattr(cls, "toPandas", None)
+        if not callable(original) or getattr(original, "inspire_decimal_guard", False):
+            continue
+        def to_pandas(self, *args, _original=original, **kwargs):
+            return inspire_decimals_read(_original(self, *args, **kwargs), getattr(self, "schema", None))
+        to_pandas.inspire_decimal_guard = True
+        try:
+            cls.toPandas = to_pandas
+        except (AttributeError, TypeError):
+            pass
+
+
 def inspire_guard_decimals(session):
     """FIXREADY6: every createDataFrame of the run converts Decimal to float for the DOUBLE and FLOAT fields of its schema."""
     original = getattr(session, "createDataFrame", None)
@@ -832,6 +868,7 @@ def inspire_guard_decimals(session):
         session.createDataFrame = create
     except (AttributeError, TypeError):
         pass
+    inspire_guard_to_pandas()
     return session
 
 
@@ -4609,9 +4646,17 @@ def inspire_record_denominator(key, count):
     if key not in {rule[0] for rule in INSPIRE_DENOMINATOR_RULES.values()}:
         raise ValueError(f"inspire_record_denominator takes one of {', '.join(sorted({r[0] for r in INSPIRE_DENOMINATOR_RULES.values()}))}, "
                          f"not {key!r}")
-    value = float(count)
-    if not _inspire_math.isfinite(value) or value < 0:
-        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, not {count!r}")
+    if count is None:
+        # g1469d: a count the run never measured (no baseline was computed) is unknown, never a number: nothing is recorded, so the
+        # criterion keeps its failure and the run stays not reliable (inspire_apply_denominators).
+        INSPIRE_DENOMINATORS.pop(key, None)
+        return None
+    try:
+        value = float(count)
+    except (TypeError, ValueError):
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}") from None
+    if isinstance(count, bool) or not _inspire_math.isfinite(value) or value < 0:
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}")
     INSPIRE_DENOMINATORS[key] = value
     return count
 
