@@ -29,7 +29,9 @@ let finished = null;
 let readOnly = Boolean(a['read-only']);
 if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); process.exit(1); } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
 if (!readOnly) {
-  const s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
+  // c113wb6r3: a 409 "spec v2 is still filling" means an earlier build of this session is still running; the submit is retried until it clears (harness defect, run 386683401992984).
+  let s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
+  for (let i = 0; s.status === 409 && i < 12; i++) { await sleep(20000); s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() }); }
   row('R00_submit', 'implement/submit without an App is accepted', s.ok ? [] : [`submit ${s.status} ${s.text.slice(0, 300)}`], `status ${s.status}`);
   if (!s.ok) { res.save(); process.exit(1); }
 }

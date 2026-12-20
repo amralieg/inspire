@@ -6,18 +6,26 @@
 import { checks, main, runSpec } from './rowwalk.mjs';
 
 const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : undefined; };
-const rowOf = (page, a) => (a.uc
-  ? page.locator(`[data-use-case-row][data-row-key*="${a.uc}"]`)
-  : page.locator('[data-use-case-row]').filter({ has: page.getByRole('button', { name: /Open MVP/ }) })).first();
-const openReview = async (page) => { await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 }); };
+// Light rows (no buttons) become full rows when clicked (UseCaseRow.jsx LightRows); open them all, then pick the row whose button reads Open MVP.
+const openAll = async (page) => {
+  await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
+  for (let i = 0; i < 12; i++) {
+    const light = page.locator('[data-use-case-row][data-row-light]').first();
+    if (!(await light.count())) break;
+    await light.click().catch(() => {}); await page.waitForTimeout(700);
+  }
+};
+const rowOf = (page) => page.locator('[data-use-case-row]').filter({ has: page.getByRole('button', { name: /Open MVP/ }) }).first();
+const diag = async (page) => JSON.stringify(await page.locator('[data-use-case-row]').evaluateAll((es) => es.map((e) => `${e.getAttribute('data-row-key')}${e.hasAttribute('data-row-light') ? '(light)' : ''}:${[...e.querySelectorAll('button')].map((b) => b.innerText.trim()).filter(Boolean).slice(0, 5).join('/')}`))).slice(0, 900);
+const openReview = openAll;
 
 export const spec019 = {
   id: 'REQ-019', title: 'Use case card: Open MVP plus a link to each built asset', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page) { await openReview(page); },
   async expect(page, a) {
-    const c = checks(); const row = rowOf(page, a);
-    if (!(await c.visible(row, 'no use case card with an Open MVP button'))) return c.failures;
+    const c = checks(); const row = rowOf(page);
+    if (!(await c.visible(row, `no use case card with an Open MVP button; rows: ${await diag(page)}`))) return c.failures;
     await c.visible(row.getByRole('button', { name: /Open MVP/ }), 'card has no "Open MVP" button');
     const direct = await row.getByRole('button', { name: /^Open (App|Dashboard|Genie Agent|alert)/ }).allInnerTexts();
     let more = [];
@@ -41,8 +49,8 @@ export const spec024 = {
   route: (a) => `/#/review/${a.session}`,
   async steps(page) { await openReview(page); },
   async expect(page, a) {
-    const c = checks(); const row = rowOf(page, a);
-    if (!(await c.visible(row, 'no use case card found'))) return c.failures;
+    const c = checks(); const row = rowOf(page);
+    if (!(await c.visible(row, `no use case card with a built MVP; rows: ${await diag(page)}`))) return c.failures;
     const t = (await row.innerText()).replace(/\s+/g, ' ');
     const boxes = row.locator('[data-value-box],[data-value-badge]');
     c.ok(await boxes.count() > 0, `card has no value box; card text: ${t.slice(0, 300)}`);
@@ -61,7 +69,7 @@ export const spec022 = {
     await openReview(page);
     globalThis.__post = [];
     await page.route(/\/api\/inspire\/implement\/(submit|build|start)[^?]*$/, async (r) => { globalThis.__post.push({ url: r.request().url().split('/api')[1], body: (r.request().postData() || '').slice(0, 4000) }); await r.abort(); });
-    const row = a.uc ? page.locator(`[data-use-case-row][data-row-key*="${a.uc}"]`).first() : page.locator('[data-use-case-row]').filter({ has: page.getByRole('button', { name: /Build MVP|Rebuild MVP/ }) }).first();
+    const row = page.locator('[data-use-case-row]').filter({ has: page.getByRole('button', { name: /Build MVP|Rebuild MVP/ }) }).first();
     await row.getByRole('button', { name: /Build MVP|Rebuild MVP|Open MVP/ }).first().click();
     await page.locator('[role=dialog], [data-scope-step]').first().waitFor({ timeout: 30000 });
     for (let i = 0; i < 8 && !(await page.locator('[data-scope-step],[data-table-scope],[data-column-pick]').count()); i++) {
