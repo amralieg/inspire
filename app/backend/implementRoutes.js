@@ -202,9 +202,16 @@ function registerImplementRoutes(app, deps) {
   // (request 'person'). A deps without it, or a check that throws, hides the session (fail closed). Every route that names a session passes it
   // before it reads anything (requireToken below); cross-session lists keep only deps.visibleSessions.
   const HIDDEN_SESSION = { status: 403, request: 'person', permissions: [], unreadable: [] };
+  // REQ-1533 (SEC-08): the value planning POSTs read only the table the person picked, as the person, so the session check asks for that table in place of
+  // every table of the run's scope: a workspace person who did not launch the run and can read the picked table is not refused 403 for the rest of the scope.
+  const PICKED_TABLE_ROUTES = new Set(['/api/inspire/value/estimate', '/api/inspire/value/case-plan', '/api/inspire/value/scope', '/api/inspire/value/filter']);
+  const pickedTablesOf = (req) => {
+    const table = req.method === 'POST' && PICKED_TABLE_ROUTES.has(req.path) ? String(req.body?.table || '').trim() : '';
+    return table ? { tables: [table] } : undefined;
+  };
   async function sessionRefusal(req, sid) {
     if (typeof deps.sessionHidden !== 'function') return HIDDEN_SESSION;
-    return deps.sessionHidden(req, sid); // a failed read throws: requireToken answers it as an error, not a refusal
+    return deps.sessionHidden(req, sid, pickedTablesOf(req)); // a failed read throws: requireToken answers it as an error, not a refusal
   }
   async function visibleOf(req, sessions) {
     if (typeof deps.visibleSessions !== 'function') return [];
