@@ -35,6 +35,21 @@ class OwnOutputGrantTest(unittest.TestCase):
         self.assertIn(OWN, text)
         self.assertIn("A workspace admin can create it and give SP Can Manage on it", text)
 
+    def test_planted_bad_person_is_caught_and_no_folder_call_is_made(self):
+        """must-fail case: an empty, path-like or dot person is refused with a warning and never reaches the workspace API."""
+        for bad in (None, "", "a/b", "..", "."):
+            calls = []
+            text = setup._own_inspire_output_access(lambda m, p, b=None: calls.append((m, p, b)), bad, "SP")
+            self.assertEqual(calls, [], bad)
+            self.assertIn("No person to create inspire_output for", text)
+
+    def test_a_granted_folder_reports_no_warning(self):
+        """must-keep case: a normal person gets the folder created and the grant, with no warning text."""
+        api, calls = ts.lakebase_api(catalog=((404, {}),), make_catalog=ts.REFUSED_CATALOG)
+        text = setup._own_inspire_output_access(api, "someone@example.com", "SP")
+        self.assertNotIn("⚠️", text)
+        self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": OWN}), calls)
+
 
 if __name__ == "__main__":
     unittest.main()
