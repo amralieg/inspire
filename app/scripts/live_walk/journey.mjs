@@ -207,6 +207,9 @@ async function wizard(ctx, launchRun) {
     const cleared = !/Set/.test(await toggle.innerText());
     return { header: head.replace(/\s+/g, ' ').slice(0, 80), setNow, cleared, sideways, rag: setNow && cleared && sideways <= 0 ? 'PASS' : 'FAIL' };
   });
+  if (a['merge-runs'] && launchRun) { // REQ-329: Review offers 'Merge into <domain>' on a one-table run; merging puts both fixture tables in ONE run so the forecast directive can use the transaction table
+    for (let k = 0; k < 3; k++) { const m = page.getByText(/^Merge into /).first(); if (!(await m.count())) break; await m.click(); await settle(page, 1500); note('merge-runs clicked'); }
+  }
   if (a['select-all'] && launchRun) { // REQ-329: Review plans one run per domain and ticks only the first; --select-all ticks every run so a table in a later domain (the transaction table) is read too
     await page.getByRole('button', { name: 'Select all', exact: true }).first().click(); await settle(page, 1000); note('select-all clicked');
   }
