@@ -26,7 +26,7 @@ const read = (page) => page.evaluate(() => ({
   dark: document.documentElement.classList.contains('dark'),
   html: document.documentElement.className,
   bg: getComputedStyle(document.body).backgroundColor,
-  saved: localStorage.getItem('inspire_theme'),
+  saved: (() => { try { return localStorage.getItem('inspire_theme'); } catch { return 'unreadable'; } })(),
 }));
 const settled = async (page) => { await page.waitForTimeout(450); return read(page); }; // body background-color transitions 0.25s
 
@@ -59,3 +59,27 @@ for (const [hash, ready] of Object.entries(PAGES)) {
     } finally { await ui.close(); }
   });
 }
+
+// Storage that throws (blocked third-party storage inside an embedded App, private windows) used to blank the whole page from the theme provider.
+test('REQ-1536 blocked storage: the page still renders and the toggle still flips <html> and the background (not saved)', async () => {
+  const ui = await openUi('app', KNOWN, '#/start', { mount, init: async (page) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.addInitScript(() => {
+      const real = Storage.prototype;
+      const getItem = real.getItem; const setItem = real.setItem;
+      real.getItem = function (k) { if (String(k).startsWith('inspire_theme')) throw new DOMException('blocked', 'SecurityError'); return getItem.call(this, k); };
+      real.setItem = function (k, v) { if (String(k).startsWith('inspire_theme')) throw new DOMException('blocked', 'SecurityError'); return setItem.call(this, k, v); };
+    });
+  } });
+  try {
+    const { page } = ui;
+    await PAGES['#/start'](page); await idle(page);
+    const light = await settled(page);
+    assert.equal(light.dark, false);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    const dark = await settled(page);
+    assert.equal(dark.dark, true, 'html gets the dark class although nothing can be saved');
+    assert.notEqual(dark.bg, light.bg, 'background changes');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
