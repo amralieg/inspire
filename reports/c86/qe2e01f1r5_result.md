@@ -159,4 +159,4 @@ B04_open_mvp PASS laptop: run 357156363221797, Open MVP offered, shot B04_open_m
 B05_mvp_page_data PASS laptop: run 357156363221797, shot B05_mvp_page_data_laptop_light.png
 B06_mvp_assets_green FAIL laptop: run 357156363221797, "not green: Alert". Root cause proven: the walk uploaded the older mvpChecks.mjs (_scripts copy still has /Alert\W{0,6}.../), while the page shows App Running, Dashboard Published, Genie Agent Live and "Alerts / Not checked yet" (Build page names the tile Alerts). Fix already on this branch (e54daee39, fail-first test 'B06 reads the plural Alerts tile label'); the captured page text from this run passes the fixed mvpAssetsGreen offline ({rag:PASS}). A live re-walk with the fixed walker was not run: App d is deleted per D-33.
 D-33: App inspire-c98-qe2e01f1r3e deleted earlier; App inspire-c98-qe2e01f1r3d deleted (apps get: does not exist or is deleted; owned_cleanup.py --execute exited 1 on the delete call, the App was already gone). No job, alert, dashboard or Genie space created by me. Not worked on: live re-walk of B06 on the fixed walker, B02/B03 laptop, other REQ rows.
-DONE SHA
+DONE 710d06608
