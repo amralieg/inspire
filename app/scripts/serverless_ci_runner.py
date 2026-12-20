@@ -92,6 +92,27 @@ def npm_tarball_url(package, version, registry=NPM_REGISTRY):
     return "%s/%s/-/%s-%s.tgz" % (registry, package, package, version)
 
 
+def download_diagnostics(url):
+    """REQ-1471: what the image and the proxy look like when a download fails (machine, node on PATH, status of the url with other headers)."""
+    lines = ["machine=%s which node=%s npm=%s" % (platform.machine(), shutil.which("node"), shutil.which("npm"))]
+    code, out = run(["node", "--version"], "/")
+    lines.append("existing node --version rc=%d: %s" % (code, out.strip()[:200]))
+    root = url.split("/", 3)[:3]
+    base = "/".join(root)
+    for label, target, headers in (
+            ("url default-UA", url, {}),
+            ("url curl-UA", url, {"User-Agent": "curl/8.5.0"}),
+            ("metadata", base + "/" + url.split("/")[3], {"Accept": "application/vnd.npm.install-v1+json"}),
+            ("ping", base + "/-/ping", {}),
+            ("root", base + "/", {})):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(target, headers=headers), timeout=30) as r:
+                lines.append("%s -> %s" % (label, r.status))
+        except Exception as e:
+            lines.append("%s -> %s" % (label, str(e)[:120]))
+    return "\n".join(lines)
+
+
 def fetch_tarball(url, dest_dir):
     """Download an npm tarball and extract it; returns the extracted `package` folder."""
     os.makedirs(dest_dir, exist_ok=True)
@@ -101,7 +122,7 @@ def fetch_tarball(url, dest_dir):
         with urllib.request.urlopen(req, timeout=120) as r, open(tgz, "wb") as f:
             shutil.copyfileobj(r, f)
     except Exception as e:  # name the URL: a bare "HTTP Error 404" does not say which download failed
-        raise RuntimeError("download %s failed: %s" % (url, e)) from None
+        raise RuntimeError("download %s failed: %s\n%s" % (url, e, download_diagnostics(url))) from None
     with tarfile.open(tgz) as tf:
         tf.extractall(dest_dir)
     return os.path.join(dest_dir, "package")
