@@ -1,3 +1,3 @@
-REQ-338 ANCESTOR-OK 6e18ce464 is an ancestor of origin/dev 3f70df37a (git merge-base --is-ancestor exit 0); live walk pending
-REQ-532 ANCESTOR-OK 9ef850ef4 is an ancestor of origin/dev 3f70df37a (git merge-base --is-ancestor exit 0); live walk pending
-WAITING none my-aws find reusable inspire-c98- App, install origin/dev, walk both rows
+REQ-338 ANCESTOR-OK fix 6e18ce464 is an ancestor of origin/dev 3f70df37a (merge-base exit 0); no UI path (row is a CI-suite failure list), proof is GitHub CI run 50579290551 on scratch/c98_c113h3 (queued at 04:09Z, not finished); live walk NOT done
+REQ-532 ANCESTOR-OK fix 9ef850ef4 is an ancestor of origin/dev 3f70df37a; fail-first cited from cr532 result (story.test.mjs, FAIL on 9ef850ef4^, PASS on dev); live walk NOT done: no build of mine installed (dry-run build failed on npm registry ENOTFOUND, rebuild via npm-proxy cancelled at time budget); the walk needs a generated App (walk_f532.mjs) on inspire-c98-wb72 (my-aws, serves index-CFJoljsY.js per coordinator); App needs OAuth, my-aws profile is PAT only, so the walk must go through submit_walk.py
+WAITING none my-aws next step: submit_walk.py --profile my-aws --app https://inspire-c98-wb72-7474654331476930.aws.databricksapps.com --base /Workspace/... for REQ-532 (walk_f532.mjs, both viewports), then confirm CI run 50579290551; created no App/job (D-33 nothing to delete)
