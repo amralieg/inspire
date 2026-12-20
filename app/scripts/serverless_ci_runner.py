@@ -74,7 +74,7 @@ def dropped_error(dropped, module, detail, named):
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
-NPM_REGISTRY = "https://npm-proxy.cloud.databricks.com"  # the internal proxy; reachable from serverless (probe run 496838266671749)
+NPM_REGISTRY = "https://npm-proxy.cloud.databricks.com"  # fallback outside serverless; there the npm registry is the pip package proxy's /npm/v1/ (runs 1116422969554363)
 NODE_VERSION, NPM_VERSION = "24.24.0", "12.2.3"
 NODE_BUILDS = {"aarch64": "linux-arm64", "arm64": "linux-arm64", "x86_64": "linux-x64", "amd64": "linux-x64"}
 
@@ -88,33 +88,24 @@ def node_build(machine):
     return "node-" + plat, plat
 
 
+def npm_registry(pip_index_url):
+    """REQ-1471: serverless reaches npm only through the same package proxy as pip (index http://host:port/pypi/v1/simple): its npm registry is
+    http://host:port/npm/v1. Without a pip index (a laptop) the internal npm proxy is used."""
+    m = re.match(r"(https?://)(?:[^/@\s]*@)?([^/\s]+)/", (pip_index_url or "").strip())
+    return "%s%s/npm/v1" % (m.group(1), m.group(2)) if m else NPM_REGISTRY
+
+
+def current_npm_registry():
+    code, out = run([sys.executable, "-m", "pip", "config", "get", "global.index-url"], "/")
+    return npm_registry(out if not code else "")
+
+
 def npm_tarball_url(package, version, registry=NPM_REGISTRY):
     return "%s/%s/-/%s-%s.tgz" % (registry, package, package, version)
 
 
 def download_diagnostics(url):
-    """REQ-1471: what the image and the pip package proxy look like when a download fails."""
-    lines = ["machine=%s which node=%s npm=%s" % (platform.machine(), shutil.which("node"), shutil.which("npm"))]
-    code, out = run([sys.executable, "-m", "pip", "config", "get", "global.index-url"], "/")
-    idx = re.sub(r"//[^/@\s]*@", "//", out.strip())
-    m = re.match(r"(https?://[^/]+)(/.*)?$", idx)
-    if not m:
-        return "\n".join(lines + ["no pip index url: rc=%d" % code])
-    base, path = m.group(1), (m.group(2) or "")
-    lines.append("pip index host=%s path-segments=%s" % (base, [seg[:12] for seg in path.split("/") if seg][:5]))
-    pkg = "express"
-    pkg = "express"
-    cands = ["/npm/v1/", "/npm/v1/simple/", "/npm/v1/registry/", "/npmjs/v1/", "/npm/registry/", "/registry/v1/", "/node/v1/", "/npm/v1/-/ping", "/v1/npm/"]
-    for c in cands:
-        target = base + c + pkg
-        try:
-            with urllib.request.urlopen(urllib.request.Request(target, headers={"Accept": "application/json"}), timeout=30) as r:
-                lines.append("%s -> %s %s" % (c, r.status, r.read(80)))
-        except Exception as e:
-            lines.append("%s -> %s" % (c, str(e)[:60]))
-    code, out = run([sys.executable, "-m", "pip", "download", "-q", "--no-deps", "-d", tempfile.mkdtemp(), "nodejs-wheel-binaries"], "/")
-    lines.append("pip download nodejs-wheel-binaries rc=%d %s" % (code, out.strip()[-300:]))
-    return "\n".join(lines)
+    return "machine=%s which node=%s npm=%s" % (platform.machine(), shutil.which("node"), shutil.which("npm"))
 
 
 def fetch_tarball(url, dest_dir):
@@ -132,12 +123,13 @@ def fetch_tarball(url, dest_dir):
     return os.path.join(dest_dir, "package")
 
 
-def provision_node(work, machine=None, fetch=fetch_tarball):
+def provision_node(work, machine=None, fetch=fetch_tarball, registry=None):
     """REQ-1471: CI-only. Fetch the host-matching node and npm from the internal npm proxy into `work` and return a bin folder holding
     `node` and `npm` (to be put first on PATH). Nothing is installed into the product."""
     package, _ = node_build(machine or platform.machine())
-    node_dir = fetch(npm_tarball_url(package, NODE_VERSION), os.path.join(work, "node"))
-    npm_dir = fetch(npm_tarball_url("npm", NPM_VERSION), os.path.join(work, "npm"))
+    registry = registry or current_npm_registry()
+    node_dir = fetch(npm_tarball_url(package, NODE_VERSION, registry), os.path.join(work, "node"))
+    npm_dir = fetch(npm_tarball_url("npm", NPM_VERSION, registry), os.path.join(work, "npm"))
     bin_dir = os.path.join(work, "bin")
     os.makedirs(bin_dir, exist_ok=True)
     node = os.path.join(bin_dir, "node")
@@ -331,7 +323,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         print("node %s (machine %s)" % (out.strip(), platform.machine()))
         if code:
             raise RuntimeError("provisioned node does not run: " + out[-500:])
-        code, out = run(["npm", "ci", "--registry", NPM_REGISTRY, "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], backend)
+        code, out = run(["npm", "ci", "--registry", current_npm_registry(), "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], backend)
         if code:
             raise RuntimeError("npm ci failed (rc=%d): %s" % (code, out[-1500:]))
         print("npm ci ok")
