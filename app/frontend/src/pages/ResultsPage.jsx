@@ -116,6 +116,7 @@ import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
+import { moneyText } from '../lib/valueWizard';
 import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
@@ -2429,6 +2430,14 @@ export default function ResultsPage({
                 onPanel={setOverviewPanel}
                 outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} />}
                 allUseCases={builtUseCases}
+                valueOf={valueAmountOf}
+                valueText={(amount) => moneyText('', amount)}
+                onExcel={async (rows) => { // REQ-610: the Overview table's rows, in the order shown, as the one-click workbook
+                  const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                  Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
+                  URL.revokeObjectURL(url);
+                }}
                 pendingArtifacts={pendingArtifacts}
                 docsMadeIds={docsMadeIds}
                 artifactsRootFiles={artifactsRootFiles}

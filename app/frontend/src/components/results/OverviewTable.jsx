@@ -1,0 +1,67 @@
+import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Download } from 'lucide-react';
+import { inspireScoreFromUc, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
+
+// REQ-610: the Overview lists every use case in a table with five sortable columns (ID, domain, use case, score, value) and one Excel download of the rows as sorted.
+const COLUMNS = [
+  { key: 'id', label: 'ID', num: false },
+  { key: 'domain', label: 'Domain', num: false },
+  { key: 'name', label: 'Use case', num: false },
+  { key: 'score', label: 'Score', num: true },
+  { key: 'value', label: 'Value', num: true },
+];
+
+const domainOf = (uc) => String(uc?._domain || uc?.['Business Domain'] || uc?.business_domain || uc?.domain || '');
+
+export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel }) {
+  const [sort, setSort] = useState({ key: 'id', dir: 'asc' });
+  const rows = useMemo(() => (allUseCases || []).map((uc) => ({
+    uc, id: trackingIdOf(uc), domain: domainOf(uc), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc), value: valueOf ? valueOf(uc) : null,
+  })), [allUseCases, valueOf]);
+  const sorted = useMemo(() => {
+    const col = COLUMNS.find((c) => c.key === sort.key);
+    const sign = sort.dir === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const x = a[sort.key]; const y = b[sort.key];
+      if (x == null && y == null) return 0;
+      if (x == null) return 1; // a blank always sorts last, whichever way the column runs
+      if (y == null) return -1;
+      return sign * (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
+    });
+  }, [rows, sort]);
+  const flip = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'score' || key === 'value' ? 'desc' : 'asc' }));
+  const fmt = (r, key) => (key === 'score' ? (r.score == null ? '-' : r.score.toFixed(1)) : key === 'value' ? (r.value == null ? '-' : (valueText ? valueText(r.value) : String(r.value))) : r[key] || '-');
+  return (
+    <section aria-label="Use cases table" data-overview-table="" className="min-w-0">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="text-sm text-text-secondary">{sorted.length} use cases</p>
+        <button data-variant="secondary" type="button" data-overview-excel="" disabled={!sorted.length || !onExcel} onClick={() => onExcel(sorted.map((r) => r.uc))}
+          className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-caption font-medium text-text-secondary transition-smooth hover:border-border-strong disabled:opacity-50">
+          <Download size={14} aria-hidden />Download Excel
+        </button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-start text-sm">
+          <thead>
+            <tr>
+              {COLUMNS.map((c) => (
+                <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="border-b border-border px-2 py-1.5 text-start font-semibold">
+                  <button data-variant="secondary" type="button" data-sort={c.key} onClick={() => flip(c.key)} className="inline-flex items-center gap-1">
+                    {c.label}{sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r, i) => (
+              <tr key={r.id || i} data-overview-row="" className="border-b border-border">
+                {COLUMNS.map((c) => <td key={c.key} className={`px-2 py-1.5 ${c.num ? 'tabular-nums' : ''}`}>{fmt(r, c.key)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
