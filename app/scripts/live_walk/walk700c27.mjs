@@ -26,6 +26,8 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
   try {
     await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     res.asset = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.src.split('/').pop()).join(' '));
+    // The note lives in Overview > Story; the results page opens on Use cases, so open Overview first.
+    await page.getByRole('navigation', { name: 'Results sections' }).getByRole('tab', { name: /^Overview\b/ }).click({ timeout: 30000 }).catch(() => failures.push('Overview tab not found in the Results sections nav'));
     const note = page.locator('[data-signal-column-gaps]').first();
     await note.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
     if (!(await note.isVisible().catch(() => false))) failures.push(`no "Columns no use case uses" note on the page (saved results hold ${Object.keys(saved.gaps).length} tables; results status ${saved.status})`);
