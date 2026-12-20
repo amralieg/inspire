@@ -103,3 +103,26 @@ def test_the_kpi_sync_never_reads_a_page_spec_that_the_build_did_not_publish(age
         context = _context(_candidate_page(agent_ns))
         context["asset_status"] = {"app": status}
         assert obj._implement_genie_kpi_page(context) is None, status
+
+
+def test_partial_and_cased_candidate_names_in_a_published_space_become_live(agent_ns):
+    """REQ-210: a Genie space written by the model may name the candidate view by its schema-qualified, bare, backticked or upper-cased
+    name, not only by the full reference the attempt built. Every spelling is renamed, so the published space names only views that
+    exist after the run."""
+    obj = _obj(agent_ns, _scopes(agent_ns))
+    schema, short = VIEW.split(".")[1], VIEW.split(".")[2]
+    space = {"data_sources": {"tables": [{"identifier": f"{schema}.{short}__candidate"}]},
+             "instructions": {"text_instructions": [{"content": [f"Use `{short}__candidate` and {short.upper()}__CANDIDATE"]}]},
+             "config": {"sample_questions": [{"question": ["Total?"], "sql": [f"SELECT SUM(amount) FROM `{schema}`.`{short}__candidate`"]}]}}
+    published = json.dumps(obj._implement_live_names({"uc_id": "N05-U02", "use_case": {"No": "N05-U02"}}, space))
+    assert "__candidate" not in published.lower(), published
+    assert f"{schema}.{short}" in published
+
+
+def test_the_kpi_sync_page_of_a_stored_snapshot_names_the_live_views(agent_ns):
+    """REQ-210: the page the KPI sync reads from a stored snapshot of an earlier version is renamed like the in-flight page."""
+    obj = _obj(agent_ns, _scopes(agent_ns))
+    obj._implement_snapshot = lambda key, name, version: {"artifact": _candidate_page(agent_ns)}
+    context = {"uc_id": "N05-U02", "key": (1, "N05-U02", 3), "use_case": {"No": "N05-U02"},
+               "asset_status": {"app": {"state": "ready", "spec_version": 2, "snapshot": True}}}
+    assert "__candidate" not in json.dumps(obj._implement_genie_kpi_page(context))
