@@ -76,6 +76,45 @@ def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=pr
             run([name], owned_names(ledger), delete, True, log)
 
 
+def record_asset(ledger, kind, ident):
+    """REQ-1534: tag an asset the moment it is created: one `kind:id` line (kind is a DELETE_COMMANDS key; id is the recorded id or exact name)."""
+    record(ledger, f"{kind}:{ident}")
+
+
+def teardown(ledger, deleters, log=print):
+    """Deletes every `kind:id` the ledger holds, once each, never stopping at one failure. deleters maps kind -> delete(id).
+    A shared walk App, an unknown kind and a wildcard id are refused. Returns the (kind, id) pairs that could not be deleted."""
+    failed = []
+    for entry in dict.fromkeys(sorted(owned_names(ledger))):
+        kind, _, ident = entry.partition(":")
+        if kind not in deleters or not ident or WILDCARD.search(ident) or (kind == "app" and PROTECTED.match(ident)):
+            log(f"  REFUSED {entry}: unknown kind, empty or wildcard id, or a shared App")
+            continue
+        try:
+            deleters[kind](ident)
+            log(f"  deleted {kind} {ident}")
+        except Exception as e:  # one refused delete must not leave the other assets behind
+            failed.append((kind, ident))
+            log(f"  FAILED {kind} {ident}: {str(e).splitlines()[0][:200] if str(e) else type(e).__name__}")
+    return failed
+
+
+@contextlib.contextmanager
+def teardown_guard(ledger, deleters, log=print):
+    """REQ-1534: whatever the body recorded in the ledger is deleted when it ends: pass, fail or kill (finally; SIGTERM raises SystemExit)."""
+    try:
+        yield
+    finally:
+        teardown(ledger, deleters, log)
+
+
+def cli_deleters(profile):
+    """Deleters that call the databricks CLI with the recorded id or name."""
+    def make(kind):
+        return lambda ident: subprocess.run(["databricks", *DELETE_COMMANDS[kind], ident, "--profile", profile], check=True)
+    return {kind: make(kind) for kind in DELETE_COMMANDS}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--ledger", required=True)
@@ -83,11 +122,14 @@ def main(argv=None):
     ap.add_argument("--kind", choices=sorted(DELETE_COMMANDS))
     ap.add_argument("--profile")
     ap.add_argument("--execute", action="store_true")
+    ap.add_argument("--teardown", action="store_true", help="delete every kind:id the ledger holds (REQ-1534)")
     ap.add_argument("names", nargs="*")
     args = ap.parse_args(argv)
     if args.record:
         record(args.ledger, args.record)
         return 0
+    if args.teardown:
+        return 1 if teardown(args.ledger, cli_deleters(args.profile)) else 0
     if not args.kind or not args.profile:
         ap.error("--kind and --profile are required to clean up")
     delete = lambda name: subprocess.run(["databricks", *DELETE_COMMANDS[args.kind], name, "--profile", args.profile], check=True)

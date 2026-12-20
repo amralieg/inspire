@@ -100,3 +100,46 @@ class CreatedAppGuard(unittest.TestCase):
     def test_rc_install_runs_its_install_inside_the_guard(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "agent", "release", "rc_install.py")).read()
         self.assertIn("owned_cleanup.created_app_guard(", src)
+
+
+class TeardownLedger(unittest.TestCase):
+    # REQ-1534: walks left Apps, jobs, dashboards, Genie spaces and alerts behind when they failed or were killed.
+    def setUp(self):
+        import owned_cleanup
+        self.oc = owned_cleanup
+        self.ledger = os.path.join(tempfile.mkdtemp(), "assets.txt")
+        self.deleted = []
+        self.deleters = {k: (lambda n, k=k: self.deleted.append((k, n))) for k in owned_cleanup.DELETE_COMMANDS}
+
+    def test_every_recorded_kind_is_deleted_once_and_unrecorded_ones_never(self):
+        for kind, ident in [("job", "11"), ("dashboard", "d1"), ("genie", "g1"), ("alert", "a1"), ("app", "inspire-c98-x"), ("job", "11")]:
+            self.oc.record_asset(self.ledger, kind, ident)
+        failed = self.oc.teardown(self.ledger, self.deleters, log=lambda m: None)
+        self.assertEqual(sorted(self.deleted), [("alert", "a1"), ("app", "inspire-c98-x"), ("dashboard", "d1"), ("genie", "g1"), ("job", "11")])
+        self.assertEqual(failed, [])
+
+    def test_one_failing_delete_does_not_stop_the_rest_and_is_reported(self):
+        self.oc.record_asset(self.ledger, "job", "1")
+        self.oc.record_asset(self.ledger, "genie", "g")
+        def boom(n): raise RuntimeError("denied")
+        self.deleters["job"] = boom
+        failed = self.oc.teardown(self.ledger, self.deleters, log=lambda m: None)
+        self.assertEqual(self.deleted, [("genie", "g")])
+        self.assertEqual(failed, [("job", "1")])
+
+    def test_shared_apps_and_unknown_kinds_are_refused(self):
+        self.oc.record_asset(self.ledger, "app", "inspire-live-walk-sales-2")
+        open(self.ledger, "a").write("bogus:x\n")
+        self.oc.teardown(self.ledger, self.deleters, log=lambda m: None)
+        self.assertEqual(self.deleted, [])
+
+    def test_guard_tears_down_in_finally_when_the_body_raises(self):
+        with self.assertRaises(RuntimeError):
+            with self.oc.teardown_guard(self.ledger, self.deleters, log=lambda m: None):
+                self.oc.record_asset(self.ledger, "alert", "a9")
+                raise RuntimeError("killed")
+        self.assertEqual(self.deleted, [("alert", "a9")])
+
+    def test_walk_job_runs_the_teardown_in_a_finally(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "walk_job.py")).read()
+        self.assertIn("owned_cleanup.teardown_guard(", src)

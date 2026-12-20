@@ -9,6 +9,7 @@ here, script, out, app = sys.argv[1:5]
 # The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
 sys.path.insert(0, here)
 from walk_token import TokenFile
+import owned_cleanup, signal
 
 extra = sys.argv[5:]
 w = WorkspaceClient()
@@ -38,16 +39,24 @@ def scrub(text):
     return text
 
 
-env = {**os.environ, "WALK_TOKEN": tok, "WALK_TOKEN_FILE": tokfile.path, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
+# REQ-1534: a walk appends `kind:id` to WALK_ASSET_LEDGER (assetLedger.mjs recordAsset) the moment it creates an App, job, dashboard,
+# Genie space or alert; the finally below deletes them when the walk passes, fails or is killed (SIGTERM becomes SystemExit).
+ledger = os.path.join(tempfile.mkdtemp(), "walk_assets.txt")
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+DELETERS = {"app": lambda i: w.apps.delete(i), "job": lambda i: w.jobs.delete(int(i)), "genie": lambda i: w.genie.trash_space(i),
+            "dashboard": lambda i: w.lakeview.trash(i), "alert": lambda i: w.alerts.delete(i), "schema": lambda i: w.schemas.delete(i)}
+env = {**os.environ, "WALK_ASSET_LEDGER": ledger, "WALK_TOKEN": tok, "WALK_TOKEN_FILE": tokfile.path, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
 t0 = time.time()
 ansi = re.compile(r"\x1b\[[0-9;]*m")
-p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],
-                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
-lines = [scrub(ansi.sub("", line)) for line in p.stdout]
-rc = p.wait()
+with owned_cleanup.teardown_guard(ledger, DELETERS, print):
+    p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    lines = [scrub(ansi.sub("", line)) for line in p.stdout]
+    rc = p.wait()
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "walk.log"), "w") as fh:
     fh.write("".join(lines))
+    fh.write(f"asset teardown ledger: {sorted(owned_cleanup.owned_names(ledger))}\n")
 print("".join(lines[-200:]))
 print(f"walk {script} rc={rc} in {time.time() - t0:.0f} s; results in {out}")
 if rc != 0:
