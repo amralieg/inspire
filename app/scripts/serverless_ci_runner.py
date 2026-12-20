@@ -72,25 +72,91 @@ def dropped_error(dropped, module, detail, named):
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
-def node_refusal(suite, which=shutil.which):
-    """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
-    (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
-    if suite in ("shell", "frontend"):
-        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
-                "use the GitHub CI job of this commit as its proof" % suite)
-    if suite == "backend" and not which("node"):
-        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
-    return None
+# REQ-1474: the node suites run on serverless. The image is aarch64 while /usr/local/bin/node is x86-64 (Exec format error) and npm is not on PATH,
+# so the CI job (never the App or agent: the no-runtime-install rule is a product rule) fetches node and npm for the job's own architecture
+# from the public npm registry and installs the suites' packages from it too. The internal npm proxy answers only the corp network:
+# serverless got HTTP 404 from it on my-aws and a timeout on my-gcp, while the public registry answered 200 on both (as pypi.org does for pip).
+NPM_REGISTRY = "https://registry.npmjs.org"
+NODE_VERSION = "24.24.0"
+NPM_VERSION = "11.6.2"
+NODE_ARCH = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "x64", "amd64": "x64"}
+NPM_INSTALL_DIRS = (("app/frontend", False), ("app", False), ("app/backend", True))  # (dir, --omit=dev)
+NPM_FLAGS = ["--registry", NPM_REGISTRY, "--replace-registry-host=always", "--ignore-scripts", "--no-audit", "--no-fund"]
 
 
-def deps_refusal(suite, paths):
-    """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
-    died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
-    pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
-    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
-                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
-    return None
+def node_package(machine=None):
+    """npm package that carries the node binary for this machine (platform.machine(): aarch64 on serverless, x86_64 on a worker)."""
+    machine = machine or platform.machine()
+    if machine not in NODE_ARCH:
+        raise RuntimeError("no node build for machine %r" % machine)
+    return "node-linux-" + NODE_ARCH[machine]
+
+
+def fetch_package(name, version, dest, opener=None):
+    """Download name@version from the proxy, check the registry's sha1, extract to dest; returns dest/package."""
+    import hashlib
+    import json
+    import urllib.request
+    def default_opener(url):  # send npm's own headers, and name url+body on failure
+        req = urllib.request.Request(url, headers={"User-Agent": "npm/11.6.2 node/v24.24.0 linux", "Accept": "application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*"})
+        try:
+            return urllib.request.urlopen(req, timeout=300).read()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError("GET %s -> HTTP %d: %s" % (url, e.code, e.read()[:300])) from None
+    opener = opener or default_opener
+    dist = json.loads(opener("%s/%s/%s" % (NPM_REGISTRY, name, version)))["dist"]
+    blob = opener(dist["tarball"])
+    if hashlib.sha1(blob).hexdigest() != dist["shasum"]:
+        raise RuntimeError("checksum mismatch for %s@%s" % (name, version))
+    os.makedirs(dest, exist_ok=True)
+    tgz = os.path.join(dest, name.replace("/", "_") + ".tgz")
+    with open(tgz, "wb") as fh:
+        fh.write(blob)
+    with tarfile.open(tgz) as tf:
+        tf.extractall(dest)
+    return os.path.join(dest, "package")
+
+
+def node_toolchain(work, machine=None, opener=None):
+    """(env, npm_cmd): PATH starts with a node of the job's architecture; npm runs as `node npm-cli.js`."""
+    tools = os.path.join(work, "tools")
+    node_dir = fetch_package(node_package(machine), NODE_VERSION, os.path.join(tools, "node"), opener)
+    npm_dir = fetch_package("npm", NPM_VERSION, os.path.join(tools, "npm"), opener)
+    node_bin = os.path.join(node_dir, "bin")
+    os.chmod(os.path.join(node_bin, "node"), 0o755)
+    env = dict(os.environ, PATH=node_bin + os.pathsep + os.environ.get("PATH", ""))
+    return env, [os.path.join(node_bin, "node"), os.path.join(npm_dir, "bin", "npm-cli.js")]
+
+
+def npm_install(root, env, npm_cmd, runner=None):
+    """npm ci in app/frontend, app and app/backend (--omit=dev there); a failure raises with the npm output."""
+    runner = runner or run
+    for rel, omit_dev in NPM_INSTALL_DIRS:
+        d = os.path.join(root, rel)
+        if not os.path.exists(os.path.join(d, "package-lock.json")):
+            continue
+        code, out = runner(npm_cmd + ["ci"] + NPM_FLAGS + (["--omit=dev"] if omit_dev else []), d, env)
+        if code:
+            raise RuntimeError("npm ci failed in %s (rc=%d): %s" % (rel, code, out[-1500:]))
+
+
+def playwright_install(root, env, npm_cmd, runner=None):
+    """The browser tests drive the chromium build the frontend's playwright pins (GitHub CI: .github/actions/playwright); fetch it into the
+    job's own cache. No-op when the frontend has no playwright; a failure raises with the installer output."""
+    runner = runner or run
+    d = os.path.join(root, "app", "frontend")
+    cli = os.path.join(d, "node_modules", "playwright", "cli.js")
+    if not os.path.exists(cli):
+        return
+    code, out = runner([npm_cmd[0], cli, "install", "chromium"], d, env)
+    if code:
+        raise RuntimeError("playwright install chromium failed (rc=%d): %s" % (code, out[-1500:]))
+
+
+def run_node_suite(root, files, env):
+    """node --test on repo-relative files, from app/ (as CI does); returns (rc, output)."""
+    cwd = os.path.join(root, "app")
+    return run(["node", "--test"] + [os.path.relpath(os.path.join(root, f), cwd) for f in files], cwd, env)  # env PATH starts with our node
 
 
 def parse_shard(text):
@@ -133,17 +199,11 @@ def collect(root, suite, files_globs=""):
     return select_paths(found, suite, files_globs)
 
 
-def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
+def preflight(suite, shard, paths, files_globs=""):  # paths None: nothing to check
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
-    message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
-    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
+    message for a --files filter that matches nothing, or an empty shard."""
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths)
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
     matched = select_paths(paths, suite, files_globs)
     if not matched:
@@ -249,14 +309,6 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
-    backend = os.path.join(root, "app", "backend")
-    seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
-    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
     use = suite
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
@@ -290,9 +342,10 @@ def main(sha, suite, shard, files_globs, snapshot):
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
             detail = "pytest died on signal rc=%d" % code
     else:
-        cwd = os.path.join(root, "app")
-        rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        env, npm_cmd = node_toolchain(work)
+        npm_install(root, env, npm_cmd)
+        playwright_install(root, env, npm_cmd)
+        code, out = run_node_suite(root, mine, env)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))

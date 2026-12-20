@@ -1,6 +1,7 @@
 """REQ-1456: serverless_ci.py submits a SHA-pinned serverless run (no cluster) through a fake CLI layer, no network."""
 import importlib.util
 import os
+import re
 
 import pytest
 
@@ -236,17 +237,112 @@ def test_submit_posts_the_classic_cluster_when_asked():
     assert "new_cluster" in api.posts[0][1]["tasks"][0]
 
 
-def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
-    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    for suite in ("shell", "frontend"):
-        assert "GitHub-CI-only" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
-    assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
-    assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
-    assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+def test_node_suites_get_a_node_of_the_jobs_architecture_through_the_proxy(tmp_path):
+    """REQ-1474: serverless is aarch64 but /usr/local/bin/node is x86-64 (Exec format error); the job fetches the right node and npm itself."""
+    import hashlib
+    import io
+    import json
+    import tarfile
+    r = _runner()
+    assert r.node_package("aarch64") == "node-linux-arm64" and r.node_package("x86_64") == "node-linux-x64"
+    with pytest.raises(RuntimeError, match="no node build"):
+        r.node_package("riscv64")
+    served = {}
+
+    def tgz(files):
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            for name, data in files.items():
+                ti = tarfile.TarInfo("package/" + name)
+                ti.size = len(data)
+                tf.addfile(ti, io.BytesIO(data))
+        return buf.getvalue()
+
+    def serve(name, version, files, shasum=None):
+        blob = tgz(files)
+        served["%s/%s/%s" % (r.NPM_REGISTRY, name, version)] = json.dumps(
+            {"dist": {"tarball": "%s/%s.tgz" % (r.NPM_REGISTRY, name), "shasum": shasum or hashlib.sha1(blob).hexdigest()}}).encode()
+        served["%s/%s.tgz" % (r.NPM_REGISTRY, name)] = blob
+
+    serve("node-linux-arm64", r.NODE_VERSION, {"bin/node": b"#!/bin/sh\n"})
+    serve("npm", r.NPM_VERSION, {"bin/npm-cli.js": b""})
+    env, npm_cmd = r.node_toolchain(str(tmp_path), "aarch64", opener=served.__getitem__)
+    assert env["PATH"].startswith(str(tmp_path / "tools" / "node" / "package" / "bin"))
+    assert npm_cmd[0].endswith("package/bin/node") and npm_cmd[1].endswith("package/bin/npm-cli.js")
+    serve("node-linux-arm64", r.NODE_VERSION, {"bin/node": b"x"}, shasum="0" * 40)
+    with pytest.raises(RuntimeError, match="checksum mismatch"):
+        r.node_toolchain(str(tmp_path / "bad"), "aarch64", opener=served.__getitem__)
+
+
+def test_npm_ci_runs_through_the_proxy_in_the_three_package_dirs(tmp_path):
+    r = _runner()
+    for d in ("app/frontend", "app", "app/backend"):
+        (tmp_path / d).mkdir(parents=True, exist_ok=True)
+        (tmp_path / d / "package-lock.json").write_text("{}")
+    calls = []
+    r.npm_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=lambda cmd, cwd, env: calls.append((cmd, cwd)) or (0, ""))
+    assert [os.path.relpath(c, str(tmp_path)) for _, c in calls] == ["app/frontend", "app", "app/backend"]
+    for cmd, cwd in calls:
+        assert cmd[:3] == ["node", "npm-cli.js", "ci"] and "--ignore-scripts" in cmd and "--replace-registry-host=always" in cmd
+        assert r.NPM_REGISTRY in cmd and ("--omit=dev" in cmd) == cwd.endswith("backend")
+    with pytest.raises(RuntimeError, match="npm ci failed in app/frontend"):
+        r.npm_install(str(tmp_path), {}, ["x"], runner=lambda cmd, cwd, env: (1, "boom"))
+
+
+def test_node_suites_fetch_from_the_registry_serverless_reaches_and_the_lockfiles_resolve_to():
+    """REQ-1474: the internal npm proxy answers only the corp network (serverless: HTTP 404 on my-aws, timeout on my-gcp), so the job
+    must fetch node, npm and the suites' packages from the public registry, the same host every lockfile entry resolves to."""
+    r = _runner()
+    assert "npm-proxy" not in r.NPM_REGISTRY
+    app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    hosts = set()
+    for rel in ("package-lock.json", "backend/package-lock.json", "frontend/package-lock.json"):
+        with open(os.path.join(app, rel)) as fh:
+            hosts |= set(re.findall(r'"resolved": "(https://[^/"]+)', fh.read()))
+    assert hosts == {r.NPM_REGISTRY}
+
+
+def test_node_suites_install_the_pinned_chromium_only_when_the_frontend_has_playwright(tmp_path):
+    """REQ-1474: the browser tests need chromium on serverless as GitHub CI's playwright step provides it."""
+    r = _runner()
+    calls = []
+    r.playwright_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=lambda cmd, cwd, env: calls.append(cmd) or (0, ""))
+    assert calls == []
+    cli = tmp_path / "app" / "frontend" / "node_modules" / "playwright" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("")
+    r.playwright_install(str(tmp_path), {}, ["node", "npm-cli.js"], runner=lambda cmd, cwd, env: calls.append((cmd, cwd)) or (0, ""))
+    assert calls == [(["node", str(cli), "install", "chromium"], str(tmp_path / "app" / "frontend"))]
+    with pytest.raises(RuntimeError, match="playwright install chromium failed"):
+        r.playwright_install(str(tmp_path), {}, ["node"], runner=lambda cmd, cwd, env: (1, "no host"))
+
+
+def test_a_node_suite_run_reports_pass_for_a_passing_file_and_fail_for_a_planted_failing_one(tmp_path):
+    """REQ-1474 fail-first: (a) a passing node test reports rc 0, (b) a planted failing one reports rc != 0. Replaces the refusal test."""
+    import shutil
+    if not shutil.which("node"):
+        pytest.skip("no node on this machine; the live gate run is the proof")
+    r = _runner()
+    t = tmp_path / "app" / "backend" / "test"
+    t.mkdir(parents=True)
+    (t / "ok.test.js").write_text("require('node:test')('ok', () => {});")
+    (t / "planted.test.js").write_text("require('node:test')('planted', () => { throw new Error('planted failure'); });")
+    env = dict(os.environ)
+    assert r.run_node_suite(str(tmp_path), ["app/backend/test/ok.test.js"], env)[0] == 0
+    code, out = r.run_node_suite(str(tmp_path), ["app/backend/test/planted.test.js"], env)
+    assert code != 0 and "planted failure" in out
+
+
+def test_no_node_suite_is_refused_before_submit():
+    """REQ-1474: backend, shell and frontend submit like py; the old GitHub-CI-only refusals are gone."""
+    r = _runner()
+    assert not hasattr(r, "node_refusal") and not hasattr(r, "deps_refusal")
+    for suite, tree in (("backend", TREE + ["app/backend/package.json"]), ("shell", TREE + ["app/agent/agent/app_shell/web/test/a.test.mjs"]),
+                        ("frontend", TREE + ["app/frontend/test/ui/a.test.mjs"])):
+        api = FakeApi()
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                  archiver=lambda r_, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
+        assert api.posts, suite
 
 
 def _runner():
@@ -278,15 +374,14 @@ def test_files_globs_in_the_forms_callers_use_select_the_file():
     assert r.select_paths(TREE, "backend") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
 
 
-def test_a_refused_suite_is_refused_before_submit():
-    """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
+def test_a_suite_with_no_test_files_is_refused_before_submit():
+    """REQ-1471 class (d): a suite with no files on the commit must not create a run to learn that (node suites now run, REQ-1474)."""
     for suite in ("shell", "frontend"):
         api = FakeApi()
-        with pytest.raises(ValueError, match="GitHub-CI-only"):
+        with pytest.raises(ValueError, match="no test files match"):
             ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                       archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
         assert api.posts == [] and api.calls == []
-    assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "shell", "--no-wait"], api=FakeApi()) == 2
 
 
 def test_an_empty_shard_is_refused_before_submit():
@@ -424,12 +519,12 @@ def test_gate_with_every_suite_successful_exits_zero_with_one_line_per_suite():
     assert sorted(p["shard"] for p in posted if p["suite"] == "py") == ["1/4", "2/4", "3/4", "4/4"] and {p["sha"] for p in posted} == {SHA}
 
 
-def test_gate_reports_a_github_ci_only_suite_as_that_suites_fail_and_still_runs_the_rest():
-    """REQ-1474 with REQ-1471: shell and frontend are refused before submit on serverless; the gate says FAIL for them and runs py and backend."""
-    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
-    rc, lines = _gate(apis)
-    assert rc == 1 and [l.split()[:2] for l in lines] == [["PASS", "py"], ["PASS", "backend"], ["FAIL", "shell"], ["FAIL", "frontend"]]
-    assert "GitHub-CI-only" in lines[2] and "GitHub-CI-only" in lines[3]
+def test_gate_files_narrow_every_suite_and_node_suites_are_submitted():
+    """REQ-1474: the gate submits all four suites, passes --files through, and no suite is refused."""
+    apis = {p: GateApi() for p in ("my-aws",)}
+    rc, lines = _gate(apis, profiles=("my-aws",), files="rowGroups")
+    assert all(b["tasks"][0]["notebook_task"]["base_parameters"]["files"] == "rowGroups" for _, b in apis["my-aws"].posts)
+    assert rc == 0 and [l.split()[:2] for l in lines] == [["PASS", "py"], ["PASS", "backend"], ["PASS", "shell"], ["PASS", "frontend"]]
 
 
 def test_gate_submit_failure_is_that_suites_fail_and_the_rest_still_run():
@@ -475,37 +570,6 @@ def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
     assert _args().timeout > 72 * 60
     assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
     assert _args("--timeout", "600").timeout == 600
-
-
-def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
-    """REQ-1471: backend runs died MODULE_NOT_FOUND express (serverless has no npm, nothing installs app/backend packages); refuse before any run."""
-    r = _runner()
-    tree = TREE + ["app/backend/package.json"]
-    msg = r.deps_refusal("backend", tree)
-    assert msg and "GitHub-CI-only" in msg and "app/backend" in msg
-    assert r.deps_refusal("backend", tree + ["app/backend/node_modules/express/index.js"]) is None  # packages present: run
-    assert r.deps_refusal("backend", TREE) is None and r.deps_refusal("py", tree) is None
-    api = FakeApi()
-    with pytest.raises(ValueError, match="GitHub-CI-only"):
-        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
-                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
-    assert api.posts == [] and api.calls == []
-
-
-def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_the_rest():
-    """REQ-1471 guard through the CLI entry point: refused suites never create a run (must-fail), runnable ones still submit (must-keep)."""
-    backend_pkgs = TREE + ["app/backend/package.json"]
-    for suite, tree in (("shell", TREE), ("frontend", TREE), ("backend", backend_pkgs)):
-        api = FakeApi()
-        with pytest.raises(ValueError, match="GitHub-CI-only"):
-            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
-                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
-        assert api.posts == [] and api.calls == []
-    for suite, tree in (("py", TREE), ("backend", TREE)):  # backend without declared packages, and py: runnable
-        api = FakeApi()
-        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
-                  archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
-        assert api.posts, suite
 
 
 def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
