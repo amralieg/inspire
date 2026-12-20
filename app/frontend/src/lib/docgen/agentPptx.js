@@ -268,6 +268,14 @@ function guide(d, m) {
   });
 }
 
+// REQ-1537: the use case diagram (the priority graph) has a slide of its own, the picture at least 80% of the slide (12.9 x 6.25 in of 13.33 x 7.5).
+function diagram(d, m) {
+  const T = m.T;
+  const s = d.new('diagram', T('doc_portfolio_glance'));
+  d.text(s, 0.6, 0.15, 12.13, 0.55, T('doc_portfolio_glance'), { size: S.heading, color: C.ink, bold: true, anchor: 'middle' });
+  s.addImage({ data: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(portfolioChartSvg('matrix', m.ranked, { w: 1290, h: 625 }))))}`, x: 0.215, y: 0.75, w: 12.9, h: 6.25, objectName: 'overview:priority_graph_full' });
+}
+
 function portfolio(d, m) {
   const T = m.T;
   const s = d.new('portfolio', T('doc_portfolio_glance'));
@@ -581,7 +589,7 @@ function buildDeck(m) {
   const inDeck = (v) => m.total <= DECK_ALL || chosen.has(v.uc) || String(v.uc?.elite_status ?? '').toUpperCase() === 'DOMAIN_COVERAGE_PICK'
     || String(v.uc?.best_of_best ?? '').trim().toUpperCase() === 'Y';
   const deckCount = m.ranked.filter(inDeck).length;
-  cover(d, m); contents(d, m); shortlistSlides(d, m); summary(d, m); purpose(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
+  cover(d, m); contents(d, m); shortlistSlides(d, m); summary(d, m); purpose(d, m); guide(d, m); portfolio(d, m); diagram(d, m); topIndex(d, m, deckCount);
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {

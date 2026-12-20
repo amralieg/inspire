@@ -412,6 +412,7 @@ const W = 794;
 const H = 1123;
 const ROOM = 979; // A4 less the 19 mm top and bottom margins, in CSS px
 const CW = 680; // A4 less the 15 mm side margins
+const DIAGRAM_H = 520; // REQ-1538: 46% of the 1123 px page
 // C26 (REQ-563): the PDF's own type scale in CSS px, set for an executive reading a laptop at 100%: nothing under 11 px.
 const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 14, small: 13.4, label: 12, micro: 12 };
 
@@ -762,7 +763,6 @@ function sections(m) {
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const shown = execShown(m, notices.length); // C28: a non-English summary is the translated story paragraphs, else the translated session summary
   const stats = statsTable(m.headline, b, 'big');
-  const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
   const part = (key, lines, size = F.body + 1) => { const ps = para(lines, size, CW, 1.62); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^<p /, `<p style="font-size:${size}px" `).replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
@@ -786,7 +786,9 @@ function sections(m) {
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
   // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
   if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-    { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
+    // REQ-1538: the use case diagram (priority graph) is the full text width and at least 45% of the page height; the quality mix follows on its own row.
+    { html: `<div class="pcharts">${portfolioChartSvg('matrix', m.ranked, { w: CW, h: DIAGRAM_H })}</div>`, h: DIAGRAM_H + 18 },
+    { html: `<div class="pcharts">${portfolioChartSvg('quality-mix', m.ranked, { w: CW, h: ph2 })}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
   // How to read
   const half = CW / 2 - 6 - 28;
   const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');
