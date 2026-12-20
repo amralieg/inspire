@@ -100,3 +100,83 @@ class CreatedAppGuard(unittest.TestCase):
     def test_rc_install_runs_its_install_inside_the_guard(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "agent", "release", "rc_install.py")).read()
         self.assertIn("owned_cleanup.created_app_guard(", src)
+
+
+class FakeWorkspace:
+    """Mocked SDK: create_* records a resource, delete_* removes it; `left(run_id)` is what a run leaves behind."""
+    def __init__(self):
+        self.live = set()
+
+    def create(self, kind, name):
+        self.live.add((kind, name))
+        return name
+
+    def deleter(self, kind):
+        return lambda ident: self.live.discard((kind, ident))
+
+    def left(self, run_id):
+        return sorted(r for r in self.live if run_id in r[1])
+
+
+from owned_cleanup import RunScope, sweep_ledger  # noqa: E402
+
+KINDS = ("app", "job", "genie", "dashboard", "alert", "run")
+
+
+class RunScopeCleanup(unittest.TestCase):
+    # REQ-1534 (Amr): CI runs, walks and benchmarks left Apps, dashboards, Genie spaces, alerts and jobs behind.
+    def setUp(self):
+        self.ws, self.log = FakeWorkspace(), []
+        self.scope = RunScope({k: self.ws.deleter(k) for k in KINDS}, run_id="r1", log=self.log.append)
+
+    def make_all(self):
+        for kind in KINDS:
+            self.scope.track(kind, self.ws.create(kind, self.scope.stamp(f"x-{kind}")))
+
+    def test_a_run_that_raises_midway_leaves_zero_resources_stamped_with_its_id(self):
+        with self.assertRaises(RuntimeError):
+            with self.scope:
+                self.make_all()
+                self.assertEqual(len(self.ws.left("r1")), len(KINDS))
+                raise RuntimeError("walk died")
+        self.assertEqual(self.ws.left("r1"), [])
+
+    def test_a_kill_signal_runs_the_cleanup(self):
+        import signal
+        with self.assertRaises(SystemExit) as caught:
+            with self.scope:
+                self.make_all()
+                os.kill(os.getpid(), signal.SIGTERM)
+        self.assertEqual(caught.exception.code, 128 + signal.SIGTERM)
+        self.assertEqual(self.ws.left("r1"), [])
+
+    def test_one_failing_delete_does_not_stop_the_others_and_is_reported(self):
+        def boom(_):
+            raise RuntimeError("403")
+        self.scope.deleters["job"] = boom
+        with self.scope:
+            self.make_all()
+        self.assertEqual([k for k, _ in self.ws.left("r1")], ["job"])
+        self.assertEqual([k for k, _ in self.scope.failed], ["job"])
+
+    def test_a_released_resource_outlives_the_run_and_other_runs_are_untouched(self):
+        other = self.ws.create("app", "x-app-r2")
+        with self.scope:
+            self.make_all()
+            self.scope.release("run", self.scope.stamp("x-run"))
+        self.assertEqual(self.ws.left("r1"), [("run", "x-run-r1")])
+        self.assertIn(("app", other), self.ws.live)
+
+    def test_a_shared_walk_app_is_never_deleted(self):
+        with self.scope:
+            self.scope.track("app", self.ws.create("app", "inspire-live-walk-sales-2"))
+        self.assertIn(("app", "inspire-live-walk-sales-2"), self.ws.live)
+
+    def test_a_sigkilled_run_is_finished_from_its_ledger(self):
+        ledger = os.path.join(tempfile.mkdtemp(), "run.jsonl")
+        scope = RunScope({k: self.ws.deleter(k) for k in KINDS}, run_id="r9", ledger=ledger, log=self.log.append)
+        scope.track("dashboard", self.ws.create("dashboard", "d-r9"))
+        RunScope({k: self.ws.deleter(k) for k in KINDS}, run_id="r8", ledger=ledger).track("alert", self.ws.create("alert", "a-r8"))
+        sweep_ledger(ledger, "r9", {k: self.ws.deleter(k) for k in KINDS}, self.log.append)
+        self.assertEqual(self.ws.left("r9"), [])
+        self.assertEqual(self.ws.left("r8"), [("alert", "a-r8")])

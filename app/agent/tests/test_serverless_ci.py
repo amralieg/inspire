@@ -513,3 +513,39 @@ def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
     unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit")
     kept, dropped = ci.drop_mentioning(unit, ["v140_implement_test.py"], "psycopg")
     assert kept == ["v140_implement_test.py"] and dropped == []
+
+
+class CancelApi(FakeApi):
+    """FakeApi that records each run submitted and each cancel; get() says the run never finishes then the script is killed."""
+    def __init__(self):
+        super().__init__(have_snapshot=True)
+        self.live = set()
+
+    def post(self, path, body):
+        if path.endswith("/runs/cancel"):
+            self.live.discard(body["run_id"])
+            return {}
+        self.live.add(4242)
+        return super().post(path, body)
+
+    def get(self, path):
+        raise KeyboardInterrupt  # the operator kills the wait
+
+
+def test_a_killed_wait_cancels_the_run_it_submitted(monkeypatch):
+    """REQ-1534: main() leaves 0 unfinished runs when its wait raises."""
+    monkeypatch.setattr(ci, "archive", lambda *a: None)
+    monkeypatch.setattr(ci, "tree_paths", lambda *a: None)
+    api = CancelApi()
+    with pytest.raises(KeyboardInterrupt):
+        ci.main(["--profile", "p", "--sha", "a" * 40, "--suite", "py"], api)
+    assert api.live == set()
+
+
+def test_a_gate_that_raises_cancels_every_run_it_submitted(monkeypatch):
+    monkeypatch.setattr(ci, "archive", lambda *a: None)
+    monkeypatch.setattr(ci, "tree_paths", lambda *a: None)
+    api = CancelApi()
+    with pytest.raises(KeyboardInterrupt):
+        ci.gate("a" * 40, ".", ["p"], ["backend"], {"p": api})
+    assert api.live == set()

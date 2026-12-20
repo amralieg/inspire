@@ -21,6 +21,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
+from owned_cleanup import RunScope  # noqa: E402  (REQ-1534: one cleanup path)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -210,6 +211,15 @@ def run_report(api, run_id):
     return "\n".join(out)
 
 
+def ci_scope(apis, log=print):
+    """REQ-1534: a run this script submitted and has not seen finish is cancelled when the script raises or is killed.
+    The tracked id is "profile/run_id"; apis: profile -> Cli."""
+    def cancel(ident):
+        profile, run_id = ident.split("/", 1)
+        apis[profile].post("/api/2.2/jobs/runs/cancel", {"run_id": int(run_id)})
+    return RunScope({"run": cancel}, log=lambda m: log(m, file=sys.stderr) if log is print else log(m))
+
+
 def gate_profiles(text):
     """REQ-1474: the profile list of the gate; my-adp (or an empty list) is refused."""
     profiles = [p.strip() for p in (text or "").split(",") if p.strip()]
@@ -227,19 +237,28 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
     return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, scope=None):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
+    scope = scope or ci_scope(apis)
+    with scope:
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, scope)
+
+
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, scope):
     jobs, runs = gate_jobs(suites), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
         try:
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
+            scope.track("run", "%s/%s" % (prof, runs[-1]["run_id"]))
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
     if no_wait:
         for r in runs:
+            if r["run_id"]:
+                scope.release("run", "%s/%s" % (r["profile"], r["run_id"]))  # --no-wait: the run is meant to outlive this script
             out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
         return 0 if all(r["run_id"] for r in runs) else 1
     while any(r["res"] is None for r in runs):
@@ -247,6 +266,7 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
             if r["res"] is None:
                 done, ok, st = poll_state(apis[r["profile"]], r["run_id"])
                 if done:
+                    scope.release("run", "%s/%s" % (r["profile"], r["run_id"]))
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
         if any(r["res"] is None for r in runs):
             time.sleep(poll)
@@ -296,7 +316,11 @@ def main(argv=None, api=None):
     print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
     if args.no_wait:
         return 0
-    ok, st = wait(api, run_id)
+    scope = ci_scope({args.profile: api})
+    with scope:
+        scope.track("run", "%s/%s" % (args.profile, run_id))
+        ok, st = wait(api, run_id)
+        scope.release("run", "%s/%s" % (args.profile, run_id))
     print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
     print(run_report(api, run_id))
     return 0 if ok else 1

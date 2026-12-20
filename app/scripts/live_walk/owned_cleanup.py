@@ -7,7 +7,7 @@ A dry-run list is printed before any delete. Never select assets by prefix, glob
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME   # dry run: prints the plan only
   python3 owned_cleanup.py --ledger L --kind app --profile P NAME --execute
 """
-import argparse, contextlib, os, re, subprocess, sys
+import argparse, contextlib, json, os, re, signal, subprocess, sys, threading, time, uuid
 
 PROTECTED = re.compile(r"^(inspire-live-walk-sales|inspire-c98-mvp-)")
 WILDCARD = re.compile(r"[*?\[\]{}\s]")
@@ -74,6 +74,91 @@ def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=pr
         if not existed and exists(name) and (failed or not keep_on_success):
             record(ledger, name)
             run([name], owned_names(ledger), delete, True, log)
+
+
+class RunScope:
+    """REQ-1534: every CI run, walk and benchmark deletes what it created, whether it passes, raises or is killed.
+    Each resource is stamped with the run id (stamp(name) gives a name suffix; tag_value() a tag) and appended to a ledger
+    (one JSON line, kept on disk so a later sweep can finish a run that was SIGKILLed). `with scope:` runs cleanup() in a
+    finally path and turns SIGTERM, SIGINT and SIGHUP into SystemExit so that path runs on a kill too.
+    deleters: kind -> callable(id) (the SDK or CLI call). Shared walk Apps (PROTECTED) are never deleted."""
+    SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+
+    def __init__(self, deleters, run_id=None, ledger=None, log=print):
+        self.run_id = run_id or time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + "-" + uuid.uuid4().hex[:6]
+        self.deleters, self.log, self.ledger = deleters, log, ledger
+        self.resources, self.failed, self._old = [], [], {}
+
+    def stamp(self, name):
+        return f"{name}-{self.run_id}"
+
+    def tag_value(self):
+        return self.run_id
+
+    def track(self, kind, ident):
+        if kind not in self.deleters:
+            raise ValueError(f"no deleter for kind {kind!r}")
+        ident = str(ident)
+        self.resources.append((kind, ident))
+        if self.ledger:
+            with open(self.ledger, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps({"run_id": self.run_id, "kind": kind, "id": ident}) + "\n")
+        return ident
+
+    def release(self, kind, ident):
+        """The resource is meant to outlive the run (--no-wait submit, an App a later walk uses): it is not cleaned up."""
+        self.resources = [r for r in self.resources if r != (kind, str(ident))]
+
+    def cleanup(self):
+        """Deletes every tracked resource, newest first; one failure never stops the others. Returns the ones it could not delete."""
+        pending, self.resources, self.failed = self.resources, [], []
+        for kind, ident in reversed(pending):
+            if kind == "app" and PROTECTED.match(ident):
+                self.log(f"  REFUSED {ident}: a shared live-walk App that other sessions use")
+                continue
+            try:
+                self.deleters[kind](ident)
+                self.log(f"  deleted {kind} {ident} (run {self.run_id})")
+            except Exception as exc:  # noqa: BLE001  cleanup must reach every resource
+                self.failed.append((kind, ident))
+                self.log(f"  CLEANUP FAILED {kind} {ident} (run {self.run_id}): {exc}")
+        return self.failed
+
+    def _on_signal(self, signum, _frame):
+        raise SystemExit(128 + signum)
+
+    def __enter__(self):
+        if threading.current_thread() is threading.main_thread():
+            for sig in self.SIGNALS:
+                self._old[sig] = signal.signal(sig, self._on_signal)
+        return self
+
+    def __exit__(self, *_exc):
+        try:
+            self.cleanup()
+        finally:
+            for sig, old in self._old.items():
+                signal.signal(sig, old)
+            self._old = {}
+        return False
+
+
+def cli_deleters(profile):
+    """kind -> a delete through the Databricks CLI with `profile`, for every kind owned_cleanup knows."""
+    return {kind: (lambda ident, cmd=cmd: subprocess.run(["databricks", *cmd, str(ident), "--profile", profile], check=True,
+                                                         stdout=subprocess.DEVNULL)) for kind, cmd in DELETE_COMMANDS.items()}
+
+
+def sweep_ledger(ledger, run_id, deleters, log=print):
+    """Finishes the cleanup of a run that died without its finally path (SIGKILL, Arclet stop): deletes what the ledger holds for run_id."""
+    scope = RunScope(deleters, run_id=run_id, log=log)
+    if os.path.exists(ledger):
+        with open(ledger, encoding="utf-8") as handle:
+            for line in handle:
+                row = json.loads(line)
+                if row.get("run_id") == run_id and row.get("kind") in deleters:
+                    scope.resources.append((row["kind"], row["id"]))
+    return scope.cleanup()
 
 
 def main(argv=None):
