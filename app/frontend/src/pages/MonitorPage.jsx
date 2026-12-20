@@ -97,7 +97,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [now, setNow] = useState(() => Date.now());
   const lastPollRef = useRef(null);
   const trackedSessionRef = useRef(null);
-  const sessionOpen = Boolean(session);
+  const sessionOpen = !sessionRefusal; // REQ-1392: a refused session reads no run route; a session row not written yet is open, so its run plans and cache line still read
   useEffect(() => {
     if (!sessionId || !sessionOpen || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
     let alive = true;
