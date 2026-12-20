@@ -75,7 +75,8 @@ export function setNode(result, overrides, fqn, inn) {
   const put = (n, value, parentIn) => {
     // an override equal to the classifier state is dropped, unless the node only follows an excluded-by-parent state and would change
     const follows = n.inherited && !(n.in);
-    const sameAsClassifier = value === n.in && !(follows && parentIn === true && value === false);
+    // a node still waiting for its follow-up answer has only a placeholder state: the person's choice stays explicit so the answer cannot flip it
+    const sameAsClassifier = !trail.some((x) => x.pending) && value === n.in && !(follows && parentIn === true && value === false);
     if (sameAsClassifier) delete next[n.fqn]; else next[n.fqn] = value;
   };
   if (inn) {
