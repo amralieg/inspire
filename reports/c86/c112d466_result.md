@@ -1,0 +1,2 @@
+Finding so far: walk466.mjs targets the demo route; the demo refuses document generation by design (GenerateDocsDialog calls onReadOnly and closes; DemoNote shows the read-only text). REQ-466/503 need a real-session walk.
+WAITING 532958109027862 my-aws probesessions run (lists real sessions); next: run journey_docs.mjs --session <id> --grant-folder <business folder> --app-sp d4ba2ab4-82a2-4612-a3a6-9f6c87c2e6c8 on my-aws
