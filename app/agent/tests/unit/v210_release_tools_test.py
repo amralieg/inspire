@@ -743,7 +743,7 @@ def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name
     release_tool.settings["extra_leak_pattern"] = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
     lines = _third_party_lines()
     assert len(lines) == len(set(lines)) and all(line.strip() for line in lines)
-    release_tool.settings["reviewed_leak_lines"] = lines
+    assert "reviewed_leak_lines" not in release_tool.settings  # the reviewed file in the repo is read by the scan itself
     release = release_tool.load("rc_release")
     listed = _release(release_tool.root / "work" / "r1" / "release", "\n".join(lines))
     assert release.leak_scan(listed, "notes") == []
