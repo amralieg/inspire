@@ -32,3 +32,11 @@ def test_a_merge_returns_its_choice_so_the_merge_tab_row_can_show_unmerge(tmp_pa
     out = _act(tmp_path, after, {"action_status": "Done"}, "done")
     (row,) = out["rows"]
     assert row["_inspire_status"] == "Done" and row["_inspire_choice"] == "merge" and row["_inspire_version"] == "104"
+
+
+def test_the_rows_ask_rides_a_header_so_the_act_body_keeps_the_contract_shape(tmp_path):
+    after = current("k1", "action", "a@example.com", {"action_status": "Done"}, version="105")
+    s, ws, _made = agent_shell(tmp_path, ws=AgentWorkspace(llm=FakeLLM([]), current=[after]))
+    body = {"page": "n01_u05", "record_keys": ["k1"], "seen": {"k1": "101"}, "values": {"action_status": "Done"}}
+    status, out = call(s, "POST", "records/act", headers=dict(EDITOR, **{"x-inspire-rows": "1"}), body=body)
+    assert status == 200 and [r["record_key"] for r in out["rows"]] == ["k1"], out
