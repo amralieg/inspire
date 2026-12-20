@@ -41,13 +41,9 @@ export function mvpAssetsGreen({ body = '', tiles = [] }) {
   const bad = ASSET_BAD.exec(text);
   // The cause carries the page text around the match, so a prose hit is told from an asset tile state without a rerun.
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}" in "...${text.slice(Math.max(0, bad.index - 120), bad.index + bad[0].length + 160)}..."` };
-<<<<<<< HEAD
-  const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alerts?\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
-=======
   // REQ-1197: when the page header says what the build delivered ("2 Genie Agents, 2 Apps delivered"), only those assets are asked to be green; an asset the spec never requested is not a defect.
   const asked = deliveredAssets(text);
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alerts?\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([n]) => !asked || asked.has(n)).filter(([, re]) => !re.test(text)).map(([n]) => n);
->>>>>>> origin/scratch/c98_qe2e01f1r5
   // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
   const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
   if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}`, seen: missing.map((n) => `${n} seen: ${seen(n)}`).join('; ') };
