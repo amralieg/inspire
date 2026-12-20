@@ -27,7 +27,8 @@ PUBLISHED = ("inspire_installer.py", "manifest.json", "inspire-app.zip", "inspir
 LEFT_OUT = ("SHA256SUMS", "inspire-app.part01", "inspire-assets.part01")
 TAG = re.compile(r"v[0-9]\.[0-9]\.[0-9](-rc\.[0-9])?")
 EXTRA = re.compile(rc_settings.need(S, "extra_leak_pattern"))
-REVIEWED = tuple(S.get("reviewed_leak_lines") or ()) + tuple(json.loads((pathlib.Path(__file__).resolve().parent / "reviewed_leak_lines.json").read_text(encoding="utf-8")))
+REVIEWED = tuple(S.get("reviewed_leak_lines") or ())
+THIRD_PARTY = tuple(json.loads((pathlib.Path(__file__).resolve().parent / "reviewed_leak_lines.json").read_text(encoding="utf-8")))
 LONG_REVIEWED = dict(S.get("reviewed_long_numbers") or {})
 TRIES = 6
 NETWORK_ERROR = re.compile(r"timed? ?out|connection|resolve|temporar|reset|unreachable|502|503|504|TLS|EOF", re.I)
@@ -121,7 +122,7 @@ def leak_scan(release, notes):
         for pattern in (rules["LEAK"], EXTRA):
             for m in pattern.finditer(text):
                 line = text[max(0, m.start() - 60):m.end() + 60].replace("\n", " ")
-                if not any(b in line for b in (*rules["BENIGN"], *REVIEWED)):
+                if not any(b in line for b in (*rules["BENIGN"], *REVIEWED, *THIRD_PARTY)):
                     hits.append(f"{label}: {line}")
         for m in rules["LONG"].finditer(text):
             if not rules["synthetic"](m.group(0)) and m.group(0) not in LONG_REVIEWED:
