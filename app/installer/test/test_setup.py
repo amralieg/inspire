@@ -811,7 +811,8 @@ class GrantPlanTest(unittest.TestCase):
         ctx.update(folders or {})
         ctx["DATA_ALL_PICKED"] = data_all
         self.ctx = ctx  # kept even when the step raises, so a stop can be inspected
-        with contextlib.redirect_stdout(out), mock.patch.object(setup, "LAKEBASE_POLL_S", 0):
+        with contextlib.redirect_stdout(out), mock.patch.object(setup, "LAKEBASE_POLL_S", 0), \
+                mock.patch.object(setup, "_lakebase_database_create", return_value=(True, "CREATE on the Lakebase database: ✅")):  # REQ-149: its own tests are in test_req149_database_create
             setup.step_grant_permissions(ctx)
         self.ctx = ctx
         # REQ-456: the account users grants have their own tests; the plan lists below are the App principal's
