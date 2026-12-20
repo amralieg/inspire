@@ -93,31 +93,26 @@ def npm_tarball_url(package, version, registry=NPM_REGISTRY):
 
 
 def download_diagnostics(url):
-    """REQ-1471: what the image and the proxy look like when a download fails (machine, node on PATH, status of the url with other headers)."""
+    """REQ-1471: what the image and the pip package proxy look like when a download fails."""
     lines = ["machine=%s which node=%s npm=%s" % (platform.machine(), shutil.which("node"), shutil.which("npm"))]
-    code, out = run(["node", "--version"], "/")
-    lines.append("existing node --version rc=%d: %s" % (code, out.strip()[:200]))
-    root = url.split("/", 3)[:3]
-    base = "/".join(root)
-    code, out = run([sys.executable, "-m", "pip", "config", "list"], "/")
-    lines.append("pip config: " + re.sub(r"//[^/@\s]*@", "//<redacted>@", out.strip())[:400])
-    lines.append("env: " + " ".join(sorted("%s=%s" % (k, re.sub(r"//[^/@\s]*@", "//<redacted>@", v)[:100]) for k, v in os.environ.items()
-                                       if re.search(r"PIP|NPM|REGISTRY|INDEX", k) and not re.search(r"TOKEN|KEY|SECRET|PASS", k))))
-    for label, target, headers in (
-            ("url default-UA", url, {}),
-            ("url curl-UA", url, {"User-Agent": "curl/8.5.0"}),
-            ("metadata", base + "/" + url.split("/")[3], {"Accept": "application/vnd.npm.install-v1+json"}),
-            ("ping", base + "/-/ping", {}),
-            ("root", base + "/", {}),
-            ("pkg path /npm/", base + "/npm/" + url.split("/")[3], {}),
-            ("pkg path /repository/npm/", base + "/repository/npm/" + url.split("/")[3], {}),
-            ("pkg path /api/npm/npm/", base + "/api/npm/npm/" + url.split("/")[3], {}),
-            ("pkg path /registry/", base + "/registry/" + url.split("/")[3], {})):
+    code, out = run([sys.executable, "-m", "pip", "config", "get", "global.index-url"], "/")
+    idx = re.sub(r"//[^/@\s]*@", "//", out.strip())
+    m = re.match(r"(https?://[^/]+)(/.*)?$", idx)
+    if not m:
+        return "\n".join(lines + ["no pip index url: rc=%d" % code])
+    base, path = m.group(1), (m.group(2) or "")
+    lines.append("pip index host=%s path-segments=%s" % (base, [seg[:12] for seg in path.split("/") if seg][:5]))
+    pkg = "express"
+    for label, target in (("index root", base + "/"), ("pip index", idx.rstrip("/") + "/pytest/"), ("/npm/", base + "/npm/" + pkg),
+                          ("/" + pkg, base + "/" + pkg), ("/repository/npm/", base + "/repository/npm/" + pkg),
+                          ("/api/npm/npm/", base + "/api/npm/npm/" + pkg), ("index-path/../npm", base + path.rsplit("/", 2)[0] + "/npm/" + pkg)):
         try:
-            with urllib.request.urlopen(urllib.request.Request(target, headers=headers), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(target, headers={"Accept": "application/json"}), timeout=30) as r:
                 lines.append("%s -> %s" % (label, r.status))
         except Exception as e:
-            lines.append("%s -> %s" % (label, str(e)[:120]))
+            lines.append("%s -> %s" % (label, str(e)[:80]))
+    code, out = run([sys.executable, "-m", "pip", "download", "-q", "--no-deps", "-d", tempfile.mkdtemp(), "nodejs-wheel-binaries"], "/")
+    lines.append("pip download nodejs-wheel-binaries rc=%d %s" % (code, out.strip()[-300:]))
     return "\n".join(lines)
 
 
