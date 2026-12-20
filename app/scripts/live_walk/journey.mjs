@@ -101,7 +101,14 @@ async function wizard(ctx, launchRun) {
     }
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     { const text = async (pg) => scopedGridText(await gridRows(pg), CAT, SCH, TABLES); const unreadable = appCannotReadProblem(CAT, SCH, await text(page)); if (unreadable) throw new Error(unreadable); } // C93-INSTALL-NOREADGRANT: text here is only the walk's own CAT.SCH and TABLES rows, so another amber catalog cannot fail W03
-    await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
+    if (a.schema) { // REQ-164: --schema catalog.schema ticks the whole schema (chip "1 schema"), not its tables; --tables still names its tables for Classify
+      const cb = page.getByRole('checkbox', { name: String(a.schema), exact: true });
+      await cb.waitFor({ state: 'attached', timeout: 60000 }); await cb.scrollIntoViewIfNeeded().catch(() => {});
+      await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
+      if (!(await cb.isChecked())) throw new Error(`schema not ticked: ${a.schema}`);
+      meta.schemaChip = (await page.locator('[data-wiz-step=data]').innerText()).match(/\d+ schemas?/)?.[0] || '';
+      if (!/^1 schema/.test(meta.schemaChip)) throw new Error(`selection bar does not show "1 schema": ${meta.schemaChip}`);
+    } else await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
     meta.aud04DataNote = await page.locator('[data-data-access-note]').count(); // REQ-AUD-04: the load-time access note on the Data step (0 when every ticked table is readable)
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
