@@ -35,3 +35,20 @@ def test_deep_value_writes_progress_steps_while_calls_run(agent_ns, monkeypatch)
     assert len(progress) >= 2, [s["sub_step_name"] for s in mine]
     assert all(s["stage_name"] == agent_ns["PROMPT_STORY_TITLES"]["deep_value"][0] for s in mine)
     assert "of 8" in progress[-1]["message"]
+
+
+def test_no_progress_step_after_the_stage_ends(agent_ns, monkeypatch):
+    import time
+    monkeypatch.setitem(agent_ns, "INSPIRE_PROGRESS_STEP_SECONDS", 0.02)
+    steps = []
+
+    def emit(**kw):
+        if kw["sub_step_name"] == "Progress":
+            time.sleep(0.2)  # a slow progress write still running when the last call ends
+        steps.append(kw)
+        return 1
+    worker = make_inspire(agent_ns, ai_agent=types.SimpleNamespace(_call_ai_query=lambda **kw: (time.sleep(0.05), json.dumps(DEEP))[1]))
+    worker._emit_pipeline_status = emit
+    agent_ns["DatabricksInspire"]._deep_value_shortlist(worker, use_cases(2))
+    time.sleep(0.4)
+    assert steps[-1]["status"] == "ended_success", [s["sub_step_name"] for s in steps]
