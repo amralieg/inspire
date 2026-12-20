@@ -136,3 +136,12 @@ B05_mvp_page_data FAIL desktop: Open MVP did not reach a build page (follows B03
 B06_mvp_assets_green FAIL desktop: same cause; the plural-Alerts fix is still not re-walked live
 Root cause unproven; first place to look: wizard final-step enablement (B02/B03), App r3e build in this run. Laptop walk not run. Not worked on: laptop walk, B02/B03 root cause, D-33 cleanup (Apps r3d and r3e not deleted; r3d delete was classifier-denied earlier; goes to amr-asks: databricks apps delete inspire-c98-qe2e01f1r3d / r3e --profile my-aws). I created no job, alert, dashboard or Genie space.
 BLOCKED B02/B03 wizard never enables Build it Now in run 617499541384015; needs a builder to read walks/qe2e01f1r5_20261219T232600Z/walk.log and shots/B02_wizard_desktop_light.png
+r5s (01:13Z, replay of r4 next step): read walks/qe2e01f1r4_20261220T001258Z/results.json (walk run 337726485562377, my-aws, App inspire-c98-qe2e01f1r3d, session 1797722436254758031, desktop): 0 console errors, 0 bad responses.
+B01_list_build_mvp PASS desktop: run 337726485562377, shot B01_list_build_mvp_desktop_light.png
+B02_wizard PASS desktop: wizard stepped through for Prioritize Telescope Maintenance, shot B02_wizard_desktop_light.png
+B03_start PASS desktop: Start Use Case MVP with Genie clicked, shot B03_start_desktop_light.png
+B04_open_mvp FAIL desktop: MVP cell still "Building…" at the 1560s walk cap. Cause: MVP build run 968797047031916 (AI178UC003 Prioritize Telescope Maintenance, App d service principal) is still RUNNING after 57 min, not a product error seen yet.
+B05_mvp_page_data FAIL desktop: consequence of B04 (Open MVP never offered)
+B06_mvp_assets_green FAIL desktop: consequence of B04
+I did NOT submit the laptop walk: App d service principal 0ea8d12d has run 968797047031916 active, and a second MVP build would collide with it. D-33: I created no App, job, alert, dashboard or Genie space; Apps r3d and r3e remain (r3d delete was classifier-denied earlier; amr-asks: databricks apps delete inspire-c98-qe2e01f1r3d / r3e --profile my-aws). Not worked on: laptop walk, B04-B06 verdicts, D-33 cleanup.
+WAITING 968797047031916 my-aws when TERMINATED: if SUCCESS submit mvp.mjs qe2e01f1r5 -- --session 1797722436254758031 --vp laptop --no-start --uc "Detect Thermal Anomalies in Telescopes" (App d, --grant-app-sp 0ea8d12d-5a9a-4ed5-a12f-83af09ba7780, base /Workspace/Users/amr.ali@databricks.com/walks, --profile my-aws) and re-walk B04-B06 desktop with --no-start; if FAILED read the run output with Haiku for the root cause; then D-33 delete Apps r3d and r3e
