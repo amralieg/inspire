@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
+import { alertRecipient, wizardLoading, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
 const WARN = 'Notebook: No data yet / Too few usable rows / registry monitoring (0)';
 const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Dashboard Published / Genie Agent Live / Alert OK / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
 // The pre-fix check: a free-text match anywhere on the page plus a numbers floor.
@@ -113,6 +113,38 @@ test('REQ-214 vibe scoreboard: each ask is listed once and its state matches wha
   assert.equal(vibeScoreboardVerdict({ checks: [{ ask: 'a bar chart of total sales by franchise', done: false }], served: { chart: true, filter: false } }).rag, 'FAIL');
   assert.equal(vibeScoreboardVerdict({ checks: both, served: { chart: true, filter: true } }).rag, 'FAIL'); // filter served but listed unmet
   assert.equal(vibeScoreboardVerdict({ checks: [], served: { chart: true, filter: true } }).rag, 'FAIL');
+});
+
+// REQ-E2E-01 (qe2e01r5 B01 FAIL): a use case already built offers Open MVP, not Build MVP; a walk that names that use case with --no-start must accept it.
+import { mvpListRow } from '../mvpChecks.mjs';
+test('B01 must-keep: a fresh list offers Build MVP', () => {
+  assert.equal(mvpListRow({ labels: ['Build MVP', 'Build MVP'] }).rag, 'PASS');
+  assert.equal(mvpListRow({ labels: ['Rebuild MVP'] }).rag, 'PASS');
+});
+test('B01 must-keep: an already built named use case (--no-start) passes on Open MVP or Building', () => {
+  assert.equal(mvpListRow({ labels: ['Open MVP'], named: true, noStart: true }).rag, 'PASS');
+  assert.equal(mvpListRow({ labels: ['Building'], named: true, noStart: true }).rag, 'PASS');
+});
+test('B01 must-fail: no button at all, or Open MVP when a build must start, is caught', () => {
+  assert.match(mvpListRow({ labels: [] }).cause, /no Build MVP button/);
+  assert.match(mvpListRow({ labels: ['Open MVP'] }).cause, /no Build MVP button/);
+  assert.match(mvpListRow({ labels: ['Open MVP'], named: true, noStart: false }).cause, /no Build MVP button/);
+});
+
+import { signedOut } from '../mvpChecks.mjs';
+test('M02 a sign-in redirect is detected so the Monitor wait stops at once', () => {
+  assert.equal(signedOut('https://ws.example/login.html?next_url=%2Foidc%2Foauth2%2Fv2.0%2Fauthorize#/monitor/1'), true);
+  assert.equal(signedOut('https://app.example/#/monitor/1'), false);
+  assert.equal(signedOut(undefined), false);
+});
+
+test('B02 a bare --alert-email flag types a valid address, never the text "true"', () => {
+  for (const v of [true, 'true', '', undefined]) assert.match(alertRecipient(v), /^[^@\s]+@[^@\s]+\.[^@\s]+$/);
+  assert.equal(alertRecipient('a@b.co'), 'a@b.co');
+});
+test('B02 a wizard still loading its steps is not read as "no Next button"', () => {
+  assert.equal(wizardLoading('Prioritize / Loading the steps\u2026 / The use case did not load in time. / Try again'), true);
+  assert.equal(wizardLoading('1. How to build / 2. What / Back / Next'), false);
 });
 
 test('B05 REQ-1170: the session-wide banner naming another use case building does not fail the opened, built use case', () => {

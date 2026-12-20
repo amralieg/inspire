@@ -42,6 +42,13 @@ export function mvpAssetsGreen({ body = '' }) {
   return { rag: 'PASS' };
 }
 
+// B01 (REQ-E2E-01): the Review list offers Build MVP (or Rebuild MVP) on a fresh use case. A named use case walked with --no-start may already be built or building, so its row offers Open MVP or Building.
+export function mvpListRow({ labels = [], named = false, noStart = false }) {
+  if (labels.some((l) => /^(Re)?build MVP/i.test(l))) return { rag: 'PASS' };
+  if (named && noStart && labels.some((l) => /^(Open MVP|Building)/i.test(l))) return { rag: 'PASS', alreadyBuilt: true };
+  return { rag: 'FAIL', cause: 'no Build MVP button on the list' };
+}
+
 // REQ-528b: the person never picks the App's storage. `steps` is what each wizard step showed: its radio/checkbox names and its text.
 // The storage step (APP_STORAGE_LABEL) must offer no storage choice, and some step must say which storage Inspire decided (Lakebase, else Delta, with the reason).
 // The warehouse row sits in the Look step; the decided-storage line is the "App storage" row of the Build step summary (appStorageText).
@@ -58,6 +65,12 @@ export function mvpStorageStep({ steps = [] }) {
   return { rag: 'PASS', decided: line[0] };
 }
 
+// M02: a Monitor wait that landed on the workspace sign-in page (bearer token expired) can never read a job line; stop at once instead of polling for 95 min.
+// B02: a bare --alert-email parses to true; never type "true" into the recipient box (invalid address, Next stays disabled).
+export function alertRecipient(v) { return typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : 'walk-alert@example.com'; }
+// B02: the wizard shows "Loading the steps" until its use case arrives (it retries by itself); that is a wait, not a missing Next button.
+export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
+export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
 
