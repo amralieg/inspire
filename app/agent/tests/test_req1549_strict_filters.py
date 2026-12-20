@@ -42,16 +42,14 @@ def test_unmeasurable_drops_any_unmeasurable_key_measure_above_100(agent_ns):
     assert [uc["No"] for uc in run(150)] == ["UC000"]
 
 
-def test_hard_veto_filter_drops_weak_scores_above_100(agent_ns):
-    def run(n):
+def test_hard_veto_filter_drops_every_vetoed_use_case_at_any_size(agent_ns):
+    """The veto step is already strict: a vetoed use case always leaves, a weak but unvetoed one is the trim's to judge."""
+    for n in (80, 150):
         i = inst(agent_ns)
         i._record_gate_drops = lambda ucs: None
         ucs = [make_uc(k, bob_score=4.0) for k in range(n)]
-        ucs[0]["user_named"] = ucs[0]["Name"]
         ucs[1]["bob_hard_veto_gate"] = "G1"
-        return i._drop_hard_veto_ucs(ucs)
-    assert len(run(80)) == 79, "only the vetoed one leaves at 80"
-    assert [uc["No"] for uc in run(150)] == ["UC000"]
+        assert len(i._drop_hard_veto_ucs(ucs)) == n - 1
 
 
 class Judge:

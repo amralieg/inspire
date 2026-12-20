@@ -107,7 +107,6 @@ TECHNICAL_CONTEXT = {
         "strict_score_keep_share": 0.75,  # strict scoring cut: the top share of the scored use cases (by Inspire Score) is kept
         "strict_value_min_share_of_total": 0.02,  # strict value-share floor (the normal floor is value_min_share_of_total)
         "strict_dup_object_overlap": 0.6,  # strict dedupe: two use cases with the same verb family, tables and technique family are one decision when this share of their decision-object words is shared
-        "strict_bob_min_score": 5.0,  # strict Best-of-Best floor: a use case under this bob_score leaves with the vetoed ones
         "genie_regen_parallelism": 10,
         "scoring_split_retry_rounds": 2,
         "pass1_temperature": 0.25,
@@ -447,7 +446,6 @@ def _validate_runtime_config():
         "strict_score_keep_share": (0.05, 1.0),
         "strict_value_min_share_of_total": (0.0, 1.0),
         "strict_dup_object_overlap": (0.1, 1.0),
-        "strict_bob_min_score": (0.0, 10.0),
         "genie_regen_parallelism": (1, 50),
         "scoring_split_retry_rounds": (0, 4),
         "pass1_temperature": (0.0, 1.0),
@@ -55426,17 +55424,6 @@ Only include entries for subdomains that need renaming. Start your response with
             return scored_use_cases
         _n_in = len(scored_use_cases)
         survivors = [uc for uc in scored_use_cases if uc.get("bob_hard_veto_gate") in (None, "", "None")]
-        if self._strict_portfolio(_n_in):
-            floor = TECHNICAL_CONTEXT["runtime"]["strict_bob_min_score"]
-            protected = self._user_protected_use_cases(survivors)
-            weak = [uc for uc in survivors if id(uc) not in protected and not self._user_named(uc) and not uc.get("user_request")
-                    and self._finite_or(uc.get("bob_score"), floor) < floor]
-            for uc in weak:
-                uc["selection_drop_reason"] = f"best-of-best score {uc.get('bob_score')} is under the strict floor {floor}"
-            if weak:
-                self.logger.info(f"[STRICT-BOB FIRED] {inspire_plural(len(weak), 'use case')} under the strict best-of-best floor {floor} left with the vetoed ones")
-            weak_ids = {id(uc) for uc in weak}
-            survivors = [uc for uc in survivors if id(uc) not in weak_ids]
         _dropped = _n_in - len(survivors)
         if _dropped:
             _gates_dropped = {}
