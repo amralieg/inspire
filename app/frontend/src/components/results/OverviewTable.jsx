@@ -14,6 +14,7 @@ const COLUMNS = [
 const domainOf = (uc) => String(uc?._domain || uc?.['Business Domain'] || uc?.business_domain || uc?.domain || '');
 
 export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel }) {
+  const [query, setQuery] = useState('');
   const [sort, setSort] = useState({ key: 'id', dir: 'asc' });
   const rows = useMemo(() => (allUseCases || []).map((uc) => ({
     uc, id: trackingIdOf(uc), domain: domainOf(uc), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc), value: valueOf ? valueOf(uc) : null,
@@ -29,13 +30,19 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
       return sign * (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
     });
   }, [rows, sort]);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? sorted.filter((r) => [r.id, r.domain, r.name].some((t) => String(t || '').toLowerCase().includes(q))) : sorted;
+  }, [sorted, query]);
   const flip = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'score' || key === 'value' ? 'desc' : 'asc' }));
   const fmt = (r, key) => (key === 'score' ? (r.score == null ? '-' : r.score.toFixed(1)) : key === 'value' ? (r.value == null ? '-' : (valueText ? valueText(r.value) : String(r.value))) : r[key] || '-');
   return (
     <section aria-label="Use cases table" data-overview-table="" className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-sm text-text-secondary">{sorted.length} use cases</p>
-        <button data-variant="secondary" type="button" data-overview-excel="" disabled={!sorted.length || !onExcel} onClick={() => onExcel(sorted.map((r) => r.uc))}
+        <p className="text-sm text-text-secondary">{shown.length === sorted.length ? `${sorted.length} use cases` : `${shown.length} of ${sorted.length} use cases`}</p>
+        <input type="search" data-overview-search="" aria-label="Search use cases" placeholder="Search use cases" value={query} onChange={(e) => setQuery(e.target.value)}
+          className="min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-sm" />
+        <button data-variant="secondary" type="button" data-overview-excel="" disabled={!shown.length || !onExcel} onClick={() => onExcel(shown.map((r) => r.uc))}
           className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-caption font-medium text-text-secondary transition-smooth hover:border-border-strong disabled:opacity-50">
           <Download size={14} aria-hidden />Download Excel
         </button>
@@ -54,7 +61,7 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
             </tr>
           </thead>
           <tbody>
-            {sorted.map((r, i) => (
+            {shown.map((r, i) => (
               <tr key={r.id || i} data-overview-row="" className="border-b border-border">
                 {COLUMNS.map((c) => <td key={c.key} className={`px-2 py-1.5 ${c.num ? 'tabular-nums' : ''}`}>{fmt(r, c.key)}</td>)}
               </tr>
