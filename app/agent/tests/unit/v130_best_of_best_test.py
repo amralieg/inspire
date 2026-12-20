@@ -237,6 +237,14 @@ def test_a_catalog_no_bigger_than_the_count_is_already_the_short_list_and_is_nev
     assert (outcome["short_list"], outcome["judged"], outcome["starred"]) == (True, 0, 0)
 
 
+def test_REQ146_short_list_reason_counts_the_whole_catalog_not_only_the_rows_that_meet_the_bar(agent_ns):
+    obj = make_inspire(agent_ns, storage_manager=_Schemas(), user_business_domains=[])
+    obj._judge_elite_candidates = lambda *a, **k: (_ for _ in ()).throw(AssertionError("a short list is not judged"))
+    ucs = [_uc(f"U{i}", bob=9.0, meets_quality_bar="Y") for i in range(5)] + [_uc(f"V{i}", meets_quality_bar="N") for i in range(9)]
+    assert obj._mark_best_of_best(ucs, {}) == []
+    assert ucs[0]["best_of_best_reason"] == f"5 of 14 use cases meet your {obj.use_cases_quality} bar, not more than 20, so it is already the short list"
+
+
 def test_a_rerun_clears_stars_left_from_a_cached_catalog(agent_ns):
     obj = make_inspire(agent_ns, storage_manager=_Schemas(), user_business_domains=[], best_of_best_widget_count=1)
     _fake_judge(obj, {"U1": (False, 6.0), "U2": (False, 5.5)}, [])
