@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--outputs dashboard,alert: tick those wizard output cards] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow, alertRecipient, wizardLoading } from './mvpChecks.mjs';
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep, mvpListRow, alertRecipient, wizardLoading, walkExitCode } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -42,10 +42,11 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   meta.buildButtons = await btn.count();
   // REQ-E2E-01: a named use case that is already built (--no-start) offers Open MVP or Building, which is the state B04 reads.
   const labels = a.uc ? await rowOf(a.uc).getByRole('button').allInnerTexts().catch(() => []) : await page.getByRole('button', { name: /MVP|Building/ }).allInnerTexts();
+  meta.ucs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((c) => c.getAttribute('aria-label').replace(/^Select /, '')));
+  meta.listLabels = labels;
   const v = mvpListRow({ labels: meta.buildButtons && !a.uc ? ['Build MVP'] : labels, named: !!a.uc, noStart: !!a['no-start'] });
   if (v.rag !== 'PASS') throw new Error(v.cause);
   meta.alreadyBuilt = !!v.alreadyBuilt;
-  meta.ucs = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((c) => c.getAttribute('aria-label').replace(/^Select /, '')));
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
 });
@@ -126,7 +127,7 @@ if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice
   const v = mvpStorageStep({ steps: stepsSeen }); meta.storage = { steps: stepsSeen.length, radios: stepsSeen.flatMap((s) => s.radios), decided: v.decided, stepTexts: stepsSeen.map((s) => s.text.slice(0, 6000)) };
   return v;
 });
-if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(0); }
+if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(walkExitCode(res.rows)); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
   await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
   await page.waitForTimeout(5000);
@@ -147,7 +148,7 @@ if (a['stop-after']) {
     await page.waitForTimeout(15000);
     meta.afterStop = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 600);
   });
-  res.meta = meta; res.save(); await browser.close(); process.exit(0);
+  res.meta = meta; res.save(); await browser.close(); process.exit(walkExitCode(res.rows));
 }
 await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
   await page.keyboard.press('Escape').catch(() => {});
@@ -189,3 +190,4 @@ await row('B06_mvp_assets_green', 'The built MVP assets are green: App Running, 
 res.meta = meta; res.save();
 await browser.close();
 console.log(`MVP_UC=${uc}`);
+process.exit(walkExitCode(res.rows));
