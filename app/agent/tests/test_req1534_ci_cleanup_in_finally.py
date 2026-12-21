@@ -6,17 +6,19 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def _sdk_workspace_enums(monkeypatch):
-    """The probe imports ImportFormat and Language from the SDK; the serverless image (and a stubbed run) may lack them, and the cancel path under test needs only their names."""
-    try:
-        from databricks.sdk.service.workspace import ImportFormat, Language  # noqa: F401
-        return
-    except ImportError:
-        pass
-    mod = types.ModuleType("databricks.sdk.service.workspace")
-    mod.ImportFormat = types.SimpleNamespace(SOURCE="SOURCE")
-    mod.Language = types.SimpleNamespace(PYTHON="PYTHON")
-    monkeypatch.setitem(sys.modules, "databricks.sdk.service.workspace", mod)
+def _sdk_service_types(monkeypatch):
+    """The probe builds SDK request objects; the serverless image carries a stubbed SDK, and the cancel path under test needs only objects that accept the same keywords."""
+    loose = type("Loose", (), {"__init__": lambda self, **kw: self.__dict__.update(kw)})
+    names = {"workspace": {"ImportFormat": types.SimpleNamespace(SOURCE="SOURCE"), "Language": types.SimpleNamespace(PYTHON="PYTHON")},
+             "compute": {"Environment": loose},
+             "jobs": {"SubmitTask": loose, "NotebookTask": loose, "JobEnvironment": loose}}
+    service = types.ModuleType("databricks.sdk.service")
+    for name, attrs in names.items():
+        mod = types.ModuleType(f"databricks.sdk.service.{name}")
+        mod.__dict__.update(attrs)
+        setattr(service, name, mod)
+        monkeypatch.setitem(sys.modules, f"databricks.sdk.service.{name}", mod)
+    monkeypatch.setitem(sys.modules, "databricks.sdk.service", service)
 
 
 from test_serverless_ci import (  # noqa: F401
