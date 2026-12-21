@@ -24,7 +24,7 @@ const REASONS = {
   jobs: ['job create, run, status and cancel', /\/api\/2\.\d\/jobs\/|\b(refreshJobValueTags|triggerInspireNotebookJob)\b/],
   system: ["system tables for the run's own bookkeeping", /\bsystem\.\w+/],
   signIn: ["the App's own sign-in, identity and warehouse (reads no Unity Catalog data)", /\b(SCIM_ME_PATH|readMeFor)\b|\/api\/2\.0\/sql\/warehouses/],
-  model: ['a model serving call (reads no Unity Catalog data)', /\b(chatCall|invokeChatModel|invokeWithEffort|appChatModels)\b/],
+  model: ['a model serving call (reads no Unity Catalog data)', /\b(chatCall|invokeChatModel|invokeWithEffort|appChatModels|chatModelListOf)\b/],
   output: ['the App writes the run output itself (REQ-418)', /\boutputPlan\b/],
 };
 
@@ -44,9 +44,6 @@ const SP_ALLOWED = {
   'POST /api/inspire/implement/create-schema': ['grants', 'appDatabase', 'signIn'],
   'POST /api/access-request/check': ['accessRequest'],
   'POST /api/access-request': ['accessRequest'],
-  'POST /api/money/rate-sample': ['appDatabase'],
-  'POST /api/money/currency-rates': ['appDatabase'],
-  'POST /api/money/value-preview': ['appDatabase'],
   'POST /api/inspire/value/case-plan': ['appDatabase'],
   'POST /api/inspire/value/filter': ['appDatabase'],
   'POST /api/inspire/value/run-review': ['appDatabase'],
