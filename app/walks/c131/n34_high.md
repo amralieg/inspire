@@ -1,0 +1,5 @@
+REQ-232 ALREADY-ON-DEV app/agent/tests/unit/c131n34_req232_test.py::test_a_per_user_app_service_principal_gets_read_and_modify_on_its_settings_table_only (run my-gcp 33342065431641 SUCCESS); live republish Save walk still owed
+REQ-241 WALK-ONLY live re-walk of keep-previous publish (v6 live, v7 side App: Build page must name v6 as live); code tests backend/test/implementLiveVersion.test.js and frontend/test/ui/liveSideVersion.ui.test.mjs are on dev (backend is GitHub-CI-only; no local node_modules)
+REQ-242 ALREADY-ON-DEV app/agent/tests/unit/c131n34_req242_test.py::test_a_samples_table_filter_is_kept_as_the_use_case_data_filter (run my-gcp 33342065431641 SUCCESS); the copy path is removed (c23SamplesDirect.test.js)
+REQ-244 ALREADY-ON-DEV app/agent/tests/unit/c131n34_req244_test.py::test_a_numeric_row_filter_is_kept_in_the_use_case_data_filters (run my-gcp 33342065431641 SUCCESS) + backend/test/c132_req244.test.js
+REQ-248 WALK-ONLY fixes on dev (exactJsonSites, launchRecordWrite, tabNames, Build page "Stopped with the reason" UI test); backend and frontend suites run only on GitHub CI, local run lacks node_modules so a full CI re-run must confirm 5 of 5
