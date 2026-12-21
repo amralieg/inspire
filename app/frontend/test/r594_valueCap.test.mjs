@@ -23,3 +23,10 @@ test('T-594-i-03: the next-build line and the docs show the real amount', () => 
   assert.equal(core.money(45e6, 'USD'), '$45M');
   assert.equal(core.money(3.2e8, 'USD'), '$320M');
 });
+
+test('T-594-i-04: a portfolio of entries summing to 35M reads $35M (one summed chip, no cap)', () => {
+  const entries = [12e6, 11e6, 12e6].map((amount) => ({ kind: 'money', unit: 'USD', amount }));
+  const { shown } = ledger.valueChips(entries);
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].text, '$35M');
+});

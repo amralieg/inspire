@@ -1,5 +1,5 @@
 // Documents part of the journey (C47-P0-06 / T-E2E-03): generate every document kind the Generate documents wizard offers, download each, check size + magic bytes.
-// Usage: --session <id> [--read-only: no Generate, only list/download/view existing files] [--grant-folder <run's business folder> --app-sp <App SP client id>: give the App CAN MANAGE there first, REQ-620]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
+// Usage: --session <id> [--single-only: skip the overall documents so only one use case has docs made (REQ-512f needs both kinds of row)] [--read-only: no Generate, only list/download/view existing files] [--grant-folder <run's business folder> --app-sp <App SP client id>: give the App CAN MANAGE there first, REQ-620]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
 import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { UC_SELECT } from './walkpick.mjs';
@@ -160,7 +160,7 @@ async function viewOne(ctx, id, name) {
 }
 
 // ---- cell 1: desktop light, with writes ----
-const c1 = await newCtx('desktop', 'light');
+const c1 = await newCtx(a.viewport || 'desktop', 'light'); // --viewport laptop = 1280x800 for the write cell (REQ-466 REQ-503 re-walk)
 const { page } = c1;
 await row(c1, 'D01_overview', 'Review > Overview > Documents panel (before generating)', async () => {
   await openOverview(c1);
@@ -168,7 +168,7 @@ await row(c1, 'D01_overview', 'Review > Overview > Documents panel (before gener
   meta.overallLabels = await page.locator('[data-overall-doc]').evaluateAll((l) => l.map((x) => x.dataset.overallDoc + ':' + x.querySelector('h4')?.innerText));
 });
 // overall documents (Excel, PDF, PowerPoint) for all use cases
-if (!a['read-only']) await generate(c1, 'D02_overall', 'Overall docs (Excel, PDF, PowerPoint)', ['xlsx', 'pdf', 'pptx'],
+if (!a['read-only'] && !a['single-only']) await generate(c1, 'D02_overall', 'Overall docs (Excel, PDF, PowerPoint)', ['xlsx', 'pdf', 'pptx'],
   async () => { await page.locator('[data-overall-doc] button', { hasText: 'Generate' }).first().click(); });
 // per use case: one use case, all five kinds (infographic and Word are per use case only)
 if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic, Word, PowerPoint, PDF, Excel)', ['infographic', 'docx', 'pptx', 'pdf', 'xlsx'],

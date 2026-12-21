@@ -73,7 +73,8 @@ def default_app(tag):
 
 
 def release_base(tag):
-    return f"https://github.com/{REPO}/releases/download/{tag}"
+    """The installer pins its own release tag; a dry run's work folder tag carries a -dry suffix the installer never has."""
+    return f"https://github.com/{REPO}/releases/download/{tag.removesuffix('-dry')}"
 
 
 WHOLE_SET = ("manifest.json", "inspire-app.zip", "inspire-assets.tar")
@@ -199,7 +200,6 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     if not (release / "manifest.json").is_file():
         release = work / "release"
     say(f"installing the files in {release}")
-    base = release_base(tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
     try:
@@ -211,6 +211,8 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     text = (release / "inspire_installer.py").read_text(encoding="utf-8")
     if text.count("INTERNET_BLOCKED = False") != 1:
         raise SystemExit("INTERNET_BLOCKED = False is not in the release installer exactly once")
+    stamped = re.search(r'^RELEASE_TAG = "([^"]*)"$', text, re.M)
+    base = release_base(stamped.group(1) if stamped and stamped.group(1) else tag)  # a dry-run key (-dry) names a folder, not the stamped release
     installer = text if online else text.replace("INTERNET_BLOCKED = False", "INTERNET_BLOCKED = True")
     for name, data in (("inspire_installer", installer.encode("utf-8")), ("guard", (HERE / "guard_wrapper.py").read_bytes())):
         retried(w.workspace.import_, f"{folder}/{name}", content=base64.b64encode(data).decode(), format=workspace.ImportFormat.SOURCE,
@@ -287,6 +289,17 @@ def busy_protected_runs(w, app_name):
 
 
 OWNED_CLEANUP = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "live_walk" / "owned_cleanup.py"
+sys.path.insert(0, str(OWNED_CLEANUP.parent))
+import owned_cleanup
+
+
+def app_exists(w, name):
+    try:
+        return bool(w.apps.get(name).name)
+    except Exception as exc:  # noqa: BLE001 - only a not-found answer means the App is absent
+        if "does not exist" in str(exc) or "NOT_FOUND" in str(exc) or "not found" in str(exc).lower():
+            return False
+        raise
 
 
 def record_owned(app_name):
@@ -467,6 +480,7 @@ def main():
     parser.add_argument("--remote-files", default="manifest.json,inspire-app.zip,inspire-assets.tar",
                         help="with --remote-stage, the release files the workspace job downloads from the tag; this computer uploads the others whole")
     parser.add_argument("--tag-links", action="store_true", help="also write the release setting, which must name this installer's own tag")
+    parser.add_argument("--delete-app", action="store_true", help="delete the App when this run created it, also after a successful install (a failed run always deletes an App it created)")
     parser.add_argument("--catalog", default=CATALOG, help="the catalog the installer puts the Inspire Database in (<catalog>._inspire)")
     args = parser.parse_args()
     rc_settings.require_tools(S, commands=("net_wait",))
@@ -481,8 +495,16 @@ def main():
     app_name = args.app or default_app(args.tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
-    key = f"{args.tag}-{args.label}" if args.label else args.tag
     w = client()
+    ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
+    pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
+    with owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
+                                         keep_on_success=not args.delete_app, log=say):
+        run_install(args, w, app_name, work)
+
+
+def run_install(args, w, app_name, work):
+    key = f"{args.tag}-{args.label}" if args.label else args.tag
     me = w.current_user.me().user_name
     folder = f"/Users/{me}/{WORKSPACE_FOLDER}/{key}"
     state_path = W40 / f"{key}_install.json"

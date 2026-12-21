@@ -151,3 +151,75 @@ def test_the_report_reads_the_centralized_tables_by_the_ids_inspire_tags_and_say
     assert "usage_metadata.project_id" in sql and "usage_metadata.app_id" in sql and "usage_metadata.warehouse_id" in sql
     assert "EXACT" in sql and "ATTRIBUTED BY QUERY DURATION" in sql and "unattributed" in sql
     assert "tags[" not in sql, "a missing map key must read as NULL through try_element_at, never raise"
+
+
+def _statement_six():
+    sql = open(REPORT, encoding="utf-8").read()
+    assert "-- 6. Use Cases: Assets and DBUs by Product" in sql, "REQ-757-c27: the per-use-case table is missing"
+    return sql.split("-- 6. Use Cases: Assets and DBUs by Product", 1)[1]
+
+
+def test_the_use_case_table_prices_every_product_in_dollar_dbus_with_a_total_column():
+    s6 = _statement_six()
+    assert "billing_list_prices" in s6 or "list_prices" in s6, "amounts must be $DBUs (usage_quantity x list price), not raw DBUs"
+    for column in ("job_usd_dbus", "app_usd_dbus", "lakebase_usd_dbus", "warehouse_usd_dbus", "total_usd_dbus"):
+        assert re.search(rf"\bAS {column}\b", s6), column
+    assert not re.search(r"\bAS \w*_dbu\b", s6), "no column may stay in raw DBUs"
+
+
+def test_the_use_case_table_charges_a_shared_warehouse_by_the_use_cases_share_of_tagged_query_time():
+    s6 = _statement_six()
+    assert "dbx_inspire_ai_usecase_name" in s6 and "query_history" in s6
+    assert "total_duration_ms" in s6 and "nullif(" in s6, "share = use case duration / all duration on the warehouse, never the whole warehouse"
+    assert "warehouse_usd_dbus" in s6 and "ms /" in s6.replace("\n", " ")
+
+
+_SPARK_RUNNER = r"""
+import datetime as dt, json, sys
+from pyspark.sql import SparkSession
+stmt, warehouse_dir = sys.argv[1], sys.argv[2]
+spark = (SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false")
+         .config("spark.sql.shuffle.partitions", "1").config("spark.sql.warehouse.dir", warehouse_dir).getOrCreate())
+tag = "dbx_inspire_ai_usecase_name"
+now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
+seed = {
+    "lakeflow_jobs": ("workspace_id STRING, job_id STRING, tags MAP<STRING,STRING>, change_time TIMESTAMP, delete_time TIMESTAMP", [
+        ("w", "1", {tag: "ucA", "dbx_inspire_ai_app_id": "appA"}, now, None),
+        ("w", "2", {tag: "ucB"}, now, None),
+        ("w", "3", {"other": "x"}, now, None)]),
+    "billing_usage": ("workspace_id STRING, cloud STRING, sku_name STRING, usage_unit STRING, usage_start_time TIMESTAMP, usage_date DATE, "
+                      "usage_quantity DOUBLE, billing_origin_product STRING, usage_metadata STRUCT<job_id:STRING,app_id:STRING,project_id:STRING,warehouse_id:STRING>", [
+        ("w", "aws", "s", "DBU", now, today, 10.0, "JOBS", ("1", None, None, None)),
+        ("w", "aws", "s", "DBU", now, today, 20.0, "JOBS", ("2", None, None, None)),
+        ("w", "aws", "s", "DBU", now, today, 4.0, "APPS", (None, "appA", None, None)),
+        ("w", "aws", "s", "DBU", now, today, 100.0, "SQL", (None, None, None, "wh"))]),
+    "list_prices": ("sku_name STRING, cloud STRING, usage_unit STRING, price_start_time TIMESTAMP, price_end_time TIMESTAMP, pricing STRUCT<`default`:DOUBLE>", [
+        ("s", "aws", "DBU", old, None, (0.5,))]),
+    "query_history": ("workspace_id STRING, compute STRUCT<type:STRING,warehouse_id:STRING>, start_time TIMESTAMP, total_duration_ms BIGINT, query_tags MAP<STRING,STRING>", [
+        ("w", ("WAREHOUSE", "wh"), now, 300, {tag: "ucA"}),
+        ("w", ("WAREHOUSE", "wh"), now, 100, {tag: "ucB"}),
+        ("w", ("WAREHOUSE", "wh"), now, 600, {})]),
+}
+for name, (schema, rows) in seed.items():
+    spark.createDataFrame(rows, schema).createOrReplaceTempView(name)
+print(json.dumps({r["usecase"]: r.asDict() for r in spark.sql(stmt).collect()}))
+spark.stop()
+"""
+
+
+def test_the_use_case_table_executes_and_charges_each_use_case_its_share_of_a_shared_warehouse(tmp_path):
+    """REQ-757-c27: run statement 6 itself (Spark SQL, in a subprocess: the agent loader stubs pyspark here) on seeded tables."""
+    import json
+    import subprocess
+
+    if subprocess.run([sys.executable, "-c", "import pyspark"], capture_output=True).returncode != 0:
+        pytest.skip("pyspark is not installed")
+    stmt = "\n".join(line for line in ("-- 6." + _statement_six()).splitlines() if not line.startswith("--")).strip().rstrip(";")
+    stmt = stmt.replace("main.centralized_system_tables.", "")
+    run = subprocess.run([sys.executable, "-c", _SPARK_RUNNER, stmt, str(tmp_path)], capture_output=True, text=True, timeout=300)
+    assert run.returncode == 0, run.stderr[-2000:]
+    out = json.loads(run.stdout.strip().splitlines()[-1])
+    assert set(out) == {"ucA", "ucB"}, out
+    a, b = out["ucA"], out["ucB"]
+    assert (a["job_usd_dbus"], a["app_usd_dbus"], a["warehouse_usd_dbus"], a["total_usd_dbus"]) == (5.0, 2.0, 15.0, 22.0)
+    assert (b["job_usd_dbus"], b["warehouse_usd_dbus"], b["total_usd_dbus"]) == (10.0, 5.0, 15.0)

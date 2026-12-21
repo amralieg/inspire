@@ -103,7 +103,7 @@ function UseCaseRow({
           <TierBadge tier={tier} />
           <QualityBarChip uc={uc} />
         </div>
-        <QualityBarReason uc={uc} className="mt-1 line-clamp-2" />
+        <QualityBarReason uc={uc} className="line-clamp-1 text-xs leading-4" />
         {subtitle && <p data-row-statement="" dir="auto" title={subtitle} className="mt-1 line-clamp-2 text-[13.5px] leading-[19px] text-text-secondary">{subtitle}</p>}
         <div className="mt-1.5 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden [&>*]:min-w-0 [&>*]:max-w-full [&>*]:shrink">
           {kind && (

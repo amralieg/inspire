@@ -17,14 +17,13 @@ dotenv.config({ path: path.join(BACKEND_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '.env'), quiet: true });
 dotenv.config({ path: path.join(APP_DIR, '..', '.env'), quiet: true });
 const multer = require('multer');
-const AdmZip = require('adm-zip');
 const crypto = require('crypto');
 const yaml = require('js-yaml');
 const { stripAiDemoDisclaimerHtml, stripDisclaimerDeep } = require('./stripAiDisclaimer');
 const { TEMPLATE_META } = require('./lib/demoDataService');
 const { triggerDemoDataPipeline } = require('./lib/demoDataPipeline');
 const { unreachableMessage } = require('./lib/unreachable');
-const { resolveInspireAppServicePrincipalId } = require('./lib/inspireSpGrants');
+const { resolveInspireAppServicePrincipalId, ownServicePrincipalId } = require('./lib/inspireSpGrants');
 const {
   inspireReleaseLabel,
   inspireJobEnvironments,
@@ -40,6 +39,7 @@ const {
   spillLargeParams,
   withReadableTables,
   withMetadataSnapshot,
+  withAppPrincipal,
 } = require('./lib/inspireJobParams');
 const { SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
@@ -90,7 +90,7 @@ const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSI
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, firstUseCaseAt, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
-const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
+const { tablesText, appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
@@ -218,7 +218,7 @@ function hasDatabricksPlatformAuth() {
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
 const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
+const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath, notebookInfo } = require('./lib/agentPublish');
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
@@ -402,10 +402,10 @@ async function dbFetch(host, token, apiPath, options = {}) {
 }
 
 /** SQL warehouse fallback when REST catalog list is empty (SP often sees catalogs here first). */
-async function listCatalogNamesSql(host, token, warehouseId) {
+async function listCatalogNamesSql(host, token, warehouseId, signal = null) {
   if (!warehouseId) return [];
   try {
-    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS');
+    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS', undefined, signal ? { signal } : undefined);
     const rows = sqlResultToObjects(result);
     const names = [];
     for (const row of rows) {
@@ -424,11 +424,12 @@ async function listCatalogNamesSql(host, token, warehouseId) {
   }
 }
 
-async function listSchemasSql(host, token, warehouseId, catalog) {
+// REQ-0844: `signal` aborts the statement on the warehouse (executeSql cancels it), so a listing the picker stopped waiting for does not keep running.
+async function listSchemasSql(host, token, warehouseId, catalog, signal = null) {
   if (!warehouseId || !catalog) return [];
   try {
     const stmt = `SHOW SCHEMAS IN ${quotedIdent(catalog)}`;
-    const result = await executeSql(host, token, warehouseId, stmt);
+    const result = await executeSql(host, token, warehouseId, stmt, undefined, signal ? { signal } : undefined);
     const rows = sqlResultToObjects(result);
     const out = [];
     for (const row of rows) {
@@ -1937,7 +1938,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     }
     const countAfterRest = byName.size;
     if (warehouseId && (restErr || restCut || !raw.length)) {
-      const sqlNames = await answeredWithin(listCatalogNamesSql(req.dbHost, token, warehouseId), Math.max(deadline - Date.now(), 0), []);
+      const sqlNames = await answeredOrCancelled((signal) => listCatalogNamesSql(req.dbHost, token, warehouseId, signal), Math.max(deadline - Date.now(), 0), []);
       for (const name of sqlNames) {
         if (!byName.has(name) && !String(name).startsWith('__')) {
           byName.set(name, { name, comment: '', owner: '', ...(showUnreadable ? { readable: true } : {}) });
@@ -2012,8 +2013,10 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     }
     const countAfterRest = byKey.size;
     // REQ-387 / C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS is always merged when a warehouse is set, but never holds the answer past the picker budget (a cold warehouse takes minutes).
+    // REQ-0843: one budget covers the whole expand (SHOW SCHEMAS, then the state probe), as the catalog list does; REQ-0844: a SHOW SCHEMAS past it is cancelled.
+    const deadline = Date.now() + pickerBudgetMs();
     if (warehouseId) {
-      const sqlRows = await answeredWithin(listSchemasSql(req.dbHost, token, warehouseId, catalog), pickerBudgetMs(), []);
+      const sqlRows = await answeredOrCancelled((signal) => listSchemasSql(req.dbHost, token, warehouseId, catalog, signal), pickerBudgetMs(), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
@@ -2027,7 +2030,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     if (raw.length === 0 && schemas.length === 0 && restErr) {
       return PM_ERROR.sendFailure(res, restStatus, restErr);
     }
-    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), pickerBudgetMs(), null);
+    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), Math.max(deadline - Date.now(), 0), null);
     const states = read || new Map();
     const withState = schemas.map((s) => ({ ...s, inspire_readable: states.has(s.full_name) ? states.get(s.full_name) : null }));
     res.json({ schemas: withState, count: withState.length, truncated: restCut && byKey.size === countAfterRest, ...(read ? {} : PICKER_PARTIAL) });
@@ -2240,59 +2243,7 @@ app.get('/api/dbc/info', (req, res) => {
     if (!fs.existsSync(BUNDLED_NOTEBOOK_PATH)) {
       return res.status(404).json({ error: 'Bundled notebook file not found.' });
     }
-
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-
-    if (isIpynb) {
-      // JUPYTER notebook — parse ipynb JSON
-      const content = fs.readFileSync(BUNDLED_NOTEBOOK_PATH, 'utf8');
-      const nb = JSON.parse(content);
-      const cells = nb.cells || [];
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'JUPYTER',
-        notebooks: [{
-          name: path.basename(BUNDLED_NOTEBOOK_PATH),
-          language: nb.metadata?.kernelspec?.language || 'python',
-          cell_count: cells.length,
-          code_cells: cells.filter(c => c.cell_type === 'code').length,
-          markdown_cells: cells.filter(c => c.cell_type === 'markdown').length,
-        }],
-        entry_count: 1,
-      });
-    } else {
-      // Legacy DBC archive
-      const zip = new AdmZip(BUNDLED_NOTEBOOK_PATH);
-      const entries = zip.getEntries();
-      const notebooks = [];
-
-      for (const entry of entries) {
-        if (entry.entryName.endsWith('.python') || entry.entryName.endsWith('.sql') || entry.entryName.endsWith('.scala')) {
-          try {
-            const content = entry.getData().toString('utf8');
-            const data = JSON.parse(content);
-            const commands = data.commands || [];
-            notebooks.push({
-              name: entry.entryName,
-              language: data.language || 'python',
-              command_count: commands.length,
-              version: data.version || 'unknown',
-            });
-          } catch {
-            notebooks.push({ name: entry.entryName, error: 'Could not parse' });
-          }
-        }
-      }
-
-      res.json({
-        file: path.basename(BUNDLED_NOTEBOOK_PATH),
-        size: fs.statSync(BUNDLED_NOTEBOOK_PATH).size,
-        format: 'DBC',
-        notebooks,
-        entry_count: entries.length,
-      });
-    }
+    res.json(notebookInfo(BUNDLED_NOTEBOOK_PATH, BUNDLED_NOTEBOOK_FILE));
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -2727,7 +2678,7 @@ async function scopeRefusal(req, { lost, notChecked }, launch) {
   if (!lost.length && !notChecked) return null;
   if (!lost.length) return { ...UNCHECKED_SCOPE, message: launch ? LAUNCH_UNCHECKED_MESSAGE : UNCHECKED_MESSAGE };
   return lostTablesRefusal(req, lost, {
-    why: (names) => `Discover starts only while you can read ${names.join(', ')}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
+    why: (names) => `Discover starts only while you can read ${tablesText(names)}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
     message: (names, hidden, owners) => (names.length
       ? `You cannot read ${countText(names.length + hidden)} of this scope, so the run did not start. Request Access to each first, or choose other tables you can read:\n`
         + `${names.map((n) => `- ${n}${owners.get(n) ? ` (owner: ${owners.get(n)})` : ''}`).join('\n')}${hidden ? `\n- and ${countText(hidden)} more you cannot see` : ''}`
@@ -2773,7 +2724,7 @@ async function appScopeRefusal(req, scope) {
   if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'go/inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
   if (!probed.lost.length) return null;
   const permission = permissionRequired({ statements: readStatementsFor(probed.lost, SP_CLIENT_ID), principal: SP_CLIENT_ID,
-    why: `Discover reads ${probed.lost.join(', ')} as the go/inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
+    why: `Discover reads ${tablesText(probed.lost)} as the go/inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
   return { status: 403, request: 'inspire', permissions: permission ? [permission] : [], unreadable: probed.lost,
     message: `go/inspire cannot read ${probed.lost.length} of the tables you picked, so the run did not start. Request access for go/inspire, then start again.` };
 }
@@ -2802,13 +2753,20 @@ function scopeTextOf(scope, tables) {
   return named.length ? named.join(',') : sessionScopeText(scope);
 }
 
+function tableInScope(table, scope) {
+  const norm = (v) => String(v || '').replace(/`/g, '').trim().toLowerCase();
+  const { catalogs, schemas, tables } = ucMetadataParts(sessionScopeText(scope));
+  const [catalog, schema] = norm(table).split('.');
+  return tables.some((t) => norm(t) === norm(table)) || schemas.some((x) => norm(x) === `${catalog}.${schema}`) || catalogs.some((x) => norm(x) === catalog);
+}
+
 // A verdict that let a person in is kept SESSION_ALLOW_MS: every implement request runs this check, and each run re-read the launch record, the
 // scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
 const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
-  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
   if (key && !hidden && forwardedTokenOf(req)) {
@@ -2818,7 +2776,7 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   return hidden;
 }
 
-async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession } = {}) {
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, withinScope } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2826,6 +2784,8 @@ async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: 
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
   if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
+  // REQ-1533: a table the person picked stands in for the run scope only when it is in that scope (the table, its schema or its catalog); any other table is no way into this session.
+  if (withinScope && !(Array.isArray(tables) ? tables : []).every((t) => tableInScope(t, scope))) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
     return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2929,7 +2889,7 @@ async function requestedInspireDb(req) {
   return { inspireDatabase: asked || DEFAULT_INSPIRE_DB, warehouseId: warehouse };
 }
 
-async function sessionHidden(req, sessionId, { tables } = {}) {
+async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
   let noSession = false;
@@ -2955,7 +2915,7 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
@@ -3123,6 +3083,16 @@ function answeredWithin(work, ms, late) {
   return Promise.race([work, wait]).finally(() => clearTimeout(timer));
 }
 
+// REQ-0844: like answeredWithin, but `start(signal)` gets an AbortSignal that fires when the budget ends, so a statement nobody waits for is cancelled on the warehouse.
+async function answeredOrCancelled(start, ms, late) {
+  const stop = new AbortController();
+  const NONE = Symbol('late');
+  const got = await answeredWithin(start(stop.signal), ms, NONE);
+  if (got !== NONE) return got;
+  stop.abort();
+  return late;
+}
+
 // c37 (REQ-582 REQ-583): before a Let Inspire Decides run is submitted, the App labels the scope (dev|prod, then the table role) with the cheapest
 // gateway Claude model and writes <inspire_db>.__inspire_table_labels. It never blocks a launch (see appTableLabels.labelBeforeLaunch).
 const labelProgress = createLabelProgress();
@@ -3191,6 +3161,8 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     withReadableTables(params, (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables);
     // REQ-593a: the metadata the job loads is read here with the same person token, after the check above passed; the job never reads it as its own principal.
     withMetadataSnapshot(params, '');
+    // REQ-025/REQ-097: the run grants the App CAN MANAGE on the folder it makes, so the strategy document always saves.
+    withAppPrincipal(params, ownServicePrincipalId());
     // An empty listing is nothing to read (see scopeToProbe); the job itself refuses a launch that holds neither the list nor a snapshot.
     // C49-UPG-02: the snapshot is written once the pinned notebook folder and the run checks passed (beforeJob), so a refused launch writes nothing there.
     const snapshot = !params['20_readable_tables'] ? null : async () => {
@@ -3639,11 +3611,13 @@ async function baselinesOf(req, warehouse_id, specRows) {
   if (!parts.length) return out;
   // opus800 (REQ-800 W04): information_schema lists a summary table the caller may not SELECT (an MVP of another person's run); one refused
   // table must not refuse the whole totals read. One statement when all are readable; on a denial, each table alone and the refused ones give no baseline.
+  // REQ-138: a listed summary table of an older shape has no kpi_baseline column (UNRESOLVED_COLUMN); it is skipped the same way, never a 500.
+  const unreadable = (err) => PM_ERROR.accessDenied(err) || /UNRESOLVED_COLUMN/.test(String(err && err.message || err));
   const keep = (rows) => { for (const r of rows) out.set(`${r.t}|${r.use_case_id}`, r); };
   try { keep(await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))); } catch (err) {
-    if (!PM_ERROR.accessDenied(err)) throw err;
+    if (!unreadable(err)) throw err;
     for (const part of parts) {
-      try { keep(await readValueRows(req, warehouse_id, part)); } catch (one) { if (!PM_ERROR.accessDenied(one)) throw one; }
+      try { keep(await readValueRows(req, warehouse_id, part)); } catch (one) { if (!unreadable(one)) throw one; }
     }
   }
   return out;
@@ -3986,6 +3960,14 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     } else {
       sql = `SELECT * EXCEPT (${AGENT_ONLY_USE_CASE_COLUMNS}) FROM ${table} WHERE session_id = ${session_id} ORDER BY id`;
     }
+    // REQ-1389: one session's scope reads need only its id, so they start with the rows read and the Review list waits on one warehouse round, not two.
+    // A cross-session list learns its session ids from the rows (the shown sessions are capped, the rows are limited), so it reads them after.
+    const scopeReads = (scopeRows) => Promise.all([
+      tableScopesOfRows(req, warehouse_id, catalog, schema, scopeRows),
+      builtScopesOfRows(req, warehouse_id, catalog, schema, scopeRows),
+    ]);
+    const early = listAll ? null : scopeReads([{ session_id }]);
+    early?.catch(() => {}); // both reads catch their own failures; this only keeps a failed rows read from leaving it unhandled
     const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
     const rows = sqlResultToObjects(result);
     // Normalize tracking table snake_case → frontend Title Case
@@ -4041,8 +4023,8 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
         : `   📋 usecases: ${plural(rows.length, 'row')} for session ${session_id}`
     );
     // REQ-171: each use case carries the Data Filters of its session's Table Scope, so the App shows them on the use case.
-    const sessionScopes = await tableScopesOfRows(req, warehouse_id, catalog, schema, rows);
-    const builtScopes = await builtScopesOfRows(req, warehouse_id, catalog, schema, rows);
+    // REQ-1389: the two reads depend only on the rows' session ids, so they share one warehouse round (the Review list waited on both in turn).
+    const [sessionScopes, builtScopes] = await (early || scopeReads(rows));
     for (const row of rows) {
       const chosen = builtScopes.built.get(`${row.session_id}|${row.id}`);
       const scopes = chosen !== undefined ? chosen : sessionScopes.get(String(row.session_id));
@@ -4599,10 +4581,13 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
     const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed. RC11K-K16-02: the listed runs are checked while the starting runs are read.
+    // REQ-1389: the run currencies of the listed runs are read in the same round as the starting runs and the visibility checks (rows are shared, so a hidden run's field is never sent); only the starting runs are read after.
+    const listedCurrencies = attachRunCurrencies(req, inspire_database, sessions.slice());
     const [starting, listedShown] = await Promise.all([startingSessions(req, inspire_database, warehouse_id, sessions), visibleSessions(req, warehouse_id, parsed, sessions.slice())]);
-    sessions.splice(0, sessions.length, ...await visibleSessions(req, warehouse_id, parsed, starting), ...listedShown);
+    const startingShown = await visibleSessions(req, warehouse_id, parsed, starting);
+    sessions.splice(0, sessions.length, ...startingShown, ...listedShown);
 
-    await attachRunCurrencies(req, inspire_database, sessions);
+    await Promise.all([listedCurrencies, attachRunCurrencies(req, inspire_database, startingShown)]);
     for (const s of sessions) {
       // Reconstruct widget_values from individual columns
       s.widget_values = {

@@ -2524,6 +2524,7 @@ paths:
               type: object
               properties:
                 action: {type: string, enum: [check, grant]}
+                quiet: {type: boolean, description: 'When true, a built App that no longer exists (404) answers 200 with state unknown instead of 404.'}
       responses:
         '200':
           description: What the App still cannot read, and the grants that ran or failed
@@ -2532,7 +2533,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  state: {type: string, enum: [readable, unreadable]}
+                  state: {type: string, enum: [readable, unreadable, unknown, checking]}
                   tables: {type: array, items: {type: object}}
                   ran: {type: array, items: {type: string}}
                   failed: {type: array, items: {type: string}}
