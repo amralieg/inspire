@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Globe, Store } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import MacroChart from './MacroChart.jsx';
 import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery, sourceStatus } from '../../lib/macroData.js';
@@ -195,7 +196,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   if (page === 'macro:offer') {
     return (
       <div data-wizard-page="macro:offer" className="space-y-2">
-        <h3 className="text-base font-bold text-text-primary">Compare with the wider economy?</h3>
+        <h3 className="flex items-center gap-2 text-base font-bold text-text-primary"><Globe data-question-icon="public" aria-hidden="true" className="h-5 w-5 text-primary-solid" />Compare with the wider economy?</h3>
         <p data-what-this-does="public" className="text-sm text-text-secondary"><b>What this does:</b> adds public figures, like national spending, to check these factors.</p>
         <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
@@ -203,7 +204,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:sources')}>Where does the data come from?</button>
           {keep}
         </div>
-        <h3 className="text-base font-bold text-text-primary">Use data your company already shares?</h3>
+        <h3 className="flex items-center gap-2 text-base font-bold text-text-primary"><Store data-question-icon="marketplace" aria-hidden="true" className="h-5 w-5 text-primary-solid" />Use data your company already shares?</h3>
         <p data-what-this-does="marketplace" className="text-sm text-text-secondary"><b>What this does:</b> looks for approved data sets and reads them in place. Nothing is copied.</p>
         <div className="flex gap-2">
           <button data-variant="secondary" type="button" data-marketplace-yes="" data-macro-choice="shared" className={btn} onClick={() => { setSource('marketplace'); onPage('macro:series'); }}>Yes, find matches</button>
