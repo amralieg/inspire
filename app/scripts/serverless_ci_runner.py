@@ -85,14 +85,26 @@ NODE_SUITES = tuple(NPM_DIRS)
 BROWSER_SUITES = ("frontend", "shell")
 
 
-def node_bin_dir():
-    """Folder of the wheel's node/npm/npx, or None when the wheel is not installed."""
+def node_bin_dir(shim_dir=None):
+    """Folder whose node, npm and npx work. The wheel's own bin/npm is a stub that cannot find ../lib/cli.js, so write shims
+    that run npm-cli.js and npx-cli.js with the wheel's node. None when the wheel is not installed."""
     try:
         import nodejs_wheel
     except ImportError:
         return None
-    d = os.path.join(os.path.dirname(nodejs_wheel.__file__), "bin")
-    return d if os.path.isdir(d) else None
+    root = os.path.dirname(nodejs_wheel.__file__)
+    node = os.path.join(root, "bin", "node")
+    cli = {n: glob.glob(os.path.join(root, "**", "bin", n + "-cli.js"), recursive=True) for n in ("npm", "npx")}
+    if not os.path.exists(node) or not all(cli.values()):
+        return None
+    shim_dir = shim_dir or tempfile.mkdtemp(prefix="node_shims_")
+    for n, found in cli.items():
+        path = os.path.join(shim_dir, n)
+        with open(path, "w") as fh:
+            fh.write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (node, found[0]))
+        os.chmod(path, 0o755)
+    os.symlink(node, os.path.join(shim_dir, "node")) if not os.path.exists(os.path.join(shim_dir, "node")) else None
+    return shim_dir
 
 
 def node_env(env, bindir, work):

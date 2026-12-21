@@ -650,3 +650,24 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
+
+
+def test_node_shims_run_npm_and_npx_through_the_wheels_node(tmp_path, monkeypatch):
+    """REQ-1530: the wheel's bin/npm died 'Cannot find module ../lib/cli.js' (runs 739434166212954); the shims call npm-cli.js with the wheel's node."""
+    import sys
+    import types
+    wheel = tmp_path / "nodejs_wheel"
+    for rel in ("bin/node", "lib/node_modules/npm/bin/npm-cli.js", "lib/node_modules/npm/bin/npx-cli.js"):
+        (wheel / rel).parent.mkdir(parents=True, exist_ok=True)
+        (wheel / rel).write_text("")
+    mod = types.ModuleType("nodejs_wheel")
+    mod.__file__ = str(wheel / "__init__.py")
+    monkeypatch.setitem(sys.modules, "nodejs_wheel", mod)
+    shims = tmp_path / "shims"
+    shims.mkdir()
+    r = _runner()
+    assert r.node_bin_dir(str(shims)) == str(shims)
+    assert "npm-cli.js" in (shims / "npm").read_text() and "npx-cli.js" in (shims / "npx").read_text() and str(wheel / "bin" / "node") in (shims / "npm").read_text()
+    assert os.access(shims / "npm", os.X_OK) and (shims / "node").exists()
+    (wheel / "lib/node_modules/npm/bin/npm-cli.js").unlink()
+    assert r.node_bin_dir(str(tmp_path / "other")) is None  # an incomplete wheel is reported, not half-shimmed
