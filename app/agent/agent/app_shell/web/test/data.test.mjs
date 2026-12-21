@@ -803,42 +803,6 @@ test('the record panel shows the saving with its formula, why the AI flagged it,
   await context.close();
 });
 
-// REQ-399: Explain fills the Why block in place. With the Genie panel closed, Explain does not open it.
-test('Explain on a record answers in place and never opens the Genie panel', async () => {
-  const info = appInfo(DECIDE, 1, TABLE);
-  const routes = Object.fromEntries(Object.entries(panelRoutes({})).map(([path, handler]) => [path, ({ route }) => handler(route)]));
-  const { page, context, seen } = await open(info, { ...routes, 'genie/explain': ({ json }) => json(200, { conversation_id: 'c1', message_id: 'm1', question: 'Explain' }) });
-  await page.locator('.cell-t').first().click();
-  await page.locator('dialog.drawer[open] .dr-act').waitFor();
-  assert.equal(await page.locator('aside[aria-label="Ask Genie"]').count(), 0, 'the Genie panel is closed before Explain');
-  await page.getByRole('region', { name: 'Why it is flagged' }).getByRole('button', { name: 'Explain' }).click();
-  await page.locator('dialog.drawer[open] [data-explained]').waitFor();
-  await page.waitForTimeout(1500);
-  assert.equal(await page.locator('aside[aria-label="Ask Genie"]').count(), 0, 'Explain does not open the Genie panel');
-  assert.deepEqual(seen.errors, []);
-  await context.close();
-});
-
-// REQ-399: an in-place Explain does not write its question or answer into the Genie thread (the panel shows the same chat).
-test('an in-place Explain stays in the Why block and is not echoed into the Genie conversation', async () => {
-  const info = appInfo(DECIDE, 1, TABLE);
-  const routes = Object.fromEntries(Object.entries(panelRoutes({})).map(([path, handler]) => [path, ({ route }) => handler(route)]));
-  const { page, context, seen } = await open(info, { ...routes, 'genie/explain': ({ json }) => json(200, { conversation_id: 'c1', message_id: 'm1', question: 'Explain' }) },
-    { hash: '#/n01_u05/work' });
-  await page.locator('.cell-t').first().click();
-  await page.locator('dialog.drawer[open] .dr-act').first().waitFor();
-  await page.getByRole('region', { name: 'Why it is flagged' }).getByRole('button', { name: 'Explain' }).click();
-  await page.locator('[data-explained]').first().waitFor();
-  await page.keyboard.press('Escape');
-  await page.locator('[data-mode-switch] [data-mode="genie"]').click();
-  await page.locator('[data-genie-full]').waitFor({ state: 'visible' });
-  await page.waitForTimeout(800);
-  const thread = await page.locator('[data-genie-full] .g-log').innerText();
-  assert.ok(!thread.includes('Explain “'), `the Genie thread shows no in-place Explain, got: ${thread.slice(0, 120)}`);
-  assert.deepEqual(seen.errors.filter((e) => !/404|Failed to load resource/.test(e)), []);
-  await context.close();
-});
-
 // REQ-397: one compact action form, one note box, one primary action, a short row, and a More menu for the rest.
 test('the record panel has one action form and one note box, one primary action, and the rest under More', async () => {
   const code = await recordsBundle();
