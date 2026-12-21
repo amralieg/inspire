@@ -1,0 +1,3 @@
+REQ-328 WALK-ONLY (row is a suite-state ask: frontend suite red on an old int2 head; no defect to reproduce; the proof is a green frontend suite on GitHub CI at dev head, serverless_ci.py refuses the frontend suite)
+REQ-333 WALK-ONLY (row is a suite-state ask: full Python suite red on an old int2 head; its cause, the v198 size margin, is fixed on dev by the REQ-277 size cut per the row; proof is a green full py run in CI, not a row test)
+REQ-389 ALREADY-ON-DEV app/agent/tests/unit/req389_row_scope_test.py, req389_table_scope_chain_test.py, req389_r49_scope_text_test.py; frontend app/frontend/test/ui/implementCarriedScope.ui.test.mjs; run 789111943607922 (my-gcp, py, sha ab56ac188, submitted --no-wait, not yet waited on)
