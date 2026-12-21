@@ -74,5 +74,62 @@ class JobSpec(unittest.TestCase):
         self.assertNotIn("__file__", open(os.path.join(here, "walk_job.py")).read())
 
 
+class FakeWorkspace:
+    """A workspace with Apps and jobs; api(method, path, body) is the injected REST call and records every delete."""
+    def __init__(self, apps=(), jobs=()):
+        self.apps = {n: c for n, c in apps}
+        self.jobs = {str(i): c for i, c in jobs}
+        self.deletes = []
+
+    def __call__(self, method, path, body=None):
+        if method == "GET" and path.startswith("/api/2.0/apps"):
+            return {"apps": [{"name": n, "creator": c} for n, c in self.apps.items()]}
+        if method == "GET" and path.startswith("/api/2.1/jobs/list"):
+            return {"jobs": [{"job_id": int(i), "creator_user_name": c} for i, c in self.jobs.items()]}
+        if method == "GET":
+            return {}
+        self.deletes.append((method, path, body))
+        if path.startswith("/api/2.0/apps/"):
+            self.apps.pop(path.rsplit("/", 1)[1])
+        if path == "/api/2.1/jobs/delete":
+            self.jobs.pop(str(body["job_id"]))
+        return {}
+
+
+class WalkTeardown(unittest.TestCase):
+    # REQ-1560: 199 leftover test Apps were deleted by hand because a walk that threw midway never tore down what it created.
+    def test_a_walk_that_raises_after_creating_an_app_still_deletes_it_and_its_job(self):
+        from walk_teardown import run_with_teardown
+        ws = FakeWorkspace(apps=[("inspire-ai", "me"), ("inspire-ai-2", "walk-sp")], jobs=[(1, "me")])
+
+        def walk():
+            ws.apps["inspire-uc-x"] = "walk-sp"
+            ws.apps["inspire-uc-x-2"] = "walk-sp"  # a numbered copy
+            ws.jobs["7"] = "walk-sp"
+            raise RuntimeError("walk died midway")
+        with self.assertRaises(RuntimeError):
+            run_with_teardown(walk, ws, principal="walk-sp", log=lambda m: None)
+        self.assertEqual(sorted(ws.apps), ["inspire-ai", "inspire-ai-2"])
+        self.assertEqual(sorted(ws.jobs), ["1"])
+        self.assertIn(("DELETE", "/api/2.0/apps/inspire-uc-x-2", None), ws.deletes)
+
+    # must keep: a release App created during the walk by someone else, and an asset of another principal, are never deleted.
+    def test_teardown_keeps_protected_apps_and_other_principals_assets(self):
+        from walk_teardown import run_with_teardown
+        ws = FakeWorkspace()
+
+        def walk():
+            ws.apps["inspire-ai-new"] = "walk-sp"
+            ws.apps["inspire-other"] = "someone-else"
+            ws.jobs["9"] = "someone-else"
+        run_with_teardown(walk, ws, principal="walk-sp", log=lambda m: None)
+        self.assertEqual(sorted(ws.apps), ["inspire-ai-new", "inspire-other"])
+        self.assertEqual(sorted(ws.jobs), ["9"])
+
+    def test_walk_job_runs_the_walk_through_the_teardown(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertIn("run_with_teardown(", open(os.path.join(here, "walk_job.py")).read())
+
+
 if __name__ == "__main__":
     unittest.main()

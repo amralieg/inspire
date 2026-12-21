@@ -9,6 +9,7 @@ here, script, out, app = sys.argv[1:5]
 # The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
 sys.path.insert(0, here)
 from walk_token import TokenFile
+from walk_teardown import api_for_sdk, run_with_teardown
 
 extra = sys.argv[5:]
 w = WorkspaceClient()
@@ -41,10 +42,16 @@ def scrub(text):
 env = {**os.environ, "WALK_TOKEN": tok, "WALK_TOKEN_FILE": tokfile.path, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
 t0 = time.time()
 ansi = re.compile(r"\x1b\[[0-9;]*m")
-p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],
-                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
-lines = [scrub(ansi.sub("", line)) for line in p.stdout]
-rc = p.wait()
+
+
+def walk():
+    p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    return [scrub(ansi.sub("", line)) for line in p.stdout], p.wait()
+
+
+# REQ-1560: every App, job, dashboard, Genie space and alert the walk made is deleted in a finally step, also when the walk throws.
+lines, rc = run_with_teardown(walk, api_for_sdk(w), principal=cid, log=lambda m: print(scrub(m)))
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "walk.log"), "w") as fh:
     fh.write("".join(lines))
