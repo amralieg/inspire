@@ -118,6 +118,41 @@ def fetch_node(work, pin, fetch=urllib.request.urlretrieve, registry=None):
     return path
 
 
+# REQ-1474 (D-C130-3): serverless has no npm, so the backend test job fetches this pinned npm (its tarball bundles its dependencies) and runs
+# npm ci from the lockfile with the pinned node. Test job only, never at App run time.
+NPM_VERSION = "10.9.2"
+NPM_SHA256 = "5cd1e5ab971ea6333f910bc2d50700167c5ef4e66da279b2a3efc874c6b116e4"
+
+
+def _registry(registry):
+    return (registry or os.environ.get("NPM_CONFIG_REGISTRY") or NPM_PROXY).rstrip("/") + "/"
+
+
+def fetch_npm(work, fetch=urllib.request.urlretrieve, registry=None, sha256=NPM_SHA256, version=NPM_VERSION):
+    """Download the pinned npm into work/npm, refuse it unless its sha256 matches, return the path of bin/npm-cli.js."""
+    import hashlib
+    url = "%snpm/-/npm-%s.tgz" % (_registry(registry), version)
+    os.makedirs(work, exist_ok=True)
+    blob = os.path.join(work, "npm.tgz")
+    fetch(url, blob)
+    with open(blob, "rb") as fh:
+        got = hashlib.sha256(fh.read()).hexdigest()
+    if got != sha256:
+        os.remove(blob)
+        raise RuntimeError("npm sha256 mismatch for %s: got %s, pinned %s" % (url, got, sha256))
+    dest = os.path.join(work, "npm")
+    os.makedirs(dest, exist_ok=True)
+    with tarfile.open(blob) as tf:
+        for m in tf.getmembers():
+            m.name = m.name[len("package/"):] if m.name.startswith("package/") else m.name
+        tf.extractall(dest, members=[m for m in tf.getmembers() if m.name and not m.name.startswith(("/", ".."))])
+    return os.path.join(dest, "bin", "npm-cli.js")
+
+
+def npm_ci_command(node_bin, npm_cli, backend):
+    return [node_bin, npm_cli, "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", backend]
+
+
 def node_refusal(suite, which=shutil.which):
     """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
     (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
@@ -301,6 +336,11 @@ def main(sha, suite, shard, files_globs, snapshot):
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     backend = os.path.join(root, "app", "backend")
+    if suite == "backend" and os.path.exists(os.path.join(backend, "package-lock.json")):
+        code, out = run(npm_ci_command(node_bin, fetch_npm(work), backend), root, dict(os.environ, NPM_CONFIG_CACHE=os.path.join(work, "npmcache")))
+        print("npm ci rc=%d\n%s" % (code, out[-1500:]))
+        if code:
+            raise RuntimeError("REFUSED npm ci failed (rc=%d): %s" % (code, [l for l in out.splitlines() if l.strip()][-1:]))
     seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
     refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
     if refusal:

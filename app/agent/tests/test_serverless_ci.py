@@ -700,3 +700,27 @@ def test_fetched_node_must_match_its_sha256_and_is_never_used_otherwise(tmp_path
     with pytest.raises(RuntimeError, match="sha256 mismatch"):
         runner.fetch_node(str(tmp_path / "other"), bad, fetch, registry="https://registry.example/")
     assert not (tmp_path / "other" / "node" / "bin" / "node").exists()
+
+
+def test_backend_packages_come_from_npm_ci_with_a_pinned_npm_in_the_test_job_only(tmp_path):
+    # REQ-1474 (D-C130-3): serverless has no npm; the test job fetches a pinned npm (sha256 checked) and runs npm ci from the lockfile
+    import hashlib
+    import io
+    import tarfile
+    runner = _runner_mod()
+    assert len(runner.NPM_SHA256) == 64 and runner.NPM_VERSION.count(".") == 2
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        data = b"//cli"
+        info = tarfile.TarInfo("package/bin/npm-cli.js")
+        info.size = len(data)
+        tf.addfile(info, io.BytesIO(data))
+    blob = buf.getvalue()
+    seen = []
+    cli = runner.fetch_npm(str(tmp_path), lambda url, dest: (seen.append(url), open(dest, "wb").write(blob)), registry="https://r.example/",
+                           sha256=hashlib.sha256(blob).hexdigest(), version="9.9.9")
+    assert cli == str(tmp_path / "npm" / "bin" / "npm-cli.js") and seen == ["https://r.example/npm/-/npm-9.9.9.tgz"]
+    with pytest.raises(RuntimeError, match="sha256 mismatch"):
+        runner.fetch_npm(str(tmp_path / "x"), lambda url, dest: open(dest, "wb").write(blob), registry="https://r.example/", sha256="0" * 64)
+    cmd = runner.npm_ci_command("/n/node", cli, "/repo/app/backend")
+    assert cmd[:2] == ["/n/node", cli] and "ci" in cmd and "--ignore-scripts" in cmd and cmd[-2:] == ["--prefix", "/repo/app/backend"]
