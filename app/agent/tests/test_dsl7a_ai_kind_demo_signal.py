@@ -42,6 +42,6 @@ def test_every_ai_kind_has_a_planted_signal_text_and_exactly_one_passing_check(g
 
 def test_a_bundle_without_the_planted_signal_fails_the_ai_kind_check(gen):
     clean = gen["_kind_signal_frames"]()
-    clean["tables"]["cases"]["frame"]["complaint_text"] = "plain unrelated text with no reason words"
+    clean["tables"]["cases"]["frame"]["complaint_text"] = "hello there nothing to see here"
     checks = gen["_kind_signal_checks"](clean)
     assert not checks["Taxonomy mapping"]["ok"]
