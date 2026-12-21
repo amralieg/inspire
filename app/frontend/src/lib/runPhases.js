@@ -79,3 +79,12 @@ export const runPhasePercent = (phases) => Math.round((100 * phases.filter((p) =
 
 /** The opened run is over: it ended well and its closing phase (readout) is done, whatever the session row still says about other plans. */
 export const runReadoutDone = (phases) => phases.find((p) => p.key === 'readout')?.state === 'done';
+
+/** REQ-1558: the overall percent of an open run never goes down. A settled phase that opens its next step reads active again and would lower the share; the floor holds the highest value seen for the session. */
+export function createPercentFloor() {
+  let held = { key: null, value: 0 };
+  return (key, percent) => {
+    held = held.key === key ? { key, value: Math.max(held.value, percent) } : { key, value: percent };
+    return held.value;
+  };
+}

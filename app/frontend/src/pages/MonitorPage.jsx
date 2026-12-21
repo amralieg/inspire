@@ -31,7 +31,7 @@ import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
 import RunLogPanel from '../components/RunLogPanel';
 import RunStepper from '../components/RunStepper';
-import { runPhasesOf, runPhasePercent, runReadoutDone } from '../lib/runPhases';
+import { runPhasesOf, runPhasePercent, runReadoutDone, createPercentFloor } from '../lib/runPhases';
 import MonitorHero from '../components/monitor/MonitorHero';
 import ArrivingNow from '../components/monitor/ArrivingNow';
 import ActivityFeed from '../components/monitor/ActivityFeed';
@@ -276,7 +276,10 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const noRunOpen = !sessionId && !runId;
   const isStaleSession = !sessionOnly && session?.completed_on && runPhase !== PHASE_TERMINATED;
   const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
-  const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
+  const percentFloor = useRef(null);
+  if (!percentFloor.current) percentFloor.current = createPercentFloor();
+  const rawPercent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
+  const percent = isStaleSession ? 0 : percentFloor.current(`${sessionId ?? ''}/${runId ?? ''}`, rawPercent); // REQ-1558: never lower than an earlier value of this run
   // REQ-165: the count is the server's run figures, the one Review shows; the page shows no count while they load, and the stored quality bar stands in only if they fail.
   const figures = useValueRead(apiFetch, session && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '', figuresKeyOf(session));
   const liveBar = liveCountsOf(figures);
