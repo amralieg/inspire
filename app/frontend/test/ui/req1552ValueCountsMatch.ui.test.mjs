@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
 import { mountReview, SCORED } from './req512Support.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
+import { PLAN } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -20,7 +21,7 @@ test('REQ-1552: the count next to the value progress bar equals the top box coun
     mountReview(app);
     app.get('/api/inspire/value/totals', (_req, res) => res.json(NO_VALUES));
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
-    app.post('/api/inspire/value/case-plan', (req, res) => { asked.push(req.body.use_case_id); waiting.push(() => res.json({})); });
+    app.post('/api/inspire/value/case-plan', (req, res) => { asked.push(req.body.use_case_id); waiting.push(() => res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } })); });
   } });
   const { page } = ui;
   try {
