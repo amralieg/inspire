@@ -18,16 +18,19 @@ for (const viewport of ['desktop', 'laptop']) {
   const m0 = mark(log);
   const r01 = [], r03 = [], api = [];
   page.on('response', (r) => { const u = new URL(r.url()); if (u.host === new URL(APP).host && /\/api\//.test(u.pathname)) api.push(`${r.status()} ${r.request().method()} ${u.pathname}`); });
-  let shot01 = false;
+  let shot01 = false, t0 = 0; const tl = [];
+  // REQ-1389 diagnosis: every request of the cold load with its start and end offset from navigation start, so the slow leg is named.
+  page.on('requestfinished', (rq) => { const u = new URL(rq.url()); if (u.host === new URL(APP).host && t0) tl.push(`${Date.now() - t0 - Math.round((rq.timing().responseEnd > 0 ? rq.timing().responseEnd - rq.timing().startTime : 0))}..${Date.now() - t0} ms ${rq.method()} ${u.pathname.split('/').pop() ? u.pathname : u.pathname}`); });
   for (let i = 0; i < RUNS; i++) {
     // cold: drop HTTP cache and storage between runs by going through about:blank and a fresh CDP cache clear
     const cdp = await ctx.context.newCDPSession(page);
     await cdp.send('Network.clearBrowserCache').catch(() => {});
     await page.goto('about:blank');
-    const t0 = Date.now();
+    tl.length = 0; t0 = Date.now();
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     r01.push(Date.now() - t0);
+    writeFileSync(`${out}/timeline_${viewport}_${i}.txt`, tl.join('\n'));
     await settle(page, 1500);
     if (!shot01) { await page.screenshot({ path: `${out}/shots/R01_list_${viewport}.png` }); shot01 = true; }
     const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first();
