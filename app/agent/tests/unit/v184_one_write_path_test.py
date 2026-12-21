@@ -65,7 +65,7 @@ def test_every_web_write_call_site_goes_through_act_or_actRecords():
         for call in re.findall(r"\bacts?\.act\(|\bactRecords\(", text):
             assert call
     work = open(os.path.join(WEB, "Work.jsx"), encoding="utf-8").read()
-    assert "actRecords({ page: pageId, ...body, action, values })" in work, "the Work page's write names the registry action"
+    assert "actRecords({ page: pageId, ...body, action, values, rows: true })" in work, "the Work page's write names the registry action"
 
 
 def test_a_done_or_snooze_keeps_the_note_the_person_wrote():
@@ -105,7 +105,7 @@ def test_an_old_body_without_an_action_is_still_accepted_and_named_from_its_valu
 
 def test_the_work_page_sends_the_registry_action_id_on_every_write():
     work = open(os.path.join(WEB, "Work.jsx"), encoding="utf-8").read()
-    assert "actRecords({ page: pageId, ...body, action, values })" in work
+    assert "actRecords({ page: pageId, ...body, action, values, rows: true })" in work
     assert "submit('done', { action_status: DONE }, 'done')" in work
     assert "submit('snooze', { snooze_until: until }, 'snooze')" in work
     records = open(os.path.join(WEB, "Records.jsx"), encoding="utf-8").read()
