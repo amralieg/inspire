@@ -14,7 +14,7 @@ Run id: my-aws 244141738971106
 Results folder: /Workspace/Users/amr.ali@databricks.com/walks/c131-batch1_20261221T064514Z
 Args: --session 1797828993696447884 --baseline-min 0 (REQ-1535 stays UNPROVEN: no baseline)
 
-### Run 2 result (244141738971106): 7 PASS / 25 rows
-PASS: REQ-1550, 1551, 1542, 1546, 248, 079 (+1 per the tsv). FAIL, walk prerequisites missing (honest BLOCKED, not product bugs): no published MVP App on the walk App for REQ-008/011/012/241/302/1151/1228/1394 and no session with a use case for REQ-002/004; REQ-067 needs --table/--amount/--currency/--date/--warehouse; REQ-199/331 need --grouping; REQ-1477 no readiness preview runs in 6 h; REQ-1552 every use case already has a value; REQ-1535 needs a baseline (--baseline-min).
+### Run 2 result (244141738971106): 6 PASS / 25 rows
+PASS: REQ-1550, 1551, 1542, 1546, 248, 079. FAIL, walk prerequisites missing (honest BLOCKED, not product bugs): no published MVP App on the walk App for REQ-008/011/012/241/302/1151/1228/1394 and no session with a use case for REQ-002/004; REQ-067 needs --table/--amount/--currency/--date/--warehouse; REQ-199/331 need --grouping; REQ-1477 no readiness preview runs in 6 h; REQ-1552 every use case already has a value; REQ-1535 needs a baseline (--baseline-min).
 Product-bug candidate: REQ-1543 Monitor heading is "Monitor" while the run name is "Live walk Use Cases Catalog" (suggested severity Medium). REQ-1540 reached 1 wizard step and REQ-1541 could not reach the Review & build value panel (walk or product, unproven).
 Inputs needed (amr-asks): a session with a published MVP App, the REQ-067 fixture args, the grouping label, a baseline.
