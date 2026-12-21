@@ -19,6 +19,9 @@ for _name in [name for name in os.environ if name.startswith(("DATABRICKS_", "AR
 ISOLATED_DATABRICKS_CONFIG = os.path.join(tempfile.mkdtemp(prefix="inspire-tests-"), "databrickscfg")
 open(ISOLATED_DATABRICKS_CONFIG, "w").close()
 os.environ["DATABRICKS_CONFIG_FILE"] = ISOLATED_DATABRICKS_CONFIG
+# node subprocesses inherit this env: force plain console output so stdout assertions never see ANSI colour (util.inspect colours numbers)
+os.environ["FORCE_COLOR"] = "0"
+os.environ["NO_COLOR"] = "1"
 
 import _agentload  # noqa: E402
 import _nbload  # noqa: E402
