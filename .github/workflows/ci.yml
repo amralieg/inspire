@@ -243,6 +243,9 @@ jobs:
           fi
           python app/scripts/leak_scan_ci.py "$scan" "$GITHUB_WORKSPACE" origin/main "$MESSAGE_BASE"
       - if: ${{ !cancelled() }}
+        name: no personal paths or App URLs in walk notes and docs (REQ-1528)
+        run: python app/scripts/secret_scan.py app/walks app/docs
+      - if: ${{ !cancelled() }}
         name: notebook parses and both copies are identical
         working-directory: app/agent/tests
         run: |

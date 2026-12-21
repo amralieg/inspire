@@ -132,6 +132,33 @@ def test_se4_scanner_catches_planted_secrets_and_never_prints_them(tmp_path, cap
     assert "0123456789abcdef" not in out and "corp-name" not in out
 
 
+def test_se4_scanner_catches_planted_personal_paths_and_app_urls(tmp_path, capsys):
+    """Must-fail: a workspace user path (even on an allowed email domain), a home path and an App URL with a workspace id are caught."""
+    scan = _scanner()
+    planted = {"a.md": "folder /Workspace/Users/some.one@" "databricks.com/walks/x\n", "b.md": "cwd /home/" "someone/repo/x\n",
+               "c.md": "App https://inspire-walk-7474654331476930.aws.databricks" "apps.com\n", "d.md": "at /Users/" "someone/code\n"}
+    for name, text in planted.items():
+        (tmp_path / name).write_text(text)
+    assert scan.main([str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert out.count(": user-path") == 3 and out.count(": app-url") == 1
+    assert "someone" not in out
+
+
+def test_se4_scanner_keeps_placeholder_paths(tmp_path):
+    """Must-keep: placeholders and repo-relative paths pass."""
+    scan = _scanner()
+    (tmp_path / "ok.md").write_text("folder /Workspace/Users/<user>/walks and <home>/c131/x, /home/<user>/y, app/walks/c131, <app-url>\n")
+    assert scan.main([str(tmp_path)]) == 0
+
+
+def test_walk_notes_in_the_repo_hold_no_personal_paths():
+    """The gate that missed walk notes: every file under app/walks passes the path and URL rules."""
+    scan = _scanner()
+    walks = os.path.join(HERE, "..", "..", "..", "walks")
+    assert scan.scan_paths([walks]) == []
+
+
 def test_se4_scanner_passes_neutral_text(tmp_path):
     scan = _scanner()
     (tmp_path / "ok.txt").write_text("Authorization: Bearer <token>\ncontact a@" "b.co or noreply@example.com\nno secret here\n")
