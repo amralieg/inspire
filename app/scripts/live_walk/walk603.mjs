@@ -2,8 +2,8 @@
 // Usage: --session <run id whose wizard has reached Links>. Route is that run's Links step (wizard resume).
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
-  id: 'REQ-603', title: 'Links runs automatically after Classify', needs: ['session'], route: (a) => `/#/start/${a.session}`,
-  async steps(page) { await page.waitForTimeout(5000); },
+  id: 'REQ-603', title: 'Links runs automatically after Classify', needs: ['session'], route: () => '/#/start',
+  async steps(page, a) { await page.locator(`[data-run="${a.session}"]`).first().click({ timeout: 15000 }).catch(() => {}); await page.waitForTimeout(5000); },
   async expect(page, a) {
     const c = checks();
     const links = page.locator('[data-wiz-joins-loading], [role="progressbar"], [data-wiz-links-summary]');

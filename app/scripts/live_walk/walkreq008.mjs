@@ -3,8 +3,8 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-008', title: 'Work page: Clear my queue and Mark all as done', needs: ['page'],
-  route: (a) => `/#/${a.page}/work`,
-  async steps(page) { await page.locator('[data-clear-queue]').first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {}); },
+  route: () => '/',  // the generated App's own hash route is set in steps; it is not an Inspire page hash
+  async steps(page, a) { await page.evaluate((h) => { location.hash = h; }, `#/${a.page}/work`); await page.locator('[data-clear-queue]').first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {}); },
   async expect(page) {
     const c = checks();
     const clear = page.locator('[data-clear-queue]');

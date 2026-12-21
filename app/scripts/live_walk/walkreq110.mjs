@@ -3,7 +3,8 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-110', title: 'Feedback and Reported issues live in Settings, not the nav', needs: ['page'],
-  route: (a) => `/#/${a.page}/settings`,
+  route: () => '/',  // the generated App's own hash route is set in steps; it is not an Inspire page hash
+  async steps(page, a) { await page.evaluate((h) => { location.hash = h; }, `#/${a.page}/settings`); },
   async expect(page) {
     const c = checks();
     await c.visible(page.locator('[data-group="feedback"]').getByRole('button', { name: 'Report an issue', exact: true }), 'Settings has no Report an issue button under Feedback');
