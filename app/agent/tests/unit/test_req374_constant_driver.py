@@ -35,10 +35,10 @@ ROW_SCOPE_TEXT = "Too few groups hold at least the minimum rows per group (1); a
 
 def _failed_record():
     return {"status": "failed", "check": "groups", "family": "F", "reason": ROW_SCOPE_TEXT, "table": "main.s.orders",
-            "columns": {"group": "store", "levers": ["price"]}, "measures": {"reportable_groups": 1}}
+            "columns": {"group": "store"}, "measures": {"reportable_groups": 1}}
 
 
-def _refused(agent_ns, varying, adapt=True):
+def _refused(agent_ns, varying, adapt=False):
     rows = {"varying_groups": {"k": varying}, DRIVER_KEY: {"k": 6}}
     build, _agent, _spark = builder(agent_ns, "Deep", responder=lambda s: [[r for m, r in rows.items() if m in s][0]])
     build._implement_signal_record = lambda key, spec, use_case: _failed_record()
@@ -53,6 +53,17 @@ def test_build_names_the_driver_with_no_variation_inside_groups_instead_of_the_r
     text = _refused(agent_ns, 0)
     assert "price holds one value inside every store in main.s.orders" in text, text
     assert "Too few groups" not in text, text
+
+
+def test_build_repairs_a_use_case_the_user_asked_for_and_names_the_driver_cause(agent_ns):
+    # user input wins: a constant driver inside every group does not refuse a use case the user asked for; the repair names the data cause
+    rows = {"varying_groups": {"k": 0}, DRIVER_KEY: {"k": 6}}
+    build, _agent, _spark = builder(agent_ns, "Deep", responder=lambda s: [[r for m, r in rows.items() if m in s][0]])
+    build._implement_signal_record = lambda key, spec, use_case: _failed_record()
+    use_case, status = dict(REGRESSION(), user_request="R1", _implement_data={}), {}
+    build._implement_data_minimum(KEY, {}, use_case, status, adapt=True)
+    assert status["data"]["state"] == "short" and "price holds one value inside every store in main.s.orders" in status["data"]["data_minimum"]
+    assert "Too few groups" not in status["data"]["data_minimum"] and use_case["_implement_measured_short"]["repaired"] == {"reportable_groups": 1}
 
 
 def test_build_keeps_the_row_scope_message_when_the_driver_varies_inside_a_group(agent_ns):
@@ -111,3 +122,16 @@ def test_a_use_case_the_user_asked_for_stays_when_its_driver_is_constant_inside_
     kept, dropped = inst._check_data_signal([asked], [])
     assert [u["No"] for u in kept] == ["N01-U01"] and dropped == [], "user input wins: the use case ships, flagged by its data signal"
     assert "price holds one value inside every store" in asked["data_signal"]["reason"]
+
+
+# --- the notebook's own readiness print names the data cause too -----------------------------------------------------------------------
+def test_the_notebook_readiness_text_names_a_constant_driver_for_a_fitted_use_case(agent_ns):
+    from v130_genie_widgets_test import make_uc
+    from v120_genie_support import build_inspire
+    inst = build_inspire(agent_ns, inspire_database="cat._inspire")
+    assessment = {"runtime_assumptions": [dict(PRICE_CHECK, table="main.s.orders", column="price")]}
+    fitted = make_uc(**{"Analytics Technique": "Regression Analysis", "elite_assessment": assessment})
+    text = inst._genie_threshold_text(inst._genie_notebook_spec(fitted), fitted)
+    assert "`price` in `main.s.orders` holds one value inside every group" in text, text
+    comparison = make_uc(**{"Analytics Technique": "Data Agent", "elite_assessment": assessment})
+    assert "holds one value inside every group" not in inst._genie_threshold_text(inst._genie_notebook_spec(comparison), comparison)

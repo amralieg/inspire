@@ -12246,6 +12246,9 @@ def genie_stake_meaning(impact=None) -> str:
             "negative")
 
 GENIE_ACCEPTANCE_SECTION_TITLE = "Acceptance and Stop Rule"
+GENIE_DRIVER_CONSTANT_RULE = ("- readiness detail for `reportable_groups`: when it fails, count the groups where `{column}` in `{table}` takes more than one "
+                              "value; when none do, print \"`{column}` in `{table}` holds one value inside every group, so its effect within a "
+                              "group cannot be measured\" instead of the row-scope message, because that data fact, not the row scope, stops the comparison")
 GENIE_VALUE_FACT_RULE = ("- readiness detail for `{column}` in `{table}`: before the readiness step, count its distinct values twice: `scoped` on "
                          "the records this run scores, read with `inspire_read_source('{table}')`, and `whole` on the whole table, read with "
                          "`inspire_read_source('{table}', purpose='training')`. Then call `inspire_note_value_fact('{column}', scoped, whole, "
@@ -59522,7 +59525,7 @@ class JobLauncher:
         except (ValueError, KeyError, IndexError):
             return re.sub(r"\{required[^}]*\}", str(required), text)
 
-    def _genie_threshold_text(self, spec: dict) -> str:
+    def _genie_threshold_text(self, spec: dict, use_case: dict = None) -> str:
         family, th = spec["family"], spec["thresholds"]
         lines, used = [], set()
         for name, key, op, th_key, message in INSPIRE_READINESS_RULES["common"] + INSPIRE_READINESS_RULES[family]:
@@ -59555,6 +59558,11 @@ class JobLauncher:
             lines.append("- a group is the unit the findings compare and report, such as a store, a category, a segment, a tier or a "
                          "period; the entities a Pareto, a network or a ranking scores are rows inside those groups, never groups "
                          "themselves, so a group holds many rows")
+        if family == "F" and str((use_case or {}).get("Analytics Technique") or "").strip() in INSPIRE_FITTED_FUNCTION_TECHNIQUES:
+            # REQ-374: a driver that holds one value inside every group is the data cause of a failed groups count, so the App names it
+            for item in spec.get("runtime_assumptions") or []:
+                if str(item.get("kind") or "").strip().upper() == "COLUMN_HAS_TWO_VALUES" and item.get("table") and item.get("column"):
+                    lines.append(GENIE_DRIVER_CONSTANT_RULE.format(column=item.get("column"), table=item.get("table")))
         for item in spec.get("runtime_assumptions") or []:
             rule = INSPIRE_ASSUMPTION_RULES.get(str(item.get("kind") or "").strip().upper())
             if rule:
@@ -60273,7 +60281,7 @@ class JobLauncher:
                 "model_name": spec["model_name"] or "none (this execution pattern registers no model)",
                 "execution_family": f"family {family}, {GENIE_FAMILY_SPECS[family]['label']}",
                 "code_structure_mandate": self._build_code_structure_mandate(spec),
-                "readiness_thresholds": self._genie_threshold_text(spec),
+                "readiness_thresholds": self._genie_threshold_text(spec, use_case),
                 "widget_table": self._genie_widget_table(self._genie_core_widgets(spec)),
                 "acceptance_stop_rule": self._genie_acceptance_stop_rule(spec),
                 "unreached_quantile_rule": "\n- " + GENIE_UNREACHED_QUANTILE_RULE if family in GENIE_OUTCOME_WINDOW_FAMILIES else "",
@@ -66076,8 +66084,9 @@ class JobLauncher:
         status = record.get("status") or "not_checked"
         reason = " ".join(str(record.get("data_reason") or record.get("reason") or "").split())
         cause = self._implement_driver_cause(use_case, record) if status in ("failed", "no_signal") and record.get("check") == "groups" else ""
+        shortfall = reason
         if cause:
-            reason, adapt = cause, False
+            reason = cause  # REQ-374: the data cause is what the user reads; the row-scope shortfall still drives the repair and the Not-reliable fallback
         family = record.get("family") or self._signal_check_of(use_case)[0] or ""
         use_case.pop("_implement_no_data", None)
         if status != "passed" and implement_no_data(reason, family):
@@ -66093,12 +66102,13 @@ class JobLauncher:
             return
         if status in ("failed", "no_signal"):
             repaired, repair = {}, {}
-            if adapt and implement_readiness_shortfall(reason, family):
-                repair = self._implement_stop_repair(key[1], use_case, spec, {"family": family}, reason, None, repaired,
+            if adapt and implement_readiness_shortfall(shortfall, family):
+                repair = self._implement_stop_repair(key[1], use_case, spec, {"family": family}, shortfall, None, repaired,
                                                      IMPLEMENT_DATA_REPAIR_BEFORE)
             if repair.get("kind") == "data":
                 short = repair["short"]
-                use_case["_implement_measured_short"] = {"feedback": repair["feedback"], "short": short, "repaired": repaired}
+                feedback = f"{cause} {repair['feedback']}" if cause else repair["feedback"]
+                use_case["_implement_measured_short"] = {"feedback": feedback, "short": short, "repaired": repaired}
                 asset_status["data"] = {"state": "short", "data_minimum": reason, "spec_version": key[2]}
                 self._implement_update(key, asset_status=asset_status)
                 told = (f"go/inspire counted the data before Genie started: {reason} Genie builds with a method that is valid at "
@@ -66109,7 +66119,7 @@ class JobLauncher:
                 self._implement_emit(key[1], "Data minimum", told[:1500], "ended_warning", {"spec_version": key[2], "short": short})
                 return
             if adapt and not repair.get("ask_user") and isinstance(record.get("measures"), dict) and record.get("missing") != "time":
-                short = implement_readiness_shortfall(reason, family)
+                short = implement_readiness_shortfall(shortfall, family)
                 use_case["_implement_measured_short"] = {"feedback": implement_unreliable_note(reason, family), "short": short,
                                                          "repaired": dict(repaired, unreliable=1)}
                 asset_status["data"] = {"state": "unreliable", "data_minimum": reason, "spec_version": key[2]}
@@ -66126,7 +66136,7 @@ class JobLauncher:
             self._implement_update(key, status="failed", status_message=stopped[:4000], asset_status=asset_status)
             self.logger.warning(f"[DATA-MINIMUM FIRED] {key[1]}: refused before Genie started ({record.get('check')}): {reason}")
             choices = repair.get("ask_user") or (IMPLEMENT_DRIVER_CAUSE_CHOICES if cause else implement_data_minimum_choices(
-                implement_readiness_shortfall(reason, family), family, record.get("tables") if record.get("missing") == "time" else None))
+                implement_readiness_shortfall(shortfall, family), family, record.get("tables") if record.get("missing") == "time" else None))
             raise ImplementBlocked(f"{IMPLEMENT_DATA_MINIMUM_LEAD}: {reason} {choices}")
         self.logger.info(f"[DATA-MINIMUM FIRED] {key[1]}: {status.replace('_', ' ')} before Genie started"
                          + (f" ({record.get('check')}): {reason}" if reason else ""))
