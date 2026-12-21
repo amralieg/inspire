@@ -204,9 +204,9 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
   };
   const openRun = runs.find((r) => `${r.session_id}/${r.plan_id}` === paneId);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
-  const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
+  const upNext = runs.filter((r) => stateOf(r) === 'queued' || stateOf(r) === 'planned').sort(byOrder).slice(0, 3);
   // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
-  const nextBest = upNext[0] || runs.filter((r) => r.status === 'deferred').sort(byOrder)[0];
+  const nextBest = upNext[0] || runs.filter((r) => stateOf(r) === 'deferred').sort(byOrder)[0]; // an archived run is never suggested
   return (
     <div className={`${FRAME} space-y-4`}>
       <UiPageHeader icon={ListChecks} title="Runs" subtitle="Up to 2 runs run at a time; the rest wait in order. Open any run to read it, then choose to run it or not." />
