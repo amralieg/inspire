@@ -15,7 +15,7 @@ const plainScope = (reason) => (SCOPE_REFUSED.test(reason) ? SCOPE_PLAIN : SP_MI
 const DENIAL_CODE = /\[?\b(?:PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b\]?:?\s*/g;
 const OWNER_EMAIL = /\b(?:the |its )?(?:data )?owner\s*\(\s*[^\s()@]+@[^\s()]+\s*\)/gi;
 const ANY_EMAIL = /[^\s()@,;]+@[^\s(),;]+\.[A-Za-z]{2,}/g;
-const GRANT_TAIL = /[\s,;]*(?:\bor\s+)?(?:\brun\s+)?\bGRANT\b.*$/i;
+const GRANT_TAIL = /[\s,;]*(?:\b[Oo]r\s+)?(?:\b[Rr]un\s+)?\bGRANT\b.*$/;
 function plainDenial(reason) {
   if (!DENIAL_CODE.test(reason) && !/\bGRANT\b/.test(reason) && !ANY_EMAIL.test(reason)) return reason;
   DENIAL_CODE.lastIndex = 0;

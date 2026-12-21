@@ -24,3 +24,9 @@ test('REQ-041 must-keep: a reason without a code word, GRANT or email is unchang
   assert.equal(platformReasonOf('{"message":"Cluster configuration is invalid for this workspace."}'), 'Cluster configuration is invalid for this workspace');
   assert.equal(platformReasonOf('plain text reason'), 'plain text reason');
 });
+
+test('REQ-041 must-keep: a lowercase "grant" in the plain sentence is kept; only the GRANT statement is cut', () => {
+  const text = platformReasonOf('Ask the owner to grant you access, or run GRANT SELECT ON TABLE a.b.c TO x');
+  assert.match(text, /grant you access/);
+  assert.doesNotMatch(text, /GRANT SELECT/);
+});
