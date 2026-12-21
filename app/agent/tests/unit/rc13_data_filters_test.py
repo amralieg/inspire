@@ -390,3 +390,19 @@ def test_REQ_129_the_generation_prompt_section_names_the_label_so_first_pass_nam
     stats = labelled["ensure_data_filter_labels"](use_cases, lambda uc: [], "Tokyo Tidbits", labelled["INSPIRE_TABLE_SCOPES"], reask=_Stub(answer=[]))
     assert stats["affected"] == 17 and stats["carried"] == 17 and stats["reasked"] == 0 and stats["fallback"] == 0
     assert [uc["Name"] for uc in use_cases] == names
+
+
+SAMPLE = "samples.demo.items"
+COPY = "main.results.demo_items_copy"
+
+
+def test_a_sample_read_through_the_copy_path_keeps_the_launch_filters_and_the_use_case_carries_them(labelled):
+    """REQ-242: the build reads a copy of a samples table; the Launch Data Filters of the sample still reach the copy's scope and the use case."""
+    launch = {SAMPLE: {"columns": ["item_id", "brand"], "rows": [{"column": "brand", "op": "=", "values": ["Northwind"]}]}}
+    labelled["INSPIRE_TABLE_SCOPES"].update(labelled["parse_table_scopes"](_text(launch, "Northwind")))
+    data = {"tables": {SAMPLE: COPY}, "column_roles": {}, "filters": []}
+    text = labelled["implement_scope_text"](data, [COPY])
+    assert text[COPY]["rows"] == [{"column": "brand", "op": "=", "values": ["Northwind"]}], "the copy keeps the sample's row filter"
+    scopes = labelled["implement_table_scopes"](data, [COPY])
+    uc = {"Primary Table": COPY, "Tables Involved": ""}
+    assert labelled["use_case_data_filters"](uc, scopes) == [("brand", COPY, "=", ["Northwind"])], "the use case JSON carries the filter"
