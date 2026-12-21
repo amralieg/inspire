@@ -47,7 +47,7 @@ test('monitor running: runs#12 runs#14 one visible destructive Stop in the heade
     const { page } = ui;
     assert.equal(await visible(page, 'Stop this run'), 1);
     assert.equal(await page.locator('[data-monitor-hero] [data-variant=danger]').count(), 1);
-    assert.ok(!(await itemsOf(page, page.locator('[data-monitor-hero]').first())).includes('Stop this run'));
+    assert.ok(!(await page.getByRole('menuitem').allInnerTexts()).includes('Stop this run')); // superseded by REQ-1546, D-C128-4: no menu holds Stop
     const p = await probe(page);
     assert.deepEqual(p.smallTargets, []);
   } finally { await ui.close(); }
