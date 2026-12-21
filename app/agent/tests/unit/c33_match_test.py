@@ -336,7 +336,10 @@ def test_phase_1_sends_the_scanned_metadata_and_the_users_words_to_the_match_pro
     spark = _Spark({"__inspire_match_input": _inputs()})
     llm = _Llm(_answers())
     _inst(agent_ns, spark, "match", llm, _Loader(SCAN))._run_match_mode()
-    assert [path for path, _ in llm.calls] == ["MATCH_BREAKDOWN_PROMPT", "MATCH_PIECES_PROMPT"] * 2
+    # REQ-1535 (8b1cf9571): the inputs run together, so their calls interleave; inside each input the breakdown comes first, then its pieces
+    for name in ("Churn watch", "Order value by region"):
+        assert [path for path, v in llm.calls if v["use_case_name"] == name] == ["MATCH_BREAKDOWN_PROMPT", "MATCH_PIECES_PROMPT"], name
+    assert len(llm.calls) == 4
     sent = {v["use_case_name"]: v for p, v in llm.calls if p == "MATCH_PIECES_PROMPT"}
     assert sent["Churn watch"]["use_case_description"] == "Find customers who stop buying"
     assert "main.sales.orders" in sent["Churn watch"]["schema_markdown"] and "region" in sent["Churn watch"]["schema_markdown"]
