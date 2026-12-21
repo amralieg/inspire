@@ -46,7 +46,7 @@ async function useCase(page) {
   const sid = await session();
   await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 }).catch(() => {});
-  const ids = await page.locator('[data-use-case-row]').evaluateAll((l) => l.map((e) => e.getAttribute('data-use-case-row') || e.getAttribute('data-id') || ''));
+  const ids = await page.locator('[data-use-case-row]').evaluateAll((l) => l.map((e) => e.getAttribute('data-row-key') || ''));
   state.uc = ids.find((x) => /^[A-Za-z0-9_-]+$/.test(x)) || '';
   return state.uc;
 }
@@ -204,7 +204,11 @@ async function openWizardDialog(page) {
   if (await page.getByRole('button', { name: /^Recalculate$/ }).count()) await page.getByRole('button', { name: /^Recalculate$/ }).first().click().catch(() => {});
   const d = page.getByRole('dialog').first();
   await d.waitFor({ timeout: 25000 }).catch(() => {});
-  return (await d.count()) ? d : null;
+  if ((await d.count()) && (await d.locator('[data-wizard-rail]').count())) return d;
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  if (!(await buildPage(page)) || !(await openValueDialog(page))) return null;
+  const d2 = page.getByRole('dialog').first();
+  return (await d2.locator('[data-wizard-rail]').count()) ? d2 : null;
 }
 const BANNED = /\b(NPV|CAGR|IRR|EBITDA|WACC)\b/;
 step('REQ-1540', async ({ page }) => {
@@ -284,7 +288,12 @@ step('REQ-1543', async ({ page, vp }) => {
   const h1 = page.locator('h1');
   c.ok((await h1.count()) === 1, `${await h1.count()} h1 headings`);
   const text = trim(await h1.first().innerText().catch(() => ''), 80);
-  c.ok(/\S/.test(text) && !/^(monitor|run|home)$/i.test(text), `heading is "${text}", not a run name`);
+  const rev = await page.context().newPage(); const sid = await session();
+  await rev.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' });
+  const runName = trim(await rev.locator('[data-run-box]').getByRole('heading', { level: 2 }).first().innerText({ timeout: 40000 }).catch(() => ''), 80);
+  await rev.close();
+  c.ok(!!runName, 'the run has no name on its Review page to compare with');
+  c.ok(!!runName && text.includes(runName), `Monitor heading is "${text}", the run name is "${runName}"`);
   const box = await h1.first().boundingBox().catch(() => null);
   const h = page.viewportSize().height;
   c.ok(box && box.y >= 0 && box.y + box.height <= h, `heading not in view without scrolling at ${vp}: ${JSON.stringify(box)}`);
@@ -514,7 +523,7 @@ step('REQ-079', async () => {
 
 step('REQ-1477', async () => {
   const from = Date.now() - 6 * 3600 * 1000;
-  const r = await host('GET', `/api/2.1/jobs/runs/list?start_time_from=${from}&limit=100&expand_tasks=false`);
+  const r = await host('GET', `/api/2.1/jobs/runs/list?start_time_from=${from}&limit=25&expand_tasks=false`);
   if (r.status !== 200) return blocked(`jobs/runs/list ${r.status}`);
   const runs = (r.json?.runs || []).filter((x) => /readiness|preview/i.test(x.run_name || ''));
   if (!runs.length) return blocked('no readiness preview runs visible to the walk identity in the last 6 h');
