@@ -78,7 +78,7 @@ def dropped_error(dropped, module, detail, named):
 NODE_DEPS = ["nodejs-wheel-binaries"]
 NPM_DIRS = {  # suite -> package folders (repo-relative) to `npm ci`; the first is where the tests run
     "backend": ["app/backend", "app/frontend"],
-    "frontend": ["app/backend", "app/frontend"],
+    "frontend": ["app/frontend", "app/backend"],
     "shell": ["app/agent/agent/app_shell/web"],
 }
 NODE_SUITES = tuple(NPM_DIRS)
