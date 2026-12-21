@@ -171,13 +171,14 @@ def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusa
 
 
 def counts_from(output):
+    output = re.sub(r"\x1b\[[0-9;]*m", "", output)  # REQ-1528: node's spec reporter colours its summary: "ℹ pass 17"
     out = {}
     for key in ("passed", "failed", "error", "errors", "skipped"):
         m = re.search(r"(\d+) %s\b" % key, output)
         if m:
             out[key] = int(m.group(1))
     for key in ("pass", "fail", "skipped"):
-        m = re.search(r"^# %s (\d+)" % key, output, re.M)
+        m = re.search(r"^(?:# |ℹ )%s (\d+)" % key, output, re.M)
         if m:
             out["node_" + key] = int(m.group(1))
     return out
