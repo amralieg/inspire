@@ -33,6 +33,9 @@ for (const viewport of ['desktop', 'laptop']) {
       await page.screenshot({ path: `${out}/shots/REQ-389-${viewport}-step${k}.png` }).catch(() => {});
     };
     await snap(0);
+    // The data step (where the carried filter shows) exists only in the Advanced build path.
+    await dlg.getByText(/Advanced MVP build settings/).first().click({ timeout: 10000 }).catch(() => {});
+    await settle(page, 600);
     for (let k = 0; k < 14 && !(await filters.count()) && !(await dlg.getByRole('button', { name: FINAL }).count()); k++) {
       const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();
       await next.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
