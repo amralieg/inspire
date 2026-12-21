@@ -15,3 +15,5 @@ Script: app/scripts/live_walk/walkbatch2b.mjs. Same App and session.
 |---|---|
 | my-aws 316333937444116 | submitted |
 | my-aws 816681660660060 | batch 2b re-run (479/483), still no plan call |
+| my-aws 448735665247315 | batch 2 r3 (361 483 552) |
+| my-aws 964441491481103 | batch 2b r3 (479 483) |
