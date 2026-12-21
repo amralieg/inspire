@@ -651,3 +651,13 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
+
+
+def test_a_file_importing_a_dropped_sibling_test_module_is_dropped_too(tmp_path):
+    """REQ-1460: rc7_a2c_page_grouping_test imports returns_page from v161_app_column_filters_test, which imports psycopg: the abort came back."""
+    (tmp_path / "base_test.py").write_text("import psycopg\n")
+    (tmp_path / "mid_test.py").write_text("from base_test import x\n")
+    (tmp_path / "top_test.py").write_text("import os\nfrom mid_test import y\n")
+    (tmp_path / "clean_test.py").write_text("import os\n")
+    kept, dropped = ci.drop_mentioning(str(tmp_path), ["top_test.py", "clean_test.py"], "psycopg")
+    assert dropped == ["top_test.py"] and kept == ["clean_test.py"]

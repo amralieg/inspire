@@ -31,17 +31,35 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 def drop_mentioning(root, files, module):
     """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
-    requirements line, does not make a file unimportable)."""
-    dropped = []
+    requirements line, does not make a file unimportable) and, transitively, the test files that import a sibling dropped file (REQ-1460:
+    rc7_a2c_page_grouping_test.py does `from v161_app_column_filters_test import ...`, so the abort came back through it)."""
     uses = re.compile(r"^\s*(?:import|from)\s+" + re.escape(module) + r"\b|importorskip\(\s*[\"']" + re.escape(module), re.M)
-    for f in files:
+    src = {}
+
+    def text(f):
+        if f not in src:
+            try:
+                with open(os.path.join(root, f), errors="replace") as fh:
+                    src[f] = fh.read()
+            except OSError:
+                src[f] = ""
+        return src[f]
+
+    pool = set(files)
+    for d in {os.path.dirname(f) for f in files}:
         try:
-            with open(os.path.join(root, f), errors="replace") as fh:
-                if uses.search(fh.read()):
-                    dropped.append(f)
+            pool.update(os.path.join(d, n) for n in os.listdir(os.path.join(root, d)) if n.endswith(".py"))
         except OSError:
             pass
-    return [f for f in files if f not in dropped], dropped
+    bad = {f for f in pool if uses.search(text(f))}
+    while True:
+        stems = {os.path.splitext(os.path.basename(f))[0] for f in bad}
+        more = {f for f in pool - bad if any(re.search(r"^\s*(?:import|from)\s+" + re.escape(t) + r"\b", text(f), re.M) for t in stems)}
+        if not more:
+            break
+        bad |= more
+    dropped = [f for f in files if f in bad]
+    return [f for f in files if f not in bad], dropped
 
 
 def import_probe(root, module, python=None):
