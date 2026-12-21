@@ -5,6 +5,11 @@ never reads the text of a change. The rehearsal build (use case "Recover Revenue
 (per-cell bootstrap became pooled decomposition) matched the keyword "measure" in its free text and was refused as a grouping change."""
 import os
 import sys
+import time
+
+import pytest
+
+from v120_artifacts_support import make_inspire
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 if TESTS not in sys.path:
@@ -85,3 +90,48 @@ def test_a_fill_that_keeps_every_pinned_choice_is_not_refused(agent_ns):
     pinned = agent_ns["implement_choice_pinned"](CORE_GROUPED + [{"name": "currency", "default": "USD"}], {"chosen": {"scope": "all"}})
     kept = fill([RECORDED_METHOD_ONLY], [("group_by", "transaction_type"), ("currency", "usd"), ("run_scope", "ALL")])
     assert agent_ns["implement_choice_changes"]([kept], pinned) == [], "the same values, in any case, are not a change (must-exclude)"
+
+
+def _attempts_after(fresh_ns, monkeypatch, errors):
+    """Drive _implement_attempts with a stub build that raises `errors` in order; returns (the instance, the result)."""
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    inst = make_inspire(fresh_ns)
+    queue = list(errors)
+
+    def one(target, key, inflight):
+        raise queue.pop(0)
+
+    inst._implement_one_locked = one
+    inst._implement_emit = lambda *a, **k: None
+    inst._implement_update = lambda key, **fields: None
+    inst._implement_notebook_undo = lambda uc_id, inflight: None
+    inst._implement_stopped_fields = lambda key, inflight: {}
+    inst._implement_failure_message = lambda error, known: str(error)
+    inst._implement_repair = lambda uc_id, step, error, message, attempt, history: {"kind": "retry", "why": "again"}
+    return inst, inst._implement_attempts({"use_case_id": "N01-U01"}, "N01-U01", (1, "N01-U01", 1))
+
+
+def test_a_refusal_on_one_attempt_stays_a_refusal_when_a_later_attempt_fails_another_way(fresh_ns, monkeypatch):
+    refusal = fresh_ns["ImplementBlocked"]("could not group by transaction_type: a repair tried to change it")
+    other = [RuntimeError("the notebook could not be run") for _ in range(fresh_ns["IMPLEMENT_BUILD_ATTEMPTS"])]
+    inst, result = _attempts_after(fresh_ns, monkeypatch, [refusal] + other)
+    assert result == "failed"
+    assert "N01-U01" in inst._implement_refused, "a refused use case is a refusal, never a hard stop of the build (REQ-346)"
+
+
+def test_a_use_case_refused_in_an_earlier_build_is_not_refused_by_a_later_build_that_never_refuses(fresh_ns, monkeypatch):
+    other = [RuntimeError("the notebook could not be run") for _ in range(fresh_ns["IMPLEMENT_BUILD_ATTEMPTS"])]
+    inst = make_inspire(fresh_ns)
+    inst.__dict__["_implement_refused"] = {"N01-U01"}
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    queue = list(other)
+    inst._implement_one_locked = lambda target, key, inflight: (_ for _ in ()).throw(queue.pop(0))
+    inst._implement_emit = lambda *a, **k: None
+    inst._implement_update = lambda key, **fields: None
+    inst._implement_notebook_undo = lambda uc_id, inflight: None
+    inst._implement_stopped_fields = lambda key, inflight: {}
+    inst._implement_failure_message = lambda error, known: str(error)
+    inst._implement_repair = lambda uc_id, step, error, message, attempt, history: {"kind": "retry", "why": "again"}
+    assert inst._implement_attempts({"use_case_id": "N01-U01"}, "N01-U01", (1, "N01-U01", 1)) == "failed"
+    assert "N01-U01" not in inst._implement_refused, "a stale refusal from an earlier build must not hide a real failure (must-exclude)"
+

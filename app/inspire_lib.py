@@ -62439,6 +62439,7 @@ class JobLauncher:
     def _implement_attempts(self, target: dict, uc_id: str, key: tuple) -> str:
         inflight, history, transport = {}, [], []
         attempt = 0
+        self.__dict__.setdefault("_implement_refused", set()).discard(uc_id)  # REQ-346: this build starts clean; a refusal from an earlier build is not this one's
         while attempt < IMPLEMENT_BUILD_ATTEMPTS:
             attempt += 1
             inflight = {}
@@ -62446,9 +62447,7 @@ class JobLauncher:
                 return self._implement_one_locked(dict(target, _implement_repair=history[-1]) if history else target, key, inflight)
             except Exception as error:
                 if isinstance(error, ImplementBlocked):
-                    self.__dict__.setdefault("_implement_refused", set()).add(uc_id)
-                else:
-                    self.__dict__.setdefault("_implement_refused", set()).discard(uc_id)
+                    self.__dict__.setdefault("_implement_refused", set()).add(uc_id)  # REQ-346: once refused, a later attempt's other error never turns it into a hard stop
                 self._implement_log_failure(uc_id, "the MVP build", attempt, error)
                 message = (implement_internal_failure_message(error) if implement_failure_origin(error) == "internal"
                            else self._implement_failure_message(error, json.dumps(target, ensure_ascii=False, default=str)))
