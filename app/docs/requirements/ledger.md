@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (200)
+### Other (198)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -53,7 +53,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-058 | RC2 | BUILDING | Important
 - REQ-059 | HANDOFF | BUILDING | Important
 - REQ-061 | RC2 | BUILDING | Important
-- REQ-062 | RC2 | OPEN | Important
 - REQ-063 | RC2 | OPEN | Important
 - REQ-064 | RC2 | BUILDING | Important
 - REQ-065 | RC2 | BUILDING | Important
@@ -137,7 +136,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-214 | HANDOFF | DONE | Important
 - REQ-217 | RC2 | OPEN | Important
 - REQ-218 | RC2 | OPEN | Important
-- REQ-219 | RC2 | OPEN | Important
 - REQ-221 | RC2 | BUILDING | Important
 - REQ-222 | HANDOFF | BUILDING | Important
 - REQ-223 | HANDOFF | SUPERSEDED | Important
@@ -218,9 +216,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | DONE | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 200 rows (66 HANDOFF, 134 RC2 not DONE).
+Hand-off totals: 198 rows (66 HANDOFF, 132 RC2 not DONE).
 
-Ledger totals: features 259/485 done, issues 387/989 done, open issues by severity: Critical 7, High 135, Medium 301, Low 77, Very Low 70, unlabelled 174.
+Ledger totals: features 259/485 done, issues 389/989 done, open issues by severity: Critical 7, High 133, Medium 301, Low 77, Very Low 70, unlabelled 174.
 
 ## Ledger
 
@@ -290,7 +288,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-060 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / R5 / Storage default is Fast pages (Lakebase) in every access mode, matching the help text / DONE (W6 rc.2 live: Sensitive data selects Fast pages; kwalk/runs/rc10a_w6/w7/w8) / wizard / rc.8 walk 20:00: PASS. Who uses the App step: Sensitive data radio checked and Fast pages (Lakebase) checked by default; Delta unchecked. Shot kwalk/runs/rc8/w1b/wizard/28_w06_step6.png and inputs_29.txt. Earlier: rc.8 walk 16:53: Sensitive data pre-selects the Fast pages (Lakebase) radio (PASS) / Per-user access on a use case whose every filtered table enforces per person: Fast pages (Lakebase) pre-selected; a table that cannot enforce: Delta with the reason shown (060b decision) |  | not in RC2 scope |  | issue | Medium |
 | REQ-060b | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 00:20 / Amr: "you need to find a way to enable per user in lakebase enforced by the app itself or using views, I cannot just have lakebase disabled for all" — per-user access works on Fast pages (Lakebase), enforced by the database or by the App through security views; Delta only for a table whose row filter cannot be translated, with the reason shown / OUT OF SCOPE (Amr 11-11 18:08: "ignore REQ-060b") / P / design in chat 00:21 / Two users on one per-user Lakebase App: each sees only their rows; a direct read of another user's rows is refused |  | not in RC2 scope |  | feature | - |
 | REQ-061 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / R5-10 / Saving the KPI target works (was 502 ModifyTable read-only) / DEV (eb8fdda2/402e7f27, not walked) / coordinator 27 (was: A) / eb8fdda2 in rc.6 / Set target, gap line updates; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Medium |
-| REQ-062 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / R5-09 / A rebuild never drops the decision list (look-only path kept a dashboard with no records) / LIVE-PASS 78d3d2361 (RW3: decision on v6 still on v9) / A / fixed in code on fb-work, not live / Rebuild N04-U05: Work has rows and actions |  | RC2 |  | issue | High |
+| REQ-062 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / R5-09 / A rebuild never drops the decision list (look-only path kept a dashboard with no records) / DONE [serverless the scratch workspace <id> SUCCESS on cbba32bfe9 (app/agent identical to dev 232c7772a): unit/c47pin_req062_rebuild_decisions_test.py::test_req062_look_only_rebuild_keeps_the_decision_list + c52_req062_decision_list_name_test.py x2 PASSED; LIVE-PASS 78d3d2361 (D-G37-2)] (was LIVE-PASS 78d3d2361 (RW3: decision on v6 still on v9)) / A / fixed in code on fb-work, not live / Rebuild N04-U05: Work has rows and actions |  | RC2 |  | issue | High |
 | REQ-063 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / R5-05 / App title equals the use case name on the Build page / LIVE-PASS f80540dd9 (FW3: forecast App h1 is the use case name) / D / rc.8 walk 17:12: no built MVP (MVP-D), App title not checkable (NOT-RUN, W2) / Titles match; rename follows (REQ-023) |  | RC2 |  | issue | Low |
 | REQ-064 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / abfd82aa / Same-label filters share one state: top bar and Work column filter never disagree / DEV (dev 87546a08; was LOCAL (v15/rc7-A2 fe3f5c9e, ready)) / coordinator 27 (was: A) / two stores ; rc.8 walk 20:15 (W4): NOT-RUN. Needs a published MVP App; MVP-C built but incomplete, MVP-D not built (see REQ-022, REQ-038). / Filter top bar, Work column shows same; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Medium |
 | REQ-065 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / abfd82aa / Use cases dropdown lists every delivered use case of the business, and stays fresh after a sibling rebuild / DEV (dev 87546a08; was LOCAL (v15/rc7-A2 fe3f5c9e, ready)) / coordinator 27 (was: A) / lists this App's pages only ; rc.8 walk 20:15 (W4): NOT-RUN. Needs a published MVP App; MVP-C built but incomplete, MVP-D not built (see REQ-022, REQ-038). / Dropdown shows siblings from other Apps; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Medium |
@@ -466,7 +464,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-216 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 00:47 / (BW3, rc7 04482f2f4) N01-U01 rebuild (Vibe/Add/Remove → Rebuild) blocked by a "Permission Required" Lakebase grant dialog (Inspire identity cannot create objects in databricks_postgres); first build of the same use case published with only a "Lakebase not set up" warning. No run submitted / DONE [dev 4f5eabbf4 (fix 4d9911d91); the scratch workspace serverless run <id> SUCCESS 15 passed on dev cd9e2609d] (was LIVE-PASS 78d3d2361 (RW3: optional dialog did not block; reb) EVIDENCE [re-proof on dev 0833fa3c3: the scratch workspace serverless run <id> SUCCESS 15 passed (rc2_ask_window_test.py, rc2_lakebase_optional_test.py); earlier run <id> was INTERNAL_ERROR FAILED] / coordinator / rebuild path must treat Lakebase as optional like the first build |  | RC2 |  | issue | High |
 | REQ-217 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3) Close on that Permission Required dialog not clickable within 10 s / OPEN (was: INT2 (R17 r4 with REQ-220) live pending) / coordinator 27 (was: coordinator) / reopened c27 20261202T2301Z orphan,amber/red / |  | RC2 |  | issue | Medium |
 | REQ-218 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3) App home of N01-U01 shows "Could not fix" text; meaning and copy unverified / LIVE-PASS (FW5 + RW4) / coordinator / REQ-059 customer-line rules |  | RC2 |  | issue | Low |
-| REQ-219 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-15 00:47 / (BW3) Genie Q2 on N01-U01 answered with a franchise split when asked by payment method / LIVE-PASS c38000ab0 (WG: re-ask by gap driver answered 18/3/1, sums to 22) final-build sample / coordinator / re-ask on the final build; if it repeats, trace the Genie instructions |  | RC2 |  | issue | High |
+| REQ-219 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 00:47 / (BW3) Genie Q2 on N01-U01 answered with a franchise split when asked by payment method / DONE [serverless the scratch workspace <id> SUCCESS on cbba32bfe9 (app/agent identical to dev 232c7772a): unit/c47pin_req219_test.py x2 PASSED; LIVE-PASS c38000ab0 (D-G37-2)] (was LIVE-PASS c38000ab0 (WG: re-ask by gap driver answered 18/3/) / coordinator / re-ask on the final build; if it repeats, trace the Genie instructions |  | RC2 |  | issue | High |
 | D-OPTGRANT | 11-15 00:58 | (D-AUTO, from REQ-131 verbatim "if EVER there is a grant required, show it in a dialog") optional grants (Lakebase fallback) still show in the Permission Required dialog with Copy, marked optional in plain words, and never block a build or rebuild | OPEN |  | State as recorded: DECIDED; coordinator | P46 round 2 | not in RC2 scope |  | issue | Medium |
 | REQ-220 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-15 01:09 / (P46 UI test) on the Build route two identical Permission Required dialogs stack on load, for required and optional grants; the top one intercepts clicks on the lower one's Close (the REQ-217 walker timeout) / DONE [live walk both viewports 1440x900+1280x800, result scratch/c98_wb80r3, sha 484920d7a on dev: REQ-220 PASS 484920d7a <id> reports/c86/wb80_shots/REQ-220_desktop.png,REQ-220_laptop.png] (was OPEN (was: INT2 (R17 r4: BuildNext, OutputFolderCheck, Launc) / coordinator 27 (was: coordinator) / one dialog per distinct grant list, enforced in the bus; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | issue | Medium |
 | REQ-221 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-15 01:24 / (full frontend suite on 56e8356c1) 2 failures after the shared modal merge f52bc00aa: implement.ui "use case details drawer closes with Escape and leaves the Build progress card", implementMvp.ui "Uninstall all names what goes … sends one uninstall version"; + wheelScroll.ui:56 and wheelRegions.ui:143 (wizard step region 1103 px in an 800 px window: wizard no longer bounded to the viewport) / DEV d36d0ec03 (P47: drawer opener before useModal, Uninstall probe, wizard body flex child again; 15+74+53 UI pass; full frontend re-run on d36d0ec03 running) / coordinator 27 (was: coordinator) / reopened c27 20261202T2301Z orphan / |  | RC2 |  | issue | Medium |
