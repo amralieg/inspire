@@ -1,10 +1,10 @@
-#!/usr/bin/env node
 /**
  * REQ-1560: write the conclusion of a GitHub Actions run and the log tail of each failed job to a file agents can read.
  * Usage: GITHUB_TOKEN=... node scripts/ci_failure_digest.mjs <owner/repo> <run_id> <out_file>
  */
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import redact from '../backend/lib/redact.js';
 
 const STAMP = /^\d{4}-\d\d-\d\dT[\d:.]+Z /;
 const ANSI = /\u001b\[[0-9;]*m/g;
@@ -49,6 +49,7 @@ async function gh(repo, route, token, text) {
 }
 
 async function main() {
+  redact.redactOutput();
   const [repo, runId, outFile] = process.argv.slice(2);
   const token = process.env.GITHUB_TOKEN;
   if (!repo || !runId || !outFile || !token) { console.error('usage: GITHUB_TOKEN=... ci_failure_digest.mjs <owner/repo> <run_id> <out_file>'); process.exit(2); }
