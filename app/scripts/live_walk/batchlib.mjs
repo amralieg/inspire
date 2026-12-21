@@ -60,7 +60,7 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
       row.rag = ok ? 'PASS' : 'FAIL'; row.evidence = trim(`${out.evidence}${noise.length ? ` | ${noise.slice(0, 3).join('; ')}` : ''}`, 400);
       await page.screenshot({ path: `${a.out}/shots/${s.req}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
       console.log(`${row.rag} ${row.id} ${row.evidence}`);
-      res.rows.push(row); res.save();
+      Object.assign(row, seen); res.rows.push(row); res.save();
       if (!verdicts.has(s.req)) verdicts.set(s.req, []);
       verdicts.get(s.req).push({ vp, ok, evidence: row.evidence });
       await context.close();

@@ -4,22 +4,11 @@
 //   [--money-table c.s.t --amount col --currency col --date col] [--baseline-min N]
 // Output: ${out}/batch1_result.tsv (REQ<TAB>PASS|FAIL<TAB>evidence), ${out}/shots/<REQ>.png (1440 shot; <REQ>_1280.png for the laptop one), results.json.
 // Reuses: walk432.findSession, rowwalk.checks/applyExpected, moneyParity (REQ-067), walklib.
-import { writeFileSync } from 'node:fs';
-import { findSession } from './walk432.mjs';
-import { checks, applyExpected } from './rowwalk.mjs';
 import { compareMoney, moneySql } from './moneyParity.mjs';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { a, trim, blocked, verdict, words, appGet, session, reviewPage, useCase, mvpUrl, mvpPage, NO_MVP, runSteps, checks, settle, APP, currentToken } from './batchlib.mjs';
 
-const a = args();
 const HOST = (process.env.WALK_HOST || '').replace(/\/$/, '');
 const MVP_RUN = a['mvp-run'] || '973336442799674';
-const VPS = ['desktop', 'laptop']; // 1440x900, 1280x800
-const state = { mvpUrl: a['mvp-app'] || '', uc: a.uc || '', ucTried: false };
-
-const trim = (s, n = 160) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const blocked = (why) => ({ ok: false, evidence: `BLOCKED: ${why}` });
-const verdict = (c, good) => ({ ok: !c.failures.length, evidence: c.failures.length ? c.failures.join('; ') : good });
-const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
 
 // Host API with the walk token (jobs, SQL). A refusal is reported, never hidden.
 async function host(method, path, body) {
@@ -28,39 +17,11 @@ async function host(method, path, body) {
   let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, json, text };
 }
-async function appGet(base, path) {
-  const r = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json, text };
-}
 async function sqlRows(statement) {
   const r = await host('POST', '/api/2.0/sql/statements', { warehouse_id: a.warehouse, wait_timeout: '50s', statement });
   if (r.json?.status?.state !== 'SUCCEEDED') throw new Error(`SQL ${r.json?.status?.state || r.status}: ${trim(r.json?.status?.error?.message || r.text, 160)}`);
   return r.json.result?.data_array || [];
 }
-
-async function session() { return (state.session ??= await findSession(a)); }
-// First use case of the session, read from its Review page (a row's data-use-case-row value is the id).
-async function useCase(page) {
-  if (state.uc) return state.uc;
-  const sid = await session();
-  await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 }).catch(() => {});
-  const ids = await page.locator('[data-use-case-row]').evaluateAll((l) => l.map((e) => e.getAttribute('data-row-key') || ''));
-  state.uc = ids.find((x) => /^[A-Za-z0-9_-]+$/.test(x)) || '';
-  return state.uc;
-}
-// The published MVP App of the use case: the Open App link on its Build page (as walkreq067 does).
-async function mvpUrl(page) {
-  if (state.mvpUrl) return state.mvpUrl;
-  const sid = await session(); const uc = await useCase(page);
-  if (!sid || !uc) return '';
-  await page.goto(`${APP}/#/build/${sid}/${uc}`, { waitUntil: 'domcontentloaded' });
-  await settle(page, 4000);
-  state.mvpUrl = (await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 }).catch(() => '')) || '';
-  return state.mvpUrl;
-}
-const shot = (page, req, vp) => page.screenshot({ path: `${a.out}/shots/${req}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
 
 // The Build page of the use case, with the wizard moved on until `ready(page)` holds (Next at most 12 times).
 async function buildPage(page) {
@@ -130,8 +91,6 @@ step('REQ-004', async ({ page }) => {
   return verdict(c, 'Closed periods and Statuses boxes draw an edge and take typing');
 });
 
-// Review page (run name row, tabs).
-const reviewPage = async (page) => { const sid = await session(); if (!sid) return false; await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); await page.locator('[data-run-box]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 1500); return true; };
 step('REQ-1550', async ({ page }) => {
   if (!(await reviewPage(page))) return blocked('no session');
   const c = checks();
@@ -325,14 +284,6 @@ step('REQ-248', async ({ page }) => {
 }, { vps: ['desktop'] });
 
 // ---- steps on the published MVP App --------------------------------------------------------------------------------------------------------
-async function mvpPage(page, hash = '') {
-  const url = await mvpUrl(page);
-  if (!url) return '';
-  await page.goto(url.replace(/#.*$/, '') + hash, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await settle(page, 4000);
-  return url;
-}
-const NO_MVP = 'no published MVP App for the use case (Open App link absent; MVP run still building or failed)';
 
 step('REQ-067', async ({ page }) => {
   if (!['table', 'amount', 'currency', 'date', 'warehouse'].every((k) => a[k] || a[`money-${k}`])) return blocked('--table --amount --currency --date --warehouse not given');
@@ -446,7 +397,7 @@ step('REQ-011', async ({ page }) => {
 
 step('REQ-012', async ({ page }) => {
   if (!(await work(page))) return blocked(NO_MVP);
-  const url = state.mvpUrl.replace(/#.*$/, '').replace(/\/$/, '');
+  const url = (await mvpUrl(page)).replace(/#.*$/, '').replace(/\/$/, '');
   const meta = await appGet(url, '/api/filters');
   const c = checks();
   const group = meta.json?.grouping?.group_by || [];
@@ -558,32 +509,4 @@ step('REQ-1535', async () => {
 
 
 // ---- runner ----------------------------------------------------------------------------------------------------------------------------------
-const only = a.only ? new Set(String(a.only).split(',')) : null;
-const res = results(a.out, { walk: 'batch1' });
-const browser = await launch();
-const verdicts = new Map(); // REQ -> [{vp, ok, evidence}]
-for (const s of STEPS.filter((x) => !x.skip && (!only || only.has(x.req)))) {
-  for (const vp of s.vps || VPS) {
-    const { context, page, log } = await openContext(browser, { viewport: vp, theme: 'light' });
-    const m = mark(log); const row = { id: `${s.req}_${vp}`, req: s.req, viewport: vp };
-    let out;
-    try { out = await s.fn({ page, vp }); } catch (e) { out = { ok: false, evidence: `step threw: ${trim(e.message, 200)}` }; }
-    const seen = applyExpected(since(log, m));
-    const noise = [...seen.consoleErrors.map((x) => `console: ${x.slice(0, 90)}`), ...seen.pageErrors.map((x) => `page: ${x.slice(0, 90)}`), ...seen.badResponses.map((x) => `http: ${x}`)];
-    const ok = !!out.ok && !noise.length;
-    row.rag = ok ? 'PASS' : 'FAIL'; row.evidence = trim(`${out.evidence}${noise.length ? ` | ${noise.slice(0, 3).join('; ')}` : ''}`, 400);
-    Object.assign(row, seen);
-    await shot(page, s.req, vp);
-    console.log(`${row.rag} ${row.id} ${row.evidence}`);
-    res.rows.push(row); res.save();
-    if (!verdicts.has(s.req)) verdicts.set(s.req, []);
-    verdicts.get(s.req).push({ vp, ok, evidence: row.evidence });
-    await context.close();
-  }
-}
-await browser.close();
-const lines = [...verdicts].map(([req, v]) => `${req}\t${v.every((x) => x.ok) ? 'PASS' : 'FAIL'}\t${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ').replace(/\t/g, ' ')}`);
-writeFileSync(`${a.out}/batch1_result.tsv`, `REQ\tresult\tevidence\n${lines.join('\n')}\n`);
-const pass = [...verdicts.values()].filter((v) => v.every((x) => x.ok)).length;
-console.log(`BATCH1 ${pass}/${verdicts.size} PASS`);
-process.exit(pass === verdicts.size ? 0 : 1);
+await runSteps(STEPS.filter((x) => !x.skip), { name: 'batch1' });
