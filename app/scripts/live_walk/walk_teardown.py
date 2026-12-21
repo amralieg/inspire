@@ -5,7 +5,8 @@ the walk started: the product writes "(session <sid>)" in a use-case App descrip
 The REST call is injected as `api(method, path, body)` so tests need no workspace."""
 import json, re, subprocess
 
-PROTECTED = re.compile(r"^(inspire-ai|rc2g|upg|showcase|semunity-|inspire-live-walk-sales|inspire-c98-mvp-)")
+# Release, demo and shared Apps; the real names carry the inspire- prefix (inspire-rc2g-aws), so the prefix is optional. c98-q329 and c98-q670 are kept by the Governor.
+PROTECTED = re.compile(r"^(inspire-)?(ai|rc2g|upg|showcase|semunity-|live-walk-sales|c98-mvp-)|^inspire-c98-q(329|670)$")
 # kind -> (list path, key of the list in the answer, id field, delete (method, path with {id}))
 KINDS = {
     "app": ("/api/2.0/apps", "apps", "name", ("DELETE", "/api/2.0/apps/{id}")),
