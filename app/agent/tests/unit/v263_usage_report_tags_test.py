@@ -182,10 +182,8 @@ try:
     spark = (SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false")
              .config("spark.sql.shuffle.partitions", "1").config("spark.sql.warehouse.dir", warehouse_dir).getOrCreate())
     local = True
-except Exception:  # a Databricks runtime only allows its own Connect session; the same SQL runs on it
-    from databricks.connect import DatabricksSession
-    spark = DatabricksSession.builder.getOrCreate()
-    local = False
+except Exception:  # a Databricks runtime allows no local Spark and no second Connect session from a subprocess: skip there, run on CI and laptops
+    sys.exit(77)
 tag = "dbx_inspire_ai_usecase_name"
 now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
 seed = {
@@ -209,8 +207,7 @@ seed = {
 for name, (schema, rows) in seed.items():
     spark.createDataFrame(rows, schema).createOrReplaceTempView(name)
 print(json.dumps({r["usecase"]: r.asDict() for r in spark.sql(stmt).collect()}))
-if local:
-    spark.stop()
+spark.stop()
 """
 
 
@@ -224,6 +221,8 @@ def test_the_use_case_table_executes_and_charges_each_use_case_its_share_of_a_sh
     stmt = "\n".join(line for line in ("-- 6." + _statement_six()).splitlines() if not line.startswith("--")).strip().rstrip(";")
     stmt = stmt.replace("main.centralized_system_tables.", "")
     run = subprocess.run([sys.executable, "-c", _SPARK_RUNNER, stmt, str(tmp_path)], capture_output=True, text=True, timeout=300)
+    if run.returncode == 77:
+        pytest.skip("no local Spark in this runtime (Databricks serverless allows only its own Connect session)")
     assert run.returncode == 0, run.stderr[-2000:]
     out = json.loads(run.stdout.strip().splitlines()[-1])
     assert set(out) == {"ucA", "ucB"}, out
