@@ -703,3 +703,26 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
+
+
+def test_req1474_a_shipped_node_bundle_is_extracted_and_nothing_is_installed(tmp_path):
+    import tarfile
+    r = _runner()
+    snap = tmp_path / "snap" / "repo.tgz"
+    snap.parent.mkdir()
+    snap.write_bytes(b"")
+    backend = tmp_path / "repo" / "backend"
+    backend.mkdir(parents=True)
+    work = tmp_path / "work"
+    work.mkdir()
+    assert r.use_node_bundle(str(snap), str(work), str(backend), {"PATH": "/usr/bin"}) is None  # no bundle: the old path decides
+    src = tmp_path / "src"
+    (src / "node").mkdir(parents=True)
+    (src / "node" / "node").write_text("#!/bin/sh\necho v22\n")
+    (src / "node_modules" / "dep").mkdir(parents=True)
+    (src / "node_modules" / "dep" / "index.js").write_text("")
+    with tarfile.open(snap.parent / "node_bundle.tgz", "w:gz") as tf:
+        tf.add(src / "node", arcname="node")
+        tf.add(src / "node_modules", arcname="node_modules")
+    env = r.use_node_bundle(str(snap), str(work), str(backend), {"PATH": "/usr/bin"})
+    assert env["PATH"].startswith(str(work / "bundle" / "node")) and (backend / "node_modules" / "dep" / "index.js").exists()
