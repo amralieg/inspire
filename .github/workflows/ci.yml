@@ -292,3 +292,26 @@ jobs:
     steps:
       - run: |
           echo '${{ toJSON(needs) }}' | python3 -c "import json,sys; n=json.load(sys.stdin); bad=[k for k,v in n.items() if v['result']!='success']; print('failed:', bad or 'none'); sys.exit(1 if bad else 0)"
+
+  digest:
+    name: ci digest
+    if: always()
+    needs: [gate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # REQ-1560: agents cannot read GitHub CI, so the run conclusion and each failed job's log tail are kept as an artifact.
+      - run: node app/scripts/ci_failure_digest.mjs "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" ci-digest.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-digest
+          path: ci-digest.md
