@@ -724,3 +724,11 @@ def test_backend_packages_come_from_npm_ci_with_a_pinned_npm_in_the_test_job_onl
         runner.fetch_npm(str(tmp_path / "x"), lambda url, dest: open(dest, "wb").write(blob), registry="https://r.example/", sha256="0" * 64)
     cmd = runner.npm_ci_command("/n/node", cli, "/repo/app/backend")
     assert cmd[:2] == ["/n/node", cli] and "ci" in cmd and "--ignore-scripts" in cmd and cmd[-2:] == ["--prefix", "/repo/app/backend"]
+
+
+def test_backend_with_a_lockfile_is_not_refused_because_the_job_runs_npm_ci():
+    # REQ-1474 (D-C130-3): package.json plus package-lock.json means npm ci installs the packages in the test job
+    r = _runner()
+    tree = TREE + ["app/backend/package.json"]
+    assert r.deps_refusal("backend", tree) is not None
+    assert r.deps_refusal("backend", tree + ["app/backend/package-lock.json"]) is None

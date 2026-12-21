@@ -167,8 +167,9 @@ def node_refusal(suite, which=shutil.which):
 def deps_refusal(suite, paths):
     """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
     died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
-    pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
-    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
+    pkg, mods, lock = "app/backend/package.json", "app/backend/node_modules/", "app/backend/package-lock.json"
+    # REQ-1474: a lockfile means the test job runs npm ci itself (pinned npm, test time only), so the packages are not missing
+    if suite == "backend" and pkg in paths and lock not in paths and not any(p.startswith(mods) for p in paths):
         return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
                 "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
     return None
