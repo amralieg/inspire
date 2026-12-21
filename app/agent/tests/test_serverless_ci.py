@@ -524,3 +524,10 @@ def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
     unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit")
     kept, dropped = ci.drop_mentioning(unit, ["v140_implement_test.py"], "psycopg")
     assert kept == ["v140_implement_test.py"] and dropped == []
+
+
+def test_counts_from_reads_the_node_spec_reporter_summary_with_colour_codes():
+    """REQ-1528: a node suite's RESULT line must carry pass/fail counts, not {} (the spec reporter prints "ℹ pass 17" in colour)."""
+    out = "\x1b[34mℹ tests 17\x1b[39m\n\x1b[34mℹ pass 17\x1b[39m\n\x1b[34mℹ fail 2\x1b[39m\n\x1b[34mℹ skipped 1\x1b[39m\n"
+    assert _runner().counts_from(out) == {"node_pass": 17, "node_fail": 2, "node_skipped": 1}
+    assert _runner().counts_from("# pass 3\n# fail 0\n") == {"node_pass": 3, "node_fail": 0}
