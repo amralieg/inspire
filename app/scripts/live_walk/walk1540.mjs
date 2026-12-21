@@ -1,0 +1,31 @@
+// REQ-1540 (Amr 20 Dec): the value page is plain, simple language for business users. At 1440x900 (and 1280x800) the value page shows one big number
+// and the chosen wireframe's tiles only, no sentence over 20 words, no banned technical term. Usage: --session <run id> --uc <use case title that has a saved value>.
+// Not submitted yet: the walk runner is being fixed. Dry-run: test/walk1540.test.mjs style fixture (spec.expect returns failures).
+import { checks, main } from './rowwalk.mjs';
+import { UC_SELECT } from './walkpick.mjs';
+export const BANNED = /\b(NPV|CAGR|IRR|ROI|WACC|CAPEX|OPEX|EBITDA|amortiz\w*|discount rate|net present value)\b/i;
+export const MAX_WORDS = 20;
+export const MAX_TILES = 3; // the chosen wireframe (option A): payback, profit, trust
+export const longSentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).filter(Boolean).length > MAX_WORDS);
+export const spec = {
+  id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc'],
+  route: (a) => `/#/review/${a.session}`,
+  async steps(page, a) {
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    await page.getByText(a.uc, { exact: true }).first().click();
+    await page.locator('[data-value-big-number]').first().waitFor({ timeout: 30000 });
+  },
+  async expect(page) {
+    const c = checks();
+    const big = page.locator('[data-value-big-number]');
+    if (!(await c.visible(big, 'value page shows no big number'))) return c.failures;
+    c.ok(await big.count() === 1, `${await big.count()} big numbers, expected 1`);
+    c.ok(await page.locator('[data-value-tile]').count() <= MAX_TILES, 'more tiles than the chosen wireframe');
+    const panel = big.first().locator('xpath=ancestor::*[self::section or self::div][.//*[@data-value-tile]][1]');
+    const text = await panel.innerText();
+    const bad = text.match(BANNED); c.ok(!bad, `banned technical term on the value page: ${bad && bad[0]}`);
+    const long = longSentences(text); c.ok(long.length === 0, `sentence over ${MAX_WORDS} words: "${(long[0] || '').slice(0, 80)}"`);
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
