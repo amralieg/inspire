@@ -205,7 +205,25 @@ def summarize(code, out, junit_path=None):
     lines = ["SUMMARY %s counts=%s junit_tests=%d junit_failing=%d" % (why, counts_from(out), ran, len(bad))]
     lines += ["FAILING " + b for b in bad[:100]]
     lines += ["--- last %d lines of pytest output ---" % TAIL_LINES] + out.splitlines()[-TAIL_LINES:]
+    if code < 0:
+        lines += crash_context(out)
     return "\n".join(lines)
+
+
+CRASH_DUMP = re.compile(r"Fatal Python error|Current thread|Thread 0x|^Aborted|core dumped|Segmentation fault")
+
+
+def crash_context(out, before=25, after=6):
+    """REQ-1530: a pytest process killed by a signal ends in a faulthandler dump that fills the tail; keep the lines before the dump
+    (the test that was running and the abort reason). Placed last so the caller's text[-N:] cut cannot drop it."""
+    lines = out.splitlines()
+    hit = next((k for k, line in enumerate(lines) if CRASH_DUMP.search(line)), None)
+    if hit is None:
+        return []
+    head = CRASH_DUMP.sub("", lines[hit], count=1)  # -v prints "path::test " and the dump starts on the same line
+    started = next((line.strip()[:300] for line in [head] + lines[:hit][::-1] if "::" in line and "PASSED" not in line), None)
+    return ["--- crash context: %d lines before the first dump line, and %d after ---" % (before, after)] + lines[max(0, hit - before):hit + after + 1] \
+        + (["LAST STARTED TEST: " + started] if started else [])
 
 
 def test_host_env(env, own_ip=None):

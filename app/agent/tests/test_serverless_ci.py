@@ -131,6 +131,24 @@ def test_aborted_pytest_surfaces_the_test_that_was_running(tmp_path):
     assert "SIGABRT" in text and "test_native_abort" in text and text.count("\n") <= ci.TAIL_LINES + 105
 
 
+def test_a_signal_kill_keeps_the_lines_before_the_dump_and_names_the_running_test(tmp_path):
+    """REQ-1530: the faulthandler dump fills the tail of a killed run, so the test that was running must be kept apart from it."""
+    import sys
+    t = tmp_path / "test_boom2.py"
+    t.write_text("import os\ndef test_fine():\n    pass\ndef test_deep_abort():\n    print('before the abort ' * 3)\n"
+                 "    def f(n):\n        return f(n - 1) if n else os.abort()\n    f(150)\n")
+    code, out = ci.run([sys.executable, "-m", "pytest", "-v", "-p", "no:cacheprovider", "-o", "faulthandler_timeout=25", str(t)], str(tmp_path))
+    assert code == -6
+    text = ci.summarize(code, out, str(tmp_path / "missing.xml"))
+    assert "--- crash context" in text and "LAST STARTED TEST: " in text and "test_deep_abort" in text.split("LAST STARTED TEST: ")[1]
+    assert "test_deep_abort" in text[-3000:], "the cut the notebook applies (text[-8000:]) keeps the crash context"
+
+
+def test_a_normal_failure_gets_no_crash_context():
+    text = ci.summarize(1, "x.py::test_a FAILED\n1 failed in 0.1s")
+    assert "crash context" not in text and "LAST STARTED" not in text
+
+
 def test_summary_lists_failing_tests_from_junit(tmp_path):
     x = tmp_path / "j.xml"
     x.write_text('<testsuites><testsuite><testcase classname="a.b" name="ok"/>'
