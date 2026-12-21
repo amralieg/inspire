@@ -18,5 +18,6 @@ def test_dbg():
     for t in tw:
         for u in ucs:
             if u[0][:-1] == t[0][:-1] and u[0] != t[0]:
-                out.append(repr(u[1:])); out.append(repr(t[1:])); break
-    assert False, "KEYS " + " ## ".join(out)[:700]
+                a,b=u[2][0],t[2][0]
+                out.append("DIFF " + ";".join(f"{i}:{str(x)[:12]}/{str(y)[:12]}" for i,(x,y) in enumerate(zip(a,b)) if x!=y)); break
+    assert False, "K " + "#".join(out).replace(" ","")[:90]
