@@ -18,9 +18,9 @@ test('REQ-1552: the count next to the value progress bar equals the top box coun
   const asked = [];
   const useCases = SCORED.domains.flatMap((d) => d.use_cases).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
   const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: SCORED }, '', { mount: (app) => {
-    mountReview(app);
     app.get('/api/inspire/value/totals', (_req, res) => res.json(NO_VALUES));
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
+    mountReview(app);
     app.post('/api/inspire/value/case-plan', (req, res) => { asked.push(req.body.use_case_id); waiting.push(() => res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } })); });
   } });
   const { page } = ui;
