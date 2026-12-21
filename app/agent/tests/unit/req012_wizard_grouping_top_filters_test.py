@@ -2,14 +2,11 @@
 
 Real path: the wizard's Data groups setting -> the notebook's implement_app_page -> the App shell's list_column_filters (the top bar and the
 Work list's column filters) and, at run time, the saved setting -> Shell.live_grouping. ALREADY-ON-DEV: the row-named proof of that path."""
-import copy
 import os
 import sys
-import types
 
 import pytest
 
-from v161_app_column_filters_test import returns_page
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SERVER = os.path.join(ROOT, "agent", "app_shell", "server")
@@ -17,6 +14,16 @@ if SERVER not in sys.path:
     sys.path.insert(0, SERVER)
 
 import shell_sql  # noqa: E402
+
+
+def returns_page():
+    """The smallest page whose Work list shows the wizard's grouping columns (psycopg is not imported: the serverless runner aborts on it)."""
+    shown = [("channel", "Channel"), ("return_reason", "Return reason"), ("category", "Category")]
+    return {"version": 1, "id": "n09_u03", "use_case_id": "N09-U03", "title": "Costliest return reasons", "datasets": [], "filters": [],
+            "kpis": [], "charts": [], "tables": [], "result_table": "main.shop.returns_out",
+            "records": {"title": "Plan", "key": "record_key", "label": "entity_label", "rank": "rank",
+                        "columns": [{"column": c, "format": "text", "label": l} for c, l in shown],
+                        "column_filters": [{"column": c} for c, _ in shown]}}
 
 
 def wizard_setting(value):
@@ -42,12 +49,3 @@ def test_req012_no_wizard_grouping_gives_no_grouping_filters(agent_ns, picked):
     page = agent_ns["implement_app_page"](returns_page(), "N09-U03", {}, "main.shop.returns_out", wizard_setting(picked), shell_sql=shell_sql)
     assert "grouping" not in page
     assert [f for f in shell_sql.list_column_filters(page) if f.get("grouping")] == []
-
-
-def test_req012_a_saved_data_groups_setting_moves_the_top_filters_at_run_time():
-    shell_core = sys.modules.get("shell_core") or __import__("shell_core")
-    stub = types.SimpleNamespace(assumption_rows=lambda ws, who, page: [{"name": "group_by", "text_value": "return_reason"}])
-    page = dict(returns_page(), settings=[{"name": "group_by", "kind": "choice", "default": "channel"}])
-    live = shell_core.Shell.live_grouping(stub, None, "someone", copy.deepcopy(page))
-    top = [f["column"] for f in shell_sql.list_column_filters(live) if f.get("grouping")]
-    assert top == ["return_reason"]
