@@ -7,6 +7,8 @@ const APP = path.resolve(__dirname, '..', '..', '..');
 const LISTS = path.join(APP, 'scripts', 'showcaseRoutes.mjs');
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const WORKSPACE_API = /^\/api\/2\.\d+\//;
+// The guard covers what the App serves and its pages call; the live-walk tooling (scripts/live_walk) is test tooling and may probe a route the App no longer serves.
+const WALK_TOOLING = /^scripts[/\\]live_walk[/\\]/;
 const PATH_CHAR = /[A-Za-z0-9_.\-/]/;
 
 function skipQuoted(text, start) {
@@ -54,7 +56,7 @@ function prefixCheckAt(text, at) {
 
 function frontendPaths(app = APP) {
   const files = [...sourceFiles(path.join(app, 'frontend', 'src'), ['.js', '.jsx']), ...sourceFiles(path.join(app, 'scripts'), ['.js', '.mjs'])]
-    .filter((file) => path.basename(file) !== path.basename(LISTS) && !/[/\\]test[/\\]/.test(path.relative(app, file)));
+    .filter((file) => path.basename(file) !== path.basename(LISTS) && !/[/\\]test[/\\]/.test(path.relative(app, file)) && !WALK_TOOLING.test(path.relative(app, file)));
   const found = new Map();
   for (const file of files) {
     const text = withoutComments(fs.readFileSync(file, 'utf8'));
