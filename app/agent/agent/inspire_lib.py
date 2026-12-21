@@ -12248,7 +12248,8 @@ def genie_stake_meaning(impact=None) -> str:
 GENIE_ACCEPTANCE_SECTION_TITLE = "Acceptance and Stop Rule"
 GENIE_DRIVER_CONSTANT_RULE = ("- readiness detail for `reportable_groups`: when it fails, count the groups where `{column}` in `{table}` takes more than one "
                               "value; when none do, print \"`{column}` in `{table}` holds one value inside every group, so its effect within a "
-                              "group cannot be measured\" instead of the row-scope message, because that data fact, not the row scope, stops the comparison")
+                              "group cannot be measured.\" and then, in the same message, the row-scope message unchanged, because that data fact "
+                              "stops the comparison and the App reads the row-scope sentence to repair the data")
 GENIE_VALUE_FACT_RULE = ("- readiness detail for `{column}` in `{table}`: before the readiness step, count its distinct values twice: `scoped` on "
                          "the records this run scores, read with `inspire_read_source('{table}')`, and `whole` on the whole table, read with "
                          "`inspire_read_source('{table}', purpose='training')`. Then call `inspire_note_value_fact('{column}', scoped, whole, "

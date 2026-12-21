@@ -135,3 +135,21 @@ def test_the_notebook_readiness_text_names_a_constant_driver_for_a_fitted_use_ca
     assert "`price` in `main.s.orders` holds one value inside every group" in text, text
     comparison = make_uc(**{"Analytics Technique": "Data Agent", "elite_assessment": assessment})
     assert "holds one value inside every group" not in inst._genie_threshold_text(inst._genie_notebook_spec(comparison), comparison)
+
+
+def test_the_notebook_driver_stop_message_is_read_as_a_data_shortfall_and_repaired(agent_ns):
+    # N1: the stop text the notebook prints names the driver cause AND keeps the row-scope sentence, so the run-time repair and the Not-reliable fallback stay
+    from v130_genie_widgets_test import make_uc
+    from v120_genie_support import build_inspire
+    from v211_discovery_modes_test import _spec
+    inst = build_inspire(agent_ns, inspire_database="cat._inspire")
+    assessment = {"runtime_assumptions": [dict(PRICE_CHECK, table="main.s.orders", column="price")]}
+    fitted = make_uc(**{"Analytics Technique": "Regression Analysis", "elite_assessment": assessment})
+    rule = inst._genie_threshold_text(inst._genie_notebook_spec(fitted), fitted)
+    line = [part for part in rule.split("\n") if "holds one value inside every group" in part][0]
+    assert "instead of the row-scope message" not in line and "row-scope message unchanged" in line, line
+    cause = "`price` in `main.s.orders` holds one value inside every group, so its effect within a group cannot be measured."
+    stop = f"{cause} {ROW_SCOPE_TEXT}"
+    assert agent_ns["implement_readiness_shortfall"](stop, "F").get("observed") == "1"
+    repair = inst._implement_stop_repair("N02-U01", {}, _spec(agent_ns), {"family": "F"}, stop, None, {}, agent_ns["IMPLEMENT_DATA_REPAIR_BEFORE"])
+    assert repair.get("kind") == "data", repair
