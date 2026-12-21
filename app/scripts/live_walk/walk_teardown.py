@@ -32,7 +32,7 @@ def api_for_sdk(w):
     return lambda method, path, body=None: w.api_client.do(method, path, body=body) or {}
 
 
-MIN_MARKER = 8  # a short marker would match unrelated text
+MIN_MARKER = 4  # a shorter marker would match unrelated text; a marker only matches as a whole token, so "c127w2" never matches "c127w20"
 
 
 def marker_re(markers):
@@ -110,3 +110,9 @@ def run_with_teardown(walk, api, markers, kinds=tuple(KINDS), log=print):
         return walk()
     finally:
         teardown(api, before, markers, log)
+
+
+def walk_markers(walk_id, session_file):
+    """Callable for run_with_teardown: the walk id, the walk's own App name, and every session id the walk wrote to its session file.
+    Read at teardown time, because the session ids appear while the walk runs."""
+    return lambda: [walk_id, f"inspire-walk-{walk_id}", *session_ids(session_file)]

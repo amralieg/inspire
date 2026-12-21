@@ -158,6 +158,34 @@ class WalkTeardown(unittest.TestCase):
         run_with_teardown(lambda: ws.add("/api/2.0/apps", "inspire-q", description="x"), ws, [], log=lambda m: None)
         self.assertEqual(ws.deletes, before)
 
+    # REQ-1560 (rejected ac5382d76a): a short walk id (6 chars) fell under the minimum marker length, so the walk's own App was never torn down.
+    def test_a_short_walk_id_tears_down_its_own_app_and_job_only(self):
+        from walk_teardown import run_with_teardown, walk_markers
+        ws = FakeWorkspace()
+
+        def walk():
+            ws.add("/api/2.0/apps", "inspire-walk-c127w2", description="")
+            ws.add("/api/2.1/jobs/list", 5, settings={"name": "c127w2 walk"})
+            ws.add("/api/2.0/apps", "inspire-walk-c127w20", description="")          # another walk whose id starts the same
+            ws.add("/api/2.1/jobs/list", 6, settings={"name": "c127w20 walk"})
+            ws.add("/api/2.0/apps", "inspire-walk-other", description="(session 999988887777)")
+        run_with_teardown(walk, ws, walk_markers("c127w2", "/nonexistent/session_ids.txt"), log=lambda m: None)
+        self.assertEqual(sorted(ws.items["/api/2.0/apps"]), ["inspire-walk-c127w20", "inspire-walk-other"])
+        self.assertEqual(sorted(ws.items["/api/2.1/jobs/list"]), ["6"])
+
+    def test_session_ids_the_walk_wrote_become_markers_at_teardown(self):
+        import tempfile
+        from walk_teardown import run_with_teardown, walk_markers
+        ws = FakeWorkspace()
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "session_ids.txt")
+
+            def walk():
+                ws.add("/api/2.0/apps", "inspire-uc-1", description="(session 424242abcdef)")
+                open(f, "w").write("424242abcdef\n")
+            run_with_teardown(walk, ws, walk_markers("c127w2", f), log=lambda m: None)
+        self.assertEqual(ws.items["/api/2.0/apps"], {})
+
     def test_walk_job_runs_the_walk_through_the_teardown(self):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.assertIn("run_with_teardown(", open(os.path.join(here, "walk_job.py")).read())
