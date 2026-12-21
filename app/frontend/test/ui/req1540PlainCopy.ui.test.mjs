@@ -33,3 +33,8 @@ test('REQ-1554 every plain question in the outside data step has a what-this-doe
 test('REQ-1540 no sentence in the changed copy runs over 20 words', () => {
   for (const [, now] of COPY) for (const sentence of now.split(/(?<=[.?!])\s+/)) assert.ok(sentence.split(/\s+/).length <= 20, sentence);
 });
+test('REQ-1554 each plain question in the outside data step carries an App-theme icon', () => {
+  const s = src('value/StepMacro.jsx');
+  assert.match(s, /from 'lucide-react'/);
+  assert.equal((s.match(/data-question-icon=/g) || []).length, 2);
+});
