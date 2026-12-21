@@ -7,3 +7,10 @@ REQ-305 ALREADY-ON-DEV app/frontend/test/ui/launchTableScope.ui.test.mjs::"REQ-3
 REQ-362 ALREADY-ON-DEV app/backend/test/relationships.test.js (25 pass) + app/frontend/test/ui/relationshipsSection.ui.test.mjs (8 pass) | walk spec app/scripts/live_walk/walk362.mjs (not submitted)
 NOTE test file names: only req299_strategy_names_test.py has the REQ id in its file name; the others carry the id in the test title or docstring (existing files, not renamed to avoid a duplicate implementation).
 NOTE walk specs are syntax-checked only (node --check), never run against an installed App.
+# Batch 2 (REQ-361, 416, 439, 440, 441a, 457a). Every row already on dev; no product code changed. Local runs green; CI proof and live walks still owed. Walk specs syntax-checked only, not run.
+REQ-361 ALREADY-ON-DEV app/frontend/test/ui/dataManagementSections.ui.test.mjs::"Data Management holds Relationships then Data filter" (18 pass with 439 and 440 UI files) | walk app/scripts/live_walk/walk361.mjs
+REQ-416 ALREADY-ON-DEV app/agent/agent/app_shell/web/test/appStyles.test.mjs + appStylesRender.test.mjs (40 pass) and app/agent/tests/unit/rc2_req416_app_kind_test.py (2 pass) | walk app/scripts/live_walk/walk416.mjs (the ledger notes dark-header styles and kicker were never walked)
+REQ-439 ALREADY-ON-DEV app/backend/test/valueTotals.test.js (25 pass with 440) + app/frontend/test/ui/valueCardBoxes.ui.test.mjs | walk app/scripts/live_walk/walk439.mjs
+REQ-440 ALREADY-ON-DEV app/backend/test/valueTotalsMeasured.test.js + app/frontend/test/ui/mvpMeasureValue.ui.test.mjs | walk app/scripts/live_walk/walk440.mjs
+REQ-441a ALREADY-ON-DEV app/frontend/test/c47pin_REQ-441a.test.mjs::"REQ-441a: the default is four workers; six use cases start four at once, never more" + app/frontend/test/ui/c65wk1_REQ-441a-443.ui.test.mjs (17 pass with 457a files) | walk app/scripts/live_walk/walk441a.mjs
+REQ-457a ALREADY-ON-DEV app/frontend/test/ui/buildWizardSteps.test.mjs (Standard = How to build, What, Look, Build; header names REQ-457a) | walk app/scripts/live_walk/walk457a.mjs
