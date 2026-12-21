@@ -2747,12 +2747,12 @@ function registerImplementRoutes(app, deps) {
   // REQ-389: the Table Scope a wizard preview reads through. The Data step names its choice (asked); with none, the Discover run's scope.
   // c128b1 (REQ-1389): the session row the App reads for one request is read once (the Data Filters and the use case's business name came from two reads of it).
   const sessionRows = new WeakMap();
-  async function sessionRowOf(req, warehouseId, catalog, schema, sid) {
+  async function sessionRowOf(req, token, warehouseId, catalog, schema, sid, fetchRow) { // the caller names the App token and the reader at the place of use (REQ-593a)
     const key = `${warehouseId}|${catalog}|${schema}|${sid}`;
     const kept = sessionRows.get(req) || new Map();
     sessionRows.set(req, kept);
     if (!kept.has(key)) {
-      const read = appTokenOf(req).then((token) => fetchInspireSessionWidgetRow(req.dbHost, token, warehouseId, catalog, schema, sid));
+      const read = Promise.resolve(fetchRow(req.dbHost, token, warehouseId, catalog, schema, sid));
       kept.set(key, read);
       read.catch(() => kept.delete(key));
     }
@@ -2760,7 +2760,7 @@ function registerImplementRoutes(app, deps) {
   }
   async function launchScopesOf(req, warehouseId, asked, sid = sessionIdOf(req)) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
-    const session = await sessionRowOf(req, warehouseId, catalog, schema, sid);
+    const session = await sessionRowOf(req, await appTokenOf(req), warehouseId, catalog, schema, sid, fetchInspireSessionWidgetRow);
     if (!session) throw I.badRequest(`No go/inspire session ${sid} is in this go/inspire database, so go/inspire cannot read its Data Filters.`, 404);
     return previewScopesOf(asked, parseTableScopeText(session.table_scope).scopes);
   }
@@ -3006,17 +3006,17 @@ function registerImplementRoutes(app, deps) {
   // D-C52-19: `low` (the anchor and its factor top-up) asks a reasoning-family model for reasoning_effort low; plan and review do not.
   // c128b1 (REQ-1389): one request's model calls (anchor, plan, reviews) read the endpoint list once, and a route that is going to ask the model starts that read
   // with its other reads, so the list is not a round of its own in front of the first model call.
-  function chatModelListOf(req, token) {
-    req.chatModelList = req.chatModelList || appChatModels(chatCall(req, token), {});
+  function chatModelListOf(req, call) {
+    req.chatModelList = req.chatModelList || appChatModels(call, {});
     return req.chatModelList;
   }
   function warmChatModels(req) {
-    appTokenOf(req).then((token) => chatModelListOf(req, token)).catch(() => {}); // askChatModelOnce reads the same promise and answers its failure
+    appTokenOf(req).then((token) => chatModelListOf(req, chatCall(req, token))).catch(() => {}); // askChatModelOnce reads the same promise and answers its failure
   }
   async function askChatModelOnce(req, messages, maxTokens, low = false) {
     try {
       const token = await appTokenOf(req);
-      const { names, listed, reason, served = {} } = await chatModelListOf(req, token);
+      const { names, listed, reason, served = {} } = await chatModelListOf(req, chatCall(req, token));
       if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
       // FX-46 (D13/D20): the first listed model may be one the App cannot query or that rejects the call; the next ready ones are tried
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
@@ -3067,7 +3067,7 @@ function registerImplementRoutes(app, deps) {
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const track = await appTokenOf(req);
       const [row, business_name] = await Promise.all([loadUseCase(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req), useCaseId),
-        sessionRowOf(req, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '')]);
+        sessionRowOf(req, track, warehouseId, catalog, schema, sessionIdOf(req), fetchInspireSessionWidgetRow).then((s) => String((s && s.business_name) || ''), () => '')]);
       return { id: useCaseId, use_case: (row && (row.user_use_case_name || row.use_case)) || useCaseId, statement: row && row.statement, business_value: row && row.business_value, business_name };
     } catch {
       return { id: useCaseId, use_case: useCaseId, business_name: '' };
