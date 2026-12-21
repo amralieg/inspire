@@ -34,8 +34,7 @@ test('runs#12 B5 D3: a running run shows an outlined destructive "Stop this run"
     const stop = hero(ui.page).getByRole('button', { name: 'Stop this run' });
     await stop.waitFor({ timeout: 15000 });
     assert.equal(await stop.getAttribute('data-variant'), 'danger');
-    await ui.page.getByRole('button', { name: /^More$/ }).click();
-    assert.equal(await ui.page.getByRole('menuitem', { name: 'Stop this run' }).count(), 0, 'not duplicated in More');
+    assert.equal(await ui.page.getByRole('button', { name: 'Stop this run' }).count(), 1, 'one Stop on the page, not duplicated (REQ-1546: the More menu is gone)');
   } finally { await ui.close(); }
 });
 

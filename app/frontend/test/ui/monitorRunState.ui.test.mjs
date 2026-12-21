@@ -51,7 +51,8 @@ for (const [label, run, title] of [
       await card(page).getByText(title, { exact: true }).waitFor({ timeout: 15000 });
       await steps(page).waitFor({ timeout: 15000 });
       assert.match(await steps(page).innerText(), /2 stages · 2 steps/);
-      assert.match(await card(page).innerText(), /Acme Retail, started /, 'the ended run is named by its business');
+      // REQ-1543: the Monitor title is the run name; the "business, started ..." line is gone, so the ended run is named by its title.
+      assert.equal(await page.getByRole('heading', { level: 1, name: 'Inspire Discover' }).count(), 1, 'the ended run is named by its run name in the title');
       const read = backend.reads.session;
       assert.ok(read >= 1);
       await page.waitForTimeout(4500);

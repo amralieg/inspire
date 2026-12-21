@@ -84,7 +84,7 @@ const frameFacts = (anchor) => anchor.evaluate((el) => {
 const PAGES = [
   ['Monitor (brief M)', async () => {
     const ui = await openUi('monitor', {}, '', { mount: monitorBackend(liveSteps(), LIVE) });
-    return { ui, anchor: ui.page.getByRole('heading', { level: 1, name: 'Monitor' }) };
+    return { ui, anchor: ui.page.getByRole('heading', { level: 1, name: 'Inspire Discover' }) }; // REQ-1543: the Monitor title is the run name
   }],
   ['Review (brief R1)', async () => {
     const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount });

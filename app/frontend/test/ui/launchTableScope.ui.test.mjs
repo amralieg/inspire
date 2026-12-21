@@ -340,6 +340,17 @@ test('Load groups on a second column reads only the rows inside the groups alrea
   }
 });
 
+// REQ-1561b: 9918e217a moved the REQ-305 tests to req305_launchTableScope but left this caller without its helper (same body as there).
+async function pickThen(page, pick) {
+  await page.getByPlaceholder(BUSINESS).fill('Acme');
+  await pick(page);
+  await idle(page);
+  await page.getByRole('button', { name: /Advanced Settings/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
+  await search(page).waitFor({ timeout: 15000 });
+  await findColumn(page, 'brand_name');
+}
+
 test('a picked schema: a filter on one of its tables reaches the run under catalog.schema.table', async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;

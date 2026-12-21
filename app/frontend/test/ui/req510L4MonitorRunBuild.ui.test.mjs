@@ -39,11 +39,10 @@ test('Monitor (REQ-511 design): Stop this run and Run log live in More, no secon
     await page.locator('[data-monitor-hero][data-state="running"]').first().waitFor({ timeout: 25000 });
     assert.equal(await shownOutsideMenus(page.getByRole('button', { name: /Stop this run/ })), 1, 'Stop is one visible header button (REQ-608 runs#12)');
     assert.equal(await shownOutsideMenus(page.getByRole('button', { name: /^(Show|Hide) the run log$/ })), 0, 'the run log is not a second inline button');
-    const items = await itemsOf(page, page, /^More$/);
-    assert.ok(items && !items.includes('Stop this run'), `Monitor More no longer holds "Stop this run" (got ${JSON.stringify(items)})`);
-    assert.ok(items.includes('Run log'), `Monitor More holds "Run log" (got ${JSON.stringify(items)})`);
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Run log' }).click();
+    // REQ-1546: the More menu is gone; Run log is a visible button and Stop this run stays the one header Stop.
+    assert.equal(await page.getByRole('button', { name: /^More$/ }).count(), 0, 'Monitor has no More menu (REQ-1546)');
+    assert.equal(await shownOutsideMenus(page.getByRole('button', { name: 'Run log' })), 1, 'Monitor shows "Run log" as one visible button (REQ-1546)');
+    await page.getByRole('button', { name: 'Run log' }).click();
     await page.locator('pre[aria-label="Run log"]').first().waitFor({ timeout: 10000 });
     const f = await screenFacts(page);
     // Measured on the REQ-511 design with the run log open (one step, running): 72 words, cap 80. The standalone-Stop and run-log-button asserts above are the fail-pre guard.
