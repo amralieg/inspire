@@ -261,6 +261,7 @@ test('(g4) a step whose rows cannot be drawn is hidden in the drawer stack, neve
   const stack = page.locator('[data-focus-stack]');
   await stack.waitFor();
   assert.equal(await stack.getByText('No data to draw').isVisible().catch(() => false), false);
+  await stack.locator('[data-viz="gauge"] svg').first().waitFor({ timeout: 15000 }).catch(() => {}); // the chart code loads in its own chunk
   assert.equal(await stack.locator('[data-viz="gauge"] svg').count(), 1, 'the other charts still draw');
   await context.close();
 });
