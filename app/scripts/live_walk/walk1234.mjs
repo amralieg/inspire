@@ -1,7 +1,7 @@
 // REQ-1234 (REQ-585 R9): pressing Next on the table tree (Classify) step keeps the Discover wizard open and moves it to the Links step.
 // Usage: --tables catalog.schema.t1,catalog.schema.t2,... (at least two the walk identity and the App can read). Never launches a run: the walk stops on the Links step (the runSpec screenshot shows it).
 import { checks, main } from './rowwalk.mjs';
-import { tickTables, waitNextEnabled } from './walkpick.mjs';
+import { expandSchemaName, tickTables, waitNextEnabled } from './walkpick.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { settle } from './walklib.mjs';
 
@@ -22,7 +22,7 @@ export const spec = {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${cat}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${sch}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: expandSchemaName(sch) }).click(); await settle(page, 3000);
     await tickTables(page, tables, ''); await settle(page, 3000);
     await next('data');
     await page.locator('[data-wiz-step=tree]').waitFor({ state: 'visible', timeout: 60000 }); await page.waitForTimeout(4000);

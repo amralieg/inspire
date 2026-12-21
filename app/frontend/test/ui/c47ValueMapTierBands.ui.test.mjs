@@ -30,7 +30,7 @@ test('C47-B13: value map has 3 dashed wave curves and the tier names Invest, Pla
   const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount });
   try {
     const { page } = ui;
-    await toView(page, 'Overview');
+    await toView(page, 'Value Map');
     const map = page.getByRole('region', { name: 'Value map' });
     await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
     const m = await map.evaluate((el) => {
@@ -49,7 +49,7 @@ test('C47-B14: every bubble sits inside the band of its own tier, and that tier 
   const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount });
   try {
     const { page } = ui;
-    await toView(page, 'Overview');
+    await toView(page, 'Value Map');
     const map = page.getByRole('region', { name: 'Value map' });
     await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
     const radii = TIER_RADII; const pw = TIER_PW;

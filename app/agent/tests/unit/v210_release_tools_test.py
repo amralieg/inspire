@@ -115,6 +115,42 @@ def test_prep_goes_on_to_the_workspace_for_the_scratch_app(release_tool):
     assert w.workspace.made == ["delete", "mkdirs"]
 
 
+def test_prep_points_the_installer_at_its_stamped_release_not_at_a_dry_run_key(release_tool, monkeypatch):
+    # REQ-1442: the installer refuses a release setting that is not its own stamped tag, so a "-dry" staging key must not reach it.
+    install = release_tool.load("rc_install")
+    monkeypatch.setattr(install, "workspace", types.SimpleNamespace(ImportFormat=types.SimpleNamespace(SOURCE=1, RAW=2),
+                                                                    Language=types.SimpleNamespace(PYTHON=3)))
+    work = release_tool.root / "work" / "v0.0.1-rc.1-dry"
+    (work / "release").mkdir(parents=True)
+    (work / "release" / "inspire_installer.py").write_text('RELEASE_TAG = "v0.0.1-rc.1"\nINTERNET_BLOCKED = False\n', encoding="utf-8")
+    seen = {}
+
+    class Workspace:
+        def delete(self, *a, **k):
+            pass
+
+        def mkdirs(self, *a, **k):
+            pass
+
+        def import_(self, *a, **k):
+            pass
+
+        def upload(self, path, data, **k):
+            seen[path] = data
+            raise RuntimeError("stop here")
+
+    with pytest.raises(RuntimeError, match="stop here"):
+        install.prep(types.SimpleNamespace(workspace=Workspace()), "v0.0.1-rc.1-dry", "/Users/me/x", "scratch-app", work)
+    (data,) = seen.values()
+    assert json.loads(data)["release"].endswith("/releases/download/v0.0.1-rc.1")
+
+
+def test_release_base_of_a_dry_run_tag_is_the_installers_own_release_tag(release_tool):
+    install = release_tool.load("rc_install")
+    assert install.release_base("v1.6.2-rc.9-dry").endswith("/releases/download/v1.6.2-rc.9")
+    assert install.release_base("v1.6.2-rc.9").endswith("/releases/download/v1.6.2-rc.9")
+
+
 def test_a_scratch_app_listed_as_protected_is_still_refused(release_tool):
     release_tool.settings["protected_apps"].append("scratch-app")
     install = release_tool.load("rc_install")
@@ -446,7 +482,7 @@ def _verify_stage(release_tool, monkeypatch, run_result, defaults):
                                                            encoding="utf-8")
     me = types.SimpleNamespace(user_name="me")
     monkeypatch.setattr(install, "WorkspaceClient", lambda config: types.SimpleNamespace(
-        current_user=types.SimpleNamespace(me=lambda: me), jobs=types.SimpleNamespace(get_run=None)), raising=False)
+        current_user=types.SimpleNamespace(me=lambda: me), jobs=types.SimpleNamespace(get_run=None), apps=types.SimpleNamespace(get=lambda name: types.SimpleNamespace(name=name))), raising=False)
     monkeypatch.setattr(install.rc_settings, "require_tools", lambda *a, **k: None)
     state = types.SimpleNamespace(result_state=types.SimpleNamespace(value=run_result) if run_result else None)
     monkeypatch.setattr(install, "retried", lambda call, run_id: types.SimpleNamespace(state=state, start_time=0, end_time=37000))
@@ -695,3 +731,22 @@ def test_t61402_a_dry_run_keeps_a_out_and_report_and_drops_b_and_the_scratch(rel
         assert (work / kept).exists(), kept
     with pytest.raises(SystemExit):
         release.prune_dry("v1.6.2-rc.6")
+
+
+def _third_party_lines():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "release", "reviewed_leak_lines.json")
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name_still_fails(release_tool):
+    release_tool.settings["extra_leak_pattern"] = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+    lines = _third_party_lines()
+    assert len(lines) == len(set(lines)) and all(line.strip() for line in lines)
+    assert "reviewed_leak_lines" not in release_tool.settings  # the reviewed file in the repo is read by the scan itself
+    release = release_tool.load("rc_release")
+    listed = _release(release_tool.root / "work" / "r1" / "release", "\n".join(lines))
+    assert release.leak_scan(listed, "notes") == []
+    planted = _release(release_tool.root / "work" / "r2" / "release", "write to someone@secret-host.io today")
+    hits = release.leak_scan(planted, "notes")
+    assert len(hits) == 1 and "someone@secret-host.io" in hits[0]

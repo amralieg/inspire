@@ -66,7 +66,7 @@ function ConsultantCard({ counts }) {
   );
 }
 
-export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings }) {
+export default function RunHeader({ tabs, title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings }) {
   const showConsultant = consultantPrefs().enabled && counts?.mvps !== null; // c35: no figure until the MVP count has loaded, so it never reads low then jumps
   const [why, setWhy] = useState(false);
   return (
@@ -74,7 +74,10 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
         <div data-run-heading="" className="min-w-0">
           <p className={CAP}>This run</p>
-          <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={title || undefined}>{title}</h2>
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+            <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={title || undefined}>{title}</h2>
+            {tabs && <div data-run-tabs="" className="min-w-0">{tabs}</div>}
+          </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-text-secondary">
             <span data-run-business="">{business}</span>
             {dateText && <span>· {dateText}</span>}

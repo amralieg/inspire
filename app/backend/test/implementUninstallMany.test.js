@@ -21,10 +21,14 @@ const built = (id, name, app) => ({
 const A = built('N01-U01', 'Predict churn', 'churn-desk');
 const B = built('N01-U02', 'Forecast demand', 'churn-desk');
 const C = built('N01-U03', 'Rank leads', 'leads-desk');
-const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn' }, { id: 'N01-U02', use_case: 'Forecast demand' }, { id: 'N01-U03', use_case: 'Rank leads' }, { id: 'N01-U04', use_case: 'Never built' }];
+// REQ-1469: a version built with a vibe still uninstalls: the Uninstall version does not copy that action.
+const V = { ...built('N01-U05', 'Vibed', 'leads-desk'),
+  spec_json: JSON.stringify(I.validateImplementSpec({ use_case_id: 'N01-U05', use_case_name: 'Vibed', vibes: 'Show the top accounts by risk',
+    config: { warehouse_id: 'wh1', result_table: 'main.inspire.n01_u05_out' }, outputs: { dashboard: true, inspire_url: 'https://inspire.example.com' } }).spec) };
+const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn' }, { id: 'N01-U02', use_case: 'Forecast demand' }, { id: 'N01-U03', use_case: 'Rank leads' }, { id: 'N01-U04', use_case: 'Never built' }, { id: 'N01-U05', use_case: 'Vibed' }];
 
 async function post(route, body) {
-  const made = makeApp({ history: [A, B, C], registry: [A, B, C], useCases: USE_CASES,
+  const made = makeApp({ history: [A, B, C, V], registry: [A, B, C, V], useCases: USE_CASES,
     appsByName: { 'churn-desk': { name: 'churn-desk', url: 'https://churn-desk.example.com' }, 'leads-desk': { name: 'leads-desk', url: 'https://leads-desk.example.com' } } });
   const srv = await listen(made.app);
   try {
@@ -54,6 +58,12 @@ test('uninstall-one queues one Uninstall version and run, the same version the s
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.specs.map((s) => [s.use_case_id, s.uninstall]), [['N01-U03', true]]);
   assert.equal(got.jobs.length, 1);
+});
+
+test('REQ-1469: uninstall-one of a version built with a vibe queues the Uninstall version (must-fail on the base: 400 "cannot also rebuild, vibe")', async () => {
+  const got = await post('uninstall-one', { use_case_id: 'N01-U05' });
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.deepEqual(got.specs.map((s) => [s.use_case_id, s.uninstall, s.vibes]), [['N01-U05', true, undefined]]);
 });
 
 test('a use case with nothing built fails on its own row, with a plain message', async () => {

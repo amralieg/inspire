@@ -34,7 +34,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
   if (page === 'ramp') {
     return (
       <div data-wizard-page="economics:ramp" className="space-y-3">
-        <p className="text-sm text-text-secondary">How much of the value you capture in each of the first 3 years.</p>
+        <p className="text-sm text-text-secondary">Share of the value you win each year.</p>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
           {ramp.map((r, i) => (
             <label key={i} className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
@@ -61,13 +61,13 @@ export default function StepEconomics({ page, answers, currency, projection, onE
       </div>
       {projection && (gross ? (
         <p data-gross-3y="" className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary">
-          Gross value over 3 years: <span className="font-semibold">{moneyText(currency, projection.gross_3y)}</span>. No cost is entered, so this is gross, not net.
+          Value over 3 years: <span className="font-semibold">{moneyText(currency, projection.gross_3y)}</span>. Add a cost to see your profit.
         </p>
       ) : (
         <>
           <ProjectionChart projection={projection} economics={economics} currency={currency} />
           <dl className="grid grid-cols-1 gap-2">
-            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-sm text-text-secondary">Net over 3 years</dt>
+            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-sm text-text-secondary">Profit over 3 years</dt>
               <dd data-net-3y="" className="text-lg font-extrabold tabular-nums">{moneyText(currency, projection.net_3y)}</dd></div>
           </dl>
         </>

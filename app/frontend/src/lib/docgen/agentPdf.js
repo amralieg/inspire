@@ -412,6 +412,7 @@ const W = 794;
 const H = 1123;
 const ROOM = 979; // A4 less the 19 mm top and bottom margins, in CSS px
 const CW = 680; // A4 less the 15 mm side margins
+const DIAGRAM_H = 520; // REQ-1538: 46% of the 1123 px page
 // C26 (REQ-563): the PDF's own type scale in CSS px, set for an executive reading a laptop at 100%: nothing under 11 px.
 const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 14, small: 13.4, label: 12, micro: 12 };
 
@@ -488,13 +489,19 @@ const charWidthOf = (ch) => {
 const CHAR_WIDTHS = new Map(); // Perf (W86): the height model asks for the same few hundred characters millions of times on a 600 use case catalog
 const charWidth = (ch) => { let w = CHAR_WIDTHS.get(ch); if (w === undefined) { w = charWidthOf(ch); CHAR_WIDTHS.set(ch, w); } return w; };
 const SAFETY = 1.06;
+const WORD_WIDTHS = new Map();
 const ZOOM_MAX = 1.06;
 // Lines one text takes in a box of `width` px at `size` px (bold and capitals are wider; letter spacing adds per character).
 export function linesOf(text, size, width, { bold = false, upper = false, spacing = 0 } = {}) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (!s) return 0;
   const scale = size * (bold ? 1.08 : 1) * SAFETY;
-  const wordWidth = (w) => [...(upper ? w.toUpperCase() : w)].reduce((a, ch) => a + charWidth(ch) * scale + spacing, 0);
+  // Perf (REQ-806): a word's width is summed once per scale, spacing and case (the same sum, in the same order), as a catalog repeats its words.
+  const key = `${scale},${spacing},${upper}`;
+  let known = WORD_WIDTHS.get(key);
+  if (!known) { if (WORD_WIDTHS.size > 64) WORD_WIDTHS.clear(); known = new Map(); WORD_WIDTHS.set(key, known); }
+  if (known.size > 100000) known.clear();
+  const wordWidth = (w) => { let v = known.get(w); if (v === undefined) { v = [...(upper ? w.toUpperCase() : w)].reduce((a, ch) => a + charWidth(ch) * scale + spacing, 0); known.set(w, v); } return v; };
   const space = charWidth(' ') * scale + spacing;
   let lines = 1; let x = 0;
   for (const word of s.split(' ')) {
@@ -694,12 +701,12 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH })).join('')}</div>`, h: chH + 14 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
+  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot]; // REQ-593g-2: the projection is never dropped, a crowded page cuts its lists instead
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,
-  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go, the projection goes,
-  if (drop >= 5 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
+  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 4) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go (the projection stays),
+  if (drop >= 4 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
@@ -756,7 +763,6 @@ function sections(m) {
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const shown = execShown(m, notices.length); // C28: a non-English summary is the translated story paragraphs, else the translated session summary
   const stats = statsTable(m.headline, b, 'big');
-  const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
   const part = (key, lines, size = F.body + 1) => { const ps = para(lines, size, CW, 1.62); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^<p /, `<p style="font-size:${size}px" `).replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
@@ -780,7 +786,10 @@ function sections(m) {
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
   // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
   if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-    { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
+    { html: `<div class="pcharts">${portfolioChartSvg('quality-mix', m.ranked, { w: CW, h: ph2 })}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
+  // REQ-1538: the use case diagram (priority graph) is the full text width and at least 45% of the page height, on a page of its own (the purpose page kind, so the section order holds).
+  // The diagram needs no purpose text, so a non-English run without a translated purpose still gets it.
+  flow(out, 'purpose', { head: heading('purpose', T('doc_purpose_kicker'), T('doc_portfolio_glance')), blocks: [{ html: `<div class="pcharts">${portfolioChartSvg('matrix', m.ranked, { w: CW, h: DIAGRAM_H })}</div>`, h: DIAGRAM_H + 18 }], extra: { section: 'purpose' } });
   // How to read
   const half = CW / 2 - 6 - 28;
   const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');
@@ -1097,6 +1106,12 @@ function vectorPdfSink() {
 }
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
+export const LAYOUT_PASS = 16; // pages laid out in one browser pass (measured: 16 a pass is about a fifth faster than one)
+// Perf (REQ-806): the pages of svgs laid out LAYOUT_PASS at a time when the layout can lay out many in one pass (pdfLayout), else one at a time.
+async function* layoutPasses(layout, svgs) {
+  const many = layout.many ?? (async (list) => { const got = []; for (const svg of list) got.push(await layout(svg)); return got; });
+  for (let at = 0; at < svgs.length; at += LAYOUT_PASS) yield* await many(svgs.slice(at, at + LAYOUT_PASS));
+}
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
   const pdf = layout ? vectorPdfSink() : null; // started first: it loads while the pages are cut
   await new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -1104,7 +1119,10 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   const svgs = pagesOf(m).map((p) => p.svg);
   const { pdfFromImages, winAnsi } = await import('./pdfDoc.js');
   const lines = svgs.map(pageTextLines);
-  const drawable = !lines.some((ls) => ls.some((l) => [...l].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost)));
+  // Perf (REQ-806): each distinct character is checked once (a 600 use case catalog has about a million characters and under two hundred distinct ones).
+  const chars = new Set();
+  for (const ls of lines) for (const l of ls) for (const c of l) chars.add(c);
+  const drawable = ![...chars].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost);
   let vector = null; let raster = null;
   if (layout && !m.rtl && drawable) {
     const pages = [];
@@ -1112,8 +1130,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
 
     await pdf.started;
     try {
-      for (const svg of svgs) {
-        const page = await layout(svg);
+      for await (const page of layoutPasses(layout, svgs)) {
         // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
         page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
         pdf.add(page); pages.push(page);
@@ -1127,8 +1144,9 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
-    const links = [];
-    try { for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []); } finally { layout?.done?.(); }
+    const links = svgs.map(() => []);
+    const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
+    try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }
     raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl);
     if (raster.length <= maxBytes) return raster;
   }

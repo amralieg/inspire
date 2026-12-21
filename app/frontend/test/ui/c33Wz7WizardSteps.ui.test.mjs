@@ -13,7 +13,7 @@ const FACTORS = [
   { id: 'satisfaction', label: 'Customer satisfaction', why: 'Happy customers come back.', likely_pct: 2, min_pct: -5, max_pct: 8 },
 ];
 const FACTOR_PLAN = { ...PLAN, economic_factors: FACTORS };
-const V4 = ['Data', 'Kinds', 'Each kind', 'Market and public data', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept'];
+const V4 = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
 const first = PLAN.drivers[0];
 const ROWS = [
   { id: 'a1', name: 'New branch network', how: 'pct', dir: 'up', value: 10, to: 'total', why: 'Six branches open in Q2' },
@@ -46,7 +46,7 @@ test('WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Nex
     await goTo(dialog, 'kinds');
     assert.deepEqual(await stepNames(dialog), V4);
     for (let i = 0; i < 5 && !(await dialog.locator('[data-wizard-page="factors"]').count()); i += 1) { await next(dialog); await dialog.locator('[data-wizard-page]').first().waitFor(); }
-    for (const marker of ['factors', 'adjustments', 'economics:ramp', 'story:draft']) {
+    for (const marker of ['factors', 'macro:offer', 'adjustments', 'economics:ramp', 'story:draft']) {
       await landOn(dialog, marker);
       if (marker !== 'story:draft') await next(dialog);
     }
@@ -57,7 +57,7 @@ test('WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Nex
   try {
     const dialog = await openWizard(plain.page, plain.card);
     await goTo(dialog, 'kinds');
-    assert.deepEqual(await stepNames(dialog), V4.filter((n) => n !== 'Market and public data'));
+    assert.deepEqual(await stepNames(dialog), V4.filter((n) => n !== 'Market factors' && n !== 'Outside data'));
   } finally { await plain.ui.close(); }
 });
 

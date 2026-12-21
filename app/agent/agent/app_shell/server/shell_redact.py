@@ -225,7 +225,7 @@ def _redact_code_value(value: str) -> bool:
     if not _REDACT_VALUE_CHAR_RE.search(value) or value in inspire_redact_secrets.__defaults__[-1]:
         return True
     _redact_code_words()
-    return value in _REDACT_CODE_WORDS["quoted"]
+    return value in _REDACT_CODE_WORDS["quoted"] or value in globals().get("INSPIRE_CONTRACT_EXAMPLES", ())
 
 
 INSPIRE_ISO_TIME_RE = _redact_re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?"

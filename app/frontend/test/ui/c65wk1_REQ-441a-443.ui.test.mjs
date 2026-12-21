@@ -7,12 +7,12 @@ import { REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
 
-async function openHeld(size) {
+async function openHeld(size, take = Infinity) {
   const inflight = { now: 0, peak: 0, asked: [] };
   let release = () => {};
   const gate = new Promise((r) => { release = r; });
-  const useCases = SCORED.domains.flatMap((d) => d.use_cases).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
-  const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: SCORED }, '', { mount: (app) => {
+  const useCases = SCORED.domains.flatMap((d) => d.use_cases).slice(0, take).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
+  const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: take === Infinity ? SCORED : { ...SCORED, domains: [{ ...SCORED.domains[0], use_cases: SCORED.domains[0].use_cases.slice(0, take) }] } }, '', { mount: (app) => {
     mountReview(app);
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.post('/api/inspire/value/case-plan', async (req, res) => {
@@ -78,5 +78,16 @@ test('REQ-443: Open on the value bar lands on the use case being calculated', as
     await landed.waitFor({ timeout: 5000 });
     assert.ok(inflight.asked.includes(await landed.getAttribute('data-use-case-id')), 'Open lands on a use case that is being calculated');
     assert.ok(await landed.isVisible(), 'the card is on screen');
+  } finally { release(); await ui.close(); }
+});
+
+// REQ-1552: the first value run on a session (one use case with no saved value) shows "n of N" while it runs, as later runs do.
+test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count while it runs', async () => {
+  const { ui, release } = await openHeld({ width: 1440, height: 900 }, 1);
+  const { page } = ui;
+  try {
+    const progress = page.locator('[data-value-run-progress]');
+    await progress.waitFor({ timeout: 15000 });
+    assert.match(await progress.locator('[data-value-run-label]').innerText(), /0 of 1 calculated/, 'the first run says how far it is');
   } finally { release(); await ui.close(); }
 });

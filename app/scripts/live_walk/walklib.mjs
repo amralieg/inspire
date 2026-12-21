@@ -1,6 +1,7 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
-import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { currentToken } from './walkToken.mjs';
+export { currentToken };
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -26,6 +27,7 @@ const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 
 export async function launch() {
   if (!APP || !TOKEN) throw new Error('WALK_APP and WALK_TOKEN must be set');
+  const { chromium } = await import('playwright'); // loaded on launch, so a fixture test can import this file without the browser package
   return chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 }
 
@@ -37,17 +39,22 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     viewport: { width: vp.width, height: vp.height },
     isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch, deviceScaleFactor: vp.deviceScaleFactor || 1,
     colorScheme: theme,
-    extraHTTPHeaders: { Authorization: `Bearer ${TOKEN}` },
+    extraHTTPHeaders: { Authorization: `Bearer ${currentToken()}` },
   });
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
-  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [] };
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(scrub(m.text()).slice(0, 400)); });
   page.on('pageerror', (e) => log.pageErrors.push(scrub(e.message).slice(0, 400)));
   page.on('response', (r) => {
     const u = new URL(r.url());
-    if (u.host === appHost && r.status() >= 400) log.badResponses.push(`${r.status()} ${r.request().method()} ${u.pathname}`);
+    if (u.host === appHost && r.status() >= 400) {
+      const entry = `${r.status()} ${r.request().method()} ${u.pathname}`;
+      log.badResponses.push(entry);
+      // a refusal's own words (who was refused, which table) are the diagnosis; kept apart so the row line stays short
+      r.text().then((t) => { log.badBodies.push(`${entry} :: ${scrub(t).replace(/\s+/g, ' ').slice(0, 300)}`); }).catch(() => {});
+    }
   });
   page.on('requestfailed', (r) => {
     const u = new URL(r.url());

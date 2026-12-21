@@ -12,19 +12,19 @@ const READ_POSTS = new Set(['page', 'records', 'overview', 'my_work']);
 export const readsOnly = (method, path) => method === 'GET' || READ_POSTS.has(path);
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-async function send(method, path, body, again = readsOnly(method, path)) {
+async function send(method, path, body, again = readsOnly(method, path), extra = null) {
   let response;
   try {
     response = await fetch(`./api/${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: body ? { 'Content-Type': 'application/json', ...extra } : undefined,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
     });
   } catch (err) {
     if (again) {
       await pause(RETRY_WAIT_MS);
-      return send(method, path, body, false);
+      return send(method, path, body, false, extra);
     }
     const error = new Error(UNREACHABLE_TEXT);
     error.status = 0;
@@ -33,7 +33,7 @@ async function send(method, path, body, again = readsOnly(method, path)) {
   }
   if (!response.ok && again && RETRY_STATUSES.includes(response.status)) {
     await pause(RETRY_WAIT_MS);
-    return send(method, path, body, false);
+    return send(method, path, body, false, extra);
   }
   if (!response.ok) {
     let message = `The App answered HTTP ${response.status}`;
@@ -68,10 +68,10 @@ export const waitingError = (data) => {
   error.detail = data;
   return error;
 };
-const json = async (method, path, body) => {
+const json = async (method, path, body, extra = null) => {
   let data;
   try {
-    data = await (await send(method, path, body)).json();
+    data = await (await send(method, path, body, undefined, extra)).json();
   } catch (error) {
     // REQ-313: a write the warehouse refuses answers 403 with the waiting state; its body opens the Permission Required dialog too.
     if (error?.detail?.state === WAITING_FOR_ACCESS_CODE) throw waitingError(error.detail);
@@ -149,14 +149,18 @@ const VALUE_NAMED_ACTIONS = ['update', 'done', 'snooze'];
 // C72-GENAPP-NODECISION: a saved decision tells the value chip to read the counter again, from every screen that decides.
 export const RECORD_ACTED = 'inspire:record-acted';
 const acted = (got) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(RECORD_ACTED)); return got; };
+const ROWS_HEADER = 'X-Inspire-Rows';
 export const actRecords = async (body) => {
-  const sent = { request_id: requestId(), ...body };
+  const { rows, ...rest } = body;
+  const sent = { request_id: requestId(), ...rest };
+  // REQ-257: asking for the written rows rides a header, so the act body keeps the contract shape.
+  const extra = rows === true ? { [ROWS_HEADER]: '1' } : null;
   if (VALUE_NAMED_ACTIONS.includes(sent.action)) delete sent.action;
   try {
-    return acted(await json('POST', 'records/act', sent));
+    return acted(await json('POST', 'records/act', sent, extra));
   } catch (err) {
     if (err?.status) throw err;
-    return acted(await json('POST', 'records/act', sent));
+    return acted(await json('POST', 'records/act', sent, extra));
   }
 };
 export const writeRecord = (kind, body) => (kind === 'act' ? actRecords(body) : json('POST', `records/${kind}`, body));

@@ -2292,7 +2292,7 @@ paths:
   /api/inspire/docs/save:
     post:
       tags: [Results]
-      summary: Save a document the Generate docs wizard made (REQ-503)
+      summary: Save a document the Strategy Docs wizard made (REQ-503)
       description: |
         Saves one file (png, pdf, pptx or xlsx) into the run's own generation path or a folder under it, with the App's token.
         The name must be a plain file name, the bytes must match the extension, and the file is at most 8 MB.
@@ -2524,6 +2524,7 @@ paths:
               type: object
               properties:
                 action: {type: string, enum: [check, grant]}
+                quiet: {type: boolean, description: 'When true, a built App that no longer exists (404) answers 200 with state unknown instead of 404.'}
       responses:
         '200':
           description: What the App still cannot read, and the grants that ran or failed
@@ -2532,7 +2533,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  state: {type: string, enum: [readable, unreadable]}
+                  state: {type: string, enum: [readable, unreadable, unknown, checking]}
                   tables: {type: array, items: {type: object}}
                   ran: {type: array, items: {type: string}}
                   failed: {type: array, items: {type: string}}

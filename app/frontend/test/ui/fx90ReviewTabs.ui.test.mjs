@@ -18,7 +18,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
     try {
       await cards(page).first().waitFor();
       assert.equal(await tablist(page).count(), 1, 'one tablist');
-      assert.deepEqual((await tablist(page).getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, '')), ['Use cases', 'Overview']);
+      assert.deepEqual((await tablist(page).getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, '')), ['Use cases', 'Overview', 'Value Map']);
       assert.equal(await tab(page, 'Use cases').getAttribute('aria-selected'), 'true');
       assert.equal(await tab(page, 'Overview').getAttribute('aria-selected'), 'false');
       const boxes = await Promise.all(['Use cases', 'Overview'].map((n) => tab(page, n).boundingBox()));

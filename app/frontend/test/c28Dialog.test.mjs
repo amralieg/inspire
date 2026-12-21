@@ -1,4 +1,4 @@
-// C28 (REQ-567 REQ-570 REQ-572): the Generate docs dialog. Overall documents are Excel, PDF and PowerPoint only; the infographic is per use case,
+// C28 (REQ-567 REQ-570 REQ-572): the Strategy Docs dialog. Overall documents are Excel, PDF and PowerPoint only; the infographic is per use case,
 // Landscape or Portrait, with a style picker; the last step "Vibe your docs" carries a text and a logo that reach the options, the LLM calls and the covers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
