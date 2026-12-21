@@ -477,83 +477,31 @@ def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
     assert _args("--timeout", "600").timeout == 600
 
 
-def test_req1474_backend_with_declared_packages_is_submitted_and_its_node_and_npm_come_from_the_proxy(tmp_path):
-    """REQ-1474: the backend suite runs on serverless: a declared package.json no longer refuses the run, the runner installs an aarch64
-    node and npm from the internal proxy (the image's node is x86) and runs `npm ci` there."""
+def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
+    """REQ-1471: backend runs died MODULE_NOT_FOUND express (serverless has no npm, nothing installs app/backend packages); refuse before any run."""
     r = _runner()
-    assert not hasattr(r, "deps_refusal")
+    tree = TREE + ["app/backend/package.json"]
+    msg = r.deps_refusal("backend", tree)
+    assert msg and "GitHub-CI-only" in msg and "app/backend" in msg
+    assert r.deps_refusal("backend", tree + ["app/backend/node_modules/express/index.js"]) is None  # packages present: run
+    assert r.deps_refusal("backend", TREE) is None and r.deps_refusal("py", tree) is None
     api = FakeApi()
-    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
-              archiver=lambda rr, s, d: open(d, "w").close(), lister=lambda repo, sha: TREE + ["app/backend/package.json"])
-    assert api.posts
-    fetched, bins = [], tmp_path / "bin"
-    bins.mkdir()
-    (bins / "node").write_text("")
-
-    def fetch(name, version, dest):
-        fetched.append((name, version))
-        return str(tmp_path) if name == "npm" else str(tmp_path)
-
-    env, cli = r.provision_node(str(tmp_path), {"PATH": "/usr/bin"}, fetch=fetch, works=lambda e: str(bins) in e["PATH"])
-    assert [n for n, _ in fetched] == ["node-linux-arm64", "npm"] and env["PATH"].startswith(str(bins))
-    assert cli.endswith(os.path.join("bin", "npm-cli.js"))
-    fetched.clear()  # a working image node is kept: only npm is fetched
-    env, cli = r.provision_node(str(tmp_path), {"PATH": "/usr/bin"}, fetch=fetch, works=lambda e: True)
-    assert [n for n, _ in fetched] == ["npm"] and env["PATH"] == "/usr/bin"
-    calls = []
-    r.install_backend_deps("/b", {"X": "1"}, "/n/npm-cli.js", runner=lambda cmd, cwd, env: calls.append((cmd, cwd)) or (0, ""))
-    assert calls[0][0][:3] == ["node", "/n/npm-cli.js", "ci"] and r.NPM_PROXY in calls[0][0] and "--ignore-scripts" in calls[0][0]
-    assert "registry.npmjs.org" not in " ".join(calls[0][0])
-
-
-def test_req1474_the_npm_tarball_url_comes_from_the_registry_metadata_not_a_hand_built_path(tmp_path):
-    """REQ-1474: the hand-built <proxy>/npm/-/npm-10.9.2.tgz is 404 from serverless; the proxy serves the tarball only at the path its own
-    metadata names (versions[v].dist.tarball, here under a different path and a public host). Must-fail before the fix, must-keep after."""
-    import io
-    import json
-    import tarfile as tarlib
-    r = _runner()
-    served = "/npm/-/npm/-/npm-10.9.2.tgz"
-    buf = io.BytesIO()
-    with tarlib.open(fileobj=buf, mode="w:gz") as tf:
-        info = tarlib.TarInfo("package/bin/npm-cli.js")
-        info.size = 2
-        tf.addfile(info, io.BytesIO(b"//"))
-    seen = []
-
-    class Resp(io.BytesIO):
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-    def opener(req, timeout=0):
-        url = req.full_url
-        seen.append(url)
-        if url == r.NPM_PROXY + "/npm":
-            return Resp(json.dumps({"versions": {"10.9.2": {"dist": {"tarball": "https://registry.example.org" + served}}}}).encode())
-        if url == r.NPM_PROXY + served:
-            return Resp(buf.getvalue())
-        raise OSError("HTTP Error 404: Not Found: " + url)
-
-    folder = r.fetch_package("npm", "10.9.2", str(tmp_path), opener=opener)
-    assert os.path.isfile(os.path.join(folder, "bin", "npm-cli.js"))
-    assert seen == [r.NPM_PROXY + "/npm", r.NPM_PROXY + served] and all("registry.example.org" not in u for u in seen)
-    with pytest.raises(RuntimeError, match="resolving npm@9.9.9"):  # a version the metadata lacks names the metadata URL
-        r.fetch_package("npm", "9.9.9", str(tmp_path), opener=opener)
+    with pytest.raises(ValueError, match="GitHub-CI-only"):
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
+                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
+    assert api.posts == [] and api.calls == []
 
 
 def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_the_rest():
     """REQ-1471 guard through the CLI entry point: refused suites never create a run (must-fail), runnable ones still submit (must-keep)."""
     backend_pkgs = TREE + ["app/backend/package.json"]
-    for suite, tree in (("shell", TREE), ("frontend", TREE)):
+    for suite, tree in (("shell", TREE), ("frontend", TREE), ("backend", backend_pkgs)):
         api = FakeApi()
         with pytest.raises(ValueError, match="GitHub-CI-only"):
             ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                       archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
         assert api.posts == [] and api.calls == []
-    for suite, tree in (("py", TREE), ("backend", backend_pkgs)):  # py, and backend with its packages (REQ-1474): runnable
+    for suite, tree in (("py", TREE), ("backend", TREE)):  # backend without declared packages, and py: runnable
         api = FakeApi()
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                   archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
@@ -703,26 +651,3 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
-
-
-def test_req1474_a_shipped_node_bundle_is_extracted_and_nothing_is_installed(tmp_path):
-    import tarfile
-    r = _runner()
-    snap = tmp_path / "snap" / "repo.tgz"
-    snap.parent.mkdir()
-    snap.write_bytes(b"")
-    backend = tmp_path / "repo" / "backend"
-    backend.mkdir(parents=True)
-    work = tmp_path / "work"
-    work.mkdir()
-    assert r.use_node_bundle(str(snap), str(work), str(backend), {"PATH": "/usr/bin"}) is None  # no bundle: the old path decides
-    src = tmp_path / "src"
-    (src / "node").mkdir(parents=True)
-    (src / "node" / "node").write_text("#!/bin/sh\necho v22\n")
-    (src / "node_modules" / "dep").mkdir(parents=True)
-    (src / "node_modules" / "dep" / "index.js").write_text("")
-    with tarfile.open(snap.parent / "node_bundle.tgz", "w:gz") as tf:
-        tf.add(src / "node", arcname="node")
-        tf.add(src / "node_modules", arcname="node_modules")
-    env = r.use_node_bundle(str(snap), str(work), str(backend), {"PATH": "/usr/bin"})
-    assert env["PATH"].startswith(str(work / "bundle" / "node")) and (backend / "node_modules" / "dep" / "index.js").exists()

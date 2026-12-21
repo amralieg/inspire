@@ -13,7 +13,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -167,36 +166,12 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-NPM_PROXY = "https://npm-proxy.cloud.databricks.com"  # the internal package proxy (go/registry-access); reachable from here, 404 from serverless
-NODE_BUNDLE = "node_bundle.tgz"  # REQ-1474: beside repo.tgz; the runner installs nothing, it extracts this
-
-
-def build_node_bundle(repo, sha, dest, run=subprocess.run):
-    """REQ-1474: the aarch64 node binary plus the commit's app/backend node_modules (npm ci --ignore-scripts, linux/arm64 optional
-    packages), packed as node/node and node_modules/. Built here because serverless cannot reach the proxy."""
-    top = run(["git", "-C", repo, "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True).stdout.strip()
-    with tempfile.TemporaryDirectory() as td:
-        pack = os.path.join(td, "pack")
-        os.makedirs(os.path.join(pack, "node"))
-        for name in ("package.json", "package-lock.json"):
-            blob = run(["git", "-C", top, "show", "%s:app/backend/%s" % (sha, name)], check=True, capture_output=True).stdout
-            with open(os.path.join(pack, name), "wb") as f:
-                f.write(blob)
-        reg = ["--registry", NPM_PROXY]
-        run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--os=linux", "--cpu=arm64"] + reg, cwd=pack, check=True)
-        tgz = run(["npm", "pack", "node-linux-arm64@22.12.0", "--silent", "--pack-destination", td] + reg, cwd=td, check=True,
-                  capture_output=True, text=True).stdout.strip().splitlines()[-1]
-        run(["tar", "-xzf", os.path.join(td, tgz), "-C", td, "package/bin/node"], check=True)
-        shutil.copy(os.path.join(td, "package", "bin", "node"), os.path.join(pack, "node", "node"))
-        run(["tar", "-czf", dest, "-C", pack, "node", "node_modules"], check=True)
-
-
 def cancel_run(api):
     """Deleter for a submitted run (walk_teardown.cancel_when_live): an ended run is left alone, a live or unknown one is cancelled."""
     return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
 
 
-def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler=build_node_bundle):
+def submit(args, api, archiver=archive, lister=tree_paths, created=None):
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
@@ -210,12 +185,6 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
-    bundle = snap_dir + "/" + NODE_BUNDLE
-    if args.suite == "backend" and not api.exists(bundle):
-        with tempfile.TemporaryDirectory() as td:
-            local = os.path.join(td, NODE_BUNDLE)
-            bundler(args.repo, args.sha, local)
-            api.upload(bundle, local)
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))

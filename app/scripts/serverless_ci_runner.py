@@ -4,7 +4,6 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
-import json
 import os
 import platform
 import re
@@ -14,8 +13,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 
 SUITES = ("py", "installer", "backend", "shell", "frontend")
@@ -86,82 +83,14 @@ def node_refusal(suite, which=shutil.which):
     return None
 
 
-NPM_PROXY = "https://npm-proxy.cloud.databricks.com"  # the internal package proxy (go/registry-access); never the public registry
-NODE_PKG, NPM_PKG = ("node-linux-arm64", "22.12.0"), ("npm", "10.9.2")  # REQ-1474: the image's /usr/local/bin/node is x86 on an aarch64 host
-
-
-def node_works(env=None):
-    try:
-        return subprocess.run(["node", "--version"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).returncode == 0
-    except OSError:
-        return False
-
-
-HEADERS = {"User-Agent": "curl/8.5.0", "Accept": "*/*"}  # the proxy 404s urllib's default agent from serverless
-
-
-def resolve_tarball(name, version, proxy=NPM_PROXY, opener=urllib.request.urlopen):
-    """REQ-1474: the tarball URL comes from the registry metadata (versions[v].dist.tarball), never built by hand: a hand-built
-    <proxy>/npm/-/npm-<v>.tgz was 404 from serverless. The metadata path is kept and the host is the proxy."""
-    meta = "%s/%s" % (proxy, name.replace("/", "%2f"))
-    req = urllib.request.Request(meta, headers=dict(HEADERS, Accept="application/vnd.npm.install-v1+json"))
-    try:
-        with opener(req, timeout=120) as r:
-            tarball = json.load(r)["versions"][version]["dist"]["tarball"]
-    except Exception as e:
-        raise RuntimeError("resolving %s@%s from %s failed: %s: %s" % (name, version, meta, type(e).__name__, e)) from e
-    return proxy + urllib.parse.urlparse(tarball).path
-
-
-def fetch_package(name, version, dest, proxy=NPM_PROXY, opener=urllib.request.urlopen):
-    """Download name@version from the proxy and extract it; returns the `package/` folder."""
-    tgz = resolve_tarball(name, version, proxy, opener)
-    os.makedirs(dest, exist_ok=True)
-    path = os.path.join(dest, name.replace("/", "_") + ".tgz")
-    req = urllib.request.Request(tgz, headers=HEADERS)
-    try:
-        with opener(req, timeout=120) as r, open(path, "wb") as f:
-            shutil.copyfileobj(r, f)
-    except Exception as e:  # name the URL: the Jobs API returns only the exception text
-        raise RuntimeError("fetching %s failed: %s: %s" % (tgz, type(e).__name__, e)) from e
-    with tarfile.open(path) as tf:
-        tf.extractall(os.path.join(dest, name))
-    return os.path.join(dest, name, "package")
-
-
-def provision_node(work, env, fetch=fetch_package, works=node_works):
-    """REQ-1474: serverless ships an x86 node that cannot run on its aarch64 image and no npm. Returns (env, npm_cli_or_None) with a
-    working node first on PATH (an aarch64 node from the proxy when the image's one fails) and npm's own JS entry point."""
-    env = dict(env)
-    if not works(env):
-        bindir = os.path.join(fetch(NODE_PKG[0], NODE_PKG[1], os.path.join(work, "tools")), "bin")
-        os.chmod(os.path.join(bindir, "node"), 0o755)
-        env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
-        if not works(env):
-            return env, None
-    npm_dir = fetch(NPM_PKG[0], NPM_PKG[1], os.path.join(work, "tools"))
-    return env, os.path.join(npm_dir, "bin", "npm-cli.js")
-
-
-def install_backend_deps(backend, env, npm_cli, runner=None):
-    """`npm ci` of app/backend from the proxy, no install scripts. Returns (rc, output)."""
-    return (runner or run)(["node", npm_cli, "ci", "--registry", NPM_PROXY, "--ignore-scripts", "--no-audit", "--no-fund"], backend, env)
-
-
-def use_node_bundle(snapshot, work, backend, env):
-    """REQ-1474: the submitter ships node_bundle.tgz beside the snapshot (aarch64 node and app/backend node_modules); extract it and
-    put its node first on PATH, installing nothing. Returns the env, or None when there is no bundle."""
-    bundle = os.path.join(os.path.dirname(snapshot), "node_bundle.tgz")
-    if not os.path.exists(bundle):
-        return None
-    out = os.path.join(work, "bundle")
-    with tarfile.open(bundle) as tf:
-        tf.extractall(out)
-    shutil.copytree(os.path.join(out, "node_modules"), os.path.join(backend, "node_modules"), symlinks=True, dirs_exist_ok=True)
-    bindir = os.path.join(out, "node")
-    os.chmod(os.path.join(bindir, "node"), 0o755)
-    env = dict(env, PATH=bindir + os.pathsep + env.get("PATH", ""))
-    return env if node_works(env) else None
+def deps_refusal(suite, paths):
+    """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
+    died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
+    pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
+    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
+        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
+                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
+    return None
 
 
 def parse_shard(text):
@@ -212,6 +141,9 @@ def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusa
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
+    refusal = deps_refusal(suite, paths)
+    if refusal:
+        raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
     matched = select_paths(paths, suite, files_globs)
     if not matched:
@@ -317,22 +249,12 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    node_env = None
-    if suite == "backend":
-        node_env = use_node_bundle(snapshot, work, os.path.join(root, "app", "backend"), os.environ)
-        npm_cli = None
-        if node_env:
-            print("node bundle in use: %s" % run(["node", "--version"], root, node_env)[1].strip())
-        else:
-            node_env, npm_cli = provision_node(work, os.environ)
-        if node_env and node_env.get("PATH"):
-            os.environ["PATH"] = node_env["PATH"]
-        if npm_cli:
-            code, out = install_backend_deps(os.path.join(root, "app", "backend"), node_env, npm_cli)
-            print("npm ci rc=%d\n%s" % (code, out[-1500:]))
-            if code:
-                raise RuntimeError("npm ci of app/backend failed (rc=%d):\n%s" % (code, out[-3000:]))
     refusal = node_refusal(suite)
+    if refusal:
+        raise RuntimeError("REFUSED " + refusal)
+    backend = os.path.join(root, "app", "backend")
+    seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
+    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
@@ -370,7 +292,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd, node_env)
+        code, out = run(["node", "--test"] + rel, cwd)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
