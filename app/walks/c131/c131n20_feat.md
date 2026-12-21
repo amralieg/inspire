@@ -8,4 +8,4 @@ REQ-637 ALREADY-ON-DEV app/frontend/test/req637_638ClassifyLists.test.mjs (3 tes
 REQ-638 ALREADY-ON-DEV app/frontend/test/req637_638ClassifyLists.test.mjs (totals line and export exclusions) walk spec app/scripts/live_walk/walk637_638.mjs (not submitted)
 REQ-640 ALREADY-ON-DEV app/frontend/test/req640DomainsStream.test.mjs (3 tests pass) walk spec app/scripts/live_walk/walk640.mjs (not submitted)
 REQ-700-c27 ALREADY-ON-DEV app/agent/tests/unit/req700c27_signal_readout_test.py; frontend app/frontend/test/req700c27SignalGaps.test.mjs; walk spec app/scripts/live_walk/walk700c27.mjs (not submitted)
-STEP1 batch-1 proof: serverless_ci.py refuses the frontend suite (GitHub CI only); batch 1 had no py files. Py run for REQ-700-c27: see line below.
+STEP1 py proof: serverless run 5767970528152 (my-aws, sha f2cf0b03e, suite py, req700c27_signal_readout_test.py, submitted --no-wait); batch 1 had no py files; the frontend suite is refused by serverless_ci.py (GitHub CI is the proof)
