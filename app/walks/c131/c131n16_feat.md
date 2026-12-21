@@ -5,7 +5,7 @@ REQ-399 ALREADY-ON-DEV app/agent/agent/app_shell/web/test/req399ExplainInPlace.t
 REQ-405 ALREADY-ON-DEV app/backend/test/req405ModelAccess.test.js::model access preflight (20 pass with launchModelAccess.test.js)
 REQ-413 ALREADY-ON-DEV app/agent/tests/unit/req413_table_coverage_test.py::masters ride along, join groups, coverage gate (27 pass with req700c27_signal_readout_test.py)
 NOTE walk specs use selectors from the UI tests and were not run live; REQ-380 live proof needs a column with no values, REQ-405 and REQ-413 R6 need an installed build.
-STEP1 serverless py run my-gcp 601416549550342 sha 2315b58b05 files req413_table_coverage_test.py,req700c27_signal_readout_test.py (result: see STEP1RESULT line)
+STEP1 serverless py run my-gcp 601416549550342 sha 2315b58b05 files req413_table_coverage_test.py,req700c27_signal_readout_test.py (result: TERMINATED SUCCESS)
 REQ-580 ALREADY-ON-DEV app/agent/tests/unit/req580_alltables_test.py::test_1..test_6 (all-tables mode: no classifier, rule-only labels)
 REQ-591 ALREADY-ON-DEV app/agent/tests/unit/req591_stream_use_cases_test.py::test_a..test_must_keep [walk spec app/scripts/live_walk/walk591.mjs, not run; the data-run-state selector is a guess]
 REQ-593b ALREADY-ON-DEV superseded by REQ-593d in the ledger (Amr: "Supersedes REQ-593b"); proof is req593dReadableTables.test.js, no separate code
