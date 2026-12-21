@@ -1,3 +1,3 @@
-REQ-253 ALREADY-ON-DEV app/agent/tests/unit/req253_suite_reds_test.py (v161 preview, v168 done-today, v169 one-redaction suites) run 231463350913422 on my-aws (result pending at commit time); ledger also records serverless SUCCESS runs, full-suite re-run still owed
+REQ-253 FIXED d103a425c0 app/agent/tests/unit/req253_suite_reds_test.py (v169 one-redaction suite; before the fix serverless run 231463350913422 failed 4: the full-text batch worker returned its raw exception) run 790830664895706 on my-gcp (result pending at commit time); full-suite re-run still owed
 REQ-426 WALK-ONLY the App shell suite (node) is GitHub-CI-only, serverless refuses it; proof is the GitHub CI job of the accepted dev commit (ledger: DEV 34e38db4c, 0 failures)
-REQ-1558 ALREADY-ON-DEV app/agent/tests/test_req1558_deep_value_progress.py (deep_value stage mapping and progress steps in _deep_value_shortlist, 4 pass locally) run 231463350913422 on my-aws (result pending at commit time)
+REQ-1558 ALREADY-ON-DEV app/agent/tests/test_req1558_deep_value_progress.py (deep_value stage mapping and progress steps; 4 pass locally) run 790830664895706 on my-gcp (result pending at commit time)
