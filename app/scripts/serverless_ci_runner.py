@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tarfile
+import time
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -293,6 +294,12 @@ def main(sha, suite, shard, files_globs, snapshot):
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         code, out = run(["node", "--test"] + rel, cwd)
+    if use in ("py", "installer") and os.path.exists(junit):  # per-test proof: keep the full junit beside the snapshot (the exit value is only 4 KB)
+        try:
+            shutil.copy(junit, "%s/junit_%s_%d.xml" % (os.path.dirname(snapshot), shard.replace("/", "of"), int(time.time())))
+            print("JUNIT saved beside the snapshot")
+        except OSError as e:
+            print("JUNIT not saved: %s" % e)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
