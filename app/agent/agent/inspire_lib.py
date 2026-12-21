@@ -45840,8 +45840,16 @@ Start your response with the CSV header line: use_case_id,domain
             raise ValueError("The run plan's core tables were not found in the run's metadata: check the plan and the catalogs it names")
         result = list(self._all_tables_scope(scoped))
         (business_details, technical_details, business, technical, scores, categories, master, transactional, reference) = result
+        # REQ-1111: a core table is the user's pick, so it is a subject: a reference shape by the rules makes it MASTER, never REFERENCE
+        promoted = {t for t in reference if t.lower() in core}
+        for table in promoted:
+            categories[table] = self._RulesLabel("MASTER")
+        if promoted:
+            self.logger.info(f"[RUN-PLAN] {inspire_plural(len(promoted), 'core table')} the rules read as reference kept as subjects (master): "
+                             f"{', '.join(sorted(promoted)[:10])}")
+        master = set(master) | promoted
         moved = {t for t in business if t.lower() in context}
-        reference = set(reference) | moved
+        reference = (set(reference) - promoted) | moved
         for table in moved:
             categories[table] = "REFERENCE"
         self._reference_details_last = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" in moved]
