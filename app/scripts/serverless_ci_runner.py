@@ -148,6 +148,22 @@ def install_backend_deps(backend, env, npm_cli, runner=None):
     return (runner or run)(["node", npm_cli, "ci", "--registry", NPM_PROXY, "--ignore-scripts", "--no-audit", "--no-fund"], backend, env)
 
 
+def use_node_bundle(snapshot, work, backend, env):
+    """REQ-1474: the submitter ships node_bundle.tgz beside the snapshot (aarch64 node and app/backend node_modules); extract it and
+    put its node first on PATH, installing nothing. Returns the env, or None when there is no bundle."""
+    bundle = os.path.join(os.path.dirname(snapshot), "node_bundle.tgz")
+    if not os.path.exists(bundle):
+        return None
+    out = os.path.join(work, "bundle")
+    with tarfile.open(bundle) as tf:
+        tf.extractall(out)
+    shutil.copytree(os.path.join(out, "node_modules"), os.path.join(backend, "node_modules"), symlinks=True, dirs_exist_ok=True)
+    bindir = os.path.join(out, "node")
+    os.chmod(os.path.join(bindir, "node"), 0o755)
+    env = dict(env, PATH=bindir + os.pathsep + env.get("PATH", ""))
+    return env if node_works(env) else None
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -303,9 +319,15 @@ def main(sha, suite, shard, files_globs, snapshot):
     init_git(root)
     node_env = None
     if suite == "backend":
-        node_env, npm_cli = provision_node(work, os.environ)
-        if npm_cli:
+        node_env = use_node_bundle(snapshot, work, os.path.join(root, "app", "backend"), os.environ)
+        npm_cli = None
+        if node_env:
+            print("node bundle in use: %s" % run(["node", "--version"], root, node_env)[1].strip())
+        else:
+            node_env, npm_cli = provision_node(work, os.environ)
+        if node_env and node_env.get("PATH"):
             os.environ["PATH"] = node_env["PATH"]
+        if npm_cli:
             code, out = install_backend_deps(os.path.join(root, "app", "backend"), node_env, npm_cli)
             print("npm ci rc=%d\n%s" % (code, out[-1500:]))
             if code:
