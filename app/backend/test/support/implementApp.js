@@ -55,6 +55,8 @@ function withWire(state, deps) {
 }
 
 function makeApp(overrides = {}, { mount } = {}) {
+  // c128b1: overrides.trace (support/depthTrace.js) counts the calls of a route and the rounds they wait in.
+  const traced = (fn, kind, labelAt) => (overrides.trace ? overrides.trace.wrap((...a) => fn(...a), kind, labelAt) : fn);
   const sqlCalls = [];
   const fetches = [];
   const jobs = [];
@@ -211,7 +213,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       if (state.tokenKind) req.dbTokenKind = state.tokenKind;
       next();
     },
-    executeSql: async (_h, token, warehouse, sql, parameters, options) => {
+    executeSql: traced(async (_h, token, warehouse, sql, parameters, options) => {
       if (options && options.signal && options.signal.aborted) throw sqlCancelledError(null);
       if (state.sqlLatencyMs) await new Promise((done) => setTimeout(done, state.sqlLatencyMs));
       sqlCalls.push({ sql, parameters, token, warehouse, options });
@@ -340,9 +342,9 @@ function makeApp(overrides = {}, { mount } = {}) {
         if (sql === `SELECT * FROM ${table} LIMIT 0`) throw new Error(message);
       }
       return { rows: [] };
-    },
+    }, 'sql', 3),
     sqlResultToObjects,
-    dbFetch: dbFetchImpl,
+    dbFetch: traced(dbFetchImpl, 'fetch', 2),
     fetchInspireSessionWidgetRow: async () => { state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
     notebookParamsFromSessionForGenerateRun: (session, sid) => ({
       '15_operation': 'Implement Use Cases',
