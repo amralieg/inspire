@@ -22,7 +22,7 @@ SUITE_ROOT = {
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
-    "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
+    "frontend": ("app/frontend/test", ("*.test.mjs",)),  # REQ-1530: unit tests beside test/ui/ (callers name `ui/x` or `x`)
 }
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
@@ -72,25 +72,52 @@ def dropped_error(dropped, module, detail, named):
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
-def node_refusal(suite, which=shutil.which):
-    """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
-    (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
-    if suite in ("shell", "frontend"):
-        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
-                "use the GitHub CI job of this commit as its proof" % suite)
-    if suite == "backend" and not which("node"):
-        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
-    return None
+# REQ-1530: the node suites run on serverless. The job (never the product App or the agent notebook) gets node from the
+# `nodejs-wheel-binaries` wheel (pip is the one installer serverless offers; the image's /usr/local/bin/node is a wrong-arch stub),
+# then `npm ci` per package folder and Playwright chromium, all inside this run's folder.
+NODE_DEPS = ["nodejs-wheel-binaries"]
+NPM_DIRS = {  # suite -> package folders (repo-relative) to `npm ci`; the first is where the tests run
+    "backend": ["app/backend", "app/frontend"],
+    "frontend": ["app/frontend"],
+    "shell": ["app/agent/agent/app_shell/web"],
+}
+NODE_SUITES = tuple(NPM_DIRS)
+BROWSER_SUITES = ("frontend", "shell")
 
 
-def deps_refusal(suite, paths):
-    """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
-    died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
-    pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
-    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
-                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
-    return None
+def node_bin_dir():
+    """Folder of the wheel's node/npm/npx, or None when the wheel is not installed."""
+    try:
+        import nodejs_wheel
+    except ImportError:
+        return None
+    d = os.path.join(os.path.dirname(nodejs_wheel.__file__), "bin")
+    return d if os.path.isdir(d) else None
+
+
+def node_env(env, bindir, work):
+    """Env for node/npm steps: the wheel's bin first on PATH, npm cache and chromium inside the run folder."""
+    return dict(env, PATH=bindir + os.pathsep + env.get("PATH", ""), npm_config_cache=os.path.join(work, "npm-cache"),
+                PLAYWRIGHT_BROWSERS_PATH=os.path.join(work, "pw-browsers"), npm_config_update_notifier="false")
+
+
+def node_commands(suite, files):
+    """[(cwd relative to repo root, argv)] that install, then run, a node suite. files: repo-relative test files."""
+    cmds = [(d, ["npm", "ci", "--no-audit", "--no-fund"]) for d in NPM_DIRS[suite]]
+    if suite in BROWSER_SUITES:
+        cmds.append((NPM_DIRS[suite][0], ["npx", "playwright", "install", "chromium"]))
+    cwd = NPM_DIRS[suite][0] if suite != "backend" else "app"
+    rel = [os.path.relpath(f, cwd) for f in files]
+    test = ["node", "--test"]
+    if suite == "shell":
+        cmds.append((cwd, ["npm", "run", "-s", "build"]))  # CI builds the shell before its tests
+        test += ["--test-timeout=120000"]
+    if suite == "frontend":
+        test += ["--test-timeout=120000"]
+        if any(f.startswith("app/frontend/test/ui/") for f in files):
+            test += ["--test-global-setup=test/ui/prebundle.mjs"]
+    cmds.append((cwd, test + rel))
+    return cmds
 
 
 def parse_shard(text):
@@ -135,15 +162,9 @@ def collect(root, suite, files_globs=""):
 
 def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
-    message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
-    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
+    message for a --files filter that matches nothing, or an empty shard."""
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths)
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
     matched = select_paths(paths, suite, files_globs)
     if not matched:
@@ -238,6 +259,25 @@ def init_git(root):
     return True
 
 
+def run_node_suite(root, work, suite, files):
+    """REQ-1530: install node, npm packages and chromium inside the job, then run the node tests. Returns (rc, output); a failed
+    install step is that run's failure (rc of the step) with its output, never a silent skip."""
+    bindir = node_bin_dir()
+    if not bindir:
+        return 1, "REFUSED node is missing: the nodejs-wheel-binaries wheel is not installed in this job environment"
+    env = node_env(test_host_env(dict(os.environ, PYTHONUNBUFFERED="1")), bindir, work)
+    log = []
+    for cwd, argv in node_commands(suite, files):
+        code, out = run(argv, os.path.join(root, cwd), env)
+        log.append("$ (%s) %s -> rc=%d" % (cwd, " ".join(argv[:4]), code))
+        if code and argv[0] != "node":
+            return code, "\n".join(log) + "\nSETUP STEP FAILED\n" + out[-6000:]
+        if argv[0] == "node":
+            return code, "\n".join(log) + "\n" + out
+        print(log[-1])
+    return 1, "no test command"
+
+
 def main(sha, suite, shard, files_globs, snapshot):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
@@ -249,14 +289,6 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
-    backend = os.path.join(root, "app", "backend")
-    seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
-    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
     use = suite
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
@@ -290,9 +322,7 @@ def main(sha, suite, shard, files_globs, snapshot):
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
             detail = "pytest died on signal rc=%d" % code
     else:
-        cwd = os.path.join(root, "app")
-        rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        code, out = run_node_suite(root, work, use, mine)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
