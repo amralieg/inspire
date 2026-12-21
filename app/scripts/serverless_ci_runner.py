@@ -72,25 +72,44 @@ def dropped_error(dropped, module, detail, named):
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
-def node_refusal(suite, which=shutil.which):
-    """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
-    (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
-    if suite in ("shell", "frontend"):
-        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
-                "use the GitHub CI job of this commit as its proof" % suite)
-    if suite == "backend" and not which("node"):
-        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
-    return None
+# REQ-1528: the node suites run on serverless too. The image's own /usr/local/bin/node can be the wrong architecture (Exec format error on an
+# aarch64 host), so the job installs a node for its own platform.machine() from the job's pip proxy (PyPI `nodejs-wheel-binaries`, no public
+# registry) and unpacks the node_modules tarball the submitter built through the internal npm proxy (the job itself cannot reach that proxy).
+# cwd: where CLAUDE.md section 3 runs the command; deps: the folder holding package-lock.json; pre: npm scripts run first; flags: node --test flags.
+NODE_SUITES = {
+    "backend": {"cwd": "app", "deps": "app/backend", "pre": [], "flags": []},
+    "shell": {"cwd": "app/agent/agent/app_shell/web", "deps": "app/agent/agent/app_shell/web", "pre": ["build"], "flags": ["--test-timeout=120000"]},
+    "frontend": {"cwd": "app/frontend", "deps": "app/frontend", "pre": [], "flags": ["--test-global-setup=test/ui/prebundle.mjs"]},
+}
+NPM_CPU = {"x86_64": "x64", "aarch64": "arm64"}  # platform.machine() -> npm --cpu
+MAX_NODE_FILES = 3  # CLAUDE.md section 3 slot discipline, for an explicit --files list
 
 
-def deps_refusal(suite, paths):
-    """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
-    died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
-    pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
-    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
-                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
-    return None
+def node_deps_name(suite, machine):
+    """Name of the node_modules tarball the submitter uploads for this suite and architecture."""
+    if machine not in NPM_CPU:
+        raise ValueError("unsupported machine %r for node suites (known: %s)" % (machine, ", ".join(NPM_CPU)))
+    return "%s-%s.tgz" % (suite, NPM_CPU[machine])
+
+
+def node_test_command(suite, mine, cwd):
+    """The node --test argv of CLAUDE.md section 3 for the selected files (paths relative to the suite's cwd)."""
+    return ["node", "--test"] + NODE_SUITES[suite]["flags"] + [os.path.relpath(f, cwd) for f in mine]
+
+
+def setup_node(work, env):
+    """Install a node + npm for this host's architecture; returns the env with it first on PATH."""
+    target = os.path.join(work, "nodejs")
+    code, out = run([sys.executable, "-m", "pip", "install", "-q", "--target", target, "nodejs-wheel-binaries"], work)
+    if code:
+        raise RuntimeError("node bootstrap failed (pip install nodejs-wheel-binaries): " + out[-800:])
+    bindir = os.path.join(target, "nodejs_wheel", "bin")
+    env = dict(env, PATH=bindir + os.pathsep + env.get("PATH", ""), NPM_CLI=os.path.join(target, "nodejs_wheel", "lib", "node_modules", "npm", "bin", "npm-cli.js"))
+    code, out = run(["node", "-v"], work, env)
+    if code:
+        raise RuntimeError("node does not run on %s: %s" % (platform.machine(), out[-300:]))
+    print("node %s on %s" % (out.strip(), platform.machine()))
+    return env
 
 
 def parse_shard(text):
@@ -135,20 +154,16 @@ def collect(root, suite, files_globs=""):
 
 def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
-    message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
-    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
+    message for a --files filter that matches nothing or too many node files, or an empty shard."""
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths)
-    if refusal:
-        raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
     matched = select_paths(paths, suite, files_globs)
     if not matched:
         raise ValueError("no test files match suite %s%s on this commit (looked under %s)" % (
             suite, " with --files %r" % files_globs if files_globs else "", SUITE_ROOT[suite][0]))
+    if suite in NODE_SUITES and files_globs and len(matched) > MAX_NODE_FILES:
+        raise ValueError("--files selects %d files of suite %s; at most %d per run (CLAUDE.md section 3)" % (len(matched), suite, MAX_NODE_FILES))
     mine = shard_files(matched, i, n)
     if not mine:
         raise ValueError("shard %d/%d of suite %s is empty: only %d files match, use at most %d shards" % (i, n, suite, len(matched), len(matched)))
@@ -238,7 +253,7 @@ def init_git(root):
     return True
 
 
-def main(sha, suite, shard, files_globs, snapshot):
+def main(sha, suite, shard, files_globs, snapshot, node_deps=""):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -249,14 +264,6 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
-    backend = os.path.join(root, "app", "backend")
-    seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
-    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
     use = suite
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
@@ -290,9 +297,22 @@ def main(sha, suite, shard, files_globs, snapshot):
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
             detail = "pytest died on signal rc=%d" % code
     else:
-        cwd = os.path.join(root, "app")
-        rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        spec = NODE_SUITES[use]
+        cwd = os.path.join(root, spec["cwd"])
+        env = setup_node(work, test_host_env(dict(os.environ)))
+        deps = shutil.copy(os.path.join(node_deps, node_deps_name(use, platform.machine())), os.path.join(work, "node_modules.tgz"))
+        with tarfile.open(deps) as tf:
+            tf.extractall(os.path.join(root, spec["deps"]))
+        out = ""
+        code = 0
+        for script in spec["pre"]:
+            code, o = run(["node", env["NPM_CLI"], "run", "-s", script], cwd, env)
+            out += o
+            if code:
+                break
+        if not code:
+            code, o = run(node_test_command(use, [os.path.join(root, f) for f in mine], cwd), cwd, env)
+            out += o
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
@@ -309,8 +329,8 @@ def main(sha, suite, shard, files_globs, snapshot):
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
-    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("node_deps", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("node_deps"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821
