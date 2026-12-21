@@ -1,0 +1,5 @@
+REQ-277 ALREADY-ON-DEV app/agent/tests/unit/req277_notebook_size_margin_test.py::test_req277_size_under_limit_with_headroom (4 tests; serverless my-gcp run 24645777710224 SUCCESS on aa2facc298); the full-suite zero-failure claim still needs a full py gate run
+REQ-317 ALREADY-ON-DEV app/agent/tests/unit/req317_suite_collects_test.py::test_req317_named_files_collect (3 tests; serverless my-gcp run 24645777710224 SUCCESS); the full-suite green claim still needs a full py gate run
+REQ-328 GOVERNANCE frontend and shell suites are GitHub-CI-only (serverless refuses them); closes on a green GitHub CI run of current dev, no code defect reproduced
+REQ-333 ALREADY-ON-DEV app/agent/tests/unit/req277_notebook_size_margin_test.py::test_req277_size_under_limit_with_headroom (size margin was the v198 red; run 24645777710224 SUCCESS); the other 94 old failures need a full py gate run to list
+REQ-338 GOVERNANCE frontend, shell and backend suites are GitHub-CI-only; closes on a green GitHub CI run of current dev, no code defect reproduced
