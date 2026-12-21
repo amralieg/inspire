@@ -84,6 +84,7 @@ const STEPS = {
       await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return !b || !b.disabled; }, null, { timeout: 120000 }).catch(() => {});
       await next.click().catch(() => {}); await page.waitForTimeout(4000);
     }
+    for (let i = 0; i < 30 && !plans.length; i++) await page.waitForTimeout(2000); // the plan is asked on the last step, after its checks
     c.ok(plans.length > 0 && plans[plans.length - 1], 'the Build dialog made no implement/plan call, nothing proven');
     const s = plans[plans.length - 1]?.summary || {};
     const text = await d.innerText();
@@ -109,6 +110,7 @@ const STEPS = {
       await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return !b || !b.disabled; }, null, { timeout: 120000 }).catch(() => {});
       await next.click().catch(() => {}); await page.waitForTimeout(4000);
     }
+    for (let i = 0; i < 30 && !plans.length; i++) await page.waitForTimeout(2000);
     c.ok(plans.length > 0 && plans[plans.length - 1], 'no implement/plan call, nothing proven');
     const text = await d.innerText();
     const build = d.getByRole('button', { name: /^(Re)?build( MVP)?$|^Start build$/i });
