@@ -1,0 +1,194 @@
+{
+ "REQ-001": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-002": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-009": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-038": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-041": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-044": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-053": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-063": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-081": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-082": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-083": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-100": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-102": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-105": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-121": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-122": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-131": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-142": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-143": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-145": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-149": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-165": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-166": {
+  "walk": "c129w1.mjs"
+ },
+ "REQ-168": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-181": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-182": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-184": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-185": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-186": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-187": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-188": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-189": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-190": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-196": {
+  "walk": "c129w1.mjs"
+ },
+ "REQ-199": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-201": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-203": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-206": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-208": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-212": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-217": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-218": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-219": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-224": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-226": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-231": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-234": {
+  "walk": "c129w1.mjs"
+ },
+ "REQ-236": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-237": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-239": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-240": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-243": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-245": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-246": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-249": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-256": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-265": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-267": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-268": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-272": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-329": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-330": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-331": {
+  "not_walkable": "needs a discovered session, a built MVP App, a failing grant, or is backend-only (serverless py proof); a fresh install cannot show it"
+ },
+ "REQ-336": {
+  "not_walkable": "release-history row (ledger leak gate); no App behaviour, serverless py run only"
+ }
+}
