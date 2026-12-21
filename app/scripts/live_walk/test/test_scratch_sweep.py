@@ -44,6 +44,15 @@ class Sweep(unittest.TestCase):
         self.assertIn("would delete inspire-uc-old-2", text)
         self.assertIn("inspire-uc-busy: named by a running job", text)
 
+    # REQ-1560 (fails on f82f6fd24c): the PROTECTED pattern was anchored without the inspire- prefix, so the sweep listed these release and demo Apps for deletion.
+    def test_real_release_demo_and_shared_app_names_are_kept(self):
+        kept = ["inspire-rc2g-aws", "inspire-rc2g-uae", "inspire-rc2g-gcp", "inspire-rc2g-adp", "inspire-upg-aws", "inspire-upg-gcp",
+                "inspire-showcase-c38-fraud", "inspire-showcase-c38-store", "inspire-c98-q670", "inspire-c98-q329"]
+        apps = [{"name": n, "update_time": ago(90)} for n in kept + ["inspire-c98-x123", "inspire-c98-q6700"]]
+        delete, keep = scratch_sweep.stale_scratch(apps, NOW)
+        self.assertEqual(sorted(n for n, _ in keep), sorted(kept))
+        self.assertEqual(sorted(n for n, _ in delete), ["inspire-c98-q6700", "inspire-c98-x123"])
+
 
 if __name__ == "__main__":
     unittest.main()
