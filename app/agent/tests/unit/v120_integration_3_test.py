@@ -473,7 +473,7 @@ def test_every_prompt_registry_names_a_real_prompt(ns):
         assert source.count(f'"{prompt}"') >= 3, f"{prompt} is registered but no call site uses it"
     assert not inline & set(ns["PROMPT_TEMPLATES"])
     for name, keys in registries.items():
-        allowed = templates | inline if name == "prompts_models" else templates
+        allowed = templates | inline if name in ("prompts_models", "PROMPT_STORY_TITLES", "PROMPT_STORY_STARTED_MESSAGES") else templates  # REQ-1558: the inline deep_value call tells its story
         assert keys <= allowed, (name, sorted(keys - allowed))
     interpreter = ns["PROMPT_TEMPLATES"]["GENERAL_INSTRUCTION_INTERPRETER_PROMPT"]
     listed = set(re.findall(r'"([A-Z_]+_PROMPT)": "', interpreter)) | set(re.findall(r"\| `([A-Z_]+_PROMPT)` \|", interpreter))
