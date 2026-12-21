@@ -1,0 +1,14 @@
+REQ-361  FAIL  desktop: no section or step named Data Management || laptop: no section or step named Data Management
+REQ-366  FAIL  desktop: no run on Start has a saved profile with an enabled Download profile (5 runs), nothing proven || laptop: no run on Start has a saved profile with an enabled Download profile (5 runs), nothing proven
+REQ-376  PASS  desktop: one click on Link added the pair; Source pick kept || laptop: one click on Link added the pair; Source pick kept
+REQ-378  PASS  desktop: 3 column hits, no connection error || laptop: 3 column hits, no connection error
+REQ-382  PASS  desktop: {"side":true,"inside":true,"vw":1440,"scrollX":false,"secX":false} || laptop: {"side":true,"inside":true,"vw":1280,"scrollX":false,"secX":false}
+REQ-383  PASS  desktop: 2 column hits, no tree || laptop: 2 column hits, no tree
+REQ-399  FAIL  desktop: step failed: --mvp-url or --uc-id required for the generated App rows || laptop: step failed: --mvp-url or --uc-id required for the generated App rows
+REQ-481  FAIL  desktop: page review shows a value without the full disclaimer || laptop: page review shows a value without the full disclaimer
+REQ-482  FAIL  desktop: step failed: locator.waitFor: Timeout 5000ms exceeded. | loading body took undefined ms to appear after the loading state began (limit 100) | no spinning element in the dialog while loading | footer "Calculating" has no spinner | still-working line shown at 0 s | no "Still working. N s so far." line || laptop: step failed: locator.waitFor: Timeout 5000ms exceeded. | loading body took undefined ms to appear after the loading state began (limit 100) | no spinning element in the dialog while loading | footer "Calculating" has no spinner | still-working line shown at 0 s | no "Still working. N s so far." line
+REQ-483  FAIL  desktop: the summary step with a Build button was not reached, nothing proven || laptop: the summary step with a Build button was not reached, nothing proven
+REQ-508  PASS  desktop: tokens + font identical on home, start, launch, review || laptop: tokens + font identical on home, start, launch, review
+REQ-529  FAIL  desktop: REQ-529: Build MVP dialog did not open (nothing scanned there) || laptop: REQ-529: Build MVP dialog did not open (nothing scanned there)
+REQ-537  FAIL  desktop: step failed: --mvp-url or --uc-id required for the generated App rows || laptop: step failed: --mvp-url or --uc-id required for the generated App rows
+REQ-552  FAIL  desktop: step failed: locator.click: Timeout 20000ms exceeded. || laptop: step failed: locator.click: Timeout 20000ms exceeded.
