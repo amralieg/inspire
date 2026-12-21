@@ -117,3 +117,44 @@ def walk_markers(walk_id, session_file):
     """Callable for run_with_teardown: the walk id, the walk's own App name, and every session id the walk wrote to its session file.
     Read at teardown time, because the session ids appear while the walk runs."""
     return lambda: [walk_id, f"inspire-walk-{walk_id}", *session_ids(session_file)]
+
+
+class Created:
+    """REQ-1534: the one registry of what a driver (CI gate, walk, benchmark) creates. `track(kind, id, deleter)` right after each create;
+    leaving the `with` block (pass, raise, or SIGTERM turned into SystemExit by `exit_on_sigterm`) runs every deleter, newest first.
+    Never raises: a failed deleter is logged and the rest still run. `release(kind, id)` forgets an asset the driver already deleted."""
+
+    def __init__(self, log=print):
+        self.items, self.log = [], log
+
+    def track(self, kind, ident, deleter):
+        self.items.append((kind, ident, deleter))
+        return ident
+
+    def release(self, kind, ident):
+        self.items = [i for i in self.items if i[:2] != (kind, ident)]
+
+    def close(self):
+        done = []
+        while self.items:
+            kind, ident, deleter = self.items.pop()
+            try:
+                deleter(ident)
+                done.append((kind, ident))
+                self.log(f"  cleanup: deleted {kind} {ident}")
+            except Exception as exc:  # noqa: BLE001
+                self.log(f"  cleanup: could not delete {kind} {ident}: {exc}")
+        return done
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
+
+
+def exit_on_sigterm():
+    """A killed driver (SIGTERM) raises SystemExit so its finally blocks, and `Created.close`, run."""
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))

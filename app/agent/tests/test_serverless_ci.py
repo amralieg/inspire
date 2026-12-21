@@ -513,3 +513,60 @@ def test_the_real_v140_implement_test_file_survives_the_psycopg_drop():
     unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit")
     kept, dropped = ci.drop_mentioning(unit, ["v140_implement_test.py"], "psycopg")
     assert kept == ["v140_implement_test.py"] and dropped == []
+
+
+class LiveApi(GateApi):
+    """Runs stay RUNNING until cancelled; `boom_on` makes the Nth poll raise (a CI driver that dies mid-wait)."""
+    def __init__(self, boom_on=None):
+        super().__init__()
+        self.cancelled, self.polls, self.boom_on = [], 0, boom_on
+
+    def post(self, path, body):
+        if path.endswith("/runs/cancel"):
+            self.cancelled.append(body["run_id"])
+            return {}
+        return super().post(path, body)
+
+    def get(self, path):
+        self.polls += 1
+        if self.boom_on and self.polls >= self.boom_on:
+            raise RuntimeError("workspace went away")
+        return {"state": {"life_cycle_state": "RUNNING"}}
+
+
+def test_req1534_a_gate_that_raises_mid_wait_cancels_every_run_it_submitted():
+    apis = {"my-aws": LiveApi(boom_on=3), "my-uae": LiveApi()}
+    with pytest.raises(RuntimeError):
+        _gate(apis, profiles=("my-aws", "my-uae"), suites=("backend", "py"))
+    submitted = [b for a in apis.values() for b in a.posts if b[0].endswith("/runs/submit")]
+    assert len(submitted) >= 2 and sum(len(a.cancelled) for a in apis.values()) == len(submitted)
+
+
+def test_req1534_a_killed_single_run_is_cancelled_and_a_finished_one_is_left_alone():
+    api = LiveApi(boom_on=2)
+    with pytest.raises(RuntimeError):
+        ci.main(["--profile", "p", "--sha", SHA, "--suite", "backend"], api=api)
+    assert api.cancelled == [GateApi.counter]
+    done = GateApi()  # terminated run: no cancel call
+    done.cancelled = []
+    ci.main(["--profile", "p", "--sha", SHA, "--suite", "backend"], api=done)
+    assert not [p for p, _ in done.posts if p.endswith("/runs/cancel")]
+
+
+def test_req1534_no_wait_keeps_the_runs_for_the_caller():
+    api = LiveApi()
+    assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "backend", "--no-wait"], api=api) == 0 and api.cancelled == []
+
+
+def test_req1534_created_registry_deletes_every_kind_newest_first_even_when_one_delete_fails():
+    import sys
+    sys.path.insert(0, os.path.join(SCRIPTS, "live_walk"))
+    from walk_teardown import Created
+    gone = []
+    def bad(i): raise RuntimeError("x")
+    with pytest.raises(ValueError):
+        with Created(log=lambda m: None) as c:
+            for kind in ("app", "job", "genie", "dashboard", "alert"):
+                c.track(kind, kind + "1", bad if kind == "genie" else gone.append)
+            raise ValueError("walk died")
+    assert gone == ["alert1", "dashboard1", "job1", "app1"]
