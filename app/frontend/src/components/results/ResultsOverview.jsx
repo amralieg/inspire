@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
 import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
+import OverviewTable from './OverviewTable';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
 import { nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
@@ -170,7 +171,10 @@ export default function ResultsOverview({ panel, onPanel, outcomeBar, children, 
       <div className="min-w-0">
         {outcomeBar}
         {documents.onInfographic && documents.allUseCases?.length > 0 && <InfographicDownload allUseCases={documents.allUseCases} onInfographic={documents.onInfographic} />}
-        {panel === 'documents' ? <OverviewDocuments {...documents} /> : children}
+        {panel === 'documents' ? <OverviewDocuments {...documents} /> : <>
+          <OverviewTable allUseCases={documents.allUseCases} valueOf={documents.valueOf} valueText={documents.valueText} onExcel={documents.onExcel} />
+          {children}
+        </>}
       </div>
     </div>
   );
