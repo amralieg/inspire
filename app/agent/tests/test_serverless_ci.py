@@ -17,6 +17,7 @@ def _load():
 
 ci = _load()
 REAL_ENSURE_NODE_DEPS = ci.ensure_node_deps
+REAL_ENSURE_BROWSER = ci.ensure_browser
 
 
 class FakeApi:
@@ -50,6 +51,7 @@ class FakeApi:
 def _no_real_node_deps(monkeypatch):
     """REQ-1528: node suites build node_modules with a real npm ci; these unit tests use a fake Databricks API and never run npm."""
     monkeypatch.setattr(ci, "ensure_node_deps", lambda args, api, base: base + "/node_deps/fake")
+    monkeypatch.setattr(ci, "ensure_browser", lambda args, api, deps_dir: None)
 
 
 def _args(*extra):
@@ -325,6 +327,27 @@ def test_ensure_node_deps_builds_one_tarball_per_architecture_once_per_lockfile(
     built.clear()
     REAL_ENSURE_NODE_DEPS(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), FakeApi(have_snapshot=True), "/base", reader=reader, builder=builder)
     assert built == []
+
+
+def test_browser_suites_ship_a_chromium_tarball_per_architecture_and_the_runner_lays_out_playwrights_default_path(tmp_path):
+    """REQ-1471: shell and frontend suites launch playwright's chromium, whose download host the job cannot reach: the submitter uploads the npm
+    chromium package (once per pin) and the runner points PLAYWRIGHT_BROWSERS_PATH at a shim that execs it. backend needs no browser."""
+    built = []
+    def builder(cpu, dest):
+        built.append(cpu)
+        open(dest, "w").close()
+    for suite, want in (("frontend", ["arm64", "x64"]), ("shell", ["arm64", "x64"]), ("backend", [])):
+        built.clear()
+        api = FakeApi()
+        REAL_ENSURE_BROWSER(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api, "/deps", builder=builder)
+        assert sorted(built) == want
+        assert len([c for c in api.calls if c[0] == "upload"]) == len(want)
+    built.clear()
+    REAL_ENSURE_BROWSER(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend"]), FakeApi(have_snapshot=True), "/deps", builder=builder)
+    assert built == []
+    r = _runner()
+    assert r.browser_name("x86_64").startswith("browser-x64-") and r.browser_name("aarch64").startswith("browser-arm64-")
+    assert r.NODE_SUITES["frontend"]["browser"] and r.NODE_SUITES["shell"]["browser"] and not r.NODE_SUITES["backend"].get("browser")
 
 
 def test_an_empty_shard_is_refused_before_submit():

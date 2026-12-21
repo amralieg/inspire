@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import NODE_SUITES, NPM_CPU, PIP_DEPS, SUITES, node_deps_name, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import CHROMIUM_PKG, NODE_SUITES, browser_name, NPM_CPU, PIP_DEPS, SUITES, node_deps_name, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -190,6 +190,32 @@ def build_node_modules(files, cpu, dest):
                 raise RuntimeError("%s failed: %s" % (" ".join(cmd[:2]), p.stdout[-800:]))
 
 
+def build_browser(cpu, dest):
+    """REQ-1471: npm-install the chromium package for linux/<cpu> through the internal npm proxy and tar it (the job cannot reach the proxy)."""
+    with tempfile.TemporaryDirectory() as td:
+        env = dict(os.environ, **NPM_ENV)
+        for cmd in (["npm", "init", "-y"], ["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", "--os=linux", "--cpu=" + cpu, CHROMIUM_PKG],
+                    ["tar", "-czf", dest, "-C", td, "node_modules"]):
+            p = subprocess.run(cmd, cwd=td, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if p.returncode:
+                raise RuntimeError("%s failed: %s" % (" ".join(cmd[:2]), p.stdout[-800:]))
+
+
+def ensure_browser(args, api, deps_dir, builder=build_browser):
+    """REQ-1471: for a browser suite, upload (once per package version) browser-<cpu>.tgz parts into the node deps folder."""
+    if not NODE_SUITES[args.suite].get("browser"):
+        return
+    for machine, cpu in NPM_CPU.items():
+        target = "%s/%s" % (deps_dir, browser_name(machine))
+        if api.exists(target + ".000"):
+            continue
+        with tempfile.TemporaryDirectory() as td:
+            local = os.path.join(td, "b.tgz")
+            builder(cpu, local)
+            for part in split_parts(local):
+                api.upload("%s.%s" % (target, part.rsplit(".", 1)[1]), part)
+
+
 def split_parts(local, size=PART_BYTES):
     """The workspace import API refuses files over 50 MB: cut a tarball into numbered parts (the runner joins them)."""
     parts = []
@@ -243,6 +269,8 @@ def submit(args, api, archiver=archive, lister=tree_paths, node_deps=None):
             api.upload(snapshot, local)
     api.import_notebook(nb, RUNNER_FILE)
     deps = (node_deps or ensure_node_deps)(args, api, base) if args.suite in NODE_SUITES else ""
+    if deps:
+        ensure_browser(args, api, deps)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))
     return api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]

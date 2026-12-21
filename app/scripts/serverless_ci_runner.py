@@ -4,6 +4,7 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
+import hashlib
 import os
 import platform
 import re
@@ -78,9 +79,13 @@ def dropped_error(dropped, module, detail, named):
 # cwd: where CLAUDE.md section 3 runs the command; deps: the folders holding a package-lock.json (the frontend tests start the backend too); pre: npm scripts run first; flags: node --test flags.
 NODE_SUITES = {
     "backend": {"cwd": "app", "deps": ["app/backend"], "pre": [], "flags": []},
-    "shell": {"cwd": "app/agent/agent/app_shell/web", "deps": ["app/agent/agent/app_shell/web"], "pre": ["build"], "flags": ["--test-timeout=120000"]},
-    "frontend": {"cwd": "app/frontend", "deps": ["app/frontend", "app/backend"], "pre": [], "flags": ["--test-global-setup=test/ui/prebundle.mjs"]},
+    "shell": {"cwd": "app/agent/agent/app_shell/web", "deps": ["app/agent/agent/app_shell/web"], "pre": ["build"], "flags": ["--test-timeout=120000"], "browser": True},
+    "frontend": {"cwd": "app/frontend", "deps": ["app/frontend", "app/backend"], "pre": [], "flags": ["--test-global-setup=test/ui/prebundle.mjs"], "browser": True},
 }
+# REQ-1471: the browser suites need a chromium; playwright's own download host is not reachable from the job. The submitter ships the npm package
+# below (a headless chromium inside the tarball, fetched through the internal npm proxy) and the job points playwright's default browser path at it.
+CHROMIUM_PKG = "@sparticuz/chromium@152.0.0"
+PLAYWRIGHT_HEADLESS_SHELL = "chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell"  # playwright 1.62.1 revision
 NPM_CPU = {"x86_64": "x64", "aarch64": "arm64"}  # platform.machine() -> npm --cpu
 MAX_NODE_FILES = 3  # CLAUDE.md section 3 slot discipline, for an explicit --files list
 
@@ -107,6 +112,35 @@ def join_parts(prefix, dest):
             with open(part, "rb") as f:
                 shutil.copyfileobj(f, out)
     return dest
+
+
+def browser_name(machine):
+    """Name of the chromium package tarball for this architecture; the package pin is in the name so a bump re-uploads."""
+    return "browser-%s-%s.tgz" % (NPM_CPU[machine], hashlib.sha256(CHROMIUM_PKG.encode()).hexdigest()[:8])
+
+
+def setup_browser(work, deps_dir, env):
+    """Unpack the shipped chromium package, extract its binary, and lay out a PLAYWRIGHT_BROWSERS_PATH whose headless-shell entry execs it, so
+    the tests' plain chromium.launch() works. Returns the env with that path set."""
+    machine = platform.machine()
+    pkg = os.path.join(work, "browser")
+    os.makedirs(pkg, exist_ok=True)
+    with tarfile.open(join_parts(os.path.join(deps_dir, browser_name(machine)), os.path.join(work, "browser.tgz"))) as tf:
+        tf.extractall(pkg)
+    code, out = run(["node", "--input-type=module", "-e", "import c from '@sparticuz/chromium'; console.log('EXE=' + await c.executablePath());"], pkg, env)
+    exe = re.search(r"^EXE=(.+)$", out, re.M)
+    if code or not exe:
+        raise RuntimeError("chromium extract failed: " + out[-600:])
+    browsers = os.path.join(work, "pw-browsers")
+    shim = os.path.join(browsers, PLAYWRIGHT_HEADLESS_SHELL)
+    os.makedirs(os.path.dirname(shim), exist_ok=True)
+    libs = os.path.join(os.path.dirname(exe.group(1)), "al2023", "lib")
+    with open(shim, "w") as f:
+        f.write('#!/bin/sh\nexport LD_LIBRARY_PATH="%s:$LD_LIBRARY_PATH"\nexec %s --no-sandbox --disable-gpu "$@"\n' % (libs, exe.group(1)))
+    os.chmod(shim, 0o755)
+    code, out = run([shim, "--version"], work, env)
+    print("chromium shim: rc=%d %s" % (code, out.strip()[-200:]))
+    return dict(env, PLAYWRIGHT_BROWSERS_PATH=browsers, PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS="1")
 
 
 def setup_node(work, env):
@@ -317,6 +351,8 @@ def main(sha, suite, shard, files_globs, snapshot, node_deps=""):
             deps = join_parts(os.path.join(node_deps, node_deps_name(folder, platform.machine())), os.path.join(work, "node_modules.tgz"))
             with tarfile.open(deps) as tf:
                 tf.extractall(os.path.join(root, folder))
+        if spec.get("browser"):
+            env = setup_browser(work, node_deps, env)
         out = ""
         code = 0
         for script in spec["pre"]:
