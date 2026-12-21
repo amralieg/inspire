@@ -74241,7 +74241,7 @@ class JobLauncher:
                 self.atomic_writer.record_catalog_json_failure(error_text)
             NEXT_ACTIONS.add("JSON_CATALOG_SAVE_FAILED", severity="BLOCKING", phase="artifacts",
                              step="save_usecases_catalog_json", evidence=error_text[:300],
-                             suggested_user_action="Check write access and size limits of the docs folder under generation_path, then regenerate documents.")
+                             suggested_user_action="Check write access and size limits of the docs folder under generation_path, then run Strategy Docs again.")
             try:
                 self._emit_pipeline_status(stage_name="Artifact Writing", step_name="JSON Catalog", sub_step_name="Failed",
                                            message=f"JSON catalog was not saved: {error_text[:200]}", status="ended_error",
