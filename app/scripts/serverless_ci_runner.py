@@ -271,6 +271,68 @@ def init_git(root):
     return True
 
 
+UBUNTU_MIRROR = "http://ports.ubuntu.com/ubuntu-ports"
+UBUNTU_INDEXES = ("noble/main", "noble/universe", "noble-updates/main", "noble-updates/universe")  # later entries win: newest build
+
+
+def parse_install_deps(text):
+    """Package names from the `apt-get install ...` line that `playwright install-deps --dry-run` prints."""
+    for line in text.splitlines():
+        m = re.search(r"apt-get install\b(.*)", line)
+        if m:
+            return [t for t in m.group(1).split() if re.fullmatch(r"[a-z0-9][a-z0-9+.\-]+", t) and not t.startswith("-")]
+    return []
+
+
+def parse_packages(text):
+    """{package: (filename, [dependency package names])} from Debian Packages text; the first alternative of each Depends entry."""
+    out = {}
+    for block in text.split("\n\n"):
+        f = dict(re.findall(r"^([A-Za-z-]+): (.*)$", block, re.M))
+        if "Package" in f and "Filename" in f:
+            deps = [re.split(r"[ (:]", d.split("|")[0].strip())[0] for d in f.get("Depends", "").split(",") if d.strip()]
+            out[f["Package"]] = (f["Filename"], deps)
+    return out
+
+
+def missing_closure(wanted, index, installed):
+    """Packages to fetch: `wanted` and, transitively, their dependencies, minus what the image has. Unknown names are skipped."""
+    todo, seen = list(wanted), set()
+    while todo:
+        name = todo.pop()
+        if name in seen or name in installed or name not in index:
+            continue
+        seen.add(name)
+        todo.extend(index[name][1])
+    return sorted(seen)
+
+
+def chromium_libs(root_cwd, env, work):
+    """REQ-1530: the serverless image lacks some of chromium's shared libraries and has no root. Read playwright's package list, fetch
+    the missing .debs from the Ubuntu mirror, extract them into the run folder and return the extra LD_LIBRARY_PATH (job-local)."""
+    import gzip
+    import urllib.request
+    code, out = run(["npx", "playwright", "install-deps", "--dry-run", "chromium"], root_cwd, env)
+    wanted = parse_install_deps(out)
+    print("playwright system packages: %d (rc=%d)" % (len(wanted), code))
+    index = {}
+    for part in UBUNTU_INDEXES:
+        with urllib.request.urlopen("%s/dists/%s/binary-arm64/Packages.gz" % (UBUNTU_MIRROR, part), timeout=120) as r:
+            index.update(parse_packages(gzip.decompress(r.read()).decode("utf-8", "replace")))
+    installed = {p for p in index if run(["dpkg", "-s", p], work)[0] == 0}
+    todo = missing_closure(wanted, index, installed)
+    dest = os.path.join(work, "syslibs")
+    os.makedirs(dest, exist_ok=True)
+    for name in todo:
+        deb = os.path.join(work, name + ".deb")
+        urllib.request.urlretrieve("%s/%s" % (UBUNTU_MIRROR, index[name][0]), deb)
+        run(["dpkg-deb", "-x", deb, dest], work)
+        os.remove(deb)
+    print("fetched %d packages into %s" % (len(todo), dest))
+    libs = [os.path.join(dest, d, "aarch64-linux-gnu") for d in ("usr/lib", "lib")]
+    return os.pathsep.join(libs + [env.get("LD_LIBRARY_PATH", "")]).rstrip(os.pathsep)
+
+
 def run_node_suite(root, work, suite, files):
     """REQ-1530: install node, npm packages and chromium inside the job, then run the node tests. Returns (rc, output); a failed
     install step is that run's failure (rc of the step) with its output, never a silent skip."""
@@ -281,6 +343,8 @@ def run_node_suite(root, work, suite, files):
     log = []
     for cwd, argv in node_commands(suite, files):
         code, out = run(argv, os.path.join(root, cwd), env)
+        if not code and argv[:3] == ["npx", "playwright", "install"]:
+            env = dict(env, LD_LIBRARY_PATH=chromium_libs(os.path.join(root, cwd), env, work))
         log.append("$ (%s) %s -> rc=%d" % (cwd, " ".join(argv[:4]), code))
         if code and argv[0] != "node":
             return code, "\n".join(log) + "\nSETUP STEP FAILED\n" + out[-6000:]
