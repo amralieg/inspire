@@ -2,5 +2,5 @@
 
 ## Run 1 (walkbatch3.mjs, 585297dfa)
 Run id: my-aws 343253670370114
-Results folder: /Workspace/Users/amr.ali@databricks.com/walks/c131-batch3_20261221T064406Z
+Results folder: /Workspace/Users/<user>/walks/c131-batch3_20261221T064406Z
 Args: --session 1797828993696447884

@@ -6,12 +6,12 @@ Target App: my MVP build 973336442799674 (my-aws) is still RUNNING; App inspire-
 
 ## Run 1 (walkbatch1.mjs, 577de92c4)
 Run id: my-aws 965706116854791
-Results folder: /Workspace/Users/amr.ali@databricks.com/walks/c131-batch1_20261221T062819Z
+Results folder: /Workspace/Users/<user>/walks/c131-batch1_20261221T062819Z
 Args: --session 1797828993696447884 (MVP steps BLOCK until the MVP run 973336442799674 publishes)
 
 ## Run 2 (walkbatch1.mjs, 585297dfa)
 Run id: my-aws 244141738971106
-Results folder: /Workspace/Users/amr.ali@databricks.com/walks/c131-batch1_20261221T064514Z
+Results folder: /Workspace/Users/<user>/walks/c131-batch1_20261221T064514Z
 Args: --session 1797828993696447884 --baseline-min 0 (REQ-1535 stays UNPROVEN: no baseline)
 
 ### Run 2 result (244141738971106): 6 PASS / 25 rows
