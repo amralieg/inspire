@@ -24,8 +24,12 @@ for (const viewport of ['desktop', 'laptop']) {
     const dlg = page.locator('[role=dialog]:visible').last();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     const filters = page.locator('[data-discover-filters]');
+    // The dialog first reads "Loading the steps..." / "Loading the use case..."; step only once it is gone (first run died here, shot REQ-389-desktop-error).
+    await page.waitForFunction(() => !/Loading the steps|Loading the use case/.test(document.querySelector('[role=dialog]')?.innerText || ''), null, { timeout: 90000 });
+    await settle(page, 1500);
     for (let k = 0; k < 14 && !(await filters.count()) && !(await dlg.getByRole('button', { name: FINAL }).count()); k++) {
       const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();
+      await next.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
       if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
       await next.click(); await settle(page, 1200);
     }
