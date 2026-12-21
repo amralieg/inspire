@@ -226,6 +226,18 @@ def service_principal_headers(env, session=None, clock=time.time):
     return headers
 
 
+SPLIT_PHRASE = re.compile(r"\b(?:split|broken down|grouped|grouped up|group)?\s*\b(?:by|per)\s+([a-z][a-z _-]{1,40}?)\s*(?:[?.!,]|\band\b|\bfor\b|\bin\b|\bover\b|$)", re.I)
+
+
+def continued_question(question: str) -> str:
+    """REQ-219: Genie continues the earlier conversation, so a question asked by one field (by payment method) can come back split by the
+    field of the question before (by franchise). A follow-up that names its own split says so after the person's words, which stay first."""
+    named = SPLIT_PHRASE.search(question or "")
+    if not named:
+        return question
+    return f"{question}\n\nSplit only by {named.group(1).strip()}; ignore any earlier split or grouping in this conversation."
+
+
 class Workspace:
     def __init__(self, host: str, auth_headers, session=None, sleep=time.sleep, clock=time.time, query_tags=None):
         self.host = normalize_host(host)
@@ -326,7 +338,7 @@ class Workspace:
     def genie_ask(self, space_id: str, question: str, conversation_id: str = "") -> dict:
         if conversation_id:
             message = self.call("POST", f"/api/2.0/genie/spaces/{space_id}/conversations/{conversation_id}/messages",
-                                {"content": question})
+                                {"content": continued_question(question)})
             return {"conversation_id": conversation_id, "message_id": message.get("message_id") or message.get("id")}
         started = self.call("POST", f"/api/2.0/genie/spaces/{space_id}/start-conversation", {"content": question})
         return {"conversation_id": started.get("conversation_id") or (started.get("conversation") or {}).get("id"),
