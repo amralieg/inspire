@@ -18,8 +18,19 @@ test('REQ-363: every hit carries its table, exact names come first, and the same
   assert.deepEqual(hits[2].sameTables, ['c.s.orders'], 'a column in one table has no all-tables list beyond itself');
 });
 
-test('REQ-363 (must-exclude): a column without the text is never a hit, and the star and case of the typed text do not matter', () => {
-  const none = hitRowsOf([...rows, { table: 'c.s.orders', column: 'price', data_type: 'double' }].filter((r) => r.column.toLowerCase().includes('brand')), '*BRAND*');
-  assert.equal(none.length, 4);
-  assert.ok(!none.some((h) => h.column === 'price'));
+test('REQ-363 (must-exclude): the product search pattern keeps a column without the text out, and the star and case of the typed text do not matter', async () => {
+  const { createRequire } = await import('node:module');
+  const dm = createRequire(import.meta.url)('../../backend/lib/dataManagement.js');
+  const all = [...rows, { table: 'c.s.orders', column: 'price', data_type: 'double' }];
+  // The warehouse applies the product's `column_name ILIKE :q`; the same pattern is applied here to the unfiltered fixture.
+  const [{ statement }] = dm.columnSearchStatements({ catalogs: ['c'] }, '*BRAND*');
+  assert.match(statement.sql, /c\.column_name ILIKE :q/);
+  const pattern = statement.parameters.find((p) => p.name === 'q').value;
+  const re = new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')}$`, 'i');
+  const answered = all.filter((r) => re.test(r.column));
+  const hits = hitRowsOf(answered, '*BRAND*');
+  assert.equal(hits.length, 4);
+  assert.ok(!hits.some((h) => h.column === 'price'));
+  assert.equal(hitRowsOf(answered, 'brand').length, hits.length, 'star and case of the typed text do not change the hits');
+  assert.ok(!re.test('price'), 'a column without the text does not match the product pattern');
 });
