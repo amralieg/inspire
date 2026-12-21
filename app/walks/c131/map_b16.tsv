@@ -1,0 +1,35 @@
+REQ	suite	test id	local result	walk needed	note
+REQ-002	backend	backend/test/implementWizard.test.js	FAIL ℹ pass 93 ℹ fail 1 (local, node --test; a real red on dev, not a missing package)	yes	
+REQ-004	frontend	frontend/test/ui/req004MoneyFieldsVisible.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-008	shell	agent/agent/app_shell/web/test/bulkWindows.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-009	frontend	frontend/test/c47pin_REQ-009.test.mjs	ℹ pass 1 ℹ fail 0 (local, node --test)	no	
+REQ-011	shell	agent/agent/app_shell/web/test/useCasesSiblings.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-012	shell	agent/agent/app_shell/web/test/groupingNav-ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-079	py	agent/tests/unit/v192_job_asset_tags_test.py	68 passed (local, pytest)	yes	
+REQ-102	backend	backend/test/c47I44Untested.test.js	ℹ pass 1 ℹ fail 0 (local, node --test)	no	
+REQ-1151	none	-	-	yes	no test file on dev names this id; ledger cites guard tests in a35464e58 but none is tagged with the id
+REQ-122	none	-	-	no	no test file on dev names this id; ledger evidence is a live walk (LIVE-PASS 1dc9051e1)
+REQ-1228	none	-	-	yes	no test file on dev names this id; ledger cites the app shell 500 path test under REQ-1229
+REQ-1394	py	agent/tests/unit/rc2_fix_genie_grouping_test.py	8 passed (local, pytest)	yes	
+REQ-142	frontend	frontend/test/ui/implementApp.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	no	
+REQ-145	frontend	frontend/test/ui/buildPolish.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	no	
+REQ-1477	py	agent/tests/unit/v206_genie_self_repair_test.py	16 passed (local, pytest)	yes	
+REQ-1535	none	-	-	yes	fail-first test_req1535_parallel_discovery.py is named in the ledger but not found on dev; the ask is a timed live run
+REQ-1537	frontend	frontend/test/ui/req1537_1539DocDiagramSummary.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	no	
+REQ-1538	frontend	frontend/test/ui/req1537_1539DocDiagramSummary.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	no	
+REQ-1539	frontend	frontend/test/ui/req1537_1539DocDiagramSummary.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	no	
+REQ-1540	frontend	frontend/test/ui/req1540ValuePage.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1541	frontend	frontend/test/ui/req1540ValuePage.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1542	frontend	frontend/test/ui/req1542ValueSideSteps.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1543	frontend	frontend/test/ui/req1543Monitor.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1546	frontend	frontend/test/ui/req1543Monitor.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1550	frontend	frontend/test/ui/req1550ValueMapTab.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1551	frontend	frontend/test/ui/req1550ValueMapTab.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-1552	frontend	frontend/test/ui/req1552ValueCountsMatch.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-180	py	agent/tests/unit/rc2_metric_view_fallback_test.py	12 passed (local, pytest)	no	
+REQ-241	backend	backend/test/implementLiveVersion.test.js	FAIL ℹ pass 11 ℹ fail 1 (local, node --test; a real red on dev, not a missing package)	yes	
+REQ-245	py	agent/tests/unit/rc2b_audience_views_test.py	7 passed (local, pytest)	no	
+REQ-248	none	-	-	yes	no test file on dev names this id; ledger cites suites fixed in 362988e65
+REQ-302	shell	agent/agent/app_shell/web/test/work.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
+REQ-305	frontend	frontend/test/ui/launchTableScope.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	no	
+REQ-306	shell	agent/agent/app_shell/web/test/rc2RecordPanel.test.mjs	ℹ pass 7 ℹ fail 0 (local, node --test)	no	
