@@ -180,8 +180,8 @@ import os
 stmt, warehouse_dir = sys.argv[1], sys.argv[2]
 on_runtime = bool(os.environ.get("DATABRICKS_RUNTIME_VERSION"))
 if on_runtime:  # serverless: the runtime only allows its own Connect session; the same SQL runs on it
-    from pyspark.sql import SparkSession
-    spark = SparkSession.builder.getOrCreate()
+    from databricks.connect import DatabricksSession
+    spark = DatabricksSession.builder.getOrCreate()
 else:
     from pyspark.sql import SparkSession
     spark = (SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false")
