@@ -174,7 +174,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   };
 
   const pick = source === 'marketplace' ? picked : { source, indicator, country };
-  const keep = <button data-variant="secondary" type="button" className={btn} onClick={() => onPage(NEXT_AFTER)}>Keep my own estimates</button>;
+  const keep = <button data-variant="secondary" type="button" className={btn} onClick={() => onPage(NEXT_AFTER)}>Skip</button>;
 
   const readShare = (fields) => { setShare(fields); setElasticity(1); ask(1, fields); };
 
@@ -184,7 +184,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} />
         {factors.length > 0 && (
           <div className="mt-2 flex gap-2">
-            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Use public data</button>
+            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
             <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:offer')}>Back</button>
           </div>
         )}
@@ -195,11 +195,18 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   if (page === 'macro:offer') {
     return (
       <div data-wizard-page="macro:offer" className="space-y-2">
-        <h3 className="text-base font-bold text-text-primary">Use public economic data for these factors?</h3>
+        <h3 className="text-base font-bold text-text-primary">Compare with the wider economy?</h3>
+        <p data-what-this-does="public" className="text-sm text-text-secondary"><b>What this does:</b> adds public figures, like national spending, to check these factors.</p>
         <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
-          <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Use public data</button>
-          <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:sources')}>See the public data sources</button>
+          <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
+          <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:sources')}>Where does the data come from?</button>
+          {keep}
+        </div>
+        <h3 className="text-base font-bold text-text-primary">Use data your company already shares?</h3>
+        <p data-what-this-does="marketplace" className="text-sm text-text-secondary"><b>What this does:</b> looks for approved data sets and reads them in place. Nothing is copied.</p>
+        <div className="flex gap-2">
+          <button data-variant="secondary" type="button" data-marketplace-yes="" className={btn} onClick={() => { setSource('marketplace'); onPage('macro:series'); }}>Yes, find matches</button>
           {keep}
         </div>
       </div>
@@ -210,7 +217,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     const blocked = blockedLine(reply);
     return (
       <div data-wizard-page="macro:series" className="space-y-2">
-        <h3 className="text-base font-bold text-text-primary">{`Pick a source${target ? ` for ${target.label}` : ''}`}</h3>
+        <h3 className="text-base font-bold text-text-primary">{`Which data should we use${target ? ` for ${target.label}` : ''}?`}</h3>
         <div className="grid grid-cols-2 gap-2">
           {sources.map((s) => (
             <button key={s.id} type="button" data-macro-source={s.id} aria-pressed={source === s.id} onClick={() => setSource(s.id)}
@@ -252,7 +259,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <MacroChart series={reply.series} />
         <p data-macro-citation="" className="text-sm text-text-secondary">{citationLine(reply.series)}</p>
         <div data-elasticity="" className="text-sm text-text-secondary">
-          <label>Sensitivity to this series <input type="range" min={0} max={3} step={0.1} value={elasticity}
+          <label>How much should it move your number? <input type="range" min={0} max={3} step={0.1} value={elasticity}
             onChange={(e) => { const v = Number(e.target.value); setElasticity(v); ask(v); }} className="w-full" /></label>
           <span className="tabular-nums">{elasticity}</span>
         </div>

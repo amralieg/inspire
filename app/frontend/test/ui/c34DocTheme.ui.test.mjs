@@ -25,8 +25,8 @@ async function savedWith(style, theme) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
     for (const n of PICKED) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     const at = () => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
     for (let i = 0; i < 9 && (await at()) !== 'style'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();

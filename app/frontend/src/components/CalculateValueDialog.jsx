@@ -290,7 +290,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     <p role="note" data-value-range-note="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{rangeNote(yearly.total.unit, yearly.total.amount)}</p>
   );
   const errorBox = error && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />;
-  // The macro step has its own sub-pages; a page outside them (Keep my own estimates) returns to its first.
+  // The macro step has its own sub-pages; a page outside them (Skip) returns to its first.
   const onMacroPage = (p) => setMacroPage(p.startsWith('macro:') ? p : 'macro:offer');
   const fold = 'rounded-lg border border-border px-3 py-1';
   const foldTitle = 'cursor-pointer text-sm font-semibold text-text-primary';
@@ -364,7 +364,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
           </>
         )}
-        {page === 'adjustments' && <StepQuestion question="Is there anything we did not consider?" explainer="Add a factor from your business that go/inspire cannot see in the data. It changes the value by an amount or a percentage." example="a signed contract worth 50,000 a year, or a 10% price rise next year" />}
+        {page === 'adjustments' && <StepQuestion question="Is there anything else we should know?" explainer="Add something we cannot see in your data." example="a signed contract worth 50,000 a year" />}
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
         {page === 'economics' && (
           <>

@@ -1,4 +1,4 @@
-// c104w63 live walk of REQ-663..667 (Generate docs wizard) on an installed build, demo run (no Discover needed).
+// c104w63 live walk of REQ-663..667 (Strategy Docs wizard) on an installed build, demo run (no Discover needed).
 // One flow per viewport, one result row and one screenshot per REQ: <REQ>_<viewport>.png. Downloaded files land in <out>/files for the offline PDF checks (666, 667).
 // Usage: --out <dir> [--route /#/demo/kinds-retail/review]
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -16,8 +16,8 @@ async function flow(page, a, files, rows) {
   await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
   const boxes = page.getByRole('checkbox', { name: UC_SELECT });
   for (let i = 0; i < 2; i += 1) await boxes.nth(i).check();
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /generate docs/i }).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/i }).click();
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
 
   // REQ-663: style step thumbnails are readable 4:3 crops, shown at least 96px wide.
@@ -100,7 +100,7 @@ async function flow(page, a, files, rows) {
 const lib = await import('./walklib.mjs');
 const a = lib.args();
 mkdirSync(`${a.out}/files`, { recursive: true });
-const res = lib.results(a.out, { walk: 'c104w63', title: 'REQ-663..667 Generate docs' });
+const res = lib.results(a.out, { walk: 'c104w63', title: 'REQ-663..667 Strategy Docs' });
 const browser = await lib.launch();
 let red = 0;
 for (const viewport of SCREENS) {

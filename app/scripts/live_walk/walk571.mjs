@@ -1,4 +1,4 @@
-// REQ-571 walk (q571sr2, derived from walk620): select ALL use cases on Review, open "Generate docs for N", and check the four kinds Amr asked for.
+// REQ-571 walk (q571sr2, derived from walk620): select ALL use cases on Review, open "Strategy Docs for N", and check the four kinds Amr asked for.
 // Product design (docOptions.js kindsForLayout, GenerateDocsPages.jsx "Documents for"): Overall = Excel, PDF catalog, PowerPoint; "Each use case" adds the infographic.
 // The c72 walkS run stayed on the default Overall scope and so never saw the infographic; this walk picks the scope on purpose.
 // Usage: --session <id of a run with >= 2 use cases> [--each-generate: also generate every file of the Each scope (4 kinds x N use cases)]

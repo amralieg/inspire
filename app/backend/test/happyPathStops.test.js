@@ -8,7 +8,7 @@ const SRC = path.resolve(__dirname, '..', '..', 'frontend', 'src');
 const lib = (name) => import(pathToFileURL(path.join(SRC, name)).href);
 const source = (name) => fs.readFileSync(path.join(SRC, name), 'utf8');
 
-test('the Launch page has no document language logic: launchDocLanguages and the language prompt are gone, the list stays for the Generate docs wizard (REQ-503 FX-116)', async () => {
+test('the Launch page has no document language logic: launchDocLanguages and the language prompt are gone, the list stays for the Strategy Docs wizard (REQ-503 FX-116)', async () => {
   const D = await lib('constants/documentLanguages.js');
   assert.equal(D.launchDocLanguages, undefined);
   assert.equal(D.needsDocumentLanguage, undefined);

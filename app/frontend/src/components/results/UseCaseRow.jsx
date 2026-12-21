@@ -16,12 +16,12 @@ import { shownYearly } from '../../lib/valueWizard';
 import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
 
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
-// tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | archive.
+// tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Strategy Docs (two header columns) | score box | value box | archive.
 // Clicking the row (outside its buttons) opens the reader.
 export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
 export const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
 export const ROW_STEP = 15; // rows that become full per task (about 5 ms each, 75 ms), so no task of a 600 row list passes 1 s even on a CPU six times slower (60 rows ran 1.4 s to 1.9 s there)
-// Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Generate docs, and the score beside the value box.
+// Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Strategy Docs, and the score beside the value box.
 
 const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
 // Dark mode keeps the light red under white text (white on the dark-mode primary is 3.3:1).
@@ -55,7 +55,7 @@ function UseCaseRow({
   const technique = str(fieldOf(uc, 'Analytics Technique', 'analytics_technique'));
   const kind = v130?.kind || null;
   // REQ-562: once documents exist the same button offers to make them again.
-  const docsLabel = docsMade ? 'Re-generate docs' : 'Generate docs';
+  const docsLabel = docsMade ? 'Update Strategy Docs' : 'Strategy Docs';
   const build = buildCell(implementStatus, { onImplement, onOpenMvp });
   const BuildIcon = build.busy ? Loader2 : build.primary ? ArrowRight : Sparkles;
   // The Calculate box is replaced by the value box once a value is saved, so the dialog hands focus back to the row, which stays.
@@ -131,7 +131,7 @@ function UseCaseRow({
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
-          {/* results#17: Generate docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
+          {/* results#17: Strategy Docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
           <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
             <FileText size={14} aria-hidden />{docsLabel}
           </button>

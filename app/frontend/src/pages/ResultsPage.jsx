@@ -139,10 +139,11 @@ import QualityGateDrops from '../components/QualityGateDrops';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
-import ResultsNav, { resultsPanel } from '../components/results/ResultsNav';
+import ResultsNav, { ResultsTabs, resultsPanel } from '../components/results/ResultsNav';
 import { DEFAULT_RESULTS_VIEW, searchWithView, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
 import ResultsOverview from '../components/results/ResultsOverview';
+import ValueMap from '../components/results/ValueMap';
 import { infographicFile, INFOGRAPHIC_MIME } from '../lib/docgen/infographicFile';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
@@ -723,6 +724,7 @@ export default function ResultsPage({
     if (any) setValueTick((n) => n + 1);
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
+  const runDoneIds = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'done').map((r) => String(r.id))), [bulkHere]);
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
@@ -862,7 +864,7 @@ export default function ResultsPage({
   const bulkIds = filteredUseCases.map((uc) => trackingIdOf(uc)).filter((id) => id && bulkPicked.has(id));
   const setBulkPick = (id, on) => setBulkPicked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const [docsMadeIds, setDocsMadeIds] = useState(() => new Set()); // REQ-562: use cases the wizard just saved documents for (the listing catches up after)
-  const [docsUcsRaw, setDocsUcs] = useState(null); // the use cases the Generate docs wizard is open for (one row, or the ticked rows)
+  const [docsUcsRaw, setDocsUcs] = useState(null); // the use cases the Strategy Docs wizard is open for (one row, or the ticked rows)
   const docsUcs = useMemo(() => docsUcsRaw?.map((uc) => ({ ...uc, mvp_live: mvpsLiveCount([mvpStateOf(uc)]) === 1 })) ?? null, [docsUcsRaw, implementLatestById]); // eslint-disable-line react-hooks/exhaustive-deps -- F18: the docs count the same live MVPs as Results
   // REQ-512 D1: there is no bulk build API, so "Build MVP for N" opens the MVP wizard once per use case; buildQueue says where it is.
   const [buildQueue, setBuildQueue] = useState({ left: [], total: 0 });
@@ -1294,7 +1296,8 @@ export default function ResultsPage({
   const valuedStatuses = ['calculated', 'estimated', 'measured'];
   // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
   const listCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
-    valued: (uc) => valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+    // REQ-1552: the header counts a use case the running value run has finished at once; the server totals refetch behind it, so the box never trails the bar.
+    valued: (uc) => runDoneIds.has(String(trackingIdOf(uc))) || valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
   const qualityBarCounts = serverFigures && serverFigures.meets != null ? { ...listCounts, useCases: serverFigures.total, found: serverFigures.total, meets: serverFigures.meets,
     below: serverFigures.below, notWorkedOut: Math.max(0, serverFigures.total - listCounts.valued) } : listCounts;
   const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
@@ -1480,7 +1483,7 @@ export default function ResultsPage({
       {/* c33 (REQ-578, REQ-579): the per-piece review and Accept of a Match session; lane C owns the component. */}
       {!embedded && !showcase && selectedSessionId && <MatchResultsPanel settings={settings} sessionId={String(selectedSessionId)} apiFetch={apiFetch} />}
       {!embedded && results && (
-        <RunHeader title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
+        <RunHeader tabs={<ResultsTabs view={view} onView={showView} useCaseCount={archiveCounts.active} className="justify-start" />} title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
           stats={[['Avg go/inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], waitingTyped ? ['Use cases', `${waitingTyped} waiting for Accept`] : ['Value calculated', `${qualityBarCounts.valued} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
@@ -1709,7 +1712,7 @@ export default function ResultsPage({
           {/* ═══ Two-Column: sticky sidebar rail; use-case list scrolls independently in the right column ═══ */}
           <div data-browse={view === 'usecases' ? '' : undefined} className={`grid grid-cols-1 gap-5 min-h-0 ${view === 'usecases' ? 'md:grid-cols-[14rem_minmax(0,1fr)]' : ''}`}>
             {/* ── Left Sidebar: stays fixed in viewport while the card list scrolls (sticky + max height) ── */}
-            <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active}
+            <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active} tabsInHeader={!embedded && !!results}
               stickyClass={embedded ? 'top-4 md:max-h-[min(32rem,72vh)]' : 'top-20 md:max-h-[calc(100dvh-5rem)]'}>
               <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
                 <button data-variant="secondary"
@@ -2464,9 +2467,7 @@ export default function ResultsPage({
                   mvpStateOf={mvpStateOf}
                   noneMeetsBar={noneMeetsBar}
                   runCounts={qualityBarCounts}
-                  onRunValueRow={onRunValueRow}
                   onShowUseCases={() => showView('usecases')}
-                  openUseCase={openUseCase}
                   results={results}
                   selectedFigures={selectedFigures}
                   setFilterMvp={setFilterMvp}
@@ -2479,6 +2480,13 @@ export default function ResultsPage({
                   valueTotals={valueTotals}
                 />
               </ResultsOverview>
+              </div>
+            )}
+            {view === 'valuemap' && (
+              <div {...resultsPanel('valuemap', view)} className="tab-panel-enter min-w-0 flex-1">
+                {builtUseCases.length > 0
+                  ? <ValueMap useCases={builtUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />
+                  : <p data-value-map-empty="" className="text-sm text-text-secondary">No use cases to map yet.</p>}
               </div>
             )}
           </div>

@@ -124,8 +124,8 @@ test('docs#6: the first step heading is the question alone, and the question is 
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
     await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check();
     await page.getByRole('checkbox', { name: 'Select Score upsell', exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     const section = dialog.locator('[data-docs-page="documents"]');
     assert.equal((await section.locator('h3').innerText()).trim(), 'Which documents do you want?');

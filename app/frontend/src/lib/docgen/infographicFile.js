@@ -1,5 +1,5 @@
 // REQ-574 / REQ-620 (docsinfo): the infographic as a file the person can download next to the Excel, PDF and PowerPoint. One SVG, drawn by the same code the
-// Generate docs dialog previews (infographicSvg for the whole catalog, infographicFor for one use case); nothing is installed or fetched to make it.
+// Strategy Docs dialog previews (infographicSvg for the whole catalog, infographicFor for one use case); nothing is installed or fetched to make it.
 import { buildDocModel } from './docModel.js';
 import { infographicSvg } from './docSvg.js';
 import { infographicFor } from './infographicApi.js';

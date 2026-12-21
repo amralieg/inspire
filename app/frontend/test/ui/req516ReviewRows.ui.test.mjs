@@ -1,6 +1,6 @@
 // REQ-516 (wireframe A7): each Review row is the compact old card. Fail-first contract:
 // (1) row height 140-192px (RC11K3-K05-02: the Edit strip made the value box 24px taller) at 1440 for a 2-line statement; (2) the score box is uncoloured, the value box is filled with the primary token with white text >= 4.5:1 in light and dark;
-// (3) badges, chips, domain line, Build MVP and Generate docs live in the row; (4) "How we got this number" and the four build flags live in the reader, not in the row;
+// (3) badges, chips, domain line, Build MVP and Strategy Docs live in the row; (4) "How we got this number" and the four build flags live in the reader, not in the row;
 // (5) no sideways scroll at 390 and 1280; (6) a long title wraps (no ellipsis) and an Arabic name is dir=auto.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,13 +86,13 @@ test('REQ-516-note 2: the score box is blue, the value box is red with ink text 
   } finally { await ui.close(); }
 });
 
-test('3: badges, chips, domain line, Build MVP and Generate docs are inside the row', async () => {
+test('3: badges, chips, domain line, Build MVP and Strategy Docs are inside the row', async () => {
   const { ui, row } = await openReview();
   try {
     const r = row('N01-U01');
     const rb = await r.boundingBox();
     for (const [label, loc] of [['Best of Best badge', r.getByText(/Best of Best/)], ['chips', r.locator('[data-kind-chip]')], ['quality bar', r.locator('[data-testid="quality-bar-chip"]')],
-      ['domain line', r.locator('[data-row-domain]')], ['Build MVP', r.getByRole('button', { name: /MVP$/ })], ['row More menu (Generate docs and the asset links, REQ-510 L5)', r.getByRole('button', { name: /^More$/ })]]) {
+      ['domain line', r.locator('[data-row-domain]')], ['Build MVP', r.getByRole('button', { name: /MVP$/ })], ['row More menu (Strategy Docs and the asset links, REQ-510 L5)', r.getByRole('button', { name: /^More$/ })]]) {
       const b = await loc.first().boundingBox();
       assert.ok(b, `${label} is visible`);
       assert.ok(b.x >= rb.x && b.x + b.width <= rb.x + rb.width + 1 && b.y >= rb.y && b.y + b.height <= rb.y + rb.height + 1, `${label} is inside the row`);

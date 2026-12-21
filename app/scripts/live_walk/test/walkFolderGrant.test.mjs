@@ -47,12 +47,12 @@ test('a refused grant stops the walk with the workspace answer', async () => {
 });
 
 test('walk620 finds the docs button on a run that already has documents (REQ-620 walk620k, REQ-562 label)', () => {
-  assert.ok(DOCS_BUTTON.test('Generate docs for 20'));
-  assert.ok(DOCS_BUTTON.test('Re-generate docs for 20'));
+  assert.ok(DOCS_BUTTON.test('Strategy Docs for 20'));
+  assert.ok(DOCS_BUTTON.test('Update Strategy Docs for 20'));
   assert.ok(!DOCS_BUTTON.test('Calculate value for 20'));
   const src = readFileSync(new URL('../walk620.mjs', import.meta.url), 'utf8');
   assert.match(src, /name: DOCS_BUTTON/);
-  assert.doesNotMatch(src, /\/\^Generate docs for/);
+  assert.doesNotMatch(src, /\/\^Strategy Docs for/);
 });
 
 test('walk620 matches the saved file names the App really makes and waits long enough for 61 files (REQ-620 walk620l)', () => {

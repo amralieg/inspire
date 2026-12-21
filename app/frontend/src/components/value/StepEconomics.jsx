@@ -34,7 +34,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
   if (page === 'ramp') {
     return (
       <div data-wizard-page="economics:ramp" className="space-y-3">
-        <p className="text-sm text-text-secondary">How much of the value you capture in each of the first 3 years.</p>
+        <p className="text-sm text-text-secondary">Share of the value you win each year.</p>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
           {ramp.map((r, i) => (
             <label key={i} className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">

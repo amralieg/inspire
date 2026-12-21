@@ -40,7 +40,7 @@ test('REQ-656: the Use cases tab Excel has 15-20 useful columns, no raw keys, an
   assert.ok(b.shared.indexOf('Second') < b.shared.indexOf('First'), 'rows follow the given order');
 });
 
-test('REQ-656: the Generate docs Excel defaults to the same 15-20 columns; a person can still tick more', async () => {
+test('REQ-656: the Strategy Docs Excel defaults to the same 15-20 columns; a person can still tick more', async () => {
   const cols = defaultDocOptions().columns;
   assert.ok(cols.length >= 15 && cols.length <= 20, `default ticks 15-20 columns, got ${cols.length}`);
   const model = buildDocModel({ businessName: 'B', useCases: UCS, values: {}, options: { languages: ['English'] } });
