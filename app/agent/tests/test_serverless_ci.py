@@ -671,3 +671,41 @@ def test_node_shims_run_npm_and_npx_through_the_wheels_node(tmp_path, monkeypatc
     assert os.access(shims / "npm", os.X_OK) and (shims / "node").exists()
     (wheel / "lib/node_modules/npm/bin/npm-cli.js").unlink()
     assert r.node_bin_dir(str(tmp_path / "other")) is None  # an incomplete wheel is reported, not half-shimmed
+
+
+PLAYWRIGHT_DEPS_OUT = """Installing dependencies...
+Switching to root user to install dependencies...
+Executing: apt-get install -y --no-install-recommends libasound2t64 libatk1.0-0t64 libnss3 fonts-noto-core"""
+PACKAGES = """Package: libatk1.0-0t64
+Depends: libc6 (>= 2.17), libglib2.0-0t64 (>= 2.60), libatk-x | libatk-y
+Filename: pool/main/a/atk1.0/libatk1.0-0t64_2.52_arm64.deb
+
+Package: libatk-x
+Depends: libc6
+Filename: pool/main/a/atk1.0/libatk-x_1_arm64.deb
+
+Package: libnss3
+Depends: libc6
+Filename: pool/main/n/nss/libnss3_3_arm64.deb
+
+Package: libasound2t64
+Filename: pool/main/a/alsa/libasound2t64_1_arm64.deb
+
+Package: libc6
+Filename: pool/main/g/glibc/libc6_1_arm64.deb
+
+Package: libglib2.0-0t64
+Filename: pool/main/g/glib/libglib_1_arm64.deb
+"""
+
+
+def test_chromium_system_libs_are_resolved_from_playwrights_list_minus_what_the_image_has():
+    """REQ-1530: shell and UI runs died 'libatk-1.0.so.0: cannot open shared object file'; the job fetches the missing .debs itself (no root)."""
+    r = _runner()
+    wanted = r.parse_install_deps(PLAYWRIGHT_DEPS_OUT)
+    assert wanted == ["libasound2t64", "libatk1.0-0t64", "libnss3", "fonts-noto-core"]
+    assert r.parse_install_deps("nothing here") == []
+    index = r.parse_packages(PACKAGES)
+    assert index["libatk1.0-0t64"] == ("pool/main/a/atk1.0/libatk1.0-0t64_2.52_arm64.deb", ["libc6", "libglib2.0-0t64", "libatk-x"])
+    got = r.missing_closure(wanted, index, installed={"libc6", "libnss3", "libasound2t64"})
+    assert got == ["libatk-x", "libatk1.0-0t64", "libglib2.0-0t64"]  # installed ones and unknown names (fonts-noto-core) are skipped
