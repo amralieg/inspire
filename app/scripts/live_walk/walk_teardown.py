@@ -117,3 +117,73 @@ def walk_markers(walk_id, session_file):
     """Callable for run_with_teardown: the walk id, the walk's own App name, and every session id the walk wrote to its session file.
     Read at teardown time, because the session ids appear while the walk runs."""
     return lambda: [walk_id, f"inspire-walk-{walk_id}", *session_ids(session_file)]
+
+
+class Created:
+    """REQ-1534: the one registry of what a driver (CI gate, walk, benchmark) creates. `track(kind, id, deleter)` right after each create;
+    leaving the `with` block (pass, raise, or SIGTERM turned into SystemExit by `exit_on_sigterm`) runs every deleter, newest first.
+    Never raises: a failed deleter is logged and the rest still run. `release(kind, id)` forgets an asset the driver already deleted."""
+
+    def __init__(self, log=print):
+        self.items, self.log = [], log
+
+    def track(self, kind, ident, deleter):
+        self.items.append((kind, ident, deleter))
+        return ident
+
+    def release(self, kind, ident):
+        self.items = [i for i in self.items if i[:2] != (kind, ident)]
+
+    def close(self):
+        done = []
+        while self.items:
+            kind, ident, deleter = self.items.pop()
+            try:
+                deleter(ident)
+                done.append((kind, ident))
+                self.log(f"  cleanup: deleted {kind} {ident}")
+            except Exception as exc:  # noqa: BLE001
+                self.log(f"  cleanup: could not delete {kind} {ident}: {exc}")
+        return done
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
+
+
+RUN_DONE = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
+
+
+def cancel_when_live(is_done, cancel):
+    """Deleter for a submitted run, the one rule for every driver: an ended run is left alone, a live or unknown-state run is cancelled."""
+    def deleter(run_id):
+        try:
+            if is_done(run_id):
+                return
+        except Exception:  # noqa: BLE001 - state unknown (the workspace that killed the driver): cancel anyway
+            pass
+        cancel(run_id)
+    return deleter
+
+
+def sdk_run_deleter(w):
+    """cancel_when_live through a WorkspaceClient (installers, benchmarks)."""
+    def is_done(run_id):
+        state = w.jobs.get_run(int(run_id)).state.life_cycle_state
+        return str(getattr(state, "value", state)) in RUN_DONE
+    return cancel_when_live(is_done, lambda run_id: w.jobs.cancel_run(int(run_id)))
+
+
+def rest_run_deleter(do):
+    """cancel_when_live through do(method, path, query=None, body=None), e.g. ws.api_client.do."""
+    return cancel_when_live(lambda r: do("GET", "/api/2.1/jobs/runs/get", query={"run_id": int(r)}).get("state", {}).get("life_cycle_state") in RUN_DONE,
+                            lambda r: do("POST", "/api/2.1/jobs/runs/cancel", body={"run_id": int(r)}))
+
+
+def exit_on_sigterm():
+    """A killed driver (SIGTERM) raises SystemExit so its finally blocks, and `Created.close`, run."""
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))

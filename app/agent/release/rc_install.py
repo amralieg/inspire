@@ -89,6 +89,7 @@ def stage_remote(w, tag, folder, mode, files):
                                                           base_parameters={"tag": tag, "folder": folder, "mode": mode, "files": ",".join(files), "join": JOIN_BODY}),
         environment_key="default", max_retries=0, disable_auto_optimization=True)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
+    track_run(w, run)
     say(f"staging job submitted: run {run} ({mode})")
     done = wait(w, run)
     output = retried(w.jobs.get_run_output, done.tasks[-1].run_id)
@@ -186,6 +187,7 @@ def split_upload(w, path, folder):
         task_key="join", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/{join_name}", source=jobs.Source.WORKSPACE),
         environment_key="default", max_retries=0)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
+    track_run(w, run_id)
     done = wait(w, run_id)
     result = done.state.result_state.value if done.state.result_state else None
     if result != "SUCCESS":
@@ -291,6 +293,14 @@ def busy_protected_runs(w, app_name):
 OWNED_CLEANUP = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "live_walk" / "owned_cleanup.py"
 sys.path.insert(0, str(OWNED_CLEANUP.parent))
 import owned_cleanup
+from walk_teardown import Created, exit_on_sigterm, sdk_run_deleter  # REQ-1534: the same registry the walks and CI use
+
+CREATED = Created(lambda m: say(m))  # every installer job run is tracked right after its submit; main() closes it in a finally
+
+
+def track_run(w, run_id):
+    CREATED.track("run", run_id, sdk_run_deleter(w))
+    return run_id
 
 
 def app_exists(w, name):
@@ -316,7 +326,7 @@ def submit(w, tag, folder, app_name, online=False):
                                                              base_parameters={"guard_mode": "online" if online else "offline"}),
         environment_key="default", max_retries=0, disable_auto_optimization=True)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))])
-    return run.response.run_id
+    return track_run(w, run.response.run_id)
 
 
 def wait(w, run_id):
@@ -500,7 +510,8 @@ def main():
     pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
     with owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
                                          keep_on_success=not args.delete_app, log=say):
-        run_install(args, w, app_name, work)
+        with CREATED:  # inner: a kill mid-wait cancels the live job runs first, then the guard deletes the App
+            run_install(args, w, app_name, work)
 
 
 def run_install(args, w, app_name, work):
@@ -555,4 +566,5 @@ def install_failures(result):
 
 
 if __name__ == "__main__":
+    exit_on_sigterm()  # a kill raises SystemExit: live runs are cancelled and a created App is deleted
     main()

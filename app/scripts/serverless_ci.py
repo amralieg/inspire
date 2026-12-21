@@ -21,6 +21,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
+from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -165,7 +166,12 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-def submit(args, api, archiver=archive, lister=tree_paths):
+def cancel_run(api):
+    """Deleter for a submitted run (walk_teardown.cancel_when_live): an ended run is left alone, a live or unknown one is cancelled."""
+    return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
+
+
+def submit(args, api, archiver=archive, lister=tree_paths, created=None):
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
@@ -182,7 +188,10 @@ def submit(args, api, archiver=archive, lister=tree_paths):
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))
-    return api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
+    run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
+    if created is not None:
+        created.track("run", run_id, cancel_run(api))
+    return run_id
 
 
 def poll_state(api, run_id):
@@ -230,15 +239,21 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
 def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
+    with Created(lambda m: print(m, file=sys.stderr)) as created:
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created)
+
+
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created):
     jobs, runs = gate_jobs(suites), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
         try:
-            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
+            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
     if no_wait:
+        created.items.clear()  # --no-wait hands the runs to the caller on purpose
         for r in runs:
             out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
         return 0 if all(r["run_id"] for r in runs) else 1
@@ -288,19 +303,22 @@ def main(argv=None, api=None):
         return main_gate(argv[1:], api)
     args = parse_args(argv)
     api = api or Cli(args.profile)
-    try:
-        run_id = submit(args, api)
-    except ValueError as e:
-        print("NOT SUBMITTED: %s" % e, file=sys.stderr)
-        return 2
-    print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
-    if args.no_wait:
-        return 0
-    ok, st = wait(api, run_id)
-    print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
-    print(run_report(api, run_id))
-    return 0 if ok else 1
+    with Created(lambda m: print(m, file=sys.stderr)) as created:
+        try:
+            run_id = submit(args, api, created=created)
+        except ValueError as e:
+            print("NOT SUBMITTED: %s" % e, file=sys.stderr)
+            return 2
+        print("run_id=%s profile=%s suite=%s shard=%s sha=%s" % (run_id, args.profile, args.suite, args.shard, args.sha))
+        if args.no_wait:
+            created.items.clear()  # --no-wait hands the run to the caller on purpose
+            return 0
+        ok, st = wait(api, run_id)
+        print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
+        print(run_report(api, run_id))
+        return 0 if ok else 1
 
 
 if __name__ == "__main__":
+    exit_on_sigterm()
     sys.exit(main())

@@ -24,6 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v101_pull_ucs import _rows_to_dicts  # noqa: E402
 from v101_swarm_launch import BASE_WIDGETS as _SWARM_WIDGETS, _mint_session_id  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "live_walk"))
+from walk_teardown import Created, exit_on_sigterm, rest_run_deleter  # noqa: E402  (REQ-1534: a benchmark cancels the runs it submitted)
+
 REPO = Path(__file__).resolve().parents[3]
 NOTEBOOK_REPO_PATH = "app/agent/agent/dbx_inspire_ai_agent.ipynb"
 TERMINAL = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
@@ -102,6 +105,14 @@ def _workspace_dir(ws, args) -> str:
 
 
 def cmd_submit(ws, args, git_show) -> int:
+    """A failure part-way cancels the runs already submitted; a complete submit hands them to `watch` (which cancels them if it dies)."""
+    with Created() as created:
+        rc = _cmd_submit(ws, args, git_show, created)
+        created.items.clear()
+        return rc
+
+
+def _cmd_submit(ws, args, git_show, created) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     scopes = _load_scopes(args.manifest)
@@ -121,6 +132,7 @@ def cmd_submit(ws, args, git_show) -> int:
                           "15_operation": "Discover Use Cases", "14_session_id": sid}
                 rid = _submit_run(ws, f"c35_ab_{agent}_{scope['id']}_{rep}_{sid[:8]}",
                                   agents[agent]["notebook_path"], params)
+                created.track("run", rid, rest_run_deleter(ws.api_client.do))
                 runs.append({"agent": agent, "scope": scope["id"], "rep": rep, "session_id": sid, "run_id": rid,
                              "state": "PENDING", "submitted_at": _now(), "ended_at": None})
                 print(f"[submit] {agent} {scope['id']} rep={rep} run_id={rid} sid={sid}", flush=True)
@@ -131,6 +143,14 @@ def cmd_submit(ws, args, git_show) -> int:
 def cmd_watch(ws, args, sleep) -> int:
     out = Path(args.out)
     mpath = out / "manifest.json"
+    with Created() as created:
+        for r in json.loads(mpath.read_text())["runs"]:
+            if r.get("state") not in TERMINAL:
+                created.track("run", r["run_id"], rest_run_deleter(ws.api_client.do))
+        return _cmd_watch(ws, out, mpath, sleep)
+
+
+def _cmd_watch(ws, out, mpath, sleep) -> int:
     while True:
         mani = json.loads(mpath.read_text())
         pending = 0
@@ -247,6 +267,13 @@ def _feed_rows(args, out: Path, scope: dict, manifest: Path) -> list[dict]:
 
 
 def cmd_match(ws, args, sql, git_show) -> int:
+    with Created() as created:
+        rc = _cmd_match(ws, args, sql, git_show, created)
+        created.items.clear()  # the match runs are read later through input.json
+        return rc
+
+
+def _cmd_match(ws, args, sql, git_show, created) -> int:
     if "Match Use Cases" not in git_show(args.build_sha, NOTEBOOK_REPO_PATH):
         print(f"refusing {args.build_sha}: notebook has no 'Match Use Cases' (use a build that contains Match)",
               file=sys.stderr)
@@ -265,6 +292,7 @@ def cmd_match(ws, args, sql, git_show) -> int:
                   "11_generation_path": f"{_workspace_dir(ws, args)}/out/match/{args.feed}/{scope['id']}",
                   "15_operation": "Match Use Cases", "19_match_phase": "match", "14_session_id": sid}
         rid = _submit_run(ws, f"c35_ab_match_{args.feed}_{scope['id']}_{sid[:8]}", path, params)
+        created.track("run", rid, rest_run_deleter(ws.api_client.do))
         _write(out / "match" / args.feed / scope["id"] / "input.json",
                {"session_id": sid, "run_id": rid, "build_sha": args.build_sha, "rows": rows})
         print(f"[match] {args.feed} {scope['id']} run_id={rid} sid={sid} inputs={len(rows)}", flush=True)
@@ -307,4 +335,5 @@ def main(argv=None, ws=None, sql=None, git_show=_git_show, sleep=time.sleep) -> 
 
 
 if __name__ == "__main__":
+    exit_on_sigterm()
     sys.exit(main())
