@@ -1,0 +1,111 @@
+{
+ "walk": "c129w1",
+ "tag": "v1.6.2-rc.9",
+ "app": "https://inspire-c98-c129w1-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-21T03:58:48.576Z",
+ "rows": [
+  {
+   "id": "REQ-196",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "note": "home rendered, 3734 chars, 3 assets",
+   "shot": "shots/REQ-196_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-234",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "note": "label v1.6.2-rc.9",
+   "shot": "shots/REQ-234_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-110",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "note": "no Feedback or Reported issues text on the home page and nav",
+   "shot": "shots/REQ-110_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-166",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "steps": [
+    "start"
+   ],
+   "note": "step markers start",
+   "shot": "shots/REQ-166_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-196",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "note": "home rendered, 3714 chars, 3 assets",
+   "shot": "shots/REQ-196_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-234",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "note": "label v1.6.2-rc.9",
+   "shot": "shots/REQ-234_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-110",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "note": "no Feedback or Reported issues text on the home page and nav",
+   "shot": "shots/REQ-110_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  },
+  {
+   "id": "REQ-166",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "steps": [
+    "start"
+   ],
+   "note": "step markers start",
+   "shot": "shots/REQ-166_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": []
+  }
+ ],
+ "finished": "2026-12-21T03:59:27.354Z"
+}
