@@ -283,6 +283,15 @@ def _run(ns, store, session_id, flag=True, twins=False, label=None):
                 return result
 
             obj._dedup_by_signature = recorded
+            ledger_merge = obj._record_ledger_merge
+
+            def recorded_merge(loser, twin):
+                # REQ-1547: the strict dedupe merges a near-duplicate before the signature dedup runs, and records the merge here
+                if obj._uc_dedup_signature(loser) == obj._uc_dedup_signature(twin):
+                    merges.append((twin.get("Name"), loser.get("Name")))
+                return ledger_merge(loser, twin)
+
+            obj._record_ledger_merge = recorded_merge
         logging.disable(logging.CRITICAL)
         try:
             obj.run()
