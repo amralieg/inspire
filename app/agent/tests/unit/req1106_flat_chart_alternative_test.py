@@ -91,3 +91,32 @@ def test_the_flat_finding_comes_with_the_layout_findings_in_round_one(agent_ns, 
         _page_file(agent_ns, tmp_path, page, (1, 3), flat_rows=[{"x": "a", "y0": 5}, {"x": "b", "y0": 5}])
     text = str(raised.value)
     assert "sits in the charts section" in text and "so it ranks nothing" in text, text
+
+
+# REQ-1106: the early check reads each chart at the App check's default filter values (the date_range default), not over all time.
+def _dated(agent_ns, in_window, whole):
+    page = _network_page(agent_ns)
+    page["charts"][-1].update(id="b1", dataset="records", x={"column": "node", "kind": "category"},
+                              y=[{"expression": "COUNT(*)", "label": "Items", "format": "number"}])
+    seen = []
+
+    def read(sql):
+        seen.append(sql)
+        if "MIN(" in sql:
+            return [{"low": "2023-01-01", "high": "2024-12-31"}]
+        rows = in_window if "BETWEEN" in sql else whole
+        return [{"x": f"g{i}", "y0": v} for i, v in enumerate(rows)]
+
+    return page, read, seen
+
+
+def test_a_chart_flat_only_over_all_time_is_not_reported(agent_ns):
+    page, read, seen = _dated(agent_ns, in_window=[5, 6, 7], whole=[5, 5, 5])
+    assert not [f for f in agent_ns["implement_flat_chart_problems"](page, shell_sql, _Core, read) if f.startswith("chart b1 ")]
+    assert any("BETWEEN DATE '2024-01-01' AND DATE '2024-12-31'" in sql for sql in seen), seen
+
+
+def test_a_chart_flat_in_the_default_window_is_reported(agent_ns):
+    page, read, _seen = _dated(agent_ns, in_window=[5, 5, 5], whole=[5, 6, 7])
+    [mine] = [f for f in agent_ns["implement_flat_chart_problems"](page, shell_sql, _Core, read) if f.startswith("chart b1 ")]
+    assert "so it ranks nothing" in mine and "(5)" in mine
