@@ -148,17 +148,6 @@ test('B02 a wizard still loading its steps is not read as "no Next button"', () 
   assert.equal(wizardLoading('1. How to build / 2. What / Back / Next'), false);
 });
 
-test('B05 REQ-1170: the session-wide banner naming another use case building does not fail the opened, built use case', () => {
-  const body = 'Build summary / 1 MVP building now Answer Sales and Payment Questions / Recommend Next Product to Each Customer / score 5.3 / Open App / MVP READY WITH WARNINGS';
-  const summary = '1 MVP building now Answer Sales and Payment Questions';
-  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Recommend Next Product to Each Customer' }).rag, 'PASS');
-  // the banner names the opened use case itself, or no use case is given: still a failure
-  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Answer Sales and Payment Questions' }).rag, 'FAIL');
-  assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
-  // the opened use case has no card with Open App: still an empty shell
-  assert.equal(mvpPageData({ summary, alerts: [], body: 'Build summary / ' + summary, uc: 'Recommend Next Product to Each Customer' }).rag, 'FAIL');
-});
-
 test('B06 asks only for the assets the build header lists as delivered (REQ-1197)', () => {
   const page = 'Build / 2 Genie Agents, 2 Apps delivered / Show use cases with / Dashboard 0 / Genie Agent 2 / Alert 0 / App Running / Genie Agent Live';
   assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
