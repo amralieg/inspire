@@ -41,7 +41,7 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     colorScheme: theme,
     extraHTTPHeaders: { Authorization: `Bearer ${currentToken()}` },
   });
-  await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
+  await context.addInitScript((t) => { try { if (!localStorage.getItem('inspire_theme')) localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
