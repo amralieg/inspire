@@ -1,17 +1,16 @@
 import { Activity, ExternalLink, Loader2 } from 'lucide-react';
 import PageHeader from '../ui/PageHeader';
-import MoreMenu from '../ui/MoreMenu';
 import Button from '../ui/Button';
 
-// REQ-511 Monitor C: the hero holds the page header, the run stepper and the status card (children), the screen's one More menu, and at most one primary.
+// REQ-511 Monitor C: the hero holds the page header, the run stepper and the status card (children), the screen's actions as buttons (REQ-1546, no More menu), and at most one primary.
 // state is running | done | failed | stopped | offline; primary is { label, onClick, busy } or null.
 export default function MonitorHero({ state, subtitle, primary, secondary = null, menuItems, jobRunUrl = '', children }) {
   return (
     <section data-monitor-hero="" data-state={state} aria-label="This run" className="mb-6">
-      {/* PageHeader renders a <header>, which the REQ-510 probes treat as chrome, so the primary and More sit beside it, not inside it. */}
+      {/* PageHeader renders a <header>, which the REQ-510 probes treat as chrome, so the primary and the action buttons sit beside it, not inside it. */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         <PageHeader title="Monitor" icon={Activity} subtitle={subtitle} className="min-w-0 flex-1" />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {jobRunUrl && (
             <a data-variant="secondary" href={jobRunUrl} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-subtle glow-focus">
@@ -25,7 +24,9 @@ export default function MonitorHero({ state, subtitle, primary, secondary = null
               {primary.label}
             </Button>
           )}
-          {menuItems.length > 0 && <MoreMenu items={menuItems} />}
+          {menuItems.map((item) => (
+            <Button key={item.label} variant="secondary" data-variant="secondary" type="button" onClick={item.onSelect} disabled={item.disabled}>{item.label}</Button>
+          ))}
         </div>
       </div>
       {children}

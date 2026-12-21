@@ -13,6 +13,7 @@ const SESSION = { session_id: '1001', business_name: 'Acme Retail', completed_pe
 
 // Opens the menu named by `trigger` (a role=button name matcher inside optional scope) and returns what covers or clips each item.
 async function probe(page, trigger, scope) {
+  if (!trigger) return probeButtons(page); // superseded by REQ-1546, D-C128-4
   const root = scope ? page.locator(scope) : page;
   await root.getByRole('button', { name: trigger }).first().click();
   await page.getByRole('menu').first().waitFor();
@@ -34,6 +35,21 @@ async function probe(page, trigger, scope) {
   });
 }
 
+// Monitor has no More menu (REQ-1546, D-C128-4): the same cover and clip check runs on its visible hero buttons.
+async function probeButtons(page) { // superseded by REQ-1546, D-C128-4
+  await page.locator('[data-monitor-hero] button').first().waitFor();
+  await page.waitForTimeout(350);
+  return page.evaluate(() => [...document.querySelectorAll('[data-monitor-hero] button')].map((item) => {
+    const r = item.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      item: item.textContent.trim(),
+      covered: !(at && (at === item || item.contains(at))) ? (at ? `${at.tagName.toLowerCase()} ${at.getAttribute('aria-label') || ''}` : 'nothing') : '',
+      outside: r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight ? `box ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}` : '',
+    };
+  }));
+}
+
 function assertClear(found, where) {
   assert.ok(found.length > 0, `${where}: the menu has items`);
   for (const f of found) {
@@ -45,7 +61,7 @@ function assertClear(found, where) {
 // sync home#1 2f8fc635d (Choose header), REQ-510 L3 fc104692d (Launch), home#4 4eea43b8a (Implement use-case More): those More menus were removed in src, so their sites are deleted.
 const SITES = [
   { name: 'Choose run row', open: ['choose', {}, '', { mount: (app) => app.get('/api/inspire/sessions', (_req, res) => res.json({ sessions: [SESSION] })) }], wait: (p) => p.getByText('Acme Retail').first().waitFor(), trigger: /^More for /, scope: undefined },
-  { name: 'Monitor', open: ['monitor', {}, '&run=none'], trigger: /^More$/ },
+  { name: 'Monitor', open: ['monitor', {}, '&run=none'], trigger: null }, // superseded by REQ-1546, D-C128-4
 ];
 
 for (const site of SITES) {
