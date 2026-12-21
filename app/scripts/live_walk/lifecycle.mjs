@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
+import { recordSession } from './recordSession.mjs';
 import { ownRunFolder } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
 
@@ -60,6 +61,7 @@ const handlers = {
   async 'L03-goals'() {
     const own = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return ownSession(r.json.sessions, ctx.business); }, 300000);
     ctx.session = ctx.session || String(own.session_id || '');
+    recordSession(ctx.session);
     const sess = await until(`session ${ctx.session} to finish`, async () => { const r = await api('GET', `/api/inspire/session?${dbq()}`); const se = r.json.session || {}; return sessionFinished(se) ? r : null; }, 1800000).catch(async () => api('GET', `/api/inspire/session?${dbq()}`));
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
