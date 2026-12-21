@@ -1,0 +1,4 @@
+REQ-224 ALREADY-ON-DEV app/agent/tests/unit/c132_req224_test.py (row-named file; it imports the 4 p82_open_count_test tests that pin the one open scope shared by Genie and Work, and they pass; no new assertion was written)
+REQ-244 ALREADY-ON-DEV app/backend/test/c132_req244.test.js::REQ-244 numeric row filter franchiseID >= 3000001 is kept in the Data Filters (2 new tests, pass on dev 232c7772a; fail-first not shown because the fix is already on dev)
+REQ-1197 BLOCKED needs a live walk: the measure editor is behind the 8-step wizard (REQ-004) and REQ-022 needs a built MVP App; no code behaviour to test
+REQ-1208 BLOCKED superseded in the ledger as a duplicate of REQ-1410, REQ-1283 and REQ-1285 (builder h1208); the open item is a 403 on a remembered #/run plus 15 data-dependent openers, which need a live walk
