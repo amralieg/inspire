@@ -75,21 +75,21 @@ def dropped_error(dropped, module, detail, named):
 # REQ-1528: the node suites run on serverless too. The image's own /usr/local/bin/node can be the wrong architecture (Exec format error on an
 # aarch64 host), so the job installs a node for its own platform.machine() from the job's pip proxy (PyPI `nodejs-wheel-binaries`, no public
 # registry) and unpacks the node_modules tarball the submitter built through the internal npm proxy (the job itself cannot reach that proxy).
-# cwd: where CLAUDE.md section 3 runs the command; deps: the folder holding package-lock.json; pre: npm scripts run first; flags: node --test flags.
+# cwd: where CLAUDE.md section 3 runs the command; deps: the folders holding a package-lock.json (the frontend tests start the backend too); pre: npm scripts run first; flags: node --test flags.
 NODE_SUITES = {
-    "backend": {"cwd": "app", "deps": "app/backend", "pre": [], "flags": []},
-    "shell": {"cwd": "app/agent/agent/app_shell/web", "deps": "app/agent/agent/app_shell/web", "pre": ["build"], "flags": ["--test-timeout=120000"]},
-    "frontend": {"cwd": "app/frontend", "deps": "app/frontend", "pre": [], "flags": ["--test-global-setup=test/ui/prebundle.mjs"]},
+    "backend": {"cwd": "app", "deps": ["app/backend"], "pre": [], "flags": []},
+    "shell": {"cwd": "app/agent/agent/app_shell/web", "deps": ["app/agent/agent/app_shell/web"], "pre": ["build"], "flags": ["--test-timeout=120000"]},
+    "frontend": {"cwd": "app/frontend", "deps": ["app/frontend", "app/backend"], "pre": [], "flags": ["--test-global-setup=test/ui/prebundle.mjs"]},
 }
 NPM_CPU = {"x86_64": "x64", "aarch64": "arm64"}  # platform.machine() -> npm --cpu
 MAX_NODE_FILES = 3  # CLAUDE.md section 3 slot discipline, for an explicit --files list
 
 
-def node_deps_name(suite, machine):
-    """Name of the node_modules tarball the submitter uploads for this suite and architecture."""
+def node_deps_name(folder, machine):
+    """Name of the node_modules tarball the submitter uploads for this package folder and architecture."""
     if machine not in NPM_CPU:
         raise ValueError("unsupported machine %r for node suites (known: %s)" % (machine, ", ".join(NPM_CPU)))
-    return "%s-%s.tgz" % (suite, NPM_CPU[machine])
+    return "%s-%s.tgz" % (folder.replace("/", "_"), NPM_CPU[machine])
 
 
 def node_test_command(suite, mine, cwd):
@@ -313,9 +313,10 @@ def main(sha, suite, shard, files_globs, snapshot, node_deps=""):
         spec = NODE_SUITES[use]
         cwd = os.path.join(root, spec["cwd"])
         env = setup_node(work, test_host_env(dict(os.environ)))
-        deps = join_parts(os.path.join(node_deps, node_deps_name(use, platform.machine())), os.path.join(work, "node_modules.tgz"))
-        with tarfile.open(deps) as tf:
-            tf.extractall(os.path.join(root, spec["deps"]))
+        for folder in spec["deps"]:
+            deps = join_parts(os.path.join(node_deps, node_deps_name(folder, platform.machine())), os.path.join(work, "node_modules.tgz"))
+            with tarfile.open(deps) as tf:
+                tf.extractall(os.path.join(root, folder))
         out = ""
         code = 0
         for script in spec["pre"]:
