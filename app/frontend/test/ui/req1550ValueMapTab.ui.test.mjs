@@ -16,17 +16,17 @@ const open = async (extra = {}) => {
   return ui;
 };
 
-test('REQ-1544: the row button, the bulk button and the dialog say Strategy Docs, never Strategy Docs', async () => {
+test('REQ-1544: the row button, the bulk button and the dialog say Strategy Docs, never Generate docs', async () => {
   const ui = await open();
   const { page } = ui;
   try {
     const row = cards(page).first();
     assert.equal(await row.getByRole('button', { name: /^(Update )?Strategy Docs$/ }).count(), 1, 'the row button is Strategy Docs');
-    assert.equal(await page.getByRole('button', { name: /Strategy Docs/i }).count(), 0, 'no button says Strategy Docs');
+    assert.equal(await page.getByRole('button', { name: /generate docs/i }).count(), 0, 'no button says Generate docs');
     await row.getByRole('checkbox').first().check();
     await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /^Strategy Docs for 1$/ }).click();
     await page.getByRole('dialog', { name: 'Strategy Docs' }).waitFor();
-    assert.equal(await page.getByText(/Strategy Docs|Strategy Docs/i).count(), 0, 'no text says Strategy Docs');
+    assert.equal(await page.getByText(/generate docs|generate documents/i).count(), 0, 'no text says Generate docs');
   } finally { await ui.close(); }
 });
 
