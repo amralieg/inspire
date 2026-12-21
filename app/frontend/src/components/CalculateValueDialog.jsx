@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlainMessage } from './TechnicalDetails';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
@@ -5,6 +6,7 @@ import { runCurrencyOf } from '../lib/runCurrency';
 import DrawerShell from './DrawerShell';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
+import { moneyText } from './ValueBox';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import StepFactors from './valueWizard/StepFactors.jsx';
 import ValueCharts from './valueWizard/ValueCharts.jsx';
@@ -72,6 +74,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [include, setInclude] = useState(null);
   const [calcWaiting, setCalcWaiting] = useState(false);
   const [error, setError] = useState('');
+  const [rail, setRail] = useState(null); // REQ-1542 option A: the side column that holds the step list
   const [history, setHistory] = useState([]);
   const askedFacts = useRef({ key: '', promise: null });
   const asked = useRef({ key: '', promise: null });
@@ -399,19 +402,20 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   const stepsOn = STEPS.filter((n) => market || n !== STEPS[3]);
   const step = stepsOn.indexOf(mainStepOf(page));
+  const liveTotal = money && ready && anyOn && yearly?.total && Number.isFinite(Number(yearly.total.amount)) ? moneyText(yearly.total.unit, yearly.total.amount) : '';
   return (
     <DrawerShell fixed label={dialogTitleFor(nameOfUseCase(uc))} title={<h2 id="calculate-value-title" className="text-base font-bold text-text-primary">{dialogTitleFor(nameOfUseCase(uc))}</h2>} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} closeButtonLabel={done ? 'Dismiss' : 'Close'}
-      bodyProps={{ 'data-wizard-body': '' }}
+      bodyProps={{ 'data-wizard-body': '' }} railRef={setRail}
       below={(
         <>
         <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
-        <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
+        {rail && createPortal(<ol aria-label="Steps" className="flex flex-wrap gap-x-3 gap-y-1 text-sm md:flex-col md:flex-nowrap md:gap-y-1.5">
           {stepsOn.map((name, k) => (
-            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
+            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border-s-4 px-2 py-1 ${k === step ? 'border-primary-solid bg-bg-subtle font-semibold text-text-primary' : k < step ? 'border-ok text-text-secondary' : 'border-transparent text-text-secondary'}`}>
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
             </li>
           ))}
-        </ol>
+        </ol>, rail)}
         </>
       )}
       footer={(
@@ -430,9 +434,18 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         </div>
       )}>
       {/* REQ-608 F1: the frame is fixed; header, steps and footer stay in view and only this body scrolls. */}
-      <div className={`space-y-2${page === 'data' || last || page.startsWith('driver:') ? ' flex min-h-full flex-col' : ''}`}>
+      <div className="flex min-h-full flex-col gap-4 lg:flex-row">
+      <div className={`min-w-0 flex-1 space-y-2${page === 'data' || last || page.startsWith('driver:') ? ' flex min-h-full flex-col' : ''}`}>
         <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last || page.startsWith('driver:') ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
+      </div>
+      <aside data-value-side-box="" aria-label="Value so far" className="h-fit shrink-0 rounded-lg border border-border bg-surface px-4 py-3 text-center lg:sticky lg:top-0 lg:w-48">
+        <p className="text-caption uppercase tracking-wide text-text-secondary">Value so far</p>
+        {liveTotal ? <p data-live-amount="" className="text-2xl font-bold text-text-primary">{liveTotal}</p> : <p data-live-amount="" className="text-sm text-text-secondary">{money ? 'No value yet' : 'Pick the records first'}</p>}
+        {liveTotal && <p className="text-sm text-text-secondary">per year</p>}
+        <div role="progressbar" aria-label="Step progress" aria-valuemin={1} aria-valuemax={stepsOn.length} aria-valuenow={step + 1} className="mt-2 h-2 overflow-hidden rounded bg-bg-subtle"><i className="block h-full bg-primary-solid" style={{ width: `${((step + 1) / stepsOn.length) * 100}%` }} /></div>
+        <p className="mt-1 text-sm text-text-secondary">{`Step ${step + 1} of ${stepsOn.length}`}</p>
+      </aside>
       </div>
     </DrawerShell>
   );

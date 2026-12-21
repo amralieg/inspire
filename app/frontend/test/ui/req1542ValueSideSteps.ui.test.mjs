@@ -1,0 +1,33 @@
+// REQ-1542 (D-C127-2): the value wizard follows wireframe option A: the steps stand in a side column and a live value box stays in view.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closeBrowser } from './uiSupport.mjs';
+import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mjs';
+
+test.after(closeBrowser);
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+  test(`REQ-1542 ${size.width}x${size.height}: the steps stand in a side column left of the body, and the live value box shows the total once a kind is open`, async () => {
+    const { ui, card, page } = await openCard(mountWizard());
+    try {
+      await page.setViewportSize(size);
+      const dialog = await openWizard(page, card);
+      const steps = dialog.locator('[data-wizard-rail] ol[aria-label="Steps"]');
+      await steps.waitFor({ timeout: 15000 });
+      const [railBox, bodyBox, listBox] = await Promise.all([dialog.locator('[data-wizard-rail]').boundingBox(), dialog.locator('[data-wizard-body]').boundingBox(), steps.boundingBox()]);
+      assert.ok(railBox.x + railBox.width <= bodyBox.x + 1, 'the side column is left of the body');
+      assert.ok(listBox.height > 8 * 20, 'the 8 steps are stacked in a column, not one row');
+      const live = dialog.locator('[data-value-side-box]');
+      await live.waitFor();
+      assert.match(await live.innerText(), /Pick the records first/, 'no money before the Data step is done');
+      await goTo(dialog, 'driver:risk_avoided');
+      await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
+      await dialog.locator('[data-live-amount]').getByText(/\d/).waitFor({ timeout: 15000 });
+      assert.match(await live.innerText(), /per year/);
+      assert.match(await live.innerText(), /Step \d+ of \d+/);
+      const box = await live.boundingBox();
+      assert.ok(box.x > bodyBox.x, 'the live value box stands right of the steps, inside the body');
+      assert.deepEqual(ui.pageErrors, []);
+    } finally { await ui.close(); }
+  });
+}
