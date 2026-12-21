@@ -477,31 +477,45 @@ def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
     assert _args("--timeout", "600").timeout == 600
 
 
-def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
-    """REQ-1471: backend runs died MODULE_NOT_FOUND express (serverless has no npm, nothing installs app/backend packages); refuse before any run."""
+def test_req1474_backend_with_declared_packages_is_submitted_and_its_node_and_npm_come_from_the_proxy(tmp_path):
+    """REQ-1474: the backend suite runs on serverless: a declared package.json no longer refuses the run, the runner installs an aarch64
+    node and npm from the internal proxy (the image's node is x86) and runs `npm ci` there."""
     r = _runner()
-    tree = TREE + ["app/backend/package.json"]
-    msg = r.deps_refusal("backend", tree)
-    assert msg and "GitHub-CI-only" in msg and "app/backend" in msg
-    assert r.deps_refusal("backend", tree + ["app/backend/node_modules/express/index.js"]) is None  # packages present: run
-    assert r.deps_refusal("backend", TREE) is None and r.deps_refusal("py", tree) is None
+    assert not hasattr(r, "deps_refusal")
     api = FakeApi()
-    with pytest.raises(ValueError, match="GitHub-CI-only"):
-        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
-                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
-    assert api.posts == [] and api.calls == []
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
+              archiver=lambda rr, s, d: open(d, "w").close(), lister=lambda repo, sha: TREE + ["app/backend/package.json"])
+    assert api.posts
+    fetched, bins = [], tmp_path / "bin"
+    bins.mkdir()
+    (bins / "node").write_text("")
+
+    def fetch(name, version, dest):
+        fetched.append((name, version))
+        return str(tmp_path) if name == "npm" else str(tmp_path)
+
+    env, cli = r.provision_node(str(tmp_path), {"PATH": "/usr/bin"}, fetch=fetch, works=lambda e: str(bins) in e["PATH"])
+    assert [n for n, _ in fetched] == ["node-linux-arm64", "npm"] and env["PATH"].startswith(str(bins))
+    assert cli.endswith(os.path.join("bin", "npm-cli.js"))
+    fetched.clear()  # a working image node is kept: only npm is fetched
+    env, cli = r.provision_node(str(tmp_path), {"PATH": "/usr/bin"}, fetch=fetch, works=lambda e: True)
+    assert [n for n, _ in fetched] == ["npm"] and env["PATH"] == "/usr/bin"
+    calls = []
+    r.install_backend_deps("/b", {"X": "1"}, "/n/npm-cli.js", runner=lambda cmd, cwd, env: calls.append((cmd, cwd)) or (0, ""))
+    assert calls[0][0][:3] == ["node", "/n/npm-cli.js", "ci"] and r.NPM_PROXY in calls[0][0] and "--ignore-scripts" in calls[0][0]
+    assert "registry.npmjs.org" not in " ".join(calls[0][0])
 
 
 def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_the_rest():
     """REQ-1471 guard through the CLI entry point: refused suites never create a run (must-fail), runnable ones still submit (must-keep)."""
     backend_pkgs = TREE + ["app/backend/package.json"]
-    for suite, tree in (("shell", TREE), ("frontend", TREE), ("backend", backend_pkgs)):
+    for suite, tree in (("shell", TREE), ("frontend", TREE)):
         api = FakeApi()
         with pytest.raises(ValueError, match="GitHub-CI-only"):
             ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                       archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
         assert api.posts == [] and api.calls == []
-    for suite, tree in (("py", TREE), ("backend", TREE)):  # backend without declared packages, and py: runnable
+    for suite, tree in (("py", TREE), ("backend", backend_pkgs)):  # py, and backend with its packages (REQ-1474): runnable
         api = FakeApi()
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                   archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
