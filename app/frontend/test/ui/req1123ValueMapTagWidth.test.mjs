@@ -1,7 +1,7 @@
 // REQ-1123: value-map tag labels are placed using the label's measured width in its real font, so a wide font or a long id never overlaps a neighbour or a bubble.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placeTags, estimateWidth } from '../src/lib/valueMapTags.js';
+import { placeTags, estimateWidth } from '../../src/lib/valueMapTags.js';
 
 const W = 900, H = 380;
 const cluster = Array.from({ length: 12 }, (_, i) => ({ no: `AI001UC0${10 + i}`, t: `UC0${10 + i}`, cx: 600 + (i % 4) * 16, cy: 300 + Math.floor(i / 4) * 8, r: 14 }));
