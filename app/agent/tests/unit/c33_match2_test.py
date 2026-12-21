@@ -262,7 +262,11 @@ def test_a_scan_that_fits_one_batch_makes_one_breakdown_and_one_pieces_call_per_
     llm = _Llm2({"main.sales.orders": {1: _p("matched", 90, _ev("main.sales.orders", "amount"))}})
     spark = _Spark({"__inspire_match_input": _inputs()})
     _inst(agent_ns, spark, "match", llm, _Loader(SCAN))._run_match_mode()
-    assert [p for p, _ in llm.calls] == [BREAKDOWN, PIECES, BREAKDOWN, PIECES]
+    # REQ-1535: inputs run in parallel, so the global order is free; each input still asks the breakdown once, then the pieces once
+    per_input = {}
+    for p, v in llm.calls:
+        per_input.setdefault(v["use_case_name"], []).append(p)
+    assert len(llm.calls) == 4 and len(per_input) == 2 and all(v == [BREAKDOWN, PIECES] for v in per_input.values())
 
 
 # ---------------------------------------------------------------- the prompts
