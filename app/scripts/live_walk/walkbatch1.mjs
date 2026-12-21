@@ -8,6 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { findSession } from './walk432.mjs';
 import { checks, applyExpected } from './rowwalk.mjs';
 import { compareMoney, moneySql } from './moneyParity.mjs';
+import { REMOVED_TAB_LABELS } from '../../frontend/src/lib/tabs.js';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
 
 const a = args();
@@ -314,14 +315,15 @@ step('REQ-1546', async ({ page }) => {
   return verdict(c, 'no More menu; Run log and Stage durations are visible buttons and Stage durations opens');
 }, { vps: ['desktop', 'laptop', 'phone'] });
 
-// REQ-248: the five CI failures were wording and write-path suites; the live part is the Monitor wording (tabNames) with the Results tab gone.
+// REQ-248: the five CI failures were wording and write-path suites; the live part is the Monitor wording (tabNames) with the removed tabs gone.
 step('REQ-248', async ({ page }) => {
   if (!(await monitor(page))) return blocked('no session');
   const c = checks();
   const text = await page.locator('main, body').first().innerText();
-  c.ok(!/\bResults tab\b|open (the )?Results\b|go to Results\b/i.test(text), `Monitor text names the removed Results tab: ${(/.{0,40}\bResults\b.{0,40}/.exec(text) || [''])[0]}`);
+  const goneRe = new RegExp(REMOVED_TAB_LABELS.map((l) => `\\b${l} (page|tab)\\b|\\b(open|go to) (the )?${l}\\b`).join('|'), 'i');
+  c.ok(!goneRe.test(text), `Monitor text names a removed tab: ${(goneRe.exec(text) || [''])[0]}`);
   c.ok(await page.locator('[data-monitor-hero]').count() > 0, 'Monitor hero missing');
-  return verdict(c, 'Monitor text does not name a Results tab; only the tabNames suite is exercised live, the other 4 suites are CI-proven');
+  return verdict(c, 'Monitor text names no removed tab; only the tabNames suite is exercised live, the other 4 suites are CI-proven');
 }, { vps: ['desktop'] });
 
 // ---- steps on the published MVP App --------------------------------------------------------------------------------------------------------
