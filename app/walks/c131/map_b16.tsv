@@ -1,5 +1,5 @@
 REQ	suite	test id	local result	walk needed	note
-REQ-002	backend	backend/test/implementWizard.test.js	FAIL ℹ pass 93 ℹ fail 1 (local, node --test; a real red on dev, not a missing package)	yes	
+REQ-002	backend	backend/test/implementWizard.test.js	1 of 94 fail: ERR_MODULE_NOT_FOUND react (frontend node_modules not installed on this worker), not a product failure; not proof until run where frontend deps exist	yes	
 REQ-004	frontend	frontend/test/ui/req004MoneyFieldsVisible.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
 REQ-008	shell	agent/agent/app_shell/web/test/bulkWindows.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
 REQ-009	frontend	frontend/test/c47pin_REQ-009.test.mjs	ℹ pass 1 ℹ fail 0 (local, node --test)	no	
@@ -27,7 +27,7 @@ REQ-1550	frontend	frontend/test/ui/req1550ValueMapTab.ui.test.mjs	NOT-RUN: ERR_M
 REQ-1551	frontend	frontend/test/ui/req1550ValueMapTab.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
 REQ-1552	frontend	frontend/test/ui/req1552ValueCountsMatch.ui.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
 REQ-180	py	agent/tests/unit/rc2_metric_view_fallback_test.py	12 passed (local, pytest)	no	
-REQ-241	backend	backend/test/implementLiveVersion.test.js	FAIL ℹ pass 11 ℹ fail 1 (local, node --test; a real red on dev, not a missing package)	yes	
+REQ-241	backend	backend/test/implementLiveVersion.test.js	1 of 12 fail: ERR_MODULE_NOT_FOUND react (same missing install), not a product failure; not proof until run where frontend deps exist	yes	
 REQ-245	py	agent/tests/unit/rc2b_audience_views_test.py	7 passed (local, pytest)	no	
 REQ-248	none	-	-	yes	no test file on dev names this id; ledger cites suites fixed in 362988e65
 REQ-302	shell	agent/agent/app_shell/web/test/work.test.mjs	NOT-RUN: ERR_MODULE_NOT_FOUND playwright/vite not installed on this worker	yes	
