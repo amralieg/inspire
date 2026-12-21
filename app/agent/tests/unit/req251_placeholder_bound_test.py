@@ -24,3 +24,14 @@ def test_a_placeholder_default_never_survives_next_to_a_bound_that_names_another
         assert PLACEHOLDER not in str(w["default"]) and PLACEHOLDER not in str(w["allowed"]), w
     assert agent_ns["genie_allowed_rule"](by["k_max"]["allowed"]) is not None or by["k_max"]["allowed"] == ""
     assert agent_ns["genie_widget_value_problem"]("k_max", by["k_max"]["default"], by["k_max"]["allowed"]) in (None, "", False)
+
+
+@pytest.mark.parametrize("default", ["30", "auto", "a data value"])
+def test_a_range_of_at_least_one_or_auto_is_readable_and_never_refuses_the_page(agent_ns, default):
+    """Fail-pre (rc7 lookback_days, 3 rounds): "at least 1 or auto" was unreadable, so App-fit refused page.json."""
+    widgets = [{"name": "lookback_days", "default": default, "allowed": "whole number, at least 1 or auto", "type": "number"}]
+    problems = agent_ns["normalize_genie_fill_widgets"]({"widgets": widgets}, [])
+    assert problems == [], problems
+    assert agent_ns["genie_allowed_rule"](widgets[0]["allowed"]) is not None
+    assert PLACEHOLDER not in str(widgets[0]["default"])
+    assert agent_ns["genie_widget_value_problem"]("lookback_days", widgets[0]["default"], widgets[0]["allowed"]) in (None, "", False)
