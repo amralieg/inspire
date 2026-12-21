@@ -8,6 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
+import { termOf, hitRowsOf } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -54,27 +55,6 @@ function conditionText(f) {
 
 // One row of a table's filter: a condition on a column, or a row group (the values the person picked for a column).
 const rowText = (f) => (isGroupRow(f) ? `groups: ${f.values.join(', ')}` : conditionText(f));
-
-// The search hits (one row per table and column, from the column search route) as one flat list of matching columns (REQ-384).
-// Exact names come first, then names that start with the text, then names that contain it; then by column name, then by table.
-// `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
-const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
-
-function hitRowsOf(rows, q) {
-  const term = termOf(q);
-  const tablesOf = new Map();
-  for (const row of rows) {
-    const key = row.column.toLowerCase();
-    if (!tablesOf.has(key)) tablesOf.set(key, []);
-    tablesOf.get(key).push(row.table);
-  }
-  const rankOf = (key) => (key === term ? 0 : key.startsWith(term) ? 1 : 2);
-  const hits = rows.map((row) => {
-    const key = row.column.toLowerCase();
-    return { column: row.column, table: row.table, type: row.data_type || '', key, rank: rankOf(key), sameTables: tablesOf.get(key) };
-  }).sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.table < b.table ? -1 : a.table > b.table ? 1 : 0));
-  return hits.map((hit, i) => ({ ...hit, first: i === 0 || hits[i - 1].key !== hit.key }));
-}
 
 // The matched text of a column name in bold, so the person sees why the row matched (REQ-384).
 function ColumnName({ name, term }) {

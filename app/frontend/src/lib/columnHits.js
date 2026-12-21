@@ -1,0 +1,20 @@
+// The search hits (one row per table and column, from the column search route) as one flat list of matching columns (REQ-384).
+// Exact names come first, then names that start with the text, then names that contain it; then by column name, then by table.
+// `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
+export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
+
+export function hitRowsOf(rows, q) {
+  const term = termOf(q);
+  const tablesOf = new Map();
+  for (const row of rows) {
+    const key = row.column.toLowerCase();
+    if (!tablesOf.has(key)) tablesOf.set(key, []);
+    tablesOf.get(key).push(row.table);
+  }
+  const rankOf = (key) => (key === term ? 0 : key.startsWith(term) ? 1 : 2);
+  const hits = rows.map((row) => {
+    const key = row.column.toLowerCase();
+    return { column: row.column, table: row.table, type: row.data_type || '', key, rank: rankOf(key), sameTables: tablesOf.get(key) };
+  }).sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.table < b.table ? -1 : a.table > b.table ? 1 : 0));
+  return hits.map((hit, i) => ({ ...hit, first: i === 0 || hits[i - 1].key !== hit.key }));
+}

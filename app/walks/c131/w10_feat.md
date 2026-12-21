@@ -1,0 +1,5 @@
+REQ-363 ALREADY-ON-DEV app/frontend/test/c132_req363_columnSearch.test.mjs::hitRowsOf (column search ranking, table, Apply to all) | walk spec app/scripts/live_walk/walk363.mjs (not submitted). Note: ranking moved unchanged from DataFilters.jsx into src/lib/columnHits.js so node can test it; frontend/dist is not regenerated here, regenerate after merge.
+REQ-364 ALREADY-ON-DEV app/frontend/test/c132_req364_365_profiles.test.mjs::save dialog skipped only when settings unchanged | walk spec app/scripts/live_walk/walk364.mjs (not submitted)
+REQ-365 ALREADY-ON-DEV app/frontend/test/c132_req364_365_profiles.test.mjs::profile restore after reload | walk spec app/scripts/live_walk/walk365.mjs (not submitted)
+REQ-226 serverless proof on 28f1b5a2350f290020a790bc22b7d44c4608d7c5: py run_id=387227935437347 (my-gcp, app/agent/tests/unit/req226_grantee_copy_test.py); backend file req226AppIdentityGrantee.test.js REFUSED by serverless_ci.py as GitHub-CI-only, so the GitHub CI job of this commit is its proof.
+Live walks for 363, 364, 365 are owed (DONE needs a walk on an installed build).
