@@ -101,3 +101,18 @@ def test_deploy_persists_no_view_for_an_app_that_publishes_none(agent_ns):
     obj._implement_build_scopes = lambda context: {}
     fields = obj._implement_deploy_app(_context(), APP, {"app.py": "x"}, [])
     assert "views" not in fields.get("_asset", {}) or fields["_asset"]["views"] == []
+
+
+def test_a_service_principal_app_is_granted_select_on_every_view_it_reads_on_the_first_build(agent_ns):
+    """REQ-268: the view the App reads (the builder's scope view) is granted to the App principal, not only to the builder."""
+    spark = FakeSpark()
+    obj = _obj(agent_ns, spark)
+    obj._implement_app_principal_grants = agent_ns["DatabricksInspire"]._implement_app_principal_grants.__get__(obj)
+    sql = []
+    obj._implement_sql_retried = lambda statement: sql.append(statement)
+    context = _context()
+    context["spec"]["outputs"]["app_access"] = "sp"
+    obj._implement_deploy_app(context, APP, {"app.py": "x"}, [])
+    live = next(iter(_fresh_scopes(agent_ns).values()))["view"]
+    quoted = ".".join(f"`{part}`" for part in live.split("."))
+    assert any(s.startswith("GRANT SELECT") and quoted in s and s.endswith("TO `sp-client`") for s in sql), (quoted, sql)
