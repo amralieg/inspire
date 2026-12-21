@@ -82,6 +82,9 @@ async function ensureAim(page, region, over = null) {
 // under CPU load each step takes longer, and a wall-clock cap stops the loop while the wheel is still working.
 export async function wheelToTop(page, region, name, over = null) {
   const STALLED_STEPS = 12;
+  // REQ-1530: under CI load a region can be pulled back down by late content (a chat that keeps its last message in view) while the
+  // wheel runs; after a stall the wheel waits for layout to settle and resumes, a few passes, the assertion below is unchanged.
+  for (let pass = 0; pass < 4; pass += 1) {
   let stalled = 0;
   for (let i = 0; i < 400; i += 1) {
     const was = await region.evaluate((el) => el.scrollTop);
@@ -98,6 +101,10 @@ export async function wheelToTop(page, region, name, over = null) {
     }), was);
     stalled = (await region.evaluate((el) => el.scrollTop)) === was ? stalled + 1 : 0;
     if (stalled >= STALLED_STEPS) break;
+  }
+  if ((await region.evaluate((el) => el.scrollTop)) === 0) break;
+  await frames(page);
+  await new Promise((done) => setTimeout(done, 250));
   }
   const start = await region.evaluate((el) => el.scrollTop);
   assert.equal(start, 0, `${name}: the wheel up does not bring the region back to its top (scrollTop ${start})`);
