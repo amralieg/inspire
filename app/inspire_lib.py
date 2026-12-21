@@ -18867,6 +18867,9 @@ GENIE_CODE_OTHER_MODEL = ("Databricks AI built this with {model}, because {first
 GENIE_SAME_FAILURE_NOTE = (" This is the same failure, word for word, as your previous round, so what you changed did not reach it: "
                            "change the part the failure names, not a field the brief says go/inspire sets itself, and run the check "
                            "again before you finish.")
+GENIE_FLAT_CHART_NOTE = (" A chart that ranks nothing can be fixed two ways: chart a different column whose values differ across the groups, "
+                         "or chart a different kind that fits the data, such as a bar chart of a measure that differs. Do not keep a chart "
+                         "whose groups all show the same value (REQ-1106).")
 GENIE_CODE_TIMEOUT_S = 45 * 60
 IMPLEMENT_STAGE_BUDGET_S = 40 * 60  # REQ-120: all Genie rounds of one build stage share this; round 2+ get only the time left
 IMPLEMENT_STAGE_MIN_ROUND_S = 120
@@ -65187,6 +65190,8 @@ class JobLauncher:
                 feedback = (f"\n\nInspire tried to use what you wrote and it failed: {last_error[:3000]}. Your files from that attempt "
                             "are in your working folder: fix them rather than starting over, test the fix the way go/inspire uses it, "
                             "and write them again.")
+                if "so it ranks nothing" in last_error:
+                    feedback += GENIE_FLAT_CHART_NOTE
                 if repeated:
                     self.logger.info(f"[GENIE-REPEAT FIRED] {uc_id}: {label} round {round_no} of up to {most} failed exactly as the round "
                                      "before, so the next round is told what it changed did not reach the failure")
