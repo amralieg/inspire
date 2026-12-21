@@ -1,0 +1,26 @@
+REQ	result	evidence
+REQ-002	FAIL	desktop: BLOCKED: no session with a use case on the App
+REQ-004	FAIL	desktop: BLOCKED: no session with a use case on the App || laptop: BLOCKED: no session with a use case on the App
+REQ-1550	PASS	desktop: tabs [Use cases, Overview, Value Map] sit on the run name row || laptop: tabs [Use cases, Overview, Value Map] sit on the run name row
+REQ-1551	PASS	desktop: Value Map tab shows the chart, Overview does not || laptop: Value Map tab shows the chart, Overview does not
+REQ-1552	FAIL	desktop: BLOCKED: every use case already has a value (VALUE CALCULATED 1 of 1); a first value-all run cannot be reproduced on this session
+REQ-1540	FAIL	desktop: only 1 wizard steps reached: Calculating Value at Stake for Standardize Currenc:77w || laptop: only 1 wizard steps reached: Calculating Value at Stake for Standardize Currenc:77w
+REQ-1541	FAIL	desktop: top-of-step text per step 3; largest 3, allowed 25.5; Review & build value panel not reachable || laptop: top-of-step text per step 3; largest 3, allowed 25.5; Review & build value panel not reachable
+REQ-1542	PASS	desktop: steps in a left column, live value box in view, Step n of N || laptop: steps in a left column, live value box in view, Step n of N
+REQ-1543	FAIL	desktop: Monitor heading is "Monitor", the run name is "Live walk Use Cases Catalog" || laptop: Monitor heading is "Monitor", the run name is "Live walk Use Cases Catalog" || phone: Monitor heading is "Monitor", the run name is "Live walk Use Cases Catalog"
+REQ-1546	PASS	desktop: no More menu; Run log and Stage durations are visible buttons and Stage durations opens || laptop: no More menu; Run log and Stage durations are visible buttons and Stage durations opens || phone: no More menu; Run log and Stage durations are visible buttons and Stage durations opens
+REQ-248	PASS	desktop: Monitor text does not name a Results tab; only the tabNames suite is exercised live, the other 4 suites are CI-proven
+REQ-067	FAIL	desktop: BLOCKED: --table --amount --currency --date --warehouse not given || laptop: BLOCKED: --table --amount --currency --date --warehouse not given
+REQ-1228	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-1151	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-1394	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-241	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-008	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-011	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-012	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-302	FAIL	desktop: BLOCKED: no published MVP App for the use case (Open App link absent; MVP run still building or failed)
+REQ-199	FAIL	desktop: BLOCKED: --grouping <chosen grouping label> not given; the walk cannot tell what the person chose
+REQ-331	FAIL	desktop: BLOCKED: --grouping <chosen grouping label> not given; the walk cannot tell what the person chose
+REQ-079	PASS	desktop: MVP job tags: dbx_inspire_ai_business, dbx_inspire_ai_discovery_cost_saved_thousands, dbx_inspire_ai_launcher_source, dbx_inspire_ai_notebook, dbx_inspire_ai_provisional_value_at_stake_thousands, dbx_inspire_ai_run_type, dbx_inspire_ai_session, dbx_inspire_ai_session_id, dbx_inspire_ai_spec_version, dbx_inspire_ai_test, dbx_inspire_ai_type, dbx_inspire_ai_usecase_id, dbx_inspire_ai_usecase_name, d
+REQ-1477	FAIL	desktop: BLOCKED: no readiness preview runs visible to the walk identity in the last 6 h
+REQ-1535	FAIL	desktop: deep value + full text took 52.4 min, more than half of baseline 0
