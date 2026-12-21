@@ -1,6 +1,8 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build]. Own file; journey.mjs untouched.
 import { mvpPageData, mvpAssetsGreen } from './mvpChecks.mjs';
+import * as fs from 'node:fs';
+import { failDump } from './walkpick.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -22,6 +24,7 @@ async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, viewport, theme }; const t0 = Date.now();
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
   await settle(page, 1500);
+  if (r.error) await failDump(page, `${out}/fail_${id}_${viewport}_${theme}`, r.error, fs);
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
   Object.assign(r, since(log, m));
