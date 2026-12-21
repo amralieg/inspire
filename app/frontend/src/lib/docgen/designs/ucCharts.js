@@ -215,7 +215,7 @@ const LEAD = {
       + `${seg(ix, p.y, ix, p.y + p.h - 16, P.cats[1], 1.6)}${txt(ix + 5, p.y + 12, 'Intervention', { size: 10, fill: P.cats[1], weight: 700 })}${txt(p.x, p.y + p.h, 'Actual', { size: 10, fill: P.cats[0], weight: 700 })}${txt(p.x + p.w, p.y + p.h, 'Without the change', { size: 10, fill: P.muted, anchor: 'end' })}`;
   } },
   bridge: { title: 'What drives the change', draw(p, P, rnd) {
-    const parts = Array.from({ length: 5 }, () => 0.3 + rnd()); const tot = parts.reduce((a, b) => a + b, 0); const rh = (p.h - 16) / 6; let x = p.x + 70; const W2 = p.w - 76; let out = '';
+    const nd = Math.max(2, Math.min(5, Math.floor((p.h - 16) / 16) - 1)); const parts = Array.from({ length: nd }, () => 0.3 + rnd()); const tot = parts.reduce((a, b) => a + b, 0); const rh = (p.h - 16) / (nd + 1); let x = p.x + 70; const W2 = p.w - 76; let out = '';
     out += `${txt(p.x, p.y + rh * 0.7, 'Total', { size: 10.5, fill: P.ink, weight: 700 })}${box(p.x + 70, p.y + rh * 0.15, W2, rh * 0.7, P.cats[0], { rx: 3 })}`;
     parts.forEach((v, i) => { const bw = (v / tot) * W2; const y = p.y + (i + 1) * rh; out += `${txt(p.x, y + rh * 0.7, LB(`Driver ${i + 1}`), { size: 10, fill: P.muted })}${box(x, y + rh * 0.15, bw, rh * 0.7, P.cats[(i % 5) + 1], { rx: 3 })}${seg(x, y - rh * 0.15, x, y + rh * 0.15, P.muted, 1, '2 2')}`; x += bw; });
     return out;
