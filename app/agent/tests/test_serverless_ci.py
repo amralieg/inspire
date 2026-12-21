@@ -651,3 +651,52 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
+
+
+def _runner_mod():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    return runner
+
+
+def test_node_build_follows_the_image_arch_pinned_with_sha256():
+    # REQ-1474: the serverless image is aarch64 but /usr/local/bin/node is x86 (Exec format error); the test job fetches the matching pinned build
+    runner = _runner_mod()
+    arm, x64 = runner.node_pin("aarch64"), runner.node_pin("x86_64")
+    assert arm["package"] == "node-linux-arm64" and x64["package"] == "node-linux-x64"
+    assert runner.node_pin("arm64") == arm and runner.node_pin("amd64") == x64
+    for pin in (arm, x64):
+        assert pin["version"].count(".") == 2 and len(pin["sha256"]) == 64 and int(pin["sha256"], 16)
+    assert arm["sha256"] != x64["sha256"]
+    with pytest.raises(RuntimeError, match="no pinned node build"):
+        runner.node_pin("riscv64")
+
+
+def test_fetched_node_must_match_its_sha256_and_is_never_used_otherwise(tmp_path):
+    import hashlib
+    import io
+    import tarfile
+    runner = _runner_mod()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        data = b"#!/bin/sh\necho v0\n"
+        info = tarfile.TarInfo("package/bin/node")
+        info.size, info.mode = len(data), 0o755
+        tf.addfile(info, io.BytesIO(data))
+    blob = buf.getvalue()
+    pin = {"package": "node-linux-arm64", "version": "1.2.3", "sha256": hashlib.sha256(blob).hexdigest()}
+    urls = []
+
+    def fetch(url, dest):
+        urls.append(url)
+        open(dest, "wb").write(blob)
+
+    path = runner.fetch_node(str(tmp_path), pin, fetch, registry="https://registry.example/")
+    assert path == str(tmp_path / "node" / "bin" / "node") and os.access(path, os.X_OK)
+    assert urls == ["https://registry.example/node-linux-arm64/-/node-linux-arm64-1.2.3.tgz"]
+    bad = dict(pin, sha256="0" * 64)
+    with pytest.raises(RuntimeError, match="sha256 mismatch"):
+        runner.fetch_node(str(tmp_path / "other"), bad, fetch, registry="https://registry.example/")
+    assert not (tmp_path / "other" / "node" / "bin" / "node").exists()

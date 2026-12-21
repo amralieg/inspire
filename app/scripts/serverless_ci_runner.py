@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.request
 import xml.etree.ElementTree as ET
 
 SUITES = ("py", "installer", "backend", "shell", "frontend")
@@ -70,6 +71,51 @@ def dropped_error(dropped, module, detail, named):
         detail = detail[:300] + "\n...\n" + detail[-1200:]
     return ("%s: %d test file(s) dropped because %s does not import on this image: %s\nimport error: %s"
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
+
+
+# REQ-1474 (D-C130-2): the serverless image is aarch64 while /usr/local/bin/node is x86 (Exec format error). The test job (never an App at run
+# time) fetches the node build of the image's own arch from the internal npm proxy, pinned by version and sha256 of the package tarball.
+NODE_VERSION = "22.12.0"
+NODE_PINS = {
+    "aarch64": ("node-linux-arm64", "a18c793a800b56570edfa9cf7a0b3fd85b0cc28a43d28be838f81f5a72638b6d"),
+    "x86_64": ("node-linux-x64", "1ff44b161fc7a3990bac0c7e1e1333ec14a180131b43c1f648d240c9794bdfed"),
+}
+NODE_ARCH_ALIASES = {"arm64": "aarch64", "amd64": "x86_64", "x64": "x86_64"}
+NPM_PROXY = "https://npm-proxy.cloud.databricks.com/"
+
+
+def node_pin(machine=None):
+    """The pinned node package for this CPU arch (platform.machine() by default); no pin for an unknown arch."""
+    arch = (machine or platform.machine()).lower()
+    arch = NODE_ARCH_ALIASES.get(arch, arch)
+    if arch not in NODE_PINS:
+        raise RuntimeError("no pinned node build for arch %r (have %s)" % (arch, ", ".join(sorted(NODE_PINS))))
+    package, sha256 = NODE_PINS[arch]
+    return {"package": package, "version": NODE_VERSION, "sha256": sha256}
+
+
+def fetch_node(work, pin, fetch=urllib.request.urlretrieve, registry=None):
+    """Download the pinned node package into work/node, refuse it unless its sha256 matches, return the path of bin/node."""
+    import hashlib
+    registry = (registry or os.environ.get("NPM_CONFIG_REGISTRY") or NPM_PROXY).rstrip("/") + "/"
+    url = "%s%s/-/%s-%s.tgz" % (registry, pin["package"], pin["package"], pin["version"])
+    os.makedirs(work, exist_ok=True)
+    blob = os.path.join(work, "node.tgz")
+    fetch(url, blob)
+    with open(blob, "rb") as fh:
+        got = hashlib.sha256(fh.read()).hexdigest()
+    if got != pin["sha256"]:
+        os.remove(blob)
+        raise RuntimeError("node build sha256 mismatch for %s: got %s, pinned %s" % (url, got, pin["sha256"]))
+    dest = os.path.join(work, "node")
+    os.makedirs(dest, exist_ok=True)
+    with tarfile.open(blob) as tf:
+        member = tf.getmember("package/bin/node")
+        member.name = "bin/node"
+        tf.extract(member, dest)
+    path = os.path.join(dest, "bin", "node")
+    os.chmod(path, 0o755)
+    return path
 
 
 def node_refusal(suite, which=shutil.which):
@@ -249,7 +295,9 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
+    node_bin = fetch_node(work, node_pin()) if suite == "backend" else "node"
+    print("node for %s: %s" % (suite, node_bin))
+    refusal = node_refusal(suite, which=lambda name: node_bin)
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     backend = os.path.join(root, "app", "backend")
@@ -292,7 +340,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        code, out = run([node_bin, "--test"] + rel, cwd)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
