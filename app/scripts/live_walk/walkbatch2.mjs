@@ -1,9 +1,9 @@
 // Batch 2 walk (D-G37-2): one serverless live walk, one step per REQ. Each step drives the behaviour the ledger row asks for and returns its failures.
 // Usage: node walkbatch2.mjs --out OUT --session <run id> --tables cat.sch.orders,cat.sch.customers [--col customer_id] [--mvp-url <MVP App url>] [--uc <use case title>] [--only REQ-376,...]
 // A row is PASS only when its step has no failure and the page logged no console error, page error or 4xx/5xx, at 1440x900 and 1280x800. Writes OUT/results.json, OUT/batch2_result.tsv, OUT/shots/<REQ>.png.
-import { writeFileSync } from 'node:fs';
-import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { checks, checkSpec, applyExpected, SCREENS } from './rowwalk.mjs';
+import { args, openContext, settle, APP } from './walklib.mjs';
+import { runRows } from './walkrows.mjs';
+import { checkSpec } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 import { spec as s481 } from './walk481.mjs';
 import { spec as s482 } from './walk482.mjs';
@@ -247,41 +247,10 @@ async function spec(page, sp, a, c) { // reuse an existing one-row spec: its ste
 }
 
 const a = args();
-const out = a.out || '.';
-const only = a.only ? String(a.only).split(',') : Object.keys(STEPS);
-const res = results(out, { walk: 'batch2', title: 'Batch 2 rows' });
-const browser = await launch();
-if (!a.uc) { // first use case of the session, so the Review rows have a stable pick
+const prep = async (browser) => { // first use case of the session, so the Review rows have a stable pick
+  if (a.uc) return;
   const { context, page } = await openContext(browser, { viewport: 'desktop' });
   try { await reviewList(page, a); a.uc = ((await page.getByRole('checkbox', { name: UC_SELECT }).first().getAttribute('aria-label')) || '').replace(/^Select /, ''); } catch (e) { console.log('no auto uc', String(e.message).slice(0, 120)); }
   await context.close();
-}
-const rows = {};
-for (const id of only) {
-  rows[id] = { pass: true, evidence: [] };
-  for (const viewport of SCREENS) {
-    const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
-    const c = checks(); const notes = []; c.note = (n) => notes.push(n);
-    const m = mark(log); const row = { id: `${id}_${viewport}`, viewport, title: id };
-    try { await STEPS[id](page, a, c); } catch (e) { c.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 220)}`); }
-    const seen = applyExpected(since(log, m), []);
-    Object.assign(row, seen, { failures: c.failures, notes });
-    row.pageUrl = page.url();
-    const clean = !c.failures.length && !seen.consoleErrors.length && !seen.pageErrors.length && !seen.badResponses.length;
-    row.rag = clean ? 'PASS' : 'FAIL';
-    row.shot = `shots/${id}${viewport === 'desktop' ? '' : '_1280'}.png`;
-    await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
-    console.log(`${row.rag} ${row.id} ${[...c.failures, ...seen.consoleErrors.map((x) => 'console: ' + x), ...seen.pageErrors, ...seen.badResponses.map((x) => 'http: ' + x)].join(' | ').slice(0, 400)} ${notes.join('; ')}`);
-    if (!clean) rows[id].pass = false;
-    rows[id].evidence.push(`${viewport}: ${clean ? notes.join('; ') || 'ok' : [...c.failures, ...seen.consoleErrors, ...seen.pageErrors, ...seen.badResponses].join(' | ').slice(0, 300)}`);
-    res.rows.push(row);
-    res.save();
-    await context.close();
-  }
-}
-await browser.close();
-const clean = (s) => String(s).replace(/[\t\r\n]+/g, ' ');
-writeFileSync(`${out}/batch2_result.tsv`, Object.entries(rows).map(([id, r]) => `${id}\t${r.pass ? 'PASS' : 'FAIL'}\t${clean(r.evidence.join(' || '))}`).join('\n') + '\n');
-res.save();
-console.log('BATCH2 ' + Object.entries(rows).map(([id, r]) => `${id}=${r.pass ? 'PASS' : 'FAIL'}`).join(' '));
-process.exit(Object.values(rows).every((r) => r.pass) ? 0 : 1);
+};
+process.exit((await runRows(STEPS, a, { name: 'batch2', title: 'Batch 2 rows', prep, tsv: 'batch2_result.tsv' })) ? 0 : 1);
