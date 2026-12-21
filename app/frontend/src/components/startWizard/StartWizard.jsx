@@ -130,10 +130,16 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
   const [pending, setPending] = useState([]); // REQ-C47-WALK-B4: the backend answers 200 with `pending` when the check outlasts its bound; that is not "ready"
   const [again, setAgain] = useState(0);
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
+  const lastBody = useRef(body);
+  const lastAgain = useRef(again);
   useEffect(() => {
     let live = true;
-    setLines([]);
-    setUnreadable([]);
+    // D-C138-AUD04: the first scan's answer stays on every step; entering a step asks again (the fallback) and replaces it, but never blanks it while it waits.
+    // Only a changed pick (a new body) or a retry clears the answer.
+    const keep = lastBody.current === body && again === lastAgain.current;
+    lastBody.current = body;
+    lastAgain.current = again;
+    if (!keep) { setLines([]); setUnreadable([]); }
     setPending([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
     const show = (c, msg) => { if (live) { setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
