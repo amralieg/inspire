@@ -22,7 +22,7 @@ function useWide() {
 
 const KEEP_OPEN = '[aria-modal="true"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]';
 
-export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Close', focusKey = null, focusOnOpen = true, onClose, title, actions = null, below = null, footer = null, center = false, fixed = false, side = false, dock = null, bodyRef = null, bodyProps = {}, children, ...rest }) {
+export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Close', focusKey = null, focusOnOpen = true, onClose, title, actions = null, below = null, footer = null, center = false, fixed = false, side = false, dock = null, bodyRef = null, railRef = null, bodyProps = {}, children, ...rest }) {
   const panelRef = useRef(null);
   const openerRef = useRef(null);
   const openedByPerson = useRef(false);
@@ -103,8 +103,12 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
         {below && <div className={docked ? 'md:max-h-[12dvh] md:overflow-y-auto' : undefined}>{below}</div>}
       </div>
 
-      <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5" {...bodyProps}>
-        {children}
+      {/* REQ-1542 option A: with railRef the panel keeps a side column for the step list (a portal target), above the body on a narrow screen. */}
+      <div className={railRef ? 'flex min-h-0 flex-1 flex-col md:flex-row' : 'contents'}>
+        {railRef && <aside ref={railRef} data-wizard-rail="" className="shrink-0 overflow-y-auto border-b border-border px-6 py-3 md:w-56 md:border-b-0 md:border-e md:px-4 md:py-5" />}
+        <div ref={bodyRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5${railRef ? ' min-w-0' : ''}`} {...bodyProps}>
+          {children}
+        </div>
       </div>
 
       {footer && (
