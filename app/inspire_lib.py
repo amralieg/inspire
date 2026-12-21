@@ -52363,11 +52363,11 @@ Only include entries for subdomains that need renaming. Start your response with
         valid_re = _re.compile(r"^[A-Z][a-z]+$")
         industries_str = ", ".join(self.industries) if hasattr(self, "industries") and self.industries else "UNKNOWN_INDUSTRY"
         instructions = self._get_generation_instruction_for_prompt("DOMAIN_FINDER_PROMPT")
-        rename_map = {}
-        for placeholder, subs in groups.items():
+        def rename_one(entry):
+            placeholder, subs = entry
             subs = sorted(s for s in subs if s)
             if not subs:
-                continue
+                return None
             subdomain_list = "\n".join(f"- {s}" for s in subs[:30])
             prompt = (
                 "You are naming ONE business domain based on the subdomains assigned to it.\n\n"
@@ -52396,7 +52396,7 @@ Only include entries for subdomains that need renaming. Start your response with
                     ))
                 if not raw:
                     self.logger.warning(f"  ✗ {placeholder}: empty LLM response; keeping placeholder")
-                    continue
+                    return None
                 candidate = str(raw).strip().splitlines()[0].strip().strip(".").strip()
                 if (
                     candidate
@@ -52404,12 +52404,17 @@ Only include entries for subdomains that need renaming. Start your response with
                     and valid_re.match(candidate)
                     and candidate.lower() not in banned
                 ):
-                    rename_map[placeholder] = protected.get(candidate.lower(), candidate)
-                    self.logger.info(f"  ✓ {placeholder} → {rename_map[placeholder]} (from {inspire_plural(len(subs), 'subdomain')})")
+                    named = protected.get(candidate.lower(), candidate)
+                    self.logger.info(f"  ✓ {placeholder} → {named} (from {inspire_plural(len(subs), 'subdomain')})")
+                    return named
                 else:
                     self.logger.warning(f"  ✗ {placeholder}: invalid candidate '{candidate}'; keeping placeholder")
             except Exception as e:
                 self.logger.warning(f"  ✗ {placeholder}: no name from the rename call ({redact_error(e)}); keeping placeholder")
+            return None
+        # REQ-1535: the placeholder domains are independent, so their naming calls run together; the results keep group order for the collision guard
+        names = inspire_run_bounded(list(groups.items()), rename_one, "Placeholder domain rename", logger=self.logger)
+        rename_map = {entry[0]: name for entry, name in zip(groups.items(), names) if isinstance(name, str)}
         # Collision guard: if two placeholders map to same name, first keeps it, others retain placeholder
         seen = set()
         for k in list(rename_map.keys()):
@@ -62129,12 +62134,17 @@ class JobLauncher:
         if not breakdown:
             raise ValueError("The model found no pieces in this use case")
         pieces_json = json.dumps(breakdown, ensure_ascii=False)
-        validated = []
-        for position, (markdown, by_table) in enumerate(batches, 1):
+        def match_batch(entry):
+            position, (markdown, by_table) = entry
             parsed = self._match_parse(self.ai_agent.run_worker(
                 step_name=f"MatchPieces_{number}_{position}", worker_prompt_path="MATCH_PIECES_PROMPT",
                 prompt_vars=dict(common, pieces_json=pieces_json, schema_markdown=markdown), response_schema=None))
-            validated.append(inspire_match_validate(parsed, by_table)["pieces"])
+            return inspire_match_validate(parsed, by_table)["pieces"]
+        # REQ-1535: the metadata batches are independent questions, asked together; answers merge in batch order
+        validated = inspire_run_bounded(list(enumerate(batches, 1)), match_batch, "Match pieces", logger=self.logger)
+        for answer in validated:
+            if isinstance(answer, BaseException):
+                raise answer
         all_tables = {table: columns for _markdown, by_table in batches for table, columns in by_table.items()}
         return inspire_match_validate({"input_no": number, "name": name, "pieces": inspire_match_merge(breakdown, validated)}, all_tables)
 
@@ -62163,7 +62173,7 @@ class JobLauncher:
                                                                   getattr(self, "merged_business_context", None) or {})
             self._match_matched = len(self.match_run_cards)
             cards = self._number_by_domain(self.match_run_cards)
-            for card in cards:  # the Match stage steps the Monitor boxes read and the __inspire_match row match/result reads, whatever the Good bar kept
+            def match_card(card):  # the Match stage steps the Monitor boxes read and the __inspire_match row match/result reads, whatever the Good bar kept
                 status = "not matched" if card.get("status") != INSPIRE_ASSIGNED else "partly matched" if card.get("selection_mark") else "matched"
                 report = {"input_no": card.get("ref"), "name": card.get("Name"),
                           "verdict": {"matched": "full", "partly matched": "partial"}.get(status, "none"), "confidence": 0, "inspire_match_score": 0,
@@ -62181,6 +62191,10 @@ class JobLauncher:
                     step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
                 card["inspire_match_score"] = report["inspire_match_score"]
                 self._match_write(report)
+            # REQ-1535: the planned use cases are matched independently of each other, so they run together
+            for outcome in inspire_run_bounded(list(cards), match_card, "Match cards", logger=self.logger):
+                if isinstance(outcome, BaseException):
+                    raise outcome
             self._tracking_replace_session(cards)  # Review and Accept read the session's use cases
             return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
@@ -62193,7 +62207,7 @@ class JobLauncher:
         if not columns:
             raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
         instructions = self._get_generation_instruction_for_prompt("MATCH_PIECES_PROMPT") if hasattr(self, "parsed_generation_instructions") else ""
-        for row in inputs:
+        def match_input(row):
             number, name, description = int(row["input_no"]), str(row["name"] or ""), str(row["description"] or "")
             with self._pipeline_step(MATCH_STAGE, f"Match {number}", f"Matching '{name}' to your data",
                                      started={"input_no": number, "name": name, "status": "matching"}) as step:
@@ -62209,6 +62223,10 @@ class JobLauncher:
                     step.finish("ended_error", message, dict(self._match_summary(report), error=message))
             self._match_write(report)
             log_print(f"🔎 [MATCH] input {number} '{name}': {report['verdict']} ({report['confidence']}%)")
+        # REQ-1535: typed use cases are matched independently of each other, so they run together
+        for outcome in inspire_run_bounded(list(inputs), match_input, "Match inputs", logger=self.logger):
+            if isinstance(outcome, BaseException):
+                raise outcome
         self._match_matched = len(inputs)
 
     def _match_write(self, report: dict):
