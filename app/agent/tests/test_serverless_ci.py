@@ -570,3 +570,84 @@ def test_req1534_created_registry_deletes_every_kind_newest_first_even_when_one_
                 c.track(kind, kind + "1", bad if kind == "genie" else gone.append)
             raise ValueError("walk died")
     assert gone == ["alert1", "dashboard1", "job1", "app1"]
+
+
+class FakeSdkWs:
+    """A WorkspaceClient stand-in: submitted runs stay RUNNING until cancelled."""
+    def __init__(self, boom_after=None):
+        from types import SimpleNamespace as NS
+        self.NS, self.cancelled, self.next, self.boom_after, self.polls = NS, [], 0, boom_after, 0
+        self.jobs = NS(submit=self._submit, get_run=self._get, cancel_run=self.cancelled.append)
+        self.workspace = NS(mkdirs=lambda p: None, upload=lambda *a, **k: None)
+
+    def _submit(self, **kw):
+        self.next += 1
+        return self.NS(run_id=self.next, response=self.NS(run_id=self.next))
+
+    def _get(self, run_id):
+        self.polls += 1
+        if self.boom_after and self.polls >= self.boom_after:
+            raise RuntimeError("workspace went away")
+        return self.NS(state=self.NS(life_cycle_state="RUNNING"), tasks=[], start_time=0, end_time=0)
+
+
+def _load_script(rel, name):
+    import importlib.util, sys
+    path = os.path.join(os.path.dirname(SCRIPTS), rel)
+    if os.path.dirname(path) not in sys.path:
+        sys.path.insert(0, os.path.dirname(path))
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_req1534_benchmark_startup_probe_cancels_its_runs_when_it_dies_mid_wait():
+    probe = _load_script("agent/tests/scripts/startup_probe.py", "startup_probe")
+    ws = FakeSdkWs(boom_after=1)
+    with pytest.raises(RuntimeError):
+        probe.run_probe(ws, "/x/nb", 3, "/tmp/c129b5_probe_out", sleep=lambda s: None)
+    assert sorted(ws.cancelled) == [1, 2, 3]
+
+
+def test_req1534_benchmark_discover_ab_submit_cancels_the_runs_already_submitted_on_failure(tmp_path):
+    ab = _load_script("agent/tests/scripts/discover_ab_run.py", "discover_ab_run_c1534")
+    calls = {"submits": []}
+
+    class Api:
+        def do(self, method, path, query=None, body=None, **kw):
+            if path.endswith("/runs/submit"):
+                if len(calls["submits"]) == 2:
+                    raise RuntimeError("quota")
+                calls["submits"].append(1)
+                return {"run_id": 100 + len(calls["submits"])}
+            if path.endswith("/runs/get"):
+                return {"state": {"life_cycle_state": "RUNNING"}}
+            if path.endswith("/runs/cancel"):
+                calls.setdefault("cancelled", []).append(body["run_id"])
+            return {}
+    ws = type("W", (), {"api_client": Api(), "current_user": type("U", (), {"me": lambda s: type("M", (), {"user_name": "u"})()})()})()
+    scopes = [{"id": "s1", "widgets": {}}]
+    ab._load_scopes = lambda m: scopes
+    ab._import_notebook = lambda *a, **k: "/nb"
+    args = type("A", (), dict(out=str(tmp_path), manifest="m", old_sha="o", new_sha="n", reps=2, inspire_db="c.s", workspace_dir="/d"))()
+    with pytest.raises(RuntimeError):
+        ab.cmd_submit(ws, args, lambda s, p: "")
+    assert sorted(calls["cancelled"]) == [101, 102]
+
+
+def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wait(release_tool):
+    import sys
+    sys.path.insert(0, os.path.join(SCRIPTS, "live_walk"))
+    rc = release_tool.load("rc_install")
+    from unittest.mock import MagicMock
+    rc.jobs = MagicMock()  # the SDK is stubbed by release_tool; only the submit/cancel wiring is under test
+    rc.record_owned = lambda name: None
+    rc.retried = lambda fn, *a, **k: fn(*a, **k)
+    ws = FakeSdkWs()
+    with pytest.raises(SystemExit):
+        with rc.CREATED:
+            rid = rc.submit(ws, "v1.0.0", "/f", "inspire-scratch")
+            assert rid == 1
+            raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
+    assert ws.cancelled == [1] and rc.CREATED.items == []

@@ -21,7 +21,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
-from walk_teardown import Created, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
+from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -167,15 +167,8 @@ def tree_paths(repo, sha):
 
 
 def cancel_run(api):
-    """Deleter for a submitted run: a run that already ended is left alone, a live or unknown one is cancelled so it stops spending."""
-    def cancel(run_id):
-        try:
-            if poll_state(api, run_id)[0]:
-                return
-        except Exception:  # noqa: BLE001 - state unknown (the workspace that killed the driver): cancel anyway
-            pass
-        api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id})
-    return cancel
+    """Deleter for a submitted run (walk_teardown.cancel_when_live): an ended run is left alone, a live or unknown one is cancelled."""
+    return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
 
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None):

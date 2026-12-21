@@ -154,6 +154,35 @@ class Created:
         return False
 
 
+RUN_DONE = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
+
+
+def cancel_when_live(is_done, cancel):
+    """Deleter for a submitted run, the one rule for every driver: an ended run is left alone, a live or unknown-state run is cancelled."""
+    def deleter(run_id):
+        try:
+            if is_done(run_id):
+                return
+        except Exception:  # noqa: BLE001 - state unknown (the workspace that killed the driver): cancel anyway
+            pass
+        cancel(run_id)
+    return deleter
+
+
+def sdk_run_deleter(w):
+    """cancel_when_live through a WorkspaceClient (installers, benchmarks)."""
+    def is_done(run_id):
+        state = w.jobs.get_run(int(run_id)).state.life_cycle_state
+        return str(getattr(state, "value", state)) in RUN_DONE
+    return cancel_when_live(is_done, lambda run_id: w.jobs.cancel_run(int(run_id)))
+
+
+def rest_run_deleter(do):
+    """cancel_when_live through do(method, path, query=None, body=None), e.g. ws.api_client.do."""
+    return cancel_when_live(lambda r: do("GET", "/api/2.1/jobs/runs/get", query={"run_id": int(r)}).get("state", {}).get("life_cycle_state") in RUN_DONE,
+                            lambda r: do("POST", "/api/2.1/jobs/runs/cancel", body={"run_id": int(r)}))
+
+
 def exit_on_sigterm():
     """A killed driver (SIGTERM) raises SystemExit so its finally blocks, and `Created.close`, run."""
     import signal
