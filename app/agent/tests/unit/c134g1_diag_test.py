@@ -13,7 +13,7 @@ def test_diag_twin_merges(monkeypatch):
             out = inner(use_cases, reason, rank=rank)
             twins = [u.get("No") for u in use_cases if str(u.get("No", "")).endswith("9")]
             print("DIAG dedup", reason, "in", len(use_cases), "kept", len(out[0]), "log", len(out[1]), "twins", twins[:3],
-                  "sig", [obj._uc_dedup_signature(u) for u in use_cases[:2]])
+                  "sig", [(u.get("No"), u.get("Name"), u.get("Analytics Technique"), obj._uc_dedup_signature(u)) for u in use_cases if str(u.get("No", "")).endswith(("9", "0"))][:6])
             return out
 
         obj._dedup_by_signature = spy
