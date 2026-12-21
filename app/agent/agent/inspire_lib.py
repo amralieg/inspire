@@ -62189,12 +62189,11 @@ class JobLauncher:
                         except Exception as error:
                             report["error"] = redact_error(error, max_chars=300)
                     step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
-                card["inspire_match_score"] = report["inspire_match_score"]
-                self._match_write(report)
-            # REQ-1535: the planned use cases are matched independently of each other, so they run together
-            for outcome in inspire_run_bounded(list(cards), match_card, "Match cards", logger=self.logger):
-                if isinstance(outcome, BaseException):
-                    raise outcome
+                return report
+            # REQ-1535: the planned use cases are matched independently, so the model calls run together; every __inspire_match write
+            # happens after, one at a time in card order (concurrent DELETE/INSERT on one Delta table conflict)
+            self._match_write_in_order(cards, inspire_run_bounded(list(cards), match_card, "Match cards", logger=self.logger),
+                                       lambda card, report: card.__setitem__("inspire_match_score", report["inspire_match_score"]))
             self._tracking_replace_session(cards)  # Review and Accept read the session's use cases
             return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
@@ -62221,13 +62220,27 @@ class JobLauncher:
                     message = redact_error(error, max_chars=300)
                     report = {"input_no": number, "name": name, "verdict": "none", "confidence": 0, "pieces": [], "error": message}
                     step.finish("ended_error", message, dict(self._match_summary(report), error=message))
-            self._match_write(report)
-            log_print(f"🔎 [MATCH] input {number} '{name}': {report['verdict']} ({report['confidence']}%)")
-        # REQ-1535: typed use cases are matched independently of each other, so they run together
-        for outcome in inspire_run_bounded(list(inputs), match_input, "Match inputs", logger=self.logger):
-            if isinstance(outcome, BaseException):
-                raise outcome
+            return report
+        # REQ-1535: typed use cases are matched independently, so the model calls run together; every __inspire_match write happens
+        # after, one at a time in input order
+        self._match_write_in_order(
+            inputs, inspire_run_bounded(list(inputs), match_input, "Match inputs", logger=self.logger),
+            lambda row, report: log_print(f"🔎 [MATCH] input {report['input_no']} '{report['name']}': {report['verdict']} ({report['confidence']}%)"))
         self._match_matched = len(inputs)
+
+    def _match_write_in_order(self, items: list, outcomes: list, after=None):
+        """REQ-1535: write the reports of parallel match workers one at a time, in item order. A worker that failed outright does not stop
+        the others being written; its error is raised once every report is in."""
+        failure = None
+        for item, outcome in zip(items, outcomes):
+            if isinstance(outcome, BaseException):
+                failure = failure or outcome
+                continue
+            self._match_write(outcome)
+            if after:
+                after(item, outcome)
+        if failure is not None:
+            raise failure
 
     def _match_write(self, report: dict):
         """The one __inspire_match row of a typed use case (latest per input_no): /api/inspire/match/result, Review and Accept read it."""
