@@ -274,15 +274,16 @@ def _run(ns, store, session_id, flag=True, twins=False, label=None):
         writer.emit_step = stamped
         if twins:
             _twin_generator(obj)
-            signature_dedup = obj._dedup_by_signature
+            strict_merge = obj._strict_dedup_merge  # REQ-1547: the strict dedupe merges the twins before _dedup_by_signature sees them
 
-            def recorded(*args, **kwargs):
-                result = signature_dedup(*args, **kwargs)
-                names = {str(u.get("No")): u.get("Name") for u in (args[0] if args else kwargs.get("use_cases") or [])}
-                merges.extend((names.get(str(e.get("kept"))), names.get(str(e.get("dropped")))) for e in (result[1] or []))
+            def recorded(kept, *args, **kwargs):
+                result = strict_merge(kept, *args, **kwargs)
+                names = {str(u.get("No")): u.get("Name") for u in kept}
+                survivors = {id(u) for u in result}
+                merges.extend((names.get(str(u.get("merged_into"))), u.get("Name")) for u in kept if id(u) not in survivors)
                 return result
 
-            obj._dedup_by_signature = recorded
+            obj._strict_dedup_merge = recorded
         logging.disable(logging.CRITICAL)
         try:
             obj.run()

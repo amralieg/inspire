@@ -139,6 +139,9 @@ test('a line the App fixed shows once at the top, its card shows the chart with 
     hash: '#/n01_u05/dashboard', ready: '[data-fixed-note]' });
   const notes = await page.locator('[data-fixed-note]').evaluateAll((all) => all.map((n) => n.innerText));
   assert.deepEqual(notes, [line], 'the same line shows once');
+  // CI timing: the chart canvas mounts after the note; wait for the condition, the expected counts below stay.
+  await page.waitForFunction(() => document.querySelectorAll('[data-card="loss_trend"] canvas').length === 1
+    && document.querySelectorAll('[data-card="pareto"] [data-retry]').length === 1, null, { timeout: 30000 });
   assert.equal(await page.locator('[data-card="loss_trend"] canvas').count(), 1, 'the fixed card shows its chart');
   assert.equal(await page.locator('[data-card="loss_trend"] [data-retry]').count(), 0, 'the fixed card has no failure note');
   assert.equal(await page.locator('[data-card="pareto"] [data-retry]').count(), 1, 'a card that was not fixed keeps Try again');
