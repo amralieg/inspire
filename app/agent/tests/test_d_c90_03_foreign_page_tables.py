@@ -8,7 +8,7 @@ LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agent", "i
 def _ns():
     """The function alone, compiled from inspire_lib.py (the notebook loader reads the older single-file notebook)."""
     source = open(LIB, encoding="utf-8").read()
-    names = {"implement_foreign_page_tables", "implement_table_owner_read", "implement_owner_shown"}
+    names = {"implement_foreign_page_tables", "implement_table_owner_read", "implement_owner_shown", "implement_reply_grants_read"}
     body = [n for n in ast.parse(source).body if (isinstance(n, ast.FunctionDef) and n.name in names)
             or (isinstance(n, ast.Assign) and any(getattr(x, "id", "") == "IMPLEMENT_OWNER_UNREADABLE" for x in n.targets))]
     scope = {}
@@ -48,6 +48,21 @@ def test_req_1531_the_owner_lookup_never_assumes_an_owner_and_an_unreadable_one_
         assert shown(refused[0][1]) == "an owner go/inspire cannot read"
     assert check(pages, lambda t: read(lambda x: Table("other-principal"), t), "build-principal") == [("c.s.a", "other-principal")]
     assert check(pages, lambda t: read(lambda x: Table("Build-Principal"), t), "build-principal") == []
+
+
+def test_req_1531_an_unnamed_owner_is_not_another_principal_when_the_build_can_read_the_table():
+    ns = _ns()
+    check, grants = ns["implement_foreign_page_tables"], ns["implement_reply_grants_read"]
+    pages = [{"result_table": "c.s.mine"}, {"result_table": "c.s.gone"}, {"result_table": "c.s.foreign"}]
+    owners = {"c.s.mine": "build-principal", "c.s.gone": "unknown", "c.s.foreign": "other-principal"}
+    readable = {"c.s.gone": True, "c.s.foreign": True}
+    refused = check(pages, owners.get, "build-principal", lambda t: readable.get(t, False))
+    assert refused == [("c.s.foreign", "other-principal")], "a named foreign owner is refused even when readable; an unnamed readable one passes"
+    assert [t for t, _ in check(pages[1:2], owners.get, "build-principal", lambda t: False)] == ["c.s.gone"], "unnamed and unreadable still refuses"
+    assert [t for t, _ in check(pages[1:2], owners.get, "build-principal")] == ["c.s.gone"], "no readability probe: refuses as before"
+    assert grants({"privilege_assignments": [{"principal": "me", "privileges": [{"privilege": "SELECT"}]}]}) is True
+    assert grants({"privilege_assignments": [{"privileges": [{"privilege": "BROWSE"}]}]}) is False
+    assert grants({}) is False and grants(None) is False
 
 
 def _same_quote_nested_fstrings(source):

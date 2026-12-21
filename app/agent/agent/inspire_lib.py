@@ -30949,7 +30949,15 @@ def implement_table_owner_read(get, table) -> str:
 def implement_owner_shown(owner) -> str:
     return "an owner go/inspire cannot read" if str(owner or "").strip().lower() in ("", IMPLEMENT_OWNER_UNREADABLE) else str(owner)
 
-def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
+def implement_reply_grants_read(reply) -> bool:
+    """REQ-1531: whether a Unity Catalog effective-permissions answer lets the asking principal read the table."""
+    for row in (reply or {}).get("privilege_assignments") or ():
+        for item in row.get("privileges") or ():
+            if str(item.get("privilege") or "").upper() in ("SELECT", "ALL_PRIVILEGES", "MANAGE"):
+                return True
+    return False
+
+def implement_foreign_page_tables(pages, owner_of, me: str, can_read=None) -> list:
     """D-C90-03: the page tables of an App a build joins that another principal owns. This build's identity cannot grant the App read
     access to them, so the build is refused up front with the table named, never left to fail late on 'cannot read a table it needs'."""
     mine = str(me or "").strip().lower()
@@ -30961,6 +30969,8 @@ def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
         if not table or table in (t for t, _ in found):
             continue
         owner = str(owner_of(table) or "").strip()
+        if owner.lower() == IMPLEMENT_OWNER_UNREADABLE and can_read is not None and can_read(table):
+            continue  # REQ-1531: an owner Unity Catalog cannot name (its principal is gone) is not another principal when the build can read the table
         if owner and owner.lower() != mine:
             found.append((table, owner))
     return found
@@ -69933,7 +69943,9 @@ class JobLauncher:
         host.update(settings=settings, pages=pages)
         if not host["merged"]:
             return host
-        foreign = implement_foreign_page_tables(pages, self._implement_table_owner, self._implement_principal())
+        principal = self._implement_principal()
+        foreign = implement_foreign_page_tables(pages, self._implement_table_owner, principal,
+                                                lambda table: self._implement_table_readable(table, principal))
         if foreign:
             raise ImplementBlocked(f"the App {name} holds pages whose tables another principal owns ("
                                    + redact_error("; ".join(f"{table} is owned by {implement_owner_shown(owner)}" for table, owner in foreign[:5]))
@@ -71282,6 +71294,15 @@ class JobLauncher:
 
     def _implement_table_owner(self, table: str) -> str:
         return implement_table_owner_read(self.w_client.tables.get, table)
+
+    def _implement_table_readable(self, table: str, principal: str) -> bool:
+        try:
+            reply = self._implement_api("GET", f"/api/2.1/unity-catalog/effective-permissions/table/{implement_url_part(_implement_plain_table(table))}",
+                                        query={"principal": principal})
+        except Exception as error:
+            self.logger.warning(f"[IMPLEMENT-PROTECTION] what the build may do with {table} could not be read: {redact_error(error, table)[:300]}")
+            return False
+        return implement_reply_grants_read(reply)
 
     def _implement_principal(self) -> str:
         try:
