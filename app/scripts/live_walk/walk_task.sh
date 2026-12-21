@@ -26,6 +26,7 @@ mkdir -p $W/pw && cd $W/pw
 npm i --no-audit --no-fund --loglevel=error playwright@1.62.1 >/dev/null || { echo "::error npm playwright"; exit 92; }
 npx playwright install chromium-headless-shell 2>&1 | grep -vE '^\s+at |%' | tail -3
 cp "$HERE"/*.mjs "$HERE"/*.txt $W/pw/
+[ -d "$HERE/_shared" ] && cp -r "$HERE/_shared/." "$W/../"  # files a walk imports from outside this folder (../../frontend/...), same layout as under app/
 step walk $SCRIPT
 mkdir -p "$OUT"
 node "$W/pw/$SCRIPT" --out "$OUT" "$@"

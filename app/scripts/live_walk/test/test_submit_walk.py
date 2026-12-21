@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, grant_body, walk_extra, CLASSIC_MAX_WORKERS
+from submit_walk import job_spec, grant_body, walk_extra, outside_imports, CLASSIC_MAX_WORKERS
 
 
 class JobSpec(unittest.TestCase):
@@ -189,6 +189,25 @@ class WalkTeardown(unittest.TestCase):
     def test_walk_job_runs_the_walk_through_the_teardown(self):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.assertIn("run_with_teardown(", open(os.path.join(here, "walk_job.py")).read())
+
+
+class OutsideImports(unittest.TestCase):
+    HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    # C134W1: walkbatch1.mjs imports ../../frontend/src/lib/tabs.js, which the job did not carry (ERR_MODULE_NOT_FOUND, run INTERNAL_ERROR).
+    def test_a_walk_import_outside_the_folder_is_shipped_with_the_job(self):
+        found = outside_imports(self.HERE)
+        self.assertIn(os.path.join("frontend", "src", "lib", "tabs.js"), found)
+        for rel in found:
+            self.assertTrue(os.path.isfile(os.path.join(self.HERE, "..", "..", rel)), rel)
+
+    # must keep: a folder whose scripts only import from their own folder ships nothing extra.
+    def test_local_imports_ship_nothing(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            here = os.path.join(tmp, "a", "b"); os.makedirs(here)
+            open(os.path.join(here, "w.mjs"), "w").write("import { x } from './walklib.mjs';\n")
+            self.assertEqual(outside_imports(here), [])
 
 
 if __name__ == "__main__":
