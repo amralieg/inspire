@@ -71,7 +71,7 @@ export default function StepFilter({ facts, scope, onScope, post }) {
             return (
               <li key={`${text}-${i}`} data-predicate="" className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-subtle ps-3 pe-1 text-sm">
                 {text}
-                <button data-variant="secondary" type="button" aria-label={`Remove ${text}`} disabled={busy} onClick={() => remove(i)} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"><X size={12} aria-hidden="true" /></button>
+                <button data-variant="secondary" type="button" aria-label={`Remove ${text}`} disabled={busy} onClick={() => remove(i)} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"><X size={14} aria-hidden="true" /></button>
               </li>
             );
           })}

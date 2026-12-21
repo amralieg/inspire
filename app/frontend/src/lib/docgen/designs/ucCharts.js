@@ -350,7 +350,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const PW = TIER_PW; const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
     const yTitle = anyValue ? 'Value a year' : LB('Feasibility');
     const curves = RS.map((r) => { const q = []; for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; const a = r * Math.cos(t) ** (2 / PW); const b = r * Math.sin(t) ** (2 / PW); q.push(`${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`); } return `<path d="M${q.join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`; }).join('');
-    const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'go/inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 12, fill: P.muted })}`;
+    const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 13, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'go/inspire Score', { size: 13, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 13, fill: P.muted })}`;
     // Bubble area follows the tables used (a minimum radius keeps the smallest visible). Each UCyyy label sits on a short leader; a label that would cover another label, a bubble or the plot edge slides along a spiral until it clears them.
     const tmax = Math.max(1, ...pts.map((f) => f.tables)); const rad = (f) => Math.sqrt(7 * 7 + (22 * 22 - 7 * 7) * (f.tables / tmax));
     const circ = pts.map((f) => ({ x: X(sc(f)), y: yOf(f) === null ? MB + 6 + SH / 2 : Y(yOf(f)), r: rad(f), f }));
@@ -376,7 +376,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
       for (let j = 0; j < 8 && !(best && best[1] === 0); j += 1) for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3 + j * 26, y - 14, txtW(n) + 20, 18];
         const co = cost(rc); if (!best || co < best[1]) best = [rc, co, y]; }
       const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; place(rc);
-      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
+      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 13, fill: P.muted })}`; }).join('');
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
@@ -384,7 +384,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
       const ex = Math.min(rc[0] + LW, Math.max(rc[0], c.x)); const ey = Math.min(rc[1] + LH, Math.max(rc[1], c.y)); const dd = Math.hypot(ex - c.x, ey - c.y) || 1;
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
     const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
-    const lab = out.map((o) => `${seg(o.sx, o.sy, o.ex, o.ey, P.muted, 1)}${txt(o.rc[0] + LW / 2, o.rc[1] + LH - 4, ucPartOf(o.c.f.id), { size: 12, fill: P.ink, weight: 700, anchor: 'middle' })}`).join('');
+    const lab = out.map((o) => `${seg(o.sx, o.sy, o.ex, o.ey, P.muted, 1)}${txt(o.rc[0] + LW / 2, o.rc[1] + LH - 4, ucPartOf(o.c.f.id), { size: 13, fill: P.ink, weight: 700, anchor: 'middle' })}`).join('');
     return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + names + bub + lab);
   }
   // top: the strongest use cases by Inspire score.

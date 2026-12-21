@@ -15,7 +15,7 @@ const firstSentence = (t) => { const x = plainBusiness(String(t ?? '').trim()).s
 const statementOf = (u) => u?.statement || (Array.isArray(u?.narrative) ? (u.narrative.find((n) => n[0] === 'statement') || [])[2] : '') || '';
 const byScore = (a, b) => (b.f.score ?? -1) - (a.f.score ?? -1) || (b.f.priority ?? -1) - (a.f.priority ?? -1) || a.f.id.localeCompare(b.f.id);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const wordCount = (s) => s.split(/\s+/).filter((w) => /[A-Za-z]{2,}/.test(w)).length;
+const wordCount = (s) => s.split(/\s+/).filter(Boolean).length; // every token counts, as a reader (and REQ-808) counts words: numbers, "1." and "($5K)" too
 
 // The business domains of the portfolio: domain, use case count, value, best score and one line built from its use cases.
 export function domainsListOf(useCases) {
