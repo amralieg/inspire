@@ -91,7 +91,7 @@ Coverage key. File names are under `app/frontend/test` (FE), `app/backend/test` 
 | Promise | Check | Covered today |
 |---|---|---|
 | Cost is estimated before a run and bounded on retry | Estimate text, retry caps | FE `buildNextEstimate.test.mjs`; BE `w17CostRetryBounds.test.js`; AG `unit/c25_estimate_plain_text_test.py` |
-| A failing model endpoint falls back or says so | Endpoint detection, cascade, summary fallback | AG `unit/v091_llm_endpoint_auto_detection_test.py`, `rc13_summary_fallback_test.py`; BE `modelSelfCheck.test.js`, `modelAccess.test.js` |
+| A failing model endpoint falls back or says so | Endpoint detection, cascade, summary fallback | AG `unit/v091_llm_endpoint_auto_detection_test.py`, `rc13_summary_fallback_test.py`; BE `modelSelfCheck.test.js`, `req405ModelAccess.test.js` |
 | Real spend of a 600 use-case run is known | Token and dollar tally | **GAP** (serverless drill) |
 
 ## 11. Observability
