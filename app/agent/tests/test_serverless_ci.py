@@ -253,7 +253,8 @@ def test_node_suites_map_to_the_claude_md_section_3_commands_and_pick_the_arch_t
     assert r.node_test_command("frontend", ["/w/f/test/ui/a.test.mjs"], "/w/f") == [
         "node", "--test", "--test-global-setup=test/ui/prebundle.mjs", "test/ui/a.test.mjs"]
     assert r.NODE_SUITES["shell"]["pre"] == ["build"]
-    assert r.node_deps_name("backend", "aarch64") == "backend-arm64.tgz" and r.node_deps_name("frontend", "x86_64") == "frontend-x64.tgz"
+    assert r.node_deps_name("app/backend", "aarch64") == "app_backend-arm64.tgz" and r.node_deps_name("app/frontend", "x86_64") == "app_frontend-x64.tgz"
+    assert r.NODE_SUITES["frontend"]["deps"] == ["app/frontend", "app/backend"]  # the UI tests start the backend
     with pytest.raises(ValueError, match="unsupported machine"):
         r.node_deps_name("backend", "riscv64")
 
@@ -316,7 +317,11 @@ def test_ensure_node_deps_builds_one_tarball_per_architecture_once_per_lockfile(
     api = FakeApi()
     d = REAL_ENSURE_NODE_DEPS(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api, "/base", reader=reader, builder=builder)
     assert sorted(built) == ["arm64", "x64"] and d.startswith("/base/node_deps/")
-    assert sorted(c[1].rsplit("/", 1)[1] for c in api.calls if c[0] == "upload") == ["backend-arm64.tgz.000", "backend-x64.tgz.000"]
+    assert sorted(c[1].rsplit("/", 1)[1] for c in api.calls if c[0] == "upload") == ["app_backend-arm64.tgz.000", "app_backend-x64.tgz.000"]
+    fe = FakeApi()
+    built.clear()
+    REAL_ENSURE_NODE_DEPS(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend"]), fe, "/base", reader=reader, builder=builder)
+    assert len(built) == 4 and len([c for c in fe.calls if c[0] == "upload"]) == 4  # frontend + backend folders, two architectures
     built.clear()
     REAL_ENSURE_NODE_DEPS(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), FakeApi(have_snapshot=True), "/base", reader=reader, builder=builder)
     assert built == []

@@ -207,21 +207,23 @@ def split_parts(local, size=PART_BYTES):
 
 
 def ensure_node_deps(args, api, base, reader=git_show, builder=build_node_modules):
-    """REQ-1528: upload (once per lockfile) one node_modules tarball per architecture for a node suite; returns the workspace folder."""
-    folder = NODE_SUITES[args.suite]["deps"]
-    files = {n: reader(args.repo, args.sha, "%s/%s" % (folder, n)) for n in ("package.json", "package-lock.json")}
-    key = hashlib.sha256(b"".join(files[n] for n in sorted(files))).hexdigest()[:16]
+    """REQ-1528: upload (once per lockfile) one node_modules tarball per package folder and architecture for a node suite; returns the
+    workspace folder that holds them."""
+    folders = NODE_SUITES[args.suite]["deps"]
+    inputs = {f: {n: reader(args.repo, args.sha, "%s/%s" % (f, n)) for n in ("package.json", "package-lock.json")} for f in folders}
+    key = hashlib.sha256(b"".join(inputs[f][n] for f in folders for n in sorted(inputs[f]))).hexdigest()[:16]
     deps_dir = "%s/node_deps/%s" % (base, key)
     api.mkdirs(deps_dir)
-    for machine, cpu in NPM_CPU.items():
-        target = "%s/%s" % (deps_dir, node_deps_name(args.suite, machine))
-        if api.exists(target + ".000"):
-            continue
-        with tempfile.TemporaryDirectory() as td:
-            local = os.path.join(td, "nm.tgz")
-            builder(files, cpu, local)
-            for part in split_parts(local):
-                api.upload("%s.%s" % (target, part.rsplit(".", 1)[1]), part)
+    for folder, files in inputs.items():
+        for machine, cpu in NPM_CPU.items():
+            target = "%s/%s" % (deps_dir, node_deps_name(folder, machine))
+            if api.exists(target + ".000"):
+                continue
+            with tempfile.TemporaryDirectory() as td:
+                local = os.path.join(td, "nm.tgz")
+                builder(files, cpu, local)
+                for part in split_parts(local):
+                    api.upload("%s.%s" % (target, part.rsplit(".", 1)[1]), part)
     return deps_dir
 
 
