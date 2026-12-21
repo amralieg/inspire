@@ -1,13 +1,13 @@
 // REQ-1223 (walkf608b R02): the Monitor and Review pages hold the ui-flow probe at 0 smallTargets, 0 plainChoices and 0 hiddenUnderFooter at 1440x900 and 1280x800.
 // Usage: --session <finished run id>. uiFlowProbe.js is a copy of frontend/test/ui/support/uiFlowProbe.js (the walk folder is all that is uploaded).
 import { readFileSync } from 'node:fs';
-import { checks, main } from './rowwalk.mjs';
+import { checks, main, untilFinished } from './rowwalk.mjs';
 const PROBE = readFileSync(new URL('./uiFlowProbe.js', import.meta.url), 'utf8');
 const probe = async (page) => JSON.parse(await page.evaluate(PROBE));
 export const spec = {
   id: 'REQ-1223', title: 'Monitor and Review: no small targets, plain choices or text under the footer', needs: ['session'],
   route: (a) => `/#/monitor/${a.session}`,
-  async steps(page) { await page.locator('main, [role=main], body').first().waitFor({ timeout: 30000 }); },
+  async steps(page, a) { await untilFinished(page, a.session); await page.goto(page.url().split('#')[0] + `#/monitor/${a.session}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(4000); },
   async expect(page, a) {
     const c = checks();
     const link = page.getByRole('button', { name: /Add sample rows on the Generate data page/ });

@@ -1,10 +1,10 @@
 // REQ-1225 (value map change must keep the decided behaviour): on the Review Overview the value map labels never overlap each other, a bubble with no neighbour has no leader line, and a larger value is a larger bubble.
 // Usage: --session <finished run id>. Behaviour: boxes are measured in the page, not text presence.
-import { checks, main } from './rowwalk.mjs';
+import { checks, main, untilFinished } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-1225', title: 'Value map: labels never overlap, no line on a lone label, bubble size follows value', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
-  async steps(page) { await page.getByRole('tab', { name: /^Overview/ }).first().click({ timeout: 20000 }).catch(() => {}); },
+  async steps(page, a) { await untilFinished(page, a.session); await page.getByRole('tab', { name: /^Overview/ }).first().click({ timeout: 20000 }).catch(() => {}); },
   async expect(page) {
     const c = checks();
     if (!(await c.visible(page.locator('[data-value-map]'), 'value map [data-value-map] not shown', 30000))) return c.failures;
