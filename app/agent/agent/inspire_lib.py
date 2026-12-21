@@ -45623,6 +45623,7 @@ Start your response with the CSV header line: use_case_id,domain
             for field in self._BEST_OF_BEST_FIELDS:
                 uc.pop(field, None)
         self._best_of_best_summary, self._best_of_best_near_miss = None, []
+        catalog_total = len(use_cases)
         use_cases = [uc for uc in use_cases if uc.get("meets_quality_bar") != "N"]
         if not use_cases:
             return []
@@ -45633,7 +45634,7 @@ Start your response with the CSV header line: use_case_id,domain
         if count == 0:
             self.logger.info("[BEST-OF-BEST] the Best of Best count is 0; no use case is starred")
         elif short_list:
-            self.logger.info(f"[BEST-OF-BEST] {self._quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than the "
+            self.logger.info(f"[BEST-OF-BEST] {self._quality_bar_count_text(catalog_total, len(use_cases), self.use_cases_quality)}, not more than the "
                              f"{inspire_plural(count, 'star')} asked for; it is already the short list and none is starred")
         elif self._is_ultra_high_mode():
             for uc in use_cases:
@@ -45683,7 +45684,7 @@ Start your response with the CSV header line: use_case_id,domain
         starred = self._pick_best_of_best(eligible, scores, count) if count and not short_list else []
         rank_of = {id(uc): rank for rank, uc in enumerate(starred, 1)}
         idle = ("the Best of Best count is 0" if count == 0 else
-                f"{self._quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than {implement_number_text(count)}, so it is already the short list")
+                f"{self._quality_bar_count_text(catalog_total, len(use_cases), self.use_cases_quality)}, not more than {implement_number_text(count)}, so it is already the short list")
         for uc in use_cases:
             rank = rank_of.get(id(uc))
             uc["best_of_best"] = "Y" if rank else "N"
