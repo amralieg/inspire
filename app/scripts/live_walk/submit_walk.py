@@ -1,9 +1,22 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, subprocess, tempfile, time
+import argparse, json, os, re, shutil, subprocess, tempfile, time
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
+
+
+def outside_imports(here):
+    """C134W1 (REQ-199, REQ-067 walks): a walk script that imports a file outside this folder (walkbatch1.mjs imports ../../frontend/src/lib/tabs.js)
+    died on the serverless job with ERR_MODULE_NOT_FOUND, because only this folder is uploaded. Returns those files as paths relative to app/."""
+    app = os.path.normpath(os.path.join(here, "..", ".."))
+    found = set()
+    for name in sorted(os.listdir(here)):
+        if not name.endswith(".mjs"):
+            continue
+        for rel in re.findall(r"""from\s+['"](\.\./\.\./[^'"]+)['"]""", open(os.path.join(here, name), encoding="utf-8").read()):
+            found.add(os.path.relpath(os.path.normpath(os.path.join(here, rel)), app))
+    return sorted(found)
 
 
 def job_spec(name, ws, app, script, extra, classic=None):
@@ -55,6 +68,14 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
+    shared = outside_imports(here)
+    if shared:  # laid out under _shared/ as they sit under app/; walk_task.sh copies them next to the job's walk folder, where the import resolves
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel in shared:
+                os.makedirs(os.path.join(tmp, os.path.dirname(rel)), exist_ok=True)
+                shutil.copy(os.path.join(here, "..", "..", rel), os.path.join(tmp, rel))
+            subprocess.run(["databricks", "workspace", "import-dir", tmp, ws + "/_scripts/_shared", "--overwrite", "--profile", a.profile],
+                           check=True, stdout=subprocess.DEVNULL)
     if a.grant_app_sp:
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
