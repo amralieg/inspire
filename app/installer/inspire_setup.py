@@ -874,9 +874,11 @@ def _grant_builder(ctx):
     if not sp:
         return
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
-    failed = [sql for sql in [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
-              + [f"GRANT {p} ON SCHEMA `{catalog}`.`{schema}` TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")]
-              if _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql)]
+    grants = ([f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
+              + [f"GRANT {p} ON SCHEMA `{catalog}`.`{schema}` TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")])
+    refusals = {sql: error for sql in grants if (error := _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql))}
+    # REQ-479: a refusal names the exact grant, why it was refused and who can run it, so nobody meets a permission failure later.
+    failed = [f"{sql} ({refusals[sql]}; ask the owner of `{catalog}` or a MANAGE holder to run it)" for sql in refusals]
     resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                       {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
     ok, said = _shared_output_access(ctx["api"], ctx["NOTEBOOK_PATH"], sp)

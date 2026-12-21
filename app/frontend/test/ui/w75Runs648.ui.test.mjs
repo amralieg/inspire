@@ -50,3 +50,17 @@ test('REQ-648: the top names the next best run (first queued) and its benefit; w
     assert.match(await line.innerText(), /Next best run: Domq\./);
   } finally { await ui3.close(); }
 });
+
+test('REQ-648: an archived deferred run is never suggested as the next best run; the live deferred one is', async () => {
+  const ui = await open([run('arch', 1, 'deferred', { label: 'Archived', reason: 'Old' }), run('live', 2, 'deferred', { reason: 'Fresh' })]);
+  try {
+    const line = ui.page.locator('[data-next-best-run]');
+    await line.waitFor({ timeout: 15000 });
+    assert.equal(await line.getAttribute('data-next-best-run'), 'live');
+  } finally { await ui.close(); }
+  const ui2 = await open([run('arch', 1, 'deferred', { label: 'Archived' })]);
+  try {
+    await ui2.page.locator('[data-run-row], [data-runs-tab="active"]').first().waitFor({ timeout: 15000 });
+    assert.equal(await ui2.page.locator('[data-next-best-run]').count(), 0, 'nothing live to suggest');
+  } finally { await ui2.close(); }
+});
