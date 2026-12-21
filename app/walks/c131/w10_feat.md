@@ -18,3 +18,5 @@ REQ-792 ALREADY-ON-DEV app/frontend/test/c133_req790_792_wizards.test.mjs::REQ-7
 REQ-0852 ALREADY-ON-DEV app/agent/tests/unit/req0852_app_requirements_two_packages_test.py::test_the_agent_writes_requirements_with_exactly_fastapi_and_uvicorn (gate also catches a planted third package)
 REQ-1042 ALREADY-ON-DEV app/agent/tests/unit/reports_catalog_literal_test.py::guard (planted catalog under reports/ fails, neutral text passes; f866ecb1e), 4 pass locally
 STEP 2 proof (serverless py, my-gcp, sha f50631126f6c963426cc8c151d38ce598aded280): run_id=333102975853195, files req0852_app_requirements_two_packages_test.py, reports_catalog_literal_test.py. Results of both runs not yet read.
+SERVERLESS RESULT: run 801524687950857 (my-aws, sha e7f28c2e8) and run 333102975853195 (my-gcp, sha f50631126) TERMINATED SUCCESS (reported by the coordinator; my own read of the run output returned nothing before the time budget ended, so pass counts are not recorded here).
+ REQ-226 801524687950857 req226_grantee_copy_test.py | REQ-0852 333102975853195 req0852_app_requirements_two_packages_test.py | REQ-1042 333102975853195 reports_catalog_literal_test.py
