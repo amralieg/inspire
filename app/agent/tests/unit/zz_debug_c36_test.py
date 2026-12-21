@@ -12,9 +12,11 @@ def test_dbg():
         return out
     ns["DatabricksInspire"]._dedup_by_signature = spy
     run = m._run(ns, store, 303, twins=True)
-    lines = [f"CALLS {len(seen)} merges {run.merges}"]
-    for r, ucs, log in seen[:6]:
-        lines.append(f"{r}: n={len(ucs)} log={len(log)}")
-        for x in ucs[:6]:
-            lines.append(f"   {x}")
-    assert False, " | ".join(lines)[:5000]
+    ucs = seen[0][1]
+    tw = [u for u in ucs if str(u[0]).endswith("9")][:1]
+    out = []
+    for t in tw:
+        for u in ucs:
+            if u[0][:-1] == t[0][:-1] and u[0] != t[0]:
+                out.append(repr(u[1:])); out.append(repr(t[1:])); break
+    assert False, "KEYS " + " ## ".join(out)[:700]
