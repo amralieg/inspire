@@ -35,7 +35,7 @@ test('REQ-399: Explain fills the Why block in place and never opens the Genie pa
   await page.locator('dialog.drawer[open] [data-explained]').waitFor();
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('aside[aria-label="Ask Genie"]').count(), 0, 'Explain does not open the Genie panel');
-  assert.deepEqual(seen.errors.filter((e) => !/favicon|Failed to load resource/.test(e)), []);
+  assert.deepEqual(seen.errors, []);
 });
 
 // REQ-399: an in-place Explain does not write its question or answer into the Genie thread.
@@ -49,5 +49,5 @@ test('REQ-399: an in-place Explain is not echoed into the Genie conversation', a
   await page.waitForTimeout(800);
   const thread = await page.locator('[data-genie-full] .g-log').innerText();
   assert.ok(!thread.includes('Explain “'), `the Genie thread shows no in-place Explain, got: ${thread.slice(0, 120)}`);
-  assert.deepEqual(seen.errors.filter((e) => !/favicon|404|Failed to load resource/.test(e)), []);
+  assert.deepEqual(seen.errors, []);
 });
