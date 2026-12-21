@@ -193,8 +193,12 @@ ORDER BY app_attributed_warehouse_dbu DESC;
 -- (usage_quantity x list price at the usage time, never raw DBUs), plus total_usd_dbus. Window: 7 days, the same as statement 5.
 -- job / app / lakebase: EXACT, joined on the ids Inspire tagged on the use case's jobs. warehouse: ATTRIBUTED BY QUERY DURATION, never the whole warehouse:
 -- billed $DBUs of the warehouse x (this use case's tagged statement ms / all statement ms on that warehouse). Untagged statements stay with the warehouse and are unattributed.
--- list_prices has the same columns as system.billing.list_prices (pricing.default); where unavailable, replace the table name.
-WITH jobs_latest AS (
+-- PRICE TABLE (unverified name): the `prices` CTE below is the ONE place the price table is named. It must have the columns of system.billing.list_prices
+-- (sku_name, cloud, usage_unit, price_start_time, price_end_time, pricing.default). Where main.centralized_system_tables.list_prices does not exist, change only that line.
+WITH prices AS (
+  SELECT sku_name, cloud, usage_unit, price_start_time, price_end_time, pricing FROM main.centralized_system_tables.list_prices
+),
+jobs_latest AS (
   SELECT workspace_id, job_id, tags
   FROM (
     SELECT workspace_id, job_id, tags, delete_time,
@@ -224,7 +228,7 @@ billed AS (
       'lakebase', CASE WHEN u.billing_origin_product = 'LAKEBASE' THEN u.usage_metadata.project_id END) s AS kind, id
     WHERE u.usage_unit = 'DBU' AND u.usage_date >= current_date() - INTERVAL 7 DAYS
   ) x
-  JOIN main.centralized_system_tables.list_prices p
+  JOIN prices p
     ON x.sku_name = p.sku_name AND x.cloud = p.cloud AND x.usage_unit = p.usage_unit
    AND x.usage_start_time >= p.price_start_time AND (p.price_end_time IS NULL OR x.usage_start_time < p.price_end_time)
   WHERE x.id IS NOT NULL
@@ -258,7 +262,7 @@ wh_usd AS (
   SELECT u.workspace_id, u.usage_metadata.warehouse_id AS warehouse_id, SUM(u.usage_quantity * p.pricing.default) AS usd_dbus
   FROM main.centralized_system_tables.billing_usage u
   JOIN tagged_warehouses t ON u.workspace_id = t.workspace_id AND u.usage_metadata.warehouse_id = t.warehouse_id
-  JOIN main.centralized_system_tables.list_prices p
+  JOIN prices p
     ON u.sku_name = p.sku_name AND u.cloud = p.cloud AND u.usage_unit = p.usage_unit
    AND u.usage_start_time >= p.price_start_time AND (p.price_end_time IS NULL OR u.usage_start_time < p.price_end_time)
   WHERE u.usage_unit = 'DBU' AND u.usage_date >= current_date() - INTERVAL 7 DAYS
