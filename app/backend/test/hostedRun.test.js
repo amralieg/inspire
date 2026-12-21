@@ -487,7 +487,7 @@ test('the interpreter is the first python3 or python on PATH that imports fastap
   }
 });
 
-test('a python that starts the page server but cannot import requests, which every query of the page needs, is passed over', async (t) => {
+test('REQ-080: a python with fastapi and uvicorn only runs the page, since the page server imports no requests', async (t) => {
   const real = await H.pythonFor(process.env.PATH, process.cwd(), async () => true);
   if (!real) {
     t.skip('no python3 or python on PATH');
@@ -505,12 +505,20 @@ test('a python that starts the page server but cannot import requests, which eve
       return bin;
     };
     const serverOnly = make('server-only', ['fastapi', 'uvicorn']);
-    const complete = make('complete', ['fastapi', 'uvicorn', 'requests']);
-    assert.equal(await H.pythonFor(serverOnly, tmp), '', 'a python without requests would start the page and fail its first query');
-    assert.equal(await H.pythonFor(`${serverOnly}:${complete}`, tmp), path.join(complete, 'python3'));
+    const noServer = make('no-server', ['fastapi']);
+    assert.equal(await H.pythonFor(serverOnly, tmp), path.join(serverOnly, 'python3'), 'the 503 "found no Python" came from also demanding requests');
+    assert.equal(await H.pythonFor(noServer, tmp), '', 'a python without uvicorn cannot start the page');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('REQ-080: go/inspire demands no module the page server never imports (the check list is fastapi plus uvicorn, the launcher)', async () => {
+  const { appShellFiles, appShellPayload, bundledAppShellText } = require('../lib/appShell');
+  const files = appShellFiles(appShellPayload(bundledAppShellText()));
+  const importsRequests = Object.entries(files).filter(([f, body]) => f.endsWith('.py') && /^\s*(?:from|import)\s+requests\b/m.test(String(body))).map(([f]) => f);
+  assert.deepEqual(importsRequests, [], 'if a shell module imports requests again, the check list must name it');
+  assert.deepEqual([...H.HOSTED_PYTHON_MODULES].sort(), ['fastapi', 'uvicorn']);
 });
 
 test('every module the page server imports on a read as the viewer is one go/inspire checks for before it runs the page', async (t) => {
