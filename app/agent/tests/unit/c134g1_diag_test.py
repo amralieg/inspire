@@ -23,3 +23,4 @@ def test_diag_twin_merges(monkeypatch):
     store = t.CandidateSpark(t.Clock())
     run = t._run(ns, store, 303, twins=True)
     print("DIAG merges", run.merges)
+    assert False, "DIAG-STOP"
