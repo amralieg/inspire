@@ -101,8 +101,11 @@ def fetch_package(name, version, dest, proxy=NPM_PROXY, opener=urllib.request.ur
     os.makedirs(dest, exist_ok=True)
     path = os.path.join(dest, name.replace("/", "_") + ".tgz")
     req = urllib.request.Request(tgz, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})  # the proxy 404s urllib's default agent from serverless
-    with opener(req, timeout=120) as r, open(path, "wb") as f:
-        shutil.copyfileobj(r, f)
+    try:
+        with opener(req, timeout=120) as r, open(path, "wb") as f:
+            shutil.copyfileobj(r, f)
+    except Exception as e:  # name the URL: the Jobs API returns only the exception text
+        raise RuntimeError("fetching %s failed: %s: %s" % (tgz, type(e).__name__, e)) from e
     with tarfile.open(path) as tf:
         tf.extractall(os.path.join(dest, name))
     return os.path.join(dest, name, "package")
