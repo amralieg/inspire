@@ -232,8 +232,17 @@ export function tableScopeSummary(entry) {
 
 // The Table Scope the build reads (REQ-389). With no choice on the Data step (dataSpec.table_scope absent) it reads the scope the
 // Discover run read; a choice replaces it, and an empty choice is whole data.
+// REQ-242: a built-in sample is read through a copy (data.tables maps the sample to the copy), and the copy keeps the sample's
+// filters and label: the scope saved under the sample's name is also read under the copy's name, unless the copy has its own.
 export function chosenTableScopes(dataSpec, carried) {
-  return dataSpec && dataSpec.table_scope && typeof dataSpec.table_scope === 'object' ? dataSpec.table_scope : (carried || {});
+  const base = dataSpec && dataSpec.table_scope && typeof dataSpec.table_scope === 'object' ? dataSpec.table_scope : (carried || {});
+  const copies = dataSpec && dataSpec.tables && typeof dataSpec.tables === 'object' ? Object.entries(dataSpec.tables) : [];
+  const out = { ...base };
+  for (const [original, copy] of copies) {
+    const entry = scopeEntryOf(base, original);
+    if (entry !== undefined && copy && scopeEntryOf(base, copy) === undefined) out[copy] = entry;
+  }
+  return out;
 }
 
 // The Table Scope a wizard preview or readiness read names (REQ-389): the Data step's choice as text, or '' when there is no choice,
