@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickedTableNames, scopeKeyOf, tableBrowseQuery } from '../lib/tableScope';
-import { typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
+import { listErrorLines, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
 import { createLimiter, queuedListing } from '../lib/listQueue';
 import { isInspireOwnName } from '../lib/inspireOwnObjects';
 
@@ -69,7 +69,7 @@ export default function useDataTables({ scope, scopes, apiFetch, warehouseId }) 
 
   const leftOut = Object.values(listed).map((l) => l.leftOut).filter(Boolean);
   // One list of reasons, de-duplicated; a failed listing is named once, and Try again re-reads only the failed ones (REQ-378).
-  const listErrors = [...new Set([...Object.values(listed).map((l) => l.error), ...Object.values(catalogSchemas).map((c) => c.error)].filter(Boolean))];
+  const listErrors = listErrorLines(listed, catalogSchemas);
   const retry = () => {
     for (const [schema, l] of Object.entries(listed)) if (l.error) requested.current.delete(`schema:${warehouseId || ''}:${schema}`);
     for (const [catalog, c] of Object.entries(catalogSchemas)) if (c.error) requested.current.delete(`catalog:${warehouseId || ''}:${catalog}`);
