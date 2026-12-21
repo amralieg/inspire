@@ -1,0 +1,3 @@
+ALREADY-ON-DEV REQ-594 app/agent/tests/unit/r594m_dashboard_value_disclaimer_test.py::* + app/backend/test/r594_plausibility.test.js, r594_valueKinds.test.js, r594m_noRevenueBound.test.js (live walk PASS recorded in the ledger row) RUN_PY_PLACEHOLDER
+ALREADY-ON-DEV REQ-417 app/backend/test/req417ReadMetadataDialog.test.js::REQ-417 (source check needs READ METADATA, BROWSE not enough) + app/agent/tests/unit/v235_abac_read_metadata_test.py RUN_PY_PLACEHOLDER
+ALREADY-ON-DEV REQ-1237 app/backend/test/req1237RunCheckBound.test.js::REQ-1237 (check answers pending inside the bound, next ask joins it; live 42.5 s answer was recorded under the 50 s limit, a walk-level timing is not reproducible locally) RUN_PY_PLACEHOLDER
