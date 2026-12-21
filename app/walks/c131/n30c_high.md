@@ -1,0 +1,5 @@
+REQ-1267 SUPERSEDED by REQ-800 (ledger row already records it as duplicate; fix 88d46105d, dc078ace0 on dev)
+REQ-1283 ALREADY-ON-DEV app/backend/test/w68bAccessSweepLakebase.test.js::"a 403 for a missing OAuth scope is not a Permission Required (ISS-C85-01)" run locally 39/39 pass on dev 4f6b34bac1; serverless run BLOCKED: backend suite needs npm packages, GitHub-CI-only (REQ-1471); ledger row already walked DONE
+REQ-1285 ALREADY-ON-DEV app/frontend/test/ui/req825RunCheck403.ui.test.mjs (frontend suite needs playwright, not run here and not serverless-capable); ledger row already walked DONE rc.8 1440x900 and 1280x800
+REQ-1293 ALREADY-ON-DEV app/backend/test/valueAnswersRoutes.test.js (fix 25f2ef65e, missing session/answers table answers 200) run locally pass on dev 4f6b34bac1; serverless run BLOCKED: backend suite GitHub-CI-only (REQ-1471); ledger row already walked DONE rc.8
+REQ-1332 GOVERNANCE relay note of a blocked builder (fix585r9c R9 FAIL), no defect of its own; it closes with the row it relays
