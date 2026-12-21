@@ -39116,7 +39116,7 @@ class DatabricksInspire:
                         answers[str(item.get("No", "")).strip()] = item
                 return answers
             except Exception as error:
-                return error
+                return RuntimeError(redact_error(error))  # REQ-253: the failure leaves the batch already redacted, never as the raw exception
 
         starts = list(range(0, len(selected), size))
         fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger)
