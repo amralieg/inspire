@@ -76,6 +76,32 @@ test('REQ-610 content: every row shows its real domain, name and score; name and
   }
 });
 
+// The fixture's Value cells (TOTALS in req512Support): three use cases carry an amount, three carry none and show '-'.
+const VALUE_BY_NAME = { 'Predict churn': '$3.2M', 'Score upsell': '$2.4M', 'Segment shoppers': '$1.1M', 'Price elasticity': '-', 'Forecast stock': '-', 'Spot late suppliers': '-' };
+
+test('REQ-610 value: each row shows its exact Value cell, and the Value header sorts high to low then low to high with blanks last', async () => {
+  const ui = await open();
+  const { page } = ui;
+  try {
+    const names = await column(page, 2);
+    const values = await column(page, 4);
+    assert.equal(values.length, Object.keys(VALUE_BY_NAME).length);
+    names.forEach((n, i) => assert.equal(values[i], VALUE_BY_NAME[n], `${n} shows its Value cell`));
+    assert.equal(values.filter((v) => v === '-').length, 3, 'three rows have no value');
+    const sort = page.locator('[data-overview-table] [data-sort="value"]');
+    await sort.click();
+    assert.equal(await page.locator('[data-overview-table] th[aria-sort="descending"]').count(), 1);
+    assert.deepEqual(await column(page, 4), ['$3.2M', '$2.4M', '$1.1M', '-', '-', '-']);
+    assert.deepEqual((await column(page, 2)).slice(0, 3), ['Predict churn', 'Score upsell', 'Segment shoppers'], 'Value high to low');
+    await sort.click();
+    assert.equal(await page.locator('[data-overview-table] th[aria-sort="ascending"]').count(), 1);
+    assert.deepEqual(await column(page, 4), ['$1.1M', '$2.4M', '$3.2M', '-', '-', '-']);
+    assert.deepEqual((await column(page, 2)).slice(0, 3), ['Segment shoppers', 'Score upsell', 'Predict churn'], 'Value low to high, blanks stay last');
+  } finally {
+    await ui.close();
+  }
+});
+
 // The IDs of the Use cases sheet's rows (the second sheet, after the Summary), in workbook order, read from the downloaded file.
 const sheetIds = async (download, ids) => {
   const zip = await JSZip.loadAsync(await readFile(await download.path()));
