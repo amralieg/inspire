@@ -1,4 +1,4 @@
-// REQ-462: "show me the list of columns in the generated Excel": the Generate docs > Excel columns step lists every column (grouped); prints the list.
+// REQ-462: "show me the list of columns in the generated Excel": the Strategy Docs > Excel columns step lists every column (grouped); prints the list.
 import { checks, main } from './rowwalk.mjs';
 import { openDialog, toColumns, assetsOf, DEMO } from './c104lib.mjs';
 export const spec = {

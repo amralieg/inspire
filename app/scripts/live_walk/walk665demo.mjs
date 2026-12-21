@@ -1,16 +1,16 @@
-// REQ-665 on the demo run: open Generate docs from a use case row, pick each kind, step Next/Generate, and require a file download. Also looks for a Report issue control.
+// REQ-665 on the demo run: open Strategy Docs from a use case row, pick each kind, step Next/Generate, and require a file download. Also looks for a Report issue control.
 import { checks, main } from './rowwalk.mjs';
 const KINDS = [/PDF brief/, /PowerPoint/, /Excel/, /Word/, /Infographic/];
 let got = {}; let seen = [];
 export const spec = {
-  id: 'C104W12-DOCS', title: 'Generate docs files download from the wizard', needs: [],
+  id: 'C104W12-DOCS', title: 'Strategy Docs files download from the wizard', needs: [],
   route: () => '/#/demo/kinds-retail/review',
   async steps(page) {
     await page.waitForTimeout(6000);
     const issue = await page.getByRole('button', { name: /report (an )?issue|report a problem|feedback/i }).count();
     console.log('ROW619 report-issue controls', issue);
     for (const kind of KINDS) {
-      await page.getByRole('button', { name: /Generate docs/i }).first().click({ timeout: 8000 });
+      await page.getByRole('button', { name: /Strategy Docs/i }).first().click({ timeout: 8000 });
       await page.waitForTimeout(1200);
       await page.getByText(kind).first().click({ timeout: 8000 });
       const log = [];

@@ -20,7 +20,7 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   const box = (id, label, text, sub, source, step, focus) => {
     const i = order.indexOf(step);
     const reached = i >= 0 && i <= at;
-    return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
+    return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k === 'kinds' || k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
   };
   const vol = totalFormulaOf({ plan, answers, yearly: y }).terms[0];
   const boxes = [box('volume', 'Records counted', vol.value === null ? 'Not set' : countText(vol.value), vol.unit, vol.source, 'data')];
@@ -35,13 +35,13 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   }
   const adj = y?.adjustments;
   const rows = Array.isArray(adj) ? adj : [];
-  boxes.push(box('adjustments', 'Your adjustments', !y ? 'Not set' : rows.length ? rows.map((r) => adjustmentLine(r, cur)).join(' ') : 'none', rows.length ? `${rows.length} added by you` : 'optional', 'user', 'adjustments'));
+  boxes.push(box('adjustments', 'Your own items', !y ? 'Not set' : rows.length ? rows.map((r) => adjustmentLine(r, cur)).join(' ') : 'none', rows.length ? `${rows.length} added by you` : 'optional', 'user', 'adjustments'));
   const before = num(y?.before_adjustments);
-  boxes.push(box('value', 'Value / year', money(y?.total?.amount), before === null ? 'full effect' : `before your adjustments ${moneyText(cur, before)}`, 'calculated', 'adjustments'));
+  boxes.push(box('value', 'Value a year', money(y?.total?.amount), before === null ? 'full effect' : `before your adjustments ${moneyText(cur, before)}`, 'calculated', 'adjustments'));
   const years = y?.projection?.years || [];
   const p = y?.projection;
-  const sub = ['after ramp-up', num(p?.payback_months) !== null && `payback ${p.payback_months} months`].filter(Boolean).join(', ');
-  boxes.push(box('three_years', 'Over 3 years', years.length ? money(years.reduce((s, r) => s + (num(r.likely) || 0), 0)) : 'Not set', sub, 'calculated', 'economics'));
+  const sub = ['once it is fully up and running', num(p?.payback_months) !== null && `payback ${p.payback_months} months`].filter(Boolean).join(', ');
+  boxes.push(box('three_years', 'Value in 3 years', years.length ? money(years.reduce((s, r) => s + (num(r.likely) || 0), 0)) : 'Not set', sub, 'calculated', 'economics'));
   return boxes;
 }
 

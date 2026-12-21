@@ -1,4 +1,4 @@
-// c49 CUJ-B BUG-20 (REQ-503, REQ-806): at 390 px the Generate documents wizard must fit the screen, so the footer's Cancel/Back and Next
+// c49 CUJ-B BUG-20 (REQ-503, REQ-806): at 390 px the Strategy Docs wizard must fit the screen, so the footer's Cancel/Back and Next
 // buttons are hit at their centre (nothing from the body or the other button on top) and are at least 24 px tall, on two pages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +39,7 @@ test('C47-CUJ-B-BUG-20: at 390 px the wizard footer buttons are reachable on the
     const wide = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, over: [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > 392).slice(0, 8).map((el) => `${el.tagName}.${String(el.className).slice(0, 50)}`) }));
     assert.ok(wide.scrollWidth <= 390, `the Overview Documents page stays inside the 390 px screen: ${JSON.stringify(wide)}`);
     await page.locator('[data-overall-doc] button', { hasText: 'Generate' }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Generate documents' });
+    const dialog = page.getByRole('dialog', { name: 'Strategy Docs' });
     await dialog.locator('[data-docs-page="documents"]').waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
     const names = await dialog.locator('span[title]').first().getAttribute('title');

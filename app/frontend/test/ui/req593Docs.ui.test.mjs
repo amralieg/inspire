@@ -1,4 +1,4 @@
-// REQ-593 D8, D10, D11 on the real Generate documents dialog, opened for ONE use case.
+// REQ-593 D8, D10, D11 on the real Strategy Docs dialog, opened for ONE use case.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
@@ -19,8 +19,8 @@ async function openOne(saves) {
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   await ui.page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
   await ui.page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check();
-  await ui.page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-  const dialog = ui.page.getByRole('dialog', { name: /Generate documents/ });
+  await ui.page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+  const dialog = ui.page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   return { ui, dialog };
 }

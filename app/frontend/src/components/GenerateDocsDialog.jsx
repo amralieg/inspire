@@ -19,7 +19,7 @@ const SUBTITLES = {
 const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from-primary-solid to-primary-solid-hover px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50';
 
-// REQ-503: the Generate docs wizard. Pages: documents, layout, include, style, columns (Excel only), review; then the files are made and saved.
+// REQ-503: the Strategy Docs wizard. Pages: documents, layout, include, style, columns (Excel only), review; then the files are made and saved.
 export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, runTotal, onSaved, onReadOnly, onClose }) {
   const single = useCases.length === 1; // D8: opened for one use case: its documents are implied, so "Documents for" and "how many files" are skipped
   const [options, setOptions] = useState(() => defaultDocOptions(language, useCases.length));
@@ -72,7 +72,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   );
 
   return (
-    <ModalDialog titleId="generate-docs-title" title="Generate documents" onClose={onClose} widthClass={pageId === 'style' ? 'max-w-5xl' : 'max-w-3xl'} footer={footer}>
+    <ModalDialog titleId="generate-docs-title" title="Strategy Docs" onClose={onClose} widthClass={pageId === 'style' ? 'max-w-5xl' : 'max-w-3xl'} footer={footer}>
       <DocsHeader names={names} pages={pages} pageId={pageId} />
       <section key={pageId} data-docs-page={pageId} aria-label={TITLES[pageId]} className="tab-panel-enter space-y-3">
         <div><h3 className="text-sm font-bold text-text-primary">{pageId === 'documents' ? SUBTITLES.documents : TITLES[pageId]}</h3>{pageId !== 'documents' && <p className="text-xs text-text-secondary">{SUBTITLES[pageId]}</p>}</div>

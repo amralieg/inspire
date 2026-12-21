@@ -7,7 +7,7 @@ import { mountReq507 } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
-const STEPS = ['Data', 'Kinds', 'Each kind', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept']; // REQ-782: PLAN has no factors or public data, so no 'Market and public data'
+const STEPS = ['Your data', 'What it is worth', 'Your own items', 'Timing and costs', 'Check and save']; // REQ-782: PLAN has no factors or public data, so no 'Market and public data'
 const yearlyOf = (amount) => ({ verb: 'REDUCE COST', period: 'Per Year', estimated: true, entries: [{ kind: 'money', unit: 'USD', amount }], total: { unit: 'USD', amount } });
 const HISTORY = [
   { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', note: '', answers: {}, yearly: yearlyOf(777000) },

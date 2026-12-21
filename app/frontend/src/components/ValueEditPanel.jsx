@@ -42,7 +42,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
       <div className="space-y-3">
         <p className="text-sm text-text-secondary">Current number <span data-panel-amount="" className="ms-1 text-lg font-extrabold text-text-primary">{text}</span></p>
         <div>
-          <p className="text-caption font-semibold text-text-primary">How did I calculate it</p>
+          <p className="text-caption font-semibold text-text-primary">How we got this number</p>
           <div className="mt-1 space-y-1 text-caption text-text-secondary">
             {yearly?.manual ? <p>{`Set by ${yearly.manual.by}: ${yearly.manual.reason}`}</p>
               : Array.isArray(yearly?.parts) && yearly.parts.length ? yearly.parts.map((p) => (

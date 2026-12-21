@@ -1,4 +1,4 @@
-// REQ-512: Review rows carry Build MVP / Generate docs / Calculate value, every column header sorts (aria-sort, second click flips),
+// REQ-512: Review rows carry Build MVP / Strategy Docs / Calculate value, every column header sorts (aria-sort, second click flips),
 // and ticking rows shows the bulk bar with the same actions for N. Usage: [--session <finished run id>]; without it the walk picks
 // the run with the most use cases from the App's own run list. Read-only: it ticks and sorts, it starts no build, docs or value run.
 import { checks, main } from './rowwalk.mjs';
@@ -42,7 +42,7 @@ export const spec = {
     // 1. row actions on the first row.
     const r0 = rows.first();
     c.ok(await r0.getByRole('button', { name: /^Build MVP/ }).count() > 0, 'row 1 has no Build MVP button');
-    c.ok(await r0.getByRole('button', { name: /^(Re-generate|Generate) docs/ }).count() > 0, 'row 1 has no Generate docs button');
+    c.ok(await r0.getByRole('button', { name: /^(Update )?Strategy Docs/ }).count() > 0, 'row 1 has no Strategy Docs button');
     c.ok(await r0.getByRole('button', { name: /^(Calculate value|Edit value)|value/i }).count() > 0, 'row 1 has no Calculate value / value control');
     // 2. sortable headers: first click ascending, second descending, one sorted at a time.
     for (const k of HEADS) {
@@ -61,7 +61,7 @@ export const spec = {
     const bar = page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
     if (await c.visible(bar, 'bulk bar did not appear after ticking 2 rows')) {
       const names = await bar.getByRole('button').allInnerTexts();
-      for (const re of [/^Build MVP for 2/, /^(Calculate value for 2|A value run is going)/, /^(Re-generate|Generate) docs for 2/]) c.ok(names.some((t) => re.test(t.trim())), `bulk bar lacks ${re}: ${names.join('|')}`);
+      for (const re of [/^Build MVP for 2/, /^(Calculate value for 2|A value run is going)/, /^(Update )?Strategy Docs for 2/]) c.ok(names.some((t) => re.test(t.trim())), `bulk bar lacks ${re}: ${names.join('|')}`);
     }
     return c.failures;
   },

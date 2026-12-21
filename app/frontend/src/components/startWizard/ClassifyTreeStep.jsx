@@ -91,7 +91,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
   useEffect(() => {
-    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: overrides, treeScope });
+    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, overrides), treeResult: result, treeOverrides: overrides, treeScope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   useEffect(() => { onReady?.(Boolean(result) && !resting && classifyReady(evaluated.totals)); }, [onReady, result, resting, evaluated]);

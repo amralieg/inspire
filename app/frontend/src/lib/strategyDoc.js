@@ -1,5 +1,5 @@
 // C24 (RC7-B-13, REQ-121): the run's strategy document, built by the App when Results opens a finished run that lists none.
-// One PDF with every use case, grouped by domain as Review is, made with the same agent PDF generator as Generate docs (REQ-559) and saved
+// One PDF with every use case, grouped by domain as Review is, made with the same agent PDF generator as Strategy Docs (REQ-559) and saved
 // once through the docs save route. RC11D-C2-03: not grouped by strategy objective, which put the objectives on the cover as domains.
 // There is no agent writer and no button (the FX-116 guards stay).
 import { useCallback, useEffect, useRef, useState } from 'react';

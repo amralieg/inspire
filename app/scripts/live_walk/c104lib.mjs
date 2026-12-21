@@ -10,11 +10,11 @@ export async function openDialog(page) {
   const bulk = page.getByRole('checkbox', { name: 'Select all', exact: true }).first();
   if (await bulk.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)) {
     if ((await bulk.isChecked().catch(() => false)) === false) await bulk.click();
-    await page.getByRole('button', { name: /^(Re-generate|Generate) docs for \d+/ }).first().click();
+    await page.getByRole('button', { name: /^(Update )?Strategy Docs for \d+/ }).first().click();
   } else {
-    await page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }).first().click();
+    await page.getByRole('button', { name: /^(Update )?Strategy Docs$/ }).first().click();
   }
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor({ timeout: 20000 });
   return dialog;
 }

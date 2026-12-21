@@ -22,7 +22,7 @@ test('REQ-619: clearing a search of a 600 use case run mounts at most one chunk 
   const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount });
   try {
     const list = ui.page.getByRole('region', { name: 'Use case list' });
-    const full = () => list.locator('[data-use-case-row]', { has: ui.page.getByRole('button', { name: /Generate docs/ }) }).count();
+    const full = () => list.locator('[data-use-case-row]', { has: ui.page.getByRole('button', { name: /Strategy Docs/ }) }).count();
     await list.locator('[data-use-case-row]').first().waitFor({ timeout: 30000 });
     await ui.page.getByRole('button', { name: 'Show all 600' }).click(); // D-C49-04 REQ-AUD-01: the list opens on a shortlist of 20
     for (let i = 0; i < 300 && (await full()) < N; i += 1) await ui.page.waitForTimeout(100); // every row is full in the end
@@ -31,7 +31,7 @@ test('REQ-619: clearing a search of a 600 use case run mounts at most one chunk 
     await search.fill('Scale case 6');
     await list.locator('[data-use-case-row]').nth(5).waitFor({ timeout: 30000 });
     await ui.page.evaluate(() => {
-      const fullRows = () => [...document.querySelectorAll('[data-use-case-row]')].filter((r) => r.textContent.includes('Generate docs')).length;
+      const fullRows = () => [...document.querySelectorAll('[data-use-case-row]')].filter((r) => r.textContent.includes('Strategy Docs')).length;
       window.__first = null;
       new MutationObserver((_m, ob) => { if (document.querySelectorAll('[data-use-case-row]').length > 150) { window.__first = fullRows(); ob.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
     });

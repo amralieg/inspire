@@ -6,9 +6,9 @@ const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 // REQ-620 (walk620j): docs/save writes with the App's own token and needs CAN MANAGE on the run's business folder (the product's output
 // write check asks for the same grant). A fresh scratch App walking an older run's folder lacks it, so the fixture gives it first and stops red
 // with the workspace's answer when it cannot. Runs as the walk principal, which owns the fixture folder.
-// REQ-620 (walk620k): the bulk bar says "Re-generate docs for N" once documents exist (REQ-562), so a walk
+// REQ-620 (walk620k): the bulk bar says "Update Strategy Docs for N" once documents exist (REQ-562), so a walk
 // of a run an earlier walk already saved must accept both labels.
-export const DOCS_BUTTON = /^(Re-generate|Generate) docs for \d+/;
+export const DOCS_BUTTON = /^(Update )?Strategy Docs for \d+/;
 export const OVERALL_NAMES = [/deck.*\.pptx$/, /catalog.*\.pdf$/, /use_cases.*\.xlsx$/]; // saved names are <run>_deck_<n>_selected.pptx etc.
 export const DOCS_WAIT_MS = 900000; // 61 files, one at a time, took over 300s
 export async function grantAppFolder({ host = process.env.WALK_HOST, token = currentToken(), appSp, folder, fetchImpl = fetch }) {

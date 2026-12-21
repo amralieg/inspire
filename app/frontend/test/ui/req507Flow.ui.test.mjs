@@ -11,7 +11,7 @@ test.after(closeBrowser);
 
 // REQ-789: the run currency label ("USD $ US Dollar") is not an amount; strip it before checking that no money shows.
 const noLabel = async (dialog) => (await textOf(dialog.locator('[data-wizard-body]'))).replace(await textOf(dialog.locator('[data-run-currency]')), '');
-const STEPS = ['Data', 'Kinds', 'Each kind', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept'];
+const STEPS = ['Your data', 'What it is worth', 'Your own items', 'Timing and costs', 'Check and save'];
 
 test('R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money', async () => {
   const calls = [];

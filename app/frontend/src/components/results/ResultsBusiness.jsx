@@ -4,7 +4,6 @@ import StatBox from '../../components/StatBox';
 import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { mvpCounts } from '../../lib/implementWizard';
-import ValueMap from './ValueMap';
 import { EXEC_LABEL } from '../../lib/docgen/storyParts';
 
 const MVP_TILES = [
@@ -44,7 +43,7 @@ function MvpTiles({ counts, active, onPick }) {
 
 /** The Story of the Overview of Results: the run's value at stake, the executive summary, the figure tiles, the MVPs group and the insights. Moved from ResultsPage. */
 export default function ResultsBusiness({
-  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, runCounts, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
+  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, runCounts, onShowUseCases, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
 }) {
   return (
     <>
@@ -124,8 +123,7 @@ export default function ResultsBusiness({
               />
             )}
 
-        {/* REQ-657: summary, then figure tiles, then the value map. */}
-        {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
+        {/* REQ-657: summary, then figure tiles. REQ-1551: the value map has its own Value Map tab. */}
 
         {showRunValue && results && valueTotals?.run && (
           <RunValuePanel run={valueTotals.run} counts={runCounts} useCases={valueTotals.use_cases}

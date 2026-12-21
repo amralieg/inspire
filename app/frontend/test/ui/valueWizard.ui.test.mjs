@@ -262,7 +262,7 @@ test('REQ-782: the formula bar names the stepper position for a step not reached
     const bar = dialog.locator('[data-formula-box="adjustments"]');
     await bar.waitFor({ timeout: 15000 });
     const caption = await text(bar);
-    const stepper = await dialog.locator('ol[aria-label="Steps"] li', { hasText: 'Your adjustments' }).innerText();
+    const stepper = await dialog.locator('ol[aria-label="Steps"] li', { hasText: 'Your own items' }).innerText();
     const at = Number(stepper.match(/\d+/)[0]);
     assert.match(caption, new RegExp(`step ${at}$`), `caption "${caption}" vs stepper position ${at}`);
   } finally { await ui.close(); }

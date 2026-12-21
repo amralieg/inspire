@@ -144,6 +144,6 @@ for (const style of ['original', 'midnight']) {
   });
 }
 
-test('(e) Generate docs passes the card views to the infographic', () => {
+test('(e) Strategy Docs passes the card views to the infographic', () => {
   assert.match(read('../src/lib/generateDocs.js'), /infographicSvg\(m, theme, buildAgentModel\(agent\)\.ranked\)/);
 });

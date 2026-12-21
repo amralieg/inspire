@@ -67,7 +67,7 @@ export const spec = {
   },
   async expect() {
     const c = checks(); const n = notes();
-    c.ok(n.listed && n.listed.length, 'the Documents panel lists no file: generate documents for the session first (journey_docs.mjs)');
+    c.ok(n.listed && n.listed.length, 'the Documents panel lists no file: Strategy Docs for the session first (journey_docs.mjs)');
     c.ok((n.files || []).length >= 1, `no PDF listed (listed: ${(n.listed || []).join(', ')})`);
     for (const f of n.files || []) {
       const p1 = f.stats[0];

@@ -28,7 +28,7 @@ test('REQ-771: Edit opens the panel; Keep closes it with no save', async () => {
     const panel = page.getByRole('dialog', { name: 'Edit value' });
     await panel.waitFor();
     const text = await panel.innerText();
-    assert.match(text, /How did I calculate it/);
+    assert.match(text, /How we got this number/);
     assert.match(text, /\$/, 'the current number is shown');
     for (const n of ['Keep this number', 'Let me add manually', 'Recalculate']) assert.equal(await panel.getByRole('button', { name: n }).count(), 1);
     await panel.getByRole('button', { name: 'Keep this number' }).click();

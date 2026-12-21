@@ -98,7 +98,7 @@ export function ValueBulkRunProvider({ children }) {
 // Open takes you to the use case being calculated (or the first one not done).
 export function ValueRunProgress({ sessionId }) {
   const { run, stop, dismiss } = useValueBulkRun();
-  if (!run || run.sessionId !== String(sessionId ?? '') || run.rows.length < 2) return null;
+  if (!run || run.sessionId !== String(sessionId ?? '') || !run.rows.length) return null; // REQ-1552: a first run of one use case shows its "n of N" too
   const { done, total, label, totals } = runProgress(run.rows);
   const open = () => {
     const at = run.rows.find((r) => r.state === 'working') || run.rows.find((r) => r.state === 'waiting' || r.state === 'failed') || run.rows[0];

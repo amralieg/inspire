@@ -44,7 +44,7 @@ export function StepKinds({ plan, answers, onToggle }) {
   const likely = likelyLineOf(plan.likely_value, answers.attribution_pct);
   return (
     <div data-wizard-page="kinds" className="space-y-2">
-      <StepQuestion question="In what ways will this use case make or save money?" explainer="Tick every kind of value this use case creates. Each one you include gets its own page." example="it can cut running costs and also avoid losses, so tick both." />
+      <StepQuestion question="How does this make or save money?" explainer="Tick each way." example="it cuts costs, so tick it." />
       {likely && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likely}</p>}
       <div className="grid grid-cols-2 gap-2">
         {plan.drivers.map((d) => {
@@ -77,7 +77,7 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
     <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
-        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
+        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example="a quarter saved: 25%." />
       </div>
       <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>

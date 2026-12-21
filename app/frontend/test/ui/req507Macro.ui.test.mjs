@@ -22,8 +22,10 @@ test('R507-M1: the offer names the factors; source cards come Marketplace first,
   try {
     const dialog = await openWizard(page, card);
     await goTo507(dialog, 'macro:offer');
-    assert.match(await textOf(dialog.locator('[data-wizard-page="macro:offer"]')), /Use public economic data for these factors\?/);
+    assert.match(await textOf(dialog.locator('[data-wizard-page="macro:offer"]')), /Compare with the wider economy\?/);
     assert.match(await textOf(dialog.locator('[data-wizard-page="macro:offer"]')), /Consumer demand/);
+    assert.match(await textOf(dialog.locator('[data-wizard-page="macro:offer"]')), /Use data your company already shares\?/, 'REQ-1554: one plain question per data choice');
+    assert.equal(await dialog.locator('[data-what-this-does]').count(), 2, 'REQ-1554: each question has a one-line what this does');
     await toSeries(dialog);
     assert.deepEqual(await dialog.locator('[data-macro-source]').evaluateAll((els) => els.map((e) => e.getAttribute('data-macro-source'))),
       ['marketplace', 'worldbank', 'imf', 'oecd', 'eurostat', 'undata']);
@@ -96,7 +98,7 @@ test('R507-M4: a blocked host shows the plain message and lets the person keep t
     await dialog.getByRole('button', { name: 'Get series' }).click();
     await dialog.locator('[data-macro-blocked]').waitFor({ timeout: 15000 });
     assert.equal(await textOf(dialog.locator('[data-macro-blocked]')), blocked.message);
-    await dialog.getByRole('button', { name: 'Keep my own estimates' }).click();
+    await dialog.getByRole('button', { name: 'Skip', exact: true }).click();
     await goTo507(dialog, 'story:draft'); // REQ-782: Keep stays on Market; Next walks Your adjustments and Over time and cost to the Value story
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

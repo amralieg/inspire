@@ -57,10 +57,12 @@ export function execSummaryParas(model, { statements = true, runTotal = null } =
   const nValued = runTotal ? runTotal.n : same.length; const totalCur = runTotal ? runTotal.currency : cur;
   const share = total > 0 ? Math.min(100, Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100)) : 0;
   const out = [];
-  out.push(total > 0
+  const topDomains = domains.length ? ` Top domains: ${domains.slice(0, 3).map((d) => `${d.domain} (${plural(d.count, 'use case', 'use cases')}${d.value ? `, ${d.value.text} a year` : ''})`).join(', ')}.` : '';
+  out.push((total > 0
     ? `The opportunity. ${name} can capture ${moneyText(totalCur, total, model.language)} a year from ${plural(nValued, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
-      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
-    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
+      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ` All ${n} carry a value estimate.`}`
+      + ` The use cases cover ${joinWords(domains.slice(0, 3).map((d) => `${d.domain} (${d.count})`))}${domains.length > 3 ? ` and ${plural(domains.length - 3, 'other area', 'other areas')}` : ''}.`
+    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`) + topDomains); // REQ-1539: the opportunity names the top domains; the PPTX short form keeps them (briefExecSummary)
   const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());
   const story = (outside.length ? summary.join(' ').split(/(?<=[.!?])\s+/).filter((s) => !outside.some((o) => s.toLowerCase().includes(o))) : summary).join(' ');
   if (story) out.push(`The story. ${story}`);
@@ -116,14 +118,15 @@ export function briefExecSummary(paras, words) {
       const items = rest.split(/\s(?=\d\. )/);
       return /^Where to start\. $/.test(label) ? `${label}${items.slice(0, 3).map((i) => i.replace(/\s*\(.*$/, '').replace(/[.:;,]$/, '')).join(' ')}` : `${label}${items[0].split(/[,;]/)[0].replace(/\.$/, '')}`;
     }
+    if (/^The opportunity\. $/.test(label)) { const td = parts.find((x) => /^Top domains: /.test(x)); const first = parts.find((x) => x !== td) || rest; return `${label}${first.split(/;|, | - /)[0].replace(/\.$/, '')}.${td ? ` Top domains: ${td.slice(13).replace(/\s*\([^)]*\)/g, '').replace(/\.$/, '')}.` : ''}`; } // the opportunity's first clause and the domain names
     return `${label}${(parts[0] || rest).split(/;|, | - /)[0].replace(/:$/, '')}`; // a whole first sentence keeps its full stop
   });
   // The story's first sentence is kept whole while another paragraph can still give up words (down to 4 words each, then 2, the story last, so the slide stays within the budget).
   // REQ-808/810: the opportunity keeps its words up to the money and the next step its whole first action: a slide that loses them does not tell the opportunity or say what to do.
   const money = (p) => { const w = p.slice(sentencesOf(p).label.length).split(/\s+/); const k = w.findIndex((x) => /^[^\p{L}\s]*\d/u.test(x)); return k < 0 ? 4 : k + 1; };
   const whole = out.map((p) => /^(The story|Next step)\. /.test(p)); const opp = out.map((p) => /^The opportunity\. /.test(p));
-  const keep = out.map((p, i) => (whole[i] ? wc(p.slice(sentencesOf(p).label.length)) : opp[i] ? Math.max(4, money(p)) : 4));
-  for (const floor of [(i) => keep[i], (i) => (whole[i] || opp[i] ? keep[i] : 2)]) {
+  const keep = out.map((p, i) => (whole[i] ? wc(p.slice(sentencesOf(p).label.length)) : opp[i] ? (/ Top domains: /.test(p) ? wc(p.slice(sentencesOf(p).label.length).split(' Top domains: ')[0]) + 3 : Math.max(4, money(p))) : 4)); // the opportunity keeps its words up to the money and "Top domains:" with the first domain name (REQ-1539)
+  for (const floor of [(i) => keep[i], (i) => (whole[i] ? keep[i] : opp[i] ? Math.max(4, money(out[i])) : 2)]) {
     for (;;) {
       if (out.reduce((a, p) => a + wc(p), 0) <= words) return out;
       const body = out.map((p) => p.slice(sentencesOf(p).label.length));

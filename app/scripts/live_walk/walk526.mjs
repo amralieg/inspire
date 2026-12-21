@@ -1,4 +1,4 @@
-// REQ-526 walk (T-DOC-02..04): the Generate documents wizard offers document styles and infographic styles, and a chosen style produces the PDF brief and the PowerPoint deck.
+// REQ-526 walk (T-DOC-02..04): the Strategy Docs wizard offers document styles and infographic styles, and a chosen style produces the PDF brief and the PowerPoint deck.
 // Usage: --session <id of a run with >= 2 use cases> [--grant-folder <run's business folder> --app-sp <App SP client id>]
 // Rows per viewport (desktop 1440x900, laptop 1280x800): R01 Style page lists the designs and a click selects one (review page repeats it), R02 infographic style choices, R03 generate PDF + PowerPoint in the chosen style and both save.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';

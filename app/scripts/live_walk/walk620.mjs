@@ -1,4 +1,4 @@
-// REQ-620 walk (c84 walk620c): select ALL use cases on Review, open "Generate docs for N", and check the four kinds Amr asked for.
+// REQ-620 walk (c84 walk620c): select ALL use cases on Review, open "Strategy Docs for N", and check the four kinds Amr asked for.
 // Product design (docOptions.js kindsForLayout, GenerateDocsPages.jsx "Documents for"): Overall = Excel, PDF catalog, PowerPoint; "Each use case" adds the infographic.
 // The c72 walkS run stayed on the default Overall scope and so never saw the infographic; this walk picks the scope on purpose.
 // Usage: --session <id of a run with >= 2 use cases> [--each-generate: also generate every file of the Each scope (4 kinds x N use cases)]
@@ -113,7 +113,7 @@ async function generate(ctx, id, title, scope, kinds, expectNames) {
 for (const viewport of ['desktop', 'laptop']) {
   const ctx = await openContext(browser, { viewport, theme: 'light' });
   const { page } = ctx;
-  await row(ctx, 'REQ-620_R01', 'Review: tick Select all, the button says (Re-)generate docs for N', async () => {
+  await row(ctx, 'REQ-620_R01', 'Review: tick Select all, the button says Strategy Docs (or Update Strategy Docs) for N', async () => {
     const sel = await selectAllAndOpen(ctx); meta.selected = sel;
     const ok = sel.n >= 2;
     return { label: sel.label, selected: sel.n, rag: ok ? 'PASS' : 'FAIL', error: ok ? undefined : `only ${sel.n} use cases selected` };

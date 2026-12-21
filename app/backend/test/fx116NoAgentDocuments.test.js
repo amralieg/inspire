@@ -1,4 +1,4 @@
-// FX-116 (REQ-503): the documents are made in the App by the Generate docs wizard, so the job no longer makes them (DRY). The App stops
+// FX-116 (REQ-503): the documents are made in the App by the Strategy Docs wizard, so the job no longer makes them (DRY). The App stops
 // sending `09_generation_options`, the documents job and POST /api/documents are gone, and the job keeps every other parameter, including
 // `12_documents_languages`, which still picks the languages of the Markdown, CSV and JSON catalogs in the notebook.
 const test = require('node:test');

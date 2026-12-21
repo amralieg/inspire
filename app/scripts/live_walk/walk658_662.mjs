@@ -1,7 +1,7 @@
 // REQ-658..662 live walk on an installed build: one run is opened from the Runs page (or --session <id>), each row is checked at 1440x900 and 1280x800.
 // 658 Use cases: no sort tiles, primary filters inline, the other six under Advanced. 659 Runs: the discovery cost figure is a button that opens the hours.
-// 660 Review: no stages checklist on Use cases or Overview. 661 Generate docs is a bordered button as tall as Build MVP.
-// 662 Generate docs with only Infographic: every Next click moves to a new page (at most 5 clicks to Review).
+// 660 Review: no stages checklist on Use cases or Overview. 661 Strategy Docs is a bordered button as tall as Build MVP.
+// 662 Strategy Docs with only Infographic: every Next click moves to a new page (at most 5 clicks to Review).
 // Usage: --session <run id> (optional). Screenshots are shots/REQ-<n>_<viewport>.png; one row per REQ and viewport in results.json.
 import * as lib from './walklib.mjs';
 
@@ -78,15 +78,15 @@ async function row661(page) {
   let seen = 0;
   for (let i = 0; i < n; i++) {
     const p = await rows.nth(i).evaluate((e) => {
-      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => /Generate docs/.test(x.textContent));
+      const b = [...e.querySelectorAll('button')]; const build = b.find((x) => /Build MVP/.test(x.textContent)); const docs = b.find((x) => /Strategy Docs/.test(x.textContent));
       return docs ? { border: getComputedStyle(docs).borderTopWidth, dh: docs.getBoundingClientRect().height, bh: build ? build.getBoundingClientRect().height : null, deco: getComputedStyle(docs).textDecorationLine } : null;
     });
     if (!p) continue; seen++;
-    fail(f, p.border !== '0px', `row ${i}: Generate docs has no border (a text link)`);
-    fail(f, p.bh != null && Math.abs(p.dh - p.bh) <= 1, `row ${i}: Generate docs height ${p.dh} vs Build MVP ${p.bh}`);
-    fail(f, p.deco !== 'underline', `row ${i}: Generate docs is underlined`);
+    fail(f, p.border !== '0px', `row ${i}: Strategy Docs has no border (a text link)`);
+    fail(f, p.bh != null && Math.abs(p.dh - p.bh) <= 1, `row ${i}: Strategy Docs height ${p.dh} vs Build MVP ${p.bh}`);
+    fail(f, p.deco !== 'underline', `row ${i}: Strategy Docs is underlined`);
   }
-  fail(f, seen > 0, 'no row offers a Generate docs button');
+  fail(f, seen > 0, 'no row offers a Strategy Docs button');
   return f;
 }
 
@@ -95,8 +95,8 @@ async function row662(page) {
   const boxes = page.locator('[data-use-case-row] input[type=checkbox], [data-use-case-row] [role=checkbox]');
   if (!(await boxes.count())) { f.push('no use case checkbox to select'); return f; }
   await boxes.first().check({ force: true }).catch(async () => { await boxes.first().click({ force: true }); });
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
   await dialog.locator('[data-doc-scope="each"]').click();

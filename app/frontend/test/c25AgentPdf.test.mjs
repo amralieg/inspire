@@ -129,7 +129,7 @@ test('(d) right-to-left languages keep the agent direction, and the pages build 
   assert.equal(typeof globalThis.document, 'undefined');
 });
 
-test('(e) Generate docs (the pdf kind) and the strategy document use the agent PDF generator', () => {
+test('(e) Strategy Docs (the pdf kind) and the strategy document use the agent PDF generator', () => {
   const strategy = fs.readFileSync(new URL('../src/lib/strategyDoc.js', import.meta.url), 'utf8');
   const gen = fs.readFileSync(new URL('../src/lib/generateDocs.js', import.meta.url), 'utf8');
   assert.match(strategy, /from '\.\/docgen\/agentPdf\.js'/);
