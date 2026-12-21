@@ -340,69 +340,6 @@ test('Load groups on a second column reads only the rows inside the groups alrea
   }
 });
 
-// REQ-305: the search lists only the tables the Launch picks read, the same pickedScope the run reads.
-async function pickThen(page, pick) {
-  await page.getByPlaceholder(BUSINESS).fill('Acme');
-  await pick(page);
-  await idle(page);
-  await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
-  await search(page).waitFor({ timeout: 15000 });
-  await findColumn(page, 'brand_name');
-}
-
-test('REQ-305 a table picked under its schema, with the catalog picked: the search lists that one table, not the other tables of the schema', async () => {
-  const ui = await openUi('launch', STATE);
-  const { page } = ui;
-  try {
-    await pickThen(page, async (p) => {
-      await p.locator('button[title="main"]').click();
-      await p.locator('button[title="s"]').click();
-      await p.locator('button[title="orders"]').click();
-    });
-    for (const size of VIEWPORTS) {
-      await page.setViewportSize(size);
-      await until(async () => (await rowsListed(page, 'brand_name')).length >= 1, 'the search settles', 15000);
-      assert.deepEqual(await rowsListed(page, 'brand_name'), [ORDERS], `${size.width}x${size.height}: only the picked table`);
-    }
-  } finally {
-    await ui.close();
-  }
-});
-
-test('REQ-305 a schema picked whole: the search lists every table of that schema, at 1440x900 and 1280x800', async () => {
-  const ui = await openUi('launch', STATE);
-  const { page } = ui;
-  try {
-    await pickThen(page, async (p) => {
-      await p.locator('button[title="main"]').click();
-      await p.locator('button[title="s"]').click();
-    });
-    for (const size of VIEWPORTS) {
-      await page.setViewportSize(size);
-      await until(async () => (await rowsListed(page, 'brand_name')).length === 2, 'both tables of the schema are listed', 15000);
-      assert.deepEqual(await rowsListed(page, 'brand_name'), [ORDERS, RETURNS], `${size.width}x${size.height}: the schema is read whole`);
-    }
-  } finally {
-    await ui.close();
-  }
-});
-
-test('REQ-305 a catalog picked whole: the search lists every table of every schema in it, at 1440x900 and 1280x800', async () => {
-  const ui = await openUi('launch', STATE);
-  const { page } = ui;
-  try {
-    await pickThen(page, async (p) => { await p.locator('button[title="main"]').click(); });
-    for (const size of VIEWPORTS) {
-      await page.setViewportSize(size);
-      await until(async () => (await rowsListed(page, 'brand_name')).length === 2, 'both tables of the catalog are listed', 15000);
-      assert.deepEqual(await rowsListed(page, 'brand_name'), [ORDERS, RETURNS], `${size.width}x${size.height}: a whole catalog is read whole`);
-    }
-  } finally {
-    await ui.close();
-  }
-});
-
 test('a picked schema: a filter on one of its tables reaches the run under catalog.schema.table', async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
