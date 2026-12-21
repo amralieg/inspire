@@ -85,7 +85,7 @@ export function chartTypesFor(uc) {
 
 // ---- drawing helpers (plain SVG strings) ----
 const r1 = (n) => Math.round(n * 10) / 10;
-const txt = (x, y, s, { size = 11, fill, weight = 400, anchor = 'start', op } = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-size="${Math.max(12, size)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${op != null ? ` fill-opacity="${op}"` : ''}>${esc(LB(s))}</text>`;
+const txt = (x, y, s, { size = 11, fill, weight = 400, anchor = 'start', op } = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-size="${Math.max(13, size)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${op != null ? ` fill-opacity="${op}"` : ''}>${esc(LB(s))}</text>`;
 const box = (x, y, w, h, fill, o = {}) => `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(Math.max(0, w))}" height="${r1(Math.max(0, h))}"${o.rx ? ` rx="${o.rx}"` : ''} fill="${fill}"${o.op != null ? ` fill-opacity="${o.op}"` : ''}${o.stroke ? ` stroke="${o.stroke}" stroke-width="${o.sw || 1}"` : ''}/>`;
 const seg = (x1, y1, x2, y2, c, w = 1, dash = '') => `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`;
 const dot = (cx, cy, r, fill, o = {}) => `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" fill="${fill}"${o.op != null ? ` fill-opacity="${o.op}"` : ''}${o.stroke ? ` stroke="${o.stroke}" stroke-width="${o.sw || 1.5}"` : ''}/>`;
