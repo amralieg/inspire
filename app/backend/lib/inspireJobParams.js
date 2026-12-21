@@ -298,6 +298,15 @@ function validateOperationParams(params) {
   }
 }
 
+// REQ-1478: a launch that arrives with no business name (a legacy session row, a replayed setting) gets a neutral default
+// instead of a job that fails in the agent; a typed name always wins. sanitizeInspireNotebookJobParams stays the final guard.
+const DEFAULT_BUSINESS_NAME = 'Business';
+function fillBusinessName(params) {
+  const typed = String(params['00_business_name'] ?? '').trim();
+  params['00_business_name'] = typed || DEFAULT_BUSINESS_NAME;
+  return params;
+}
+
 function sanitizeInspireNotebookJobParams(params, { scopePicks } = {}) {
   validateOperationParams(params);
   normalizeUseCasesQualityParams(params);
@@ -695,6 +704,8 @@ module.exports = {
   inspireJobEnvironments,
   inspireTaskCompute,
   sanitizeInspireNotebookJobParams,
+  fillBusinessName,
+  DEFAULT_BUSINESS_NAME,
   normalizeUseCasesQualityParams,
   normalizeDiscoveryTypeParams,
   validateStrategicContextParams,

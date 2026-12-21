@@ -9,6 +9,7 @@ const {
   buildDemoInspireDiscoveryParams,
   normalizeUseCasesQualityParams,
   sanitizeInspireNotebookJobParams,
+  fillBusinessName,
   belowBarLabelFromUseCase,
   normalizeDiscoveryTypeParams,
   validateStrategicContextParams,
@@ -148,6 +149,17 @@ test('a run with no business name is refused before any job starts, and a typed 
       `no run starts with ${JSON.stringify(params)}`);
   }
   assert.equal(sanitizeInspireNotebookJobParams({ '00_business_name': '  Retail  ' })['00_business_name'], 'Retail', 'the typed name is kept, trimmed');
+});
+
+test('a launch with an empty business name gets the neutral default before the guard, and a typed name wins (REQ-1478)', () => {
+  for (const params of [{}, { '00_business_name': '' }, { '00_business_name': '  ' }, { '00_business_name': null }]) {
+    const out = sanitizeInspireNotebookJobParams(fillBusinessName({ ...params }));
+    assert.equal(out['00_business_name'], 'Business', `default for ${JSON.stringify(params)}`);
+  }
+  assert.equal(fillBusinessName({ '00_business_name': ' Retail ' })['00_business_name'], 'Retail');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.ok(src.indexOf('fillBusinessName(params);') > 0 && src.indexOf('fillBusinessName(params);') < src.indexOf('sanitizeInspireNotebookJobParams(params, { scopePicks })'),
+    'the job-start funnel fills the name before the guard');
 });
 
 test('strategic context is trimmed and capped at the agent limit in bytes', () => {

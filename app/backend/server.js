@@ -33,6 +33,7 @@ const {
   loadInspireTagCloud,
   normalizeUseCasesQualityParams,
   sanitizeInspireNotebookJobParams,
+  fillBusinessName,
   normalizeV130UseCaseFields,
   agentNotebookFor,
   isInspireDefaultNotebook,
@@ -1088,6 +1089,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.
   if (jobType !== 'implement' && !('currency_rates' in params)) Object.assign(params, await JC.discoverCurrencyParams(params));
+  fillBusinessName(params);
   const sanitized = sanitizeInspireNotebookJobParams(params, { scopePicks });
   for (const k of Object.keys(params)) delete params[k];
   Object.assign(params, sanitized);
