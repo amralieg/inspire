@@ -13,11 +13,7 @@ def test_dbg():
     ns["DatabricksInspire"]._dedup_by_signature = spy
     run = m._run(ns, store, 303, twins=True)
     ucs = seen[0][1]
-    tw = [u for u in ucs if str(u[0]).endswith("9")][:1]
-    out = []
-    for t in tw:
-        for u in ucs:
-            if sorted(u[1].lower().split()) == sorted(t[1].lower().split()) and u[1] != t[1]:
-                a,b=u[2][0],t[2][0]
-                out.append("DIFF " + ";".join(f"{i}:{str(x)[:12]}/{str(y)[:12]}" for i,(x,y) in enumerate(zip(a,b)) if x!=y)); break
-    assert False, "K%d " % len(out) + "#".join(out).replace(" ","")[:90] + "|" + str(len(tw))
+    t = [u for u in ucs if str(u[0]).endswith("9")][0]
+    same = [u for u in ucs if u[2][0][2] == t[2][0][2] and u is not t]
+    msg = f"{t[0]}|{t[1]}|n={len(same)}|" + "|".join(f"{u[0]}:{u[1]}" for u in same[:2])
+    assert False, "K " + msg.replace(" ", "_")[:95]
