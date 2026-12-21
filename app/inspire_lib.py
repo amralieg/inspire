@@ -23447,6 +23447,17 @@ def implement_ai_categories_problems(cells) -> list:
 
 IMPLEMENT_PARAMETER_CHECK = "group_by check"
 
+def _implement_scope_nodes(scope):
+    """The nodes of one function, or of a cell's top level without the bodies of the functions it defines (those are their own scopes)."""
+    pending = [scope]
+    while pending:
+        node = pending.pop()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and isinstance(scope, ast.Module):
+                continue
+            yield child
+            pending.append(child)
+
 def implement_group_by_rejection_problems(cells) -> list:
     """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
     group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
@@ -23455,12 +23466,13 @@ def implement_group_by_rejection_problems(cells) -> list:
         tree = _implement_cell_tree(source)
         if tree is None:
             continue
-        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
-            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
-                continue
+        scopes = [(function.name, function) for function in ast.walk(tree) if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef))
+                  if not (function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION)]
+        scopes.append(("the cell's top level", tree))  # a check written outside any function stops the run the same way
+        for name, scope in scopes:
             guards = []
-            for part in ast.walk(function):
-                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
+            for part in _implement_scope_nodes(scope):
+                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body + part.orelse, []))):
                     guards.append(part.test)
                 elif isinstance(part, ast.Assert):
                     guards.append(part.test)
@@ -23469,8 +23481,8 @@ def implement_group_by_rejection_problems(cells) -> list:
             for guard in guards:
                 for part in ast.walk(guard):
                     if isinstance(part, ast.Compare) and any(
-                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
-                        found.append(f"{label} line {part.lineno} (in {function.name})")
+                            isinstance(name_node, ast.Name) and name_node.id == INSPIRE_GROUP_BY for name_node in ast.walk(part)):
+                        found.append(f"{label} line {part.lineno} (in {name})")
     if not found:
         return []
     return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
