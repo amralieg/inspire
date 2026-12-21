@@ -20,3 +20,14 @@ export async function runRows(rows, worker, onRow, limit = 3) {
   };
   await Promise.all(Array.from({ length: Math.min(limit, rows.length) }, take));
 }
+
+// REQ-800: the rows of the confirm from the uninstall plan: the ticked use cases that have an App, then the unticked ones that share an App with them.
+// A use case the plan lists as shared that is also ticked is one row, never two (it would be uninstalled twice and share one result).
+export function planRows(ucs, sessionId, got) {
+  const built = new Set((got?.items || []).filter((i) => i.built).map((i) => i.use_case_id));
+  const own = ucs.filter((u) => built.has(u.id)).map((u) => ({ key: `${sessionId}|${u.id}`, sessionId, id: u.id, name: u.name, shared: false }));
+  const seen = new Set(own.map((r) => r.key));
+  const extra = (got?.shared || []).map((u) => ({ key: `${u.session_id}|${u.use_case_id}`, sessionId: String(u.session_id), id: u.use_case_id, name: u.name || u.use_case_id, shared: true }))
+    .filter((r) => !seen.has(r.key) && seen.add(r.key));
+  return [...own, ...extra];
+}
