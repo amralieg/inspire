@@ -1,0 +1,5 @@
+REQ-251 ALREADY-ON-DEV app/agent/tests/unit/req251_lookback_auto_test.py::test_at_least_n_or_auto_range_is_read_not_sent_back + req251_placeholder_bound_test.py (my-gcp run 825705465238229 SUCCESS)
+REQ-257 ALREADY-ON-DEV app/agent/tests/unit/c114g5_req257_in_place_test.py (my-gcp run 825705465238229 SUCCESS; live walk owed for Unmerge, per-row owner clear, Reopen)
+REQ-261 ALREADY-ON-DEV app/backend/test/req261_private_text_and_refusal.test.js (3 pass locally, plus buildDiagnostics, implementScopeRows and wizardSourceRefusal 36 pass; backend suite is GitHub-CI-only, so no serverless run; GitHub CI of this commit is the proof)
+REQ-268 ALREADY-ON-DEV app/agent/tests/unit/req268_app_reads_are_granted_test.py::test_a_service_principal_app_gets_select_on_every_view_it_reads (my-gcp run 825705465238229 SUCCESS; live walk owed)
+REQ-271 ALREADY-ON-DEV app/agent/tests/unit/req271_full_suite_failures_test.py (37 pass: the eight failure paths, my-gcp run 825705465238229 SUCCESS; full-suite zero failures owed to the full serverless run)
