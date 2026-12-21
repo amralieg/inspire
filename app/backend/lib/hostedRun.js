@@ -35,7 +35,8 @@ const HOSTED_DROPPED_RESPONSE_HEADERS = ['connection', 'keep-alive', 'transfer-e
   'x-content-type-options', 'x-frame-options'];
 const HOSTED_NO_TOKEN = 'go/inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, '
   + 'then reopen go/inspire';
-const HOSTED_PYTHON_MODULES = ['fastapi', 'uvicorn', 'requests'];
+// REQ-080 / REQ-C47-004: the page server is stdlib plus fastapi (uvicorn runs it); it imports no `requests`, so a Python with only these two serves the page.
+const HOSTED_PYTHON_MODULES = ['fastapi', 'uvicorn'];
 const HOSTED_APP_INFO = '/api/app';
 const HOSTED_ALERT_ROUTES = {
   'GET /api/alerts': 'listing', 'POST /api/alerts/preview': 'preview', 'POST /api/alerts/save': 'save', 'POST /api/alerts/pause': 'pause',
