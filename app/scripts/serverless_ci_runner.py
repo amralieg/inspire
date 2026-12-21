@@ -4,6 +4,7 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
+import json
 import os
 import platform
 import re
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -95,12 +97,28 @@ def node_works(env=None):
         return False
 
 
+HEADERS = {"User-Agent": "curl/8.5.0", "Accept": "*/*"}  # the proxy 404s urllib's default agent from serverless
+
+
+def resolve_tarball(name, version, proxy=NPM_PROXY, opener=urllib.request.urlopen):
+    """REQ-1474: the tarball URL comes from the registry metadata (versions[v].dist.tarball), never built by hand: a hand-built
+    <proxy>/npm/-/npm-<v>.tgz was 404 from serverless. The metadata path is kept and the host is the proxy."""
+    meta = "%s/%s" % (proxy, name.replace("/", "%2f"))
+    req = urllib.request.Request(meta, headers=dict(HEADERS, Accept="application/vnd.npm.install-v1+json"))
+    try:
+        with opener(req, timeout=120) as r:
+            tarball = json.load(r)["versions"][version]["dist"]["tarball"]
+    except Exception as e:
+        raise RuntimeError("resolving %s@%s from %s failed: %s: %s" % (name, version, meta, type(e).__name__, e)) from e
+    return proxy + urllib.parse.urlparse(tarball).path
+
+
 def fetch_package(name, version, dest, proxy=NPM_PROXY, opener=urllib.request.urlopen):
     """Download name@version from the proxy and extract it; returns the `package/` folder."""
-    tgz = "%s/%s/-/%s-%s.tgz" % (proxy, name, name.split("/")[-1], version)
+    tgz = resolve_tarball(name, version, proxy, opener)
     os.makedirs(dest, exist_ok=True)
     path = os.path.join(dest, name.replace("/", "_") + ".tgz")
-    req = urllib.request.Request(tgz, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})  # the proxy 404s urllib's default agent from serverless
+    req = urllib.request.Request(tgz, headers=HEADERS)
     try:
         with opener(req, timeout=120) as r, open(path, "wb") as f:
             shutil.copyfileobj(r, f)

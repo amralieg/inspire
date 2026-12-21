@@ -506,6 +506,44 @@ def test_req1474_backend_with_declared_packages_is_submitted_and_its_node_and_np
     assert "registry.npmjs.org" not in " ".join(calls[0][0])
 
 
+def test_req1474_the_npm_tarball_url_comes_from_the_registry_metadata_not_a_hand_built_path(tmp_path):
+    """REQ-1474: the hand-built <proxy>/npm/-/npm-10.9.2.tgz is 404 from serverless; the proxy serves the tarball only at the path its own
+    metadata names (versions[v].dist.tarball, here under a different path and a public host). Must-fail before the fix, must-keep after."""
+    import io
+    import json
+    import tarfile as tarlib
+    r = _runner()
+    served = "/npm/-/npm/-/npm-10.9.2.tgz"
+    buf = io.BytesIO()
+    with tarlib.open(fileobj=buf, mode="w:gz") as tf:
+        info = tarlib.TarInfo("package/bin/npm-cli.js")
+        info.size = 2
+        tf.addfile(info, io.BytesIO(b"//"))
+    seen = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout=0):
+        url = req.full_url
+        seen.append(url)
+        if url == r.NPM_PROXY + "/npm":
+            return Resp(json.dumps({"versions": {"10.9.2": {"dist": {"tarball": "https://registry.example.org" + served}}}}).encode())
+        if url == r.NPM_PROXY + served:
+            return Resp(buf.getvalue())
+        raise OSError("HTTP Error 404: Not Found: " + url)
+
+    folder = r.fetch_package("npm", "10.9.2", str(tmp_path), opener=opener)
+    assert os.path.isfile(os.path.join(folder, "bin", "npm-cli.js"))
+    assert seen == [r.NPM_PROXY + "/npm", r.NPM_PROXY + served] and all("registry.example.org" not in u for u in seen)
+    with pytest.raises(RuntimeError, match="resolving npm@9.9.9"):  # a version the metadata lacks names the metadata URL
+        r.fetch_package("npm", "9.9.9", str(tmp_path), opener=opener)
+
+
 def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_the_rest():
     """REQ-1471 guard through the CLI entry point: refused suites never create a run (must-fail), runnable ones still submit (must-keep)."""
     backend_pkgs = TREE + ["app/backend/package.json"]
