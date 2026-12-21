@@ -13,4 +13,6 @@ from test_serverless_ci import (  # noqa: F401
     test_gate_rejects_an_unknown_suite,
     test_archive_from_a_subdirectory_still_snapshots_the_whole_tree,
     test_full_python_suite_budget_exceeds_the_measured_72_minutes,
+    test_req1474_the_npm_tarball_url_comes_from_the_registry_metadata_not_a_hand_built_path,
 )
+from test_serverless_ci import test_req1474_a_shipped_node_bundle_is_extracted_and_nothing_is_installed  # noqa: E402,F401
