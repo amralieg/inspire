@@ -192,7 +192,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 
 Hand-off totals: 172 rows (66 HANDOFF, 106 RC2 not DONE).
 
-Ledger totals: features 281/485 done, issues 438/989 done, open issues by severity: Critical 7, High 85, Medium 300, Low 77, Very Low 70, unlabelled 174.
+Ledger totals: features 281/485 done, issues 439/989 done, open issues by severity: Critical 7, High 84, Medium 300, Low 77, Very Low 70, unlabelled 174.
 
 ## Ledger
 
@@ -1170,7 +1170,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-0844 | 2026-12-13T14:25Z | (Opus review of lane/c68_datastep) A SHOW SCHEMAS still running when the picker budget ends is never cancelled, so it stays on the warehouse. | OPEN (Low) | - | server.js:2008 review 14:25Z | timed-out statement is cancelled | not in RC2 scope |  | issue | Low |
 | REQ-0845 | 2026-12-13T14:16Z | (Governor 02, AMR: GO, strike 2) "(1) merge datastep as soon as c69_cmp_ds3 reports new=0" | BUILDING | C69 | State as recorded: In Progress (Urgent, Important); watcher c69_cmp_ds3 | dev SHA via ls-remote | not in RC2 scope |  | issue | Medium |
 | REQ-0846 | 2026-12-13T14:16Z | (Governor 02) "(2) merge docsinfo once CI <id> passes" | BUILDING | C69 | State as recorded: In Progress (Urgent, Important); c68_cmp2 di2 | dev SHA via ls-remote | not in RC2 scope |  | issue | Medium |
-| REQ-0847 | 2026-12-13T14:16Z | (Governor 02) "(3) have mvpfix8 fix the leak gate and REQ-513 now, which don't depend on the v176 answer" | BUILDING | mvpfix8 | State as recorded: In Progress (Urgent, Important); - | lane CI new=0 except v176/v142 | not in RC2 scope |  | issue | High |
+| REQ-0847 | 2026-12-13T14:16Z | (Governor 02) "(3) have mvpfix8 fix the leak gate and REQ-513 now, which don't depend on the v176 answer" | DONE | mvpfix8 | State as recorded: Done; - | DONE [the scratch workspace:<id> TERMINATED SUCCESS 9 passed (req071_req0847_leak_gate_test.py, leak_scan_ci_test.py) on dev 4030124d8e; no UI] (was lane CI new=0 except v176/v142) | not in RC2 scope |  | issue | High |
 | REQ-0848 | 2026-12-13T14:16Z | (Governor 02) "If dev still has 0 new commits at 14:45Z ... send me a dispatch list with deadlines" | OPEN | C69 | State as recorded: Not Done (Urgent, Important); - | dev commit by 14:45Z | not in RC2 scope |  | issue | Medium |
 | REQ-0849 | 2026-12-13T14:33Z | (Governor 02) "devwalk1 ... idle 52 min. Read its result, close it, and either re-dispatch the work or reuse the slot" | OPEN | C69 | State as recorded: Done (Urgent, Important); no result file; install of dev 0cf32b90e failed 13:42Z (install task Workload failed), runner offline; archived 14:37Z; dev walk re-queued for after the datastep merge | session archived | not in RC2 scope |  | issue | Medium |
 | REQ-0850 | 2026-12-13T14:33Z | (Governor 02) "give the 6th slot the next High issue" | SUPERSEDED | devwalk3 <id> w10 | State as recorded: Superseded; no FREE code-testable High row; open DEV Highs need a walk, blocked by REQ-0851 | SUPERSEDED [duplicate of REQ-0851,22e2b692a,c433ec946,a791538cc,8d3610496 (builder h0850, result origin/scratch/c98_h0850, verified on dev dc1836acb)] (was builder dispatched on a FREE High row) | not in RC2 scope |  | issue | High |
