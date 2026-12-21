@@ -4,7 +4,7 @@ import { args, settle, APP } from './walklib.mjs';
 import { runRows, openBuild } from './walkrows.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 
-// The inspire_database and warehouse_id the page itself sends: read from its own first /api/inspire request that carries them.
+// The inspire_database and warehouse_id the page itself sends: read from its own first Inspire API request that carries them.
 async function pageContext(page, a, route) {
   let q = null;
   page.on('request', (r) => { const u = new URL(r.url()); if (!q && u.pathname.startsWith('/api/inspire/') && u.searchParams.get('inspire_database')) q = { db: u.searchParams.get('inspire_database'), wh: u.searchParams.get('warehouse_id') || '' }; });
@@ -35,7 +35,7 @@ const STEPS = {
   },
   'REQ-439': async (page, a, c) => { // value totals at run level and across runs, with the calculated / estimated split and counts
     const q = await pageContext(page, a, `#/review/${a.session}`);
-    c.ok(q, 'the Review page sent no /api/inspire request with inspire_database, nothing proven');
+    c.ok(q, 'the Review page sent no Inspire API request with inspire_database, nothing proven');
     if (!q) return;
     const base = `inspire_database=${encodeURIComponent(q.db)}&warehouse_id=${encodeURIComponent(q.wh)}`;
     const run = await getJson(page, `/api/inspire/value/totals?${base}&session_id=${encodeURIComponent(a.session)}`);
