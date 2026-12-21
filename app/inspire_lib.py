@@ -43585,7 +43585,7 @@ Start your response with the CSV header line: use_case_id,domain
             uc["selection_drop_reason"] = f"Inspire Score {uc.get('Inspire Score')} is under the strict cut ({floor}) for a portfolio of more than {TECHNICAL_CONTEXT['runtime']['strict_use_case_threshold']} use cases"
         if cut:
             self.logger.info(f"[STRICT-SCORE FIRED] {inspire_plural(len(selected), 'use case')} is above the strict threshold: kept the top "
-                             f"{inspire_plural(len(pool) - len(cut), 'scored use case')} (Inspire Score {floor} or more), cut {len(cut)}")
+                             f"{inspire_plural(len(pool) - len(cut), 'scored use case')} (Inspire Score {floor} or more), cut {implement_number_text(len(cut))}")
         cut_ids = {id(uc) for uc in cut}
         kept = [uc for uc in selected if id(uc) not in cut_ids]
         self._log_funnel_stage("strict_score", len(selected), len(kept), {"strict_score": len(cut)})
@@ -49704,13 +49704,13 @@ Only include entries for subdomains that need renaming. Start your response with
 
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
                     self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
-                                               message=f"go/inspire has valued {finished} of {count} shortlisted use cases",
+                                               message=f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}",
                                                step_id=run.step_id)
                 results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
                 for uc, deep in zip(use_cases, results):
                     if isinstance(deep, dict) and deep:
                         uc["Deep Value"], done = deep, done + 1
-            run.finish("ended_success", f"go/inspire has valued {done} of {total} shortlisted use cases")
+            run.finish("ended_success", f"go/inspire has valued {done} of {inspire_plural(total, 'shortlisted use case')}")
         self.logger.info(f"[DEEP-VALUE FIRED] a deep value on {done} of {inspire_plural(total, 'shortlisted use case')}")
 
     def _kind_metadata_from_details(self, details) -> tuple:
