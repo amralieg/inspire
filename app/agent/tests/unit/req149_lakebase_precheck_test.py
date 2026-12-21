@@ -47,3 +47,10 @@ def test_a_builder_who_can_create_or_whose_schema_exists_passes(agent_ns):
     precheck = agent_ns["implement_lakebase_create_precheck"]
     assert precheck(Cursor(can_create=True, schema_exists=False), "inspire_app", BUILDER) is None
     assert precheck(Cursor(can_create=False, schema_exists=True), "inspire_app", BUILDER) is None, "an existing schema needs no CREATE"
+
+
+def test_the_walk_message_becomes_a_permission_required_entry_with_the_exact_copyable_grant(agent_ns):
+    # REQ-149 walk finding, verbatim cause: "permission denied for database databricks_postgres" must reach the Permission Required dialog as the exact GRANT.
+    entry = agent_ns["implement_lakebase_permission_entry"](RuntimeError("permission denied for database databricks_postgres"), BUILDER)
+    assert entry is not None and entry["statements"] == [f'GRANT CREATE ON DATABASE databricks_postgres TO "{BUILDER}"'], entry
+    assert entry.get("optional") is True, "the App reads Delta meanwhile, so the grant never gates the build"
