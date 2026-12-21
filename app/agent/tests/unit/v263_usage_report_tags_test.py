@@ -216,7 +216,10 @@ def test_the_use_case_table_executes_and_charges_each_use_case_its_share_of_a_sh
         pytest.skip("pyspark is not installed")
     stmt = "\n".join(line for line in ("-- 6." + _statement_six()).splitlines() if not line.startswith("--")).strip().rstrip(";")
     stmt = stmt.replace("main.centralized_system_tables.", "")
-    run = subprocess.run([sys.executable, "-c", _SPARK_RUNNER, stmt, str(tmp_path)], capture_output=True, text=True, timeout=300)
+    # REQ-1561 D216 run: serverless exports SPARK_REMOTE (Spark Connect), and a local[1] session refuses to start beside it, so the
+    # subprocess gets an environment without the Connect variables; the statement and every assertion below are unchanged.
+    env = {k: v for k, v in os.environ.items() if k != "SPARK_REMOTE" and not k.startswith("SPARK_CONNECT")}
+    run = subprocess.run([sys.executable, "-c", _SPARK_RUNNER, stmt, str(tmp_path)], capture_output=True, text=True, timeout=300, env=env)
     assert run.returncode == 0, run.stderr[-2000:]
     out = json.loads(run.stdout.strip().splitlines()[-1])
     assert set(out) == {"ucA", "ucB"}, out
