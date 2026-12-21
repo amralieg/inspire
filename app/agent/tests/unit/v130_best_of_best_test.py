@@ -367,3 +367,16 @@ def test_good_mode_judging_logs_its_own_funnel_stages_and_ultra_high_keeps_the_e
         assert [entry["stage"] for entry in obj.funnel_ledger] == [
             f"{expected}_judge", f"{expected}_evidence_repair", f"{expected}_verification",
             f"{expected}_second_opinion", f"{expected}_overlap"]
+
+
+def test_req146_a_mixed_catalog_reason_counts_the_bar_list_never_claims_the_catalog_holds_it(agent_ns):
+    # REQ-146: a catalog of 14 (5 meet the bar, 9 kept below it) once said "the catalog holds 5 use cases" in the CSV reason.
+    obj = make_inspire(agent_ns, storage_manager=_Schemas(), user_business_domains=[])
+    ucs = [_uc(f"U{i}", bob=9.0, meets_quality_bar="Y" if i < 5 else "N") for i in range(14)]
+    assert obj._mark_best_of_best(ucs, {}) == []
+    meets = ucs[:5]
+    assert {uc["best_of_best_reason"] for uc in meets} == {
+        f"5 of 5 use cases meet your {obj.use_cases_quality} bar, not more than 20, so it is already the short list"}
+    assert all("catalog holds" not in uc.get("best_of_best_reason", "") for uc in ucs)
+    assert all("best_of_best" not in uc for uc in ucs[5:]), "below-bar rows are not judged or starred"
+    assert len(ucs) == 14
