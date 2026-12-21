@@ -13,3 +13,4 @@ ALREADY-ON-DEV REQ-AUD-06 app/backend/test/req_aud06_three_person_cuj.test.js::R
 ALREADY-ON-DEV REQ-AUD-08 app/frontend/test/reqAud08OpenAppLink.test.mjs::REQ-AUD-08 walk app/scripts/live_walk/walkaud08.mjs
 BLOCKED REQ-AUD-09 duplicate of REQ-515 (end-to-end journey); full-app uninstall and final-cut gate have no spec, journey proof is a live walk, no code defect to build
 ALREADY-ON-DEV REQ-AUD-10 app/agent/tests/unit/aud10_self_fix_test.py::test_req_aud_10_* (3 cases: slow tile rerun, missing table left alone, one model repair)
+STEP2 serverless py run (aud10 py file): my-gcp run 397360357511942 on 25b442c53c, result in /tmp/n17_run_aud10.txt
