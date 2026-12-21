@@ -176,16 +176,16 @@ def test_the_use_case_table_charges_a_shared_warehouse_by_the_use_cases_share_of
 
 _SPARK_RUNNER = r"""
 import datetime as dt, json, sys
-import os
 stmt, warehouse_dir = sys.argv[1], sys.argv[2]
-on_runtime = bool(os.environ.get("DATABRICKS_RUNTIME_VERSION"))
-if on_runtime:  # serverless: the runtime only allows its own Connect session; the same SQL runs on it
-    from databricks.connect import DatabricksSession
-    spark = DatabricksSession.builder.getOrCreate()
-else:
-    from pyspark.sql import SparkSession
+from pyspark.sql import SparkSession
+try:
     spark = (SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false")
              .config("spark.sql.shuffle.partitions", "1").config("spark.sql.warehouse.dir", warehouse_dir).getOrCreate())
+    local = True
+except Exception:  # a Databricks runtime only allows its own Connect session; the same SQL runs on it
+    from databricks.connect import DatabricksSession
+    spark = DatabricksSession.builder.getOrCreate()
+    local = False
 tag = "dbx_inspire_ai_usecase_name"
 now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
 seed = {
@@ -209,7 +209,7 @@ seed = {
 for name, (schema, rows) in seed.items():
     spark.createDataFrame(rows, schema).createOrReplaceTempView(name)
 print(json.dumps({r["usecase"]: r.asDict() for r in spark.sql(stmt).collect()}))
-if not on_runtime:
+if local:
     spark.stop()
 """
 
@@ -223,12 +223,7 @@ def test_the_use_case_table_executes_and_charges_each_use_case_its_share_of_a_sh
         pytest.skip("pyspark is not installed")
     stmt = "\n".join(line for line in ("-- 6." + _statement_six()).splitlines() if not line.startswith("--")).strip().rstrip(";")
     stmt = stmt.replace("main.centralized_system_tables.", "")
-    import os
-    # Off a Databricks runtime a stray SPARK_REMOTE would clash with the local master; on one the runner uses its own Connect session.
-    env = dict(os.environ)
-    if not env.get("DATABRICKS_RUNTIME_VERSION"):
-        env = {k: v for k, v in env.items() if k != "SPARK_REMOTE" and not k.startswith("SPARK_CONNECT")}
-    run = subprocess.run([sys.executable, "-c", _SPARK_RUNNER, stmt, str(tmp_path)], capture_output=True, text=True, timeout=300, env=env)
+    run = subprocess.run([sys.executable, "-c", _SPARK_RUNNER, stmt, str(tmp_path)], capture_output=True, text=True, timeout=300)
     assert run.returncode == 0, run.stderr[-2000:]
     out = json.loads(run.stdout.strip().splitlines()[-1])
     assert set(out) == {"ucA", "ucB"}, out
