@@ -17,4 +17,4 @@ def test_dbg():
         lines.append(f"{r}: n={len(ucs)} log={len(log)}")
         for x in ucs[:6]:
             lines.append(f"   {x}")
-    assert False, "\n".join(lines)[:6000]
+    assert False, " | ".join(lines)[:5000]
