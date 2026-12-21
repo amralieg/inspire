@@ -377,8 +377,11 @@ def test_1_states_written_in_order_with_stage_history(on_run):
 def test_2_merged_candidate_names_its_survivor(ns):
     store = CandidateSpark(Clock())
     run = _run(ns, store, 303, twins=True)
-    assert run.merges and all(k and d for k, d in run.merges), "fixture: the signature dedup must merge reworded twins"
     rows = _require_rows(store, 303)
+    # REQ-587 G7: the scan ledger merges a reworded twin when it registers the batch, before the signature dedup sees it; both channels count
+    by_id = {r["candidate_id"]: r for r in rows}
+    run.merges.extend((_latest_name(by_id[r["merged_into"]]), _latest_name(r)) for r in rows if r["state"] == "merged" and r.get("merged_into") in by_id)
+    assert run.merges and all(k and d for k, d in run.merges), "fixture: a reworded twin must be merged"
     by_name = {}
     for row in rows:
         by_name.setdefault(_latest_name(row), []).append(row)
