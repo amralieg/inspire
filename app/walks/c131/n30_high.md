@@ -1,0 +1,4 @@
+REQ-1530 ALREADY-ON-DEV app/agent/tests/test_req1530_shell_chart_wait.py (fix 634179aeb6; proof sha 674ce9c9c0; run 39113046146686 my-gcp); whole-dev-CI greenness (200 runs) is unreadable by an agent, see REQ-1560, so it stays WALK-ONLY: read the latest dev CI run once a GitHub token works
+REQ-070 GOVERNANCE umbrella "dev fully green" has no code defect of its own; closes only when a dev CI run is read green (blocked by REQ-1560); stale decided tests were already updated on dev (3500b5d58)
+REQ-1474 ALREADY-ON-DEV app/agent/tests/test_req1474_gate_on_serverless.py (gate subcommand and its tests on dev; proof sha 674ce9c9c0; run 39113046146686 my-gcp); shell and frontend suites still refuse serverless (aarch64 image, x86 node), so those two stay on GitHub CI
+REQ-1560 BLOCKED the GitHub token is invalid on every host and unauthenticated quota is 0; needs the owner to supply a valid read token (owner step, not code)
