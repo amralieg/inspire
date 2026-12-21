@@ -3,10 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareNullsLast, sortedColumn } from '../src/lib/reviewFigures.js';
-import { METRIC_STYLE } from '../src/lib/metricStyle.js';
+import { compareNullsLast, sortedColumn } from '../../src/lib/reviewFigures.js';
+import { METRIC_STYLE } from '../../src/lib/metricStyle.js';
 
-const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
 
 test('REQ-512f: the Docs column sorts the use cases that have docs first, the second click reverses, rows without docs stay last', () => {
   const rows = [{ n: 'a', docs_generated_at: null }, { n: 'b', docs_generated_at: '2026-11-20T10:00:00Z' }, { n: 'c', docs_generated_at: '2026-11-22T10:00:00Z' }];

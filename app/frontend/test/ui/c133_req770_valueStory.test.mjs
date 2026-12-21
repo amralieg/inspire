@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { runProgress } from '../src/lib/valueBulk.js';
+import { runProgress } from '../../src/lib/valueBulk.js';
 
-const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
 
 test('REQ-770: the running box adds each finished row, per currency, and ignores rows still working or failed', () => {
   const rows = [
