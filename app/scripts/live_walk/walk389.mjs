@@ -27,11 +27,17 @@ for (const viewport of ['desktop', 'laptop']) {
     // The dialog first reads "Loading the steps..." / "Loading the use case..."; step only once it is gone (first run died here, shot REQ-389-desktop-error).
     await page.waitForFunction(() => !/Loading the steps|Loading the use case/.test(document.querySelector('[role=dialog]')?.innerText || ''), null, { timeout: 90000 });
     await settle(page, 1500);
+    r.steps = [];
+    const snap = async (k) => {
+      r.steps.push({ k, pills: await page.locator('ol[aria-label=Steps] li').allInnerTexts().catch(() => []), tableScopeNotes: await page.locator('[data-table-scope-notes]').count(), filterBlocks: await page.locator('[data-discover-filters]').count(), text: (await dlg.innerText().catch(() => '')).slice(0, 700) });
+      await page.screenshot({ path: `${out}/shots/REQ-389-${viewport}-step${k}.png` }).catch(() => {});
+    };
+    await snap(0);
     for (let k = 0; k < 14 && !(await filters.count()) && !(await dlg.getByRole('button', { name: FINAL }).count()); k++) {
       const next = dlg.getByRole('button', { name: /^(Next|Continue)/ }).first();
       await next.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
       if (!(await next.count()) || !(await next.isEnabled().catch(() => false))) break;
-      await next.click(); await settle(page, 1200);
+      await next.click(); await settle(page, 1200); await snap(k + 1);
     }
     r.reachedFiltersBlock = (await filters.count()) > 0;
     const state = () => page.evaluate(() => ({
