@@ -24,3 +24,9 @@ test('REQ-646: the schema glyph (lucide Database) is not reused for other things
   assert.deepEqual(own, ['src/components/SettingsPanel.jsx', 'src/pages/GenerateDataPage.jsx', 'src/pages/LaunchPage.jsx', 'src/pages/ResultsPage.jsx', 'src/pages/SetupWizard.jsx']);
   assert.doesNotMatch(readFileSync('src/pages/LaunchPage.jsx', 'utf8'), /label="Unity Catalog Metadata"[^>]*icon=\{Database\}/);
 });
+
+test('REQ-646: UcIcon maps catalog to Book, schema to Database, table to Table and view to View, as Unity Catalog Explorer draws them', () => {
+  const src = readFileSync('src/components/UcIcon.jsx', 'utf8');
+  assert.match(src, /const ICONS = \{ catalog: Book, schema: Database, table: Table, view: View \};/);
+  assert.match(src, /ICONS\[k\] \|\| Table/, 'an unknown kind falls back to the table glyph');
+});
