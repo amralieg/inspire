@@ -100,7 +100,8 @@ def fetch_package(name, version, dest, proxy=NPM_PROXY, opener=urllib.request.ur
     tgz = "%s/%s/-/%s-%s.tgz" % (proxy, name, name.split("/")[-1], version)
     os.makedirs(dest, exist_ok=True)
     path = os.path.join(dest, name.replace("/", "_") + ".tgz")
-    with opener(tgz, timeout=120) as r, open(path, "wb") as f:
+    req = urllib.request.Request(tgz, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})  # the proxy 404s urllib's default agent from serverless
+    with opener(req, timeout=120) as r, open(path, "wb") as f:
         shutil.copyfileobj(r, f)
     with tarfile.open(path) as tf:
         tf.extractall(os.path.join(dest, name))
