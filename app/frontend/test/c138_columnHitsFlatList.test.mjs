@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hitRowsOf, termOf } from '../src/lib/columnHits.js';
+
+const rows = [
+  { table: 'c.s.orders', column: 'customer_segment', data_type: 'string' },
+  { table: 'c.s.orders', column: 'segment', data_type: 'string' },
+  { table: 'c.s.items', column: 'segment', data_type: 'string' },
+  { table: 'c.s.items', column: 'segment_code', data_type: 'int' },
+  { table: 'c.s.items', column: 'my_segment_id', data_type: 'int' },
+];
+
+// REQ-384 (Amr): the result is a flat list of matching columns; no header rows and no rows that start with a table name.
+test('REQ-384: one flat row per matching column, exact name first, then starts-with, then contains', () => {
+  const hits = hitRowsOf(rows, 'segment');
+  assert.equal(hits.length, rows.length, 'one row per table and column, nothing added as a header');
+  assert.deepEqual(hits.map((h) => h.column), ['segment', 'segment', 'segment_code', 'customer_segment', 'my_segment_id']);
+  for (const h of hits) {
+    assert.ok(h.column.toLowerCase().includes('segment'), `${h.column} matches the text`);
+    assert.notEqual(h.column, h.table, 'a row never leads with a table name');
+    assert.ok(h.table && 'type' in h);
+  }
+});
+
+test('REQ-384 (must-keep): the rows the route returned are kept as they are, and an empty answer gives an empty list', () => {
+  assert.deepEqual(hitRowsOf([], 'segment'), []);
+  assert.equal(hitRowsOf([rows[0]], 'segment')[0].type, 'string');
+});
+
+// REQ-379 (Amr): segment* / *segment / *segment*: the stars are not part of the text that is ranked and highlighted.
+test('REQ-379: the stars are dropped from the ranked text, so segment*, *segment and *segment* rank the same as segment', () => {
+  const plain = hitRowsOf(rows, 'segment').map((h) => `${h.column}@${h.table}`);
+  for (const text of ['segment*', '*segment', '*segment*', ' *SEGMENT* ']) {
+    assert.equal(termOf(text), 'segment');
+    assert.deepEqual(hitRowsOf(rows, text).map((h) => `${h.column}@${h.table}`), plain);
+  }
+});
+
+// REQ-363 (Amr): a column name in several tables is offered once for Apply to all.
+test('REQ-363: the same column in two tables marks one first row and lists both tables', () => {
+  const hits = hitRowsOf(rows, 'segment').filter((h) => h.key === 'segment');
+  assert.deepEqual(hits.map((h) => h.first), [true, false]);
+  assert.deepEqual([...hits[0].sameTables].sort(), ['c.s.items', 'c.s.orders']);
+  assert.equal(hitRowsOf(rows, 'segment').find((h) => h.column === 'segment_code').sameTables.length, 1);
+});
