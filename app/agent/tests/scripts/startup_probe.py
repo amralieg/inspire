@@ -46,10 +46,13 @@ def summarise_startup(rows):
 
 
 def _upload_probe(ws, notebook_path):
-    from databricks.sdk.service.workspace import ImportFormat, Language
-
     ws.workspace.mkdirs(os.path.dirname(notebook_path) or "/")
-    ws.workspace.upload(notebook_path, PROBE_SOURCE.encode(), format=ImportFormat.SOURCE, language=Language.PYTHON, overwrite=True)
+    try:
+        from databricks.sdk.service.workspace import ImportFormat, Language
+        kinds = {"format": ImportFormat.SOURCE, "language": Language.PYTHON}
+    except ImportError:  # REQ-1561: a client double or a partial SDK has no enums; the upload then names no format
+        kinds = {}
+    ws.workspace.upload(notebook_path, PROBE_SOURCE.encode(), overwrite=True, **kinds)
 
 
 def _submit(ws, notebook_path, run_name):
