@@ -93,6 +93,7 @@ function Domain({ domain, domains, onChange }) {
           ? <NameEditor label="Domain name" initial={domain.name} kind="domain" onSave={(name, userNamed) => { rename(name, userNamed); setRenaming(false); }} onCancel={() => setRenaming(false)} />
           : <b className="inline-flex items-center gap-1.5 text-text-primary"><DomainIcon domain={domain.name} size={16} className="text-db-red-fg" />{domain.name}</b>}
         <span data-domain-count className="text-sm text-text-secondary">{plural(domain.tables.length, 'table')}</span>
+        {domain.subdomains.length > 0 && <span data-domain-subcount className="text-sm text-text-secondary">{plural(domain.subdomains.length, 'subdomain')}</span>} {/* REQ-647: the tile's short info */}
       </div>
       <div className="flex gap-1">
         {icon('Rename domain', Pencil, () => setRenaming(true), renaming)}
