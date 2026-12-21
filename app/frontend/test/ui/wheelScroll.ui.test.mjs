@@ -39,13 +39,13 @@ test('the mouse wheel scrolls the use case list, the use case pane, the Build pr
     await page.locator('[data-mvp-progress]').waitFor({ state: 'detached' });
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    const drawer = (await openAsset(page, 'job')).locator('[role="dialog"] > .overflow-y-auto');
+    const drawer = (await openAsset(page, 'job')).locator('[role="dialog"] > .contents > .overflow-y-auto'); // REQ-1542: the body sits in a display:contents wrapper now
     await wheelScrolls(page, drawer, () => drawer.locator(':scope > :last-child'), { name: 'asset drawer', ...copies(drawer, ':scope > *', 6) });
     await page.keyboard.press('Escape');
     await page.locator('[data-mvp-panel]').waitFor({ state: 'detached' });
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    const features = (await openFeatures(page)).locator('[role="dialog"] > .overflow-y-auto');
+    const features = (await openFeatures(page)).locator('[role="dialog"] > .contents > .overflow-y-auto'); // REQ-1542: same wrapper
     await wheelScrolls(page, features, () => features.locator(':scope > :last-child'), { name: 'vibes drawer', ...copies(features, ':scope > *', 6) });
     assert.deepEqual(ui.pageErrors, []);
   } finally {

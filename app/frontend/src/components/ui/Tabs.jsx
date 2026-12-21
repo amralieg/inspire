@@ -26,7 +26,7 @@ export const tabKeys = (tabs, current, onPick) => (e) => {
 export default function Tabs({ label, idBase, tabs, current, onPick, tabAttrs, className = '', ...rest }) {
   const keys = tabKeys(tabs, current, onPick);
   return (
-    <div role="tablist" aria-label={label} onKeyDown={keys} {...rest} className={`flex flex-wrap gap-x-5 gap-y-1 border-b border-border ${className}`.trim()}>
+    <div role="tablist" aria-label={label} onKeyDown={keys} {...rest} className={`flex flex-wrap gap-x-3 gap-y-1 sm:gap-x-5 border-b border-border ${className}`.trim()}>
       {tabs.map((t) => {
         const Icon = t.icon;
         const on = current === t.id;

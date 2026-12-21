@@ -38,13 +38,13 @@ async function open() {
   return ui;
 }
 
-test('the nav has exactly Overview and Use cases, and no Assets', async () => {
+test('the nav has exactly Overview, Use cases and Value Map (REQ-1551), and no Assets', async () => {
   const ui = await open();
   const { page } = ui;
   try {
     await nav(page).waitFor();
     const names = (await nav(page).locator('[data-results-nav-item]').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, ''));
-    assert.deepEqual([...names].sort(), ['Overview', 'Use cases']);
+    assert.deepEqual([...names].sort(), ['Overview', 'Use cases', 'Value Map']); // REQ-1551: the Value Map tab was added
     assert.equal(await nav(page).getByText(/Assets|Business/).count(), 0);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

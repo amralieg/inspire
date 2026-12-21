@@ -23,7 +23,7 @@ test('R507-E1: the ramp defaults to 40/80/100; costs show net, payback and ROI f
     assert.deepEqual(await Promise.all(ramp.map((r) => r.inputValue())), ['40', '80', '100']);
     assert.equal(await dialog.locator('[data-projection-year]').count(), 3);
     await goTo507(dialog, 'economics:cost');
-    assert.match(await textOf(dialog.locator('[data-wizard-body]')), /gross/i, 'with no cost the value is labelled gross');
+    assert.match(await textOf(dialog.locator('[data-wizard-body]')), /Value over 3 years[\s\S]*Add a cost to see your profit/, 'with no cost the value is labelled as not yet net (REQ-1540: "Gross ... not net" became "Add a cost to see your profit")');
     // The story table lists the cost too (REQ-544), so the Ramp and cost editor is picked by its section.
     const costSection = dialog.locator('[data-wizard-page="economics:cost"]');
     await costSection.getByRole('spinbutton', { name: 'Build cost (one-off)' }).fill('20000');

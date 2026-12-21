@@ -170,7 +170,7 @@ test('with the user own level names, each card and detail names the entry at eve
     await ready(page);
     assert.equal(await chipOf(page, 'Predict churn'), 'Ambition: Keep customers');
     assert.equal(await chipOf(page, 'Price elasticity'), V.STRATEGY_NOT_TIED);
-    assert.equal(await page.getByRole('button', { name: /^Strategy\b/ }).count(), 0, 'the level panels replace the single Strategy tree');
+    assert.equal(await page.getByRole('button', { name: /^Strategy\b(?! Docs)/ }).count(), 0, 'the level panels replace the single Strategy tree'); // REQ-1544: the Strategy Docs button is not the Strategy tree
 
     await openCard(page, 'Predict churn');
     const levels = readerOf(page).locator('[data-strategy-levels]');
@@ -215,7 +215,7 @@ test('without user level names the card, detail and filters stay as they were (m
     await ready(page);
     assert.equal(await chipOf(page, 'Score upsell'), 'Sell more');
     assert.equal(await page.getByRole('button', { name: /^KPIs\b/ }).count(), 0);
-    assert.equal(await page.getByRole('button', { name: /^Strategy\b/ }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: /^Strategy\b(?! Docs)/ }).count(), 1); // REQ-1544: same
     await openCard(page, 'Predict churn');
     assert.equal(await readerOf(page).locator('[data-strategy-levels]').count(), 0);
     assert.equal(await readerOf(page).locator('[data-kpi-origin]').count(), 0, 'a KPI with no source gets no badge');
@@ -250,7 +250,7 @@ test('a three-level strategy gets one filter per level the user named, the one n
     for (const title of ['Pillar', 'Goal', 'Objective']) {
       assert.equal(await panel(page, title).count(), 1, `a filter named ${title}`);
     }
-    assert.equal(await page.getByRole('button', { name: /^Strategy\b/ }).count(), 0, 'no single Strategy tree next to the level filters');
+    assert.equal(await page.getByRole('button', { name: /^Strategy\b(?! Docs)/ }).count(), 0, 'no single Strategy tree next to the level filters'); // REQ-1544: same
     await panel(page, 'Objective').click();
     await pick(page, 'Objective', /^Win repeat buyers\b/).waitFor();
     await panel(page, 'Pillar').click();
