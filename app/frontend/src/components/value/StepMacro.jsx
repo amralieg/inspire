@@ -184,7 +184,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} />
         {factors.length > 0 && (
           <div className="mt-2 flex gap-2">
-            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
+            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-primary-fg`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
             <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:offer')}>Back</button>
           </div>
         )}
@@ -199,14 +199,14 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <p data-what-this-does="public" className="text-sm text-text-secondary"><b>What this does:</b> adds public figures, like national spending, to check these factors.</p>
         <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
-          <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
+          <button type="button" data-macro-choice="public" data-recommended="true" className={`${btn} bg-primary-solid text-primary-fg`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
           <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:sources')}>Where does the data come from?</button>
           {keep}
         </div>
         <h3 className="text-base font-bold text-text-primary">Use data your company already shares?</h3>
         <p data-what-this-does="marketplace" className="text-sm text-text-secondary"><b>What this does:</b> looks for approved data sets and reads them in place. Nothing is copied.</p>
         <div className="flex gap-2">
-          <button data-variant="secondary" type="button" data-marketplace-yes="" className={btn} onClick={() => { setSource('marketplace'); onPage('macro:series'); }}>Yes, find matches</button>
+          <button data-variant="secondary" type="button" data-marketplace-yes="" data-macro-choice="shared" className={btn} onClick={() => { setSource('marketplace'); onPage('macro:series'); }}>Yes, find matches</button>
           {keep}
         </div>
       </div>
@@ -229,8 +229,16 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
             </button>
           ))}
         </div>
-        {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
-        {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
+        {/* REQ-1554: share, table and column pickers are for the data team; they sit in a closed block unless the person chose Marketplace. */}
+        {(listings.length > 0 || source === 'marketplace') && (
+          <details data-macro-details="" open={source === 'marketplace'} className="rounded-lg border border-border px-3 py-1 text-sm">
+            <summary className="cursor-pointer font-semibold text-text-primary">Details for your data team</summary>
+            <div className="mt-1 space-y-2">
+              {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
+              {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
+            </div>
+          </details>
+        )}
         {source !== 'marketplace' && <div className="flex gap-2">
           <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
           <label className="text-sm text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>

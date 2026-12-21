@@ -1,5 +1,6 @@
 // REQ-507 L4: the Filter step. A plain-English phrase (5 examples) is checked by the server, which echoes what it understood, the SQL and one
 // chip per predicate. A chip edit is structure: it re-posts {filters, window} with no phrase. With the model down a structured builder shows.
+import { X } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import { useState } from 'react';
 import { FILTER_EXAMPLES, FILTER_ROUTE, predicateText, unmatchedLine, withoutPredicate } from '../../lib/valueScope.js';
@@ -70,7 +71,7 @@ export default function StepFilter({ facts, scope, onScope, post }) {
             return (
               <li key={`${text}-${i}`} data-predicate="" className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-subtle ps-3 pe-1 text-sm">
                 {text}
-                <button data-variant="secondary" type="button" aria-label={`Remove ${text}`} disabled={busy} onClick={() => remove(i)} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"><svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
+                <button data-variant="secondary" type="button" aria-label={`Remove ${text}`} disabled={busy} onClick={() => remove(i)} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"><X size={12} aria-hidden="true" /></button>
               </li>
             );
           })}
