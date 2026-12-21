@@ -1,0 +1,2 @@
+REQ-329 ALREADY-ON-DEV app/agent/tests/unit/req329_grouping_wins_test.py::test_req329_a_notebook_that_groups_by_all_instead_of_the_asked_column_is_refused (fix 84bc0c25b; serverless my-gcp run 1023168846385525; live walk still owed)
+REQ-330 ALREADY-ON-DEV app/agent/tests/unit/req330_genie_answer_test.py::test_a_four_column_genie_answer_keeps_its_columns_and_rows_aligned_and_drops_the_models_table (fix e885ca4e7; serverless my-gcp run 1023168846385525; live walk still owed)
