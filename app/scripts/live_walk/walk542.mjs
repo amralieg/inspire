@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-542', title: 'One by one wizard: steps, decide, switch to All records', needs: ['genapp'],
-  route: (a) => a.page || '/#/work',
+  route: () => '/',  // the generated App's own hash route is opened in steps; it is not an Inspire page hash
   async steps(page, a) { await page.goto(a.genapp + (a.page || '/#/work'), { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(6000); },
   async expect(page) {
     const c = checks();
