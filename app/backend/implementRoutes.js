@@ -2745,9 +2745,22 @@ function registerImplementRoutes(app, deps) {
 
   // The Data Filters of the session the preview names: the money previews and the profile read their tables through them.
   // REQ-389: the Table Scope a wizard preview reads through. The Data step names its choice (asked); with none, the Discover run's scope.
+  // c128b1 (REQ-1389): the session row the App reads for one request is read once (the Data Filters and the use case's business name came from two reads of it).
+  const sessionRows = new WeakMap();
+  async function sessionRowOf(req, warehouseId, catalog, schema, sid) {
+    const key = `${warehouseId}|${catalog}|${schema}|${sid}`;
+    const kept = sessionRows.get(req) || new Map();
+    sessionRows.set(req, kept);
+    if (!kept.has(key)) {
+      const read = appTokenOf(req).then((token) => fetchInspireSessionWidgetRow(req.dbHost, token, warehouseId, catalog, schema, sid));
+      kept.set(key, read);
+      read.catch(() => kept.delete(key));
+    }
+    return kept.get(key);
+  }
   async function launchScopesOf(req, warehouseId, asked, sid = sessionIdOf(req)) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
-    const session = await fetchInspireSessionWidgetRow(req.dbHost, await appTokenOf(req), warehouseId, catalog, schema, sid);
+    const session = await sessionRowOf(req, warehouseId, catalog, schema, sid);
     if (!session) throw I.badRequest(`No go/inspire session ${sid} is in this go/inspire database, so go/inspire cannot read its Data Filters.`, 404);
     return previewScopesOf(asked, parseTableScopeText(session.table_scope).scopes);
   }
@@ -2991,12 +3004,19 @@ function registerImplementRoutes(app, deps) {
     return answer;
   }
   // D-C52-19: `low` (the anchor and its factor top-up) asks a reasoning-family model for reasoning_effort low; plan and review do not.
+  // c128b1 (REQ-1389): one request's model calls (anchor, plan, reviews) read the endpoint list once, and a route that is going to ask the model starts that read
+  // with its other reads, so the list is not a round of its own in front of the first model call.
+  function chatModelListOf(req, token) {
+    req.chatModelList = req.chatModelList || appChatModels(chatCall(req, token), {});
+    return req.chatModelList;
+  }
+  function warmChatModels(req) {
+    appTokenOf(req).then((token) => chatModelListOf(req, token)).catch(() => {}); // askChatModelOnce reads the same promise and answers its failure
+  }
   async function askChatModelOnce(req, messages, maxTokens, low = false) {
     try {
       const token = await appTokenOf(req);
-      // One request's model calls (anchor, plan, reviews) read the endpoint list once.
-      req.chatModelList = req.chatModelList || appChatModels(chatCall(req, token), {});
-      const { names, listed, reason, served = {} } = await req.chatModelList;
+      const { names, listed, reason, served = {} } = await chatModelListOf(req, token);
       if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
       // FX-46 (D13/D20): the first listed model may be one the App cannot query or that rejects the call; the next ready ones are tried
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
@@ -3047,7 +3067,7 @@ function registerImplementRoutes(app, deps) {
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const track = await appTokenOf(req);
       const [row, business_name] = await Promise.all([loadUseCase(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req), useCaseId),
-        loadSession(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '')]);
+        sessionRowOf(req, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '')]);
       return { id: useCaseId, use_case: (row && (row.user_use_case_name || row.use_case)) || useCaseId, statement: row && row.statement, business_value: row && row.business_value, business_name };
     } catch {
       return { id: useCaseId, use_case: useCaseId, business_name: '' };
@@ -3107,6 +3127,7 @@ function registerImplementRoutes(app, deps) {
       const useCaseId = I.validateUseCaseId(q(req, 'use_case_id'));
       if (!table) throw I.badRequest('Name the use case table to plan the value on.');
       // The use case, the Data Filters, the table type and the columns are independent warehouse reads: they wait side by side, and the first failure in this order is the one answered.
+      warmChatModels(req);
       const useCaseRead = planUseCaseOf(req, warehouseId, useCaseId);
       const reads = await Promise.allSettled([launchScopesOf(req, warehouseId, req.body?.table_scope), refuseMetricView(req, warehouseId, table),
         I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)))]);

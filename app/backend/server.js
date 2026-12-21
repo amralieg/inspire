@@ -4575,6 +4575,8 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
     // Omit results_json — payloads can exceed SQL Statement API INLINE (~25MB) limit for LIMIT 20.
     // Full results load per session via GET /api/inspire/results.
+    // c128b1 (REQ-1389): the App's ACL (who manages it) is asked by the visibility checks, the pin and the edit rights below; it is read now, beside the session list, and once.
+    isManager(req).catch(() => {});
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, sessionListCap(req.query.all === '1'));
     // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
@@ -4603,7 +4605,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting) : null]);
 
     // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Review page makes no owners-only call.
-    const managerMemo = new Map();
+    const managerMemo = req.managerMemo || (req.managerMemo = new Map()); // the ACL the visibility checks read is not read again
     await Promise.all(sessions.map((s) => attachEditRights(req, inspire_database, s, managerMemo)));
 
     res.json({ sessions, truncated });

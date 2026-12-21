@@ -433,10 +433,16 @@ function createRoutePolicy(deps) {
   }
 
   // A list that asks many run-wide verdicts for one person hands them one `managerMemo` Map, so the App's ACL is read once, not once per run.
+  // c128b1 (REQ-1389): a request that names no memo gets one of its own on the request, so the session check, the route rule, the table probe and the edit rights of ONE
+  // request read the App's ACL once (they read it 4 to 6 times). The memo lives and dies with the request: nothing is kept across requests or people.
   async function managerVerdict(req, person) {
-    if (!req.managerMemo) return readManagerVerdict(req, person);
-    if (!req.managerMemo.has(person)) req.managerMemo.set(person, readManagerVerdict(req, person));
-    return req.managerMemo.get(person);
+    const memo = req.managerMemo || (req.managerMemo = new Map());
+    if (!memo.has(person)) {
+      const read = readManagerVerdict(req, person);
+      memo.set(person, read);
+      read.catch(() => memo.delete(person)); // a failed read is asked again, never kept
+    }
+    return memo.get(person);
   }
 
   async function readManagerVerdict(req, person) {
