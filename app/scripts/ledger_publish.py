@@ -16,6 +16,7 @@ import argparse
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 APP = pathlib.Path(__file__).resolve().parent.parent  # app/
@@ -164,6 +165,21 @@ def find_leaks(text):
     for m in URL.finditer(text):
         if not any(m.group(0).split("://", 1)[1].startswith(p) for p in PUBLIC_DOC_HOSTS):
             hits.append(("non-public URL", m.group(0)))
+    return hits
+
+
+def history_leaks(repo, rev_range):
+    """REQ-336: customer names in pushed history. Return [(sha, "customer name", matched)] for the message and every added line of each
+    commit in rev_range (a name later deleted still sits in history, so removed lines are not exempt from being read as added at their
+    own commit). Uses the same private-names pattern as the ledger gate; with no names file there is nothing to match."""
+    out = subprocess.run(["git", "-C", str(repo), "log", "--format=%x00%H%n%B%x01", "-p", "--no-color", rev_range],
+                         capture_output=True, text=True, check=True, errors="replace").stdout
+    hits, sha = [], ""
+    for chunk in out.split("\x00")[1:]:
+        sha, _, rest = chunk.partition("\n")
+        message, _, diff = rest.partition("\x01")
+        added = "\n".join(l[1:] for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
+        hits += [(sha, "customer name", m.group(0)) for m in CUSTOMER.finditer(message + "\n" + added)]
     return hits
 
 
@@ -439,7 +455,16 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
+
+    if args.check_history:
+        if CUSTOMER.pattern == "(?!)":
+            ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before checking history")
+        found = history_leaks(REPO, args.check_history)
+        for sha, kind, value in found:
+            print(f"{sha[:9]}: {kind}: {value}")
+        return 1 if found else 0
 
     if args.check:
         bad = []

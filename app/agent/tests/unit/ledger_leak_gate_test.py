@@ -6,6 +6,7 @@ address, a workspace host, a home path, a token-like string, a customer name, a 
 Must-fail cases plant each leak and must be caught. Must-keep cases show that public docs URLs and short ids pass.
 """
 import pathlib
+import subprocess
 import sys
 
 import pytest
@@ -205,3 +206,37 @@ def test_without_kinds_the_output_is_unchanged():
     assert "Kind" not in md and "Ledger totals" not in md
     assert "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check | RC2 |  |" in md
     assert "| Release | Walk |\n|---|---|---|---|---|---|---|---|---|\n" in md
+
+
+# REQ-336: the pushed history (commit messages and every added line) must hold no customer name, not only the tip tree.
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args], check=True, capture_output=True)
+
+
+def _history(tmp_path, planted_in):
+    """A repo whose first commit is clean; the second plants a name in the message, an added line, or only a removed line."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "dev")
+    (repo / "f.txt").write_text("clean\n")
+    _git(repo, "add", "."), _git(repo, "commit", "-q", "-m", "first")
+    base = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    (repo / "f.txt").write_text("the Contoso programme\n" if planted_in == "line" else "clean\nmore\n")
+    msg = "the Fabrikam account" if planted_in == "message" else "second"
+    _git(repo, "commit", "-q", "-am", msg)
+    if planted_in == "line":  # a later commit that deletes the name still leaves it in history
+        (repo / "f.txt").write_text("clean\n")
+        _git(repo, "commit", "-q", "-am", "third")
+    return repo, base
+
+
+@pytest.mark.parametrize("where", ["message", "line"])
+def test_req336_must_fail_a_customer_name_in_pushed_history_is_caught(tmp_path, where):
+    repo, base = _history(tmp_path, where)
+    found = lp.history_leaks(repo, f"{base}..HEAD")
+    assert found and all(kind == "customer name" for _, kind, _ in found), found
+
+
+def test_req336_must_keep_clean_history_passes(tmp_path):
+    repo, base = _history(tmp_path, "none")
+    assert lp.history_leaks(repo, f"{base}..HEAD") == []
