@@ -6,17 +6,11 @@ import pytest
 from v141_app_shell_test import SETTINGS, call, shell
 
 
-def _without(*keys):
-    return {k: v for k, v in copy.deepcopy(SETTINGS).items() if k not in keys}
-
-
+# Only shapes a build can write: the shell refuses settings that miss a required key at load (a refusal, not a 500).
 VARIANTS = {
     "full": SETTINGS,
-    "no_genie": _without("genie"),
-    "no_jobs": _without("jobs"),
-    "no_admin": _without("admin"),
-    "no_options": _without("options"),
-    "sp_auth_missing": _without("auth"),
+    "user_auth": dict(copy.deepcopy(SETTINGS), auth="user"),
+    "dark_palette": dict(copy.deepcopy(SETTINGS), theme="dark"),
 }
 
 
