@@ -4,9 +4,13 @@ import { MATCH_INPUT_MAX } from './startWizard';
 
 const clean = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 
+// REQ-766: a pasted list often carries bullets or numbers ("- ", "* ", "1. ", "2) "); they are list marks, not part of the use case. A number needs
+// its mark and a space ("3D scan" and "2026 plan" stay whole).
+export const stripListMark = (line) => String(line ?? '').replace(/^\s*(?:[-*\u2022\u2013\u2014]+|\(?\d{1,3}[.)])\s+/, '').trim();
+
 // One use case per line: "name: description", or only a name.
 export function parseUseCaseText(text) {
-  return String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+  return String(text ?? '').split(/\r?\n/).map(stripListMark).filter(Boolean).map((line) => {
     const at = line.indexOf(':');
     return at < 0 ? { name: clean(line), description: '' } : { name: clean(line.slice(0, at)), description: clean(line.slice(at + 1)) };
   }).filter((u) => u.name);

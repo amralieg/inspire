@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 export const AI_ROUTES = [
   '/api/inspire/value/estimate', '/api/inspire/value/case-plan', '/api/inspire/value/filter', '/api/inspire/value/run-review',
   '/api/inspire/docs/translate', '/api/inspire/docs/infographic-pick', '/api/inspire/generate-genie', '/api/inspire/generate_genie',
-  '/api/inspire/implement/feedback/vibe', '/api/money/describe-value',
+  '/api/inspire/implement/feedback/vibe', '/api/inspire/implement/describe-focus', '/api/money/describe-value',
 ];
 export const isAiRoute = (url) => { const path = String(url).split('?')[0]; return AI_ROUTES.includes(path); };
 

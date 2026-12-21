@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pickedTableNames, filteredTablesOf } from '../src/lib/tableScope.js';
+
+// REQ-305: Data Filters lists exactly the tables the picker picked, nothing else.
+const scopes = { 'Main.Sales.Orders': { rows: [] }, 'main.sales.items': { rows: [] }, 'main.ops.jobs': { rows: [] }, 'other.x.y': { rows: [] } };
+
+test('REQ-305 a table picked alone is the only table listed from its schema; scoped tables outside every pick are left out (must-fail)', () => {
+  const got = pickedTableNames(scopes, { catalogs: [], schemas: [], tables: ['main.sales.orders'] });
+  assert.deepEqual(got, ['main.sales.orders']);
+});
+
+test('REQ-305 a schema read whole lists its scoped tables once, any case; a catalog read whole lists its scoped tables (must-keep)', () => {
+  assert.deepEqual(pickedTableNames(scopes, { schemas: ['main.sales'], tables: [] }).sort(), ['Main.Sales.Orders', 'main.sales.items']);
+  assert.deepEqual(pickedTableNames(scopes, { catalogs: ['main'] }).sort(), ['Main.Sales.Orders', 'main.ops.jobs', 'main.sales.items']);
+  assert.deepEqual(pickedTableNames(scopes, { tables: ['main.sales.orders'], schemas: ['main.sales'] }).filter((n) => /orders/i.test(n)), ['main.sales.orders'], 'no duplicate');
+  assert.deepEqual(pickedTableNames(undefined, undefined), []);
+});
+
+test('REQ-305 only a picked table with a Row Group is a filtered table', () => {
+  const s = { 'main.s.a': { rows: [{ column: 'c', op: 'in', values: ['x'], group: true }] }, 'main.s.b': { rows: [{ column: 'c', op: 'in', values: ['x'], group: true }] } };
+  assert.deepEqual(filteredTablesOf(s, ['MAIN.S.A']), ['main.s.a']);
+  assert.deepEqual(filteredTablesOf(s, []), []);
+});
