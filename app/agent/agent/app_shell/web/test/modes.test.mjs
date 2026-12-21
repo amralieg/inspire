@@ -177,3 +177,44 @@ test('a record link opens Work only on a queue, and stays on the Dashboard of a 
   assert.equal(canonicalHash('#/s/work', opts), null, 'the Scenarios section itself is a known address');
   assert.equal(canonicalHash('#/s?rec=R1', { ...opts, queueOf: undefined }), '#/s/work?rec=R1', 'without the mode a record link would land on Scenarios');
 });
+
+// REQ-426: the Work section follows the mode of every one of the 51 kinds (same rule as the browser walk in sections.test.mjs, run on the code path).
+const QUEUE_CONTRACTS = ['decision_queue', 'monitor', 'recommendations', 'process', 'network', 'location', 'explainer', 'impact', 'segments'];
+const INFORMATIONAL = new Set(REGISTRY.layouts.filter((l) => l.informational).map((l) => l.id));
+const isQueueKind = (kind) => QUEUE_CONTRACTS.includes(kind.contract) && !INFORMATIONAL.has(kind.layout);
+const pageOfKind = (kind) => {
+  const l = REGISTRY.layouts.find((x) => x.id === kind.layout);
+  const queue = isQueueKind(kind);
+  return { id: 'p', layout: { id: l.id, contract: l.contract || '', ...(queue ? { work: 'queue' } : {}) }, records: { table: 't' }, ...(l.contract === 'scenario' ? { scenario: { levers: [] } } : {}) };
+};
+const sectionsFor = (p) => ['dashboard', ...(hasWork(p) ? ['work'] : []), 'performance', 'runs'];
+
+test('REQ-426: each of the 33 queue kinds opens Work as the queue Work, and each of the 18 other kinds opens the work of its own mode', () => {
+  const queues = REGISTRY.kinds.filter(isQueueKind);
+  const others = REGISTRY.kinds.filter((k) => !isQueueKind(k));
+  assert.equal(queues.length, 33);
+  assert.equal(others.length, 18);
+  for (const kind of queues) {
+    const page = pageOfKind(kind);
+    assert.equal(pageMode(page).id, 'queue', `${kind.id}: queue mode`);
+    assert.equal(hasWork(page), true, `${kind.id}: has Work`);
+    assert.equal(sectionTitle(page, 'work'), 'Work', `${kind.id}: Work title`);
+    const opts = { pages: [page], sectionsOf: sectionsFor, queueOf: (p) => pageMode(p).queue };
+    assert.equal(canonicalHash('#/p?rec=R1', opts), '#/p/work?rec=R1', `${kind.id}: a record link opens Work`);
+  }
+  for (const kind of others) {
+    const page = pageOfKind(kind);
+    const mode = pageMode(page);
+    assert.equal(mode.queue, false, `${kind.id}: not the queue`);
+    assert.equal(hasWork(page), true, `${kind.id}: work of its own mode`);
+    assert.notEqual(sectionTitle(page, 'work'), 'Work', `${kind.id}: its own work title, not the queue Work`);
+    const opts = { pages: [page], sectionsOf: sectionsFor, queueOf: (p) => pageMode(p).queue };
+    assert.notEqual(canonicalHash('#/p?rec=R1', opts), '#/p/work?rec=R1', `${kind.id}: a record link does not open the queue Work`);
+  }
+});
+
+test('REQ-426: a queue page without records has no Work, and a queue page with an unknown mode still reads as a queue', () => {
+  const queue = pageOfKind(REGISTRY.kinds.find(isQueueKind));
+  assert.equal(hasWork({ ...queue, records: undefined }), false);
+  assert.equal(pageMode({ layout: { id: 'not_a_layout' } }).id, 'queue');
+});
