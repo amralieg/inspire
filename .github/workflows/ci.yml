@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [dev, "v15/**", "wip/**"]
+    paths-ignore: ["app/walks/**", "app/docs/**"]
   pull_request:
     branches: [dev]
   workflow_dispatch:
