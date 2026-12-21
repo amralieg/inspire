@@ -279,6 +279,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       setDraft({ currency: s.currency });
     }
     setDraft((d) => (d.profileId === s.profileId ? {} : { profileId: s.profileId }));
+    // REQ-369: the columns left out (Read unticked) are part of the picks the draft keeps, so a reload brings them back.
+    if (s.tableScopes) setDraft((d) => (JSON.stringify(d.tableScopes || {}) === JSON.stringify(s.tableScopes) ? {} : { tableScopes: s.tableScopes }));
   }, [setDraft]);
   useEffect(() => {
     if (draft.businessName !== lpBusiness.current) api.current.setBusinessName?.(draft.businessName);
@@ -291,7 +293,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
   const found = useMemo(() => (draft.dataChoice !== DATA_CHOOSE && Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : undefined), [draft.dataChoice, draft.tables]);
   const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined,
-    found, catalogCache };
+    found, catalogCache, tableScopes: draft.tableScopes };
   const lpStep = step.id === 'start' ? 'business' : step.id === 'filters' ? 'filters' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? usableChosen(draft.chosen, locked) : []);

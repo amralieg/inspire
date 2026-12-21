@@ -1052,10 +1052,18 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
   const wizTableScope = useMemo(() => launchTableScope(tableScopes, scopePicks, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scopePicks, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
+  // REQ-369: a reload gives the wizard its draft back; the table scopes (columns left out) in it come back here once, never over picks made on this page.
+  const wizSavedScopes = wiz?.tableScopes;
+  const wizRestorePending = Boolean(wizSavedScopes && Object.keys(wizSavedScopes).length && !Object.keys(handScopes || {}).length);
   useEffect(() => {
-    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
+    if (!wizMode || !wizSavedScopes || Object.keys(handScopes || {}).length) return;
+    const back = scopesFromObject(wizSavedScopes).scopes;
+    if (Object.keys(back).length) { setTableScopes(back); setFocusMode('hand'); }
+  }, [wizSavedScopes]);
+  useEffect(() => {
+    wizOnState?.({ tableScopes: wizRestorePending ? undefined : handScopes, business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+  }, [wizOnState, handScopes, wizRestorePending, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
