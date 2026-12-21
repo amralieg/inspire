@@ -103,6 +103,9 @@ async function loadSessionOverviews(run, table, sessionIds) {
   let existing = null;
   let rows;
   let previews = { bySession: {}, titles: {} };
+  // c128b1 (REQ-1389): the figures and the previews read the same table and do not depend on each other, so they are asked together (two rounds became one).
+  // A table that lacks a column the figures read is described first, and then the previews are read again with the columns it has.
+  const previewRead = loadSessionPreviews(run, table, sessionIds).then((value) => ({ value }), (error) => ({ error }));
   try {
     try {
       rows = await run(sessionOverviewStatement(table, sessionIds));
@@ -111,7 +114,13 @@ async function loadSessionOverviews(run, table, sessionIds) {
       existing = describedColumnNames(await run({ sql: `DESCRIBE TABLE ${table}`, parameters: null }));
       rows = await run(sessionOverviewStatement(table, sessionIds, existing));
     }
-    previews = await loadSessionPreviews(run, table, sessionIds, existing);
+    if (existing) {
+      previews = await loadSessionPreviews(run, table, sessionIds, existing);
+    } else {
+      const read = await previewRead;
+      if (read.error) throw read.error;
+      previews = read.value;
+    }
   } catch (err) {
     if (!isMissingTableError(err)) throw err;
     rows = [];

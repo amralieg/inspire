@@ -8,7 +8,7 @@ test('REQ-593d/593e: the launch hands the job the tables the person can read, an
   assert.ok(J.INSPIRE_JOB_ONLY_PARAM_KEYS.includes('20_readable_tables'));
   const params = J.withReadableTables({ '20_readable_tables': '["forged"]' }, ['Main.S.Orders', 'main.s.orders', '`main`.`s`.`b`']);
   assert.equal(params['20_readable_tables'], '["main.s.b","main.s.orders"]');
-  assert.equal(J.sanitizeInspireNotebookJobParams({ ...params, '15_operation': 'Discover Use Cases' })['20_readable_tables'], params['20_readable_tables']);
+  assert.equal(J.sanitizeInspireNotebookJobParams({ ...params, '00_business_name': 'Test Business', '15_operation': 'Discover Use Cases' })['20_readable_tables'], params['20_readable_tables']);
   assert.equal(Object.hasOwn(J.withReadableTables({ '20_readable_tables': '["forged"]' }, []), '20_readable_tables'), false);
 });
 

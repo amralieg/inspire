@@ -8,7 +8,7 @@ const SRC = path.resolve(__dirname, '..', '..', 'frontend', 'src');
 const lib = (name) => import(pathToFileURL(path.join(SRC, name)).href);
 const source = (name) => fs.readFileSync(path.join(SRC, name), 'utf8');
 
-test('the Launch page has no document language logic: launchDocLanguages and the language prompt are gone, the list stays for the Generate docs wizard (REQ-503 FX-116)', async () => {
+test('the Launch page has no document language logic: launchDocLanguages and the language prompt are gone, the list stays for the Strategy Docs wizard (REQ-503 FX-116)', async () => {
   const D = await lib('constants/documentLanguages.js');
   assert.equal(D.launchDocLanguages, undefined);
   assert.equal(D.needsDocumentLanguage, undefined);
@@ -47,7 +47,7 @@ test('a readiness or output check call that fails goes on with a note, and only 
   assert.ok(W.readinessText(uncounted, { table: 'main.s.orders' }).split(/\s+/).length <= 20);
   assert.equal(W.outputUncheckedText('main.inspire.out', { message: 'timeout' }), 'go/inspire could not check that you can write main.inspire.out (timeout). You can go on; the build checks it again.');
   const page = source('pages/ImplementWizard.jsx');
-  assert.equal((page.match(/if \(checkCallRefused\(e\)\) throw e;/g) || []).length, 2, 'only a refusal stops each check');
+  assert.equal((page.match(/if \(checkCallRefused\(e\)\) throw e;/g) || []).length, 1, 'only a refusal stops each check');
   assert.match(page, /uncountedReadiness\(/);
   assert.match(page, /outputUncheckedText\(/);
 });

@@ -11,7 +11,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
-      <StepQuestion question="Do you accept these figures as a first estimate?" explainer="Accepting keeps these numbers as this use case's value; you can reopen and change them later." example="accept now, then adjust a number once you have a measured one." />
+      <StepQuestion question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
       <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>

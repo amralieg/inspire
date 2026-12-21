@@ -5311,8 +5311,13 @@ class Shell:
         records = page.get("records") or {}
         measure = str(query.get("measure") or records.get("rank") or "rank")
         cohort = str(query.get("cohort_column") or "")
-        for label, column in (("measure", measure), ("cohort_column", cohort if mode == "cohort" else "")):
-            if column and column not in names:
+        wanted = [(label, column) for label, column in (("measure", measure), ("cohort_column", cohort if mode == "cohort" else "")) if column]
+        # REQ-288: a list column the records dataset joins in (not stored on the result table) is compared over the list's own rows.
+        listed = (mode != "population" and any(c not in names for _l, c in wanted)
+                  and any(d.get("name") == shell_sql.RECORDS_DATASET for d in page.get("datasets") or []))
+        known = names | set(shell_sql.list_columns(page, every=True)) if listed else names
+        for label, column in wanted:
+            if column not in known:
                 raise HttpError(400, f"{label} {column!r} is not a column of the result table")
         if mode == "cohort" and not cohort:
             raise HttpError(400, "cohort mode needs cohort_column")
@@ -5324,10 +5329,14 @@ class Shell:
             if any(len(k) > RECORD_KEY_CHARS for k in keys):
                 raise HttpError(400, "a picked key is too long")
         if mode == "population":
-            if measure != (records.get("rank") or "rank"):
-                raise HttpError(400, f"population compares by the page's ranking column {records.get('rank') or 'rank'!r}, not {measure!r}")
-            return self.compare_population(ws, page, record_key, measure)
+            # REQ-288: the population view is always by the page's ranking column; the reply's measure names it, so a step that
+            # measures another column still gets its answer instead of a 400 on every open.
+            return self.compare_population(ws, page, record_key, records.get("rank") or "rank")
         direction = rank_direction(records, measure)
+        if mode == "history" and listed:
+            out = self.compare_reply(mode, measure, direction, record_key, None, [], "versions of this record")
+            out["note"] = f"{measure} is read from the list, not kept with each version of the record, so it has no history to compare."
+            return out
         if mode == "history":
             held = self.history_of(ws, who, page, fields, record_key, True)
             row = held.get("current") or (held["versions"] or [{}])[-1]
@@ -5336,27 +5345,27 @@ class Shell:
             return self.compare_reply(mode, measure, direction, record_key, self.compare_x(row, measure), points, "versions of this record")
         if mode == "picked":
             wanted = [record_key] + keys
-            rows = {str(r.get("record_key")): r for r in self.execute(ws, *shell_sql.current_query(page["result_table"], wanted),
-                                                                      len(wanted), delta=False)["rows"]}
+            read = shell_sql.compare_listed_query(page, wanted) if listed else shell_sql.current_query(page["result_table"], wanted)
+            rows = {str(r.get("_inspire_ck" if listed else "record_key")): r for r in self.execute(ws, *read, len(wanted), delta=False)["rows"]}
             if record_key not in rows:
                 raise HttpError(404, "no current record has this key")
             points = [{"key": k, "name": "this record" if k == record_key else k, "x": self.compare_x(rows[k], measure)}
                       for k in wanted if k in rows and self.compare_x(rows[k], measure) is not None]
             return self.compare_reply(mode, measure, direction, record_key, self.compare_x(rows[record_key], measure), points,
                                       "records, this one included")
-        sql, params = shell_sql.current_query(page["result_table"], [record_key])
+        sql, params = shell_sql.compare_listed_query(page, [record_key]) if listed else shell_sql.current_query(page["result_table"], [record_key])
         found = self.execute(ws, sql, params, 1, delta=False)["rows"]
         if not found:
             raise HttpError(404, "no current record has this key")
-        row, value = found[0], found[0].get(cohort)
+        row, value, rows = found[0], found[0].get(cohort), shell_sql.compare_rows(page, listed) if listed else ""
         x = self.compare_x(row, measure)
         if value is None or str(value) == "":
             out = self.compare_reply(mode, measure, direction, record_key, x, [], "records in the cohort")
             out["note"] = f"This record has no {cohort}, so it has no cohort to compare with."
             return out
-        sql, params = shell_sql.compare_cohort_stats_query(page["result_table"], measure, cohort, value)
+        sql, params = shell_sql.compare_cohort_stats_query(page["result_table"], measure, cohort, value, rows)
         stats = self.execute(ws, sql, params, 1, delta=False)["rows"][0]
-        sql, params = shell_sql.compare_cohort_sample_query(page["result_table"], measure, cohort, value, direction == "lower", self.COMPARE_SAMPLE)
+        sql, params = shell_sql.compare_cohort_sample_query(page["result_table"], measure, cohort, value, direction == "lower", self.COMPARE_SAMPLE, rows)
         sample = self.execute(ws, sql, params, self.COMPARE_SAMPLE, delta=False)["rows"]
         points = [{"key": str(r.get("record_key")), "name": "this record" if str(r.get("record_key")) == record_key else str(r.get("record_key")),
                    "x": float(r["x"])} for r in sample if r.get("x") is not None]
@@ -5556,6 +5565,8 @@ class Shell:
             out = self.act_on_reviewed(ws, writer, who, page, fields, keys, seen, similar, editor, values, batch)
         else:
             out = self.act_on_keys(ws, writer, page, fields, keys, seen, editor, values, batch)
+        if (data.get("rows") is True or str(headers.get("x-inspire-rows") or "") == "1") and match is None and out.get("written"):
+            out = dict(out, rows=self.written_rows(ws, page, out["written"]))
         named = "realized_value" in (data.get("values") or {})
         out = dict(out, **self.record_value_saves(ws, page, batch["id"], values, named, editor))
         if not named and values.get("action_status") not in (None, shell_sql.DONE):
@@ -6017,6 +6028,11 @@ class Shell:
                                            "left_out": len(left_out), "batch_id": None}, code=STALE_RECORD)
         return {"written": written, "conflicts": conflicts, "conflicts_count": len(conflicts), "left_out": len(left_out),
                 "batch_id": batch["id"]}
+
+    def written_rows(self, ws, page: dict, written: list) -> list:
+        """REQ-257: the list's own row shape for each record an act wrote, so the web updates the row in place instead of reloading the list."""
+        current = self.current_versions(ws, page, written)
+        return [shell_sql.list_row_patch(current[k]) for k in written if k in current]
 
     def act_on_reviewed(self, ws, writer, who, page: dict, fields: list, keys: list, seen: dict, similar: dict, editor: str, values: dict,
                         batch: dict) -> dict:

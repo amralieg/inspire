@@ -1,0 +1,83 @@
+// c128b1 (REQ-1389): the cold-load routes of Review (sessions, run-figures) and the value page (case-plan) answered in 3 to 4 s because their
+// workspace calls waited on each other. This counts, per route, the calls and the rounds they wait in (support/depthTrace.js), not wall time.
+const out = (...a) => process.stdout.write(`${a.join(' ')}\n`);
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { makeTrace } = require('./support/depthTrace');
+const { makeApp, listen } = require('./support/implementApp');
+
+const COLUMNS = [{ column_name: 'region', data_type: 'STRING', ordinal_position: 1 }, { column_name: 'event_date', data_type: 'DATE', ordinal_position: 2 }];
+const SESSION = { business_name: 'Acme', discovery_type: 'Deep', catalogs: 'main', schemas_str: 's', tables_str: 'main.s.t', inspire_database_name: 'main.inspire', generation_path: '/tmp/out', table_scope: JSON.stringify({}) };
+const PLAN = { case_noun: 'order', case_filter: null, groupings: [], metrics: [], drivers: [{ id: 'revenue_uplift', label: 'Uplift', on: true, why: 'more sales', asks: [
+  { id: 'base_revenue_per_year', source: 'estimate', default: 1000000, why: 'a guess' }, { id: 'uplift_pct', source: 'estimate', default: 100, why: 'a guess' }] }] };
+
+async function casePlan() {
+  const trace = makeTrace();
+  const made = makeApp({ trace, forwardedToken: 'person-tok', session: SESSION, columns: COLUMNS,
+    workspace: ({ path: p, body }) => {
+      if (p === '/api/2.0/serving-endpoints') return [{ endpoints: [{ name: 'chat-new', state: { ready: 'READY' }, task: 'llm/v1/chat' }] }];
+      if (!p.endsWith('/chat-new/invocations')) return undefined;
+      const first = String(body.messages[0].content);
+      if (/^You anchor/.test(first)) return [{ choices: [{ message: { content: '{}' } }] }, 200];
+      if (/^You review/.test(first)) return [{ choices: [{ message: { content: JSON.stringify({ approved: true, amount: 0, reason: 'ok' }) } }] }, 200];
+      return [{ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(PLAN) } }] }, 200];
+    },
+    statements: { 'AS records': { rows: [{ g: 'north', records: '1000', days: '365', records_total: '1000' }] } } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/value/case-plan`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
+      body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U01', table: 'main.s.t' }) });
+    return { status: resp.status, data: await resp.json(), trace, made };
+  } finally {
+    await srv.close();
+  }
+}
+
+const reads = (trace, pattern) => trace.log.filter((e) => pattern.test(e.label)).length;
+
+test('case-plan: the model endpoint list is read with the first reads, and the session row is read once (7 rounds and 2 session reads before)', async () => {
+  const got = await casePlan();
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.made.state.sessionReads, 1, 'the Data Filters and the use case business name share one read of the session row');
+  const list = got.trace.log.find((e) => /serving-endpoints$/.test(e.label));
+  assert.equal(list.depth, 1, 'the endpoint list waits for no other read');
+  assert.ok(got.trace.depth() <= 6, `rounds: ${got.trace.depth()}\n${got.trace.log.map((e) => `${e.depth} ${e.label}`).join('\n')}`);
+});
+
+const S = require('./support/serverApp');
+test.after(() => S.stopServer());
+async function traced(path) {
+  S.reset({ notebookPresent: true, runStates: { 801: 'RUNNING' }, sessionList: [1, 2, 3].map((n) => ({ session_id: String(6000 + n), business_name: `Biz ${n}`, completed_percent: 100, create_at: `2026-11-0${n}T09:00:00Z`, business_runs: 1, business_rank: 1 })) });
+  await S.startServer();
+  await S.request('GET', `/api/inspire/sessions?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`, { person: 'warm@example.com' }); // the App token is fetched once per process, not per request
+  const trace = makeTrace();
+  const original = global.fetch;
+  global.fetch = trace.wrap((url, opts) => original(url, opts), 'fetch', 0);
+  trace.labelOf = (url, opts) => `${String(url).replace(/^https?:\/\/[^/]+/, '')} ${typeof opts?.body === 'string' ? (JSON.parse(opts.body).statement || '') : ''}`;
+  try {
+    const got = await S.request('GET', path, { person: 'reader@example.com' });
+    return { got, trace };
+  } finally {
+    global.fetch = original;
+  }
+}
+const Q = `inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`;
+test('run-figures: the App ACL is read once and the figures and previews are read together (9 rounds, 13 calls, 4 ACL reads before)', async () => {
+  const { got, trace } = await traced(`/api/inspire/run-figures?${Q}&session_id=42`);
+  assert.equal(got.status, 200, got.text);
+  const detail = trace.log.map((e) => `${e.depth} ${e.label}`).join('\n');
+  assert.equal(reads(trace, /scim\/v2\/Me/), 1, `the identity and the App ACL are read once per request\n${detail}`);
+  assert.equal(reads(trace, /permissions\/apps/), 1, detail);
+  const [figures, previews] = ['usecase_count', 'name_with_technique, rn'].map((needle) => trace.log.find((e) => e.label.includes(needle)));
+  assert.equal(figures.depth, previews.depth, `the figures and the previews do not wait for each other\n${detail}`);
+  assert.ok(trace.depth() <= 5 && trace.calls() <= 7, `rounds ${trace.depth()}, calls ${trace.calls()}\n${detail}`);
+});
+
+test('sessions: the App ACL is read once beside the session list, and the listed runs wait in 4 rounds (8 rounds, 25 calls, 6 ACL reads before)', async () => {
+  const { got, trace } = await traced(`/api/inspire/sessions?${Q}`);
+  assert.equal(got.status, 200, got.text);
+  const detail = trace.log.map((e) => `${e.depth} ${e.label}`).join('\n');
+  assert.equal(reads(trace, /scim\/v2\/Me/), 1, detail);
+  assert.equal(reads(trace, /permissions\/apps/), 1, detail);
+  assert.ok(trace.depth() <= 4 && trace.calls() <= 15, `rounds ${trace.depth()}, calls ${trace.calls()}\n${detail}`);
+});

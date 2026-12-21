@@ -31,7 +31,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
     // REQ-658/659 (Amr, 2 Dec): primary filters inline (4 pills) and See the hours add controls; cap 26 (Amr approved the test sync 3 Dec 00:3xZ); RC11K3-K11-02 (REQ-538) keeps Active, Archived and Help me choose visible: cap 29.
     const inRows = await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.map((row) => row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length));
     assert.ok(inRows.length > 0, 'the rows are on screen');
-    for (const n of inRows) assert.ok(n <= 8, `a row has ${n} controls > 8 (${inRows})`); // results#17: a built row shows Generate docs outside More, so one more control
+    for (const n of inRows) assert.ok(n <= 8, `a row has ${n} controls > 8 (${inRows})`); // results#17: a built row shows Strategy Docs outside More, so one more control
     const outside = f.controls.length - await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.reduce((sum, row) => {
       const r = row.getBoundingClientRect();
       return r.top < window.innerHeight && r.bottom > 0 ? sum + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length : sum;
@@ -69,7 +69,7 @@ test('Review rows (REQ-516): the name carries a rename pencil, Open MVP stays on
     assert.equal(await shownOutsideMenus(card.getByRole('button', { name: 'Open MVP' })), 1, 'Open MVP stays on the built row');
     assert.equal(await shownOutsideMenus(card.locator('[data-card-asset]')), 0, 'asset links are not inline');
     // REQ-516: the built row keeps its assets one click away, in the row More menu, and each item opens its asset.
-    assert.equal(await shownOutsideMenus(card.getByRole('button', { name: 'Generate docs' })), 1, 'results#17: Generate docs is visible on the built row');
+    assert.equal(await shownOutsideMenus(card.getByRole('button', { name: 'Strategy Docs' })), 1, 'results#17: Strategy Docs is visible on the built row');
     assert.deepEqual(await itemsOf(page, card), ['Open App', 'Open Dashboard', 'Open Genie Agent', 'Open alert'], 'the built row More menu');
     const URLS = { 'Open App': 'churn-desk-1.aws.databricksapps.com', 'Open Dashboard': '/dashboardsv3/d1', 'Open Genie Agent': '/genie/rooms/g1', 'Open alert': '/sql/alerts-v2/a1' };
     for (const [label, part] of Object.entries(URLS)) {

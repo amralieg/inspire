@@ -18,7 +18,7 @@ function readNewDocs(sessionId) {
 }
 const parentOf = (path) => String(path).replace(/\/[^/]*$/, '');
 
-/** The files the Generate docs wizard saved into this run (marked in sessionStorage by the wizard), and a reload of the listing when it saves more. */
+/** The files the Strategy Docs wizard saved into this run (marked in sessionStorage by the wizard), and a reload of the listing when it saves more. */
 function useNewDocs(sessionId, generationPath, loadArtifacts, loadFolder) {
   const [paths, setPaths] = useState(() => readNewDocs(sessionId));
   useEffect(() => { setPaths(readNewDocs(sessionId)); }, [sessionId]);
@@ -48,7 +48,7 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
         {onGenerate && <button data-variant="secondary" type="button" onClick={onGenerate} className={`${link} ms-auto text-db-red-fg`}><Plus size={14} aria-hidden /> Generate</button>}
       </div>
       {format.files.length === 0 && pending && <p data-pending-artifact="docs" className="mt-1 text-caption text-text-secondary">Documents {PENDING_TEXT}.</p>}
-      {format.files.length === 0 && !pending && !loading && <p className="mt-1 text-caption text-text-secondary">Not made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.</p>}
+      {format.files.length === 0 && !pending && !loading && <p className="mt-1 text-caption text-text-secondary">Not made yet. Nothing is saved in the run folder until you make Strategy Docs; Download makes the file on request.</p>}
       {format.files.map((f) => (
         <div key={f.path} data-doc-file={f.name} {...(assetFocus === f.path ? { 'data-asset-focus': f.path, ref: focusRef } : {})}
           className={`mt-1 flex flex-wrap items-center gap-2 rounded-md px-2 py-1 ${assetFocus === f.path ? 'ring-2 ring-info-fg bg-bg-subtle' : ''}`}>
@@ -94,17 +94,17 @@ function OverviewDocuments({
       <ul className="mb-6 grid gap-2">
         {formats.map((format) => (
           <OverallDoc key={format.id} format={format} newDocs={newDocs} assetFocus={assetFocus} focusRef={focusRef} viewFile={viewFile} openFileInTab={openFileInTab} downloadFile={downloadFile}
-            onGenerate={allUseCases.length > 0 && format.id !== 'other' && format.id !== 'infographic' ? onGenerateAll : undefined} pending={docsPending} loading={artifactsLoading && !artifactsRootFiles} />
+            onGenerate={allUseCases.length > 0 && format.id !== 'other' ? onGenerateAll : undefined} pending={docsPending} loading={artifactsLoading && !artifactsRootFiles} />
         ))}
       </ul>
       {!artifactsLoading && artifactsRootFiles && artifactsRootFiles.length > 0 && !hasStrategyDocument(files) && (
         <p data-testid="strategy-document-note" className="-mt-4 mb-6 text-caption text-text-secondary">
-          No strategy document is listed here. To make another PDF, tick the use cases on the Use cases tab and choose Generate docs.
+          No strategy document is listed here. To make another PDF, tick the use cases on the Use cases tab and choose Strategy Docs.
         </p>
       )}
       <h3 className="mb-2 text-caption font-bold uppercase tracking-[0.18em] text-text-secondary">Use cases with documents ({withDocs.length})</h3>
       {withDocs.length === 0 && docsPending && <p data-pending-artifact="docs" className="text-xs text-text-secondary">Documents {PENDING_TEXT}.</p>}
-      {withDocs.length === 0 && !docsPending && <p className="text-xs text-text-secondary">No use case has documents yet. Tick use cases on the Use cases tab and choose Generate docs.</p>}
+      {withDocs.length === 0 && !docsPending && <p className="text-xs text-text-secondary">No use case has documents yet. Tick use cases on the Use cases tab and choose Strategy Docs.</p>}
       <ul className="grid grid-cols-1 gap-1">
         {withDocs.map((uc, i) => {
           const id = trackingIdOf(uc);

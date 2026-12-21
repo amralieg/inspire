@@ -279,6 +279,7 @@ import {
   APP_LOOK_DEFAULT,
   APP_READ_ACTION,
   APP_READS_CHECK,
+  PRINCIPAL_KINDS, principalSearchUrl,
 } from '../lib/implementWizard';
 import { raisePermissions } from '../lib/permissionBus';
 import {
@@ -555,6 +556,7 @@ export default function ImplementWizard({
   const [checkNotes, setCheckNotes] = useState({});
   const [principalQ, setPrincipalQ] = useState('');
   const [principals, setPrincipals] = useState([]);
+  const [principalKind, setPrincipalKind] = useState('group');
   const [endpoints, setEndpoints] = useState([]);
   const [destinations, setDestinations] = useState(null);
   const [destinationsError, setDestinationsError] = useState('');
@@ -1008,10 +1010,7 @@ export default function ImplementWizard({
       filters: scope.filters,
       window: scope.window,
       history: historyNeedOf(spec),
-    }, { raise: false }).catch((e) => {
-      if (checkCallRefused(e)) throw e;
-      return uncountedReadiness(scope);
-    });
+    }, { raise: false }).catch(() => uncountedReadiness(scope)); // REQ-037: a refused count (source unreadable to the App) never stops Next; the last step shows the access refusal
     setCheckNotes((prev) => ({ ...prev, data: counted.unchecked || '' }));
     const groupColumns = scopeNarrowing(scope).length ? groupPartColumns(scopeProfile.profile) : [];
     // REQ-345: the empty-scope probe and the group counts read the table with no dependency on each other, so they run together.
@@ -1469,12 +1468,12 @@ export default function ImplementWizard({
       return undefined;
     }
     const t = setTimeout(() => {
-      apiFetch(`/api/inspire/implement/principals?${q}&q=${encodeURIComponent(principalQ)}`)
+      apiFetch(principalSearchUrl(q, principalQ, principalKind))
         .then((data) => setPrincipals(data.principals || []))
         .catch(() => {});
     }, 250);
     return () => clearTimeout(t);
-  }, [principalQ, apiFetch, q]);
+  }, [principalQ, principalKind, apiFetch, q]);
 
   const title = nameOfUseCase(ucRow) || spec.use_case_name || displayId(spec.use_case_id);
   const genieOff = genieCodeOff(features);
@@ -2158,7 +2157,12 @@ export default function ImplementWizard({
                 )}
                 <div className="space-y-2">
                   <Field label="Share with">
-                    <input dir="auto" className={inputCls} placeholder="Search users and groups" value={principalQ} onChange={(e) => setPrincipalQ(e.target.value)} />
+                    <div className="flex gap-2">
+                      <select aria-label="Share with kind" className={inputCls} value={principalKind} onChange={(e) => { setPrincipalKind(e.target.value); setPrincipals([]); }}>
+                        {PRINCIPAL_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+                      </select>
+                      <input dir="auto" className={inputCls} placeholder={principalKind === 'user' ? 'Search users' : 'Search groups'} value={principalQ} onChange={(e) => setPrincipalQ(e.target.value)} />
+                    </div>
                   </Field>
                   <div className="flex flex-wrap gap-1">
                     {(spec.sharing.principals || []).map((p) => (

@@ -104,3 +104,11 @@ test('REQ-530: the opportunity line uses the run total, not a raw sum', () => {
   assert.notEqual(o, raw);
   assert.equal(runValueTotal({ run: { totals: [] } }), null);
 });
+
+test('REQ-1539: the opportunity paragraph is a business read, not only value: the denominator and what the use cases cover', () => {
+  const [o] = execSummaryParas({ ...model, useCases: model.useCases.filter((u) => u.value) });
+  assert.match(o, /All 4 carry a value estimate\./, 'the denominator when every use case has a value');
+  assert.match(o, /The use cases cover Ops \(3\) and Sales \(1\)\./, 'what the use cases cover, by domain with counts');
+  const [p] = execSummaryParas(model);
+  assert.match(p, /1 use case has no value yet\. The use cases cover Ops \(4\) and Sales \(1\)\./);
+});

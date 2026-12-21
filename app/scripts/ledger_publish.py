@@ -7,6 +7,7 @@ is deterministic: the same inputs always give the same bytes (no timestamps, no 
 
     INSPIRE_LEDGER_PRIVATE_NAMES=<private-names-file> python3 app/scripts/ledger_publish.py --ledger <working-copy> --scope <scope-file>
     python3 app/scripts/ledger_publish.py --check    # exits 1 when app/docs/requirements/ledger.md or the root CLAUDE.md leaks
+    or when a ledger row has no single state token
 
 The leak patterns below are the single source for both the publisher and the leak gate test
 (app/agent/tests/unit/ledger_leak_gate_test.py), so a pattern cannot drift between them.
@@ -15,6 +16,7 @@ import argparse
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 APP = pathlib.Path(__file__).resolve().parent.parent  # app/
@@ -49,9 +51,14 @@ def private_names(path):
 
 CUSTOMER = private_names(os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES"))
 # Test workspace names: a scratch App or catalog name must never reach the public ledger.
-SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*")
+# REQ-071: an App is also quoted by its platform id (app-<6 chars>), and a scratch catalog by its owner-prefixed name with any suffix
+# (<owner>_cat_02, <owner>_<project>), so each pattern masks the whole class, not one spelling. The sign-in handle is the owner
+# written with a dot or a separator; "(?!eg)" leaves the public repo owner alone. Pieces keep this file free of the literal.
+OWNER = "am" + "r" + "[._]?" + "ali"
+SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*|\bapp-[a-z0-9]{6}\b")
 SCRATCH_WORKSPACE = re.compile(r"\bmy-(?:uae|adp|gcp|aws)\b")
-SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?amr_ali\b|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?" + OWNER.replace("[._]?", "_?") + r"(?!eg)\w*|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_PERSON = re.compile(r"\b" + OWNER + r"(?!eg)\b")
 PROFANITY = re.compile(r"(?i)\b(shit|fuck|damn|idiot|stupid|bullshit|crap|wtf|retard|moron)\w*")
 
 LEAK_KINDS = (
@@ -65,6 +72,7 @@ LEAK_KINDS = (
     ("scratch App name", SCRATCH_APP),
     ("scratch workspace name", SCRATCH_WORKSPACE),
     ("scratch catalog name", SCRATCH_CATALOG),
+    ("person sign-in handle", SCRATCH_PERSON),
     ("profanity", PROFANITY),
 )
 
@@ -120,6 +128,7 @@ def sanitize(text):
     text = swap(SCRATCH_APP, "the scratch App", "scratch App name", text)
     text = swap(SCRATCH_WORKSPACE, "the scratch workspace", "scratch workspace name", text)
     text = swap(SCRATCH_CATALOG, "the scratch catalog", "scratch catalog name", text)
+    text = swap(SCRATCH_PERSON, "a user", "person sign-in handle", text)
     text = swap(EMAIL, "<email>", "email address", text)
     text = _swap_paths(text, counts)
     text = swap(URL, _url_repl, "URL", text)
@@ -156,6 +165,21 @@ def find_leaks(text):
     for m in URL.finditer(text):
         if not any(m.group(0).split("://", 1)[1].startswith(p) for p in PUBLIC_DOC_HOSTS):
             hits.append(("non-public URL", m.group(0)))
+    return hits
+
+
+def history_leaks(repo, rev_range):
+    """REQ-336: customer names in pushed history. Return [(sha, "customer name", matched)] for the message and every added line of each
+    commit in rev_range (a name later deleted still sits in history, so removed lines are not exempt from being read as added at their
+    own commit). Uses the same private-names pattern as the ledger gate; with no names file there is nothing to match."""
+    out = subprocess.run(["git", "-C", str(repo), "log", "--format=%x00%H%n%B%x01", "-p", "--no-color", rev_range],
+                         capture_output=True, text=True, check=True, errors="replace").stdout
+    hits, sha = [], ""
+    for chunk in out.split("\x00")[1:]:
+        sha, _, rest = chunk.partition("\n")
+        message, _, diff = rest.partition("\x01")
+        added = "\n".join(l[1:] for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
+        hits += [(sha, "customer name", m.group(0)) for m in CUSTOMER.finditer(message + "\n" + added)]
     return hits
 
 
@@ -226,6 +250,64 @@ def walk_gate_failures(ledger_text):
         walk = walk_of(cells[5])
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
             bad.append(f"{cells[0]}: walk {walk[0]} ({walk[1]}, {walk[2]}) needs a lane owner and 'Re-queue: <brief>' in evidence")
+    return bad
+
+
+# D-C102-2: every published row carries exactly one state token (CLAUDE.md section 2) in the State column.
+STATE_TOKENS = ("OPEN", "BUILDING", "LOCAL", "DEV", "DONE", "BLOCKED", "OUT", "SUPERSEDED")
+STATE_TOKEN = re.compile(r"\b(" + "|".join(STATE_TOKENS) + r")\b")
+# Hand-written state words of the older layouts, checked in order (negations first). "Not Urgent" and "Important" are priorities, not states.
+STATE_WORDS = (
+    (re.compile(r"(?i)\bnot (?:done|started)\b"), "OPEN"),
+    (re.compile(r"(?i)\bin progress\b"), "BUILDING"),
+    (re.compile(r"(?i)\bsuperseded\b"), "SUPERSEDED"),
+    (re.compile(r"(?i)\b(?:done|decided|decision)\b"), "DONE"),
+)
+
+
+def state_tokens(cell):
+    """The distinct valid state tokens in a State cell, in order of appearance."""
+    return list(dict.fromkeys(STATE_TOKEN.findall(cell)))
+
+
+def own_state(state, lane, evidence):
+    """The state a row records for itself: its token, else its legacy state words (state and lane cells, then the start of evidence), else None."""
+    found = state_tokens(state)
+    if found:
+        return found[0]
+    for pattern, token in STATE_WORDS:
+        if pattern.search(f"{state} {lane} {evidence[:60]}"):
+            return token
+    return None
+
+
+def normalize_state(parts, status=None):
+    """Return the 7 row cells with exactly one state token in the State cell. Deterministic.
+    status is the --kinds value (open|closed) or None. closed -> DONE unless the row says OUT or SUPERSEDED; open -> the row's own state, else OPEN;
+    no kinds -> the row's own state, else OPEN. A State cell that already holds exactly the chosen token stays as it is; otherwise the recorded
+    words move to the front of Evidence, so nothing is dropped."""
+    req, asked, ask, state, lane, evidence, accept = parts
+    own = own_state(state, lane, evidence)
+    if status == "closed":
+        token = own if own in ("OUT", "SUPERSEDED") else "DONE"
+    else:
+        # an open --kinds row never publishes DONE from legacy words; the kinds file is the source of truth
+        token = "OPEN" if status == "open" and own == "DONE" else (own or "OPEN")
+    if state_tokens(state) == [token]:
+        return list(parts)
+    if state.strip():
+        evidence = f"State as recorded: {state.strip()}" + (f"; {evidence}" if evidence else "")
+    return [req, asked, ask, token, lane, evidence, accept]
+
+
+def state_failures(ledger_text):
+    """One message per table row whose State cell (4th cell) does not hold exactly one state token."""
+    bad = []
+    for line in ledger_text.splitlines():
+        if re.match(r"^\| (REQ|D)-", line):
+            cells = line[2:-2].split(" | ")
+            if len(cells) < 4 or len(state_tokens(cells[3])) != 1:
+                bad.append(f"{cells[0]}: State cell {(cells[3] if len(cells) > 3 else '')[:40]!r} has no single state token")
     return bad
 
 
@@ -304,6 +386,7 @@ def build(ledger_text, rc2, handoff, kinds=None):
         if not re.match(r"^\| (REQ|D)-", line):
             continue
         parts = parse_row(line)
+        parts = normalize_state(parts, kinds[parts[0]][2] if kinds and parts[0] in kinds else None)
         clean = []
         for value in parts:
             value_clean, found = sanitize(value)
@@ -372,14 +455,25 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
+
+    if args.check_history:
+        if CUSTOMER.pattern == "(?!)":
+            ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before checking history")
+        found = history_leaks(REPO, args.check_history)
+        for sha, kind, value in found:
+            print(f"{sha[:9]}: {kind}: {value}")
+        return 1 if found else 0
 
     if args.check:
         bad = []
         for rel, p in (("app/docs/requirements/ledger.md", pathlib.Path(args.out)), ("CLAUDE.md", REPO / "CLAUDE.md")):
             for kind, value in find_leaks(p.read_text(encoding="utf-8")):
                 bad.append(f"{rel}: {kind}: {value}")
-        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(pathlib.Path(args.out).read_text(encoding="utf-8"))]
+        published = pathlib.Path(args.out).read_text(encoding="utf-8")
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
         for line in bad:
             print(line)
         return 1 if bad else 0

@@ -1,4 +1,4 @@
-// c22 s5d: Build and Generate docs findings docs#5/7/8, home#4/5/6/7/8 (ui_flow_audit s5).
+// c22 s5d: Build and Strategy Docs findings docs#5/7/8, home#4/5/6/7/8 (ui_flow_audit s5).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

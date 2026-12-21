@@ -80,3 +80,43 @@ test('the other inputs that name a numeric column keep their basis text', () => 
   for (const id of ['events_per_year', 'people', 'cost_per_hour']) assert.ok(!asks.find((a) => a.id === id).assumed, id);
   assert.equal(asks.find((a) => a.id === 'people').why, why);
 });
+
+// REQ-768 (fix768c): a revenue or spend total whose why names no row count or numeric column is a guess: 0 and "not known", not the model's figure.
+const revPlan = (why) => VCP.planFrom(reply({ case_noun: 'order', drivers: [{ id: 'revenue_uplift', on: true, why: 'x', asks: [{ id: 'base_revenue_per_year', source: 'estimate', default: 6100000, why }, { id: 'uplift_pct', source: 'estimate', default: 3, why }] }] }), COLUMNS, '', N);
+const baseAsk = (plan) => plan.drivers.find((d) => d.id === 'revenue_uplift').asks.find((a) => a.id === 'base_revenue_per_year');
+
+test('a revenue total with no data basis is 0 and not known, not the model figure', () => {
+  const a = baseAsk(revPlan('122 signups a year at about 50000 USD each'));
+  assert.equal(a.default, 0);
+  assert.equal(a.assumed, true);
+  assert.match(a.why, /not known: set it/);
+});
+
+test('a revenue total whose why names the row count keeps its figure and basis', () => {
+  const a = baseAsk(revPlan('the 4,321 rows read at about 40 each'));
+  assert.equal(a.default, 6100000);
+  assert.ok(!a.assumed);
+});
+
+// REQ-768 (q768m): a why with no figures of its own invents no count or price, so the model's total stays, marked assumed, for the value range check to tune.
+test('a revenue total whose why gives no figures keeps the model figure, marked assumed', () => {
+  const a = baseAsk(revPlan('a guess'));
+  assert.equal(a.default, 6100000);
+  assert.equal(a.assumed, true);
+});
+
+// REQ-768 (h768r4): a percent (a cut, an uplift) is a rate the model proposes, in no column: a why that only mentions a numeric column is no basis for it.
+const pctPlan = (why) => VCP.planFrom(reply({ case_noun: 'order', drivers: [{ id: 'cost_cut', on: true, why: 'x', asks: [{ id: 'spend_per_year', source: 'estimate', default: 4000000, why: `${N} rows` }, { id: 'cut_pct', source: 'estimate', default: 5, why }] }] }), COLUMNS, '', N);
+const cutAsk = (plan) => plan.drivers.find((d) => d.id === 'cost_cut').asks.find((a) => a.id === 'cut_pct');
+
+test('a percent estimate that only mentions a numeric column is marked assumed, in its basis text', () => {
+  const ask = cutAsk(pctPlan('Provisional 5% reduction through better weekly levels; amount grouped by created.'));
+  assert.equal(ask.assumed, true);
+  assert.match(ask.why, /\(assumed: please confirm\)/);
+  const cut = yearlyOf(pctPlan('Provisional 5% reduction; amount grouped by created.')).yearly.parts[0].inputs.find((i) => i.id === 'cut_pct');
+  assert.match(cut.basis, /\(assumed: please confirm\)/);
+});
+
+test('a percent estimate whose why names the row count keeps its basis', () => {
+  assert.ok(!cutAsk(pctPlan(`5% of the ${N} orders read`)).assumed);
+});

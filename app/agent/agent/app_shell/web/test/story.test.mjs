@@ -180,3 +180,15 @@ test('REQ-533: the lead sentence is clipped so the headline and lead stay within
   assert.equal(leadWords('One two three four five six seven eight nine ten.', 38).split(/\s+/).length, 2);
   assert.equal(leadWords('Short one.', 3), 'Short one.');
 });
+
+test('REQ-532: the run sentence never says "could save" for a gain, and a loss says loss', async () => {
+  const { foundText, latestRunText, runMoneyPhrase } = await import('../src/freshness.js');
+  const run = { could_save: 1932, to_fix: 2, currency: 'USD', status: 'done' };
+  assert.match(foundText(run), /that could save/);
+  assert.doesNotMatch(foundText(run, 'gain'), /could save/i);
+  assert.match(foundText(run, 'gain'), /with a gain of/);
+  assert.match(foundText({ ...run, could_save: -50 }, 'variance'), /with a loss of/);
+  assert.match(foundText(run, 'variance'), /with a gain of/);
+  assert.doesNotMatch(latestRunText(run, undefined, 'gain'), /could save/i);
+  assert.equal(runMoneyPhrase('saving', 1), 'that could save');
+});

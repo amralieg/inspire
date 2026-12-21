@@ -198,3 +198,24 @@ def test_the_build_shows_genie_changes_in_the_summary_and_the_version_history():
     assert "warnings += [f'Notebook: {note}'[:1500] for note in implement_genie_note_split(outcome['genie_changes'])[0]]" in source
     assert "**({'notes': outcome['genie_changes']} if outcome.get('genie_changes') else {})" in source
     assert "self._implement_record_genie_settings(uc_id, result_table, fill)" in source
+
+
+UNREAD = ("RuntimeError: Settings: no step of this notebook reads act_now_amount, review_amount, so a value an owner saves for them "
+          "in the App would change nothing")
+
+
+def test_a_preview_run_that_failed_on_the_unread_settings_guard_goes_back_to_genie_naming_them(agent_ns):
+    # REQ-1477 (a): the guard failure came back as a failed run no round answered; Genie must read the settings it exposes.
+    inst = _flow_inspire(agent_ns, [({"status": "failed", "error": UNREAD}, 11, 101), ({"status": "written", "rows_written": 40}, 11, 102)])
+    runner = _FakeRunner([{"exit": 0, "final": _fill()}, {"exit": 0, "final": _fill()}])
+    outcome, _job, _f = _run(agent_ns, inst, runner)
+    assert outcome["status"] == "written" and len(runner.prompts) == 2
+    sent = runner.prompts[1]
+    assert "act_now_amount" in sent and "review_amount" in sent and "reads each widget into a typed variable" in sent and "removed from the Parameters cell" in sent, sent[-600:]
+
+
+def test_a_failed_preview_run_that_is_not_the_settings_guard_gets_no_settings_addendum(agent_ns):
+    inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "RuntimeError: cluster lost"}, 11, 101), ({"status": "written", "rows_written": 40}, 11, 102)])
+    runner = _FakeRunner([{"exit": 0, "final": _fill()}, {"exit": 0, "final": _fill()}])
+    _run(agent_ns, inst, runner)
+    assert "cluster lost" in runner.prompts[1] and "removed from the Parameters cell" not in runner.prompts[1]

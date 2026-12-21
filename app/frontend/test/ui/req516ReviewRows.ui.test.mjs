@@ -1,6 +1,6 @@
 // REQ-516 (wireframe A7): each Review row is the compact old card. Fail-first contract:
 // (1) row height 140-192px (RC11K3-K05-02: the Edit strip made the value box 24px taller) at 1440 for a 2-line statement; (2) the score box is uncoloured, the value box is filled with the primary token with white text >= 4.5:1 in light and dark;
-// (3) badges, chips, domain line, Build MVP and Generate docs live in the row; (4) "How we got this number" and the four build flags live in the reader, not in the row;
+// (3) badges, chips, domain line, Build MVP and Strategy Docs live in the row; (4) "How we got this number" and the four build flags live in the reader, not in the row;
 // (5) no sideways scroll at 390 and 1280; (6) a long title wraps (no ellipsis) and an Arabic name is dir=auto.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,13 +86,13 @@ test('REQ-516-note 2: the score box is blue, the value box is red with ink text 
   } finally { await ui.close(); }
 });
 
-test('3: badges, chips, domain line, Build MVP and Generate docs are inside the row', async () => {
+test('3: badges, chips, domain line, Build MVP and Strategy Docs are inside the row', async () => {
   const { ui, row } = await openReview();
   try {
     const r = row('N01-U01');
     const rb = await r.boundingBox();
     for (const [label, loc] of [['Best of Best badge', r.getByText(/Best of Best/)], ['chips', r.locator('[data-kind-chip]')], ['quality bar', r.locator('[data-testid="quality-bar-chip"]')],
-      ['domain line', r.locator('[data-row-domain]')], ['Build MVP', r.getByRole('button', { name: /MVP$/ })], ['row More menu (Generate docs and the asset links, REQ-510 L5)', r.getByRole('button', { name: /^More$/ })]]) {
+      ['domain line', r.locator('[data-row-domain]')], ['Build MVP', r.getByRole('button', { name: /MVP$/ })], ['row More menu (Strategy Docs and the asset links, REQ-510 L5)', r.getByRole('button', { name: /^More$/ })]]) {
       const b = await loc.first().boundingBox();
       assert.ok(b, `${label} is visible`);
       assert.ok(b.x >= rb.x && b.x + b.width <= rb.x + rb.width + 1 && b.y >= rb.y && b.y + b.height <= rb.y + rb.height + 1, `${label} is inside the row`);
@@ -247,4 +247,25 @@ test('RC11KF-K15-05: the verb label keeps >= 4px inside the value cell at 1440 a
       assert.equal(lone, 0, `${w}: a row cell shows a lone "-"`);
     } finally { await ui.close(); }
   }
+});
+
+// REQ-516 + REQ-485 (T-RES-10, D-C107-5): the below-bar reason stays in the row (decided c32ResBoxes regex) but is one clamped line, so the card keeps its compact height.
+test('REQ-516 f516keep: the below-bar reason is a single clamped line and the row stays 140-192px at 1440', async () => {
+  const REASON = 'Scored below your quality bar because the data it needs is only partly available and the expected value is still an estimate, so the team should confirm the inputs before building it';
+  const below = { ...edited, domains: edited.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => (u.No === 'N01-U03' ? { ...u, meets_quality_bar: 'N', below_bar_reason: REASON } : u)) })) };
+  const ui = await openUi('results', { ...REVIEW_STATE, results: below }, '', { mount });
+  try {
+    await ui.page.setViewportSize({ width: 1440, height: 900 });
+    const row = ui.page.locator('[data-use-case-row][data-use-case-no="N01-U03"]');
+    await row.waitFor({ timeout: 15000 });
+    const got = await row.locator('[data-testid="quality-bar-reason"]').evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return { clamp: cs.webkitLineClamp, lines: Math.round(e.getBoundingClientRect().height / parseFloat(cs.lineHeight)), size: parseFloat(cs.fontSize), mt: parseFloat(cs.marginTop) };
+    });
+    assert.equal(got.clamp, '1', 'the reason clamps to 1 line');
+    assert.equal(got.lines, 1, 'the reason takes one line');
+    assert.ok(got.size <= 12 && got.mt === 0, `the reason is small (${got.size}px) with no extra margin (${got.mt}px)`);
+    const b = await row.boundingBox();
+    assert.ok(b.height >= 140 && b.height <= 192, `below-bar row height ${b.height}px in 140-192`);
+  } finally { await ui.close(); }
 });

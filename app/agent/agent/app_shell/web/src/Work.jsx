@@ -55,7 +55,7 @@ export function useActs({ pageId, similarBy, onActed, labelOf }) {
   }, [pageId, onActed, toast]);
   // One write shape: every record write names its registry action; the server builds the values from it (shell_actions.py).
   const write = async (body, values, { said, about, nameOf, action = 'update', reopen } = {}) => {
-    const out = await actRecords({ page: pageId, ...body, action, values });
+    const out = await actRecords({ page: pageId, ...body, action, values, rows: true });
     const outcome = actOutcome(out);
     if (outcome.batch) last.current = outcome.batch;
     setConflicts(outcome.conflicts ? outcome : null);
@@ -66,7 +66,7 @@ export function useActs({ pageId, similarBy, onActed, labelOf }) {
     const mine = ++told.current;
     setSaid({ key: one == null ? 'all' : String(one), text });
     toast(text, 'info', { actions: undoing, ms: UNDO_MS });
-    onActed();
+    onActed(out);
     const by = (similarBy || []).map((b) => b?.filter).filter(Boolean);
     if (about && by.length) {
       getSimilar(pageId, about.record_key, by).then((found) => {

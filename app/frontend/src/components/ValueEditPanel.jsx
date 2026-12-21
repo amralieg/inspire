@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SaveButton from './SaveButton';
 import ValueHistory from './ValueHistory';
 import ModalDialog from './ModalDialog';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
@@ -18,12 +19,18 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const [f, setF] = useState({ amount: '', by: '', reason: '' });
   const [error, setError] = useState('');
   const [history, setHistory] = useState(null);
+  const [busy, setBusy] = useState(false); // REQ-099: Save shows a spinner and Saving… until the server answers, and cannot be pressed twice
   const unit = yearly?.total?.unit || yearly?.currency;
   const cur = unit || DEFAULT_CURRENCY; // REQ-789: the run's currency, a label only
   const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
   const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
+  const missing = !ok ? `Fill in ${[!(Number.isFinite(Number(f.amount)) && f.amount.trim() !== '') && 'the number', !f.by.trim() && 'by whom', !f.reason.trim() && 'the reason'].filter(Boolean).join(', ')}.` : '';
   const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
     try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim(), unit: cur }); } catch (err) { setError(err?.message || 'go/inspire could not save this number.'); }
+    setBusy(false);
   };
   const field = (key, label, props = {}) => (
     <label className="block text-caption font-semibold text-text-secondary">{label}
@@ -35,7 +42,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
       <div className="space-y-3">
         <p className="text-sm text-text-secondary">Current number <span data-panel-amount="" className="ms-1 text-lg font-extrabold text-text-primary">{text}</span></p>
         <div>
-          <p className="text-caption font-semibold text-text-primary">How did I calculate it</p>
+          <p className="text-caption font-semibold text-text-primary">How we got this number</p>
           <div className="mt-1 space-y-1 text-caption text-text-secondary">
             {yearly?.manual ? <p>{`Set by ${yearly.manual.by}: ${yearly.manual.reason}`}</p>
               : Array.isArray(yearly?.parts) && yearly.parts.length ? yearly.parts.map((p) => (
@@ -63,7 +70,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          {manual ? <button data-variant="secondary" type="button" disabled={!ok} onClick={save} className={`${BTN} disabled:opacity-50`}>Save</button> : (
+          {manual ? <SaveButton busy={busy} disabled={!ok} why={missing} onClick={save} className={`${BTN} inline-flex items-center gap-1.5 disabled:opacity-50`}>Save</SaveButton> : (
             <>
               <button data-variant="secondary" type="button" onClick={onKeep} className={BTN}>Keep this number</button>
               {onSave && <button data-variant="secondary" type="button" onClick={() => setManual(true)} className={BTN}>Let me add manually</button>}

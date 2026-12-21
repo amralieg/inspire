@@ -34,7 +34,7 @@ function mount(app) {
 async function openMap() {
   const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount });
   await ui.page.setViewportSize({ width: 1440, height: 900 });
-  await toView(ui.page, 'Overview');
+  await toView(ui.page, 'Value Map');
   const map = ui.page.getByRole('region', { name: 'Value map' });
   await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
   return { ui, page: ui.page, map, point: (no) => map.locator(`[data-map-point][data-use-case-no="${shown(no)}"]`) };
@@ -92,7 +92,7 @@ test('4: clicking a valued point opens that use case in the Use cases view; a po
     const list = page.getByRole('region', { name: 'Use case list' });
     await list.locator('[data-use-case-no="N01-U02"]').first().waitFor({ state: 'visible', timeout: 10000 });
     await page.getByRole('button', { name: 'Close the reader' }).click(); // REQ-511 A6: the opened use case sits in the reader over the right of the page and covers the map
-    await toView(page, 'Overview');
+    await toView(page, 'Value Map');
     await page.getByRole('region', { name: 'Value map' }).locator(`[data-map-point][data-use-case-no="${shown('N01-U04')}"]`).click();
     const target = list.locator('[data-use-case-no="N01-U04"]').first();
     await target.waitFor({ state: 'visible', timeout: 10000 });

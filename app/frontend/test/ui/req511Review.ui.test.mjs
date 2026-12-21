@@ -1,8 +1,8 @@
 // REQ-511 / REQ-512 Review fail-first: the Review list as wireframe A6 (~/claude/inspire/wireframes/req511_review_A6.html).
 // Contract: each use case is one row [data-use-case-row] in region "Use case list" (data-use-case-no / data-use-case-id kept), in this column order:
-// tick | # | favourite | name (>= 17px, Rename pencil, statement, chips) | Build MVP | Generate docs | score box [data-score-box] | value box [data-value-box].
+// tick | # | favourite | name (>= 17px, Rename pencil, statement, chips) | Build MVP | Strategy Docs | score box [data-score-box] | value box [data-value-box].
 // No Domain or MVP column. Headers are buttons with aria-sort (#, Use case, MVP, Docs, Score, Value); Docs sorts by docs_generated_at (R3 field, mocked). An empty value box is the dashed [data-value-calculate].
-// Ticking rows shows role=toolbar "Actions for the selected use cases" with Build MVP / Generate docs and Clear.
+// Ticking rows shows role=toolbar "Actions for the selected use cases" with Build MVP / Strategy Docs and Clear.
 // The run box [data-run-box] (region "This run") holds the run name and [data-run-total-value]; there is no Build next panel, and the run name/total hooks ([data-run-heading], [data-run-header-value]) only live inside the run box.
 // A row click opens the reader [data-review-reader] with the full use case. Nothing overlaps at 1440 and 1280, and no max-width cap below 1300px.
 import test from 'node:test';
@@ -77,22 +77,22 @@ test('1: every use case is one row with its number and id, the name is at least 
   } finally { await ui.close(); }
 });
 
-test('2: A6 column order: name, Build MVP, Generate docs, score box, value box on one line; no Domain or MVP status column', async () => {
+test('2: A6 column order: name, Build MVP, Strategy Docs, score box, value box on one line; no Domain or MVP status column', async () => {
   const { ui, page, row, list } = await openReview();
   try {
     const r = row('N01-U02');
     const name = await box(r.locator('[data-row-name]'));
     const build = await box(r.getByRole('button', { name: /^Build MVP$/ }));
-    const docs = await box(r.getByRole('button', { name: /^Generate docs$/ }));
+    const docs = await box(r.getByRole('button', { name: /^Strategy Docs$/ }));
     const score = await box(r.locator('[data-score-box]'));
     const value = await box(r.locator('[data-value-box]'));
-    // REQ-516 (A7, Amr 14:45Z): Generate docs sits under Build MVP in one column, not beside it.
+    // REQ-516 (A7, Amr 14:45Z): Strategy Docs sits under Build MVP in one column, not beside it.
     assert.ok(name.x + name.width <= build.x, 'Build MVP is right of the name');
-    assert.ok(build.y + build.height <= docs.y + 1 && Math.abs(build.x - docs.x) <= 2, 'Generate docs is under Build MVP');
-    assert.ok(Math.max(build.x + build.width, docs.x + docs.width) <= score.x, 'the score box is right of Build MVP and Generate docs');
+    assert.ok(build.y + build.height <= docs.y + 1 && Math.abs(build.x - docs.x) <= 2, 'Strategy Docs is under Build MVP');
+    assert.ok(Math.max(build.x + build.width, docs.x + docs.width) <= score.x, 'the score box is right of Build MVP and Strategy Docs');
     assert.ok(score.x + score.width <= value.x, 'the value box is right of the score box');
     const mid = (b) => b.y + b.height / 2;
-    for (const [label, b] of [['Build MVP', build], ['Generate docs', docs], ['value box', value]]) {
+    for (const [label, b] of [['Build MVP', build], ['Strategy Docs', docs], ['value box', value]]) {
       assert.ok(Math.abs(mid(b) - mid(score)) <= score.height / 2, `${label} sits on the same line as the score box`);
     }
     assert.ok(build.y >= name.y - 40 && build.y < name.y + name.height + 40, 'Build MVP is in its own column, not stacked under the name');
@@ -122,7 +122,7 @@ test('3: the Rename pencil edits the name inline; Enter POSTs the new name and t
   } finally { await ui.close(); }
 });
 
-test('4: the row Build MVP opens the Genie MVP wizard and the row Generate docs opens Generate documents for that use case', async () => {
+test('4: the row Build MVP opens the Genie MVP wizard and the row Strategy Docs opens Strategy Docs for that use case', async () => {
   const { ui, page, row } = await openReview();
   try {
     await row('N01-U02').getByRole('button', { name: /^Build MVP$/ }).click();
@@ -130,9 +130,9 @@ test('4: the row Build MVP opens the Genie MVP wizard and the row Generate docs 
     await wizard.waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
     await wizard.waitFor({ state: 'hidden' });
-    // REQ-562: N01-U03 has docs made, so the same button says Re-generate docs.
-    await row('N01-U03').getByRole('button', { name: /^Re-generate docs$/ }).click();
-    const docs = page.getByRole('dialog', { name: 'Generate documents' });
+    // REQ-562: N01-U03 has docs made, so the same button says Update Strategy Docs.
+    await row('N01-U03').getByRole('button', { name: /^Update Strategy Docs$/ }).click();
+    const docs = page.getByRole('dialog', { name: 'Strategy Docs' });
     await docs.waitFor({ timeout: 10000 });
     assert.match(await docs.innerText(), /Segment shoppers|1 use case/);
   } finally { await ui.close(); }
@@ -175,7 +175,7 @@ test('6: Score and Value headers sort the rows both ways and say so in aria-sort
   } finally { await ui.close(); }
 });
 
-test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and Clear, and no Calculate for all (REQ-467); Clear hides it', async () => {
+test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Strategy Docs and Clear, and no Calculate for all (REQ-467); Clear hides it', async () => {
   const { ui, page, row } = await openReview();
   try {
     await row('N01-U02').getByRole('checkbox').first().check();
@@ -183,7 +183,7 @@ test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and
     const bar = page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
     await bar.waitFor({ timeout: 10000 });
     assert.match(await bar.innerText(), /2 selected/);
-    for (const name of [/^Build MVP for 2/, /^Generate docs for 2/, /^Clear/]) await bar.getByRole('button', { name }).waitFor();
+    for (const name of [/^Build MVP for 2/, /^Strategy Docs for 2/, /^Clear/]) await bar.getByRole('button', { name }).waitFor();
     // REQ-784 (reverses REQ-467): the bar has Calculate value for N; there is still no global progress bar.
     assert.equal(await bar.getByRole('button', { name: /^Calculate value for 2/ }).count(), 1, 'bulk Calculate button');
     assert.equal(await page.locator('[data-bulk-bg]').count(), 0, 'no global value progress bar');
