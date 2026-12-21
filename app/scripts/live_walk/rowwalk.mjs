@@ -92,3 +92,14 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
 export function main(spec, metaUrl) {
   if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(metaUrl)) return runSpec(spec);
 }
+
+// The session may still be discovering: reload the Review page until its first use case row shows (up to 25 min).
+export async function untilFinished(page, session, ms = 1500000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    await page.goto(page.url().split('#')[0] + `#/review/${session}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 }).then(() => true, () => false)) return true;
+    if (Date.now() > end) return false;
+    await page.waitForTimeout(30000);
+  }
+}
