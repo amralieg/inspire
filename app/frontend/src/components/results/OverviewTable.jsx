@@ -18,7 +18,8 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState({ key: 'id', dir: 'asc' });
   const rows = useMemo(() => (allUseCases || []).map((uc) => ({
-    uc, id: displayId(trackingIdOf(uc)), // REQ-569: the ID reads AIx-UCx, as in the workbook domain: domainOf(uc), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc), value: valueOf ? valueOf(uc) : null,
+    // REQ-569: the ID reads AIx-UCx, as in the workbook
+    uc, id: displayId(trackingIdOf(uc)), domain: domainOf(uc), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc), value: valueOf ? valueOf(uc) : null,
   })), [allUseCases, valueOf]);
   const sorted = useMemo(() => {
     const col = COLUMNS.find((c) => c.key === sort.key);

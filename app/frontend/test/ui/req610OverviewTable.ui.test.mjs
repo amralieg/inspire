@@ -42,6 +42,40 @@ test('REQ-610: the Overview table has the five columns, sorts by clicking a head
   }
 });
 
+// The fixture's real values: Customer holds N01-U01..U04, Supply holds N02-U01..U02; scores are SCORES in req512Support.
+const FIXTURE = [
+  ['Predict churn', 'Customer', '7.4'], ['Score upsell', 'Customer', '8.1'], ['Segment shoppers', 'Customer', '5.2'],
+  ['Price elasticity', 'Customer', '6.0'], ['Forecast stock', 'Supply', '9.0'], ['Spot late suppliers', 'Supply', '4.5'],
+];
+
+test('REQ-610 content: every row shows its real domain, name and score; name and score sorts give the exact order; search narrows to a strict subset', async () => {
+  const ui = await open();
+  const { page } = ui;
+  try {
+    const table = page.locator('[data-overview-table]');
+    const names = await column(page, 2);
+    const domains = await column(page, 1);
+    const scores = await column(page, 3);
+    assert.equal(names.length, FIXTURE.length);
+    assert.ok(names.filter((n) => n !== '-').length >= 2 && domains.filter((d) => d !== '-').length >= 2 && scores.filter((s) => s !== '-').length >= 2, 'at least 2 rows carry real cells');
+    assert.ok(new Set(names).size >= 2 && new Set(domains).size >= 2 && new Set(scores).size >= 2, 'the cells hold distinct values');
+    names.forEach((n, i) => assert.deepEqual([n, domains[i], scores[i]], FIXTURE.find((f) => f[0] === n), `row ${i} shows its fixture values`));
+    await table.locator('[data-sort="name"]').click();
+    assert.deepEqual(await column(page, 2), ['Forecast stock', 'Predict churn', 'Price elasticity', 'Score upsell', 'Segment shoppers', 'Spot late suppliers']);
+    await table.locator('[data-sort="score"]').click();
+    assert.deepEqual(await column(page, 3), ['9.0', '8.1', '7.4', '6.0', '5.2', '4.5']);
+    assert.deepEqual(await column(page, 2), ['Forecast stock', 'Score upsell', 'Predict churn', 'Price elasticity', 'Segment shoppers', 'Spot late suppliers']);
+    await page.locator('[data-overview-search]').fill('CHURN');
+    assert.deepEqual(await column(page, 2), ['Predict churn']);
+    await page.locator('[data-overview-search]').fill('supply');
+    const shown = await column(page, 2);
+    assert.ok(shown.length > 0 && shown.length < FIXTURE.length, 'search shows fewer rows than all');
+    assert.deepEqual(shown, ['Forecast stock', 'Spot late suppliers']);
+  } finally {
+    await ui.close();
+  }
+});
+
 // The IDs of the Use cases sheet's rows (the second sheet, after the Summary), in workbook order, read from the downloaded file.
 const sheetIds = async (download, ids) => {
   const zip = await JSZip.loadAsync(await readFile(await download.path()));
