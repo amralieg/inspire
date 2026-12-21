@@ -6,3 +6,11 @@ Target App: inspire-walk-c130b4 (my-aws). Fixture: schema c131w2_fx (orders, cus
 | Run | Date (UTC) | State |
 |---|---|---|
 | my-aws 258595063793835 | 2026-12-21 | submitted (399/537 need --mvp-url; MVP run 973336442799674 still RUNNING) |
+
+## Batch 2b (backend rows REQ-359 439 460 479 483)
+
+Script: app/scripts/live_walk/walkbatch2b.mjs. Same App and session.
+
+| Run | State |
+|---|---|
+| my-aws 316333937444116 | submitted |
