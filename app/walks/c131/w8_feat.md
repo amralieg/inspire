@@ -7,3 +7,4 @@ REQ-137 ALREADY-ON-DEV app/frontend/test/ui/c132_req137.ui.test.mjs (imports dat
 Local run: only the backend wrapper (1 pass); shell and frontend wrappers need npm ci, proof is the serverless run below.
 RESULT local d(3acf1eb3cd): c132_req008.test.mjs + c132_req110.test.mjs 11 pass 0 fail (shell web, node --test); c132_req137.ui.test.mjs 3 pass 0 fail (frontend); c132_req102.test.js 1 pass 0 fail (backend). GitHub CI of the commit is still the suite proof for these three suites (serverless refuses them).
 RUN py 965425945936261 (my-gcp): c47pin_req030_test.py, result below when it ends
+RESULT run 965425945936261 (my-gcp, 3acf1eb3cd): SUCCESS for app/agent/tests/unit/c47pin_req030_test.py (REQ-030)
