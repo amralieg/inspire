@@ -1,5 +1,5 @@
 // REQ-046 live walk: a Vibe rebuild publishes the parts of the ask it met and lists each ask it could not meet (no whole-build hold).
-// Usage (through submit_walk.py): walk046.mjs c129b6 -- --session ID --database cat.schema --warehouse ID [--uc N01-U01] [--max-min 60]
+// Usage (through submit_walk.py): walk046.mjs c129b6 -- --session ID --database cat.schema --warehouse ID --uc <use case id of that session, e.g. AI036UC001> [--max-min 60]
 // Steps: V1 first build -> built; V2 vibe rebuild with one met ask and one ask no App can meet -> status is built (not vibe_not_met), the met part is on the new version, the unmet ask is listed.
 import { writeFileSync } from 'node:fs';
 import { args, results, APP } from './walklib.mjs';
@@ -16,7 +16,8 @@ async function api(method, path, body) {
   return { status: r.status, ok: r.ok, json, text: text.slice(0, 300) };
 }
 const until = async (what, fn) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > MAX_MS) throw new Error(`timed out waiting for ${what}`); await sleep(15000); } };
-const uc = a.uc || 'N01-U01';
+if (!a.uc) { console.log('FAIL V_error --uc is required: use case ids are AI<nnn>UC<nnn> per session, never a fixed id'); process.exit(2); }
+const uc = a.uc;
 const dbq = () => q({ session_id: a.session, inspire_database: a.database, warehouse_id: a.warehouse, use_case_id: uc });
 const appName = `walk046-${Date.now().toString(36)}`;
 const specOf = (vibes) => ({ use_case_id: uc, use_case_name: 'REQ-046 walk', vibes, config: { warehouse_id: a.warehouse }, outputs: { app: true, app_name: appName, app_access: 'sp', dashboard: false, genie_space: false } });
