@@ -291,6 +291,9 @@ def busy_protected_runs(w, app_name):
 OWNED_CLEANUP = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "live_walk" / "owned_cleanup.py"
 sys.path.insert(0, str(OWNED_CLEANUP.parent))
 import owned_cleanup
+sys.path.insert(0, str(OWNED_CLEANUP.parents[1]))
+import scratch_sweep  # REQ-1479
+from walk_teardown import api_for_sdk
 
 
 def app_exists(w, name):
@@ -515,6 +518,10 @@ def run_install(args, w, app_name, work):
         busy = busy_protected_runs(w, app_name)
         if busy:
             raise SystemExit(f"{len(busy)} run(s) of a watched App service principal are active; not installing")
+        try:  # REQ-1479: a workspace at its App limit refuses the install's create; free the stale walk Apps this account owns first
+            scratch_sweep.make_room(api_for_sdk(w), log=say)
+        except Exception as exc:  # noqa: BLE001 - the sweep is best effort; the install then fails on its own limit error
+            say(f"stale walk App sweep skipped: {str(exc)[:160]}")
         prep(w, args.tag, folder, app_name, work, online=args.online, whole=args.whole, unzip=args.unzip, tag_links=args.tag_links,
              remote_stage=args.remote_stage, remote_files=tuple(n for n in args.remote_files.split(",") if n))
         run_id = submit(w, args.tag, folder, app_name, online=args.online)
