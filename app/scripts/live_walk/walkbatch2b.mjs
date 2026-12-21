@@ -1,7 +1,7 @@
 // Batch 2b walk (D-G37-2): backend rows closed by the installed App itself. Each step makes the page do the action (or the App API call the page makes, in the signed-in walk browser) and reads the App's answer.
 // Usage: node walkbatch2b.mjs --out OUT --session <run id> [--only REQ-359,...]. Nothing is built, installed or uninstalled: a dialog is opened and cancelled, reads are GETs.
 import { args, settle, APP } from './walklib.mjs';
-import { runRows } from './walkrows.mjs';
+import { runRows, openBuild } from './walkrows.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 
 // The inspire_database and warehouse_id the page itself sends: read from its own first /api/inspire request that carries them.
@@ -70,21 +70,7 @@ const STEPS = {
     c.ok(proven, 'no Uninstall dialog showed the shared-use-case warning (no installed App shared by two use cases), nothing proven');
   },
   'REQ-479': async (page, a, c) => { // the Build plan asks for no grant the App's service principal could have had up front; one deduped message otherwise
-    const plans = [];
-    page.on('response', async (r) => { if (new URL(r.url()).pathname === '/api/inspire/implement/plan') plans.push(await r.json().catch(() => null)); });
-    await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    const all = page.getByText(/^Show all \d+/).first(); if (await all.isVisible().catch(() => false)) await all.click();
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().check().catch(async () => { await page.getByRole('checkbox', { name: UC_SELECT }).first().evaluate((e) => e.click()); });
-    await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
-    const d = page.locator('[role=dialog]').first(); await d.waitFor({ timeout: 30000 });
-    for (let i = 0; i < 6 && !plans.length; i++) {
-      const next = d.getByRole('button', { name: /^Next/ }).first();
-      if (!(await next.count())) break;
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return !b || !b.disabled; }, null, { timeout: 120000 }).catch(() => {});
-      await next.click().catch(() => {}); await page.waitForTimeout(4000);
-    }
-    for (let i = 0; i < 30 && !plans.length; i++) await page.waitForTimeout(2000); // the plan is asked on the last step, after its checks
+    const { dialog: d, plans } = await openBuild(page, a);
     c.ok(plans.length > 0 && plans[plans.length - 1], 'the Build dialog made no implement/plan call, nothing proven');
     const s = plans[plans.length - 1]?.summary || {};
     const text = await d.innerText();
@@ -96,21 +82,7 @@ const STEPS = {
     c.note(`plan summary keys ${Object.keys(s).join(',')}; grants ${grants.length}; recipients ${recipients.length}`);
   },
   'REQ-483': async (page, a, c) => { // the plan's App-read record never blocks Build, and names tables (or scope views) the user can grant
-    const plans = [];
-    page.on('response', async (r) => { if (new URL(r.url()).pathname === '/api/inspire/implement/plan') plans.push(await r.json().catch(() => null)); });
-    await page.goto(`${APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    const all = page.getByText(/^Show all \d+/).first(); if (await all.isVisible().catch(() => false)) await all.click();
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().check().catch(async () => { await page.getByRole('checkbox', { name: UC_SELECT }).first().evaluate((e) => e.click()); });
-    await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
-    const d = page.locator('[role=dialog]').first(); await d.waitFor({ timeout: 30000 });
-    for (let i = 0; i < 6 && !plans.length; i++) {
-      const next = d.getByRole('button', { name: /^Next/ }).first();
-      if (!(await next.count())) break;
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return !b || !b.disabled; }, null, { timeout: 120000 }).catch(() => {});
-      await next.click().catch(() => {}); await page.waitForTimeout(4000);
-    }
-    for (let i = 0; i < 30 && !plans.length; i++) await page.waitForTimeout(2000);
+    const { dialog: d, plans } = await openBuild(page, a);
     c.ok(plans.length > 0 && plans[plans.length - 1], 'no implement/plan call, nothing proven');
     const text = await d.innerText();
     const build = d.getByRole('button', { name: /^(Re)?build( MVP)?$|^Start build$/i });

@@ -2,7 +2,7 @@
 // Usage: node walkbatch2.mjs --out OUT --session <run id> --tables cat.sch.orders,cat.sch.customers [--col customer_id] [--mvp-url <MVP App url>] [--uc <use case title>] [--only REQ-376,...]
 // A row is PASS only when its step has no failure and the page logged no console error, page error or 4xx/5xx, at 1440x900 and 1280x800. Writes OUT/results.json, OUT/batch2_result.tsv, OUT/shots/<REQ>.png.
 import { args, openContext, settle, APP } from './walklib.mjs';
-import { runRows } from './walkrows.mjs';
+import { runRows, openBuild } from './walkrows.mjs';
 import { checkSpec } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 import { spec as s481 } from './walk481.mjs';
@@ -62,7 +62,9 @@ async function reviewList(page, a) {
 const STEPS = {
   'REQ-361': async (page, a, c) => { // Data Management: two sections, Relationships first, Data filter second
     await openDataManagement(page, a);
-    await c.visible(page.getByText(/Data Management/i), 'no section or step named Data Management');
+    const dm = page.locator('[data-data-management]');
+    await c.visible(dm.getByText('Relationships', { exact: true }).first(), 'Data Management has no Relationships heading');
+    await c.visible(dm.getByText('Data filter', { exact: true }).first(), 'Data Management has no Data filter heading');
     const order = await page.evaluate(() => { const r = document.querySelector('[data-relationships]'); const f = document.querySelector('[data-section="data-filter"]'); return r && f ? (r.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING ? 'relationships-then-filter' : 'filter-then-relationships') : `missing relationships=${!!r} filter=${!!f}`; });
     c.ok(order === 'relationships-then-filter', `section order: ${order}`);
     c.note(order);
@@ -158,21 +160,7 @@ const STEPS = {
   'REQ-481': (page, a, c) => spec(page, s481, a, c),
   'REQ-482': (page, a, c) => spec(page, s482, a, c),
   'REQ-483': async (page, a, c) => { // Build is never blocked by app read access (dialog opened, never submitted)
-    await reviewList(page, a);
-    const title = a.uc;
-    const cb = title ? page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) : page.getByRole('checkbox', { name: UC_SELECT }).first();
-    await cb.check().catch(async () => { await cb.evaluate((e) => e.click()); });
-    await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
-    const d = page.locator('[role=dialog]').first();
-    await d.waitFor({ timeout: 30000 });
-    for (let i = 0; i < 6; i++) {
-      const build = d.getByRole('button', { name: /^(Re)?build( MVP)?$|^Start build$/i });
-      if (await build.count()) break;
-      const next = d.getByRole('button', { name: /^Next/ }).first();
-      if (!(await next.count())) break;
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return !b || !b.disabled; }, null, { timeout: 120000 }).catch(() => {});
-      await next.click().catch(() => {}); await page.waitForTimeout(3000);
-    }
+    const { dialog: d } = await openBuild(page, a);
     const text = await d.innerText();
     const build = d.getByRole('button', { name: /^(Re)?build( MVP)?$|^Start build$/i });
     c.ok((await build.count()) > 0, 'the summary step with a Build button was not reached, nothing proven');
@@ -216,14 +204,14 @@ const STEPS = {
     await page.goto(`${APP}/#/home`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await settle(page, 3000);
     const LABEL = 'Tune values from the data go/inspire processed';
-    await page.getByRole('button', { name: /Settings/ }).first().click({ timeout: 20000 });
+    await page.locator('[data-tour="settings"]').first().click({ timeout: 20000 }); await page.getByRole('menuitem', { name: /Settings/ }).first().click({ timeout: 20000 });
     const box = page.getByRole('checkbox', { name: LABEL });
     await box.waitFor({ timeout: 30000 });
     const start = await box.isChecked();
     try {
       await box.setChecked(!start); await settle(page, 1500);
       await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 3000);
-      await page.getByRole('button', { name: /Settings/ }).first().click({ timeout: 20000 });
+      await page.locator('[data-tour="settings"]').first().click({ timeout: 20000 }); await page.getByRole('menuitem', { name: /Settings/ }).first().click({ timeout: 20000 });
       const again = page.getByRole('checkbox', { name: LABEL }); await again.waitFor({ timeout: 30000 });
       c.ok((await again.isChecked()) === !start, 'the changed setting did not survive a reload');
     } finally { // D-33: put the setting back
