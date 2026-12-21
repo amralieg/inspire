@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>REQ-1542 Value page and wizard: 3 wireframe options</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--primary:#D42A15;--primary-h:#BC2412;--bg:#F7F7F8;--surface:#fff;--border:rgba(0,0,0,.10);--t1:#1b1b1d;--t2:#555a62;--ok:#22C55E;--okbg:#e8f8ee;--tint:rgba(255,54,33,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;font-size:14px}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px}
+h1{font-size:18px;margin:0 0 2px}.sub{color:var(--t2);font-size:13px}
+.tabs{display:flex;gap:8px;padding:12px 24px 0}.tab{border:1px solid var(--border);background:var(--surface);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-weight:600;color:var(--t2)}
+.tab[aria-selected=true]{color:var(--primary);border-bottom-color:var(--surface);box-shadow:inset 0 2px 0 var(--primary)}
+.why{margin:0 24px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);font-size:13px}.why b{color:var(--primary)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px 24px}.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--t2)}
+.chip[aria-current=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.stage{margin:0 24px 32px;border:1px dashed #b8bcc4;border-radius:10px;background:#fff;min-height:420px;padding:20px}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:6px 12px;font-size:14px;color:var(--t2);cursor:pointer}
+.btn.p{background:#D42A15;color:#fff;border-color:#D42A15;font-weight:600}.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:center}.sp{flex:1}.card{border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--surface)}
+.grid{display:grid;gap:12px}.g3{grid-template-columns:repeat(3,1fr)}.mut{color:var(--t2);font-size:13px}
+.rail{display:flex;gap:20px}.rail ol{list-style:none;margin:0;padding:0;width:200px;flex:none}.rail li{padding:6px 8px;border-left:3px solid var(--border);color:var(--t2);font-size:13px}
+.rail li.on{border-color:var(--primary);color:var(--t1);font-weight:600;background:var(--tint)}.rail li.done{border-color:var(--ok)}
+.main{flex:1}.side{width:210px;flex:none}.bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--primary)}
+.big{font-size:26px;font-weight:700}.q{font-size:22px;font-weight:600;margin:6px 0 14px}.modal{border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:16px;max-width:900px;margin:auto;background:#fff}
+.lbl{font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}.tag{font-size:12px;background:var(--okbg);padding:2px 8px;border-radius:999px}
+.fld{border:1px solid var(--border);border-radius:6px;padding:8px;margin:4px 0;background:#fcfcfd}.acc>summary{cursor:pointer;font-weight:600;padding:8px 0}
+</style></head><body>
+<header><h1>Value page and value wizard: pick a layout (REQ-1542)</h1>
+<div class="sub">Wireframes only, sample data. Click the tabs for options, then the step chips or Back / Next to walk each flow. No product code changed.</div></header>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="why" id="why"></div>
+<div class="nav" id="nav"></div>
+<div class="stage" id="stage" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+var STEPS=['Data','Kinds','Each kind','Market and public data','Your adjustments','Over time and cost','Value story','Terms and accept'];
+var Q=['Which records should we count to work out the value?','In what ways will this use case make or save money?','How big is the late-delivery cost for one record?','Market and customer factors','Is there anything we did not consider?','How fast will the value arrive, and what will it cost?','Does this story describe the value the way you would?','Accept the value'];
+var CASES=[['Late delivery alerts','$420,000'],['Duplicate record cleanup','$185,000'],['Stock level forecast','$610,000'],['Unusual transaction check','$95,000']];
+var OPTS={
+A:{name:'A. Side steps with a live value box (recommended)',why:'<b>Why:</b> Same 8 steps as today, but a side list shows where you are and a running total stays in view. <b>Trade-off:</b> needs a wide window; narrow screens fold the side list away.'},
+B:{name:'B. One page, sections that open',why:'<b>Why:</b> Every step is a section on one page, so people can jump and see all answers at once. <b>Trade-off:</b> a long page, and it is easier to skip a step.'},
+C:{name:'C. One question at a time',why:'<b>Why:</b> Big plain question per screen, easiest for first-time users. <b>Trade-off:</b> more clicks, and little overview of the whole value.'}};
+var SCREENS=['Value page (entry)'].concat(STEPS.map(function(s,i){return 'Step '+(i+1)+': '+s})).concat(['Running: 3 of 12','Result page']);
+var opt='A',scr=0;
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+function stepBody(i){
+ var b=[
+ '<div class="fld">Table: deliveries (2.4M rows)</div><div class="fld">Filter: last 12 months</div><div class="mut">After the filter: 1,180,000 records</div>',
+ '<div class="fld"><label><input type="checkbox" checked> Fewer refunds</label></div><div class="fld"><label><input type="checkbox" checked> Faster handling</label></div><div class="fld"><label><input type="checkbox"> Other savings</label></div>',
+ '<div class="mut">Kind 1 of 2: Fewer refunds</div><div class="fld">Cost for one record: <b>$12</b> <input type="range" value="40"></div><div class="mut">Running total: $420,000 per year</div>',
+ '<div class="fld"><label><input type="checkbox" checked> Include fuel price</label><br><input type="range" value="30"></div><div class="fld"><label><input type="checkbox"> Include customer growth</label></div>',
+ '<div class="fld">Anything we missed? <br><textarea rows="3" style="width:100%">Peak season costs about 10% more.</textarea></div>',
+ '<div class="fld">Ramp up: <b>6 months</b> &nbsp; One-off cost: <b>$40,000</b> &nbsp; Yearly cost: <b>$15,000</b></div>',
+ '<div class="card">We count 1,180,000 records from the last 12 months. Each late delivery costs about $12 in refunds. With alerts, 35% are avoided, worth about $420,000 per year.</div>',
+ '<div class="card"><label><input type="checkbox"> I accept this value and the terms</label></div><div class="mut" id="hint">Tick accept to proceed</div>'];
+ return b[i]}
+function frame(n,body,tot){return '<div class="modal">'+body+'</div>'}
+function foot(i,mode){return '<div class="row" style="margin-top:14px"><span class="mut">'+(mode==='calc'?'':'Calculating...')+'</span><span class="sp"></span><button class="btn" data-go="-1">Back</button>'+(i<8?'<button class="btn" data-go="calc">Calculate now</button><button class="btn p" data-go="1">Next</button>':'<button class="btn p" data-go="1">Accept and save</button>')+'</div>'}
+function entry(){var h='<div class="row"><div><div class="big">Value</div><div class="mut">Total value of all use cases: $1,310,000 per year</div></div><span class="sp"></span><button class="btn p" data-go="1">Calculate value for all</button></div><div class="grid g3" style="margin-top:14px">';
+ CASES.forEach(function(c,i){h+='<div class="card"><b>'+c[0]+'</b><div class="mut">Value of this use case</div><div class="big">'+(i<3?c[1]:'Not estimated')+'</div><div class="mut">'+(i<3?'Per year':'No value yet')+'</div><div class="row" style="margin-top:8px"><button class="btn" data-go="1">'+(i<3?'Calculate again':'Calculate value')+'</button>'+(i<3?'<button class="btn">Edit</button>':'')+'</div></div>'});
+ return h+'</div>'}
+function running(){return '<div class="modal"><div class="lbl">Calculating value</div><div class="q">Use case 3 of 12</div><div class="bar"><i style="width:25%"></i></div><div class="mut" style="margin-top:8px">Done: Late delivery alerts, Duplicate record cleanup. Now: Stock level forecast.</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn">Cancel</button><button class="btn p" data-go="1">Show result</button></div></div>'}
+function result(){var h='<div class="row"><div><div class="lbl">Total per year</div><div class="big">$1,310,000</div><div class="mut">12 of 12 use cases done. Costs per year: $60,000</div></div><span class="sp"></span><button class="btn">Edit</button><button class="btn p" data-go="reset">Close</button></div><div class="grid g3" style="margin-top:14px">';
+ CASES.slice(0,3).forEach(function(c){h+='<div class="card"><b>'+c[0]+'</b><div class="mut">Value of this use case</div><div class="big">'+c[1]+'</div><div class="mut">Per year</div></div>'});return h+'</div>'}
+function render(){
+ var s=document.getElementById('stage'),i=scr,html;
+ if(i===0)html=entry();else if(i===9)html=running();else if(i===10)html=result();
+ else{var k=i-1,n=STEPS.length;
+  var inner='<div class="lbl">Step '+(k+1)+' of '+n+' - '+STEPS[k]+'</div>';
+  if(opt==='A'){var ol='<ol aria-label="Steps">'+STEPS.map(function(t,j){return '<li class="'+(j===k?'on':j<k?'done':'')+'">'+(j+1)+'. '+t+'</li>'}).join('')+'</ol>';
+   html='<div class="modal"><div class="rail">'+ol+'<div class="main"><div class="q">'+Q[k]+'</div>'+stepBody(k)+'</div><div class="side card"><div class="lbl">Value so far</div><div class="big">$420,000</div><div class="mut">per year</div><div class="bar" style="margin-top:8px"><i style="width:'+((k+1)/n*100)+'%"></i></div><div class="mut">Step '+(k+1)+' of '+n+'</div></div></div>'+foot(k+1)+'</div>'}
+  else if(opt==='B'){html='<div class="modal"><div class="row"><b>Late delivery alerts</b><span class="sp"></span><span class="tag">Value so far $420,000 per year</span></div>'+STEPS.map(function(t,j){return '<details class="acc" '+(j===k?'open':'')+'><summary>'+(j+1)+'. '+t+(j<k?' <span class="tag">done</span>':'')+'</summary>'+(j===k?'<div class="q" style="font-size:16px">'+Q[j]+'</div>'+stepBody(j):'<div class="mut">Click a step chip above to open it.</div>')+'</details>'}).join('')+foot(k+1)+'</div>'}
+  else{html='<div class="modal" style="max-width:640px;text-align:center"><div class="bar"><i style="width:'+((k+1)/n*100)+'%"></i></div>'+inner+'<div class="q" style="font-size:26px">'+Q[k]+'</div><div style="text-align:left">'+stepBody(k)+'</div><div class="mut" style="margin-top:10px">Value so far: $420,000 per year</div>'+foot(k+1)+'</div>'}}
+ s.innerHTML=html;
+ document.getElementById('nav').innerHTML='';
+ SCREENS.forEach(function(t,j){var c=el('button','chip',t);c.setAttribute('aria-current',j===scr);c.onclick=function(){scr=j;render()};document.getElementById('nav').appendChild(c)});
+ s.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){var g=b.getAttribute('data-go');
+  if(g==='reset')scr=0;else if(g==='calc')scr=9;else scr=Math.max(0,Math.min(10,scr+(+g)));
+  render()}});
+}
+function tabs(){var t=document.getElementById('tabs');t.innerHTML='';Object.keys(OPTS).forEach(function(k){var b=el('button','tab',OPTS[k].name+(k==='A'?'':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',k===opt);b.onclick=function(){opt=k;scr=0;tabs();render()};t.appendChild(b)});document.getElementById('why').innerHTML=OPTS[opt].why}
+tabs();render();
+})();
+</script></body></html>
