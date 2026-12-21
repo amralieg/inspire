@@ -75,56 +75,88 @@ class JobSpec(unittest.TestCase):
 
 
 class FakeWorkspace:
-    """A workspace with Apps and jobs; api(method, path, body) is the injected REST call and records every delete."""
-    def __init__(self, apps=(), jobs=()):
-        self.apps = {n: c for n, c in apps}
-        self.jobs = {str(i): c for i, c in jobs}
+    """A workspace with every kind of asset; api(method, path, body) is the injected REST call and records every delete."""
+    LISTS = {"/api/2.0/apps": ("apps", "name"), "/api/2.1/jobs/list": ("jobs", "job_id"), "/api/2.0/genie/spaces": ("spaces", "space_id"),
+             "/api/2.0/lakeview/dashboards": ("dashboards", "dashboard_id"), "/api/2.0/alerts": ("results", "id")}
+
+    def __init__(self):
+        self.items = {path: {} for path in self.LISTS}
         self.deletes = []
 
+    def add(self, path, ident, **fields):
+        self.items[path][str(ident)] = {self.LISTS[path][1]: ident, **fields}
+
     def __call__(self, method, path, body=None):
-        if method == "GET" and path.startswith("/api/2.0/apps"):
-            return {"apps": [{"name": n, "creator": c} for n, c in self.apps.items()]}
-        if method == "GET" and path.startswith("/api/2.1/jobs/list"):
-            return {"jobs": [{"job_id": int(i), "creator_user_name": c} for i, c in self.jobs.items()]}
+        base = path.split("?")[0]
         if method == "GET":
-            return {}
+            return {self.LISTS[base][0]: list(self.items[base].values())} if base in self.LISTS else {}
         self.deletes.append((method, path, body))
-        if path.startswith("/api/2.0/apps/"):
-            self.apps.pop(path.rsplit("/", 1)[1])
-        if path == "/api/2.1/jobs/delete":
-            self.jobs.pop(str(body["job_id"]))
+        for listed, (_, idf) in self.LISTS.items():
+            ident = str(body["job_id"]) if body and "job_id" in body else path.rsplit("/", 1)[1]
+            if ident in self.items[listed] and (path.startswith(listed.replace("/list", "")) or listed.endswith("jobs/list") and "jobs" in path):
+                del self.items[listed][ident]
         return {}
 
 
+WALK = "lifecycle_20261221T010000Z"
+SID = "7f3a9c1e2b44"
+
+
 class WalkTeardown(unittest.TestCase):
+    def teardown_run(self, ws, walk):
+        from walk_teardown import run_with_teardown
+        try:
+            run_with_teardown(walk, ws, [WALK, SID], log=lambda m: None)
+        except RuntimeError:
+            pass
+
     # REQ-1560: 199 leftover test Apps were deleted by hand because a walk that threw midway never tore down what it created.
     def test_a_walk_that_raises_after_creating_an_app_still_deletes_it_and_its_job(self):
-        from walk_teardown import run_with_teardown
-        ws = FakeWorkspace(apps=[("inspire-ai", "me"), ("inspire-ai-2", "walk-sp")], jobs=[(1, "me")])
+        ws = FakeWorkspace()
+        ws.add("/api/2.0/apps", "inspire-ai", description="release")
 
         def walk():
-            ws.apps["inspire-uc-x"] = "walk-sp"
-            ws.apps["inspire-uc-x-2"] = "walk-sp"  # a numbered copy
-            ws.jobs["7"] = "walk-sp"
+            ws.add("/api/2.0/apps", f"inspire-walk-{WALK}", description="")
+            ws.add("/api/2.0/apps", "inspire-uc-x", description=f"use case (session {SID})")
+            ws.add("/api/2.0/apps", "inspire-uc-x-2", default_source_code_path=f"/Workspace/Users/u/session_{SID}/app")  # a numbered copy
+            ws.add("/api/2.1/jobs/list", 7, settings={"name": f"build {SID}"})
             raise RuntimeError("walk died midway")
-        with self.assertRaises(RuntimeError):
-            run_with_teardown(walk, ws, principal="walk-sp", log=lambda m: None)
-        self.assertEqual(sorted(ws.apps), ["inspire-ai", "inspire-ai-2"])
-        self.assertEqual(sorted(ws.jobs), ["1"])
+        self.teardown_run(ws, walk)
+        self.assertEqual(sorted(ws.items["/api/2.0/apps"]), ["inspire-ai"])
+        self.assertEqual(ws.items["/api/2.1/jobs/list"], {})
         self.assertIn(("DELETE", "/api/2.0/apps/inspire-uc-x-2", None), ws.deletes)
 
-    # must keep: a release App created during the walk by someone else, and an asset of another principal, are never deleted.
-    def test_teardown_keeps_protected_apps_and_other_principals_assets(self):
-        from walk_teardown import run_with_teardown
+    # must keep (fails on 8648eb1743): every walk and builder runs as the same user, so assets another walk creates during this walk's window are not
+    # this walk's; they carry no marker of this walk and are never deleted.
+    def test_assets_of_a_concurrent_walk_by_the_same_user_are_kept(self):
         ws = FakeWorkspace()
 
         def walk():
-            ws.apps["inspire-ai-new"] = "walk-sp"
-            ws.apps["inspire-other"] = "someone-else"
-            ws.jobs["9"] = "someone-else"
-        run_with_teardown(walk, ws, principal="walk-sp", log=lambda m: None)
-        self.assertEqual(sorted(ws.apps), ["inspire-ai-new", "inspire-other"])
-        self.assertEqual(sorted(ws.jobs), ["9"])
+            ws.add("/api/2.0/apps", "inspire-walk-other_20261221T020000Z", description="(session 111122223333)")
+            ws.add("/api/2.1/jobs/list", 9, settings={"name": "build 111122223333"})
+            ws.add("/api/2.0/lakeview/dashboards", "d1", display_name="Other", parent_path="/Users/u/session_111122223333/x")
+            ws.add("/api/2.0/genie/spaces", "g1", title="Other space", parent_path="/Users/u/session_111122223333/x")
+            ws.add("/api/2.0/alerts", "a1", display_name="Other alert")
+            ws.add("/api/2.0/lakeview/dashboards", "d2", display_name="Mine", parent_path=f"/Users/u/session_{SID}/x")
+        self.teardown_run(ws, walk)
+        self.assertEqual(ws.deletes, [("DELETE", "/api/2.0/lakeview/dashboards/d2", None)])
+        self.assertEqual(sorted(ws.items["/api/2.0/apps"]), ["inspire-walk-other_20261221T020000Z"])
+        self.assertEqual(sorted(ws.items["/api/2.1/jobs/list"]), ["9"])
+
+    # must keep: an asset that existed before the walk is never deleted even when it names the walk; no marker means nothing is deleted.
+    def test_old_assets_and_a_walk_without_markers_are_kept(self):
+        from walk_teardown import run_with_teardown
+        ws = FakeWorkspace()
+        ws.add("/api/2.0/apps", "inspire-old", description=f"(session {SID})")
+
+        def walk():
+            ws.add("/api/2.0/apps", "inspire-new", description=f"(session {SID})")
+        run_with_teardown(walk, ws, [WALK, SID], log=lambda m: None)
+        self.assertEqual(sorted(ws.items["/api/2.0/apps"]), ["inspire-old"])
+        ws.add("/api/2.0/apps", "inspire-z", description="x")
+        before = ws.deletes[:]
+        run_with_teardown(lambda: ws.add("/api/2.0/apps", "inspire-q", description="x"), ws, [], log=lambda m: None)
+        self.assertEqual(ws.deletes, before)
 
     def test_walk_job_runs_the_walk_through_the_teardown(self):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

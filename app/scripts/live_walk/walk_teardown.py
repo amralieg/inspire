@@ -1,16 +1,18 @@
 """REQ-1560: a walk or CI harness deletes every App, job, dashboard, Genie space and alert it created, in a finally step, even when it throws.
-snapshot() lists each kind before the walk; the finally step lists again and deletes only what is new, was created by the walk principal when the
-listing names a creator, and is not a protected release, demo or in-use App. The REST call is injected as `api(method, path, body)` so tests need no workspace."""
+Ownership is a marker, never a time window: every walk, builder and coordinator runs as the same user, so "new since the walk began" is not proof.
+An asset is deleted only when it is new since the snapshot AND its listing names one of the walk's markers (the walk id, or an Inspire session id
+the walk started: the product writes "(session <sid>)" in a use-case App description and /session_<sid>/ in its source path). No marker, no delete.
+The REST call is injected as `api(method, path, body)` so tests need no workspace."""
 import json, re, subprocess
 
 PROTECTED = re.compile(r"^(inspire-ai|rc2g|upg|showcase|semunity-|inspire-live-walk-sales|inspire-c98-mvp-)")
-# kind -> (list path, key of the list in the answer, id field, creator field, delete (method, path with {id}))
+# kind -> (list path, key of the list in the answer, id field, delete (method, path with {id}))
 KINDS = {
-    "app": ("/api/2.0/apps", "apps", "name", "creator", ("DELETE", "/api/2.0/apps/{id}")),
-    "job": ("/api/2.1/jobs/list", "jobs", "job_id", "creator_user_name", ("POST", "/api/2.1/jobs/delete")),
-    "genie": ("/api/2.0/genie/spaces", "spaces", "space_id", None, ("DELETE", "/api/2.0/genie/spaces/{id}")),
-    "dashboard": ("/api/2.0/lakeview/dashboards", "dashboards", "dashboard_id", None, ("DELETE", "/api/2.0/lakeview/dashboards/{id}")),
-    "alert": ("/api/2.0/alerts", "results", "id", "owner_user_name", ("DELETE", "/api/2.0/alerts/{id}")),
+    "app": ("/api/2.0/apps", "apps", "name", ("DELETE", "/api/2.0/apps/{id}")),
+    "job": ("/api/2.1/jobs/list?expand_tasks=true", "jobs", "job_id", ("POST", "/api/2.1/jobs/delete")),
+    "genie": ("/api/2.0/genie/spaces", "spaces", "space_id", ("DELETE", "/api/2.0/genie/spaces/{id}")),
+    "dashboard": ("/api/2.0/lakeview/dashboards", "dashboards", "dashboard_id", ("DELETE", "/api/2.0/lakeview/dashboards/{id}")),
+    "alert": ("/api/2.0/alerts", "results", "id", ("DELETE", "/api/2.0/alerts/{id}")),
 }
 
 
@@ -30,21 +32,30 @@ def api_for_sdk(w):
     return lambda method, path, body=None: w.api_client.do(method, path, body=body) or {}
 
 
+MIN_MARKER = 8  # a short marker would match unrelated text
+
+
+def marker_re(markers):
+    ms = [m for m in dict.fromkeys(markers) if m and len(m) >= MIN_MARKER]
+    return re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(m) for m in ms) + r")(?![A-Za-z0-9])") if ms else None
+
+
 def listing(api, kind):
-    path, key, idf, creatorf, _ = KINDS[kind]
+    """{id: the listed item}: the item carries the name, description, paths and tags the marker is read from."""
+    path, key, idf, _ = KINDS[kind]
     out, token = {}, None
     while True:
-        data = api("GET", path + (f"?page_token={token}" if token else ""))
+        data = api("GET", path + (("&" if "?" in path else "?") + f"page_token={token}" if token else ""))
         for i in (data.get(key, []) if isinstance(data, dict) else data or []):
             if idf in i:
-                out[str(i[idf])] = i.get(creatorf) if creatorf else None
+                out[str(i[idf])] = i
         token = data.get("next_page_token") if isinstance(data, dict) else None
         if not token:
             return out
 
 
 def delete(api, kind, ident):
-    method, path = KINDS[kind][4]
+    method, path = KINDS[kind][3]
     api(method, path.format(id=ident), {"job_id": int(ident)} if kind == "job" else None)
 
 
@@ -52,25 +63,28 @@ def snapshot(api, kinds=tuple(KINDS)):
     out = {}
     for kind in kinds:
         try:
-            out[kind] = listing(api, kind)
+            out[kind] = set(listing(api, kind))
         except Exception:  # noqa: BLE001 - a kind the workspace cannot list is not torn down; the sweep reports it
             pass
     return out
 
 
-def teardown(api, before, principal=None, log=print):
-    """Deletes what is new since `before`. Never raises: a failed delete is logged and the rest still run. Returns the deleted (kind, id) pairs."""
+def teardown(api, before, markers, log=print):
+    """Deletes what is new since `before` AND carries a marker. `markers` is a list or a callable returning one (session ids appear during the walk).
+    Never raises: a failed delete is logged and the rest still run. Returns the deleted (kind, id) pairs."""
+    pattern = marker_re(markers() if callable(markers) else markers)
     deleted = []
+    if not pattern:
+        log("  teardown: the walk has no marker (walk id or session id); nothing is deleted")
+        return deleted
     for kind, was in before.items():
         try:
             now = listing(api, kind)
         except Exception as exc:  # noqa: BLE001
             log(f"  teardown: cannot list {kind}: {exc}")
             continue
-        for ident, creator in now.items():
-            if ident in was or (kind == "app" and PROTECTED.match(ident)):
-                continue
-            if principal and creator and creator != principal:
+        for ident, item in now.items():
+            if ident in was or PROTECTED.match(ident if kind == "app" else "") or not pattern.search(json.dumps(item, default=str)):
                 continue
             try:
                 delete(api, kind, ident)
@@ -81,10 +95,18 @@ def teardown(api, before, principal=None, log=print):
     return deleted
 
 
-def run_with_teardown(walk, api, principal=None, kinds=tuple(KINDS), log=print):
+def session_ids(path):
+    """Session ids the walk wrote, one per line, to its session file (WALK_SESSION_FILE)."""
+    try:
+        return [l.strip() for l in open(path, encoding="utf-8") if l.strip()]
+    except OSError:
+        return []
+
+
+def run_with_teardown(walk, api, markers, kinds=tuple(KINDS), log=print):
     """Runs walk(); the teardown runs in a finally step, so a walk that raises after it created an App still deletes it."""
     before = snapshot(api, kinds)
     try:
         return walk()
     finally:
-        teardown(api, before, principal, log)
+        teardown(api, before, markers, log)
