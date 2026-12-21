@@ -72,6 +72,15 @@ test('every route a page can call is recorded by the demo walk, refused by the d
   assert.deepEqual(gaps, []);
 });
 
+test('the guard reads the pages\' calls, not the live-walk tooling: a planted page call is found, a walk probe of a removed route is not', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'showcase-frontend-'));
+  fs.mkdirSync(path.join(dir, 'frontend', 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'scripts', 'live_walk'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'frontend', 'src', 'Page.jsx'), "fetch('/api/inspire/planted');\n");
+  fs.writeFileSync(path.join(dir, 'scripts', 'live_walk', 'probe.mjs'), "fetch('/api/inspire/removed-route');\n");
+  assert.deepEqual([...frontendPaths(dir).keys()], ['/api/inspire/planted']);
+});
+
 test('the guard finds an unrecorded read, a stale or doubled entry, a write listed as a read, a call nothing serves, and a missing reason', () => {
   const gaps = routeGaps({
     backend: new Set(['GET /api/inspire/portfolio', 'GET /api/inspire/steps', 'POST /api/inspire/feedback', 'GET /api/run/:p', 'GET /api/run/pages']),

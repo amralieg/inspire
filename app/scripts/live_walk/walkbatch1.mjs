@@ -382,7 +382,7 @@ step('REQ-1394', async ({ page }) => {
   const run = await host('GET', `/api/2.1/jobs/runs/get?run_id=${MVP_RUN}`);
   const rs = run.json?.state;
   c.ok(run.status !== 200 || (rs?.result_state === 'SUCCESS' || rs?.life_cycle_state === 'RUNNING'), `MVP run ${MVP_RUN} is ${rs?.life_cycle_state}/${rs?.result_state}`);
-  return verdict(c, `MVP App published with ${Array.isArray(pages) ? pages.length : 'a rendered'} page(s); MVP run ${MVP_RUN} ${rs?.life_cycle_state}/${rs?.result_state}`);
+  return verdict(c, `MVP App published with ${Array.isArray(pages) ? pages.length : 'a rendered'} ${(Array.isArray(pages) ? pages.length : 0) === 1 ? "page" : "pages"}; MVP run ${MVP_RUN} ${rs?.life_cycle_state}/${rs?.result_state}`);
 }, { vps: ['desktop'] });
 
 step('REQ-241', async ({ page }) => {
@@ -443,7 +443,7 @@ step('REQ-011', async ({ page }) => {
   const nav = page.waitForNavigation({ timeout: 8000 }).catch(() => null);
   await page.locator('[data-sibling]').first().click();
   c.ok(!!(await popup) || !!(await nav), 'clicking a sibling switches nowhere');
-  return verdict(c, `switcher lists ${sib.length} sibling use case(s) and switches`);
+  return verdict(c, `switcher lists ${sib.length} sibling use ${sib.length === 1 ? "case" : "cases"} and switches`);
 }, { vps: ['desktop'] });
 
 step('REQ-012', async ({ page }) => {
