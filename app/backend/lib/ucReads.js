@@ -218,13 +218,17 @@ async function onePlan(entry, check) {
 }
 
 async function readPlan(dbFetch, host, token, reads, listed) {
-  const tables = await atMost(SCHEMAS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t)));
-  const schemas = await atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
-    const [catalog, schema] = s.split('.');
-    return schemaPlan(dbFetch, host, token, catalog, schema, listed);
-  });
-  const catalogs = await atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed));
-  const files = merged(await atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))));
+  // REQ-1217, REQ-1260: the four kinds of read are independent, so a cold check waits for the slowest kind, not the sum of them.
+  const [tables, schemas, catalogs, filePlans] = await Promise.all([
+    atMost(SCHEMAS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t))),
+    atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
+      const [catalog, schema] = s.split('.');
+      return schemaPlan(dbFetch, host, token, catalog, schema, listed);
+    }),
+    atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed)),
+    atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))),
+  ]);
+  const files = merged(filePlans);
   const scope = merged([...catalogs, ...schemas, ...tables]);
   return {
     entries: I.uniqueTables(scope.entries),
