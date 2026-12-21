@@ -21868,22 +21868,32 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
     core = {w["name"]: w.get("allowed") or "" for w in core_widgets or []}
     planned = {str(w.get("name") or ""): w.get("default") for w in core_widgets or [] if isinstance(w, dict)}
     problems = []
-    for widget in (result.get("widgets") or []) if isinstance(result, dict) else []:
-        if not isinstance(widget, dict):
-            continue
+    widgets = [w for w in ((result.get("widgets") or []) if isinstance(result, dict) else []) if isinstance(w, dict)]
+    def fill_placeholder(widget):
         name = str(widget.get("name") or "")
-        if inspire_is_redacted(str(widget.get("default") or "")):
-            widget["default"] = implement_placeholder_default(name, planned.get(name), core.get(name) or widget.get("allowed"))
-            print(f"[PLACEHOLDER-DEFAULT FIRED] widget {name} held the redacted placeholder as its default; go/inspire set it to "
-                  f"{widget['default'] or 'empty'}", flush=True)
-        # REQ-295: a bound that names another widget ("whole number, at least k_min") is read as that widget's default, so the range is a
-        # readable form and the repair does not loop on it.
+        widget["default"] = implement_placeholder_default(name, planned.get(name), core.get(name) or widget.get("allowed"))
+        print(f"[PLACEHOLDER-DEFAULT FIRED] widget {name} held the redacted placeholder as its default; go/inspire set it to "
+              f"{widget['default'] or 'empty'}", flush=True)
+    # REQ-251: three passes, so no widget reads another's default before it is repaired and no default is chosen from a range not yet read:
+    # (1) a placeholder default becomes a value, (2) a bound that names another widget ("whole number, at least k_min") is read as that
+    # widget's default, so the range is a readable form and the repair does not loop on it (REQ-295), (3) a default still empty gets the
+    # lowest value of its now-readable range (k_max "a data value" with range "at least k_min" had become empty, outside "at least 2").
+    refilled = [w for w in widgets if inspire_is_redacted(str(w.get("default") or ""))]
+    for widget in refilled:
+        fill_placeholder(widget)
+    for widget in widgets:
+        name = str(widget.get("name") or "")
         bound = _GENIE_ALLOWED_BOUND_REF_RE.fullmatch(str(widget.get("allowed") or "").strip())
-        other = next((w for w in (result.get("widgets") or []) if isinstance(w, dict) and bound and str(w.get("name") or "") == bound.group(2)), None)
+        other = next((w for w in widgets if bound and str(w.get("name") or "") == bound.group(2)), None)
         if other is not None and _GENIE_WIDGET_NUMBER_RE.fullmatch(str(other.get("default") or "").strip()):
             widget["allowed"] = f"{bound.group(1)}at least {str(other['default']).strip()}"
             print(f"[RANGE-BOUND FIRED] widget {name}: 'at least {bound.group(2)}' read as that widget's default {str(other['default']).strip()}",
                   flush=True)
+    for widget in refilled:
+        if not str(widget.get("default") or "").strip():
+            fill_placeholder(widget)
+    for widget in widgets:
+        name = str(widget.get("name") or "")
         if name in core:
             widget["allowed"] = core[name]
         elif name in GENIE_OPTIONAL_WIDGETS:
