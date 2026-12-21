@@ -309,7 +309,6 @@ PROMPT_STORY_TITLES = {
     "BUSINESS_CONTEXT_WORKER_PROMPT": ("Business Understanding", "Understanding Business Priorities"),
     "GENERAL_INSTRUCTION_INTERPRETER_PROMPT": ("Business Understanding", "Interpreting Generation Instructions"),
     "FILTER_BUSINESS_TABLES_PROMPT": ("Data Preparation", "Selecting Business Tables"),
-    "deep_value": ("Use Case Prioritization", "Valuing the Shortlisted Use Cases"),  # REQ-1558
     "BASE_USE_CASE_GEN_PROMPT": ("Use Case Design", "Generating Use Cases"),
     "MATCH_BREAKDOWN_PROMPT": ("Use Case Design", "Matching Use Cases"),
     "MATCH_PIECES_PROMPT": ("Use Case Design", "Matching Use Cases"),
@@ -339,7 +338,6 @@ PROMPT_STORY_STARTED_MESSAGES = {
     "BUSINESS_CONTEXT_WORKER_PROMPT": "go/inspire has started understanding business priorities and strategic goals",
     "GENERAL_INSTRUCTION_INTERPRETER_PROMPT": "go/inspire has started interpreting generation instructions",
     "FILTER_BUSINESS_TABLES_PROMPT": "go/inspire has started inspecting business tables for relevance",
-    "deep_value": "go/inspire has started valuing the shortlisted use cases",
     "BASE_USE_CASE_GEN_PROMPT": "go/inspire has started generating business use cases",
     "MATCH_BREAKDOWN_PROMPT": "go/inspire has started breaking your use cases into pieces",
     "MATCH_PIECES_PROMPT": "go/inspire has started matching your use cases to the data",
@@ -363,6 +361,9 @@ PROMPT_STORY_STARTED_MESSAGES = {
     "USE_CASE_TRANSLATE_PROMPT": "go/inspire has started translating use case outcomes",
 }
 BEST_OF_BEST_WORKER_PREFIX = "BestOfBest"
+# REQ-1558: inline prompts (no template) keep their story title apart from the template registries, which name only real prompts
+INLINE_PROMPT_STORY_TITLES = {"deep_value": ("Use Case Prioritization", "Valuing the Shortlisted Use Cases")}
+INLINE_PROMPT_STORY_STARTED = {"deep_value": "go/inspire has started valuing the shortlisted use cases"}
 BEST_OF_BEST_STORY_TITLE = ("Use Case Prioritization", "Best of Best")
 BEST_OF_BEST_STORY_STARTED = "go/inspire has started checking which use cases pass every Best of Best test"
 
@@ -12699,7 +12700,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a76639733b36d6b2a81ae45ef71f1d15beaf1f629ab84dcd09b6795b45f7ddeb", "size": 2054572}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "3589a32f18be15732b6e93246710a0c70a6248e19a70c67367dd096e48687a22", "size": 2054592}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -34326,7 +34327,7 @@ def step_ledger_labels(prompt_name, step_name=""):
     try:
         if prompt_name == "ULTRA_HIGH_ELITE_JUDGE_PROMPT" and str(step_name or "").startswith(BEST_OF_BEST_WORKER_PREFIX):
             return BEST_OF_BEST_STORY_TITLE
-        return STEP_STORY_TITLES.get((prompt_name, step_name)) or PROMPT_STORY_TITLES.get(prompt_name) or STEP_LEDGER_UNATTRIBUTED
+        return STEP_STORY_TITLES.get((prompt_name, step_name)) or PROMPT_STORY_TITLES.get(prompt_name) or INLINE_PROMPT_STORY_TITLES.get(prompt_name) or STEP_LEDGER_UNATTRIBUTED
     except Exception:
         return STEP_LEDGER_UNATTRIBUTED
 
@@ -35001,6 +35002,14 @@ class PipelineStepRun:
 
     def finish(self, status: str, message: str = "", result_json=None):
         self.outcome = (status, message, result_json or {})
+
+    def progress(self, message: str):
+        """REQ-1558: a fresh message on the still-open row (same step id), so a long step never goes silent; the row is closed by __exit__."""
+        try:
+            self.step_id = self.owner._emit_pipeline_status(stage_name=self.stage_name, step_name=self.step_name, sub_step_name="Progress",
+                                                            status="started", message=message, step_id=self.step_id) or self.step_id
+        except Exception:
+            pass
 
     def __enter__(self):
         self._ledger = step_ledger_enter(self.stage_name, self.step_name)
@@ -37239,8 +37248,8 @@ class DatabricksInspire:
     def _story_prompt_labels(self, prompt_name: str, step_name: str, status: str, message: str):
         stage_name, step_title = (BEST_OF_BEST_STORY_TITLE if self._is_best_of_best_worker(prompt_name, step_name)
                                   else STEP_STORY_TITLES.get((prompt_name, step_name)) or PROMPT_STORY_TITLES.get(
-                                      prompt_name,
-                                      ("go/inspire Progress", "Working on the next step")))
+                                      prompt_name) or INLINE_PROMPT_STORY_TITLES.get(
+                                      prompt_name, ("go/inspire Progress", "Working on the next step")))
         sub_step_name = self._story_status_line(status, message, step_name)
         return stage_name, step_title, sub_step_name
 
@@ -37249,7 +37258,7 @@ class DatabricksInspire:
         if status == "started":
             if self._is_best_of_best_worker(prompt_name, step_name):
                 return BEST_OF_BEST_STORY_STARTED
-            return PROMPT_STORY_STARTED_MESSAGES.get(
+            return PROMPT_STORY_STARTED_MESSAGES.get(prompt_name) or INLINE_PROMPT_STORY_STARTED.get(
                 prompt_name,
                 f"go/inspire has started {self._story_clean_text(step_title).lower()}"
             )
@@ -39073,28 +39082,26 @@ class DatabricksInspire:
         def fetch(start):
             """One batch's LLM answer (REQ-1535: batches are independent, so they run together); the answers are applied below in batch order."""
             batch = selected[start:start + size]
-            try:
-                payload = []
-                for uc in batch:
-                    own = {t: sorted(tables_by.get(t, {})) for t in self._uc_table_refs(uc)}
-                    payload.append({"No": uc.get("No"), "Name": uc.get("Name"), "Statement": uc.get("Statement"),
-                                    "Tables Involved": uc.get("Tables Involved"), "columns": own,
-                                    **{f: uc.get(f) for f in fields}})
-                raw = self.ai_agent.run_worker(
-                    step_name=f"FullText_{start // size + 1}", worker_prompt_path="USE_CASE_FULL_TEXT_PROMPT",
-                    prompt_vars={"business_name": getattr(self, "business_name", "") or "",
-                                 "business_context": merged.get("business_context") or "",
-                                 "generation_instructions_section": self._get_generation_instruction_for_prompt("USE_CASE_FULL_TEXT_PROMPT"),
-                                 "use_cases_json": json.dumps(payload, ensure_ascii=False, indent=1)},
-                    response_schema=None, timeout_override=max(300, getattr(self, "llm_timeout_seconds", 300) + len(batch) * 15),
-                    skip_cache=False)
-                answers = {}
-                for item in self._parse_json_array_items(inspire_llm_answer(raw, "Full text"), "full text"):
-                    if isinstance(item, dict) and str(item.get("No", "")).strip() not in answers:
-                        answers[str(item.get("No", "")).strip()] = item
-                return answers
-            except Exception as error:
-                return error
+            # a failed batch is returned by inspire_run_bounded as its exception and redacted where it becomes text below
+            payload = []
+            for uc in batch:
+                own = {t: sorted(tables_by.get(t, {})) for t in self._uc_table_refs(uc)}
+                payload.append({"No": uc.get("No"), "Name": uc.get("Name"), "Statement": uc.get("Statement"),
+                                "Tables Involved": uc.get("Tables Involved"), "columns": own,
+                                **{f: uc.get(f) for f in fields}})
+            raw = self.ai_agent.run_worker(
+                step_name=f"FullText_{start // size + 1}", worker_prompt_path="USE_CASE_FULL_TEXT_PROMPT",
+                prompt_vars={"business_name": getattr(self, "business_name", "") or "",
+                             "business_context": merged.get("business_context") or "",
+                             "generation_instructions_section": self._get_generation_instruction_for_prompt("USE_CASE_FULL_TEXT_PROMPT"),
+                             "use_cases_json": json.dumps(payload, ensure_ascii=False, indent=1)},
+                response_schema=None, timeout_override=max(300, getattr(self, "llm_timeout_seconds", 300) + len(batch) * 15),
+                skip_cache=False)
+            answers = {}
+            for item in self._parse_json_array_items(inspire_llm_answer(raw, "Full text"), "full text"):
+                if isinstance(item, dict) and str(item.get("No", "")).strip() not in answers:
+                    answers[str(item.get("No", "")).strip()] = item
+            return answers
 
         starts = list(range(0, len(selected), size))
         fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger)
@@ -43563,7 +43570,7 @@ Start your response with the CSV header line: use_case_id,domain
             uc["selection_drop_reason"] = f"Inspire Score {uc.get('Inspire Score')} is under the strict cut ({floor}) for a portfolio of more than {TECHNICAL_CONTEXT['runtime']['strict_use_case_threshold']} use cases"
         if cut:
             self.logger.info(f"[STRICT-SCORE FIRED] {inspire_plural(len(selected), 'use case')} is above the strict threshold: kept the top "
-                             f"{inspire_plural(len(pool) - len(cut), 'scored use case')} (Inspire Score {floor} or more), cut {len(cut)}")
+                             f"{inspire_plural(len(pool) - len(cut), 'scored use case')} (Inspire Score {floor} or more), cut {implement_number_text(len(cut))}")
         cut_ids = {id(uc) for uc in cut}
         kept = [uc for uc in selected if id(uc) not in cut_ids]
         self._log_funnel_stage("strict_score", len(selected), len(kept), {"strict_score": len(cut)})
@@ -49663,7 +49670,7 @@ Only include entries for subdomains that need renaming. Start your response with
         call = getattr(getattr(self, "ai_agent", None), "_call_ai_query", None)
         use_cases = list(use_cases or [])
         total = len(use_cases)
-        stage, step = PROMPT_STORY_TITLES["deep_value"]  # REQ-1558: its own stage and step, not "unattributed"
+        stage, step = INLINE_PROMPT_STORY_TITLES["deep_value"]  # REQ-1558: its own stage and step, not "unattributed"
         done = 0
         with self._pipeline_step(stage, step, f"go/inspire is valuing {inspire_plural(total, 'shortlisted use case')}") as run:
             if call is not None and total:
@@ -49672,14 +49679,12 @@ Only include entries for subdomains that need renaming. Start your response with
                     return inspire_deep_value(uc, call)
 
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
-                    self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
-                                               message=f"go/inspire has valued {finished} of {count} shortlisted use cases",
-                                               step_id=run.step_id)
+                    run.progress(f"go/inspire has valued {implement_number_text(finished)} of {inspire_plural(count, 'shortlisted use case')}")
                 results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
                 for uc, deep in zip(use_cases, results):
                     if isinstance(deep, dict) and deep:
                         uc["Deep Value"], done = deep, done + 1
-            run.finish("ended_success", f"go/inspire has valued {done} of {total} shortlisted use cases")
+            run.finish("ended_success", f"go/inspire has valued {implement_number_text(done)} of {inspire_plural(total, 'shortlisted use case')}")
         self.logger.info(f"[DEEP-VALUE FIRED] a deep value on {done} of {inspire_plural(total, 'shortlisted use case')}")
 
     def _kind_metadata_from_details(self, details) -> tuple:
