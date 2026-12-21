@@ -23,7 +23,7 @@ def test_get_api_app_answers_200_with_pages_when_requests_and_the_sdk_are_not_in
     for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
         monkeypatch.setitem(sys.modules, name, None)  # the Apps runtime installs only fastapi and uvicorn
     s, _sp, _user, _made = base.shell(tmp_path)
-    status, body = base.call(s, "GET", "/api/app")
+    status, body = base.call(s, "GET", "app")
     assert status == 200, body
     assert isinstance(body["pages"], list) and len(body["pages"]) > 0
     json.dumps(body)  # the answer serialises
