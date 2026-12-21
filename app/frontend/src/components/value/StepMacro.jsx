@@ -184,7 +184,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} />
         {factors.length > 0 && (
           <div className="mt-2 flex gap-2">
-            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
+            <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-primary-fg`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
             <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:offer')}>Back</button>
           </div>
         )}
@@ -199,7 +199,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <p data-what-this-does="public" className="text-sm text-text-secondary"><b>What this does:</b> adds public figures, like national spending, to check these factors.</p>
         <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
-          <button type="button" data-macro-choice="public" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
+          <button type="button" data-macro-choice="public" data-recommended="true" className={`${btn} bg-primary-solid text-primary-fg`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
           <button data-variant="secondary" type="button" className={btn} onClick={() => onPage('macro:sources')}>Where does the data come from?</button>
           {keep}
         </div>

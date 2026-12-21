@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import { moneyText } from '../../lib/valueWizard.js';
 import { addAdjustment, setAdjustment, removeAdjustment, MAX_ADJUSTMENTS } from '../../lib/valueAdjustments.js';
@@ -42,7 +43,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
                 <td><input dir="auto" {...field(r, 'why')} value={r.why} placeholder="optional" onChange={(e) => edit(r.id, { why: e.target.value })} /></td>
                 <td>
                   <span data-adj-amount={r.id} className="me-2 tabular-nums">{stale ? '' : hit ? `${hit.amount >= 0 ? '+' : ''}${moneyText(currency, hit.amount)}` : 'not counted yet'}</span>
-                  <button type="button" data-adj-remove={r.id} aria-label={`Remove ${r.name || 'this factor'}`} onClick={() => onAdjustments(removeAdjustment(rows, r.id))}>✕</button>
+                  <button type="button" data-adj-remove={r.id} aria-label={`Remove ${r.name || 'this factor'}`} onClick={() => onAdjustments(removeAdjustment(rows, r.id))}><X size={14} aria-hidden="true" /></button>
                 </td>
               </tr>
             );

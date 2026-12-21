@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { runCurrencyOf } from '../lib/runCurrency';
@@ -32,7 +33,7 @@ const messageOf = (err) => String(err?.message || err || 'The value could not be
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
 const STEPS = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
-const primary = 'rounded-md bg-primary-solid hover:bg-primary-solid-hover px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50';
+const primary = 'rounded-md bg-primary-solid hover:bg-primary-solid-hover px-3 py-1.5 text-sm font-semibold text-primary-fg disabled:opacity-50';
 // RC6-B-04: the story's data line counts the rows read, so it says records; the use case's own noun (unusual transaction) counts something else.
 const STORY_NOUN = 'record';
 const withoutChoice = ({ choice, ...rest }) => rest; // eslint-disable-line no-unused-vars
@@ -414,7 +415,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
           {stepsOn.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={12} aria-hidden="true" /> : k + 1}</span>{name}
             </li>
           ))}
         </ol>

@@ -1,3 +1,4 @@
+import { Clock, ShieldCheck, TrendingUp } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import ValueHow from './ValueHow';
 import { dataShareOf, projectionRows, ragOf, totalFormulaOf } from '../lib/valueModel.js';
@@ -34,13 +35,13 @@ export default function ValueBigNumber({ yearly, answers, onOpen }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {costed && finite(payback) && (
-          <div data-value-tile="payback" className={TILE}><p className="text-sm text-text-secondary">Pays back in</p><p className="text-lg font-bold tabular-nums text-text-primary">{`${payback} ${Number(payback) === 1 ? 'month' : 'months'}`}</p></div>
+          <div data-value-tile="payback" className={TILE}><p className="text-sm text-text-secondary"><Clock size={14} className="me-1 inline align-[-2px] text-text-secondary" aria-hidden="true" />Pays back in</p><p className="text-lg font-bold tabular-nums text-text-primary">{`${payback} ${Number(payback) === 1 ? 'month' : 'months'}`}</p></div>
         )}
         {costed && rows.length > 0 && (
-          <div data-value-tile="profit" className={TILE}><p className="text-sm text-text-secondary">Profit over 3 years</p><p className="text-lg font-bold tabular-nums text-text-primary">{moneyText(unit, rows.reduce((s, r) => s + r.net, 0))}</p></div>
+          <div data-value-tile="profit" className={TILE}><p className="text-sm text-text-secondary"><TrendingUp size={14} className="me-1 inline align-[-2px] text-text-secondary" aria-hidden="true" />Profit over 3 years</p><p className="text-lg font-bold tabular-nums text-text-primary">{moneyText(unit, rows.reduce((s, r) => s + r.net, 0))}</p></div>
         )}
         {trust && (
-          <div data-value-tile="trust" className={TILE}><p className="text-sm text-text-secondary">How much we trust it</p>
+          <div data-value-tile="trust" className={TILE}><p className="text-sm text-text-secondary"><ShieldCheck size={14} className="me-1 inline align-[-2px] text-text-secondary" aria-hidden="true" />How much we trust it</p>
             <p className="flex items-center gap-2 text-lg font-bold text-text-primary"><span className={`rounded-full border px-2 text-sm ${trust.tone}`}>{trust.label}</span></p>
             <p className="text-sm text-text-secondary">{trust.line}</p></div>
         )}
