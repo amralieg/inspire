@@ -56,8 +56,22 @@ def load(group_by):
     return 2
 '''
 
+GROUP_REJECT_TOP_LEVEL = '''
+group_by = dbutils.widgets.get("group_by")
+if group_by != "all":
+    raise ValueError(f"group_by is {group_by!r}; this use case requires all")
+'''
+GROUP_REJECT_ELSE = '''
+def _validate_parameters():
+    if group_by == "all":
+        return True
+    else:
+        raise ValueError("group_by")
+'''
 
-@pytest.mark.parametrize("source", [GROUP_REJECT, GROUP_REJECT_ROWS], ids=["if_raise", "checks_tuple"])
+
+@pytest.mark.parametrize("source", [GROUP_REJECT, GROUP_REJECT_ROWS, GROUP_REJECT_TOP_LEVEL, GROUP_REJECT_ELSE],
+                         ids=["if_raise", "checks_tuple", "top_level", "else_raise"])
 def test_a_cell_that_rejects_the_chosen_grouping_is_refused(agent_ns, source):
     [problem] = agent_ns["implement_group_by_rejection_problems"]([("cell 4", source)])
     assert problem.startswith("group_by check:") and "explicit Grouping wins" in problem
@@ -65,3 +79,8 @@ def test_a_cell_that_rejects_the_chosen_grouping_is_refused(agent_ns, source):
 
 def test_a_cell_that_only_reads_the_grouping_is_kept(agent_ns):
     assert agent_ns["implement_group_by_rejection_problems"]([("cell 4", GROUP_FINE)]) == []
+
+
+def test_a_top_level_read_of_the_grouping_is_kept(agent_ns):
+    source = 'group_by = dbutils.widgets.get("group_by")\nif group_by == "all":\n    label = "all"\nelse:\n    label = group_by\n'
+    assert agent_ns["implement_group_by_rejection_problems"]([("cell 4", source)]) == []
