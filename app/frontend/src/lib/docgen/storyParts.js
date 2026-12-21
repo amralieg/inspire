@@ -60,7 +60,8 @@ export function execSummaryParas(model, { statements = true, runTotal = null } =
   const topDomains = domains.length ? ` Top domains: ${domains.slice(0, 3).map((d) => `${d.domain} (${plural(d.count, 'use case', 'use cases')}${d.value ? `, ${d.value.text} a year` : ''})`).join(', ')}.` : '';
   out.push((total > 0
     ? `The opportunity. ${name} can capture ${moneyText(totalCur, total, model.language)} a year from ${plural(nValued, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
-      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
+      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ` All ${n} carry a value estimate.`}`
+      + ` The use cases cover ${joinWords(domains.slice(0, 3).map((d) => `${d.domain} (${d.count})`))}${domains.length > 3 ? ` and ${plural(domains.length - 3, 'other area', 'other areas')}` : ''}.`
     : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`) + topDomains); // REQ-1539: the opportunity names the top domains; the PPTX short form keeps them (briefExecSummary)
   const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());
   const story = (outside.length ? summary.join(' ').split(/(?<=[.!?])\s+/).filter((s) => !outside.some((o) => s.toLowerCase().includes(o))) : summary).join(' ');
