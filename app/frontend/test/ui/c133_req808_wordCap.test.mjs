@@ -2,7 +2,7 @@
 // Fail-first: the old counter skipped tokens without two letters, so a summary of 318 tokens passed as under 300 and kept its long statements.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execSummaryParas } from '../src/lib/docgen/storyParts.js';
+import { execSummaryParas } from '../../src/lib/docgen/storyParts.js';
 
 const uc = (i) => ({ id: `B${i}`, name: `Name ${i}`, domain: `Dom ${i}`, score: 5, feasibility: 3, quality: 'High', statement: `${'word '.repeat(40)}end.`, value: { amount: 100 + i, currency: 'USD', text: `$${100 + i}K` } });
 const model = { businessName: 'Acme', summary: ['Acme sells goods and faces rising costs.'], useCases: Array.from({ length: 9 }, (_, i) => uc(i)) };
