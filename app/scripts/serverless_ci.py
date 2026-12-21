@@ -28,6 +28,7 @@ from serverless_ci_runner import NODE_SUITES, NPM_CPU, PIP_DEPS, SUITES, node_de
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
+PART_BYTES = 40 * 1024 * 1024  # under the 50 MB workspace import cap
 NPM_ENV = {"npm_config_replace_registry_host": "always"}  # the internal npm proxy rewrites tarball hosts (REQ-1528)
 GATE_SUITES = ("py", "backend", "shell", "frontend")
 GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
@@ -189,6 +190,22 @@ def build_node_modules(files, cpu, dest):
                 raise RuntimeError("%s failed: %s" % (" ".join(cmd[:2]), p.stdout[-800:]))
 
 
+def split_parts(local, size=PART_BYTES):
+    """The workspace import API refuses files over 50 MB: cut a tarball into numbered parts (the runner joins them)."""
+    parts = []
+    with open(local, "rb") as f:
+        while True:
+            chunk = f.read(size)
+            if not chunk and parts:
+                return parts
+            part = "%s.%03d" % (local, len(parts))
+            with open(part, "wb") as o:
+                o.write(chunk)
+            parts.append(part)
+            if len(chunk) < size:
+                return parts
+
+
 def ensure_node_deps(args, api, base, reader=git_show, builder=build_node_modules):
     """REQ-1528: upload (once per lockfile) one node_modules tarball per architecture for a node suite; returns the workspace folder."""
     folder = NODE_SUITES[args.suite]["deps"]
@@ -198,12 +215,13 @@ def ensure_node_deps(args, api, base, reader=git_show, builder=build_node_module
     api.mkdirs(deps_dir)
     for machine, cpu in NPM_CPU.items():
         target = "%s/%s" % (deps_dir, node_deps_name(args.suite, machine))
-        if api.exists(target):
+        if api.exists(target + ".000"):
             continue
         with tempfile.TemporaryDirectory() as td:
             local = os.path.join(td, "nm.tgz")
             builder(files, cpu, local)
-            api.upload(target, local)
+            for part in split_parts(local):
+                api.upload("%s.%s" % (target, part.rsplit(".", 1)[1]), part)
     return deps_dir
 
 

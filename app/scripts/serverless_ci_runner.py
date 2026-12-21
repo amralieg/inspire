@@ -97,6 +97,18 @@ def node_test_command(suite, mine, cwd):
     return ["node", "--test"] + NODE_SUITES[suite]["flags"] + [os.path.relpath(f, cwd) for f in mine]
 
 
+def join_parts(prefix, dest):
+    """Concatenate prefix.000, prefix.001, ... (the submitter splits under the 50 MB workspace import cap) into dest."""
+    parts = sorted(glob.glob(glob.escape(prefix) + ".[0-9][0-9][0-9]"))
+    if not parts:
+        raise RuntimeError("no node_modules parts at %s.NNN" % prefix)
+    with open(dest, "wb") as out:
+        for part in parts:
+            with open(part, "rb") as f:
+                shutil.copyfileobj(f, out)
+    return dest
+
+
 def setup_node(work, env):
     """Install a node + npm for this host's architecture; returns the env with it first on PATH."""
     target = os.path.join(work, "nodejs")
@@ -301,7 +313,7 @@ def main(sha, suite, shard, files_globs, snapshot, node_deps=""):
         spec = NODE_SUITES[use]
         cwd = os.path.join(root, spec["cwd"])
         env = setup_node(work, test_host_env(dict(os.environ)))
-        deps = shutil.copy(os.path.join(node_deps, node_deps_name(use, platform.machine())), os.path.join(work, "node_modules.tgz"))
+        deps = join_parts(os.path.join(node_deps, node_deps_name(use, platform.machine())), os.path.join(work, "node_modules.tgz"))
         with tarfile.open(deps) as tf:
             tf.extractall(os.path.join(root, spec["deps"]))
         out = ""
