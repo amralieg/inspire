@@ -316,7 +316,7 @@ def test_ensure_node_deps_builds_one_tarball_per_architecture_once_per_lockfile(
     api = FakeApi()
     d = REAL_ENSURE_NODE_DEPS(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api, "/base", reader=reader, builder=builder)
     assert sorted(built) == ["arm64", "x64"] and d.startswith("/base/node_deps/")
-    assert sorted(c[1].rsplit("/", 1)[1] for c in api.calls if c[0] == "upload") == ["backend-arm64.tgz", "backend-x64.tgz"]
+    assert sorted(c[1].rsplit("/", 1)[1] for c in api.calls if c[0] == "upload") == ["backend-arm64.tgz.000", "backend-x64.tgz.000"]
     built.clear()
     REAL_ENSURE_NODE_DEPS(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), FakeApi(have_snapshot=True), "/base", reader=reader, builder=builder)
     assert built == []
@@ -531,3 +531,16 @@ def test_counts_from_reads_the_node_spec_reporter_summary_with_colour_codes():
     out = "\x1b[34mℹ tests 17\x1b[39m\n\x1b[34mℹ pass 17\x1b[39m\n\x1b[34mℹ fail 2\x1b[39m\n\x1b[34mℹ skipped 1\x1b[39m\n"
     assert _runner().counts_from(out) == {"node_pass": 17, "node_fail": 2, "node_skipped": 1}
     assert _runner().counts_from("# pass 3\n# fail 0\n") == {"node_pass": 3, "node_fail": 0}
+
+
+def test_a_node_modules_tarball_over_the_import_cap_is_split_and_joined_byte_for_byte(tmp_path):
+    """REQ-1528: a frontend node_modules tarball is 89 MB and the workspace import API refuses 50 MB; the parts must rejoin exactly."""
+    data = os.urandom(2500)
+    src = tmp_path / "nm.tgz"
+    src.write_bytes(data)
+    parts = ci.split_parts(str(src), size=1000)
+    assert [os.path.basename(p) for p in parts] == ["nm.tgz.000", "nm.tgz.001", "nm.tgz.002"]
+    joined = _runner().join_parts(str(src), str(tmp_path / "out.tgz"))
+    assert open(joined, "rb").read() == data
+    with pytest.raises(RuntimeError, match="no node_modules parts"):
+        _runner().join_parts(str(tmp_path / "missing.tgz"), str(tmp_path / "x"))
