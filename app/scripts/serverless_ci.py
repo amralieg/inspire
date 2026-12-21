@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
-  serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend [--shard i/n] [--files globs] [--no-wait]
+  serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend [--shard i/n] [--files globs, at most 3 for a node suite] [--no-wait]
   serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
     REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
     prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
@@ -10,6 +10,7 @@ The repo is private and no token may reach a job, so the submitter uploads `git 
 (skipped when the SHA folder already exists) and the runner notebook copies it to a run-local folder.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -22,11 +23,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import NODE_SUITES, NPM_CPU, PIP_DEPS, SUITES, node_deps_name, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
+NPM_ENV = {"npm_config_replace_registry_host": "always"}  # the internal npm proxy rewrites tarball hosts (REQ-1528)
 GATE_SUITES = ("py", "backend", "shell", "frontend")
 GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
 GATE_PY_SHARDS = 4
@@ -67,7 +69,7 @@ def parse_args(argv=None):
     return args
 
 
-def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None):
+def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None, node_deps=""):
     """The runs/submit body: serverless (environment spec, no cluster) unless `classic` (node_type_id, spark_version) asks for an
     ephemeral job cluster capped at CLASSIC_MAX_WORKERS (REQ-761-c27); SHA pinned in name and parameters."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
@@ -81,7 +83,7 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
         "notebook_task": {
             "notebook_path": notebook_path,
             "source": "WORKSPACE",
-            "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path},
+            "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path, "node_deps": node_deps},
         },
     }
     payload = {"run_name": "inspire-ci %s %d/%d %s" % (suite, i, n, sha[:8]), "timeout_seconds": timeout, "tasks": [task]}
@@ -165,7 +167,47 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-def submit(args, api, archiver=archive, lister=tree_paths):
+def git_show(repo, sha, path):
+    p = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (sha, path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if p.returncode:
+        raise RuntimeError("git show %s:%s failed: %s" % (sha[:8], path, p.stderr.decode()[-300:]))
+    return p.stdout
+
+
+def build_node_modules(files, cpu, dest):
+    """`npm ci` for linux/<cpu> from package.json + package-lock.json (dict name -> bytes) through the internal npm proxy, then tar node_modules.
+    The job cannot reach that proxy, so the submitter builds it; --ignore-scripts keeps the build free of host-specific postinstall steps."""
+    with tempfile.TemporaryDirectory() as td:
+        for name, data in files.items():
+            with open(os.path.join(td, name), "wb") as f:
+                f.write(data)
+        env = dict(os.environ, **NPM_ENV)
+        for cmd in (["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--os=linux", "--cpu=" + cpu],
+                    ["tar", "-czf", dest, "-C", td, "node_modules"]):
+            p = subprocess.run(cmd, cwd=td, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if p.returncode:
+                raise RuntimeError("%s failed: %s" % (" ".join(cmd[:2]), p.stdout[-800:]))
+
+
+def ensure_node_deps(args, api, base, reader=git_show, builder=build_node_modules):
+    """REQ-1528: upload (once per lockfile) one node_modules tarball per architecture for a node suite; returns the workspace folder."""
+    folder = NODE_SUITES[args.suite]["deps"]
+    files = {n: reader(args.repo, args.sha, "%s/%s" % (folder, n)) for n in ("package.json", "package-lock.json")}
+    key = hashlib.sha256(b"".join(files[n] for n in sorted(files))).hexdigest()[:16]
+    deps_dir = "%s/node_deps/%s" % (base, key)
+    api.mkdirs(deps_dir)
+    for machine, cpu in NPM_CPU.items():
+        target = "%s/%s" % (deps_dir, node_deps_name(args.suite, machine))
+        if api.exists(target):
+            continue
+        with tempfile.TemporaryDirectory() as td:
+            local = os.path.join(td, "nm.tgz")
+            builder(files, cpu, local)
+            api.upload(target, local)
+    return deps_dir
+
+
+def submit(args, api, archiver=archive, lister=tree_paths, node_deps=None):
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
@@ -180,8 +222,9 @@ def submit(args, api, archiver=archive, lister=tree_paths):
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
     api.import_notebook(nb, RUNNER_FILE)
+    deps = (node_deps or ensure_node_deps)(args, api, base) if args.suite in NODE_SUITES else ""
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
-    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))
+    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))
     return api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
 
 
