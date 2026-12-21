@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>REQ-1541 / REQ-1554 wireframes</title>
+<style>
+body{font:14px system-ui;margin:24px;max-width:1100px;color:#222}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 28px}
+.opt{border:1px solid #bbb;border-radius:8px;padding:12px}
+.opt.rec{border:2px solid #2a6;background:#f4fbf7}
+.tag{font-size:12px;font-weight:700;color:#2a6}
+h3{margin:4px 0}.muted{color:#666}
+details{margin-top:6px;border:1px dashed #aaa;padding:4px 8px;border-radius:6px}
+button{padding:4px 10px;margin:2px;border:1px solid #888;border-radius:6px;background:#fff}
+button.primary{background:#2a6;color:#fff}
+label{display:block;margin:4px 0}
+</style></head><body>
+<h1>Value wizard wireframes</h1>
+<p class="muted">Interactive: click the details and the radios. Recommended option is first and green. Numbers and formulas are identical in every option.</p>
+
+<h2>REQ-1541: too much text in the value wizard</h2>
+<p><b>Row A: step header (question, explainer, example)</b></p>
+<div class="row">
+ <div class="opt rec"><span class="tag">RECOMMENDED A1: one question, one line, the rest folded</span>
+  <h3>Is there anything we did not consider?</h3>
+  <p class="muted">Add a factor from your business.</p>
+  <details><summary>How this is calculated</summary>
+   <p class="muted">It changes the value by an amount or a percent. Example: a signed contract worth 50,000 a year, or a 10% price rise next year.</p></details></div>
+ <div class="opt"><span class="tag" style="color:#888">A2: question and example, explainer folded</span>
+  <h3>Is there anything we did not consider?</h3>
+  <p class="muted">For example: a signed contract worth 50,000 a year.</p>
+  <details><summary>More</summary><p class="muted">Add a factor from your business that cannot be seen in the data.</p></details></div>
+</div>
+<p><b>Row B: formula explanations inside a step (e.g. How the two options work)</b></p>
+<div class="row">
+ <div class="opt rec"><span class="tag">RECOMMENDED B1: closed "How this is calculated" details, same text inside</span>
+  <details><summary>How this is calculated</summary>
+   <p class="muted">Adds an amount: a sum each year. Changes by a percent: scales the value. Percents apply before amounts, so row order never changes the result.</p></details></div>
+ <div class="opt"><span class="tag" style="color:#888">B2: always-open short caption</span>
+  <p class="muted">Amount adds, percent multiplies, percents first.</p></div>
+</div>
+<p><b>Row C: factor cards</b></p>
+<div class="row">
+ <div class="opt rec"><span class="tag">RECOMMENDED C1: label, slider, amount; the why text folded</span>
+  <label><input type="checkbox" checked> Price index <b>+3%</b></label><input type="range" style="width:100%">
+  <div class="muted">+12,000 per year</div>
+  <details><summary>Why this factor</summary><p class="muted">Explains what moves the price.</p></details></div>
+ <div class="opt"><span class="tag" style="color:#888">C2: why text always shown, shortened</span>
+  <label><input type="checkbox" checked> Price index <b>+3%</b></label><p class="muted">Moves what each record is worth.</p><input type="range" style="width:100%">
+  <div class="muted">+12,000 per year</div></div>
+</div>
+
+<h2>REQ-1554: External factors step is confusing</h2>
+<p><b>Row D: the choices</b></p>
+<div class="row">
+ <div class="opt rec"><span class="tag">RECOMMENDED D1: one plain question per option, one line of help each</span>
+  <h3>Use outside data to adjust the value?</h3>
+  <div><b>Use public economic data?</b><br><span class="muted">Fetches a public series (for example inflation) and sets the factor from it.</span><br><button class="primary">Yes, use public data</button></div><br>
+  <div><b>Use a Marketplace dataset?</b><br><span class="muted">Reads a table your admin has shared with you and sets the factor from it.</span><br><button>Yes, use Marketplace</button></div><br>
+  <div><b>Keep my own estimates?</b><br><span class="muted">Skips outside data; the sliders you set stay as they are.</span><br><button>Keep my estimates</button></div></div>
+ <div class="opt"><span class="tag" style="color:#888">D2: three radio cards, one Continue button</span>
+  <label><input type="radio" name="d" checked> Public data: inflation, growth</label>
+  <label><input type="radio" name="d"> Marketplace: a shared table</label>
+  <label><input type="radio" name="d"> My own estimates</label>
+  <button class="primary">Continue</button></div>
+</div>
+<p><b>Row E: Marketplace form</b></p>
+<div class="row">
+ <div class="opt rec"><span class="tag">RECOMMENDED E1: three questions in order (share, table, columns), advanced folded</span>
+  <label>Which share? <select><option>pick one</option></select></label>
+  <label>Which table? <select><option>pick one</option></select></label>
+  <label>Which columns? <select><option>period</option></select> <select><option>value</option></select></label>
+  <details><summary>How this is read</summary><p class="muted">The table is read in place; names are checked by the server.</p></details></div>
+ <div class="opt"><span class="tag" style="color:#888">E2: single typed table name with columns</span>
+  <label>Table <input></label><label>Period column <input></label><label>Value column <input></label></div>
+</div>
+</body></html>
