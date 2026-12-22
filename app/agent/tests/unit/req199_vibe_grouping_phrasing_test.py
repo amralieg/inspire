@@ -13,7 +13,11 @@ PLANNED = "paymentMethod"
     ("Grouping set to region.", "region"),
     ("Grouping is none.", "all"),
     ("Make the grouping to none for this use case.", "all"),
-], ids=["set_all", "change_region", "switch_two", "set_to_leading", "is_none", "make_none"])
+    ("The grouping is region for this use case.", "region"),
+    ("Set grouping to region and product.", "region, product"),
+    ("Set the grouping to region, product and store.", "region, product, store"),
+    ("Set grouping to region and show a chart.", "region"),
+], ids=["set_all", "change_region", "switch_two", "set_to_leading", "is_none", "make_none", "is_col_then_words", "set_two_and", "set_three", "and_verb"])
 def test_every_way_a_vibe_names_the_grouping_reaches_the_router_and_the_widget_default(agent_ns, text, expected):
     assert agent_ns["implement_vibe_grouping"]([text]) == [expected]
     inst, previous = _locked(agent_ns)
@@ -27,6 +31,8 @@ def test_every_way_a_vibe_names_the_grouping_reaches_the_router_and_the_widget_d
     "Add a note about grouping to the dashboard.",
     "Use a chart with grouping to show trend by region.",
     "The grouping is shown on top.",
-], ids=["note", "chart", "shown"])
+    "The grouping is shown.",
+    "The grouping is hidden.",
+], ids=["note", "chart", "shown_words", "shown", "hidden"])
 def test_a_vibe_that_only_mentions_grouping_names_none_must_exclude(agent_ns, text):
     assert agent_ns["implement_vibe_grouping"]([text]) == []

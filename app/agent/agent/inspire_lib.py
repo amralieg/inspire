@@ -25991,9 +25991,12 @@ def implement_undo_routes(removed: dict, impact=None, titles=None) -> dict:
 IMPLEMENT_VIBE_GROUPING_SET_TO = r"(?:(?:set|change|switch|make)\s+(?:the\s+)?grouping\s+to|grouping\s+(?:is\s+)?set\s+to)\s+"
 IMPLEMENT_VIBE_GLOBAL_GROUPING_RE = re.compile(r"(?i)\b(?:global\s+grouping|no\s+grouping|grouping\s*(?:is\s+|:\s*|=\s*)(?:all|none)|"
                                                + IMPLEMENT_VIBE_GROUPING_SET_TO + r"(?:all|none))\b")
-IMPLEMENT_VIBE_GROUPING_COLUMNS = r"[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*"
-IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?::\s*|=\s*|by\s+)|\bgrouping\s+is\s+(?=" + IMPLEMENT_VIBE_GROUPING_COLUMNS
-                                              + r"\s*(?:[.;!]|$))|\b" + IMPLEMENT_VIBE_GROUPING_SET_TO + r")(" + IMPLEMENT_VIBE_GROUPING_COLUMNS + ")")
+IMPLEMENT_VIBE_GROUPING_COLUMN = r"[A-Za-z_]\w*"
+IMPLEMENT_VIBE_GROUPING_COLUMNS = (IMPLEMENT_VIBE_GROUPING_COLUMN + r"(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=" + IMPLEMENT_VIBE_GROUPING_COLUMN
+                                   + r"(?:\s*[,.;!]|\s*$|\s+(?:and|for|per|across|only|instead)\b))" + IMPLEMENT_VIBE_GROUPING_COLUMN + ")*")
+IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?::\s*|=\s*|by\s+)|" + IMPLEMENT_VIBE_GROUPING_SET_TO
+                                              + r"|\bgrouping\s+is\s+(?!\w*(?:ed|wn|een|iven|dden|aken)\b))(" + IMPLEMENT_VIBE_GROUPING_COLUMNS + ")")
+IMPLEMENT_VIBE_GROUPING_SPLIT_RE = re.compile(r"(?i)\s*,\s*(?:and\s+)?|\s+and\s+")
 
 
 def implement_vibe_grouping(asks) -> list:
@@ -26006,7 +26009,7 @@ def implement_vibe_grouping(asks) -> list:
             value = INSPIRE_SETTING_ALL
         else:
             found = IMPLEMENT_VIBE_NAMED_GROUPING_RE.search(text)
-            value = ", ".join(part.strip() for part in found.group(1).split(",")) if found else ""
+            value = ", ".join(IMPLEMENT_VIBE_GROUPING_SPLIT_RE.split(found.group(1).strip())) if found else ""
         if value and value not in named:
             named.append(value)
     return named
