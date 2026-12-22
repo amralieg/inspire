@@ -86,3 +86,9 @@ REQ-0997	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code
 REQ-0998	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
 REQ-0999	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
 REQ-1003	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
+REQ-549	CODED	acc07a11e1e8ec3ed227bc9a63985127963c6bc9	app/frontend/src/lib/docgen/designs/ucPage.js:44	Doc page lists sponsor, beneficiary and technique beside problem and solution
+REQ-568	CODED	0ffbc88f2faf7aa9c82cef1124d9f888133a2a8d	app/frontend/src/lib/resultsView.js:4	Results views are Use cases and Overview, Assets page dropped
+REQ-588	CODED	04d6c903b577d38fcf5a50ae7a962c7c2fce11dd	app/frontend/src/components/MoneyRuleEditor.jsx:22	Covers sub-ask R1-006 only: lost-opportunity money rule beside fixed
+REQ-AUD-07	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/components/results/ResultsNav.jsx:13	Results tabs render centred at the top of the page
+REQ-AUD-08	CODED	5654d858e5329c31f625cf35a94a72767e045ec4	app/frontend/src/pages/ImplementPage.jsx:1992	Built App shows an Open App link to its own URL
+REQ-AUD-13	BLOCKED-AMR	-	-	OUT per Amr 19 Nov ignore on REQ-410; no amr-asks item number exists
