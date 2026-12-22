@@ -10,6 +10,7 @@ const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
 const RP = require('./routePolicy');
+const PERMISSION = require('./permissionError');
 const { within } = require('./answerWithin');
 const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const { isReadDenied } = require('./inspireImplement');
@@ -279,10 +280,10 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       let result;
       try {
         result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, cached, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, chosen: body.chosen === true, batch: body.batch, budgetMs: body.budget_ms, onProgress }));
-      } catch (err) { if (err.message !== 'budget') throw fail(502, 'The catalogs could not be read. Try again.'); result = { partial: true, partial_note: 'The catalogs are still being read.', catalogs: [...new Set([...(body.catalogs || []), ...(body.picks || []).map((p) => String(p).split('.')[0])])].map((name) => ({ level: 'catalog', name, fqn: name, in: true, reason: PENDING, pending: true, tables: 0, children: [] })), unreadable: [] }; } // the first read outran the budget: answer 2xx so the client asks again, never a 5xx
+      } catch (err) { if (err.message !== 'budget') throw isReadDenied(err.message) ? err : fail(502, 'The catalogs could not be read. Try again.'); result = { partial: true, partial_note: 'The catalogs are still being read.', catalogs: [...new Set([...(body.catalogs || []), ...(body.picks || []).map((p) => String(p).split('.')[0])])].map((name) => ({ level: 'catalog', name, fqn: name, in: true, reason: PENDING, pending: true, tables: 0, children: [] })), unreadable: [] }; } // the first read outran the budget: answer 2xx so the client asks again, never a 5xx
       res.json(result);
     } catch (err) {
-      res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'The catalogs could not be classified. Try again.' });
+      PERMISSION.sendFailure(res, err.statusCode || 500, err.statusCode || isReadDenied(err.message) ? err.message : 'The catalogs could not be classified. Try again.', undefined, isReadDenied(err.message) ? err.message : undefined);
     }
   });
 }
