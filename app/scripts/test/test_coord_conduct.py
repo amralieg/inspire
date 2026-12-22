@@ -162,3 +162,11 @@ class Cli1297(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["refill_gaps"], {'short': 1, 'unwatched': ['ci']})
         self.assertNotIn("refill_gaps", run_cli({})[1])
+
+
+class Cli1301(unittest.TestCase):
+    def test_cli_flags_unchecked_runs(self):
+        rc, out = run_cli({'required': ['merge-ci', 'mvp'], 'checked': ['mvp']})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["unchecked_runs"], ['merge-ci'])
+        self.assertNotIn("unchecked_runs", run_cli({})[1])
