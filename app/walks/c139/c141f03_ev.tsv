@@ -10,3 +10,11 @@ D-1945	CODED	f1b8fb8ce25f4e15b6d383041b1f307b36438889	app/scripts/conduct_check.
 D-2017	CODED	6a2895365303622eec0da18205476bb8cb521be9	app/scripts/conduct_check.py:332	refused kills routed around are flagged
 D-2020	CODED	663791487ba036e3a11f8ee615c70f66f4af9d4c	app/scripts/conduct_check.py:339	dispatch while load held after crash guard flagged
 D-C1	CODED	778557bda15b9fca0d06b1522cba000b530b5a33	app/scripts/conduct_check.py:351	superseded rows worked again are flagged
+REQ-1560	CODED	90d9b38ddf	app/scripts/ci_status.py:79	ci_status main reads CI job conclusions; test calls main
+D-WALK	CODED	8fb2ef7dea	app/scripts/conduct_check.py:360	walk grant or whole-schema Discover over running one flagged
+SELFCHECK REQ-1560 a,b,c,d=yes
+SELFCHECK D-WALK a,b,c,d=yes
+SELFCHECK D-1945 a,b,c,d=yes
+SELFCHECK D-2017 a,b,c,d=yes
+SELFCHECK D-C1 a,b,c,d=yes
+UNCODED D-1935 D-KEEP D-REDACT: no fail-first source diff found yet
