@@ -142,3 +142,7 @@ def rows_line(rows):
 
 def blocked_on(builder, target):
     return f"{builder.get('id')} WAITING on {target}" if status(builder, 0) == "WAITING" else None
+
+
+def continuation(steps, done):
+    return [s for s in steps if s not in done]
