@@ -1,0 +1,6 @@
+REQ-787	BLOCKED-RUN	-	app/scripts/live_walk/walkWizardFirst.mjs:12	code present; needs live wizard walk
+REQ-788	BLOCKED-RUN	-	app/scripts/live_walk/walkWizardFirst.mjs:25	code present; needs live wizard walk
+REQ-789	CODED	a5d625e84	app/frontend/src/lib/docgen/docModel.js:89	document consultant saving uses run currency
+REQ-791	CODED	f126c4eec	app/backend/implementRoutes.js:1036	single-table link read ends at budget as partial
+REQ-793	CODED	8fc60f4f2	app/frontend/src/components/DataFilters.jsx:298	column reads limited to six concurrent
+REQ-797	CODED	be5949d47	app/frontend/src/components/RequestAccessBar.jsx:74	blocked new tab shows the link
