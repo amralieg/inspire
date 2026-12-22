@@ -6,6 +6,7 @@ import OverviewTable from './OverviewTable';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
 import { nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
+import { mergeNewDocs } from '../../lib/resultsView';
 
 const NEW_DOCS_EVENT = 'inspire:new-docs';
 const newDocsKey = (sessionId) => `inspire:new-docs:${sessionId}`;
@@ -26,7 +27,7 @@ function useNewDocs(sessionId, generationPath, loadArtifacts, loadFolder) {
   const onSaved = useCallback((event) => {
     const detail = (event && event.detail) || {};
     if (String(detail.sessionId) !== String(sessionId)) return;
-    setPaths(readNewDocs(sessionId).concat(Array.isArray(detail.paths) ? detail.paths.filter((p) => typeof p === 'string') : []));
+    setPaths(mergeNewDocs(readNewDocs(sessionId), detail.paths));
     if (generationPath) loadArtifacts(generationPath, { shallow: true });
     const folders = new Set((Array.isArray(detail.paths) ? detail.paths : []).map(parentOf).filter((f) => f && f !== generationPath));
     folders.forEach((folder) => { if (loadFolder) loadFolder(folder); });

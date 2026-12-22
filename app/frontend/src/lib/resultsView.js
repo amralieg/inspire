@@ -23,3 +23,5 @@ export function searchWithView(search, view) {
   const text = query.toString();
   return text ? `?${text}` : '';
 }
+
+export const mergeNewDocs = (...lists) => [...new Set(lists.flatMap((l) => (Array.isArray(l) ? l : [])).filter((p) => typeof p === 'string' && p.trim() !== ''))];

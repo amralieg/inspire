@@ -12,6 +12,7 @@ import { agentLabelTexts, buildAgentModel } from './docgen/agentModel.js';
 import { resolveTheme } from './docgen/docStyles.js';
 import { storyFrom, storyTexts } from './docgen/storyParts.js';
 import { trackingIdOf } from './useCaseFields.js';
+import { mergeNewDocs } from './resultsView.js';
 import { localizeMoneyIn, moneyText } from './valueWizard.js';
 import { summaryOf } from './docgen/docModel.js';
 import { excelColumnsOf, layoutOf } from './docgen/docOptions.js';
@@ -206,11 +207,11 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
 
 // The saved paths are marked new for Assets: kept for the session, merged with earlier ones, and announced to the page.
 export function markNewDocs(sessionId, paths) {
-  if (!paths.length) return;
+  if (!mergeNewDocs(paths).length) return;
   const key = `inspire:new-docs:${sessionId}`;
   let before = [];
   try { before = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch { before = []; }
-  const merged = [...new Set([...(Array.isArray(before) ? before : []), ...paths])];
+  const merged = mergeNewDocs(before, paths);
   try { sessionStorage.setItem(key, JSON.stringify(merged)); } catch { /* storage full or blocked: the event still tells the page */ }
-  window.dispatchEvent(new CustomEvent('inspire:new-docs', { detail: { sessionId: String(sessionId), paths } }));
+  window.dispatchEvent(new CustomEvent('inspire:new-docs', { detail: { sessionId: String(sessionId), paths: mergeNewDocs(paths) } }));
 }
