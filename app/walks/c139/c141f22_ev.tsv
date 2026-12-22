@@ -48,3 +48,4 @@ REQ-1167	BLOCKED	-	-	-	-	-	BLOCKED: owed item is a live walk of REQ-095/096, wal
 REQ-1207	BLOCKED	-	-	-	-	-	BLOCKED: ask is a relay of a pending live walk, walks forbidden in this brief, no code path; a,b,c,d=n/a
 REQ-1219	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator session-rollover conduct instruction, no product code path; a,b,c,d=n/a
 REQ-1251	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor refill-builders conduct directive, no product code path; a,b,c,d=n/a
+REQ-1258	BLOCKED	-	-	-	-	-	BLOCKED: ask is a heartbeat/refill cron conduct task, no product code path; a,b,c,d=n/a
