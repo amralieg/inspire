@@ -101,3 +101,5 @@ REQ-428	BLOCKED-AMR	-	app/docs/requirements/ledger.md:716	release housekeeping, 
 D-REL-1	BLOCKED-AMR	-	app/docs/requirements/ledger.md:718	decision record, no code owed; owner closes it as DECIDED.
 REQ-513	BLOCKED-AMR	-	app/docs/requirements/ledger.md:853	current Start page kept by owner decision; no build owed; close as DECIDED.
 REQ-514	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:41	Server-side App enforcement breaks decided dashboard-only fixtures; owner retires them.
+REQ-635	CODED	5b1f58a7256299a08ea613350d1468aab87024b2	app/frontend/package.json:8	prebuild step regenerates notices on every build.
+REQ-636	BLOCKED-RUN	-	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:152	catalog grouping coded and tested; needs live walk only.
