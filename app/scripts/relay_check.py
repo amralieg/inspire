@@ -32,6 +32,10 @@ RULES = {
         "trigger": r"\bWAITING\b",
         "needs": [("the relay recorded", r"\brecorded\b"), ("the session closed", r"\bclosed\b"), ("the follow-up walk", r"follow-?up\s+\S+"), ("the cleanup", r"clean(?:up|ed)")],
     },
+    "req1322": {
+        "trigger": r"WAITING on installer",
+        "needs": [("the installer run id", r"\brun\s*[:#]?\s*\d{5,}"), ("the branch", r"\b(?:scratch|lane|fix)/\S+"), ("the branch sha", SHA)],
+    },
 }
 
 
