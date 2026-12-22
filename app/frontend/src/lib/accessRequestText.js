@@ -88,3 +88,10 @@ export const requestStepLines = (name) => [
   'Pick SELECT (or the privilege needed) and click Request.',
   'Come back to this tab and click Try again.',
 ];
+
+export const accessControls = (objects = [], results = []) => ({
+  request: objects.length > 0,
+  openPage: results.some((r) => !r.sent && r.url),
+  copySql: results.filter((r) => !r.sent && Array.isArray(r.statements) && r.statements.length > 0).map((r) => r.full_name),
+  copyUnder: 'advanced',
+});

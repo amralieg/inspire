@@ -1,6 +1,6 @@
 // REQ-521: the Request Access button at the top of the Start picker, and the result line per object after a send.
 import { useState } from 'react';
-import { canReadNow, requestAccessFor } from '../lib/accessRequest';
+import { accessControls, canReadNow, requestAccessFor } from '../lib/accessRequest';
 import { splitTechnical } from '../lib/plainText';
 import RequestSteps from './RequestSteps';
 import CheckAccessNow from './CheckAccessNow';
@@ -63,6 +63,7 @@ export default function RequestAccessBar({ objects, onSent }) {
     setReadNow((had) => new Set([...had, ...(got?.results || []).filter((r) => r.readable).map((r) => r.full_name)]));
   };
   const refused = results.find((r) => !r.sent && r.url);
+  const controls = accessControls(objects, results);
   const tryAgain = (picked, primary) => <button data-variant="secondary" type="button" onClick={() => recheck(picked)} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
   if (!objects.length && !results.length && !failure) return null;
   return (
@@ -71,7 +72,7 @@ export default function RequestAccessBar({ objects, onSent }) {
       {refused && (
         <button data-variant="secondary" type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
       )}
-      {!refused && objects.length > 0 && (
+      {controls.request && (
         <button data-variant="secondary"
           type="button"
           onClick={send}
@@ -92,7 +93,7 @@ export default function RequestAccessBar({ objects, onSent }) {
             <p data-access-request-object={r.full_name} data-access-request-for={r.for || 'person'} className={`text-xs ${r.sent || can ? 'text-success-fg' : 'text-warning-fg'}`}>{can ? `You can read ${r.full_name} now` : lineOf(r)}</p>
             {!can && tryAgain([r])}
           </div>
-          {!r.sent && Array.isArray(r.statements) && r.statements.length > 0 && <CopyBlock name={r.full_name} statements={r.statements} />}
+          {controls.copySql.includes(r.full_name) && !r.sent && (<details data-access-request-advanced={r.full_name}><summary className="cursor-pointer text-xs text-text-secondary">Advanced</summary><CopyBlock name={r.full_name} statements={r.statements} /></details>)}
         </div>
       ); })}
     </div>

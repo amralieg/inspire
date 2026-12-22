@@ -2,7 +2,7 @@
 // requests as the signed-in person (and for each grantee the backend resolves). Both pass the dialog's GRANT statements.
 import { makeApiPostJson } from './apiClient.js';
 import { statementObjects } from './accessRequestText.js';
-export { offerShown, accessRequestResultText, statementsOf } from './accessRequestText.js';
+export { offerShown, accessRequestResultText, statementsOf, accessControls } from './accessRequestText.js';
 
 const post = makeApiPostJson({});
 
