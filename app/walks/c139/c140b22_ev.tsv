@@ -1,4 +1,2 @@
-REQ-1205	BLOCKED-RUN	-	app/backend/test/walkTtfucSelector.test.js:1	relay row superseded by REQ-102/189/473 (picker removed); needs a live Build MVP to Genie to vibe walk on an installed build; no code diff found in 3 minutes
-REQ-1213	BLOCKED-RUN	-	app/backend/lib/labelProgress.js:1	relay row duplicate of REQ-004/022; needs a finished Discover session and an MVP build walk on an installed build; no code diff found
-REQ-1222	BLOCKED-RUN	-	app/backend/lib/labelProgress.js:1	relay row duplicate of REQ-1234/585; needs a Discover run to finish for REQ-585 items 2-10 and REQ-620; no code diff found
-REQ-1279	BLOCKED-RUN	-	app/backend/implementRoutes.js:938	relay of a walk report (Permission Required plus lakebase 403, 2nd repro); needs a signed-in install walk to reproduce; code that answers 403 is lakebaseOffer, covered by implementControl.test.js:749
+REQ-094	BLOCKED-AMR	-	app/frontend/src/pages/ChoosePage.jsx:110	Owner must confirm REQ-094 is superseded by REQ-304 (Demo on its own row below No data)
+REQ-110	CODED	9ef850ef4	app/agent/agent/app_shell/web/src/Page.jsx:391	Settings footer renders FeedbackSettings; nav has none; guard test c138g24_req110 exists
