@@ -97,3 +97,14 @@ def walk_result_violations(runs):
         if r.get("restarts", 0):
             out.append(f"{r['id']}: builder restarted {r['restarts']} times")
     return out
+
+
+REQUIRED_POSTS["REQ-0873"] = ("walk_plan", "burn", "new_failure_count")
+
+
+def plan_violations(plan, workspaces, cap=6):
+    out = [f"{len(plan)} walks, cap is {cap}"] if len(plan) > cap else []
+    counts = [sum(1 for w in plan if w.get("workspace") == ws) for ws in workspaces]
+    if counts and max(counts) - min(counts) > 1:
+        out.append("walks not spread over the workspaces: " + "/".join(map(str, counts)))
+    return out
