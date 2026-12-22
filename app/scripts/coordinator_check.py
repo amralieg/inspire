@@ -124,7 +124,18 @@ def walk_REQ1183(records):
     return walk_gaps(records, [("defaults_endpoint", ("any",)), ("asset_hash", ("any",))] + [(item, ("1440x900",)) for item in ("review", "build", "build_next", "drawer")])
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183}
+TTFUC_LIMIT = 345
+
+
+def walk_REQ1139(records):
+    hits = walk_gaps(records, [("R01", BOTH), ("launch_walk", ("any",))])
+    ttfuc = [r for r in records if len(r) >= 3 and r[0] == "ttfuc_seconds" and r[1] == "job_log" and r[2].isdigit()]
+    if not ttfuc:
+        return hits + [("ttfuc_seconds", "ttfuc_not_read_from_job_log")]
+    return hits + ([("ttfuc_seconds", f"ttfuc_{ttfuc[0][2]}_over_{TTFUC_LIMIT}")] if int(ttfuc[0][2]) > TTFUC_LIMIT else [])
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139}
 
 
 def main(argv):
