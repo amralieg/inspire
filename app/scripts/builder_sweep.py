@@ -27,3 +27,14 @@ def line(builder, now):
 
 def sweep(builders, now):
     return [line(b, now) for b in builders]
+
+
+def summary(builders, now, limit=1024):
+    out, size = [], 0
+    for i, text in enumerate(sweep(builders, now)):
+        if size + len(text) + 1 > limit - 20:
+            out.append(f"+{len(builders) - i} more")
+            break
+        out.append(text)
+        size += len(text) + 1
+    return "\n".join(out)
