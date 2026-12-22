@@ -2460,7 +2460,7 @@ export default function ResultsPage({
                 downloadFile={downloadFile}
                 onGenerateAll={mayEdit ? () => setDocsUcs(builtUseCases) : undefined}
                 onInfographic={(uc) => { // REQ-574/620: the infographic of the whole run, or of one use case, as an SVG file
-                  const f = infographicFile({ businessName: runBusiness(selectedSession) || results?.business_name || '', useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs, foundations: foundationsList, language: docLanguageOf(selectedSession), useCase: uc || null });
+                  const f = infographicFile({ businessName: runBusiness(selectedSession) || results?.business_name || '', useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs, foundations: foundationsList, language: docLanguageOf(selectedSession), useCase: uc || null, appUrl: appBaseUrl(), sessionId: selectedSessionId });
                   saveBlob(new Blob([f.svg], { type: INFOGRAPHIC_MIME }), f.name);
                 }}
                 openUseCase={openUseCase}
