@@ -3153,7 +3153,7 @@ function registerImplementRoutes(app, deps) {
       {
         const countSql = VCP.currentCountSql(GP, scopes, { case_filter: null, scope: chosen, table, ...dated });
         scopedPopulation = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, countSql.sql, countSql.parameters, { rowLimit: 1, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }))[0] || {};
-        const perYear = VY.extrapolate({ amount: Number(scopedPopulation.records), sampled: 1, eligible: 1, days: Number(scopedPopulation.days) });
+        const perYear = VY.extrapolate({ amount: Number(scopedPopulation.records), sampled: 1, eligible: 1, days: VY.daysOrPeriod(scopedPopulation.days, req.body?.period_days) });
         records = perYear === null ? undefined : perYear;
       }
       const anchor = await anchorOf(req, useCase, records);
@@ -3545,7 +3545,7 @@ function registerImplementRoutes(app, deps) {
       const eligible = summary ? await eligibleOf(table) : null;
       if (!summary || !eligible) return null;
       // c28_nodate (REQ-558): no date column, or a text date where no value parses, gives no days: one assumed year scales the value.
-      const days = Number(eligible.days) > 0 ? eligible.days : VY.periodOf(null).days;
+      const days = VY.daysOrPeriod(eligible.days, null);
       return VY.yearlyOf({ entries: measured[id].at_stake, sampled: summary.records, eligible: eligible.eligible, days,
         kpi: { name: summary.kpi_name, direction: summary.kpi_direction }, rule: spec.money && spec.money.rule });
     };

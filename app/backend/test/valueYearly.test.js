@@ -60,3 +60,11 @@ test('one helper: both value routes use it, and no second extrapolation exists i
   }
   assert.deepEqual(defined, ['backend/lib/valueYearly.js']);
 });
+
+test('REQ-558: a table whose dates give no days is scaled by the period given or one assumed year, never left without a value', () => {
+  const VY = require('../lib/valueYearly');
+  assert.equal(VY.daysOrPeriod(null, null), 365);
+  assert.equal(VY.daysOrPeriod(undefined, 30), 30);
+  assert.equal(VY.daysOrPeriod(90, 30), 90);
+  assert.equal(VY.extrapolate({ amount: 100, sampled: 1, eligible: 1, days: VY.daysOrPeriod(NaN, null) }), 100);
+});

@@ -75,10 +75,13 @@ function periodOf(given) {
   return { days: ok ? days : ASSUMED_DAYS, assumed: !ok };
 }
 
+// REQ-558: the days a table's dates cover, or, when it has none that parse, the period the person gave or one assumed year.
+const daysOrPeriod = (days, given) => (Number(days) > 0 ? Number(days) : periodOf(given).days);
+
 // The reason a table is skipped for a year-scaled value: its name and the columns that were checked.
 function noDateReason(table, columns, doing) {
   const names = (columns || []).map((c) => String(c.column_name)).slice(0, 12);
   return `${table || 'The table'} has no date column to ${doing} to a year (columns checked: ${names.length ? names.join(', ') : 'none'}), so go/inspire cannot work out a value per year.`;
 }
 
-module.exports = { PERIOD, ASSUMED_DAYS, extrapolate, valueVerb, yearlyOf, dateColumnOf, dateColumnsOf, isTextDate, dateRead, noDateReason, periodOf };
+module.exports = { PERIOD, ASSUMED_DAYS, extrapolate, valueVerb, yearlyOf, dateColumnOf, dateColumnsOf, isTextDate, dateRead, noDateReason, periodOf, daysOrPeriod };
