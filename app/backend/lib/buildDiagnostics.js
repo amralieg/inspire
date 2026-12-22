@@ -5,6 +5,7 @@ const { MVP_REPAIR_PHASE, mvpFailureOf, mvpStages } = require('../../frontend/sr
 const { statusWarnings } = require('../../frontend/src/lib/implementControl.js');
 const { splitTechnical } = require('../../frontend/src/lib/plainText.js');
 const STEP_LIMIT = 200;
+const ERROR_LIMIT = 50;
 const FEED_NOTE_LIMIT = 60;
 const HISTORY_LIMIT = 10;
 const ISSUE_ERROR_LIMIT = 600;
@@ -183,7 +184,10 @@ function buildDiagnostics(status, ctx = {}) {
     ['Genie', (status.feed || []).filter((f) => f.kind === 'error').map((f) => f.text)],
     [IMPLEMENT_OUTPUT_LABELS.app, [app && !app.ok && app.error, app && app.ok && /CRASH|FAIL|ERROR/i.test(`${app.app_state} ${app.deployment_state}`) && [app.app_message, app.deployment_message].join(' ')]],
   ].flatMap(([name, items]) => [...new Set(items.filter((t) => t && String(t).trim()).map(prose))].map((t) => `- ${name}: ${t}`));
-  if (sources.length) { section('Errors'); add(...sources); }
+  if (sources.length) {
+    section(`Errors (${sources.length}${sources.length > ERROR_LIMIT ? `, first ${ERROR_LIMIT} shown` : ''})`);
+    add(...sources.slice(0, ERROR_LIMIT));
+  }
 
   section(`Stages (${stages.length})`);
   if (!stages.length) add('- none recorded');
