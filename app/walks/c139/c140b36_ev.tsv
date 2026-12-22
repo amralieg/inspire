@@ -105,3 +105,15 @@ REQ-0933	CODED	b3e42841bfb48d935aac855a34a0bba6ed4fb98e	app/scripts/conduct_chec
 REQ-0935	CODED	1d0635a4eba490c7f7baa291209b57a13a687483	app/scripts/conduct_check.py:31	conduct_check flags green lane left unmerged
 REQ-0936	CODED	555f8a271d345a097deed154a6936468c4291c52	app/scripts/conduct_check.py:35	conduct_check flags lane past deadline, no merge or blocker
 REQ-0940	CODED	db2345d20ec3b3753e8a99715f229b5b492c702a	app/scripts/conduct_check.py:41	conduct_check flags rerun queued while host idle
+REQ-1022	CODED	bae7c777184ba7fb8959a55acae0d0b77bfaf428	app/scripts/conduct_check.py:46	conduct_check flags DONE builder the sweep left unactioned
+REQ-1023	CODED	7a31d539ab5ff538fd7da899141ca607b9cfe334	app/scripts/conduct_check.py:50	conduct_check flags BLOCKED builder the sweep left unactioned
+REQ-1024	CODED	c4497f89d292984468e7837fa86fcc97f8fc007d	app/scripts/conduct_check.py:54	conduct_check flags stalled builder the sweep left unactioned
+REQ-1025	CODED	856b3bd49c573dae50186534f01da25ebb80be9b	app/scripts/conduct_check.py:58	conduct_check flags a paused selfwake loop
+REQ-1026	CODED	348f9acd2ab9a910c3af86423a18cd5f84cabba8	app/scripts/conduct_check.py:78	conduct_check flags missing DONE/BLOCKED report or uncaused block
+REQ-1027	CODED	970d6d9423160b05cf406f84ce4700fb9a5109e4	app/scripts/conduct_check.py:90	conduct_check flags idle builder slots while rows open
+REQ-1028	CODED	c281e48048d98316975901cbdfd7affc74a2023f	app/scripts/conduct_check.py:96	conduct_check flags ETA move with no cause in beat
+REQ-1029	CODED	ca150806e81f879df908bae6f267cdf38847c08a	app/scripts/conduct_check.py:62	conduct_check flags scout sweep past cadence
+REQ-1030	CODED	7214edd463ad8d3088466d57c4a89ad76bc0ce32	app/scripts/conduct_check.py:69	conduct_check flags sweep not run on Haiku scout
+REQ-1031	CODED	9f7d4070b5a189ba46367a2c6249edb94f808e3c	app/scripts/conduct_check.py:73	conduct_check flags more than one sweep per tick
+REQ-1032	CODED	17dca50cfaa8e01396387c9c53e95cc021612ce1	app/scripts/conduct_check.py:102	conduct_check flags first beat late or missing
+REQ-1033	CODED	5737029eb968f452da7363de0ad4b54e7fbee84b	app/scripts/conduct_check.py:109	conduct_check flags deadline moved past final due
