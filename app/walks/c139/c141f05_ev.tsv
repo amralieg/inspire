@@ -1,6 +1,6 @@
-REQ-798	BLOCKED-RUN	-	app/frontend/src/lib/accessRequestText.js:29	withTab adds activeTab; both Apps call it; no code gap, only walk
-REQ-799	BLOCKED-RUN	-	app/frontend/src/components/startWizard/CatalogGrid.jsx:116	Row tryAgain re-reads access only; no code gap, walk unproven
-REQ-0852	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:25232	Packages pinned to fastapi, uvicorn; no code gap, serverless run unproven
-REQ-1042	BLOCKED-RUN	-	app/scripts/ledger_publish.py:195	Detector and guard test exist; no code gap, needs CI run
-REQ-1116	BLOCKED-RUN	-	app/backend/lib/implementNeeds.js:13	READ METADATA need coded; no code gap, wizard walk unproven
-REQ-178	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:381	Audience gets views only; no code gap, live SHOW GRANTS unproven
+D-180A	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:7798	Views already split out, Data Filters hides; no code gap, needs live run
+REQ-207	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:1	Amr froze Agentic App work (D-NOAGENT); reopen decision; no amr-asks item filed
+REQ-209	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:1	Amr 3A parked with D-NOAGENT; reopen decision; no amr-asks item filed
+D-AGENT	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:1	Same D-NOAGENT freeze; reopen decision; no amr-asks item filed
+REQ-303	BLOCKED-AMR	-	app/frontend/test/ui/start.ui.test.mjs:487	Amr's later REQ-512 requires full width; narrow reverses it; no item filed
+REQ-304	BLOCKED-AMR	-	app/frontend/test/ui/start.ui.test.mjs:503	Amr's later REQ-577 puts demo first in runs; reverses; no item filed
