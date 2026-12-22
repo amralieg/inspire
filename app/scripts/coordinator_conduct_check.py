@@ -233,6 +233,10 @@ def unproven_already_fixed(state):
     return [f"{r.get('id')} reports no code change needed but {r.get('sha') or 'no sha'} is not on origin/dev" for r in state.get('no_change_reports', []) if not (r.get('sha') and r.get('sha_on_dev'))]
 
 
+def done_reports_unproven(state):
+    return [f"{r.get('id')} reports DONE for {r.get('req')} with no {', '.join(m)}" for r in state.get('done_reports', []) if (m := [k for k in ('screenshot', 'result') if not r.get(k)])]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -316,6 +320,8 @@ def main(argv=None):
         bad += [f'REQ-1011 {v}' for v in not_caused_merge_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1141 {v}' for v in unproven_already_fixed(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1304 {v}' for v in done_reports_unproven(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

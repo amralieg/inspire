@@ -365,3 +365,14 @@ class AlreadyFixed1141(unittest.TestCase):
 
     def test_sha_on_dev_passes(self):
         self.assertEqual(cli({'no_change_reports': [{'id': 'fixc', 'sha': 'abc1234', 'sha_on_dev': True}]})[0], 0)
+
+
+class DoneReport1304(unittest.TestCase):
+    def test_done_walk_report_without_screenshot_or_result_is_flagged(self):
+        code, out = cli({'done_reports': [{'id': 'walk616h', 'req': 'REQ-616', 'screenshot': '', 'result': 'PASS'}, {'id': 'walk617h', 'req': 'REQ-617', 'screenshot': 's.png', 'result': 'PASS'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1304 walk616h reports DONE for REQ-616 with no screenshot', out)
+        self.assertNotIn('walk617h', out)
+
+    def test_report_with_evidence_passes(self):
+        self.assertEqual(cli({'done_reports': [{'id': 'walk617h', 'req': 'REQ-617', 'screenshot': 's.png', 'result': 'PASS'}]})[0], 0)
