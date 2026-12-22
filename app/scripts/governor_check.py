@@ -217,3 +217,16 @@ def result_routing_violations(results):
         elif not (r.get("sent_back_to") or r.get("closed")):
             out.append(f"{r['id']}: {r.get('verdict')} not sent back to a builder")
     return out
+
+
+def failing_walk_violations(results):
+    out = []
+    for r in results:
+        if r.get("verdict") == "pass":
+            continue
+        fix = r.get("fix")
+        if not fix:
+            out.append(f"{r['id']}: {r.get('verdict')} with no fix builder dispatched")
+        elif fix.get("model") == "opus" and not str(fix.get("tag", "")).startswith("OPUS:"):
+            out.append(f"{r['id']}: Opus fix builder without an OPUS tag")
+    return out
