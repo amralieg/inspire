@@ -101,3 +101,4 @@ REQ-544	PRESENT	-	-	-	-	-	SELFCHECK REQ-544 a=no,b=unverified,c=yes,d=unverified
 REQ-581	PRESENT	-	app/frontend (Discover redesign U2-U4)	app/frontend/test/req581RowProof.test.mjs	planted source mutations in f979288773	node --test req581RowProof run	SELFCHECK REQ-581 a=yes(prior commit),b=yes,c=yes,d=unverified(U3 backend candidates table not checked)
 REQ-583	PRESENT	-	-	-	-	-	SELFCHECK REQ-583 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-584	PRESENT	-	-	-	-	-	SELFCHECK REQ-584 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-585	PRESENT	-	see c114d0fa99 (clause 1 only)	app/agent/tests (pytest)	planted mutation in c114d0fa99 (clause 1)	not run: pytest not installed	SELFCHECK REQ-585 a=partial(clause 1 only),b=unverified,c=yes,d=no(clauses 2-4: 10k scope, REQ-578 100% rule, others not proven)
