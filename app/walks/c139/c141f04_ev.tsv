@@ -1,6 +1,12 @@
-REQ-111	BLOCKED-AMR	-	app/agent/agent/app_shell/web/src/Switcher.jsx:16	Owner decision: brand-centred header vs REQ-506 switcher header; amr-asks item 1
-REQ-121	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsDialog.jsx:25	Agent writes no documents (inspire_lib.py:74787); App ticks PDF by default docOptions.js:7
-REQ-127	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:203	Amr rejected per-person jobs 19:57, replaced by REQ-131; person-token read proves it
-REQ-134	CODED	73ff5c48c	app/scripts/coordinator_conduct_check.py:9	heartbeat gap over 15 minutes flagged
-REQ-135	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsDialog.jsx:25	Agent writes no documents (inspire_lib.py:74787); App ticks Excel by default docOptions.js:7
-REQ-151	CODED	7846e0f8f	app/scripts/coordinator_conduct_check.py:16	open in-scope rows at RC cut flagged
+REQ-1036	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1037	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1038	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1046	CODED	23d6f0c8f	app/scripts/coordinator_conduct_check.py:40	spawn at burn ceiling flagged
+REQ-1048	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1049	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1050	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1051	CODED	da39570f8	app/scripts/coordinator_conduct_check.py:45	compare off quoted devbase flagged
+REQ-1055	CODED	120fa2d56	app/scripts/coordinator_conduct_check.py:50	late or missing next beat flagged
+REQ-1056	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1057	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-1058	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
