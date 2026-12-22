@@ -20,3 +20,11 @@ REQ-254	BLOCKED-RUN	-	app/docs/requirements/ledger.md:489	Row SUPERSEDED by REQ-
 REQ-257	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:174	Unmerge, owner clear, Reopen, in-place patch exist; live walk missing
 REQ-261	BLOCKED-RUN	-	app/docs/requirements/ledger.md:497	Named backend tests pass now; no code change left
 SELFCHECK REQ-795 a,b,c,d=yes
+REQ-556	BLOCKED-RUN	-	app/backend/lib/ucReads.js:514	App grants carry no CAN_MANAGE; ledger shows API walk PASS, no code left
+REQ-558	BLOCKED-RUN	-	app/backend/lib/valueCasePlan.js:197	No-date tables read as one year; walk PASS recorded, no gap
+REQ-559	BLOCKED-RUN	-	app/frontend/src/lib/docgen/agentPdf.js:1004	Agent-style PDF and PPTX exist; walk PASS recorded, no gap
+REQ-560	BLOCKED-RUN	-	app/backend/lib/showcase.js:238	Demo replay layer exists; walk PASS recorded, nothing left to code
+REQ-561	BLOCKED-RUN	-	app/frontend/src/lib/docgen/agentPdf.js:1004	Panel content already in documents; walk PASS recorded, no gap
+REQ-568	BLOCKED-RUN	-	app/frontend/src/lib/resultsView.js:4	Overview tab replaces Assets; walk PASS recorded, no gap
+REQ-569	BLOCKED-RUN	-	app/backend/lib/showcase.js:238	AIx-UCx display layer exists; walk PASS recorded, no gap
+REQ-571	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPages.jsx:26	Orientation choice and infographics exist; walk PASS recorded
