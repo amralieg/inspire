@@ -141,7 +141,7 @@ export function UseCaseStrategyDetail({ info, knownPriorities, foundationsById, 
   const savedValue = Boolean(yearly?.total || (Array.isArray(yearly?.entries) && yearly.entries.length));
   const priorities = priorityMatches(info.priorityText, knownPriorities);
   const showsStrategy = info.hasStrategyData && (info.paths.length > 0 || showsNotTied(info, strategy) || priorities.length > 0);
-  if (!showsStrategy && !info.hasValue && !info.dataEvidence && !info.foundations.length) return null;
+  if (!showsStrategy && !info.hasValue && !savedValue && !info.dataEvidence && !info.foundations.length) return null;
   const evidenceTables = info.dataEvidence ? Object.entries(info.dataEvidence.tables) : [];
   const evidenceJoins = info.dataEvidence ? info.dataEvidence.joins : [];
   const signal = info.dataEvidence ? dataSignalLine(info.dataEvidence.signal) : null;
