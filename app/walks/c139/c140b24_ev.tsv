@@ -32,3 +32,5 @@ REQ-1399	CODED	8c26f948e	reports/c86/fix1234wiz4_walk1234t.mjs:67	walk harness c
 REQ-1400	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walkaud03.mjs:5	duplicate of REQ-1407; needs the signed-in AUD-03 four-cell walk on an installed build
 REQ-151	BLOCKED-AMR	5023844ca	app/README.md:1	owner decides: accept the cut rc.1 (5023844ca) as meeting this ask, then close it
 REQ-153	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:33279	needs a live MVP walk proving the Lakebase SELECT grant; no code change
+REQ-414	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:11125	all 11 AI kinds already registered; needs installed-agent run proving them
+REQ-415	BLOCKED-RUN	cac19ed098	app/agent/agent/app_shell/server/shell_build.py:502	probe with ai_query fallback already coded; needs live per-workspace probe run
