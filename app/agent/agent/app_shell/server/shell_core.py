@@ -5207,7 +5207,7 @@ class Shell:
         if out.get("state") == "done" and out.get("text"):
             rows = out.get("rows") or []
             scope = self.genie_scope(ws, who, page)
-            out = dict(out, text=shell_agent.finish_text(out["text"], genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
+            out = dict(out, text=shell_agent.finish_text(out["text"], out.get("question") or "", genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
                                                                              "columns": out.get("columns") or []}],
                                                          rows=len(rows)))
         return out

@@ -355,6 +355,8 @@ class Workspace:
                 attachment = item.get("attachment_id") or item.get("id") or ""
         out = {"state": "done", "text": "\n\n".join(texts) or description, "sql": sql, "description": description,
                "columns": [], "rows": [], "truncated": False}
+        if message.get("content"):
+            out["question"] = str(message["content"])
         if sql and attachment:
             try:
                 result = self.call("GET", f"{base}/attachments/{attachment}/query-result")
