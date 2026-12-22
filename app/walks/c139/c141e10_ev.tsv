@@ -105,3 +105,19 @@ SELFCHECK REQ-601 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
 SELFCHECK REQ-654 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
 SELFCHECK REQ-668 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
 SELFCHECK REQ-798 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
+REQ-614	EXISTING-NO-NEW-COMMIT	-	app/agent/release/rc_release.py:158	Work folders hard-link assets to one cache
+REQ-617	EXISTING-NO-NEW-COMMIT	-	app/agent/agent/inspire_lib.py:2567	Launch values over 10000 chars restored from reference
+REQ-618	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/buildDiagnostics.js:179	Report issue collects redacted job and Genie errors
+REQ-620	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/lib/docgen/docOptions.js:114	Select-all offers infographic with other documents
+REQ-621	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/lib/docgen/docOptions.js:123	File names carry _infograph and _catalog suffixes
+REQ-626	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/components/DomainIcon.jsx:5	One icon per domain across the App
+REQ-627	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/components/DatabricksLogo.jsx:5	Header uses the go/inspire favicon mark
+REQ-628	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/jobNames.js:5	Jobs named go/inspire, legacy prefix still matched
+SELFCHECK REQ-614 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-617 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-618 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-620 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-621 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-626 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-627 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+SELFCHECK REQ-628 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
