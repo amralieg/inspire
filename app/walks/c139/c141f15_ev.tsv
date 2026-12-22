@@ -29,3 +29,4 @@ REQ-0824	BLOCKED	-	none (only app/scripts/coord_status.py zero-caller helper, ce
 REQ-0905	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0905 a,b,c,d=no: ask is a coordinator self-wake log note (launches 3 min old, CI done files only), no repo behaviour; only a conduct-check script on an unmerged commit (82b365da57)
 REQ-0908	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0908 a,b,c,d=no: ask is a coordinator message log (C71 RECEIVED, GO sent, C70 cron deleted), no repo behaviour
 REQ-0953	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0953 a,b,c,d=no: ask is a governor instruction to the coordinator (merge infographic or hand to a Sonnet builder by 13:00Z), a coordinator operation with no repo behaviour
+REQ-1000	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1000 a,b,c,d=no: ask is a governor directive to the coordinator (close walk800b, Opus builder owns REQ-800 and REQ-608 R03), no repo behaviour; sessions and walks are outside this lane
