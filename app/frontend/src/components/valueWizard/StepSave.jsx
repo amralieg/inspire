@@ -3,7 +3,8 @@ import ValueCharts, { DataShare } from './ValueCharts.jsx';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TermsHeading from '../value/TermsHeading';
 import { driversOn, figureText, kindLabel, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
-import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
+import ValueDisclaimer from '../ValueDisclaimer';
+import { statusLabel } from '../../lib/valueLabels';
 
 // REQ-544, step 5: the terms, a read-only line per ticked kind with the total, the Accept tick and "Accept and save" (the one PUT). After the
 // save the same page shows the total and its status, and the children (range note, history with undo). Numbers are edited on the earlier steps.
@@ -40,7 +41,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
       </div>
       <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-1">
         <TermsHeading />
-        <p data-value-disclaimer="" role="note" className="text-sm leading-snug text-text-primary">{VALUE_DISCLAIMER}</p>
+        <ValueDisclaimer />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-text-primary">
             <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => onAccepted(e.target.checked)} className="h-4 w-4" />

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Icon } from './icons.jsx';
-import { VALUE_DISCLAIMER_POINTS } from './valueDisclaimer.js';
+import { VALUE_DISCLAIMER, VALUE_DISCLAIMER_POINTS } from './valueDisclaimer.js';
 
 // REQ-594m: the info icon beside a headline value, the three disclaimers (valueDisclaimer.json). A button, so the keyboard reaches it; the text is its
 // description, so a screen reader reads it; hover, focus or a click shows it.
@@ -20,4 +20,8 @@ export default function ValueInfo() {
       </span>
     </span>
   );
+}
+
+export function ValueFooter() {
+  return <p className="value-footer" data-value-footer="" role="note"><Icon name="warning" size={13} className="value-warn" /> {VALUE_DISCLAIMER}</p>;
 }

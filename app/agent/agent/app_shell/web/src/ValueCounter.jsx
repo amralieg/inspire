@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getValueCounter, getValueLeaders, RECORD_ACTED } from './api.js';
 import { chipLines, counterLines, counterTitle } from './valueCounter.js';
 import Leaders from './Leaders.jsx';
+import { Icon } from './icons.jsx';
 import ValueInfo from './ValueInfo.jsx';
 
 export default function ValueCounter({ page }) {
@@ -18,7 +19,7 @@ export function CounterView({ data }) {
   const lines = counterLines(data);
   if (!lines) return null;
   const title = counterTitle(data);
-  const note = <> <span data-value-disclaimer="" className="value-note">{data.disclaimer.short}</span></>;
+  const note = <> <Icon name="warning" size={12} className="value-warn" /><span data-value-disclaimer="" className="value-note">{data.disclaimer.short}</span></>;
   return (
     <div className="value-counter" data-value-counter="" title={title}>
       {lines.mine && <p data-value-mine="">{lines.mine.text}{note}</p>}
