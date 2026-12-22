@@ -36,7 +36,8 @@ export const BUILD_IT_LABEL = 'All Good, Build it Now';
 export const BACK_TO_SUMMARY = 'Back to Summary';
 export const WIZARD_LINE = 'From your data to people using it';
 // REQ-514: an MVP is the App with its Genie Agent, always built; Dashboard and Alert are the only options.
-export const APP_CARD = { id: 'app', label: 'App with Genie', blurb: 'A Databricks App with the decision list, row detail and Ask, and the Genie Agent that answers Ask. Always built.' };
+export const AGENTIC_APP_LABEL = 'Agentic App';
+export const APP_CARD = { id: 'app', label: AGENTIC_APP_LABEL, blurb: 'A Databricks App with the decision list, row detail and Ask, and the Genie Agent that answers Ask. Always built.' };
 export const OPTIONAL_OUTPUTS = ['dashboard', 'alert'];
 export const withFixedApp = (spec, blocked = {}) => (!spec?.outputs || blocked.app ? spec : { ...spec, outputs: { ...spec.outputs, app: true, genie_space: true } });
 export const RUN_IT_TITLE = 'How often should it run?';
@@ -541,7 +542,7 @@ export const FRESHNESS_OPTIONS = [
 export const IMPLEMENT_OUTPUTS = [
   { id: 'dashboard', label: OUTPUT_LABELS.dashboard, blurb: 'Decision list, trend and run health.' },
   { id: 'genie_space', label: OUTPUT_LABELS.genie_space, blurb: 'An agent over the result and source tables, with 5 sample questions.' },
-  { id: 'app', label: OUTPUT_LABELS.app, blurb: 'A Databricks App with the decision list, row detail and Ask. Ask is answered by the App\'s own agent, and the App can open on its Agent page.' },
+  { id: 'app', label: AGENTIC_APP_LABEL, blurb: 'A Databricks App with the decision list, row detail and Ask. Ask is answered by the App\'s own agent, and the App can open on its Agent page.' },
   { id: 'alert', label: OUTPUT_LABELS.alert, blurb: 'Emails you when the latest run has rows to act on. Genie writes the check.' },
 ];
 
