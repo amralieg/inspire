@@ -1,6 +1,6 @@
-REQ-410	CODED	61a256716	app/scripts/notebook_gate.py:21	gate checks copies identical, size, every cell parses
-REQ-411	CODED	40a2fa312	app/scripts/notebook_gate.py:50	zip written only after gate passes
-REQ-412	CODED	b34fe8727	app/scripts/style_variety.py:10	flags one fixed shell, undefined styles across kinds
-D-SL-7A	CODED	1241ace14	app/scripts/demo_signal.py:13	planted signal generator plus check per AI kind
-D-SL-8A	CODED	954a6a316	app/installer/inspire_setup.py:2258	reads back effective READ METADATA and names missing catalogs
-D-SL-11	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:224	owner decision REQ-599 user default vs SP default; amr-asks item 1
+REQ-1062	CODED	789b79986	app/scripts/governor_check.py:12	flags deadline passing with no feature DONE
+REQ-1068	CODED	343b4aa61	app/scripts/governor_check.py:19	flags short builder pool or builder off feature/High rows
+REQ-1069	CODED	a2e323629	app/scripts/governor_check.py:31	flags open rows without ETA or ETA past finish date
+REQ-1076	CODED	05d4c1200	app/scripts/governor_check.py:46	flags stale beat, unnamed builders, too few closes
+REQ-1089	CODED	e03ad1370	app/scripts/governor_check.py:60	flags silent session, idle slots, no feature on dev
+REQ-1112	CODED	5877babe2	app/agent/agent/inspire_lib.py:39932	discovery table profiling runs in parallel workers
