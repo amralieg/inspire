@@ -93,7 +93,13 @@ def idle_slots_unfilled(beat):
     return [f"REQ-1027 host {h['name']} has {h['idle_slots']} idle builder slots while rows are open" for h in beat.get("hosts", []) if int(h.get("idle_slots", 0)) > 0]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled]
+def eta_cause_missing(beat):
+    text = beat.get("beat_text")
+    return [f"REQ-1028 the ETA moved {m['from']} to {m['to']} and the beat gives no cause" for m in beat.get("eta_moves", [])
+            if not m.get("cause") or (text is not None and m["cause"] not in text)]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing]
 
 
 def check(beat):

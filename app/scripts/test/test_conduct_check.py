@@ -138,3 +138,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1027_idle_slots_unfilled_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "open_rows": 0, "hosts": [{"name": "w11", "idle_slots": 2}]}), [])
+
+    def test_req1028_eta_cause_missing_is_flagged(self):
+        beat = {"now": NOW, "beat_text": "ETA moved", "eta_moves": [{"from": "13:00Z", "to": "15:30Z", "cause": "CI queue"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("15:30Z", " ".join(check(beat)))
+
+    def test_req1028_eta_cause_missing_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "beat_text": "ETA moved: CI queue", "eta_moves": [{"from": "13:00Z", "to": "15:30Z", "cause": "CI queue"}]}), [])
