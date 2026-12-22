@@ -211,6 +211,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
         }
         if (has(m, 'use_case_story') && u.journey.length) { // REQ-751 (T-751-01): the technical section, the data journey from source tables to the decision
           para(LB('Technical architecture and data journey'), { style: 'Heading2' });
+          para([...new Set(u.journey.map((j) => j.feature).filter(Boolean))].join('  →  '), { bold: true, color: TEAL });
           table([[LB('Step'), LB('Databricks'), LB('Tables')], ...u.journey.map((j, i) => [`${i + 1}. ${j.step}`, j.feature, j.tables.join(', ')])], [4200, 2200, W - 6400], { band: true, headFill: fill });
         }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {
