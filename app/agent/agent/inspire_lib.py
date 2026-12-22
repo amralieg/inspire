@@ -37503,6 +37503,18 @@ class DatabricksInspire:
             step_id=step_id
         )
 
+    def _emit_data_filter_label_step(self, label_stats, label):
+        if not label:
+            return
+        try:
+            self._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Started",
+                                       status="started", message="Checking the use case label against the Data Filters")
+            self._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Complete",
+                                       status="ended_warning" if label_stats["fallback"] else "ended_success",
+                                       message=data_filter_label_line(label_stats, label), keep_detail=True)
+        except Exception:
+            pass
+
     def _emit_pipeline_status(self, stage_name: str, step_name: str, sub_step_name: str, message: str, status: str,
                               progress_increment: float = 0.0, result_json=None, step_id: int = None, keep_detail: bool = False):
         if not getattr(self, "atomic_writer", None):
@@ -47382,16 +47394,7 @@ Start your response with the CSV header line: use_case_id,domain
                                                    keep_detail=True)
                     except Exception:
                         pass
-                if DATA_FILTER_LABEL["text"]:
-                    _label_line = data_filter_label_line(label_stats, DATA_FILTER_LABEL["text"])
-                    try:
-                        self._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Started",
-                                                   status="started", message="Checking the use case label against the Data Filters")
-                        self._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Complete",
-                                                   status="ended_warning" if label_stats["fallback"] else "ended_success", message=_label_line,
-                                                   keep_detail=True)
-                    except Exception:
-                        pass
+                self._emit_data_filter_label_step(label_stats, DATA_FILTER_LABEL["text"])
                 self._mark_best_of_best(final_consolidated_use_cases, scoring_context)
             except SparkWorkCancelled:
                 raise
