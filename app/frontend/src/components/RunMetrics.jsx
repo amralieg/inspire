@@ -18,7 +18,7 @@ const WAITING = { running: 'running', quiet: 'running', deferred: 'deferred', ca
 export const runAmount = (value) => {
   const totals = value?.totals || [];
   if (!totals.length) return null;
-  return totals.length === 1 ? totals[0] : unifiedTotal(totals, value?.currency, value);
+  return unifiedTotal(totals, value?.currency, value) || (totals.length === 1 ? totals[0] : null);
 };
 const money = (a) => (a ? moneyText(a.currency, a.amount) : null);
 

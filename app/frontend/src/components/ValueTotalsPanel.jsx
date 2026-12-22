@@ -70,13 +70,16 @@ export function Bar({ parts, label }) {
   );
 }
 
-export function TotalBox({ label, totals, sub }) {
+export function TotalBox({ label, totals, sub, value = null }) {
+  const one = value?.currency && value?.rates ? unifiedTotal(totals, value.currency, value) : null;
   return (
     <div data-value-total="" data-metric="value" className="flex min-w-[9rem] flex-col items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-center">
       <span className="text-caption tracking-wide text-text-primary">{label}{totals.length > 0 && <ValueInfo />}</span>
-      {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
+      {one ? <span data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(one.currency, one.amount)}</span>
+        : totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
         : <span data-total-amount="" className="text-[22px] font-extrabold text-text-tertiary">None yet</span>}
       <span className="text-caption text-text-secondary">{sub}</span>
+      {one && <span data-run-fx="" className="text-caption text-text-secondary">{FX_LABEL[value.rates_source] || 'at saved average rates'}</span>}
       <span className="text-caption text-text-secondary">Per year</span>
     </div>
   );
@@ -145,7 +148,7 @@ export function RunValuePanel({ run, useCases, nameOf, counts }) {
       <h2 className="text-base font-bold text-text-primary">Business value this run&apos;s use cases could realize</h2>
       <p className="text-[12px] text-text-secondary">The sum of every use case&apos;s value in this run. Use cases with no value yet add nothing.</p>
       <div className="mt-3 flex flex-wrap items-start gap-4">
-        <TotalBox label="BUSINESS VALUE" totals={run.totals || []} sub={statusCounts(run.n_calculated, run.n_estimated)} />
+        <TotalBox label="BUSINESS VALUE" totals={run.totals || []} value={run} sub={statusCounts(run.n_calculated, run.n_estimated)} />
         <div className="min-w-0 flex-1 basis-60">
           <RunValueKinds value={run} className="text-[12px] text-text-secondary" />
           <Bar parts={split(run.totals || [], provisional.shown)} label={`${STATUS_LABELS.calculated}s vs ${STATUS_LABELS.estimated.toLowerCase()}s`} />
@@ -169,7 +172,7 @@ export function AllRunsValuePanel({ reply, total = 0, onClose }) {
       <h2 className="pe-8 text-base font-bold text-text-primary">Business value across all runs</h2>
       {reply.truncated && total > (reply.cap || (reply.runs || []).length) && <p className="text-[12px] text-text-secondary">{`The total counts only the newest ${reply.cap || (reply.runs || []).length} of ${total} runs`}</p>}
       <div className="mt-3 flex flex-wrap items-start gap-4">
-        <TotalBox label="ALL RUNS" totals={all.totals || []} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />
+        <TotalBox label="ALL RUNS" totals={all.totals || []} value={all} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />
         <div className="min-w-0 flex-1">
           <RunValueKinds value={all} className="text-[12px] text-text-secondary" />
         </div>
@@ -205,7 +208,7 @@ const FX_LABEL = { today: "at today's rates", typed: 'at your rates' };
 export function unifiedTotal(totals, chosen = '', sent = null) {
   const list = totals || [];
   const to = chosen || [...list].sort((a, b) => b.amount - a.amount)[0]?.currency;
-  if (list.length < 2 || list.some((t) => fxTo(t.currency, to, sent) === null)) return null;
+  if (!list.length || (list.length < 2 && (!chosen || list[0].currency === to)) || list.some((t) => fxTo(t.currency, to, sent) === null)) return null;
   return { currency: to, amount: list.reduce((a, t) => a + t.amount * fxTo(t.currency, to, sent), 0) };
 }
 export function RunValueTotal({ value, neutral = false, separate = false }) { // separate: each currency on its own, as the Overview totals show them
