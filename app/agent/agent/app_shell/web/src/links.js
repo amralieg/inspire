@@ -75,6 +75,8 @@ export function sectionHash(pageId, section, query = new URLSearchParams()) {
 
 export const workRecordHash = (pageId, key) => sectionHash(pageId, 'work', new URLSearchParams({ tab: 'all', rec: String(key) }));
 
+export const screenSectionOf = (experience, sections) => (experience !== 'agentic' && sections.includes('work') ? 'work' : 'dashboard');
+
 export function canonicalHash(hash, { pages = [], last = '', sectionsOf = () => SECTIONS, queueOf = () => true, landingOf = () => '' } = {}) {
   const link = parseHash(hash);
   const body = String(hash || '').replace(/^#\/?/, '');

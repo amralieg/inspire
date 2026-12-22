@@ -20,7 +20,7 @@ import AvatarMenu from './AvatarMenu.jsx';
 import { ValueChip } from './ValueCounter.jsx';
 import { GenieScope, GenieState } from './AskGenie.jsx';
 import Switcher from './Switcher.jsx';
-import { LINK_STALE, UNKNOWN_PAGE, canonicalHash, parseHash, sectionHash, staleSection, unknownRoute, withRecord, workRecordHash } from './links.js';
+import { LINK_STALE, UNKNOWN_PAGE, canonicalHash, parseHash, screenSectionOf, sectionHash, staleSection, unknownRoute, withRecord, workRecordHash } from './links.js';
 import { MyViewProvider, useMyView } from './MyView.jsx';
 import { windowParams } from './prefs.js';
 import { DEFAULT_VIEW, visiblePages } from './hub.js';
@@ -82,7 +82,7 @@ function useHub(pages, asked) {
 const railOf = (app, page) => [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie'];
 // REQ-092: the App opens in Genie mode; a session with the closed flag (the test harness sets it) lands on Screen. Screen goes to the page's Work queue, or its dashboard when it has none.
 const genieClosed = () => { try { return window.sessionStorage.getItem('inspire-genie-closed') === '1'; } catch { return false; } };
-const screenSection = (app, page) => (railOf(app, page).includes('work') ? 'work' : 'dashboard');
+const screenSection = (app, page) => screenSectionOf(app.experience, railOf(app, page));
 const HOME_ROUTES = ['', 'home', 'overview'];
 const OLD_SECTION = /^(#\/[^/?]+)\/(?:inbox|agent)(?=[?]|$)/;
 
@@ -100,7 +100,7 @@ function Shell({ app, onRefreshSiblings }) {
     const before = window.location.hash.replace(OLD_SECTION, '$1');
     if (unknownRoute(parseHash(before).route, known.current.pages)) missed.current = UNKNOWN_PAGE;
     const canon = (hash) => canonicalHash(hash, { pages: known.current.pages, last: known.current.last, sectionsOf: (p) => railOf(app, p), queueOf: (p) => pageMode(p).queue,
-      landingOf: (p) => (genieClosed() ? (pageMode(p).queue && railOf(app, p).includes('work') ? 'work' : '') : 'genie') });
+      landingOf: (p) => (genieClosed() ? (app.experience === 'agentic' ? 'dashboard' : pageMode(p).queue && railOf(app, p).includes('work') ? 'work' : '') : 'genie') });
     let next = canon(before);
     if (HOME_ROUTES.includes(parseHash(before).route) && next) next = canon(`#/${encodeURIComponent(parseHash(next).route)}`) || next;
     if (!next && before !== window.location.hash) next = before;
