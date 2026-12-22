@@ -96,3 +96,9 @@ REQ-0900	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1222	Coordinator 
 REQ-0904	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1226	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
 REQ-0905	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1227	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
 REQ-0906	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1228	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
+REQ-1154	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1478	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
+REQ-1185	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1509	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
+REQ-1186	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1510	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
+REQ-1219	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1543	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
+REQ-1220	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1544	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
+REQ-1221	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1545	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
