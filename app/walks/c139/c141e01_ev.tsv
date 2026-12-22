@@ -156,3 +156,33 @@ REQ-1306	BLOCKED-RUN	-	docs/requirements/ledger.md:1635	relay note of builder bl
 REQ-1332	BLOCKED-RUN	-	docs/requirements/ledger.md:1661	relay of R9 FAIL to C87; no behaviour to code
 REQ-1338	BLOCKED-RUN	-	docs/requirements/ledger.md:1667	SUPERSEDED duplicate of REQ-1182, REQ-1365; coded there
 REQ-1373	BLOCKED-RUN	-	docs/requirements/ledger.md:1703	SUPERSEDED duplicate of REQ-1387, REQ-1383, REQ-1404; coded there
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+
+for r in D-INSTALL-2A D-MATRIX-1A REQ-370 REQ-413 REQ-458 REQ-472 REQ-512
+D-INSTALL-2A	EXISTING	-	app/installer/inspire_setup.py:494	App self chat call read by installer, stops with steps; no new commit
+D-MATRIX-1A	EXISTING	-	app/agent/tests/unit/req423_model_access_worlds_test.py:14	one worlds fixture drives installer, App check, notebook roster; no new commit
+REQ-370	EXISTING	-	app/backend/lib/dataManagement.js:48	uncapped column search, metric views named once, read times out; no new commit
+REQ-413	EXISTING	-	app/agent/agent/inspire_lib.py:57685	election, join groups, coverage retry, signal gate exist; no new commit
+REQ-458	EXISTING	-	app/installer/inspire_setup.py:1772	probe stops with exact GRANT; new readback breaks decided REQ-456 test
+REQ-472	EXISTING	-	app/frontend/src/components/CalculateValueDialog.jsx:414	title, review, factors built over several commits; one-commit rule unmeetable
+REQ-499	BLOCKED-RUN	-	inspire_installer.py:41	release tag action; v1.6.0 already on remote at a329323ca
+REQ-512	EXISTING	-	app/frontend/src/components/results/UseCaseRow.jsx:19	row actions, sortable columns built earlier; one-commit rule unmeetable
+SELFCHECK D-INSTALL-2A a=not-run b=yes c=no d=not-verified
+SELFCHECK D-MATRIX-1A a=not-run b=yes c=no d=not-verified
+SELFCHECK REQ-370 a=not-run b=yes c=no d=not-verified
+SELFCHECK REQ-413 a=not-run b=yes c=no d=not-verified
+SELFCHECK REQ-458 a=not-run b=yes c=no d=not-verified
+SELFCHECK REQ-472 a=not-run b=yes c=no d=not-verified
+SELFCHECK REQ-512 a=not-run b=yes c=no d=not-verified
+SELFCHECK REQ-499 a=n/a b=n/a c=n/a d=n/a
