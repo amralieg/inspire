@@ -1,0 +1,12 @@
+REQ-1557	CODED	fb522824c7	app/agent/agent/inspire_lib.py:42098	global dedup runs once per set of use cases (REQ-1557 docstring; fix merged in eeb1bf8aeb)
+REQ-1558	CODED	fb522824c7	app/agent/agent/inspire_lib.py:312	deep_value mapped to a stage so it writes progress steps
+REQ-1560	CODED	90d9b38ddf	app/scripts/ci_status.py:1	CI status reader for agents (main at :79); merged in 1743b44338
+REQ-001	OPEN	-	app/frontend/src/lib/implementWizard.js	rc.8 walk shows the Measure step with six decisions on one page; split it into one decision per screen (not built, out of time)
+REQ-002	OPEN	-	app/frontend/src/lib/implementWizard.js	Where it lives, Who uses the App and App look are still three steps; merge them (not built, out of time)
+REQ-003	BLOCKED-RUN	-	app/frontend/src/lib/implementWizard.js:91	signed-in walk of Review & build at 1280x800 to prove the vibes box sits above the fold; SUMMARY_STEP holds the vibes section
+REQ-004	BLOCKED-RUN	-	app/frontend/src/components/MoneyRuleEditor.jsx:225	signed-in re-walk of the Measure step: the rc.8 walk saw Closed periods and Statuses inputs blank; source renders both inputs
+REQ-005	OPEN	-	app/frontend/src	no code found that keeps row actions when groups are merged; add it and a fail-first test (not built, out of time)
+REQ-007	BLOCKED-AMR	-	-	ledger says OUT (obsolete) while state is DONE; owner decides the state and whether rc.4 becomes latest or v1.4.0 stays
+REQ-008	CODED	191f0af8c6	app/agent/agent/app_shell/web/src/Work.jsx:174	bulk:done on Work; Clear my queue at Records.jsx:1088
+REQ-010	CODED	413215b0f9	app/frontend/src/lib/implementWizard.js:277	Fast pages (Lakebase) label; Delta alternative on the same line
+REQ-011	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:3128	walk of the use-case dropdown on a published MVP App; siblings list is read live here
