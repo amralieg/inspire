@@ -207,7 +207,7 @@ const newSessionId = () => String(Date.now()) + String(Math.floor(Math.random() 
 // One launch of a plan run: the run's tables, the plan's other params. Answers { ok, session_id, run_id } or { ok: false, status, body }.
 async function launch(deps, req, { name, tables, params, profileId, notebookPath, clusterId }) {
   const sessionId = newSessionId();
-  const sent = { ...params, '00_business_name': name, '01_uc_metadata': tables.join(','), '04_table_election': 'All Tables',
+  const sent = { ...params, '00_business_name': text(params['00_business_name']) || name, '01_uc_metadata': tables.join(','), '04_table_election': 'All Tables',
     '15_operation': 'Discover Use Cases', '14_session_id': sessionId };
   const got = await deps.launchRun(req, { params: sent, notebook_path: notebookPath, cluster_id: clusterId, profile_id: profileId });
   if (got.status >= 400 || !got.body || got.body.run_id == null) return { ok: false, status: got.status >= 400 ? got.status : 502, body: got.body, session_id: sessionId };
