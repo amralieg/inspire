@@ -80,8 +80,8 @@ export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
         <StatBox metric="score" size="lg" label="Overall score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
         {!hideValue && <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
           context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />}
-        <StatBox metric="saved" size="lg" label="Overall saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
-          context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button data-variant="secondary" type="button" data-overall-change="" className="inline-flex min-h-6 items-center underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
+        <StatBox metric="saved" size="lg" label="Overall saved" value={consultantPrefs().enabled && got.amount ? moneyText(got.currency, got.amount) : null}
+          context={<>{consultantPrefs().enabled ? `${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h` : 'not counted'} <button data-variant="secondary" type="button" data-overall-change="" className="inline-flex min-h-6 items-center underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
       </div>
       {editing && <div className="rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={counts} onDraft={setDraft} /></div>}
     </div>
