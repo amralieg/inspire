@@ -331,12 +331,22 @@ TRIGGERS = {"PERIODIC": "scheduled", "ONE_TIME": "manual", "RETRY": "retry", "RU
 UTC = datetime.timezone.utc
 
 
+def _stored_range_ok(found) -> bool:
+    if not isinstance(found, dict):
+        return False
+    try:
+        low, high = (datetime.date.fromisoformat(str(found.get(k) or "")[:10]) for k in ("low", "high"))
+    except ValueError:
+        return False
+    return low <= high
+
+
 def stored_bounds(page: dict) -> dict:
     """The date bounds the publish stored for each date filter, shaped like a bounds read so the first load can use them without a scan.
     {} unless every date filter of the page has a stored low and high."""
     dated = [f["id"] for f in page.get("filters") or [] if f.get("type") == "date_range"]
     stored = page.get(DEFAULT_RANGE) or {}
-    if not dated or not all(isinstance(stored.get(i), dict) and stored[i].get("low") and stored[i].get("high") for i in dated):
+    if not dated or not all(_stored_range_ok(stored.get(i)) for i in dated):
         return {}
     return {("filter", i): {"rows": [{"low": stored[i]["low"], "high": stored[i]["high"]}]} for i in dated}
 
