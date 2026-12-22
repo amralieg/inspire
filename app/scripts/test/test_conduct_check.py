@@ -117,6 +117,11 @@ class T0963(unittest.TestCase):
     def test_sweep_line_names_actions_and_stalls(self):
         self.assertEqual(cc.sweep_line({"act": ["a"], "stalled": []}), "sweep: act a; stalled none")
 
+class T1331(unittest.TestCase):
+    def test_waiting_report_without_relay_is_flagged(self):
+        rs = [{"id": "a", "state": "WAITING"}, {"id": "b", "state": "WAITING"}, {"id": "c", "state": "DONE"}]
+        self.assertEqual(cc.unrelayed_waiting(rs, {"a"}), ["b"])
+
 
 if __name__ == "__main__":
     unittest.main()

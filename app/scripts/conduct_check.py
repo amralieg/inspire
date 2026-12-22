@@ -112,3 +112,7 @@ def beat_late(last_beat, now, due):
 
 def sweep_line(report):
     return f"sweep: act {','.join(report['act']) or 'none'}; stalled {','.join(report['stalled']) or 'none'}"
+
+
+def unrelayed_waiting(reports, relays):
+    return sorted(r["id"] for r in reports if r["state"] == "WAITING" and r["id"] not in relays)
