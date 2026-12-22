@@ -74,3 +74,8 @@ def sweep_due(last_run, now, interval):
 
 def refill_starts(live, target, queued):
     return min(max(0, target - live), queued)
+
+
+def walk_gate(blocking_runs):
+    active = sorted(blocking_runs)
+    return {"run": not active, "waiting_on": active, "cleanup_after": bool(active)}
