@@ -105,6 +105,12 @@ def handover_received(data):
     return out
 
 
+@rule("handover_ack")
+def handover_complete(data):
+    return [f"handover-incomplete {h['old']}" for h in data["handovers"]
+            if h.get("go_sent") and not (h.get("go_ack") and h.get("old_closed"))]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

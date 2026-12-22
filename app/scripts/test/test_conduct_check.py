@@ -117,3 +117,13 @@ class Handover(unittest.TestCase):
     def test_keeps_complete(self):
         d = {"handovers": [{"old": "C70", "go_sent": True, "old_cron_deleted": True}]}
         self.assertEqual(cc.RULES["handover"](d), [])
+
+
+class HandoverAck(unittest.TestCase):
+    def test_flags_unacked_or_unclosed(self):
+        d = {"handovers": [{"old": "C70", "go_sent": True, "go_ack": True}]}
+        self.assertEqual(cc.RULES["handover_ack"](d), ["handover-incomplete C70"])
+
+    def test_keeps_acked_and_closed(self):
+        d = {"handovers": [{"old": "C70", "go_sent": True, "go_ack": True, "old_closed": True}]}
+        self.assertEqual(cc.RULES["handover_ack"](d), [])
