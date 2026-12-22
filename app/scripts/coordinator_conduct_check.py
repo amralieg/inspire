@@ -211,6 +211,10 @@ def idle_agents_with_work(state):
     return [f"agent {a.get('name')} is {a.get('status')} while {state.get('open_rows')} rows are open" for a in state.get('agents', []) if a.get('status') in ('idle', 'waiting')]
 
 
+def local_evidence_runs(state):
+    return [f"run {r.get('id')} counts as evidence but ran on {r.get('host')}, not serverless my-*" for r in state.get('evidence_runs', []) if not (r.get('host') == 'serverless' and str(r.get('profile', '')).startswith('my-'))]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -286,6 +290,8 @@ def main(argv=None):
         bad += [f'REQ-074 {v}' for v in heartbeat_table_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-106 {v}' for v in idle_agents_with_work(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-0937 {v}' for v in local_evidence_runs(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

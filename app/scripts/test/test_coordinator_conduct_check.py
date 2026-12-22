@@ -316,3 +316,14 @@ class Idle0106(unittest.TestCase):
 
     def test_no_open_rows_passes(self):
         self.assertEqual(cli({'open_rows': 0, 'agents': [{'name': 'lane1', 'status': 'idle'}]})[0], 0)
+
+
+class Local0937(unittest.TestCase):
+    def test_evidence_run_off_serverless_is_flagged(self):
+        code, out = cli({'evidence_runs': [{'id': 'K07', 'host': 'mac', 'profile': ''}, {'id': 'K08', 'host': 'serverless', 'profile': 'my-uae'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-0937 run K07 counts as evidence but ran on mac, not serverless my-*', out)
+        self.assertNotIn('K08', out)
+
+    def test_serverless_my_profile_passes(self):
+        self.assertEqual(cli({'evidence_runs': [{'id': 'K08', 'host': 'serverless', 'profile': 'my-gcp'}]})[0], 0)
