@@ -107,3 +107,16 @@ class Unowned(unittest.TestCase):
     def test_all_owned_pass(self):
         self.assertEqual(cc.unowned_rows([{"id": "R2", "owner": "w10"}]), [])
 
+
+
+class EtaLine(unittest.TestCase):
+    # REQ-0857: every heartbeat carries the RC ETA line in the fixed form.
+    LINE = "RC ETA: 18:00Z / features open 30/463 / Critical 0 / High 4 / basis: 6/h, 6 builders"
+
+    def test_missing_or_malformed_flagged(self):
+        self.assertTrue(cc.beat_missing_eta("status ok"))
+        self.assertTrue(cc.beat_missing_eta("RC ETA: soon"))
+
+    def test_present_passes(self):
+        self.assertFalse(cc.beat_missing_eta("x\n" + self.LINE))
+

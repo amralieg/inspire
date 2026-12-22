@@ -56,3 +56,12 @@ def unmerged_done(done, merged):
 def unowned_rows(rows):
     return [r["id"] for r in rows if not r.get("owner")]
 
+
+import re
+
+RC_ETA_RE = re.compile(r"RC ETA: \S+ / features open \d+/463 / Critical \d+ / High \d+ / basis: .+")
+
+
+def beat_missing_eta(text):
+    return not any(RC_ETA_RE.fullmatch(line.strip()) for line in text.splitlines())
+
