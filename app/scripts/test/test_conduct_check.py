@@ -105,6 +105,13 @@ class ConductCheck(unittest.TestCase):
                   {"t": "2026-12-15T20:25Z", "kind": "land", "id": "fixmerge6"}, {"t": "2026-12-15T20:26Z", "kind": "ff", "id": "dev"}]
         self.assertEqual(C.violations(events, go_unmet=True), [])
 
+    def test_must_fail_REQ_1321(self):
+        events = [{"t": "2026-12-15T21:00Z", "kind": "check", "id": "mvp-run", "state_age_min": 95}, {"t": "2026-12-15T21:00Z", "kind": "check", "id": "ci", "state_age_min": 3}]
+        self.assertEqual(C.violations(events, stale_state=30), ["mvp-run state file is 95 min old, over 30"])
+
+    def test_must_keep_REQ_1321(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T21:00Z", "kind": "check", "id": "ci", "state_age_min": 3}], stale_state=30), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -120,6 +120,13 @@ def go_unmet(events, _):
 CHECKS["go_unmet"] = go_unmet
 
 
+def stale_state(events, minutes):
+    return [f"{e['id']} state file is {e['state_age_min']} min old, over {minutes}" for e in events if e.get("kind") == "check" and e.get("state_age_min", 0) > minutes]
+
+
+CHECKS["stale_state"] = stale_state
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
