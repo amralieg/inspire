@@ -87,7 +87,7 @@ const unb64 = (t) => { const s = atob(t); const o = new Uint8Array(s.length); fo
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 
 // One page drawn crisp and small: the sharp PNG when its colours fit a 16-colour palette, else a JPEG. rasterize is generateDocs.svgToPng.
-export async function rasterPage(rasterize, svg, scale, jpeg = { quality: 0.5 }) {
+export async function rasterPage(rasterize, svg, scale, jpeg = { quality: 0.85 }) {
   const png = await rasterize(svg, scale, { type: 'image/png' });
   try {
     const out = indexedPng(decodePng(unb64(png.dataUrl.split(',')[1])));
