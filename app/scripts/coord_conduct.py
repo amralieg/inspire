@@ -23,3 +23,7 @@ def denied_not_escalated(denied, asks):
 
 def ended_runs_without_dispatch(ended, dispatched):
     return sorted(r for r in ended if r not in set(dispatched))
+
+
+def unacked_go(received, acked):
+    return sorted(set(received) - set(acked))

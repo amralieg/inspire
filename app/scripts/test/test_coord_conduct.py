@@ -37,3 +37,8 @@ class Denied(unittest.TestCase):
 class Ended(unittest.TestCase):
     def test_ended_run_must_have_its_next_phase_dispatched(self):
         self.assertEqual(coord_conduct.ended_runs_without_dispatch(["v02", "v03"], ["v02"]), ["v03"])
+
+
+class Go(unittest.TestCase):
+    def test_go_must_be_acknowledged(self):
+        self.assertEqual(coord_conduct.unacked_go(["g1", "g2"], ["g1"]), ["g2"])
