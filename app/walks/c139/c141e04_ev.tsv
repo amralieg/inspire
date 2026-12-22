@@ -78,3 +78,5 @@ REQ-1468	CODED	55a233c57	app/installer/inspire_setup.py:2152	installer builds th
 REQ-1469	CODED	218291ac5	app/agent/agent/inspire_lib.py:70217	the App service principal is granted CAN RUN on every Genie space its pages name, the cause of readiness and preview jobs failing; the no-step-reads-params and UNRESOLVED_COLUMN causes are not shown fixed here
 REQ-1471	CODED	1e355aa4e	app/scripts/serverless_ci_runner.py:57	node_refusal refuses shell and frontend suites on serverless before any run exists, since npm and playwright are absent there
 REQ-1474	CODED	12a85019a	app/scripts/serverless_ci.py:185	build_node_bundle packs an aarch64 node and arm64 node_modules so the backend suite runs in the serverless per-merge gate; shell and frontend suites stay GitHub-CI-only
+REQ-304	BLOCKED-AMR	-	app/frontend/src/pages/ChoosePage.jsx:100	No-data and Generated-data grid is gone; Amr to confirm REQ-577 supersedes this row
+REQ-305	BLOCKED-RUN	-	app/frontend/src/components/DataManagement.jsx:51	DataFilters already gets only picked-scope tables; only a signed-in live walk is left
