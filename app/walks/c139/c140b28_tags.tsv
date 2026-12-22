@@ -1,0 +1,18 @@
+REQ-439	CODED	7a79a9eea	app/backend/lib/valueTotals.js:111	run and all-runs totals with calculated vs estimated split
+REQ-440	CODED	03c2f3700	app/backend/implementRoutes.js:3498	measured MVP value shared with totals; panel at app/frontend/src/components/MvpValuePanel.jsx:18
+REQ-442	CODED	e60bb8d69	app/frontend/src/components/CalculateValueDialog.jsx:236	Calculate now on every step
+REQ-441a	CODED	e7219e651	app/frontend/src/lib/valueBulk.js:6	bulk value run with 4 workers
+REQ-443	CODED	51f8dd3c2	app/frontend/src/lib/valueBulkRun.jsx:7	background bulk run with progress bar
+REQ-445	BLOCKED-RUN	ea62464fd	app/frontend/src/components/MvpValuePanel.jsx:18	needs a live installed App walk of vibe app, uninstall, Genie and value generation
+REQ-076	CODED	d49020af8	app/frontend/src/lib/docgen/xlsxDoc.js:54	Excel column per strategy level; opening a real workbook is the live check
+REQ-081	CODED	18ac23197	app/agent/agent/app_shell/server/shell_sql.py:5784	plan vs actuals accuracy
+REQ-082	CODED	e80ada8d6	app/frontend/src/pages/ImplementPage.jsx:1636	one primary access action
+REQ-083	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71755	groups read once per principal
+REQ-085	CODED	6d7b7dfa7	app/backend/lib/showcase.js:25	My work route recorded in the nyctaxi and tpcds demos (data 3ada78559)
+REQ-100	CODED	87546a08c	app/frontend/src/pages/ImplementWizard.jsx:2424	Data step lists column and row filters per source
+REQ-1047	BLOCKED-AMR	-	-	governor beat instruction, no product behaviour; owner decides whether such rows are closed or out of scope
+REQ-1053	BLOCKED-AMR	-	-	governor cadence target, no product behaviour; owner decides whether such rows are closed or out of scope
+REQ-1328	BLOCKED-AMR	-	-	walk relay note with no stated defect; owner decides whether it is closed or needs its walk finding as a row
+REQ-1329	BLOCKED-AMR	-	-	walk relay note with no stated defect; owner decides whether it is closed or needs its walk finding as a row
+REQ-1330	BLOCKED-AMR	-	-	relay note; its fix 1e4acf723 is not on this branch: owner decides whether to port it
+REQ-1331	BLOCKED-AMR	-	-	relay note; its fix 995efe56c (REQ-189) is not on this branch: owner decides whether to port it
