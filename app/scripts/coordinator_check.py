@@ -1,7 +1,7 @@
 import re
 import sys
 
-GREEN_SIGNALS = {"new=0"}
+GREEN_SIGNALS = {"new=0", "ci=pass"}
 
 
 def read_records(path):
