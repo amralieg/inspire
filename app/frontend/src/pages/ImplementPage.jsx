@@ -1,4 +1,5 @@
 import OUTPUT_LABELS from '../../../backend/lib/implementOutputLabels.json' with { type: 'json' };
+import { HEADER_ACTIONS, TITLE_CLASS, headerPlace } from '../lib/useCaseHeader';
 import { displayId, sameUseCaseId } from '../../../shared/useCaseId.mjs';
 import Button from '../components/ui/Button';
 import StatBox from '../components/StatBox';
@@ -97,7 +98,6 @@ const CHECKING = { label: 'Checking', tone: 'idle' };
 const ERROR_BOX = 'text-xs text-error-fg bg-error-bg border border-error/20 rounded-lg px-3 py-2';
 const NOTE_BOX = 'text-xs text-info-fg bg-info-bg border border-info/20 rounded-lg px-3 py-2';
 // Header actions (REQ-545): one row at the reading edge under the name that wraps when it does not fit; More is last.
-const HEADER_ACTIONS = 'flex w-full flex-wrap items-center justify-start gap-1.5';
 // C47-CUJ-C-C17 (REQ-145): in a pane narrower than 30rem the action labels keep their name for readers but show only the icon, so the row stays one line.
 const PHONE_ICON_ONLY = '@max-[30rem]:sr-only';
 const OUTLINE_BUTTON = 'inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50';
@@ -1963,6 +1963,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     </button>
   );
 
+  const place = headerPlace({ domain: row?.domain, subdomain: row?.subdomain, version: latest?.spec_version });
   return (
     <>
     <div data-use-case-pane="" className={`@container flex flex-col gap-3 ${built ? 'md:h-full md:min-h-0' : ''}`}>
@@ -1970,10 +1971,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       <header data-pinned-name="" className={`${PANEL_CLASS} shrink-0 px-4 py-3 space-y-2.5`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="line-clamp-2 break-words text-lg font-bold text-text-primary" title={item.name}>{item.name}</h2>
+            <h2 className={TITLE_CLASS} title={item.name}>{item.name}</h2>
             <div data-use-case-meta="" className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary">
-              {row?.domain && <span className="whitespace-nowrap"><bdi>{row.domain}</bdi>{row.subdomain && <> › <bdi>{row.subdomain}</bdi></>}</span>}
-              {latest?.spec_version != null && <span className="whitespace-nowrap font-mono">· v{latest.spec_version}</span>}
+              {place && <span data-use-case-place="" className="whitespace-nowrap"><bdi>{place}</bdi></span>}
               <ImplementStatusBadge state={item.state} />
               {uninstalled && builtBefore != null && <span data-uninstalled-version="" className="whitespace-nowrap font-mono">v{builtBefore} uninstalled</span>}
             </div>
