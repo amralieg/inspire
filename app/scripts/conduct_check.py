@@ -170,6 +170,14 @@ def missing_sweep(events, slots):
 CHECKS["missing_sweep"] = missing_sweep
 
 
+def idle_open(events, minutes):
+    closed = {e.get("id") for e in events if e.get("kind") == "close"}
+    return [f"{e['id']}: idle {e['idle_min']} min and not closed" for e in events
+            if e.get("kind") == "idle" and e.get("idle_min", 0) >= minutes and e.get("id") not in closed]
+
+CHECKS["idle_open"] = idle_open
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -186,7 +194,8 @@ def main(argv):
     dues = [tuple(a[6:].split(",")) for a in argv[2:] if a.startswith("--due=")]
     busy = next((int(a[7:]) for a in argv[2:] if a.startswith("--busy=")), 0)
     rewalk = [a[10:] for a in argv[2:] if a.startswith("--rewalk=")]
-    bad = violations(events, dues, busy, "--merge-ci" in argv, rewalk)
+    extra = {a[8:].split("=", 2)[0]: json.loads(a[8:].split("=", 2)[1]) for a in argv[2:] if a.startswith("--check=")}
+    bad = violations(events, dues, busy, "--merge-ci" in argv, rewalk, **extra)
     print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
     return 1 if bad else 0
 

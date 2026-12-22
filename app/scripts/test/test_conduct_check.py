@@ -142,6 +142,14 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1337(self):
         self.assertEqual(C.violations([{"t": "2026-12-15T21:46Z", "kind": "sweep"}], missing_sweep=["2026-12-15T21:45Z"]), [])
 
+    def test_must_fail_REQ_1132(self):
+        events = [{"t": "2026-12-06T00:45Z", "kind": "idle", "id": "walkmvp3", "idle_min": 18}]
+        self.assertEqual(C.violations(events, idle_open=15), ["walkmvp3: idle 18 min and not closed"])
+
+    def test_must_keep_REQ_1132(self):
+        events = [{"t": "2026-12-06T00:45Z", "kind": "idle", "id": "walkmvp3", "idle_min": 18}, {"t": "2026-12-06T00:46Z", "kind": "close", "id": "walkmvp3"}]
+        self.assertEqual(C.violations(events, idle_open=15), [])
+
 
 if __name__ == "__main__":
     unittest.main()
