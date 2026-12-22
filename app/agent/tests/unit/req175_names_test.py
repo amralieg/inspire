@@ -186,3 +186,15 @@ def test_a_brand_name_or_a_decimal_is_not_flagged_as_an_identifier(agent_ns, nam
 @pytest.mark.parametrize("name", ["Predict customer_churn Risk", "Reduce customer.churn Losses"])
 def test_snake_case_and_dotted_identifiers_stay_flagged(agent_ns, name):
     assert "identifier" in _issues(agent_ns, name)
+
+
+def test_a_generated_name_loses_its_using_technique_tail(agent_ns):
+    ucs = [{"Name": "Reduce Planning Risk using Stress Testing"}, {"Name": "Detect Fraud Patterns"}]
+    agent_ns["ensure_name_lengths"](ucs)
+    assert [u["Name"] for u in ucs] == ["Reduce Planning Risk", "Detect Fraud Patterns"]
+
+
+def test_a_typed_name_keeps_its_using_tail(agent_ns):
+    ucs = [{"Name": "Grow Sales", "user_use_case_name": "Grow Revenue using Stress Testing"}]
+    agent_ns["ensure_name_lengths"](ucs)
+    assert ucs[0]["user_use_case_name"] == "Grow Revenue using Stress Testing"

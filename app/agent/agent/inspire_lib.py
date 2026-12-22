@@ -5964,6 +5964,15 @@ def _name_head(words) -> str:
             return " ".join(words[:index])
     return " ".join(words[:USE_CASE_NAME_MAX_WORDS])
 
+USING_TAIL_RE = re.compile(r"\s+using\s+\S.*$", re.IGNORECASE)
+
+def without_using_tail(name) -> str:
+    """REQ-175: a generated name carries no technique, so a trailing "using <technique>" clause is cut (the technique stays in the
+    subtitle). A name that would be left under two words is returned unchanged."""
+    words = " ".join(str(name or "").split())
+    head = USING_TAIL_RE.sub("", words)
+    return head if len(head.split()) >= USE_CASE_NAME_MIN_WORDS else words
+
 def ensure_name_lengths(use_cases, reask=None) -> dict:
     """REQ-175: every name is 2 to 6 words. A name over six words (never one the person typed) is re-asked once, for all the
     long names together, through `reask`. A name still over six words is cut at its first qualifier (see _name_head)."""
@@ -5975,6 +5984,9 @@ def ensure_name_lengths(use_cases, reask=None) -> dict:
         if " ".join(str(uc.get("user_use_case_name") or "").split()):
             stats["kept_user_named"] += 1
             continue
+        trimmed = without_using_tail(data_filter_base_name(uc))
+        if trimmed != data_filter_base_name(uc):
+            set_use_case_name(uc, trimmed)
         if len(data_filter_base_name(uc).split()) > USE_CASE_NAME_MAX_WORDS:
             long_ucs.append(uc)
     stats["long"] = len(long_ucs)
