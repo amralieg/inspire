@@ -24,6 +24,10 @@ def superseded_without_result(text):
     return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and not re.search(r"result \S+", " ".join(r))]
 
 
+def done_without_evidence(text):
+    return [r[0] for r in rows(text) if r[3] == "DONE" and not re.search(r"[0-9a-f]{7,40}|run \d+|walk\w+", " ".join(r[4:]))]
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 else []
     print("\n".join(flags))

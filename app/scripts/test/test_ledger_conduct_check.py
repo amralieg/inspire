@@ -29,3 +29,10 @@ def test_req1222_flags_superseded_row_without_result_branch():
     ok = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup (builder h9, result origin/s/h9, verified on dev)] |"
     assert c.superseded_without_result(bad) == ["REQ-9"]
     assert c.superseded_without_result(ok) == []
+
+
+def test_req1279_flags_done_row_with_bare_done_evidence():
+    bad = "| REQ-9 | d | ask | DONE |  | State as recorded: Urgent | Done | not in RC2 |"
+    ok = "| REQ-9 | d | ask | DONE |  | State as recorded | Done on dev eed1aafeb6 | x |"
+    assert c.done_without_evidence(bad) == ["REQ-9"]
+    assert c.done_without_evidence(ok) == []
