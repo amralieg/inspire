@@ -20,6 +20,10 @@ def superseded_without_commit(text):
     return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and not re.search(r"verified on dev\b", " ".join(r))]
 
 
+def superseded_without_result(text):
+    return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and not re.search(r"result \S+", " ".join(r))]
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 else []
     print("\n".join(flags))

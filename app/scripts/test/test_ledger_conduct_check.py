@@ -22,3 +22,10 @@ def test_req1213_flags_superseded_row_without_verified_commit():
     ok = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup REQ-1 (verified on dev abc123)] |"
     assert c.superseded_without_commit(bad) == ["REQ-9"]
     assert c.superseded_without_commit(ok) == []
+
+
+def test_req1222_flags_superseded_row_without_result_branch():
+    bad = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup REQ-1 (verified on dev)] |"
+    ok = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup (builder h9, result origin/s/h9, verified on dev)] |"
+    assert c.superseded_without_result(bad) == ["REQ-9"]
+    assert c.superseded_without_result(ok) == []
