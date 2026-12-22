@@ -3,6 +3,7 @@ import { SOURCE_GONE_NOTICE, autoValueItems, discoverReviewDue, runBulk, runRevi
 import { saveAnswers } from './calculatedValue.js';
 import { runCurrencyOf } from './runCurrency.js';
 import BackgroundRunBar from '../components/BackgroundRunBar';
+import ModalDialog from '../components/ModalDialog';
 
 // REQ-443: the bulk value run lives here, above the pages, so it survives leaving Results. One run at a time:
 // { sessionId, items, rows, running, gots } where gots is { <use case id>: the save's reply } for each row that is done.
@@ -98,6 +99,7 @@ export function ValueBulkRunProvider({ children }) {
 // Open takes you to the use case being calculated (or the first one not done).
 export function ValueRunProgress({ sessionId }) {
   const { run, stop, dismiss } = useValueBulkRun();
+  const [dialog, setDialog] = useState(false);
   if (!run || run.sessionId !== String(sessionId ?? '') || !run.rows.length) return null; // REQ-1552: a first run of one use case shows its "n of N" too
   const { done, total, label, totals } = runProgress(run.rows);
   const open = () => {
@@ -105,7 +107,10 @@ export function ValueRunProgress({ sessionId }) {
     const card = [...document.querySelectorAll('[data-use-case-id]')].find((el) => el.getAttribute('data-use-case-id') === String(at.id));
     card?.scrollIntoView?.({ block: 'center' });
     card?.setAttribute('data-value-run-opened', '');
+    setDialog(true);
   };
+  const nameOf = (id) => run.items.find((it) => it.id === id)?.name || id;
+  const hide = () => setDialog(false);
   return (
     <div data-value-run-progress="" className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-surface p-2">
       <div data-value-run-total="" className="flex min-w-[8rem] flex-col items-center rounded-lg border border-border px-3 py-1 text-center">
@@ -115,6 +120,23 @@ export function ValueRunProgress({ sessionId }) {
       <div className="min-w-0 flex-1">
         <BackgroundRunBar barAttrs={{ 'data-value-bg': '' }} textAttrs={{ 'data-value-run-label': '', role: 'status' }} running={run.running} text={label}
           meterLabel="Value progress" done={done} total={total} onOpen={open} onStop={stop} onDismiss={dismiss} />
+        {dialog && (
+          <ModalDialog titleId="value-run-title" title="Calculating value" onClose={hide} widthClass="max-w-xl" dialogAttrs={{ 'data-value-run-dialog': '' }}
+            footer={<>
+              <button data-variant="secondary" type="button" onClick={hide} className="rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle">Run in background</button>
+              {run.running && <button data-variant="secondary" type="button" onClick={stop} className="rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle">Stop</button>}
+            </>}>
+            <p data-value-run-dialog-label="" role="status" className="text-sm font-semibold text-text-primary">{label}</p>
+            <ul className="space-y-1 text-sm">
+              {run.rows.filter((r) => !r.extra).map((r) => (
+                <li key={r.id} data-value-run-row={r.id} data-state={r.state} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 truncate text-text-primary">{nameOf(r.id)}</span>
+                  <span className="shrink-0 text-text-secondary">{{ waiting: 'Waiting', working: 'Calculating', done: 'Done', failed: 'Failed', skipped: 'Skipped', stopped: 'Not started' }[r.state] || r.state}</span>
+                </li>
+              ))}
+            </ul>
+          </ModalDialog>
+        )}
         {run.rows.some((r) => r.gone) && <p data-value-run-notice="" role="alert" className="text-caption text-text-primary">{SOURCE_GONE_NOTICE}</p>}
       </div>
     </div>

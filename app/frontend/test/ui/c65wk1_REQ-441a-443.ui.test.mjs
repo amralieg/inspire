@@ -113,3 +113,23 @@ test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count 
     assert.match(await progress.locator('[data-value-run-label]').innerText(), /0 of 1 calculated/, 'the first run says how far it is');
   } finally { release(); await ui.close(); }
 });
+
+test('REQ-443: Open on the value bar reopens the live dialog, Run in background hides it while the run goes on', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 900 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    assert.equal(await page.locator('[data-value-run-dialog]').count(), 0, 'no dialog before Open');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    const dialog = page.locator('[data-value-run-dialog]');
+    await dialog.waitFor({ timeout: 5000 });
+    assert.equal(await dialog.locator('[data-state="working"]').count(), 4, 'the dialog lists the four use cases being calculated');
+    await dialog.getByRole('button', { name: 'Run in background' }).click();
+    assert.equal(await page.locator('[data-value-run-dialog]').count(), 0, 'the dialog is hidden');
+    assert.equal(await bar.getByRole('button', { name: 'Stop' }).count(), 1, 'the run goes on behind the bar');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await page.locator('[data-value-run-dialog]').waitFor({ timeout: 5000 });
+  } finally { release(); await ui.close(); }
+});
