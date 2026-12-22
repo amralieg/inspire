@@ -1,4 +1,5 @@
 import argparse
+import json
 import re
 import sys
 from datetime import datetime, timedelta
@@ -22,11 +23,31 @@ def rc_cut_blockers(ledger_text, scope='RC2'):
     return rows
 
 
+ACTIONABLE = {'DONE', 'BLOCKED', 'STALLED'}
+
+
+def selfwake_violations(beats):
+    out = []
+    for beat in beats:
+        if beat.get('paused'):
+            out.append(f"{beat.get('at')} the sweep paused")
+        for b in beat.get('builders', []):
+            if str(b.get('state', '')).upper() in ACTIONABLE and not b.get('acted'):
+                out.append(f"{beat.get('at')} builder {b.get('id')} is {b.get('state')} and was not acted on")
+    return out
+
+
+def load_beats(path):
+    with open(path) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--heartbeats')
     ap.add_argument('--max-gap-min', type=int, default=15)
     ap.add_argument('--ledger')
+    ap.add_argument('--beats')
     ap.add_argument('--scope', default='RC2')
     args = ap.parse_args(argv)
     bad = []
@@ -36,6 +57,8 @@ def main(argv=None):
     if args.ledger:
         with open(args.ledger) as f:
             bad += [f'REQ-151 {r} is in scope {args.scope} and not closed at the RC cut' for r in rc_cut_blockers(f.read(), args.scope)]
+    if args.beats:
+        bad += [f'SELFWAKE {v}' for v in selfwake_violations(load_beats(args.beats))]
     for line in bad:
         print(line)
     return 1 if bad else 0

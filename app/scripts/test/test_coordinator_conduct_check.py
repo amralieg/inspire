@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -31,3 +31,15 @@ class RcCut(unittest.TestCase):
 
     def test_closed_and_out_of_scope_rows_pass(self):
         self.assertEqual(rc_cut_blockers(LEDGER.replace('| OPEN |  | ask | ev | RC2', '| DONE |  | ask | ev | RC2')), [])
+
+
+class Selfwake(unittest.TestCase):
+    def test_an_unacted_done_blocked_or_stalled_builder_is_flagged(self):
+        beat = {'at': 't1', 'builders': [{'id': 'a', 'state': 'DONE', 'acted': True}, {'id': 'b', 'state': 'BLOCKED'}, {'id': 'c', 'state': 'stalled'}, {'id': 'd', 'state': 'RUNNING'}]}
+        self.assertEqual(len(selfwake_violations([beat])), 2)
+
+    def test_a_paused_sweep_is_flagged(self):
+        self.assertEqual(len(selfwake_violations([{'at': 't1', 'paused': True}])), 1)
+
+    def test_a_clean_sweep_passes(self):
+        self.assertEqual(selfwake_violations([{'at': 't1', 'builders': [{'id': 'a', 'state': 'DONE', 'acted': True}]}]), [])
