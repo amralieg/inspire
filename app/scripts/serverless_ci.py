@@ -22,7 +22,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
-from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
+from walk_teardown import KINDS, Created, cancel_when_live, exit_on_sigterm, teardown  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import NODE_BUNDLE, PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -150,6 +150,10 @@ class Cli:
     def get(self, path):
         return json.loads(self._run(["api", "get", path]).stdout)
 
+    def request(self, method, path, body=None):
+        out = self._run(["api", method.lower(), path] + (["--json", json.dumps(body)] if body is not None else [])).stdout
+        return json.loads(out) if out.strip() else {}
+
 
 def archive(repo, sha, dest):
     # git archive from a subdirectory emits only that subtree: always archive from the checkout's top level.
@@ -195,6 +199,15 @@ def cancel_run(api):
     return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
 
 
+def stamped_assets_sweep(api):
+    """Deleter run after the run's cancel: every App, job, dashboard, Genie space and alert whose listing names this run id is deleted (REQ-1534)."""
+    def sweep(run_id):
+        request = getattr(api, "request", None)
+        if request:
+            teardown(request, {kind: set() for kind in KINDS}, [str(run_id)], log=lambda m: print(m, file=sys.stderr))
+    return sweep
+
+
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler=build_node_bundle):
     bundled = bool(getattr(args, "node_bundle", False)) and args.suite == "backend"
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, bundled)
@@ -221,6 +234,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
+        created.track("assets", run_id, stamped_assets_sweep(api))
         created.track("run", run_id, cancel_run(api))
     return run_id
 

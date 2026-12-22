@@ -651,3 +651,28 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
+
+
+class AssetApi(LiveApi):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.deleted = []
+
+    def request(self, method, path, body=None):
+        run = GateApi.counter
+        if method == "GET":
+            if path.startswith("/api/2.0/apps"):
+                return {"apps": [{"name": "inspire-ci-%s" % run}, {"name": "inspire-other"}]}
+            if path.startswith("/api/2.0/lakeview/dashboards"):
+                return {"dashboards": [{"dashboard_id": "d1", "display_name": "run %s" % run}]}
+            return {}
+        self.deleted.append(path)
+        return {}
+
+
+def test_req1534_a_killed_ci_run_also_deletes_the_assets_stamped_with_its_run_id():
+    api = AssetApi(boom_on=2)
+    with pytest.raises(RuntimeError):
+        ci.main(["--profile", "p", "--sha", SHA, "--suite", "backend"], api=api)
+    assert api.cancelled == [GateApi.counter]
+    assert sorted(api.deleted) == ["/api/2.0/apps/inspire-ci-%s" % GateApi.counter, "/api/2.0/lakeview/dashboards/d1"]
