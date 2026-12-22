@@ -255,3 +255,37 @@ def test_a_notebook_whose_run_stopped_with_outcome_missing_is_not_launched_again
     workspace.notebook = {"cells": [_cell(None, FORMULA_LINE + STAKE_RUN)]}
     third, _job, _run = call()
     assert len(launched) == 2 and "repeat_blocked" not in third, "an edited notebook runs again"
+
+
+def test_a_notebook_whose_run_stopped_on_the_unread_settings_guard_is_not_launched_again_unchanged(agent_ns, sdk_stub):
+    # REQ-1477: the same notebook, resubmitted with no change, fails the same way on the same unread settings.
+    from v140_implement_test import CHURN_UC, _spec
+    launched = []
+    error = ("RuntimeError: Settings: no step of this notebook reads act_now_amount, review_amount, min_group_rows, so a value an owner "
+             "saves for them in the App would change nothing")
+
+    class Launcher(agent_ns["JobLauncher"]):
+        def launch(self, **kwargs):
+            launched.append(kwargs)
+            return {"success": True, "job_id": 78, "run_id": 200 + len(launched), "job_url": "u"}
+
+        def wait_for_run(self, run_id, timeout_s=0, poll_s=0, out=None):
+            return {"status": "FAILED", "error": error}
+
+    workspace = _NotebookWorkspace({"cells": [_cell(None, STAKE_RUN)]}, modified_at=5)
+    inst = _notebook_inspire(agent_ns, workspace)
+    inst.updates = []
+    inst._implement_update = lambda key, **f: inst.updates.append(f)
+    inst._job_launcher_cls = Launcher
+    call = lambda: inst._implement_preview("N01-U01", (5150, "N01-U01", 1), dict(CHURN_UC), _spec(agent_ns)[0],
+                                           {"job_tags": {}, "job_slug": "churn", "schedule_cron": None}, "/W/nb",
+                                           ["result_table", "run_profile"])
+    first, _job, _run = call()
+    assert first["status"] == "failed" and len(launched) == 1
+    again, job_id, run_id = call()
+    assert len(launched) == 1, "the same notebook is not launched again after the same unread-settings failure"
+    assert again["launched"] is False and again["repeat_blocked"] is True and (job_id, run_id) == (78, 201)
+    assert "no step of this notebook reads act_now_amount" in again["error"], again["error"]
+    workspace.notebook = {"cells": [_cell(None, FORMULA_LINE + STAKE_RUN)]}
+    third, _job, _run = call()
+    assert len(launched) == 2 and "repeat_blocked" not in third, "an edited notebook runs again"
