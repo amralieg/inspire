@@ -15,3 +15,17 @@ export async function loadMutated(file, from, to) {
   fs.writeFileSync(copy, out);
   try { return await import(pathToFileURL(copy).href); } finally { fs.rmSync(copy, { force: true }); }
 }
+
+// Browser variant: the dev server's answer for one source module is rewritten in the page (nothing is written to src). Call from openUi's
+// `init`, before the page loads. `from` must occur in the served (transformed) module, else the test fails: a mutant that did not take is no proof.
+export async function plantInServed(page, urlPart, from, to) {
+  const planted = { n: 0 };
+  await page.route(`**/${urlPart}*`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes(from)) return route.fulfill({ response, body });
+    planted.n += 1;
+    return route.fulfill({ response, body: body.split(from).join(to) });
+  });
+  return planted;
+}
