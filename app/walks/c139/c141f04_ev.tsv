@@ -25,3 +25,4 @@ REQ-0934	BLOCKED	-	-	-	no product code: the ask is a coordinator heartbeat beat 
 REQ-0941	BLOCKED	-	-	-	no product code: a coordinator SELFWAKE sweep record, DONE by C73	-	SELFCHECK REQ-0941 blocked: process row, no code path
 REQ-0976	BLOCKED	-	-	-	no product code: fold a grant step into the coordinator amr-asks script, recorded DONE	-	SELFCHECK REQ-0976 blocked: process ask, no code path
 REQ-0985	BLOCKED	-	-	-	no product code: close a coordinator session after rollover, recorded DONE	-	SELFCHECK REQ-0985 blocked: process ask, no code path
+REQ-1024	BLOCKED	-	-	-	no product code: coordinator SELFWAKE scout sweep, recorded DONE	-	SELFCHECK REQ-1024 blocked: process ask, no code path
