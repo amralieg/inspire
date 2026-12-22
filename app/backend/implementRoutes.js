@@ -3040,7 +3040,7 @@ function registerImplementRoutes(app, deps) {
     if (!asked.got) return without(asked.reason);
     const plan = VCP.planFrom(asked.got.data, columns, groupBy, counted ? Number(counted.records) || 0 : null);
     const usable = plan.drivers.some((d) => d.on) || plan.metrics.length || plan.case_filter || plan.case_noun !== 'record';
-    return usable ? { ...plan, model: asked.endpoint } : without('The model reply was not a usable plan.');
+    return usable ? { ...VCP.withKindOn(plan, useCase), model: asked.endpoint } : without('The model reply was not a usable plan.');
   }
 
   // REQ-472 (a): the anchor, one model call before the plan; null when the model gives none (the generic range is used then).

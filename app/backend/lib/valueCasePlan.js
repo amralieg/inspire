@@ -73,9 +73,17 @@ function fallbackPlan(columns, groupBy = '') {
 
 // REQ-594h: the plan with no model: the kind the use case names is ticked and every ask is priced from its default.
 const KIND_WORDS = [['time_saved', /\b(cost|hour|manual)/i], ['revenue_uplift', /\b(revenue|churn|sales|grow)/i], ['risk_avoided', /\b(loss|risk|fraud|late|failure)/i]];
+const kindOfUseCase = (uc) => (KIND_WORDS.find(([, re]) => re.test(useCaseText(uc))) || KIND_WORDS[0])[0];
+
+// REQ-753: a plan that ticks no kind (a use case the model had no rule for) still gets the kind the use case names, so it has a value.
+function withKindOn(plan, uc) {
+  if (plan.drivers.some((d) => d.on)) return plan;
+  const on = kindOfUseCase(uc);
+  return { ...plan, drivers: plan.drivers.map((d) => ({ ...d, on: d.id === on })) };
+}
+
 function defaultPlanOf(uc, columns, groupBy = '') {
-  const said = useCaseText(uc);
-  const on = (KIND_WORDS.find(([, re]) => re.test(said)) || KIND_WORDS[0])[0];
+  const on = kindOfUseCase(uc);
   const plan = shell(columns || [], groupBy);
   plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => (a.source === 'data' ? { ...a, default: DEFAULTS[a.id] } : { ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: assumedWhy(a.id), assumed: true })) })); // a record count stays the data's: the amount follows the use case's records
   return { ...plan, model: null, basis: 'defaults' };
@@ -452,4 +460,4 @@ function isStale(plan, row) {
   return saved === 0 ? now > 0 : Math.abs(now - saved) / saved > 0.1;
 }
 
-module.exports = { PLAN_BASIS, currentCountSql, isStale, planMessages, planFrom, fallbackPlan, defaultPlanOf, groupedSql, groupsFrom, yearlyOf, scaleToTarget, MAX_YEARLY_USD, GROUP_MIN_RECORDS, GROUP_MAX_GROUPS, DISCLAIMER };
+module.exports = { PLAN_BASIS, currentCountSql, isStale, planMessages, planFrom, fallbackPlan, defaultPlanOf, withKindOn, groupedSql, groupsFrom, yearlyOf, scaleToTarget, MAX_YEARLY_USD, GROUP_MIN_RECORDS, GROUP_MAX_GROUPS, DISCLAIMER };
