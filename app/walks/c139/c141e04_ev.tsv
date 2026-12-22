@@ -104,3 +104,9 @@ D-RANGE	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5594	Existing: bounds lis
 D-COMPANION	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:24070	Existing: own result companions allowed in Genie join check only
 D-LIVE2	CODED	50fed4371	app/frontend/src/lib/implementWizard.js:619	Build page names newest build when no App has served
 REQ-291	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:29500	Existing: page title is the use case name, never a Genie suffix
+REQ-604	CODED	556ba1f13	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:144	Select all button already on Classify step; existing, no new commit
+REQ-606	CODED	530cc2f82	app/frontend/src/components/startWizard/StartWizard.jsx:1	Wizard shell with step pills already built; existing, no new commit
+REQ-608	CODED	530cc2f82	app/frontend/src/components/startWizard/StartWizard.jsx:1	Flow findings landed in wizard shell; walked R01-R03 PASS; no new commit
+REQ-611	CODED	bfd2859ea	app/frontend/src/components/ValueTotalsPanel.jsx:243	Rename exists; ROI box removed by later owner answer REQ-780
+REQ-612	CODED	21db30d4f	app/frontend/src/lib/tableScope.js:134	Independent use-case label in Advanced already built; existing, no new commit
+REQ-635	CODED	8df4e3370	app/frontend/scripts/thirdPartyNotices.mjs:1	Notices generator exists, fpdf2 absent from tree; no new commit
