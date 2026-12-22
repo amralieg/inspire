@@ -104,3 +104,4 @@ REQ-584	PRESENT	-	-	-	-	-	SELFCHECK REQ-584 a=no,b=unverified,c=yes,d=unverified
 REQ-585	PRESENT	-	see c114d0fa99 (clause 1 only)	app/agent/tests (pytest)	planted mutation in c114d0fa99 (clause 1)	not run: pytest not installed	SELFCHECK REQ-585 a=partial(clause 1 only),b=unverified,c=yes,d=no(clauses 2-4: 10k scope, REQ-578 100% rule, others not proven)
 REQ-586	BLOCKED	-	-	-	-	-	SELFCHECK REQ-586 a=no,b=unverified,c=yes,d=unverified; ledger state SUPERSEDED, out of scope or superseded, no build owed
 REQ-586a	PRESENT	-	-	-	-	-	SELFCHECK REQ-586a a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-632	PRESENT	-	-	-	-	-	SELFCHECK REQ-632 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
