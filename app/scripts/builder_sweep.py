@@ -92,4 +92,4 @@ def relay(builder, now, to):
     state = status(builder, now)
     if state not in ("BLOCKED", "WAITING"):
         return None
-    return f"relay to {to}: {builder.get('id')} {state}"
+    return f"relay to {to}: {builder.get('id')} {state}" + (f" (fix {builder['fix'][:9]})" if builder.get("fix") else "")
