@@ -16,3 +16,10 @@ def non_admin_403(status, is_admin, log):
 
 def idle_dispositions(builders):
     return {b["id"]: ("merge" if b.get("unmerged") and b.get("tests_green") else "close") for b in builders if b.get("idle")}
+
+
+TARGET_LIVE = 14
+
+
+def refill_count(live, target=TARGET_LIVE):
+    return max(0, target - live)

@@ -20,6 +20,12 @@ class T1288(unittest.TestCase):
               {"id": "c", "idle": True, "unmerged": True, "tests_green": False}, {"id": "d", "idle": False}]
         self.assertEqual(cp.idle_dispositions(bs), {"a": "merge", "b": "close", "c": "close"})
 
+class T1289(unittest.TestCase):
+    def test_refill_to_14(self):
+        self.assertEqual(cp.refill_count(10), 4)
+        self.assertEqual(cp.refill_count(14), 0)
+        self.assertEqual(cp.refill_count(20), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
