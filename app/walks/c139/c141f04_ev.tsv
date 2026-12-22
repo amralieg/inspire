@@ -30,3 +30,4 @@ REQ-1027	BLOCKED	-	-	-	no product code: governor directive to fill builder slots
 REQ-1058	BLOCKED	-	-	-	no product code: coordinator SELFWAKE scout sweep (duplicate of REQ-1024)	-	SELFCHECK REQ-1058 blocked: process ask, no code path
 REQ-1086	BLOCKED	-	-	-	no product code: governor relay on which workspace walks run on (run routing, not a product behaviour)	-	SELFCHECK REQ-1086 blocked: process ask, no code path
 REQ-1088	BLOCKED	-	-	-	no product code: governor rule on idle builder slots and ack format	-	SELFCHECK REQ-1088 blocked: process ask, no code path
+REQ-1176	PRESENT	5f221b619	app/frontend/src/pages/ImplementPage.jsx and components/MvpProgress.jsx page copy (guard reads both)	app/frontend/test/mvpPageCopy.test.mjs	FAIL-BEFORE jargon literal planted in MvpProgress.jsx: 3 pass 1 fail (REQ-059)	PASS-AFTER 4 pass 0 fail	SELFCHECK REQ-1176 a=source-reading guard (no product render), b=yes, c=no new commit, d=copy trimmed; live walk owed, row stays DEV
