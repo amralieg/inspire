@@ -16,3 +16,4 @@ SELFCHECK REQ-1124 a,b,c,d=yes
 REQ-1559	CODED	b7e306e95b66263a52980acaf6cf13cddf2e56a0	app/frontend/src/components/ValueBigNumber.jsx:33	big number and year rows get lucide icons, theme tokens only
 SELFCHECK REQ-1559 a,b,c,d=yes
 D-C74-1	BLOCKED	-	-	-	-	-	no product code: coordinator process decision (agents run grant/install steps; amr-asks.sh policy) lives in global CLAUDE.md section 1, ledger state DONE, not in RC2 scope
+D-aws-04	BLOCKED	-	-	-	-	-	ledger state OUT by design pending owner (REQ-457 must-exclude wizard notebook choice); no code change allowed without owner decision
