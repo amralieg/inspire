@@ -101,5 +101,12 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("walk-waiting-on-generated-app", self.names(ledger("REQ-1214", 'walk527 relay: walk 9 WAITING on generated App', state="DONE")))
 
 
+    def test_relay_id_missing_from_ledger_flagged_and_kept(self):
+        bad = ledger("REQ-1211", "relay: REQ-C65-005 has no row")
+        self.assertIn("relay-id-missing-from-ledger", self.names(bad))
+        self.assertNotIn("relay-id-missing-from-ledger", self.names(bad + ledger("REQ-C65-005", "its own row")))
+        self.assertNotIn("relay-id-missing-from-ledger", self.names(ledger("REQ-1211", "relay: REQ-C65-005 has no row", state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -108,11 +108,15 @@ def walk_waiting_on_generated_app(row, age, max_age):
 
 def check(text, today, max_age=1):
     found = []
-    for row in rows(text):
+    all_rows = list(rows(text))
+    known = {row["id"] for row in all_rows}
+    for row in all_rows:
         age = age_days(row, today)
         for name, fn in RULES:
             if fn(row, age, max_age):
                 found.append((row["id"], name))
+        if row["state"] in OPEN_STATES and age > max_age and any(i not in known for i in re.findall(r"REQ-[A-Z]+\d+-\d+", row["text"])):
+            found.append((row["id"], "relay-id-missing-from-ledger"))
     return found
 
 
