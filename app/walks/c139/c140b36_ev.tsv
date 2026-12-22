@@ -165,3 +165,19 @@ REQ-147	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/agent/agent/app_shell
 REQ-1478	CODED	9fed849701521548fab69b8cc8fca1509d6cf788	app/backend/lib/inspireJobParams.js:311	blank business name rejected with param error
 REQ-1479	CODED	42fe7f687024f7951dfe4cf3e74f7383626575e3	app/scripts/live_walk/owned_cleanup.py:63	deploy install now deletes its created App on failure; existing App kept
 REQ-148	CODED	86ad7a2fab34f2b9750e0590d352e3392f1fff7a	app/agent/agent/inspire_lib.py:5582	space sources sorted by identifier; unsorted fails test
+REQ-103	CODED	c6e3599a15b13419d105dc6e3afbdd8e345fa2ba	app/backend/lib/valueTotals.js:252	run value converted to the chosen currency even from one currency
+REQ-124	CODED	ead77b1bc4292dc6ed0fb8602b0043f3cc85704e	app/backend/implementRoutes.js:2143	scope checked against picked tables when run metadata is a file
+REQ-145	CODED	0739b40f528e71d463564b2887846aa4a51107fe	app/frontend/src/lib/useCaseHeader.js:3	version kept on its line, whole title, buttons never shrink
+REQ-180	CODED	df090aa53fe2ee9758a36c96ae1b65fdf3e06ea5	app/frontend/src/lib/pickProblem.js:27	metric view is a neutral note; gone table gets no Try again
+REQ-183	CODED	cd071cd7adcc4babc1fa74095c09d0874798d83d	app/agent/agent/inspire_lib.py:2048	Genie check failure keeps named tables whole, counts the rest
+REQ-190	CODED	d23f0959ef80ae886316f8a941a2265c8dd9c578	app/agent/agent/app_shell/server/shell_agent.py:1022	plural of a scoped column counts as in scope, not refused
+REQ-300	CODED	4e1cd7110a233722abf1845bed46c57f6e3f5761	app/frontend/src/lib/permissionBus.js:82	Copy takes only GRANT statements; each sentence shown once
+REQ-311	CODED	9a8fc92e8e3d95914d77c19fb4e5ea72e2c3b64c	app/frontend/src/lib/accessRequestText.js:41	refused request opens Permissions page or the copy-paste block
+SELFCHECK REQ-103 a,b,c,d=yes
+SELFCHECK REQ-124 a,b,c,d=yes
+SELFCHECK REQ-145 a,b,c,d=yes
+SELFCHECK REQ-180 a,b,c,d=yes
+SELFCHECK REQ-183 a,b,c,d=yes
+SELFCHECK REQ-190 a,b,c,d=yes
+SELFCHECK REQ-300 a,b,c,d=yes
+SELFCHECK REQ-311 a,b,c,d=yes
