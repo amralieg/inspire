@@ -13,6 +13,14 @@ export function orderSources(sources) {
   return (sources || []).map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);
 }
 
+const PUBLIC = [['worldbank', 'World Bank'], ['imf', 'IMF'], ['oecd', 'OECD'], ['eurostat', 'Eurostat'], ['undata', 'UN Data']];
+
+// The five public sources are always listed; one the server did not report shows as not enabled instead of vanishing.
+export const withPublicSources = (sources) => {
+  const have = new Set((sources || []).map((s) => s.id));
+  return [...(sources || []), ...PUBLIC.filter(([id]) => !have.has(id)).map(([id, name]) => ({ id, name, licence: '', terms: '', configured: false }))];
+};
+
 // Only the picked source, indicator, country and where to cache; nothing else (never a URL) reaches the server.
 export function seriesQuery(input = {}) {
   const q = {};

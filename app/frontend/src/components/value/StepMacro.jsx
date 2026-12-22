@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Globe, Store } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import MacroChart from './MacroChart.jsx';
-import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery, sourceStatus } from '../../lib/macroData.js';
+import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery, sourceStatus, withPublicSources } from '../../lib/macroData.js';
 
 // REQ-507 L5: the Market data pages macro:offer, macro:series and macro:factor. Every fetch goes through the App (get(route, query)); the
 // server returns the series and the scaled factor, and this step only shows them and saves the factor with its source into the plan.
@@ -148,8 +148,8 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     if ((page !== 'macro:series' && page !== 'macro:sources') || sources.length) return undefined;
     let live = true;
     Promise.resolve(get(SOURCES_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId }))
-      .then((r) => { if (live) { setSources(orderSources(r?.sources || [])); setLoaded(r?.loaded || []); setTable(r?.table || ''); } })
-      .catch(() => { if (live) setError('The list of data sources could not be loaded. You can keep your own estimates.'); });
+      .then((r) => { if (live) { setSources(orderSources(withPublicSources(r?.sources))); setLoaded(r?.loaded || []); setTable(r?.table || ''); } })
+      .catch(() => { if (live) { setSources(orderSources(withPublicSources([]))); setError('The list of data sources could not be loaded. You can keep your own estimates.'); }; });
     return () => { live = false; };
   }, [page, get, sources.length]);
 
@@ -226,7 +226,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
               <b className="block text-sm text-text-primary">{s.name}</b>
               <span className="text-text-secondary">{s.licence}</span>
               {s.terms && <span className="block text-text-secondary">{s.terms}</span>}
-              {s.id === 'marketplace' && s.configured === false && <span className="block text-text-secondary">An admin has not enabled Marketplace reads on this server.</span>}
+              {s.configured === false && <span className="block text-text-secondary">{s.id === 'marketplace' ? 'An admin has not enabled Marketplace reads on this server.' : 'Not enabled on this server.'}</span>}
             </button>
           ))}
         </div>
