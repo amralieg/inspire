@@ -7,7 +7,7 @@ import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from '.
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd } from './walkpick.mjs';
+import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd, secondsToFirstCard } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -216,14 +216,7 @@ async function wizard(ctx, launchRun) {
     meta.session = m[1]; meta.run = m[2] || null; meta.launched = new Date().toISOString();
     note(`LAUNCHED session=${meta.session} run=${meta.run}`);
     if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board (data-live-use-case, the ArrivingNow cards)
-      const t0 = Date.now(); const cards = () => page.locator('[data-live-use-case]').count();
-      let first = null; const snaps = [];
-      for (let k = 0; k < 400 && first === null; k++) { // up to ~20 min, 3 s steps
-        const n = await cards().catch(() => 0); const t = await text(page);
-        if (n > 0) first = (Date.now() - t0) / 1000;
-        if (k % 20 === 0) snaps.push(`${Math.round((Date.now() - t0) / 1000)}s cards=${n} :: ${t.replace(/\n+/g, ' / ').slice(0, 300)}`);
-        if (first === null) await page.waitForTimeout(3000);
-      }
+      const { first, snaps } = await secondsToFirstCard(page, text, '[data-live-use-case]');
       writeFileSync(`${out}/ttfuc_snaps.txt`, snaps.join('\n')); writeFileSync(`${out}/ttfuc_board.txt`, await text(page));
       meta.ttfucSeconds = first;
       return { ttfucSeconds: first, rag: first === null ? 'FAIL' : 'PASS' };
