@@ -58,3 +58,9 @@ REQ-1214	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to 
 REQ-1215	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
 REQ-1216	BLOCKED-AMR	-	-	walk relay; script fix 7ac0b5dd9 is test tooling; owner decides to close as process
 REQ-1224	BLOCKED-AMR	-	-	REQ-C65-005 row text missing; owner supplies its ask or declares it void
+REQ-0817	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-0819	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-0862	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-0883	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-0884	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-0857	BLOCKED-AMR	-	-	heartbeat ETA line lives in coordinator state not repo; decision: close as process; amr-asks item number not assigned
