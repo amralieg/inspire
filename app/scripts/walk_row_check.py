@@ -96,6 +96,11 @@ def unwalked_req_pair(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"REQ-\d+(/\d+)+ not walked", row["text"]) is not None
 
 
+@rule("walk-row-range-waiting")
+def walk_row_range_waiting(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"\bR\d+-R\d+\b", row["text"]) is not None and re.search(r"WAITING", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):

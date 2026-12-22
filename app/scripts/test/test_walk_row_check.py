@@ -89,5 +89,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("unwalked-req-pair", self.names(ledger("REQ-1206", 'WAITING install (REQ-585/620 not walked)', state="DONE")))
 
 
+    def test_walk_row_range_waiting_flagged_and_kept(self):
+        self.assertIn("walk-row-range-waiting", self.names(ledger("REQ-1207", 'walk078b WAITING walk (rows R01-R09 both viewports)')))
+        self.assertNotIn("walk-row-range-waiting", self.names(ledger("REQ-1207", 'walk078b walk done (rows R01-R09)')))
+        self.assertNotIn("walk-row-range-waiting", self.names(ledger("REQ-1207", 'walk078b WAITING walk (rows R01-R09 both viewports)', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()
