@@ -47,3 +47,4 @@ REQ-0954	BLOCKED	955fa8a2bd2d77a7d18a27d1c9c0c86f4577b86d	n/a	n/a	n/a	n/a	BLOCKE
 REQ-0956	BLOCKED	34ac67d6c7078b8d31b510fe1595f0be017dacea	n/a	n/a	n/a	n/a	BLOCKED REQ-0956: coordinator wake-up sweep, already DONE in ledger; no product code
 REQ-1002	BLOCKED	a895e4becdb4e41e65d7001aff93706494b81e9f	n/a	n/a	n/a	n/a	BLOCKED REQ-1002: coordinator deadline (close 2 features by 16:30Z); no product code of its own
 REQ-1003	BLOCKED	fc6b332a62b09789a7c33eb47fd1088fb377241d	n/a	n/a	n/a	n/a	BLOCKED REQ-1003: coordinator wake-up sweep; no product code
+REQ-106	BLOCKED	2c13e5ca454c7cb662483dea34c4365310fad457	n/a	n/a	n/a	n/a	BLOCKED REQ-106: standing process rule, marked OUT by Amr in the ledger; no product code
