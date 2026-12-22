@@ -42680,7 +42680,7 @@ Start your response with the CSV header line: use_case_id,domain
     _LANGUAGE_ARTIFACTS = (("Markdown", "Markdown Catalog"), ("CSV", "CSV Catalog"), ("JSON", "JSON Catalog"))
 
     def _requested_language_artifacts(self, language: str) -> list:
-        docs_only = bool(getattr(self, "json_file_path", None))
+        docs_only = bool(str(getattr(self, "json_file_path", None) or "").strip())
         wanted = {"Markdown": not docs_only, "CSV": not docs_only, "JSON": language != "English"}
         return [(suffix, step) for suffix, step in self._LANGUAGE_ARTIFACTS if wanted[suffix]]
 
