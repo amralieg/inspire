@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
+import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
   Loader2,
@@ -2385,13 +2386,13 @@ export default function ResultsPage({
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
                               <Fragment key={k}>
                                 {n > 0 && <span aria-hidden="true">/</span>}
-                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, k)}</span></button>
                               </Fragment>
                             ))}
                           </div>
                         ) : key ? (
                           <button data-variant="secondary" type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} min-h-6 uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
-                            {label}<span data-sort-marker="" aria-hidden="true">{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
+                            {label}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, key)}</span>
                           </button>
                         ) : <div key={`gap${i}`} />
                       ))}
