@@ -5,7 +5,6 @@ REQ-001	OPEN	-	app/frontend/src/lib/implementWizard.js	rc.8 walk shows the Measu
 REQ-002	OPEN	-	app/frontend/src/lib/implementWizard.js	Where it lives, Who uses the App and App look are still three steps; merge them (not built, out of time)
 REQ-003	BLOCKED-RUN	-	app/frontend/src/lib/implementWizard.js:91	signed-in walk of Review & build at 1280x800 to prove the vibes box sits above the fold; SUMMARY_STEP holds the vibes section
 REQ-004	BLOCKED-RUN	-	app/frontend/src/components/MoneyRuleEditor.jsx:225	signed-in re-walk of the Measure step: the rc.8 walk saw Closed periods and Statuses inputs blank; source renders both inputs
-REQ-005	OPEN	-	app/frontend/src	no code found that keeps row actions when groups are merged; add it and a fail-first test (not built, out of time)
 REQ-007	BLOCKED-AMR	-	-	ledger says OUT (obsolete) while state is DONE; owner decides the state and whether rc.4 becomes latest or v1.4.0 stays
 REQ-008	CODED	191f0af8c6	app/agent/agent/app_shell/web/src/Work.jsx:174	bulk:done on Work; Clear my queue at Records.jsx:1088
 REQ-010	CODED	413215b0f9	app/frontend/src/lib/implementWizard.js:277	Fast pages (Lakebase) label; Delta alternative on the same line
@@ -62,3 +61,6 @@ REQ-1109	BLOCKED-AMR	-	-	ledger state OPEN: governor relaunch and ETA checkpoint
 REQ-1113	BLOCKED-RUN	-	-	walk report row; a signed-in docs walk of the table picker (W05_links) must run on an installed build; no source line identified, not guessed
 REQ-1117	BLOCKED-AMR	-	-	ledger says not a code bug (walk App SP lacked READ METADATA; duplicate of REQ-1116); owner confirms closed as a setup row
 REQ-1128	BLOCKED-AMR	-	-	walker wait-state relay, ledger says SUPERSEDED; owner decides the final state
+REQ-005	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:174	live walk of Merge groups on Work in an installed App must show row actions still present; row Unmerge button is rendered here and the group bar keeps records in the list (KindParts.jsx:508-510)
+REQ-013	CODED	06404ac98a	app/agent/agent/app_shell/web/src/Page.jsx:365	Settings > Measurement group (value measure, target, formulas) added in this commit; origin/main contains it
+REQ-014	CODED	10deb0c788	app/agent/agent/app_shell/kinds.json:5505	tour Act on it step names the side panel and the choices; test app/agent/tests/unit/c47pin_req014_test.py
