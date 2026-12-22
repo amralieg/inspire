@@ -284,3 +284,12 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only({"passed": True, "clean_merges": [{"sha": sha}]}))
         self.assertEqual(only({"passed": True, "clean_merges": [{"sha": sha, "ls_remote": True}]}), [])
         self.assertEqual(only({"passed": False}), [])
+
+    def test_req1322_waiting_relay_names_run_branch_and_sha(self):
+        only = lambda r: [v for v in violations({"reports": [r]}) if "REQ-1322" in v]
+        w = dict(self.FULL, status="waiting")
+        self.assertTrue(only(dict(w, run_id=None)))
+        self.assertTrue(only(dict(w, branch=None)))
+        self.assertTrue(only(dict(w, sha=None)))
+        self.assertEqual(only(w), [])
+        self.assertEqual(only(dict(self.FULL, status="done")), [])
