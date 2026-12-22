@@ -1,12 +1,12 @@
-REQ-1252	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
-REQ-1255	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
-REQ-1256	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
-REQ-1258	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
-REQ-1259	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:23	Flags live builders under 14 with briefs ready and load fine
-REQ-1261	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:23	Flags live builders under 14 with briefs ready and load fine
-REQ-1263	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:20	Flags ready briefs under target at each beat
-REQ-1266	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:17	Flags green branches left unmerged; load hold respected
-REQ-1268	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:23	Load-over-limit hold allowed; refill gap otherwise flagged
-REQ-1270	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:30	Flags handover RECEIVED without GO sent
-REQ-1271	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:27	Flags old coordinator crons left after handover
-REQ-1272	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:30	Flags incomplete handover; GO must be sent
+REQ-1035	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:17	flags missing feature DONE with dev SHA past deadline
+REQ-1043	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:54	flags overdue scheduled action not done
+REQ-1044	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:54	flags overdue scheduled action not done
+REQ-1062	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:17	flags missing feature DONE with dev SHA past deadline
+REQ-1068	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:32	flags builder count, non-sonnet, no assigned row
+REQ-1069	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:51	flags features not DONE after final deadline
+REQ-1076	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:22	flags stale beat; deadline check covers closes
+REQ-1089	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:35	flags silent builder not terminated and relaunched
+REQ-1112	CODED	b7a845c1213fbd408bb7a5e4f6a14866935450ac	app/agent/agent/inspire_lib.py:39931	parallel table profiling only; first batch, context overlap not coded
+REQ-1120	CODED	87b4701993a1aaf2629a6343311d9c00284205c3	app/agent/agent/gen_notebooks.py:39	pin error names stale path; results record first-use-case delta
+REQ-1127	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:45	flags stalled walkers and unresubmitted INTERNAL_ERROR runs
+REQ-1132	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:40	flags idle builders not closed, silent not relaunched
