@@ -36,3 +36,4 @@ REQ-799	PRESENT	2481819e0b	app/frontend/src/components/startWizard/CatalogGrid.j
 REQ-0932	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator conduct instruction ("keep 6 builders running"), no product defect or code path; not in RC2 scope; a,b,c,d=n/a
 REQ-0964	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator sweep-of-builders conduct instruction, no product code path; a,b,c,d=n/a
 REQ-1009	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator sweep-of-builders conduct instruction, no product code path; a,b,c,d=n/a
+REQ-1013	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk-brief conduct rule for coordinators, no product code path; a,b,c,d=n/a
