@@ -8,3 +8,10 @@ import ledger_conduct_check as c
 def test_req1175_flags_eight_of_fourteen_and_keeps_fourteen():
     assert c.live_sessions(8) == ["live sessions 8 below the required 14"]
     assert c.live_sessions(14) == []
+
+
+def test_req1205_flags_superseded_row_left_building():
+    bad = "| REQ-9 | d | ask | BUILDING | x | y | Superseded: SUPERSEDED [dup] |"
+    ok = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup] |"
+    assert c.superseded_still_live(bad) == ["REQ-9"]
+    assert c.superseded_still_live(ok) == []

@@ -8,6 +8,14 @@ def live_sessions(count, floor=LIVE_FLOOR):
     return [f"live sessions {count} below the required {floor}"] if count < floor else []
 
 
+def rows(text):
+    return [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if l.startswith("| REQ-")]
+
+
+def superseded_still_live(text):
+    return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and r[3] in ("BUILDING", "OPEN")]
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 else []
     print("\n".join(flags))
