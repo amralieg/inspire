@@ -113,7 +113,6 @@ REQ-1175	CODED	b217d30ec9b0b227f7b416802316bbbea6a0f657	app/scripts/ledger_condu
 REQ-1205	CODED	ac57ff4dcc0fa1c2c4ef9dc0f802b3510e296431	app/scripts/ledger_conduct_check.py:15	check flags superseded rows still BUILDING
 REQ-1213	CODED	f16129fa7e35972f2e54cd83feef6003007d2358	app/scripts/ledger_conduct_check.py:19	check flags superseded rows lacking verified commit
 REQ-1222	CODED	42de2de2bd7fadfe8810e8dbe14d836d64509b3c	app/scripts/ledger_conduct_check.py:23	check flags superseded rows lacking result branch
-REQ-1279	CODED	1aa3886f2715f316effeb034548a0ae648ef1fec	app/scripts/ledger_conduct_check.py:27	check flags DONE rows with no evidence
 REQ-1286	CODED	dc3b67764078d6b41f81344d64998326fbbddabc	app/scripts/ledger_conduct_check.py:31	check flags relay rows naming no coordinator
 REQ-1160	CODED	4de445a496ab6f81a40c8fe972cbf67183adcd0d	app/scripts/ledger_conduct_check.py:35	check flags WAITING reports left OPEN
 REQ-1161	CODED	ad897fcff73b754d221045638c0b16440fb28cd9	app/scripts/ledger_conduct_check.py:39	check flags WAITING reports without next lane
@@ -175,3 +174,11 @@ REQ-1549	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_
 REQ-1550	CODED	ffc9ca1429a99219498e61c9802d0de6ced0f576	app/frontend/src/lib/resultsView.js:28	Header tabs decided by helper the results page calls
 REQ-1551	CODED	e88fb4d9e93040ecb83cf597d932e899026c3ed4	app/frontend/src/lib/resultsView.js:29	Value Map view check called by results page
 REQ-171	CODED	60452e087e491f2b23a5cf8078dc749d854dd02e	app/frontend/src/components/UseCaseDetailBody.jsx:124	Page rows and Excel columns share one filters helper
+REQ-1223	BLOCKED-RUN	-	app/frontend/src/pages/MonitorPage.jsx:552	No code change left: test req1223_req65005MonitorReview passes 3/3 at both viewports; needs live walk
+REQ-1233	CODED	ee45ddc3b3	app/agent/agent/app_shell/server/shell_db.py:358	panel route now passes asked question so first-answer is one line; SELFCHECK REQ-1233 a,b,c,d=yes
+REQ-1237	CODED	2a4b22a0ae	app/backend/server.js:2385	capability probe runs with reads not after them; SELFCHECK REQ-1237 a,b,c,d=yes
+REQ-1253	CODED	923fa7cd17	app/frontend/src/components/BuildNext.jsx:160	second Build Now press ignored on starting row; SELFCHECK REQ-1253 a,b,c,d=yes
+REQ-1257	CODED	12a86239ea	app/frontend/src/lib/docgen/pdfLayout.js:101	per-page caches cut style reads, output identical; SELFCHECK REQ-1257 a,b,c,d=yes
+REQ-1260	CODED	3bb8103dec	app/backend/implementRoutes.js:571	drops duplicate use case read only; source access SQL cut not done, no SELFCHECK
+REQ-1279	CODED	8814e4b986	app/frontend/src/lib/implementWizard.js:285	lakebase probe raise:false, no Permission Required dialog; SELFCHECK REQ-1279 a,b,c,d=yes
+REQ-1283	CODED	92df858745	app/backend/lib/implementControl.js:340	scope-refused 403 on lakebase probe is available; catalog hidden case untouched, no SELFCHECK
