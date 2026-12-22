@@ -433,9 +433,9 @@ export async function openApp(browser, base, info, { width = 1440, height = 900,
   return { page, seen, context };
 }
 
-export async function bundleEntry(code) {
+export async function bundleEntry(code, plugins = []) {
   const entry = { name: 'test-entry', resolveId: (id) => (id === 'test-entry' ? '\0test-entry' : null), load: (id) => (id === '\0test-entry' ? code : null) };
-  const out = await build({ root: SRC, configFile: false, logLevel: 'silent', plugins: [react(), entry],
+  const out = await build({ root: SRC, configFile: false, logLevel: 'silent', plugins: [react(), entry, ...plugins],
     build: { write: false, minify: false, cssCodeSplit: false, rollupOptions: { input: 'test-entry', output: { format: 'iife', inlineDynamicImports: true } } } });
   const files = (Array.isArray(out) ? out[0] : out).output;
   return { js: files.find((o) => o.type === 'chunk').code, css: files.filter((o) => o.type === 'asset' && o.fileName.endsWith('.css')).map((o) => String(o.source)).join('\n') };
