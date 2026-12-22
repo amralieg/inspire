@@ -81,6 +81,11 @@ def discover_run_waiting(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"WAITING Discover run", row["text"]) is not None
 
 
+@rule("failed-run-compute-starting")
+def failed_run_compute_starting(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"failed", row["text"]) is not None and re.search(r"STARTING", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):

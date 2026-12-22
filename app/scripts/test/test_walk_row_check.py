@@ -71,5 +71,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 55', state="DONE")))
 
 
+    def test_failed_run_compute_starting_flagged_and_kept(self):
+        self.assertIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'installer first run failed, compute RUNNING')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()
