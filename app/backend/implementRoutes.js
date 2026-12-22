@@ -408,8 +408,8 @@ function registerImplementRoutes(app, deps) {
   async function loadMergeTargets(req, warehouseId, catalog, schema, sid, useCaseId, only = null) {
     const table = I.implementTableName(catalog, schema);
     const [rows, hubRows] = await Promise.all([
-      implementRows(req.dbHost, req.dbToken, warehouseId, table, (existing) => I.implementRegistryStatement(table, existing)),
-      implementRows(req.dbHost, req.dbToken, warehouseId, table, (existing) => I.implementHubStatement(catalog, schema, sid, existing)),
+      I.optionalRead(() => implementRows(req.dbHost, req.dbToken, warehouseId, table, (existing) => I.implementRegistryStatement(table, existing)), [], 'the shared registry read'),
+      I.optionalRead(() => implementRows(req.dbHost, req.dbToken, warehouseId, table, (existing) => I.implementHubStatement(catalog, schema, sid, existing)), [], 'the shared hub read'),
     ]);
     // SEC-02 (F4): what a build can join lists the other sessions' use cases; only the sessions the person may see are offered.
     const seen = await visibleIds(req, [...rows, ...hubRows].map((r) => int64Id(r.session_id)).filter((id) => id && String(id) !== String(sid)));

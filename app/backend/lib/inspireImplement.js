@@ -2930,6 +2930,16 @@ function isReadDenied(message) {
   return IMPLEMENT_TABLE_DENIED_RE.test(str(message));
 }
 
+async function optionalRead(read, fallback, label = 'optional read') {
+  try {
+    return await read();
+  } catch (err) {
+    if (!isReadDenied(err && err.message)) throw err;
+    console.warn(`implement: ${label} was refused, so the build continues without it: ${err.message}`);
+    return fallback;
+  }
+}
+
 function blockingMissingTables(missing, spec, useCase) {
   const primary = sourceTables(spec, [primaryTableOf(useCase)].filter(Boolean))[0] || '';
   if (!primary) return missing || [];
@@ -4472,6 +4482,7 @@ module.exports = {
   tableProbeStatement,
   tableAccessReason,
   isReadDenied,
+  optionalRead,
   missingTablesMessage,
   appStatusFrom,
   jobRunsFrom,
