@@ -12,3 +12,7 @@ def non_admin_403(status, is_admin, log):
         log.append("non-admin 403 recorded")
         return True
     return False
+
+
+def idle_dispositions(builders):
+    return {b["id"]: ("merge" if b.get("unmerged") and b.get("tests_green") else "close") for b in builders if b.get("idle")}

@@ -14,6 +14,12 @@ class T1282(unittest.TestCase):
         self.assertFalse(cp.non_admin_403(403, True, log))
         self.assertEqual(len(log), 1)
 
+class T1288(unittest.TestCase):
+    def test_idle_builders_are_merged_or_closed(self):
+        bs = [{"id": "a", "idle": True, "unmerged": True, "tests_green": True}, {"id": "b", "idle": True},
+              {"id": "c", "idle": True, "unmerged": True, "tests_green": False}, {"id": "d", "idle": False}]
+        self.assertEqual(cp.idle_dispositions(bs), {"a": "merge", "b": "close", "c": "close"})
+
 
 if __name__ == "__main__":
     unittest.main()
