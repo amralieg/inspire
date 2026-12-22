@@ -38,3 +38,9 @@ REQ-457a	CODED	e9a4b72858	app/frontend/src/lib/implementWizard.js:130	existing, 
 REQ-459	CODED	a4599b87a5	app/backend/lib/useCaseAssets.js:17	existing, no new commit: per-use-case asset yes/no flags only, no DBU or billing read
 REQ-519	BLOCKED-AMR	-	-	screenshot is the Semunity canvas, not Inspire; owner decides OUT of Inspire or closed
 REQ-530	BLOCKED-AMR	-	-	umbrella over REQ-531..536 with no code of its own; owner decides close once lanes close
+REQ-082	CODED	e80ada8d6d	app/frontend/src/pages/ImplementPage.jsx:1540	existing, no new commit: one primary access action, Grant or Copy by rights
+REQ-100	BLOCKED-RUN	-	app/frontend/src/lib/implementWizard.js:55	needs live wizard walk showing filter controls in the data step; code not located
+REQ-106	BLOCKED-AMR	-	-	process rule recorded OUT by Amr 11-18; owner confirms OUT, no code applies
+REQ-113	BLOCKED-AMR	-	-	customer installer mode recorded OUT by Amr via REQ-280; owner confirms OUT
+REQ-140	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:2118	needs live Launch walk picking one table; chip-clearing code not located
+REQ-168	BLOCKED-RUN	-	app/frontend/src/components/AppSample.jsx:206	needs live walk at 1280, 1440, 1920 with Ask open; generated-App title code not located
