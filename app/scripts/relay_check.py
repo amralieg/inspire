@@ -69,6 +69,11 @@ RULES = {
         "trigger": r"no activity since|\bhung\b|stalled",
         "needs": [("the successor session", r"\b(?:created|successor)\s+\S+"), ("the archived session", r"\barchived\b"), ("the heartbeat cron live", r"heartbeat[^\n]*\blive\b")],
     },
+    "req1456": {
+        "trigger": r"\bCI jobs?\b|\bactive\b",
+        "needs": [("the active count per profile", r"\bmy-[a-z]+\s*[:=]\s*\d+")],
+        "forbid": [("a profile under 4 active jobs", r"\bmy-[a-z]+\s*[:=]\s*[0-3]\b(?!\d)")],
+    },
 }
 
 
