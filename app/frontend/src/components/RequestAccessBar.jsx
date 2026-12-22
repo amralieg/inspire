@@ -4,6 +4,7 @@ import { canReadNow, requestAccessFor } from '../lib/accessRequest';
 import { splitTechnical } from '../lib/plainText';
 import RequestSteps from './RequestSteps';
 import CheckAccessNow from './CheckAccessNow';
+import { openInNewTab } from '../lib/openInNewTab';
 
 const lineOf = (r) => {
   const where = (Array.isArray(r.destinations) ? r.destinations.filter(Boolean) : []).join(', ');
@@ -32,6 +33,7 @@ export default function RequestAccessBar({ objects, onSent }) {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState([]);
   const [failure, setFailure] = useState('');
+  const [linkShown, setLinkShown] = useState(false);
   const [readNow, setReadNow] = useState(new Set());
 
   const send = async () => {
@@ -69,7 +71,7 @@ export default function RequestAccessBar({ objects, onSent }) {
     <div className="mb-3 space-y-1">
       <div className="flex flex-wrap gap-2">
       {refused && (
-        <button data-variant="secondary" type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
+        <button data-variant="secondary" type="button" onClick={() => { if (!openInNewTab(refused.url)) setLinkShown(true); }} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
       )}
       {!refused && objects.length > 0 && (
         <button data-variant="secondary"
@@ -84,6 +86,7 @@ export default function RequestAccessBar({ objects, onSent }) {
       {results.length > 0 && tryAgain(results, !refused && results.every((r) => r.sent))}
       </div>
       {refused && <RequestSteps name={refused.full_name} reason={refused.reason} />}
+      {refused && linkShown && <a data-request-form-link="" href={refused.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{refused.full_name}</a>}
       {failure && <p className="text-xs text-error-fg">{failure}</p>}
       {results.some((r) => r.sent) && <CheckAccessNow />}
       {results.map((r) => { const can = r.for !== 'inspire' && readNow.has(r.full_name); return (

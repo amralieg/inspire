@@ -5,6 +5,7 @@ import CheckAccessNow from './CheckAccessNow';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
 import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
+import { openInNewTab } from '../lib/openInNewTab';
 import { Loader2 } from 'lucide-react';
 
 const BUTTON = 'inline-flex h-8 items-center justify-center px-3 rounded-lg text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle';
@@ -81,8 +82,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     setRequesting(false);
   };
   const openPage = () => {
-    const tab = window.open(formLink.url, '_blank');
-    if (tab) { try { tab.opener = null; } catch { /* the page keeps its opener link: it still opens */ } } else setLinkShown(true);
+    if (!openInNewTab(formLink.url)) setLinkShown(true);
   };
   // c36: Try again (footer: every listed object; a row: just that one) only re-checks whether the person can read it now, never sends.
   const recheck = async (links) => {
