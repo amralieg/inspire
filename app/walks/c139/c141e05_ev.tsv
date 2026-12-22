@@ -72,3 +72,9 @@ REQ-1234	CODED	cfd6e555e	app/frontend/src/lib/apiClient.js:70	Start wizard reope
 REQ-1317	CODED	00de60308	app/frontend/src/lib/valueModel.js:15	records counted unknown is null, never 0
 REQ-1319	CODED	de113fe36	app/backend/lib/grantScope.js:21	read grants collapse to schema level
 REQ-1333	CODED	038f4b428	app/installer/inspire_setup.py:2260	refused grant stops install, prints GRANT for owner
+REQ-0878	CODED	c3766ab81	app/scripts/conduct_check.py:7	check flags Opus spend over 8 an hour
+REQ-0880	CODED	45ed90157	app/scripts/conduct_check.py:11	check flags result missing the cutoff
+REQ-0886	CODED	321586a7e	app/scripts/conduct_check.py:15	check flags unscouted lookup batches of three
+REQ-0888	CODED	4146664be	app/scripts/conduct_check.py:24	check names costliest builder to pause over cap
+REQ-0889	CODED	200e6a662	app/scripts/conduct_check.py:28	check flags failures lacking fix or defect
+REQ-0890	CODED	e7960b75d	app/scripts/conduct_check.py:35	check flags notes beat older than 30 minutes
