@@ -98,5 +98,5 @@ REQ-593	BLOCKED-RUN	9b48246e1	app/backend/implementRoutes.js:2082	grant code exi
 REQ-137	BLOCKED-RUN	5023844ca	app/frontend/src/components/DataFilters.jsx:398	refusal raises Permission dialog in code; only a live refusal proves it
 REQ-454	BLOCKED-RUN	df9148f85	app/backend/lib/valueEstimate.js:42	pool dedupe code exists; only a live totals walk proves it
 REQ-456	BLOCKED-RUN	bb8a7ac20	app/installer/inspire_setup.py:1773	installer grant check exists; only a live install proves SP access
-REQ-457	BLOCKED-RUN	e9a4b728e	app/frontend/src/components/BuildChoice.jsx:5	build choice step exists; only a live wizard walk proves it
+REQ-457	BLOCKED-RUN	e9a4b7285	app/frontend/src/components/BuildChoice.jsx:5	build choice step exists; only a live wizard walk proves it
 REQ-458	BLOCKED-RUN	bb8a7ac20	app/installer/inspire_setup.py:1773	USE grants and probe exist; only a live install proves them
