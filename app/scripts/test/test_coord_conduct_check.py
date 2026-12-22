@@ -60,3 +60,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"fixes": [{"name": "f", "ci": "green", "live_confirm_started": True}, {"name": "g", "ci": "pending"}]}
         self.assertTrue(any("REQ-1242" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req1244_done_walk_names_build_and_dev_status(self):
+        bad = {"walk_done": [{"name": "w", "build": "e31ff"}]}
+        good = {"walk_done": [{"name": "w", "build": "e31ff", "on_dev": False}]}
+        self.assertTrue(any("REQ-1244" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])

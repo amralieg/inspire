@@ -33,6 +33,9 @@ def violations(state):
     for f in state.get("fixes", []):
         if f.get("live_confirm_started") and f.get("ci") != "green":
             out.append(f"REQ-1242 fix {f.get('name')} went to a live confirm walk before CI was green")
+    for w in state.get("walk_done", []):
+        if not w.get("build") or w.get("on_dev") is None:
+            out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
     return out
 
 
