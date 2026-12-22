@@ -55,3 +55,14 @@ def beat_violations(beats, closes, now, stale_min=30, beat_by=None, close_by=Non
         if len(got) < need:
             out.append(f"{len(got)} of {need} features closed with a SHA by {close_by}")
     return out
+
+
+def stall_violations(sessions, slots, now, features_on_dev, merge_by=None, silent_min=10):
+    out = [f"{s['id']}: silent over {silent_min} min, terminate and relaunch" for s in sessions
+           if (_t(now) - _t(s["last_output"])).total_seconds() > silent_min * 60]
+    idle = slots - len(sessions)
+    if idle > 0:
+        out.append(f"{idle} idle slots, refill")
+    if merge_by and _t(now) >= _t(merge_by) and not features_on_dev:
+        out.append(f"no verified feature on dev by {merge_by}")
+    return out
