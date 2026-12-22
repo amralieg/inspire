@@ -170,3 +170,21 @@ def walked_line(rows):
 
 def unwalked(rows, walked):
     return [r for r in rows if r not in walked]
+
+
+def rollover_needed(compactions, session_cost):
+    return "HAND OFF NOW" if compactions >= 5 or session_cost >= 300 else ""
+
+
+CHECKS = ('rollover_needed',)
+
+
+def check(name, args):
+    if name not in CHECKS:
+        raise SystemExit(f"unknown check {name}")
+    return globals()[name](*args)
+
+
+if __name__ == "__main__":
+    import json, sys
+    print(json.dumps(check(sys.argv[1], json.loads(sys.argv[2]))))
