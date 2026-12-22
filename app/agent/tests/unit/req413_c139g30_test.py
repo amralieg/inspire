@@ -30,15 +30,39 @@ def test_req413_unused_business_tables_are_retried_not_dropped(agent_ns):
     assert _dropped(unused, retried) == [], "every unused business table must reach a retry batch"
 
 
-def test_req413_planted_gate_that_drops_the_catchall_is_caught(agent_ns):
+# The three statements of the real gate that add a table to the retry set beyond the first-pass miss list. Each anchor must occur
+# exactly once in the real source, so the planted mutation cannot silently miss.
+_WEAKEN = [
+    ("missing_tables = {t for t in all_tables if _table_key(t) not in tables_with_use_cases}", "missing_tables = set()"),
+    ("missing_tables = missing_tables.union(unused_business_tables)", "pass"),
+    ("missing_tables |= {t for t in self._signal_column_gap_tables(use_cases, all_columns) if t in all_tables}", "pass"),
+]
+
+
+def _weakened_namespace(tmp_path):
+    """Real notebook copied to a temp dir with the REQ-413 gate weakened, exec'd into a fresh namespace. Nothing under src changes."""
+    import json
+    import _agentload as shim
+    nb = json.load(open(shim.agent_notebook_path()))
+    cell = nb["cells"][shim.IMPL_CELL_INDEX]
+    text = "".join(cell["source"])
+    gate = text[text.index("def _retry_missing_table_coverage"):]
+    for old, new in _WEAKEN:
+        assert gate.count(old) == 1, "mutation anchor not found exactly once: " + old
+        text = text.replace(old, new)
+    cell["source"] = text.splitlines(keepends=True)
+    path = tmp_path / "weakened_agent.ipynb"
+    path.write_text(json.dumps(nb))
+    return shim.fresh_agent_namespace(str(path))
+
+
+def test_req413_planted_gate_that_drops_the_catchall_is_caught(tmp_path):
+    # Must-fail: the real gate code, run from a temp copy with the catch-all and signal-column additions removed, silently drops
+    # the unused business tables. The same check as the must-keep names them.
+    ns = _weakened_namespace(tmp_path)
     categories, scores, ucs = _setup()
     retried = []
-    obj = _gate_obj(agent_ns, categories, scores, retried)
-    # Planted regression read by the real gate: the unused business tables come back labelled TECHNICAL (a mislabelling bug), so the real
-    # gate's technical filter drops them and nothing retries them. The same check must name them.
-    obj.data_category_map = {f: ("TECHNICAL" if f.split(".")[-1] in BAKE_MASTERS else c) for f, c in categories.items()}
-    obj.business_scores = {}  # and the catch-all sees no business score for them
-    obj._signal_column_gap_tables = lambda *a, **k: set()  # the signal-column pass would re-add them; this case isolates the filter
+    obj = _gate_obj(ns, categories, scores, retried)
     obj._retry_missing_table_coverage(ucs, _bakehouse(), include_business_catchall=True)
     unused = {_fqtn("bakehouse", t) for t in BAKE_MASTERS}
-    assert _dropped(unused, retried) == sorted(unused), "the check must name the tables the real gate silently dropped"
+    assert _dropped(unused, retried) == sorted(unused), "the weakened gate must silently drop every unused business table"
