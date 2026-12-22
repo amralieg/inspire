@@ -234,3 +234,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1334_partial_relay_open_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "relays": [{"name": "fix806d", "partial": True, "remainder_queued": True}]}), [])
+
+    def test_req0821_ttfuc_not_faster_is_flagged(self):
+        beat = {"now": NOW, "ttfuc": {"median": 484, "p90": 587, "prior_median": 207}}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("484", " ".join(check(beat)))
+
+    def test_req0821_ttfuc_not_faster_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "ttfuc": {"median": 180, "p90": 400, "prior_median": 207}}), [])
