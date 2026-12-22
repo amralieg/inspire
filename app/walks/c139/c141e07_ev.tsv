@@ -62,3 +62,9 @@ REQ-435	CODED	d8719c206a663327a9c13e75f6cc7ce7ef2343fd	app/frontend/src/componen
 REQ-437	BLOCKED-AMR	-	-	SUPERSEDED by REQ-544 per D-G17-6 option A; Amr confirms OUT, code belongs to REQ-544
 REQ-512f	CODED	2cddae5ff125b0521251236bbe648cfcd4f7e0d3	app/frontend/src/lib/reviewFigures.js:257	Docs column comparator sorts rows by docs_generated_at, docs made first
 REQ-516-note	BLOCKED-AMR	-	-	Red value, other-colour score superseded by REQ-608 neutral value and REQ-631 blue score; Amr confirms OUT
+REQ-664	CODED	fb266d41a0169dbf152a21fcac5ee6de16a8eb8a	app/frontend/src/components/GenerateDocsDialog.jsx:59	Docs dialog refuses empty user folder and shows the problem inside itself
+REQ-665	CODED	9b48246e135a0ef7865e3d7b2bb23567bcd8a579	app/frontend/src/lib/generateDocs.js:198	A made file stays downloadable from memory when workspace save fails
+REQ-666	CODED	3fb72638b00ff125b8ef76dc18eb445e91a293d8	app/frontend/src/lib/docgen/agentPdf.js:1036	Chart pages are drawn as vector shapes and text, not pictures
+REQ-667	CODED	e1a5f2b233cc8171af42c83e14fd6ef7ab58f620	app/frontend/src/lib/docgen/agentPdf.js:755	Executive summary built as four headed parts on one page
+REQ-669	CODED	2a17eb55fa18ecc0b21d43f00a8d7bb083d5f1b5	app/backend/lib/inspireImplement.js:3440	Build copies readable sample tables itself, no copy step for the person
+REQ-670	CODED	f13f73c8478f0ae48f83e45c13662ad1ae178b10	app/frontend/src/pages/ImplementWizard.jsx:3553	Implement data step shows source tables without the row-filter controls
