@@ -427,7 +427,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           {trail.length > 0 && !(last && busy) && <button data-variant="secondary" type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
             done ? <button data-variant="secondary" type="button" onClick={onClose} className={primary}>Close</button>
-              : <button data-variant="secondary" type="button" disabled={!canAcceptAndSave({ accepted, busy })} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
+              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
           ) : (
             <>
               <button data-variant="secondary" type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
