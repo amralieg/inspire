@@ -115,3 +115,9 @@ REQ-1037	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1359	coordinator sweep ro
 REQ-1038	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1360	coordinator sweep routine, no product behaviour; no source can satisfy it.
 REQ-1032	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1354	governor beat-file deadline is coordinator conduct; no source can satisfy it.
 REQ-1033	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1355	walk report deadline is coordinator conduct; no source can satisfy it.
+REQ-780	CODED	07ab9974a32c05e827de8224b50ae95049644e74	app/agent/agent/app_shell/web/src/KindParts.jsx:482	effect card renders ROI only when a column maps it
+REQ-1540	CODED	39ae7fd8c27ce265a32d5209fe4935d155e9b73e	app/frontend/src/components/ValueBigNumber.jsx:18	trust line grammar fixed for a single number
+REQ-1541	CODED	143be5d52c1595c4051f56218e9e3d087223b000	app/frontend/src/lib/valueWizard.js:17	no-model notice cut from 28 to under 20 words
+REQ-1542	CODED	3fa6b89097ff12ae95729eaf54a53ea991cd83e6	app/frontend/src/components/ValueBigNumber.jsx:33	chosen option A big number gets the shared icon
+REQ-1543	CODED	7c82a2218470c9c02a6ebaadd859f78600759da7	app/frontend/src/pages/MonitorPage.jsx:77	tab title carries the run name beside the heading
+REQ-1544	CODED	42d46f6354fc5983c9d04480e628e99537d6035c	app/agent/agent/dbx_inspire_ai_agent.ipynb:27	notebook text renamed to Strategy Docs wizard
