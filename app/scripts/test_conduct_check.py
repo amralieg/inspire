@@ -178,3 +178,12 @@ def test_empty_acceptance_not_taking_ask_flagged_dtriage():
         {"kind": "row", "id": "c", "acceptance": "y", "ask": "x", "acceptance_used": "y"},
     ]
     assert cc.unmatched_acceptance(events) == ["a"]
+
+
+def test_superseded_row_without_successor_flagged_dc1():
+    events = [
+        {"kind": "row", "id": "REQ-021", "state": "SUPERSEDED", "superseded_by": ""},
+        {"kind": "row", "id": "REQ-022", "state": "SUPERSEDED", "superseded_by": "REQ-119"},
+        {"kind": "row", "id": "REQ-023", "state": "OPEN"},
+    ]
+    assert cc.superseded_without_link(events) == ["REQ-021"]
