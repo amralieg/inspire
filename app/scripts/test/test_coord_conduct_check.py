@@ -143,3 +143,8 @@ class CoordConductCheck(unittest.TestCase):
     def test_req1308_waiting_report_carries_a_run_id(self):
         self.assertTrue(any("REQ-1308" in v for v in violations({"reports": [dict(self.FULL, status="waiting", run_id=None)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])
+
+    def test_req1309_waiting_relay_names_build_and_install_id(self):
+        self.assertTrue(any("REQ-1309" in v for v in violations({"reports": [dict(self.FULL, status="waiting", build=None)]})))
+        self.assertTrue(any("REQ-1309" in v for v in violations({"reports": [dict(self.FULL, status="waiting", install_pending=True)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting", install_pending=True, install_id="i")]}), [])

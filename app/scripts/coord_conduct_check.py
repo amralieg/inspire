@@ -92,6 +92,9 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("status") == "waiting" and not r.get("run_id"):
             out.append(f"REQ-1308 waiting report {r.get('name')} carries no run id")
+    for r in state.get("reports", []):
+        if r.get("status") == "waiting" and (not r.get("build") or (r.get("install_pending") and not r.get("install_id"))):
+            out.append(f"REQ-1309 waiting relay {r.get('name')} names no build or no pending install id")
     return out
 
 
