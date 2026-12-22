@@ -89,6 +89,9 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("fault") and not r.get("fault_fixed"):
             out.append(f"REQ-1305 report {r.get('name')} names a script fault not marked fixed")
+    for r in state.get("reports", []):
+        if r.get("status") == "waiting" and not r.get("run_id"):
+            out.append(f"REQ-1308 waiting report {r.get('name')} carries no run id")
     return out
 
 

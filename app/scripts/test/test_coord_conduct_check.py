@@ -139,3 +139,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req1305_script_fault_is_marked_fixed(self):
         self.assertTrue(any("REQ-1305" in v for v in violations({"reports": [dict(self.FULL, fault="s", fault_fixed=False)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, fault="s")]}), [])
+
+    def test_req1308_waiting_report_carries_a_run_id(self):
+        self.assertTrue(any("REQ-1308" in v for v in violations({"reports": [dict(self.FULL, status="waiting", run_id=None)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])
