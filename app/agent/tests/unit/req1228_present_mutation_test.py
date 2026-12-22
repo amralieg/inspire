@@ -11,6 +11,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from v141_app_shell_test import SETTINGS, call, shell  # noqa: E402
+import shell_core  # noqa: E402
 
 BUILD_TIME = [{"use_case_id": "n09_u01", "title": "Built earlier"}]
 
@@ -46,3 +47,19 @@ def test_planted_unguarded_siblings_read_is_caught(tmp_path, monkeypatch):
     monkeypatch.setattr(type(s), "siblings", unguarded)
     with pytest.raises((AssertionError, RuntimeError)):  # the unguarded read escapes handle(): the server answers HTTP 500
         _check_answers_200_with_fallback(s)
+
+
+def test_a_failing_saved_money_read_still_answers_200_with_the_build_time_rule(tmp_path):
+    from money_currency_split_test import _money_page
+
+    def boom(sql):
+        if "_assumptions" in sql:
+            raise RuntimeError("warehouse unreachable")
+        return []
+
+    import v141_app_shell_test as harness
+    ws = harness.ShapedWorkspace(boom)
+    s = shell_core.Shell(harness.app_dir(tmp_path, pages=[_money_page()]), env={"DATABRICKS_WAREHOUSE_ID": "wh1"},
+                         sp_factory=lambda: ws, user_factory=lambda h, t: ws)
+    status, info = call(s, "GET", "app", headers={"x-forwarded-email": "a@example.com"})
+    assert status == 200, f"GET /api/app answered {status}: {info}"

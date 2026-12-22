@@ -2553,8 +2553,12 @@ class Shell:
             return shell_sql.page_with_money(page, None)
         key = str(page.get("id"))
         if key not in request["rules"]:
-            ws, who = self.workspace(request["headers"])
-            request["rules"][key] = self.checked_money_rule(ws, who, page, (shell_sql.saved_money_rule(self.assumption_rows(ws, who, page)) or page.get("money")))
+            try:
+                ws, who = self.workspace(request["headers"])
+                request["rules"][key] = self.checked_money_rule(ws, who, page, (shell_sql.saved_money_rule(self.assumption_rows(ws, who, page)) or page.get("money")))
+            except (QueryError, RuntimeError, OSError) as error:
+                print(f"[MONEY-RULE] the saved money rule of {key} could not be read ({shell_sql.error_text(error)[:200]}), so the rule from build time is shown", file=sys.stderr, flush=True)
+                request["rules"][key] = (page.get("money"), "")
         rule, note = request["rules"][key]
         return self.with_money_note(shell_sql.page_with_money(page, rule), note)
 
