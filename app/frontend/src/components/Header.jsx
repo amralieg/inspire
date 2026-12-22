@@ -38,7 +38,7 @@ export default function Header({
   return (
     <header className="bg-surface/80 backdrop-blur-xl border-b border-border sticky top-0 z-40">
       <div className={FRAME}>
-        <div className="flex items-center justify-between gap-2 h-14">
+        <div className="flex flex-nowrap items-center justify-between gap-2 h-14 min-w-0">
           {/* Brand */}
           <button data-variant="secondary"
             onClick={() => setPage('landing')}
