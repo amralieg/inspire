@@ -75,6 +75,12 @@ def waiting_followups(report):
     return ["record", "close"] + [f"follow up {m}" for m in re.findall(r"\bR\d+\b", report)]
 
 
+def waiting_on_run(report):
+    run = re.search(r"installer run\s+(\d+)", report)
+    br = re.search(r"branch\s+(\S+)\s+([0-9a-f]{7,40})", report)
+    return {"run": run.group(1) if run else "", "branch": br.group(1) if br else "", "sha": br.group(2) if br else "", "complete": bool(run and br)}
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
