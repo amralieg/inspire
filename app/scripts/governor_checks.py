@@ -45,6 +45,18 @@ def red_decision(branch_reds, dev_reds):
     return {"action": "quote" if new else "merge", "quote": new}
 
 
+INFRA = re.compile(r"cluster|quota|throttl|timeout|unavailable|internal error|resource_does_not_exist|connection|permission", re.I)
+
+
+def classify_runs(runs):
+    kinds = []
+    for r in runs:
+        infra = r.get("tasks_ran", 0) == 0 or bool(INFRA.search(r.get("state_message", "")))
+        kinds.append("infra" if infra else "test")
+    infra_n = kinds.count("infra")
+    return {"kinds": kinds, "verdict": "infra" if infra_n else "test", "move_compares": infra_n > 0}
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
