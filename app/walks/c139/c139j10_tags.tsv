@@ -1,0 +1,21 @@
+REQ-1202	BLOCKED-AMR	-	-	REQ-506 waits on the owner's pick among wireframes; REQ-431 matrix and REQ-527/543 walk also need a live App
+REQ-1205	BLOCKED-AMR	-	-	owner decides whether REQ-102 (Measure picker removed by REQ-473) is superseded; REQ-189 full E2E also needs a live run
+REQ-1208	CODED	36b539b7a	app/backend/server.js:3369	refuseHiddenRun path; SHA is the last commit touching the file; test req1208RememberedRun.test.js passes
+REQ-1212	CODED	36b539b7a	app/backend/server.js:1681	envSkipsSetupWizard; SHA is the last commit touching the file; c132_req1212.test.js passes with a planted mutation caught
+REQ-1213	OPEN	-	-	no verified code line found for the REQ-004 Measure check or REQ-022 selected-columns build; locate the wizard Measure step and MVP build source, then a live run is also needed
+REQ-1217	CODED	8b4544e2b	app/backend/lib/ucReads.js:221	parallel read plan; also launchBoard.js:76 (0015bb63f) and runPlans.js:557 (ab6f8a00d); SHAs are last commits touching the files
+REQ-488	CODED	6e37db7be	app/frontend/src/components/ValueTotalsPanel.jsx:253	RunValueLine red box; tint at metricStyle.js:17 (62787e1e1); SHAs are last commits touching the files; fx89RunValueBoxes passes
+REQ-488	BLOCKED-RUN	6e37db7be	app/frontend/src/components/ValueTotalsPanel.jsx:253	walk of the runs list on the gcp workspace must show the red box
+REQ-533	CODED	99d1314f0	app/agent/agent/app_shell/web/src/story.js:56	40-word cap; folded evidence at RecordStory.jsx:99 (d2303e84c); SHAs are last commits touching the files
+REQ-535	CODED	78ce94e91	app/agent/agent/app_shell/web/src/styles/mission.css:32	780px Genie column; SHA is the last commit touching the file; stepper and row-action gating are untested
+REQ-536	CODED	03bf37838	app/agent/agent/app_shell/result_history.txt:750	inspire_share_cuts caps Act now; SHA is the last commit touching the file; the 12-word headline cap is covered only by a text check
+REQ-594j	BLOCKED-AMR	-	-	owner decides who approves the consultant-persona quality bar on top value, accuracy, MVPs and docs; it also needs a finished run
+REQ-623	CODED	665a7d24a	app/frontend/src/lib/docgen/xlsxDoc.js:20	HYPERLINK cells; PDF agentPdf.js:558 and deck agentPptx.js:336 (7472e712c), infographic.js:39 (d6e3c79ec); SHAs are last commits touching the files
+REQ-624	CODED	665a7d24a	app/frontend/src/lib/docgen/xlsxDoc.js:109	Excel brand name and mark; brand.js (b7db56ee4) for PDF, deck, infographic; SHAs are last commits touching the files
+REQ-625	CODED	75b4d3a1c	app/frontend/src/lib/docgen/designs/infog/concepts.js:86	four-part story with graphics; SHA is the last commit touching the file
+REQ-757-c27	BLOCKED-RUN	bbeb02145	app/docs/inspire_usage_report.sql:281	statement 6 must be run on a workspace to confirm the list_prices table name and the warehouse share
+REQ-E2E-01	BLOCKED-RUN	705b4350a	app/backend/lib/inspireImplement.js:1566	live chain Discover, value, docs, Build MVP, run MVP, App, dashboard, Genie, alert on an installed build; REQ-1481 blocks the MVP step
+REQ-762	BLOCKED-AMR	-	-	owner decides whether this expired 12-hour priority directive is closed; its Match Use Cases walk also needs an installed App
+REQ-1001	BLOCKED-AMR	-	-	owner decides whether a coordinator directive (keep six builders) is a product row
+REQ-1002	BLOCKED-AMR	-	-	owner decides whether a coordinator deadline (close two features by 16:30Z 14 Dec) is a product row
+REQ-1005	BLOCKED-AMR	-	-	owner decides whether a governor strike (run the opus800 gate) is a product row
