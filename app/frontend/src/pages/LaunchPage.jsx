@@ -246,6 +246,7 @@ const NOOP = () => {};
 
 const NO_SCOPES = {};
 const NO_SCOPE = { catalogs: [], schemas: [], tables: [] };
+const SAVE_NAME_WHY = 'Name the profile to save it.';
 export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpenResults, step, wiz }) {
   const wizMode = Boolean(step);
   const { databricksHost, token, notebookPath, warehouseId, inspireDatabase, serverEnvHasPat } = settings;
@@ -2262,7 +2263,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <Button variant="secondary" data-launch-run-unsaved="" onClick={runWithoutSaving} disabled={saving}>
                   Run without saving
                 </Button>
-                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()}>
+                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()} title={!saving && !saveAsk.name.trim() ? SAVE_NAME_WHY : undefined} aria-describedby={!saving && !saveAsk.name.trim() ? 'launch-save-why' : undefined}>
                   {saving ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Saving…</> : profileNamed(saveAsk.name) && saveAsk.confirmReplace ? 'Replace and run' : 'Save and run'}
                 </Button>
               </>
@@ -2273,6 +2274,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 onChange={(e) => setSaveAsk({ name: e.target.value, confirmReplace: false })}
                 className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary glow-focus" />
             </label>
+            {!saving && !saveAsk.name.trim() && <p id="launch-save-why" data-save-why="" className="text-xs text-text-secondary">{SAVE_NAME_WHY}</p>}
             {profileNamed(saveAsk.name) && !saveAsk.confirmReplace && (
               <p data-launch-profile-replace="" className="text-xs text-warning-fg">
                 A profile named {profileNamed(saveAsk.name).name} already exists. Saving replaces it.
