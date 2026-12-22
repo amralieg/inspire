@@ -134,3 +134,7 @@ def after_walk(results, app, finished):
     if not finished:
         return []
     return [f"read {results}", f"delete app {app}"]
+
+
+def rows_line(rows):
+    return "; ".join(f"{r['id']} {str(r.get('result') or 'WAITING').upper()}" for r in rows)
