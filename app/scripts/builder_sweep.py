@@ -105,3 +105,7 @@ def restart_needed(app_state, walk_state):
 
 def close_if_resolved(review):
     return bool(review.get("resolved_on")) and not review.get("product_change")
+
+
+def waiting_line(builder):
+    return f"{builder.get('id')} WAITING: {builder.get('run') or 'unknown run'}, rows not walked: {', '.join(builder.get('rows') or []) or 'none'}"
