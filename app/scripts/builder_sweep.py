@@ -171,3 +171,7 @@ BURN_CAP_USD_H = 16
 
 def burn_ok(spend_usd, hours):
     return float(spend_usd) <= BURN_CAP_USD_H * float(hours)
+
+
+def bundled(merges):
+    return [m["sha"] for m in merges if len(set(m.get("lanes") or [])) > 1]
