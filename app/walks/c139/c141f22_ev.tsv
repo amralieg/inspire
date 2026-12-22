@@ -43,3 +43,4 @@ REQ-1053	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor merge-deadline conduct ins
 REQ-1077	BLOCKED	-	-	-	-	-	BLOCKED: ask is a HEARTBEAT conduct prompt, no product code path; a,b,c,d=n/a
 REQ-1119	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk status report, no product defect or code path; a,b,c,d=n/a
 REQ-1158	BLOCKED	-	-	-	-	-	BLOCKED: owed item is a 1280x800 live walk, walks are forbidden in this brief and not a code defect; a,b,c,d=n/a
+REQ-1162	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk report with a below-the-fold caveat seen only in live screenshots, walks forbidden in this brief, no named code defect; a,b,c,d=n/a
