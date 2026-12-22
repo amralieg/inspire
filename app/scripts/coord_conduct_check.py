@@ -77,6 +77,9 @@ def violations(state):
     for a in state.get("amr_asks", []):
         if a.get("granted") and not a.get("marked_done"):
             out.append(f"REQ-0994 amr-asks ask {a.get('n')} is granted but not marked done")
+    for a in state.get("amr_asks", []):
+        if a.get("marked_done") and a.get("in_script"):
+            out.append(f"REQ-0996 amr-asks ask {a.get('n')} is done but still in the script")
     return out
 
 

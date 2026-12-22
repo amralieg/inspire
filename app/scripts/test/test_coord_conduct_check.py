@@ -121,3 +121,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0994_granted_ask_is_marked_done(self):
         self.assertTrue(any("REQ-0994" in v for v in violations({"amr_asks": [{"n": 1, "granted": True}]})))
         self.assertEqual(violations({"amr_asks": [{"n": 1, "granted": True, "marked_done": True}]}), [])
+
+    def test_req0996_done_asks_leave_the_script(self):
+        self.assertTrue(any("REQ-0996" in v for v in violations({"amr_asks": [{"n": 2, "marked_done": True, "in_script": True}]})))
+        self.assertEqual(violations({"amr_asks": [{"n": 2, "marked_done": True, "in_script": False}]}), [])
