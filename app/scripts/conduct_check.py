@@ -56,6 +56,13 @@ def scout_batches(data):
             if b["n"] >= 3 and b.get("via") != "scout"]
 
 
+@rule("burn")
+def cost_red(data):
+    if data["burn_per_h"] > data.get("ceiling_per_h", 16) and data.get("builders_started_while_red", 0) > 0:
+        return [f"builders-started-over-ceiling n={data['builders_started_while_red']} burn={data['burn_per_h']}"]
+    return []
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

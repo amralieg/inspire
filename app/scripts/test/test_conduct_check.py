@@ -56,3 +56,13 @@ class Scout(unittest.TestCase):
     def test_keeps_scout_and_small(self):
         d = {"batches": [{"id": "a", "n": 5, "via": "scout"}, {"id": "b", "n": 2, "via": "inline"}]}
         self.assertEqual(cc.RULES["scout"](d), [])
+
+
+class Burn(unittest.TestCase):
+    def test_flags_builders_while_over_ceiling(self):
+        d = {"burn_per_h": 20, "ceiling_per_h": 16, "builders_started_while_red": 2}
+        self.assertEqual(cc.RULES["burn"](d), ["builders-started-over-ceiling n=2 burn=20"])
+
+    def test_keeps_under_ceiling_or_none_started(self):
+        self.assertEqual(cc.RULES["burn"]({"burn_per_h": 10, "builders_started_while_red": 3}), [])
+        self.assertEqual(cc.RULES["burn"]({"burn_per_h": 20, "builders_started_while_red": 0}), [])
