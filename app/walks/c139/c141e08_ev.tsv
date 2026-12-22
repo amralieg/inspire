@@ -99,3 +99,15 @@ REQ-E2E-01	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:20	one live chain 
 REQ-BIG-01	CODED	8242c101017c325f914d248edba97e69fb8c860b	app/backend/lib/sqlStatements.js:153	inline byte limit read reruns as external links
 REQ-768	CODED	5c53184e6ce37cb2484b7f78c822008c69aedae7	app/backend/lib/valueCasePlan.js:168	proposed numbers need basis naming row count or numeric column
 REQ-770	CODED	f312095ec877a8f674ba57d6cfcac54679f1dd55	app/frontend/src/components/ValueBox.jsx:145	value Edit button reuses the name editor button style
+REQ-546	CODED	eb323bdccaaae85990cb2c97ce582236caf94c2c	app/frontend/src/components/PermissionRequired.jsx:136	scrollable request box groups similar links; copy clause unaddressed
+REQ-548	CODED	374b00e873a73dd515a7f102c6b220ca7dfa8c2b	app/frontend/src/index.css:144	dark theme surface tokens define the lighter dark palette
+REQ-550	CODED	e316078ba53f71ef2cf6f79124fcc921303fcad9	app/frontend/src/components/value/StepEconomics.jsx:38	auto-fit grid fills the value step, no void
+REQ-552	CODED	7d26bb8e3b07f59867df977d54a7cb04f296b386	app/frontend/src/lib/tuneFromData.js:4	tune-from-data default on; ROI box removed by REQ-780
+REQ-553	CODED	41b60dbc6efc5cbda713404ccc7bf93d1c296ed1	app/frontend/src/components/Header.jsx:92	header AI status shows working, unavailable or available
+REQ-554	CODED	f786db130d24d7ac0741b7b4a3db0e4d935f9a1b	app/frontend/src/components/NextBuildNudge.jsx:9	dismissible next-build nudge, rendered in Header
+REQ-561	CODED	2c8079bc4d1c520017368bc6c0c059424777f1ad	app/frontend/src/lib/docgen/docModel.js:13	doc model carries the approved value story, no technical tables
+REQ-562	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/components/results/UseCaseRow.jsx:58	label switches to Update Strategy Docs once docs exist
+REQ-569	CODED	77ff9abfdf01f0fbe73ab2d6ff65e7776636e34a	app/shared/useCaseId.mjs:28	displayId prints old Nx-Ux ids as AIx-UCx everywhere
+REQ-570	CODED	ec0a7e63e061226b38cbf7bb20471d1e9ebee70a	app/frontend/src/lib/docgen/docOptions.js:10	kindsForLayout picks doc kinds per overall or each layout
+REQ-571	CODED	70a2fa28f2aafa1d59bc24fe90b438e2661508d5	app/frontend/src/components/GenerateDocsPages.jsx:154	infographic orientation radiogroup in docs dialog
+REQ-641	CODED	681db7bbc8dbf3080f3b960207a6760e707c6217	app/frontend/src/components/startWizard/StartWizard.jsx:244	domains step gates Next until names settle
