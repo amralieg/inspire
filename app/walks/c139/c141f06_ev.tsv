@@ -10,3 +10,4 @@ REQ-0862	CODED	33f094674	app/scripts/conduct_check.py:73	idle sessions, short bu
 REQ-0883	CODED	a7ba8f503	app/scripts/conduct_check.py:93	finished run left open, unarchived or unrecorded fails; wired in ledger_publish --conduct
 REQ-0884	CODED	bd7c51159	app/scripts/conduct_check.py:99	closing a rolled-over predecessor now fails; wired in ledger_publish --conduct
 REQ-0898	CODED	510d3a606	app/scripts/conduct_check.py:30	beat with a null count now fails; wired in ledger_publish --conduct
+REQ-0898	WIRED	0edf75880	app/scripts/ledger_publish.py:487	beat checks (REQ-0807 0818 0853 0862 0883 0884 0898, D-WALK) reach product via --check --conduct --beats; fails on parent
