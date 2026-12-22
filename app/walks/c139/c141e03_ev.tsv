@@ -25,3 +25,6 @@ REQ-141	CODED	a02ef0b32	app/frontend/src/components/MoneyRuleEditor.jsx:41	amoun
 REQ-1018	CODED	11169beef	app/scripts/ledger_conduct_check.py:34	flags OPEN rows past their stated deadline	SELFCHECK NOT-YES b: no caller; d: governor deadline ask not met by a check
 REQ-1236	CODED	abb288059	app/scripts/refill_check.py:10	flags finished, idle sessions and fleet below target	SELFCHECK NOT-YES b: no caller; d: staffing chore, not met by a check
 REQ-635	CODED	8df4e3370	app/frontend/scripts/thirdPartyNotices.mjs:40	generator writes notices; fpdf2 dropped; test passes, absent on parent	SELFCHECK NOT-YES c: subject names no REQ row; bundles 8000 generated lines
+REQ-262	BLOCKED-RUN	-	app/docs/requirements/ledger.md:499	Ask is suites green on final head; only a suite run proves it
+REQ-307	BLOCKED-RUN	-	app/docs/requirements/ledger.md:559	Ask is full Python suite 0 failures; only a suite run proves it
+REQ-308	BLOCKED-RUN	-	app/docs/requirements/ledger.md:560	Ask is shell and backend suites 0 failures; only a run proves it
