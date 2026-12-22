@@ -95,6 +95,10 @@ RULES = {
         "trigger": r'cleanup\\s+(?:NOT\\s+)?done|\\bR02\\b',
         "needs": [('the branch and sha', r'\\S+\\s*@\\s*[0-9a-f]{7,40}|\\bon\\s+\\S+\\s+[0-9a-f]{7,40}')],
     },
+    "req1397": {
+        "trigger": r'\\bsweep\\b',
+        "needs": [('the sweep time', r'\\b\\d{1,2}:\\d{2}Z'),('the closed sessions', r'\\bclosed\\b'),('the dispatched sessions', r'\\bdispatched\\b')],
+    },
 }
 
 
