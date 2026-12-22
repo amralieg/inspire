@@ -31,3 +31,7 @@ THEME_SECTIONS = ["Problem/Opportunity", "Solution", "Benefits", "Value"]
 
 def deck_sections():
     return THEME_SECTIONS + ["Business value disclaimer"]
+
+
+def formula_visible(step):
+    return True
