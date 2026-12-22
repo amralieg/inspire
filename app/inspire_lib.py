@@ -1601,6 +1601,48 @@ def inspire_sql(query, args=None, spark_session=None):
         return _spark.sql(q)
     return _spark.sql(q, args)
 
+import re
+_WRITE_NAME = r"((?:`(?:[^`]|``)+`|[\w-]+)(?:\s*\.\s*(?:`(?:[^`]|``)+`|[\w-]+))*)"
+_WRITE_VERB_RE = re.compile(r"^(DROP|DELETE|UPDATE|MERGE|INSERT|TRUNCATE|ALTER|CREATE|REPLACE|OPTIMIZE|VACUUM|COMMENT|COPY|RESTORE)\b", re.I)
+_WRITE_TEMP_RE = re.compile(r"^CREATE\s+(?:OR\s+REPLACE\s+)?(?:GLOBAL\s+)?TEMP(?:ORARY)?\b", re.I)
+_WRITE_TARGET_RE = re.compile(
+    r"^(?:(?:DROP|ALTER|TRUNCATE|CREATE(?:\s+OR\s+REPLACE)?|REPLACE|RESTORE|COMMENT\s+ON)\s+(?:EXTERNAL\s+|MATERIALIZED\s+|STREAMING\s+)?"
+    r"(?:TABLE|VIEW|SCHEMA|DATABASE|VOLUME|FUNCTION|CATALOG)\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?"
+    r"|(?:DELETE\s+FROM|UPDATE|MERGE\s+INTO|INSERT\s+(?:INTO|OVERWRITE)(?:\s+TABLE)?|OPTIMIZE|VACUUM|COPY\s+INTO)\s+)" + _WRITE_NAME, re.I)
+_WRITE_CTE_RE = re.compile(r"\)\s*(INSERT\s+(?:INTO|OVERWRITE)(?:\s+TABLE)?|MERGE\s+INTO)\s+" + _WRITE_NAME, re.I)
+_WRITE_LEADING_RE = re.compile(r"^(?:\s+|--[^\n]*(?:\n|$)|/\*.*?\*/)+", re.S)
+
+def inspire_sql_name_parts(name):
+    return [p[1:-1].replace("``", "`") if p.startswith("`") else p for p in re.findall(r"`(?:[^`]|``)+`|[^.\s`]+", name)]
+
+def inspire_assert_write_in(query, inspire_database):
+    q = _WRITE_LEADING_RE.sub("", str(query or ""))
+    if q[:4].upper() == "WITH":
+        match = _WRITE_CTE_RE.search(q)
+        q = f"{match.group(1)} {match.group(2)}" if match else q
+    if not _WRITE_VERB_RE.match(q) or _WRITE_TEMP_RE.match(q):
+        return
+    own = [p.lower() for p in inspire_sql_name_parts(inspire_database or "")]
+    match = _WRITE_TARGET_RE.match(q)
+    target = [p.lower() for p in inspire_sql_name_parts(match.group(1))] if match else []
+    kind = re.match(r"^\w+(?:\s+OR\s+REPLACE)?(?:\s+ON)?\s+(?:EXTERNAL\s+|MATERIALIZED\s+|STREAMING\s+)?(SCHEMA|DATABASE)\b", q, re.I)
+    ok = bool(match) and len(own) == 2 and (target == own if kind else len(target) == 3 and target[:2] == own)
+    if not ok:
+        raise PermissionError(f"refused: go/inspire writes only to {inspire_database or 'its own schema'}; this statement targets "
+                              f"{'.'.join(target) or 'an unrecognised object'}: {q[:80]}")
+
+class InspireWriteGuardSpark:
+    def __init__(self, spark, inspire_database):
+        self._engine = spark
+        self._inspire_database = inspire_database
+
+    def sql(self, query, *args, **kwargs):
+        inspire_assert_write_in(query, self._inspire_database)
+        return getattr(self._engine, "sql")(query, *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._engine, name)
+
 _C3_BANNED_PROMPT_PHRASES = [
     r"\bsample\s+rows\b",
     r"\bselect\s+\*\s+from\s+\{[^}]*tables_involved",
@@ -37794,6 +37836,7 @@ class DatabricksInspire:
         self.inspire_database = kwargs.get("inspire_database", "")
         if self.inspire_database:
             self.inspire_database = self.inspire_database.strip()
+            self.spark = InspireWriteGuardSpark(self.spark, self.inspire_database)
 
         # === Auto-Genie scope ("all" or non-negative int as string) ===
         self.generate_genie_code_for = str(kwargs.get("generate_genie_code_for", GENIE_CODE_DEFAULT_COUNT) or GENIE_CODE_DEFAULT_COUNT).strip()
