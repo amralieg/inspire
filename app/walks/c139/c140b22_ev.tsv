@@ -1,12 +1,12 @@
 REQ-448	CODED	e5168e3f0	app/backend/implementRoutes.js:2970	range prompt rule; no new commit, parent-fail test not run
-REQ-449	CODED	35ba5cf95	app/frontend/src/components/CalculateValueDialog.jsx:205	save path closes dialog; no new commit, parent-fail test not run
-REQ-450	CODED	8e6c7589c	app/frontend/src/components/valueWizard/usePreview.js:5	commit on release; no new commit, parent-fail test not run
-REQ-451	CODED	8e6c7589c	app/backend/implementRoutes.js:2975	currency code in prompt; unit display unverified, no new commit
-REQ-452	OPEN	35ba5cf95	none	RefineBanner.jsx absent at dev tip; no cite doing the clause
-REQ-453	CODED	86ad7a2fa	app/frontend/src/components/UseCaseNameEditor.jsx:9	pencil after last word; no new commit, parent-fail test not run
+REQ-449	CODED	35ba5cf95	app/frontend/src/components/CalculateValueDialog.jsx:205	valueDialogUx U1 passes at HEAD in browser; parent-fail not run
+REQ-450	CODED	8e6c7589c	app/frontend/src/components/valueWizard/usePreview.js:5	valueDialogUx U2/U2b pass at HEAD in browser; parent-fail not run
+REQ-451	CODED	8e6c7589c	app/backend/implementRoutes.js:2975	valueDialogUx U3 shows units in browser, passes; parent-fail not run
+REQ-452	CODED	4564a0253	app/frontend/src/components/CalculateValueDialog.jsx:205	refine banner removed by REQ-523; no banner on close; no new commit
+REQ-453	CODED	86ad7a2fa	app/frontend/src/components/UseCaseNameEditor.jsx:9	valueDialogUx U5 LTR/RTL passes at HEAD in browser; parent-fail not run
 REQ-454	CODED	e5168e3f0	app/backend/lib/valueEstimate.js:41	one pool counted once; totals at valueTotals.js:156; no new commit
-REQ-456	CODED	f8b593a78	app/backend/lib/inspireImplement.js:3408	privilege list; installer side unverified, no new commit
-REQ-457	CODED	f570f140d	app/frontend/src/components/valueWizard/MeasureSettings.jsx:5	measure settings row; first-step clause unverified, no new commit
-REQ-458	CODED	752d4c198	app/backend/implementRoutes.js:2079	USE CATALOG/SCHEMA advice; no new commit, parent-fail test not run
+REQ-456	CODED	f8b593a78	app/installer/inspire_setup.py:1723	installer grants USE CATALOG to account users; test_setup 142 pass
+REQ-457	CODED	f570f140d	app/frontend/src/pages/ImplementWizard.jsx:9	BuildChoice first step wired; req457aHowToBuild 2 pass; parent-fail not run
+REQ-458	CODED	752d4c198	app/installer/inspire_setup.py:1723	installer grants USE CATALOG; test_setup 142 pass; parent-fail not run
 REQ-462	CODED	8e6c7589c	app/frontend/src/lib/docgen/docOptions.js:68	default excel columns; no new commit, parent-fail test not run
 REQ-464	CODED	8e6c7589c	app/frontend/src/components/ValueBox.jsx:84	glow attribute while calculating; no new commit, parent-fail test not run
