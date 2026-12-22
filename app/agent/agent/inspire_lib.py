@@ -5327,6 +5327,16 @@ def scope_view_restore_sql(view: str, definition: str) -> str:
         raise ValueError(f"the saved definition of {view} is not a view: {inspire_redact_text(definition, set(), '')[:80]}")
     return f"CREATE OR REPLACE VIEW {inspire_owned_table(view)}{definition[head.end():]}"
 
+def scope_views_restore(spark, saved: dict) -> dict:
+    # Puts every saved live definition back, each view on its own: one that cannot be restored never stops the rest. Returns view -> error text.
+    failed = {}
+    for view, text in saved.items():
+        try:
+            spark.sql(scope_view_restore_sql(view, text))
+        except Exception as error:
+            failed[view] = str(error)
+    return failed
+
 def create_scope_views(spark, scopes=None, live=None) -> list:
     # live (a dict of view name to definition) takes the definition of each view before its first rewrite, so a build that does not
     # publish can put the live App's views back. A view already saved in live keeps its first definition.
@@ -71698,8 +71708,9 @@ class JobLauncher:
         host = context.get("app_host") or {}
         try:
             app_name = host.get("name") or self._implement_app_target_name(context)
-            for view, text in restored.items():
-                self.spark.sql(scope_view_restore_sql(view, text))
+            unrestored = scope_views_restore(self.spark, restored)
+            if unrestored:
+                raise RuntimeError("; ".join(f"{view}: {text}" for view, text in unrestored.items()))
             ran, permissions = [], context.setdefault("permissions", [])
             if implement_app_access_of(context["spec"]["outputs"], host) == "user":
                 self._implement_app_audience_grants(app_name, views, reasons, permissions, ran)
