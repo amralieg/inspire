@@ -7,6 +7,7 @@ import { agentPdfSvgs, buildAgentPdf } from './docgen/agentPdf.js';
 import { markNewDocs, svgToPng, toBase64 } from './generateDocs.js';
 import { hasStrategyDocument, artifactTreeFiles, sessionOwnFiles } from './artifactFiles.js';
 import { sessionFailed, sessionFinished } from './monitorState.js';
+export { strategyDocEnabled } from './strategyDocEnabled.js';
 
 // Every page of the strategy document as an SVG string: the agent PDF with one opener per domain, each followed by the cards of its use cases.
 export function strategyPagesSvg({ businessName, useCases, values, summary, foundations }) {

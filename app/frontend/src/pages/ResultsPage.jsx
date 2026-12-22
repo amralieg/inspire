@@ -151,7 +151,7 @@ import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
 import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
-import { useStrategyDocument } from '../lib/strategyDoc';
+import { strategyDocEnabled, useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -1277,7 +1277,7 @@ export default function ResultsPage({
 
   // C24 (RC7-B-13, REQ-121): a finished run with no strategy PDF listed gets one, built here and saved once into its Assets folder.
   const strategyDoc = useStrategyDocument({
-    enabled: !showcase && mayEdit && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
+    enabled: strategyDocEnabled({ showcase, mayEdit, sessionId: selectedSessionId, valueTotals }), session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
     onSaved: () => loadArtifacts(generationPath, { shallow: true }),
