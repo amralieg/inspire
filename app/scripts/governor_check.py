@@ -87,3 +87,13 @@ def missing_posts(row, posts, now, by):
         return []
     posted = {p["kind"] for p in posts if p["at"] <= by}
     return [f"{kind} not posted by {by}" for kind in REQUIRED_POSTS[row] if kind not in posted]
+
+
+def walk_result_violations(runs):
+    out = []
+    for r in runs:
+        if r.get("state") == "ended" and not r.get("result_read"):
+            out.append(f"{r['id']}: ended and its result was not read")
+        if r.get("restarts", 0):
+            out.append(f"{r['id']}: builder restarted {r['restarts']} times")
+    return out
