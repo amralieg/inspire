@@ -1,0 +1,53 @@
+REQ-398	CODED	7b83345f6	app/agent/agent/app_shell/web/src/Records.jsx:405	in-place resolve; browser walk owed
+REQ-399	CODED	5023844ca	app/agent/agent/app_shell/web/src/Genie.jsx:176	in-place Explain; browser walk owed
+REQ-405	CODED	fb12e4f50	app/backend/lib/modelAccess.js:183	planModelAccess; denial dialog live walk owed
+D-PATCH-6A	BLOCKED-AMR	-	-	customer decision: reinstall with INSPIRE_SCHEMA empty and grant the App principal Can Query on a chat endpoint
+D-SL-3A	CODED	b7a49e0ff	app/backend/lib/implementOutputLabels.json:4	app label kept as App
+REQ-538	CODED	2ef031385	app/frontend/src/lib/helpMeChoose.js:92	wizardSteps; live walk owed
+REQ-541	CODED	8aeefbc77	app/agent/agent/app_shell/web/src/viz/motion.js:23	motionState; rendered-block walk owed
+REQ-542	CODED	f7aaf17c2	app/agent/agent/app_shell/web/src/focus.js:27	queueOf; live walk owed
+REQ-543	CODED	b2740e1d8	app/agent/agent/app_shell/web/src/onboarding.js:29	onboardDue; live walk owed
+REQ-552	CODED	7d26bb8e3	app/frontend/src/lib/tuneFromData.js:4	ROI box half superseded by REQ-780
+REQ-069	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/links.js:28	workTabs; live check owed
+REQ-116	CODED	e80ada8d6	app/frontend/src/lib/v130UseCase.js:131	currency action text
+REQ-100	CODED	87546a08c	app/frontend/src/lib/tableScope.js:225	tableScopeSummary
+REQ-072	BLOCKED-AMR	-	-	decision to publish MVP Apps of kinds C and D; none exist for the all-modes walk
+REQ-120	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:65135	Genie round timing; later cap in 89e37268f; live run owed
+REQ-0991	BLOCKED-AMR	-	-	coordinator directive, no product code; coordinator decides to close as process row
+REQ-1000	BLOCKED-AMR	-	-	governor directive, no product code; coordinator decides to close
+REQ-1001	BLOCKED-AMR	-	-	builder cap directive, no product code; coordinator decides to close
+REQ-1002	BLOCKED-AMR	-	-	coordinator target past deadline, no product code
+REQ-1005	BLOCKED-AMR	-	-	governor gate run for REQ-800; owner decision on the opus800 gate, no such script in tree
+REQ-1290	BLOCKED-AMR	-	-	status line; needs MVP run and workspace deletes, owner decision
+REQ-1295	BLOCKED-AMR	-	-	status line; denied cleanup deletes need a grant or owner decision
+REQ-1298	BLOCKED-AMR	-	-	status line waiting on a REQ-189 run; coordinator decides to close
+REQ-1302	BLOCKED-AMR	-	-	status line; merge7 commit not on this branch, coordinator decides
+REQ-1305	BLOCKED-AMR	-	-	status line waiting on a REQ-189 walk; coordinator decides to close
+REQ-239	CODED	d2da0870d	app/frontend/src/lib/permissionBus.js:5	shown-once memory
+REQ-237	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_facts.py:1233	page names by title
+REQ-258	CODED	5f3921cb1	app/agent/agent/inspire_lib.py:29809	implement_distinct_title
+D-PERUSER	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71276	_implement_app_write_grants
+D-LABEL	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5709	label_in_name_allowed; REQ-243 live pass owed
+REQ-1270	BLOCKED-AMR	-	-	rollover status line, no product code; coordinator decides to close
+REQ-1274	BLOCKED-AMR	-	-	coordinator directive, no product code
+REQ-1282	BLOCKED-AMR	-	-	governor directive, no product code
+REQ-1288	BLOCKED-AMR	-	-	governor directive, no product code
+REQ-1292	BLOCKED-AMR	-	-	governor directive, no product code
+REQ-1283	CODED	500496db0	app/backend/lib/lakebaseEnforce.js:91	scope refusal is not a denial; live walk owed
+REQ-1285	CODED	30350b18d	app/backend/server.js:2406	run check refusal; UI part 5195b9377 StartWizard.jsx:140; live walk owed
+REQ-1293	CODED	a1318506b	app/backend/server.js:2910	missing session table; live walk owed
+REQ-1299	CODED	b38f9770d	app/backend/server.js:2612	403 permissions list; live walk owed
+REQ-1306	BLOCKED-AMR	-	-	owner decision to queue a workspace-volume install of a build over 50 MB
+REQ-1332	BLOCKED-AMR	-	-	coordinator relay of a blocked walk (defect REQ-1234 fixed); decide to close or re-walk
+REQ-0848	BLOCKED-AMR	-	-	governor dispatch-list demand past deadline, no product code
+REQ-0849	BLOCKED-AMR	-	-	idle walk session close and re-dispatch, coordinator decision
+REQ-0855	BLOCKED-AMR	-	-	merge answer on CI result; GitHub CI not allowed, owner decision
+REQ-0859	CODED	299c7e63a	app/agent/agent/inspire_lib.py:38597	keeps other runs' docs folders; Discover trigger run owed
+REQ-0860	CODED	1199d5755	app/frontend/src/pages/LaunchPage.jsx:987	follows session_id; live walk owed
+REQ-0861	CODED	4a3cdf37b	app/installer/inspire_setup.py:2022	_mvp_folder_access; install run owed
+REQ-AUD-14	BLOCKED-AMR	-	-	owner Drive deck update needing live screenshots
+REQ-AUD-15	BLOCKED-AMR	-	-	owner's legal document edits
+REQ-629	CODED	a7e439de3	app/backend/lib/runValueTags.js:36	firstRefresh; live walk owed
+REQ-1174	CODED	1190870a8	app/agent/agent/app_shell/web/src/genieHold.js:3	holdGenie; live walk owed
+REQ-1172	CODED	231cf9956	app/backend/lib/genieCodeCheck.js:61	plainWhy; live walk owed
+REQ-1412	BLOCKED-AMR	-	-	owner decision on the RC walk hash check; walk script not on this branch
