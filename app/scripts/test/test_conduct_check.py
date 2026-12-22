@@ -151,3 +151,11 @@ class FinishedOpen(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["finished_open"]({"builders": [{"id": "x", "state": "done", "closed": True}, {"id": "y", "state": "running"}]}), [])
+
+
+class Trim(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["trim"]({"live": 16, "cap": 14, "lookups": [{"id": "l1", "model": "opus"}]}), ["over-cap live=16 cap=14", "lookup-not-haiku l1 model=opus"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["trim"]({"live": 14, "cap": 14, "lookups": [{"id": "l1", "model": "haiku"}]}), [])

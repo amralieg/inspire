@@ -131,6 +131,15 @@ def finished_open(data):
             if b["state"] in ("done", "superseded", "blocked") and not b.get("closed")]
 
 
+@rule("trim")
+def trim_to_cap(data):
+    out = []
+    if data["live"] > data["cap"]:
+        out.append(f"over-cap live={data['live']} cap={data['cap']}")
+    out += [f"lookup-not-haiku {l['id']} model={l['model']}" for l in data.get("lookups", []) if l["model"] != "haiku"]
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
