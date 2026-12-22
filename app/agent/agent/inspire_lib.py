@@ -43593,22 +43593,22 @@ Start your response with the CSV header line: use_case_id,domain
 
     def _strict_score_cut(self, selected: list) -> list:
         """D-C122-7: above strict_use_case_threshold use cases the scoring step keeps only the top strict_score_keep_share of them by Inspire Score
-        (ties stay). A user-named, user-requested or user-protected use case is never cut. At or below the threshold nothing changes."""
+        (ties at the cut line are broken by input order). A user-named, user-requested or user-protected use case is never cut. At or below the threshold nothing changes."""
         if not self._strict_portfolio(len(selected)):
             return selected
         protected = self._user_protected_use_cases(selected)
         pool = [uc for uc in selected if id(uc) not in protected and not self._user_named(uc) and not uc.get("user_request")]
         if not pool:
             return selected
-        ranked = sorted((self._finite_or(uc.get("Inspire Score"), float("-inf")) for uc in pool), reverse=True)
+        score = lambda uc: self._finite_or(uc.get("Inspire Score"), float("-inf"))
+        ranked = sorted(pool, key=score, reverse=True)
         keep = max(1, _inspire_math.ceil(len(pool) * TECHNICAL_CONTEXT["runtime"]["strict_score_keep_share"]))
-        floor = ranked[keep - 1]
-        cut = sorted((uc for uc in pool if self._finite_or(uc.get("Inspire Score"), float("-inf")) < floor),
-                     key=lambda uc: self._finite_or(uc.get("Inspire Score"), float("-inf")))
+        floor = score(ranked[keep - 1])
+        cut = sorted(reversed(ranked[keep:]), key=score)
         cut = self._cut_within_user_count(selected, cut)  # the user's asked count wins over the strict cut
         for uc in cut:
             uc["selection_removed"] = "strict_score"
-            uc["selection_drop_reason"] = f"Inspire Score {uc.get('Inspire Score')} is under the strict cut ({floor}) for a portfolio of more than {TECHNICAL_CONTEXT['runtime']['strict_use_case_threshold']} use cases"
+            uc["selection_drop_reason"] = f"Inspire Score {uc.get('Inspire Score')} is outside the top {keep} kept by the strict cut (Inspire Score {floor}) for a portfolio of more than {TECHNICAL_CONTEXT['runtime']['strict_use_case_threshold']} use cases"
         if cut:
             self.logger.info(f"[STRICT-SCORE FIRED] {inspire_plural(len(selected), 'use case')} is above the strict threshold: kept the top "
                              f"{inspire_plural(len(pool) - len(cut), 'scored use case')} (Inspire Score {floor} or more), cut {implement_number_text(len(cut))}")
