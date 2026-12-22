@@ -21,7 +21,14 @@ def too_few_builders(beat):
     return [f"REQ-0932 {live} builders live, {want} wanted, {open_rows} rows open"] if live < want and open_rows > live else []
 
 
-RULES = [late_rows, too_few_builders]
+def beat_lacks_dates(beat):
+    if "beat_text" not in beat:
+        return []
+    text = str(beat.get("beat_text", ""))
+    return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in beat.get("milestones", []) if m["due"] not in text]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates]
 
 
 def check(beat):

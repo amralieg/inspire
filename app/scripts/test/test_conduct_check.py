@@ -29,3 +29,12 @@ class ConductCheck(unittest.TestCase):
     def test_req0932_six_live_builders_or_no_open_work_passes(self):
         self.assertEqual(check({"now": NOW, "builders": [{"state": "live"}] * 6, "open_rows": 9}), [])
         self.assertEqual(check({"now": NOW, "builders": [], "open_rows": 0}), [])
+
+    def test_req0933_a_beat_that_omits_a_milestone_date_is_flagged(self):
+        beat = {"now": NOW, "beat_text": "all quiet", "milestones": [{"id": "X", "due": "2026-12-14T12:00:00Z", "done": True}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("REQ-0933", check(beat)[0])
+
+    def test_req0933_a_beat_that_posts_every_date_passes(self):
+        beat = {"now": NOW, "beat_text": "X due 2026-12-14T12:00:00Z", "milestones": [{"id": "X", "due": "2026-12-14T12:00:00Z", "done": True}]}
+        self.assertEqual(check(beat), [])
