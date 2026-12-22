@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
-import { sectionTitle } from './modes.js';
+import { menuSections, sectionTitle } from './modes.js';
 import { ADMIN_ROUTE } from './admin.js';
 import { integer } from './format.js';
 
@@ -15,7 +15,8 @@ export function initials(user) {
 
 // REQ-506: the one place for everything that is not the mission: theme, tour, Settings, and for owners the operator screens.
 // `section` is the place on screen and `counts` the page's numbers (runs), both from the shell; the menu marks the current place and shows the Runs count.
-export default function AvatarMenu({ user, chrome, page, app, sections, onSection, onTour, canTour, section = '', counts = {} }) {
+export default function AvatarMenu({ user, chrome, page, app, sections: given, onSection, onTour, canTour, section = '', counts = {} }) {
+  const sections = menuSections(given);
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {

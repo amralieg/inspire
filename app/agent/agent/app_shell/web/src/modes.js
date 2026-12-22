@@ -40,6 +40,9 @@ export function hasWork(page) {
   return true;
 }
 
+export const HIDDEN_SECTIONS = Object.freeze(['agent']);
+export const menuSections = (sections) => (sections || []).filter((s) => !HIDDEN_SECTIONS.includes(s));
+
 export function sectionTitle(page, section) {
   const mode = pageMode(page);
   if (section === 'work') return mode.work;
