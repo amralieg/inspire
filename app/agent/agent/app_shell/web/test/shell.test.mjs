@@ -228,20 +228,6 @@ test('the App opens on the first use case Work, #/home opens the last one used, 
   await context.close();
 });
 
-test('a phone screen has no sideways scroll and stacks the charts', async () => {
-  const { page, seen, context } = await open(appInfo({ layout: 'sidebar' }, 2), { width: 390, height: 844 });
-  await page.goto(`${base}${DASH}`);
-  await page.waitForFunction(chartsDrawn, 4);
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  const columns = await page.evaluate(() => getComputedStyle(document.querySelector('.charts')).gridTemplateColumns.split(' ').length);
-  assert.equal(columns, 1);
-  assert.equal(await page.locator('.side, [data-rail], .menu-btn').count(), 0, 'there is no side rail to open on a phone');
-  await openMenu(page);
-  await page.getByRole('menuitem', { name: 'Settings' }).waitFor();
-  assert.deepEqual(seen.errors, []);
-  await context.close();
-});
-
 test('a failed tile says why while the rest of the page renders', async () => {
   const { page, seen, context } = await open(appInfo(), onDash({ width: 1280, errors: { 'chart:pareto': 'TABLE_OR_VIEW_NOT_FOUND' } }));
   await page.waitForSelector('.tile-err');

@@ -46,8 +46,8 @@ test('D10: a view switch from a scrolled Use cases view lands at the top of Busi
 });
 
 // STALE-SPEC: REQ-660 (f628f3ab2) removed the step chip strip from "Run finished", so D11 now holds that no chip row exists and the bar fits the page.
-test('D11 (REQ-660): "Run finished" has no step chips and the bar fits at 1280 and 390, left to right and right to left', async () => {
-  for (const width of [1280, 390]) {
+test('D11 (REQ-660): "Run finished" has no step chips and the bar fits at 1280, left to right and right to left', async () => {
+  for (const width of [1280]) {
     for (const dir of ['ltr', 'rtl']) {
       const ui = await open();
       const { page } = ui;

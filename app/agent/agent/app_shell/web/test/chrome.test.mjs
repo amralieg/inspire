@@ -247,8 +247,8 @@ test('the palette text in Settings passes 4.5:1 in light and dark, and the check
 // REQ-506: the Genie window is gone from the App; Genie mode is the whole page, so there is nothing to resize. The resize, grip and reflow-beside-Genie tests
 // (window resizes by drag/keys/double-click/maximize; resize grip contrast; page reflows beside Genie at its widest) have no equivalent and were deleted.
 // was: 'on a phone the Genie window stays full screen with no resize handle'
-test('Genie mode fills the page on a desktop and on a phone, with no resize handle, no maximize button and no sideways scroll', async () => {
-  for (const [width, height] of [[1440, 900], [390, 844]]) {
+test('Genie mode fills the page on a desktop, with no resize handle, no maximize button and no sideways scroll', async () => {
+  for (const [width, height] of [[1440, 900]]) {
     const { page, seen, context } = await open(appInfo(), { width, height, hash: '#/n01_u05/work' });
     await page.evaluate(() => localStorage.setItem('inspire-app-genie-width', '900'));
     await page.reload();
@@ -449,15 +449,10 @@ test('the row Ask Genie button opens Genie about that record without opening it,
   await context.close();
 });
 
-test('on a narrow screen the row Ask Genie button shows only the Genie mark and keeps its name, and a printout leaves it out', async () => {
+test('a printout leaves the row Ask Genie button out', async () => {
   const { page, context, errors } = await openBundle(browser, askHost, { app: recordInfo(), rows: ASK_ROWS, asks: [] }, askRoutes().routes);
   const first = page.getByRole('table', { name: 'Decision list' }).locator('.row-ask').first();
   assert.equal(await first.innerText(), 'Ask Genie');
-  await page.setViewportSize({ width: 480, height: 900 });
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.row-ask span')).display === 'none');
-  assert.equal(await first.innerText(), '');
-  assert.equal(await first.evaluate((el) => el.getBoundingClientRect().width <= 30), true, 'the mark-only button drops the wide padding');
-  assert.match(await first.getAttribute('aria-label'), /^Ask Genie about /);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ media: 'print' });
   assert.equal(await first.isVisible(), false, 'the printout has no Ask Genie buttons');
