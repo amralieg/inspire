@@ -24,6 +24,10 @@ class WalkRowCheck(unittest.TestCase):
         self.assertIn("dispatch-gated-on-runs", self.names(ledger("REQ-1384", "relay dispatched walk445j gated on runs")))
         self.assertNotIn("dispatch-gated-on-runs", self.names(ledger("REQ-1384", "relay dispatched all")))
 
+    def test_cleanup_owed_flagged_and_kept(self):
+        self.assertIn("cleanup-owed", self.names(ledger("REQ-1386", "walkguard WAITING R06 not run; cleanup owed")))
+        self.assertNotIn("cleanup-owed", self.names(ledger("REQ-1386", "cleanup finished")))
+
 
 if __name__ == "__main__":
     unittest.main()
