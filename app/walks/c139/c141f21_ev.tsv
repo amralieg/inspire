@@ -10,3 +10,4 @@ REQ-1398	CODED	9ad4a48b3e57f5c5b6b44d634fae522e06e562bc	scripts/check_walk_hygie
 REQ-1405	CODED	9ff81d6a47a28123be6d5ced8eafe980f9bc2d94	backend/lib/inspireImplement.js:1155	MVP build with no App named gets App and Genie Agent
 REQ-1409	CODED	ea6199321025c8668ae919e49eddb819d80479b8	scripts/check_walk_hygiene.py:66	flags a walk installed from a non-dev-head build
 REQ-141	CODED	0a10bfc8f26c32c879ebddd522048666682d01d8	frontend/src/lib/moneyDefaults.js:14	closed-periods box keeps the number typed
+REQ-391	PRESENT	5023844ca72b487f8fdb2438f9afe23242b0d2f7	frontend/src/lib/implementWizard.js:357 (caller frontend/src/pages/ImplementWizard.jsx:2260)	frontend/test/ui/experienceDefault.ui.test.mjs	FAIL-BEFORE: APP_EXPERIENCE_DEFAULT flipped to agentic -> AssertionError "a new build starts classic" (mutation, reverted)	PASS-AFTER: 1 pass 0 fail on c139/c141f21 head	SELFCHECK REQ-391 a,b,c,d=yes (present since 5023844ca7; no source change)
