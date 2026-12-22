@@ -1,6 +1,12 @@
-REQ-036	PROCESS	-	-	Terminal tab title of a coordinator session; no product behaviour
-REQ-041	CODED	c73c7a61d3c7396a437e9e1c252e7cf5e3e318de	app/agent/agent/app_shell/web/src/plainText.js:128	Refusal text hides owner email even without an error code
-REQ-060b	BLOCKED-RUN	-	app/backend/lib/lakebaseEnforce.js:84	Row-filter enforcement exists and is tested; only a two-user live check remains
-REQ-093	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:453	Start already fills page width; only a 1440/1280 live measure proves it
-REQ-094	CODED	4253f6aeae42c4cc6a3d430d790f4dca39e1418d	app/frontend/src/components/startWizard/StartStep.jsx:8	No-data Start now shows See Demo beside sample link
-REQ-110	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Page.jsx:391	Feedback lives only in Settings, not nav; only a live walk proves it
+REQ-444	CODED	ea69f379c	frontend/src/lib/resultsView.js:15	shared link lands on its view in any letter case
+REQ-448	CODED	a381bdc72	backend/lib/valueTotals.js:132	unchecked-currency estimate no longer counted in totals
+REQ-449	CODED	0a9a59338	frontend/src/components/CalculateValueDialog.jsx:194	second Save while one runs is not sent
+REQ-450	CODED	79f1a0589	frontend/src/lib/slideRelease.js:1	slider commits on release, number held while dragging
+REQ-451	CODED	da0326c7b	frontend/src/lib/macroData.js:48	elasticity states what it is a multiple of
+REQ-452	BLOCKED-RUN	-	frontend/src/pages/ResultsPage.jsx:696	close path raises no banner in source; needs live screenshot repro
+REQ-453	CODED	3d8c7906c	frontend/src/lib/useCaseRename.js:5	renamed name cut to the width the box allows
+REQ-555	CODED	3d91a95a3	frontend/src/lib/docgen/xlsxDoc.js:22	over-long Excel link becomes a cell hyperlink
+REQ-556	CODED	c36b10bb6	scripts/check_app_managers.py:15	check flags managers besides owner and admins
+REQ-558	CODED	bd1dffa30	backend/lib/valueYearly.js:79	record count falls back to the period's days
+REQ-559	CODED	6d76cd52f	frontend/src/lib/docView.js:11	View in place decodes hexadecimal character references
+REQ-560	CODED	6a308fe3a	backend/lib/showcase.js:158	demo recorded by an older build is stale
