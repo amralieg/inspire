@@ -46,6 +46,9 @@ class Selfwake(unittest.TestCase):
         self.ok(sweep(stalled="d", acted="d"))
         self.bad(sweep(stalled="d", acted="a"), "stalled builder d not acted on")
 
+    def test_never_pause(self):
+        self.bad(sweep(paused="yes"), "paused or stopped work")
+
 
 if __name__ == "__main__":
     unittest.main()

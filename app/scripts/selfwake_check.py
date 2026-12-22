@@ -28,6 +28,8 @@ def violations(text):
         for b in filter(None, f.get("stalled", "").split(",")):
             if b not in acted:
                 found.append((n, f"stalled builder {b} not acted on"))
+        if f.get("paused") != "no":
+            found.append((n, "sweep paused or stopped work"))
     return found
 
 
