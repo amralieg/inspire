@@ -13,8 +13,8 @@ REQ-1243	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1570	Coordinator staffing
 REQ-1246	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1573	Coordinator staffing chore, no product code exists; proved by live builder count
 REQ-1246	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1574	Coordinator staffing chore, no product code exists; proved by live builder count
 REQ-1109	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:20	flags ETA claimed on OPEN row; fail-first pytest
-REQ-1113	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:130	Fix landed on dev earlier; only a live walk of W05 proves it
-REQ-1117	CODED	0f84dce40	app/scripts/grant_walk_identity.py:12	Existing walk grant plan includes READ METADATA; test req1116
+REQ-1113	CODED	dc115355c	app/scripts/live_walk/walkpick.mjs:39	fallback click skipped when check() already ticked the box
+REQ-1117	CODED	00c676070	app/scripts/grant_walk_identity.py:25	--walk prints persona and App grants in one plan
 REQ-1128	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:16	flags OPEN rows already Superseded or Done
-REQ-1129	CODED	0f84dce40	app/scripts/grant_walk_identity.py:16	Existing walk grant plan gives persona SELECT per catalog
+REQ-1129	CODED	4bacef53d	app/scripts/grant_walk_identity.py:26	--tables prints least-privilege table-level SELECT grants
 REQ-1131	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:18	flags WAITING walker rows left OPEN
