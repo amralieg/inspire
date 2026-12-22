@@ -64613,7 +64613,8 @@ class JobLauncher:
 
     def _implement_formula_problems(self, path: str) -> list:
         """REQ-1470: the value formula check alone, for a notebook about to be launched on a route that skips the full cell check."""
-        return implement_value_formula_problems(self._implement_genie_cells(path, "to check its value formula before the preview run") or [])
+        cells = self._implement_genie_cells(path, "to check its value formula and AI categories before the preview run") or []
+        return implement_value_formula_problems(cells) + implement_ai_categories_problems(cells)
 
     def _implement_genie_cells(self, path: str, purpose: str):
         try:
