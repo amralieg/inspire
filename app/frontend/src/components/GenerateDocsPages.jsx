@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BarChart3, BookOpen, Calculator, Check, ClipboardList, File, FileSpreadsheet, FileText, Files, Globe, Image as ImageIcon, LayoutTemplate, Layers, LayoutGrid, Lightbulb, ListChecks, MessageCircleQuestion, Moon, Plus, Presentation, RectangleHorizontal, RectangleVertical, ShieldAlert, Sparkles, Star, Sun, Target, TrendingUp, Upload, X } from 'lucide-react';
-import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
+import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_AUTO_COLUMNS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
 import Recommended from './Recommended';
 import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
@@ -316,6 +316,7 @@ export function ColumnsPage({ options, set }) {
   const pick = (columns) => set({ columns: orderedColumns(columns) });
   return (
     <div className="space-y-3">
+      <p data-doc-auto-columns="" className="text-xs text-text-secondary">{EXCEL_AUTO_COLUMNS}</p>
       {EXCEL_GROUPS.map((g) => {
         const n = g.columns.filter((id) => options.columns.includes(id)).length;
         const state = n === 0 ? 'false' : n === g.columns.length ? 'true' : 'mixed';

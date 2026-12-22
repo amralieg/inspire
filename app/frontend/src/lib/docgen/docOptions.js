@@ -68,6 +68,7 @@ export const EXCEL_COLUMNS = LEGACY_ORDER.map((id) => BY_ID[id]);
 export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'y1', 'y2', 'y3', 'type', 'sponsor', 'tables', 'statement', 'business_value', 'kpis', 'best_of_best_reason'];
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
 // The ticked columns in the sheet order (an unknown id is dropped).
+export const EXCEL_AUTO_COLUMNS = 'After these, the Use cases sheet adds one Strategy level column per level and one Filter column per data filter, when the use cases have them.'; // REQ-462
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
 
 // REQ-593 (D9, D10): a document type with its own layout step, and the layout that suits it best (preselected, badged Recommended).
