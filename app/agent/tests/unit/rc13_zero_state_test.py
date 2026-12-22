@@ -135,3 +135,12 @@ def test_a_run_with_one_table_and_no_scope_counts_that_table(tmp_path):
 def test_a_missing_count_is_none_and_never_a_false_number(tmp_path, summary):
     out = _zero_page_with_summary(tmp_path, summary)
     assert out["zero_state"] is not None and out["zero_state"]["rows_checked"] is None
+
+
+def test_d147_an_informational_layout_keeps_its_charts_and_records_when_nothing_is_flagged(tmp_path, monkeypatch):
+    monkeypatch.setattr(shell_core.shell_sql, "layout_decides", lambda ident: False)
+    page = _bar_page()
+    s, _ws = _shell(tmp_path, page, _zeros)
+    out = s.page_data({}, page["id"], {})
+    assert out["zero_state"] is None
+    assert set(out["charts"]) == {c["id"] for c in page["charts"]}

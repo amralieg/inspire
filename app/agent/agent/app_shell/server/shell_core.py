@@ -3644,7 +3644,7 @@ class Shell:
             for kpi in page.get("kpis") or []:
                 if shell_sql.kpi_counts_result_rows(page, kpi) and ("kpi", kpi["id"]) not in errors:
                     out["kpis"].setdefault(kpi["id"], {})["left_out"] = line
-        out["zero_state"] = self.zero_state(page, ws, who, out["charts"], rows_checked(scoped[0]) if scoped else None) if out["charts"] else None
+        out["zero_state"] = self.zero_state(page, ws, who, out["charts"], rows_checked(scoped[0]) if scoped else None) if out["charts"] and shell_sql.layout_decides(shell_sql.page_layout(page)) else None
         return out
 
     def self_fix(self, ws, who, page: dict, jobs: dict, done: dict, errors: dict, rebuild) -> dict:
