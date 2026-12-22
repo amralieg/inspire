@@ -21,3 +21,13 @@ def deadline_violations(lanes, past_deadline):
 
 def rerun_action(idle_workspaces):
     return ("start", idle_workspaces[0]) if idle_workspaces else ("queue", None)
+
+
+def merge_now(lanes, past_deadline):
+    out = []
+    for l in lanes:
+        if l.get("merged") or not l.get("run_clean"):
+            continue
+        if l["name"] == "gen labels" or past_deadline:
+            out.append(l["name"])
+    return out
