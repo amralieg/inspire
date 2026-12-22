@@ -1,10 +1,12 @@
-REQ-070	CODED	58b7daea9d79412e01600898eafba787a2fae6b9	app/scripts/serverless_ci_runner.py:240	failing test names recovered from output when junit is missing
-D-GATES	CODED	e80fe8fa11da8da76932e1fc39198b533c769293	app/scripts/serverless_ci.py:302	gate line records each run start, end and exit
-D-180A	CODED	2da9f5d51f84b1dc783d513b2add869b15eab9ba	app/backend/lib/scopeClassify.js:181	Classify and plan sort now drop metric views, both spellings
-REQ-189	NOT-CODED	-	app/scripts/live_walk/lifecycle.mjs:88	lane builds with genie_space false; no Genie step, needs live-verified handler
-REQ-192	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/agent/agent/app_shell/server/shell_core.py:4776	pre-existing: zero flagged records skips flat-chart finding; no new commit
-REQ-269	CODED	ca5dd29f48c78ed7aa61ca4ca7a1891a6ba6ecbc	app/agent/agent/app_shell/server/shell_agent.py:957	pre-existing: Genie answer ends with first-run sample line; no new commit
-D-BLOCKED-1825	CODED	e50dbe3beb7e258f1991ac09c2d5c9651270389d	app/scripts/conduct_check.py:196	refused walker row flagged unless open, in amr-asks, not redispatched
-REQ-320	NOT-CODED	-	app/docs/requirements/ledger.md:576	superseded duplicate of REQ-515; no separate code owed
-REQ-425	CODED	5c0903dd55ac8629e54e9ceacadf58713b88609e	app/scripts/conduct_check.py:189	rc without passing enforced-workspace walk is flagged
-REQ-429	CODED	8e43d73ccf0acf2e79d3d2d783a4143bc93ef214	app/frontend/test/ui/foldSupport.mjs:3	pre-existing from batch 1: openFolded waits for folded line; no new commit
+REQ-1079	CODED	987b8bbed9b3be5118967c9fee7590d52b1fcb48	app/scripts/conduct_check.py:215	selfwake_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1082	CODED	c8e72ec0b973a0215b40e05c4bfeb14e94cf420b	app/scripts/conduct_check.py:227	handshake_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1083	CODED	814ce70d7444fcb6b78fe20fc624b014b08eaf13	app/scripts/conduct_check.py:237	go_ack_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1104	CODED	66dc06d412098d34e04d2d4ca41796f7bb9e92c1	app/scripts/conduct_check.py:242	stall_message_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1115	CODED	8add8200405b2f26ac5359bd0f5eeed4682d748c	app/scripts/conduct_check.py:252	handover_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1118	CODED	ee854f47c789c4c0f3c8e0d7ba77b8a46828561b	app/scripts/conduct_check.py:261	stallcheck_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1140	CODED	3330a7b85514178551fc519b16c56edd8b2a8cfc	app/scripts/conduct_check.py:272	refill_reply_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1143	CODED	d46f151d118fbce734a021231b3ec6de91398d07	app/scripts/conduct_check.py:279	stallcheck_handover_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1144	CODED	6cdb12c41b4f68954cceba62160c913e9340ea52	app/scripts/conduct_check.py:292	resume_post_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1145	CODED	d2e979a5147277f5b85251acdbe0f748571f1a14	app/scripts/conduct_check.py:302	refill_first_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1185	CODED	49159cc0b999fbe135684ed2d1d93b10370f1b3b	app/scripts/conduct_check.py:307	go_orders_gaps enforcement, fail-first unittest, library-only no CLI
+REQ-1186	CODED	21222b197997a2b26591d8aae0bb66c6ab890744	app/scripts/conduct_check.py:320	checkpoint_post_gaps enforcement, fail-first unittest, library-only no CLI
