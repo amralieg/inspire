@@ -1,6 +1,12 @@
-REQ-1313	CODED	17be96cc01def8f445b0335e10a51727bf3cb978	app/scripts/builder_sweep.py:80	close_plan closes session, reports CI, fast-forwards at :03
-REQ-1323	CODED	dca3fb0b86f54466a12fc12ff3ca57f855087393	app/scripts/builder_sweep.py:87	handoff_now true from the fifth compaction
-REQ-1327	CODED	29fa58f0550b10ae2bdf86c0c288e8e32c4c5d4b	app/scripts/builder_sweep.py:91	relay sends BLOCKED builder line to next coordinator
-REQ-1328	CODED	d05de2fb3da00487ca94d1103ff67d36b9c6730f	app/scripts/builder_sweep.py:93	relay also covers WAITING builders
-REQ-1329	CODED	c1f9ee59ab032eb0c1bb1ab0b969d2b3a50c18e5	app/scripts/builder_sweep.py:98	relay_all relays every blocked or waiting builder
-REQ-1330	CODED	9eb3880b27acd4b9eff99e011b8f4bfc0c62e828	app/scripts/builder_sweep.py:95	relay line names the fix commit when present
+REQ-1183	CODED	33bbc20ad2b2de61ee82b716d2a4b25cfc11901a	app/scripts/builder_sweep.py:102	a walk waiting on an App stuck STARTING needs a start and re-run
+REQ-1187	CODED	8c9ce4b719f3ce6d3e8fd0b778de89b882a1aedd	app/scripts/builder_sweep.py:106	an issue already resolved on dev with no product change is closed
+REQ-1188	CODED	c7d3d9ea7189f5caaf8b8fed1b44409fc36949f1	app/scripts/builder_sweep.py:110	a waiting walk is reported with its run and unwalked rows
+REQ-1191	CODED	264ab38dfdf818c9166a468a85f0b0d586edfe91	app/scripts/builder_sweep.py:117	every brief carries the delete-before-DONE rule once
+REQ-1193	CODED	774959aa5186c53cb46f19224e5afb7a87ac3214	app/scripts/builder_sweep.py:121	a branch whose fix already landed is marked superseded
+REQ-1203	CODED	43e56477639072edd96de69a64fa4d0055a52093	app/scripts/builder_sweep.py:125	requirement ids without a ledger row are listed
+REQ-1206	CODED	143fc5f2d6ca57a700901bdac648f4d552ada057	app/scripts/builder_sweep.py:129	rows without a PASS or FAIL are listed as not walked
+REQ-1207	CODED	afe632be3793bf153753c6f7cadb1acc10ee5fb2	app/scripts/builder_sweep.py:133	when a walk ends, read results then delete its App
+REQ-1211	CODED	e88bb61a7ca99bb02b4c96b2ec46d2e2cd575d76	app/scripts/builder_sweep.py:139	a walk relay lists every row with its result, WAITING if none
+REQ-1214	CODED	3909f7375d90e6c37d085b94022355ce203d8476	app/scripts/builder_sweep.py:143	a waiting walk names the thing it waits on
+REQ-1215	CODED	490c78010edc9adf0124d94296b22aa7e5d6219a	app/scripts/builder_sweep.py:147	after the awaited step, the remaining steps are queued in order
+REQ-1216	CODED	f036de6f0189937b67a0cdde6c55c968084098a9	app/scripts/builder_sweep.py:151	app and folder are deleted only after the rerun is done
