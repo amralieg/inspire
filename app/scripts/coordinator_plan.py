@@ -31,3 +31,8 @@ def land_ready(merges, ci_state):
 
 def watchers_to_check(ci_runs, mvp_runs):
     return sorted(r for r, s in {**ci_runs, **mvp_runs}.items() if s not in ("green", "done"))
+
+
+def tick_line(live, ci_runs, mvp_runs, merges):
+    parts = [f"refill {refill_count(live)}", f"land {','.join(land_ready(merges, ci_runs)) or 'none'}", f"check {','.join(watchers_to_check(ci_runs, mvp_runs)) or 'none'}"]
+    return "tick: " + "; ".join(parts)

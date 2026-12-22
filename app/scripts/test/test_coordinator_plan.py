@@ -34,6 +34,11 @@ class T1297(unittest.TestCase):
     def test_unfinished_ci_and_mvp_watchers_are_checked(self):
         self.assertEqual(cp.watchers_to_check({"ci1": "green", "ci2": "running"}, {"mvp1": "done", "mvp2": "failed"}), ["ci2", "mvp2"])
 
+class T1301(unittest.TestCase):
+    def test_tick_line_joins_refill_ci_and_mvp(self):
+        self.assertEqual(cp.tick_line(12, {"merge6": "green"}, {"mvp": "running"}, ["merge6"]),
+                         "tick: refill 2; land merge6; check mvp")
+
 
 if __name__ == "__main__":
     unittest.main()
