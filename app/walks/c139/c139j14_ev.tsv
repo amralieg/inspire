@@ -1,96 +1,12 @@
-REQ-1082	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (handshake C76 received)
-REQ-1083	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (GO ACK, C76 owns Inspire)
-REQ-1104	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (stall check of 10 live sessions)
-REQ-1110	BLOCKED-RUN	7641c6359	app/backend/server.js:2924	Re-walk C70-READREFUSAL-WORDING, C75-VALUETOTALS-403 and C67-START-SYNC-ROUTES on an installed build at 1440x900 and 1280x800; the row cites only a scratch report; line is the C75 scope-read fix (others: c95dd90ef app/backend/lib/ucReads.js, e9ec039a7 app/backend/lib/launchBoard.js)
-REQ-1115	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (handover C78 to C79)
-REQ-1118	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (stall check)
-REQ-1119	BLOCKED-RUN	9b48246e1	app/frontend/test/ui/mainBundle.ui.test.mjs:46	A built App must be measured for REQ-066 (927,978 B under 1,300,000); REQ-024/065/048 need a built MVP App and a valued session; line is the margin assertion
-REQ-1132	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (archive idle walkers, relaunch fixrun403d)
-REQ-1140	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (governor refill reply, live 3/14)
-REQ-1141	CODED	c9f1706a9	inspire_installer.py:668	Install entry point fails the job when run() returns None for an incomplete install (C74-INSTSETUP-DECIDED); run() returns None at app/installer/inspire_setup.py:2887
-REQ-1143	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (stall check, handed to C80)
-REQ-1124	CODED	6dbc404f1	app/agent/agent/app_shell/server/shell_db.py:191	Generated App shell calls the workspace with a standard-library HTTP client (UrlSession) so /api/app no longer 500s on a missing requests module
-REQ-641	CODED	3c3b132fc	app/frontend/src/components/startWizard/LinksStep.jsx:17	Links step reports ready only once its read settles (Classify and Domains steps already gate Next the same way via onReady)
-REQ-642	CODED	3c3b132fc	app/frontend/src/components/startWizard/StartWizard.jsx:306	Filters step added after Links and rendered (data filters and label); step list at app/frontend/src/lib/startWizard.js:101
-REQ-643	BLOCKED-RUN	d0ae8ae33	app/backend/lib/scopeClassify.js:176	Live end-to-end walk of Let Inspire find suitable data on an installed build at 1440x900 and 1280x800; line is the find-path classify route (route-table guard ae81b54f6)
-REQ-644	CODED	0fa2e5503	app/frontend/src/components/startWizard/ScopeStep.jsx:27	Scope counts read once per wizard and kept across Back and Next (per-apiFetch cache); catalog list read skip at LaunchPage.jsx
-REQ-645	CODED	e80ada8d6	app/backend/lib/accessRequest.js:164	Request access POSTs a real Unity Catalog Request for Access (/api/3.0/rfa/requests) after the destination check
-REQ-649	CODED	3c3b132fc	app/frontend/src/lib/startWizard.js:101	One shared step list for both data choices; the choice only changes the Data step (guard 600fef800)
-REQ-655	CODED	556ba1f13	app/frontend/src/components/CalculateValueDialog.jsx:418	Accept and save sits in the same wizard footer row as Back, Calculate now and Next
-REQ-656	CODED	4ae94ac39	app/frontend/src/lib/docgen/docOptions.js:64	Default Excel export holds 17 columns (DEFAULT_EXCEL_COLUMNS)
-REQ-751	CODED	a1dfceb8a	app/agent/agent/inspire_lib.py:55954	Use case docs carry the data journey (own tables only) and a flowchart of it; ledger still says OPEN and needs the flip
-REQ-AUD-05	CODED	e80ada8d6	app/backend/lib/accessRequest.js:164	In-app Request for Access sends through the RfA API (/api/3.0/rfa/requests); copy-paste links are the fallback
-REQ-1144	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (refill to 14/14, governor post)
-REQ-1145	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (duplicate of REQ-1144)
-REQ-472	CODED	5b9a4e944	app/backend/implementRoutes.js:2562	reviewOf is the LLM review of the anchored value; anchorOf and capOf (lib/valueReview.js) bound it
-REQ-473	CODED	7d155e008	app/frontend/src/lib/moneyParts.js:5	moneyPartsOf returns only currency, window, off so no By-group, movement or sign question is asked
-REQ-474	CODED	5b9a4e944	app/backend/lib/valueReview.js:45	trendFrom turns the AI answer into the economic-trend options
-REQ-475	CODED	72dbe6b75	app/backend/lib/modelAccess.js:66	model names with the gateway prefix fall back to the Unity gateway chat endpoint
-REQ-786	CODED	db605e58f	app/backend/lib/scopeClassify.js:69	unsureOf(big) leaves an unsure node out when the scope is over 100 tables
-REQ-787	CODED	1508b05d1	app/agent/agent/inspire_lib.py:40453	Discover measuring loop extends batch by batch with no time-budget stop
-REQ-788	CODED	8ca3bf98c	app/frontend/src/components/startWizard/StartWizard.jsx:286	start step returns the named business step first on page 1
-REQ-789	CODED	3723990335	app/frontend/src/lib/runCurrency.js:7	rememberRunCurrency stores the run currency; runCurrencyOf reads it so values use the run currency not USD
-REQ-791	CODED	178e4152c	app/backend/lib/relationships.js:216	partnerIndex builds the scope index once so each table looks up candidate partners instead of scanning all tables
-REQ-793	CODED	1056ab196	app/backend/lib/runCheckJobs.js:33	run check races a fixed timer so it answers within a bound at any scope size
-REQ-797	CODED	226627faf	app/frontend/src/lib/accessRequestText.js:85	requestStepLines gives the exact steps shown by RequestSteps when the page must be opened
-REQ-798	CODED	11efd99c6	app/backend/lib/accessRequest.js:189	link built with ?activeTab=permissions; steps tell the user to click Request Permission
-REQ-136	BLOCKED-AMR	-	-	process incident closed by git state (leaked commit fixed in 4ecc1d692, remote branches deleted); no implementing code, owner decides whether git state counts as evidence
-REQ-1530	BLOCKED-AMR	-	-	needs a green full dev CI run; GitHub workflow runs are barred (no billing), so owner decides to close on a Databricks serverless run instead
-REQ-070	BLOCKED-AMR	-	-	aggregate row (dev fully green over many sub-items); sub-items are tracked in their own rows, owner decides to close or supersede it
-REQ-109	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:151	code shows the samples copy notice in Get Started and backend copySamples builds the copy (app/backend/lib/sourceAccess.js:233); an installed-build walk must confirm the copy is offered before Start and a run on copies shows value
-REQ-1286	BLOCKED-AMR	-	-	walk-report relay between sessions (REQ-472 and 474 live FAIL is tracked in those rows); no implementing code, owner decides to close as process
-REQ-1296	BLOCKED-AMR	-	-	duplicate of REQ-620 closed on its verified close; owner decides to mark SUPERSEDED
-REQ-1306	BLOCKED-AMR	-	-	builder report about no installable build over 50 MB; ledger records the installed walk on rc.8, owner decides to close as process
-REQ-1332	BLOCKED-AMR	-	-	relay of a blocked builder report; no implementing code, owner decides to close as process
-REQ-111	BLOCKED-AMR	-	-	REQ-506 (Amr approved) replaced brand-left, centred-title header with switcher-left; owner decides to mark REQ-111 SUPERSEDED
-REQ-121	BLOCKED-AMR	-	-	documents moved to the App, which builds the strategy PDF on Results open (app/frontend/src/lib/strategyDoc.js:30); owner decides if that meets by default
-REQ-399	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/App.jsx:283	explain skips openGenie when inPlace; Records.jsx:342 (5023844ca) passes inPlace for Why flagged
-REQ-408	BLOCKED-AMR	-	-	RfA half coded (8d2a3e097); dialog half conflicts with decided REQ-518 per-table lines; owner decides supersede or reverse
-REQ-433	BLOCKED-AMR	-	-	owner removed this ask via REQ-523 (ledger SUPERSEDED); owner confirms no banner is to be built
-REQ-434	CODED	0ff7aa7d7	app/backend/lib/valueDisclaimer.json:3	shared disclaimer text: must be validated by specialist value teams; ValueDisclaimer.jsx renders it
-REQ-512d	BLOCKED-AMR	-	-	BuildNextPanel has no call site; REQ-609 header shows run name and value; owner decides if that meets the ask
-REQ-512e	CODED	0b6f56ca7	app/frontend/src/components/results/UseCaseRow.jsx:34	Build MVP column cell; row has Strategy Docs and no Domain or MVP columns
-REQ-654	BLOCKED-AMR	-	-	code still caps value at hard cap or revenue (valueCasePlan.js:383, valueReview.js:30); owner decides remove cap or keep
-REQ-663	CODED	89c931f21	app/frontend/src/components/GenerateDocsPages.jsx:236	style step thumbnails fill their card, preview scrolls at 60vh
-REQ-1207	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
-REQ-1211	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
-REQ-1214	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
-REQ-1215	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
-REQ-1216	BLOCKED-AMR	-	-	walk relay; script fix 7ac0b5dd9 is test tooling; owner decides to close as process
-REQ-1224	BLOCKED-AMR	-	-	REQ-C65-005 row text missing; owner supplies its ask or declares it void
-REQ-0817	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-0819	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-0862	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-0883	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-0884	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-0857	BLOCKED-AMR	-	-	heartbeat ETA line lives in coordinator state not repo; decision: close as process; amr-asks item number not assigned
-REQ-1083	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-1087	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-1088	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-1090	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-1091	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-1097	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
-REQ-1551	CODED	553b52c739573dbf92f026133465669b15874830	app/frontend/src/lib/resultsView.js:11	Value Map tab link spellings value-map, value_map, map now resolve
-REQ-1554	CODED	1d8ad42956fb443cfb8115a3c01215e049ac2973	app/frontend/src/components/value/StepMacro.jsx:222	data-set page opens with one-line what-this-does
-REQ-171	CODED	c46c847716b2a6a9d30ed0f2c1821e0a973c81ea	app/frontend/src/components/UseCaseDetailBody.jsx:131	two filters on one column keep separate rows
-REQ-175	CODED	ed7dbbcb9841638430fa3cbe2d5cbf2f3cb4c50f	app/agent/agent/inspire_lib.py:5979	name under two words re-asked like over six
-REQ-180	CODED	324fe0f212596e1923a15feb9ec8ab65f299543a	app/backend/lib/dataManagement.js:106	gone catalog skipped and named, no information_schema error
-REQ-208	CODED	383790eb15b8d38d4a700c33d6c1e6376c105df7	app/frontend/src/lib/targetKpi.js:104	stake label never reads undefined, defaults to Value at stake
-REQ-1382	CODED	7203068b212ee3b22aa14503097f80733010e2ec	app/scripts/walk_row_check.py:31	check flags walk rows left WAITING past a day
-REQ-1384	CODED	3b3a1916f3ac92ec2d21433d6c1f1a54be592c82	app/scripts/walk_row_check.py:36	check flags relay dispatches still gated on runs
-REQ-1386	CODED	18cc541352fab675757607c3abe17d7bfc4b47fe	app/scripts/walk_row_check.py:41	check flags walk rows with cleanup still owed
-REQ-1390	CODED	2d44e47e4321dd5a7dc81a569288f071e2723841	app/scripts/walk_row_check.py:46	check flags stuck runs not yet cancelled
-REQ-1391	CODED	4578413ce7d222bb1d96b2bf3ffed29763259ee1	app/scripts/walk_row_check.py:51	check flags walks with teardown still ahead
-REQ-1393	CODED	765f6539a4625476e05e92581ce23fa03c995054	app/scripts/walk_row_check.py:56	check flags walk rows with unwalked steps
-REQ-025	CODED	d3fffb8e78739d2ca79b540a3cece4b08d8074cd	app/frontend/src/lib/runValueTotal.js:9	run total picks the currency holding most value
-REQ-026	CODED	f87c958bcd8333556e7c866d650e7e5882a1adb6	app/frontend/src/pages/ChoosePage.jsx:535	building chip shows whenever MVPs are building
-REQ-028	CODED	1f0f619745bcd39fb957abde7ff5c83004d4a294	app/agent/agent/app_shell/server/shell_agent.py:848	escaped pipe stays inside one table cell
-REQ-029	CODED	e3eaffa97b65f54ba1682aa4503c7bdb90550c33	app/agent/agent/app_shell/server/shell_agent.py:2407	bare record key still offers option buttons
-REQ-030	CODED	69bfc8f216cde9b1dde068f9f11180a46df9b463	app/agent/agent/app_shell/server/shell_agent.py:2263	duplicate page changes applied once
-REQ-077	CODED	a92b1520a0c7c5db1da43bd0d019e3eaf92a33a8	app/agent/agent/inspire_lib.py:42683	blank json path is not a documents-only run
-REQ-078	CODED	b6fe8ac08f927e7281a5ceaee57f3f822e046deb	app/frontend/src/lib/buildNext.js:96	non-finite value never shown as NaN
-REQ-079	CODED	c4d6d913f687084c8f2bca5e6f1385c8c1fc79e8	app/backend/lib/runValueTags.js:8	value tag never Infinity
-REQ-101	CODED	c96c42e0dd5796751eaaea7c6c8fcf718a1aece2	app/frontend/src/lib/implementWizard.js:2807	Try again hint never names vNaN
-REQ-102	CODED	13d395ef29a78ba2e21d6beb0b7c3ef44820e35b	app/frontend/src/components/MoneyRuleEditor.jsx:41	infinite fixed amount refused in Measure step
-REQ-103	CODED	1061157e97cb6838718b41017a3b27f49170b4fe	app/backend/lib/fxRates.js:25	lower-case base currency converts like upper-case
-REQ-104	CODED	bf91d9f96f62b65e744f8824fd46fb01a2c9eea9	app/frontend/src/components/BuildNext.jsx:236	Build custom disabled while building
+REQ-026	BLOCKED-RUN	-	frontend/src/pages/ChoosePage.jsx:687	Run card, spinner, Go to Build already exist; needs live walk only
+REQ-1102	BLOCKED-RUN	-	backend/lib/inspireImplement.js:2941	Product 409 is correct; walk expectation was wrong, existing test covers
+REQ-130	BLOCKED-RUN	-	app/docs/requirements/ledger.md:332	Row is SUPERSEDED; no code change can satisfy it
+REQ-152	CODED	d2c09760b	app/agent/agent/app_shell/web/src/Genie.jsx:30	API export-proto text replaced by plain Genie-paused note
+REQ-153	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32710	Grant statements already implemented; only an installed run proves it
+REQ-1535	CODED	c0846aed7	app/agent/agent/inspire_lib.py:39153	Full-text step now emits progress steps while batches run
+REQ-1536	CODED	6a092bf82	app/frontend/src/ThemeContext.jsx:17	Theme toggle sets html data-theme and colour scheme
+REQ-1537	CODED	5f57a67f5	app/frontend/src/lib/docgen/agentPdf.js:415	PDF diagram now 770f a page, alone
+SELFCHECK REQ-152 a,b,c,d=yes
+SELFCHECK REQ-1535 a,b,c,d=yes
+SELFCHECK REQ-1536 a,b,c,d=yes
+SELFCHECK REQ-1537 a,b,c,d=yes
