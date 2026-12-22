@@ -1,0 +1,21 @@
+REQ-359	BLOCKED-AMR	-	-	owner decision: the ask (Discover shows installer-picked catalogs plus a Load all catalogs button) conflicts with D-SL-13/REQ-420 (Start lists App-granted catalogs, no Load all); keep or reverse D-SL-13
+REQ-360	CODED	d94b85f2a	app/frontend/src/pages/GenerateDataPage.jsx:102	the I don't have data choice lives only on its own page; Discover (LaunchPage.jsx) has none, pinned by installerCatalogs.ui.test.mjs; SHA is the commit that added that page, the absence is not a single line
+REQ-361	CODED	5023844ca	app/frontend/src/components/DataManagement.jsx:34	Relationships then Data filter sections; REQ-361 test passes
+REQ-362	CODED	5023844ca	app/frontend/src/components/RelationshipsSection.jsx:156	pick a table, see related tables, add/remove/change a link; REQ-362 test passes
+REQ-363	CODED	5023844ca	app/frontend/src/components/DataFilters.jsx:610	column search with Apply to all; REQ-363 test passes
+REQ-364	CODED	5023844ca	app/frontend/src/pages/LaunchPage.jsx:2257	Run opens save-as-business-profile dialog, run proceeds either way; REQ-364 test passes
+REQ-0893	BLOCKED-AMR	-	-	owner decision: coordinator/governor timing directive with no product code; whether it counts as satisfied or is closed as a process row
+REQ-0895	BLOCKED-AMR	-	-	owner decision: governor deadline (lane on dev by 01:30Z) has no product code; owner or governor decides how to close
+REQ-0896	BLOCKED-AMR	-	-	owner decision: governor deadline (3+ features closed on dev) has no product code; owner or governor decides how to close
+REQ-0897	BLOCKED-AMR	-	-	owner decision: spend target (<=16 USD/h) is coordinator behaviour with no product code; owner or governor decides how to close
+REQ-0902	BLOCKED-AMR	-	-	owner decision: merge-per-lane process rule has no product code; owner or governor decides how to close
+REQ-0903	BLOCKED-AMR	-	-	owner decision: installed App plus 5 queued live walks is a run, but no product code line is identified to prove, so not BLOCKED-RUN; owner or governor decides how to close
+REQ-0940	BLOCKED-AMR	-	-	owner decision: governor deadline for a 1280x800 walk rerun, no product code line identified; owner or governor decides how to close
+REQ-0943	BLOCKED-AMR	-	-	owner decision: governor deadline to merge gen labels after a clean run; the merge is 77e5c3ecc under REQ-445/REQ-540; owner or governor decides how to close
+REQ-0954	BLOCKED-AMR	-	-	owner decision: staffing directive (keep 6 builders busy) has no product code; owner or governor decides how to close
+REQ-0958	BLOCKED-AMR	-	-	owner decision: deadlines for REQ-425, REQ-800, REQ-608 which own the code; owner or governor decides how to close this row
+REQ-0880	BLOCKED-AMR	-	-	owner decision: governor relay for an M1 compare verdict and spend target, no product code line identified; owner or governor decides how to close
+REQ-0886	BLOCKED-AMR	-	-	owner decision: Haiku-scout and spend directive plus which REQ ids fixdocs closed, no product code; owner or governor decides how to close
+D-INLINE	CODED	87546a08c	app/agent/agent/app_shell/web/src/Genie.jsx:583	access problem in a Genie answer renders WaitingForAccess compact, inline PermissionDialog.jsx:79, no modal
+REQ-345	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:3117	Checking the data progress text with seconds, shown at ImplementWizard.jsx:2513
+REQ-347	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:32518	IMPLEMENT_FEEDBACK_REFUSED; test helper follows implement_output_label; v142_look 36 pass
