@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 
 def git(path, *args):
@@ -42,8 +43,12 @@ def sweep(repo, cwds=None):
         dirty = len([l for l in git(path, "status", "--porcelain").splitlines() if l and not l.startswith("??")])
         ahead = git(path, "rev-list", "--count", "@{upstream}..HEAD")
         live = any(c == path or c.startswith(path + os.sep) for c in cwds)
-        rows.append({"path": path, "branch": w.get("branch", "").replace("refs/heads/", ""), "dirty": dirty, "unpushed": int(ahead or 0), "live": live})
+        rows.append({"path": path, "branch": w.get("branch", "").replace("refs/heads/", ""), "dirty": dirty, "unpushed": int(ahead or 0), "live": live, "quiet_s": int(time.time()) - int(git(path, "log", "-1", "--format=%ct") or 0)})
     return rows
+
+
+def stalled(rows, limit_s):
+    return [r for r in rows if r["live"] and r.get("quiet_s", 0) > limit_s]
 
 
 def closeable(rows):
