@@ -135,3 +135,14 @@ REQ-131	BLOCKED-RUN	-	app/frontend/src/lib/apiClient.js:51	every refused request
 REQ-137	BLOCKED-RUN	-	app/frontend/src/lib/apiClient.js:51	every refusal already opens dialog with GRANT and Copy
 REQ-142	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:439	folding sections already exist; no gap found, unverified
 REQ-143	BLOCKED-RUN	-	app/frontend/src/components/MvpProgress.jsx:188	progress opens in DrawerShell overlay, not page squeeze
+REQ-1548	CODED	22f81ba53c1a	app/agent/agent/inspire_lib.py:43607	tied scores at cut line kept by input order; caller inspire_lib.py:43677
+REQ-1442	CODED	aa42e5bc36	app/frontend/src/pages/ResultsPage.jsx:1579	Results panel closes by toggle, X, Escape, outside click
+REQ-0961	CODED	59e86b74a3	app/scripts/coordinator_conduct_check.py:64	conduct check flags recurrence lacking issue row with severity
+REQ-1478	NOT-CODED	-	app/frontend/src/components/startWizard/StartWizard.jsx:275	override site not found; wrong fix c3fcde20c7 reverted by 46548fe537
+REQ-0874	NOT-CODED	-	app/installer/inspire_setup.py:1794	schema-mode read filter already fixed; remaining defect not found in budget
+REQ-0851	NOT-CODED	-	-	install failure cause not examined within time budget
+REQ-010	NOT-CODED	-	-	not examined within time budget
+REQ-1441	NOT-CODED	-	app/scripts/live_walk/walk634.mjs	R03-R06 walk script not written within time budget
+SELFCHECK REQ-1548 a,b,c,d=yes
+SELFCHECK REQ-1442 a,b,c,d=yes
+SELFCHECK REQ-0961 a,b,c,d=yes
