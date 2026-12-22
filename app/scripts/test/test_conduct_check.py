@@ -150,3 +150,13 @@ class Stall1118(unittest.TestCase):
     def test_on_cadence_passes(self):
         self.assertFalse(cc.stallcheck_overdue(20, 45))
 
+
+
+class Idle1125(unittest.TestCase):
+    # REQ-1125: a builder idle past the limit is closed and refilled.
+    def test_idle_open_flagged(self):
+        self.assertEqual(cc.idle_unclosed([{"id": "a", "idle_min": 13.5}, {"id": "b", "idle_min": 8}]), ["a"])
+
+    def test_closed_passes(self):
+        self.assertEqual(cc.idle_unclosed([{"id": "a", "idle_min": 13.5, "closed": True}]), [])
+

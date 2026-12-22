@@ -78,3 +78,7 @@ def handover_gaps(h):
 def stallcheck_overdue(last_check_min, now_min, cadence=30):
     return now_min - last_check_min > cadence
 
+
+def idle_unclosed(builders, idle_limit=8):
+    return [b["id"] for b in builders if b["idle_min"] > idle_limit and not b.get("closed")]
+
