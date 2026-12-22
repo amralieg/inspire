@@ -2,6 +2,18 @@ import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, unscouted_batches, missing_ledger_rows, forbidden_merge_violations, merge_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
+import contextlib, io, json as _json
+
+
+def cli(state):
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
+        _json.dump({'features_closed': 2, **state}, f)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = main(['--state', f.name])
+    os.unlink(f.name)
+    return code, out.getvalue()
+
 
 class HeartbeatCadence(unittest.TestCase):
     def test_a_gap_over_fifteen_minutes_is_flagged(self):
@@ -144,3 +156,13 @@ class LedgerRow(unittest.TestCase):
 class Scout(unittest.TestCase):
     def test_a_batch_of_three_lookups_off_scout_is_flagged(self):
         self.assertEqual(len(unscouted_batches({'batches': [{'id': 1, 'lookups': 3, 'agent': 'sonnet'}, {'id': 2, 'lookups': 2, 'agent': 'sonnet'}, {'id': 3, 'lookups': 5, 'agent': 'scout'}]})), 1)
+
+
+class Refill1252(unittest.TestCase):
+    def test_a_beat_that_leaves_fewer_than_fourteen_builders_is_flagged(self):
+        code, out = cli({'beat_done': True, 'live_builders': 9, 'builder_target': 9})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1252 9 live builders after the beat, refill target 14', out)
+
+    def test_fourteen_live_builders_pass(self):
+        self.assertEqual(cli({'beat_done': True, 'live_builders': 14, 'builder_target': 14})[0], 0)

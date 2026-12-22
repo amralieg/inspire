@@ -120,6 +120,11 @@ def unscouted_batches(state):
             if c.get('lookups', 0) >= 3 and c.get('agent') != 'scout']
 
 
+def refill_gap_violations(state):
+    live, target = state.get('live_builders', 0), state.get('refill_target', 14)
+    return [f"{live} live builders after the beat, refill target {target}"] if state.get('beat_done') and live < target else []
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -167,6 +172,8 @@ def main(argv=None):
         bad += [f'REQ-1019 {v}' for v in missing_ledger_rows(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1021 {v}' for v in unscouted_batches(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1252 {v}' for v in refill_gap_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
