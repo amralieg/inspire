@@ -29,3 +29,10 @@ def test_req0939_sweep_without_action():
     ok = line(kind="sweep", ts="t", text="b1 DONE", acted=True)
     assert b.sweep_without_action(bad) == ["X"]
     assert b.sweep_without_action(ok) == []
+
+
+def test_req0941_sweep_gap():
+    bad = line(kind="sweep", ts="2026-12-14T11:08:00Z") + line(kind="sweep", ts="2026-12-14T11:28:00Z")
+    ok = line(kind="sweep", ts="2026-12-14T11:08:00Z") + line(kind="sweep", ts="2026-12-14T11:18:00Z")
+    assert b.sweep_gap(bad) == ["X"]
+    assert b.sweep_gap(ok) == []

@@ -30,11 +30,16 @@ def sweep_without_action(text):
     return ["X" for b in beats(text) if b.get("kind") == "sweep" and re.search(r"DONE|BLOCKED", b.get("text", "")) and not b.get("acted")]
 
 
+def sweep_gap(text):
+    sw = [stamp(b) for b in beats(text) if b.get("kind") == "sweep"]
+    return ["X" for a, c in zip(sw, sw[1:]) if (c - a).total_seconds() > MAX_GAP_MINUTES * 60]
+
+
 def main(argv):
     flags = []
     if len(argv) > 1:
         text = open(argv[1]).read()
-        for check in (beat_without_sha, due_without_beat, sweep_without_action):
+        for check in (beat_without_sha, due_without_beat, sweep_without_action, sweep_gap):
             flags += [f"{check.__name__}: {x}" for x in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
