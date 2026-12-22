@@ -103,13 +103,16 @@ def check(kind, text, ref=None, repo="."):
 
 
 def main(argv):
-    if len(argv) < 2 or argv[1] not in RULES:
-        print("usage: relay_check.py <%s> [ref] < text" % "|".join(RULES), file=sys.stderr)
+    if len(argv) < 2 or (argv[1] != "all" and argv[1] not in RULES):
+        print("usage: relay_check.py <all|%s> [ref] < text" % "|".join(RULES), file=sys.stderr)
         return 2
-    found = check(argv[1], sys.stdin.read(), argv[2] if len(argv) > 2 else None)
-    for line in found:
-        print("VIOLATION %s: %s" % (argv[1], line))
-    return 1 if found else 0
+    text, ref = sys.stdin.read(), (argv[2] if len(argv) > 2 else None)
+    bad = 0
+    for kind in (RULES if argv[1] == "all" else [argv[1]]):
+        for line in check(kind, text, ref):
+            print("VIOLATION %s: %s" % (kind, line))
+            bad = 1
+    return bad
 
 
 if __name__ == "__main__":
