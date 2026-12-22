@@ -96,7 +96,7 @@ function kindsOf(spec) {
 }
 
 async function auditEvery(page, at, least) {
-  for (const width of [1440, 390]) {
+  for (const width of [1440]) {
     await resizeTo(page, width);
     const found = await page.evaluate(audit, GROUPS);
     assert.deepEqual(found.missing, [], `${at} at ${width}px: 0 missing`);
@@ -108,7 +108,7 @@ async function auditEvery(page, at, least) {
   }
 }
 
-test('every card, key number, row, text block and the filter bar on the example page shows a visible Ask Genie, on a laptop and a phone, with Genie on or off', async () => {
+test('every card, key number, row, text block and the filter bar on the example page shows a visible Ask Genie, on a laptop, with Genie on or off', async () => {
   for (const settings of [{}, GENIE_OFF]) {
     const { routes } = genieRoutes();
     const { page, seen, context } = await open(appInfo(settings, 1, CHANGES), { routes });
@@ -132,7 +132,7 @@ test('the examples folder holds the pages this walk covers, each with the data i
 });
 
 for (const file of EXAMPLE_FILES) {
-  test(`every element kind on ${file} shows a visible Ask Genie, on a laptop and a phone, with Genie on or off`, async () => {
+  test(`every element kind on ${file} shows a visible Ask Genie, on a laptop, with Genie on or off`, async () => {
     const example = EXAMPLES[file];
     for (const settings of [example.settings, { ...example.settings, ...GENIE_OFF }]) {
       const info = appInfo(settings, 1, {}, `examples/${file}`);

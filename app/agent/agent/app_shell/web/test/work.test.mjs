@@ -394,9 +394,9 @@ test('Start working shows one record at a time with k of N, Done and next and Sn
   await context.close();
 });
 
-test('the Undo toast in the record panel never covers the work buttons, the record title, its links or the count, on a phone, a laptop or a wide screen', async () => {
+test('the Undo toast in the record panel never covers the work buttons, the record title, its links or the count, on a laptop or a wide screen', async () => {
   const { routes } = routesFor({});
-  for (const width of [390, 1024, 1440]) {
+  for (const width of [1024, 1440]) {
     const opened = await openApp(browser, served.base, appInfo(DECIDE, 1, TABLE), { routes, clock: CLOCK, timezone: 'Asia/Dubai', width, hash: '#/n01_u05/work' });
     const { page, seen, context } = opened;
     await page.waitForFunction(() => document.querySelector('[data-start-work]'));

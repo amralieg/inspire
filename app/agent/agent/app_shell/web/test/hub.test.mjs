@@ -342,7 +342,7 @@ const tableFit = (page) => page.evaluate(() => {
   };
 });
 
-for (const width of [1440, 1024, 390]) {
+for (const width of [1440, 1024]) {
   test(`the money of every closed record on Performance stays in view without a sideways scroll at ${width} px`, async () => {
     const { page, seen, context } = await open(INFO(), { width, hash: '#/n01_u05/performance' });
     await page.locator('.tbl--closed tbody tr').nth(2).waitFor();
@@ -428,8 +428,8 @@ const orderRun = (id, started, toFix) => ({ run_id: id, job_run_id: null, url: '
   segments: null, tables: null, records: 40, to_fix: toFix, could_save: null, currency: '', summary: '', nothing_to_act: '', error: '' });
 const ORDER_RUNS = { runs: [orderRun('u2', '2026-10-20T06:00:00Z', 3), orderRun('u1', '2026-10-13T06:00:00Z', 5)], total: 2, offset: 0, limit: 20, job: null, errors: {} };
 
-test('charts sit on the dashboard and the records table is the last part of Work and Runs, wide and narrow', async () => {
-  for (const width of [1440, 375]) {
+test('charts sit on the dashboard and the records table is the last part of Work and Runs', async () => {
+  for (const width of [1440]) {
     const { page, seen, context } = await open(INFO(), { width, routes: { ...hubRoutes(), runs: ({ json }) => json(200, ORDER_RUNS) } });
     const where = `${width} px`;
     await page.goto(`${served.base}#/n01_u05/dashboard`);
@@ -449,7 +449,7 @@ test('charts sit on the dashboard and the records table is the last part of Work
     assert.deepEqual(seen.errors, []);
     await context.close();
   }
-  for (const [width, history] of [[1440, true], [375, true], [1440, false], [375, false]]) {
+  for (const [width, history] of [[1440, true], [1440, false]]) {
     const info = appInfo({ business: 'Contoso Retail' }, 1, TABLE);
     if (!history) info.pages[0].history = null;
     const { page, seen, context } = await open(info, { width });

@@ -28,7 +28,7 @@ import logo from './databricks-logo.png?inline';
 import { shellDirection } from './direction.js';
 import { markTourSeen, tourDue, tourKey } from './tourStart.js';
 import Onboarding from './Onboarding.jsx';
-import { helpAllowsTour, onboardDue } from './onboarding.js';
+import { autoTourOpens, onboardDue } from './onboarding.js';
 import { HelpContext } from './SectionHelp.jsx';
 import { styleOfPage } from './kinds.js';
 import './styles/mission.css';
@@ -183,7 +183,7 @@ function Shell({ app, onRefreshSiblings }) {
   const onboarding = onboardDue(prefs);
   const tourAt = page && !admin && page.tour ? tourKey(person, page.id, page.tour.version) : '';
   useEffect(() => {
-    if (!tourAt || touring || onboarding || !tourDue(tourAt, undefined, undefined, helpAllowsTour(prefs))) return;
+    if (!autoTourOpens({ tourAt, touring, prefs, due: (autoOpen) => tourDue(tourAt, undefined, undefined, autoOpen) })) return;
     markTourSeen(tourAt);
     setTouring(page.id);
   }, [tourAt, onboarding]);

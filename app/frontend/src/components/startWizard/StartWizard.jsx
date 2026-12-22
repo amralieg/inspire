@@ -17,7 +17,7 @@ import { askRunCheck } from '../../lib/runCheckAsk';
 import { raisePermissions } from '../../lib/permissionBus';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen, leaveOut,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, linksMounted, stepsOf, tablesIn, usableChosen, leaveOut,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
@@ -421,7 +421,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
             {step.id !== 'data' && late.length > 0 && <AccessNote tables={late} count={count} onLeave={() => setDraft(leaveOut(draft, late))} />}
             {body}
             {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
-            {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
+            {linksMounted(step.id, draft.tables) && (
               <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
             )}
           </div>

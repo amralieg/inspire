@@ -5,10 +5,10 @@ import { raisePermissions } from '../lib/permissionBus';
 import { METRIC_VIEW_REFUSAL } from '../lib/pickProblem';
 import { leftOutLine } from '../lib/tableUsability';
 import {
-  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf,
+  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf } from '../lib/columnHits';
+import { termOf, hitRowsOf, nameParts } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -35,8 +35,6 @@ function filterIsComplete(f) {
 }
 
 const shortName = (table) => table.split('.').pop();
-// The catalog and schema of a table: the part a row collapses to <..> (REQ-385).
-const prefixOf = (table) => table.split('.').slice(0, -1).join('.');
 const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error('go/inspire did not get an answer in time.')), ms);
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
@@ -213,7 +211,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
       <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
         <span data-dotted-name className="font-mono break-all" title={hit.table}>
           <button data-variant="secondary" type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
-            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{collapsed ? '<..>' : prefixOf(hit.table)}</button>
+            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{nameParts(hit.table, name, collapsed).head}</button>
           <span className="text-text-tertiary">.{shortName(hit.table)}.</span>
           <ColumnName name={name} term={term} />
         </span>
@@ -429,33 +427,10 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     return undefined;
   };
   // The scopes after one write: the tables in updates replaced, the others kept as they are in `current`.
-  const mergeScopes = (current, updates, namesFor) => {
-    const changed = (name) => updates.some((u) => scopeKeyOf(u.table) === scopeKeyOf(name));
-    const next = Object.fromEntries(Object.entries(current).filter(([name]) => !changed(name)));
-    for (const { table, rows, columns: wanted } of updates) {
-      const entry = tableScopeOf(current, table);
-      const names = namesFor[table] || (columnsRef.current[table]?.columns || []).map((c) => c.column_name);
-      const columns = wanted || (entry ? normalizeTableScope(entry).columns : names);
-      // With no rows left and every column read, the table goes back to a plain read.
-      const whole = names.length ? names.every((n) => columns.includes(n)) : !entry;
-      if (!rows.length && whole) continue;
-      next[table] = { columns: names.length ? names.filter((n) => columns.includes(n)) : columns, rows };
-    }
-    return next;
-  };
+  const mergeScopes = (current, updates, namesFor) => mergeScopeUpdates(current, updates, namesFor, (table) => (columnsRef.current[table]?.columns || []).map((c) => c.column_name));
   const writeRows = (updates, namesFor) => onScopes((prev) => mergeScopes(prev || {}, updates, namesFor));
   // Read for one column of one table, against the scopes given: the table's columns with the column added or left out, and the row
   // filters on a column that is no longer read are dropped (a column Inspire does not read cannot be filtered).
-  const rowsIn = (current, table) => normalizeTableScope(tableScopeOf(current, table)).rows;
-  const readUpdateIn = (current, table, name, read, names) => {
-    const entry = tableScopeOf(current, table);
-    const known = entry ? normalizeTableScope(entry).columns : names;
-    const columns = read ? [...new Set([...known, name])] : known.filter((c) => c !== name);
-    const rows = rowsIn(current, table);
-    const kept = rows.filter((f) => columns.includes(f.column));
-    const dropped = rows.filter((f) => !columns.includes(f.column)).map((f) => f.column);
-    return { table, columns, rows: kept, dropped };
-  };
   const droppedNote = (updates) => {
     const dropped = updates.filter((u) => u.dropped.length);
     return dropped.map((u) => `Removed ${u.dropped.length} row filter${u.dropped.length === 1 ? '' : 's'} on ${[...new Set(u.dropped)].join(', ')} in ${shortName(u.table)}: a column go/inspire does not read cannot be filtered.`).join(' ');
