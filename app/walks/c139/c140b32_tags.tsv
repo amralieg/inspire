@@ -1,0 +1,21 @@
+REQ-512d	CODED	edb926ed9	app/frontend/src/components/results/RunHeader.jsx:73	run box holds run name and total value
+REQ-512f	CODED	2cddae5ff	app/frontend/src/lib/reviewFigures.js:257	docsMadeCompare sorts the Docs column
+REQ-516-note	CODED	ec1618949	app/frontend/src/lib/metricStyle.js:15	value red, score blue
+REQ-527	CODED	ee52f8716	app/agent/agent/app_shell/web/src/onboarding.js:51	tour opens only after Make it yours is answered
+REQ-530	CODED	99d1314f0	app/agent/agent/app_shell/web/src/story.js:56	picture-first story (umbrella: code paths only)
+REQ-537	CODED	f7aaf17c2	app/agent/agent/app_shell/web/src/focus.js:46	one-by-one steps (umbrella: code paths only)
+REQ-1019	BLOCKED-AMR	-	-	ledger edit directive (add REQ-812 DONE row) belongs to the coordinator; the owner decides whether the lapsed 17:15Z deadline still stands
+REQ-1021	BLOCKED-AMR	-	-	coordinator working rule, not product code; owner decides whether it is closed as a standing rule
+REQ-1034	BLOCKED-AMR	-	-	merge of fixinfo5, fixsetup, fixh4 is a coordinator remote merge and push; the owner decides the merge
+REQ-1035	BLOCKED-AMR	-	-	mark one more feature DONE needs a live walk and a ledger edit; the owner decides acceptance
+REQ-1043	BLOCKED-AMR	-	-	sending compares to the scratch workspace needs a Databricks run authorised by the coordinator; the owner decides
+REQ-1044	BLOCKED-AMR	-	-	merge of a8d2b4fcb (not yet an ancestor) or quoting the new red from each compare; the owner decides which
+REQ-1443	CODED	5c8261d21	app/frontend/src/components/startWizard/CatalogGrid.jsx:196	Ask for SELECT line; rowOf at :25-26,31
+REQ-1438	CODED	bda4e0fac	app/agent/agent/app_shell/server/shell_core.py:882	refusal leads with the page problem
+REQ-287	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:334	the live Delta App first-records load must be timed under 3 s; stored_bounds (:334) and known_bounds (:3503) are the code it proves
+REQ-1435	OPEN	-	app/scripts/live_walk/mvp.mjs	no implementing line verified for the walkchip_build step; the walk step must be located or added in mvp.mjs before a live run can prove it
+REQ-1436	BLOCKED-RUN	49f1e2c39	app/scripts/live_walk/mvp.mjs:47	re-run B04 open_mvp and the D-33 cleanup on a live scratch App after the stray build ends; --no-start is already coded at :47
+REQ-1439	OPEN	-	app/scripts/live_walk/mvp.mjs	no implementing line verified for the B01b chip-answer check in the generated App; the check must be located or added before a live run can prove it
+REQ-1280	BLOCKED-AMR	-	-	duplicate of REQ-1274 heartbeat cron; the owner decides whether to close it as a duplicate
+REQ-492	CODED	e8437fca8	app/frontend/src/components/valueWizard/FormulaDiagram.jsx:4	formula diagram, used at FormulaLine.jsx:14
+REQ-495	CODED	bedcde889	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:4	confidence meter, used at StepSave.jsx:37
