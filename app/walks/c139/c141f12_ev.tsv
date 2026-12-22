@@ -20,3 +20,4 @@ REQ-424	CODED	c31e8e9e6d9b62b94ce93ed3b18b5e85e71ea567	app/installer/inspire_set
 SELFCHECK REQ-399 a,b,c,d=yes (caller app/agent/agent/app_shell/web/src/App.jsx:257, app/agent/agent/app_shell/web/src/Records.jsx:369)
 SELFCHECK D-FIRSTREAD a,b,c,d=yes (caller app/agent/agent/app_shell/server/shell_core.py:3516)
 SELFCHECK REQ-424 a,b,c,d=yes (caller app/installer/inspire_setup.py:1635)
+REQ-010	BUILT	2d1063a38f2e7d40d4bcb61a7f3dcd2d1b976dec	app/frontend/src/lib/implementWizard.js:280	app/frontend/test/ui/REQ-010_fastPagesWhy.ui.test.mjs	FAIL-BEFORE parent 2039be7b35: Review names Fast pages (Lakebase) and explains why ... AssertionError: the Lakebase line carries its explanation	PASS-AFTER 2d1063a38f: 2 pass 0 fail (with req528AutoStorage 6 pass 0 fail)	SELFCHECK REQ-010 a,b,c,d=yes (caller app/frontend/src/pages/ImplementWizard.jsx:1610)
