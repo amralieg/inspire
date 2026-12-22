@@ -1,6 +1,6 @@
-REQ-201	CODED	2c9131434	app/agent/agent/app_shell/server/shell_agent.py:977	SQL predicate lines dropped from Genie answer text
-REQ-206	CODED	a920e0010	app/frontend/src/index.css:670	modal panel capped to viewport with vh fallback
-REQ-228	CODED	14defdb04	app/frontend/test/ui/wheelScroll.mjs:174	final visibility loop re-aims before each wheel step
-REQ-341	CODED	d72108b9d	app/agent/agent/app_shell/server/shell_blocks.py:91	compare options repeating an id are left out
-D-SQUASH	CODED	d964d5169	app/scripts/history_name_gate.py:13	push-range history gate fails private names; squash passes
-REQ-349	CODED	911fb50cd	app/agent/agent/inspire_lib.py:19318	moved grouping sent back to Genie before refusing
+REQ-0907	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1232	session handover event, already DONE, no product behaviour to code
+REQ-0908	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1233	GO and cron delete were session actions, no repo code path
+REQ-0909	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1234	handover ack is a session event, no repo code path
+REQ-0914	CODED	078eaca7e	app/scripts/ledger_done_evidence.py:10	fails DONE rows lacking SHA and walk evidence
+REQ-0915	CODED	d88e0198e	app/scripts/builder_sweep.py:36	read-only sweep of live builder worktrees, stops nothing
+REQ-0916	CODED	aa4af6479	app/scripts/builder_sweep.py:49	sweep report counts live and idle builders, JSON
