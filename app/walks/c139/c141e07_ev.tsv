@@ -98,9 +98,9 @@ REQ-0858	CODED	0259c8f22f486e54b6f2e654baef3445cfbfe0f6	app/scripts/conduct_chec
 REQ-0863	CODED	91333e3192ff52785d01726defdb5a43ef708932	app/scripts/conduct_check.py:47	flags head or baseline SHA lacking CI run
 REQ-0864	CODED	47105e3a5e5374f0424b4f1ff21c3e4fd804ed10	app/scripts/conduct_check.py:55	flags lookup batches of 3+ not via scout
 REQ-0865	CODED	8eab956cfaa9e763985e237e1193dc5cf0d1d873	app/scripts/conduct_check.py:62	flags builders started while burn exceeds ceiling
-REQ-0904	CODED	f2428ec05453b144909c35996ed89ab9181261c7	app/scripts/conduct_check.py:flags beat builders lacking REQ or feature/issue label	
-REQ-0905	CODED	82b365da5775c8cd4077e88e53043ad051feb62f	app/scripts/conduct_check.py:flags verdicts on launches too young to judge	
-REQ-0906	CODED	82da070b6ebd49d6976b41f7b60fc81dc1b1466c	app/scripts/conduct_check.py:flags live sessions a sweep did not check	
-REQ-0907	CODED	7e52027e793230533a4e52318ff670c45f15cd06	app/scripts/conduct_check.py:flags forced hand-off with no successor	
-REQ-0908	CODED	2aa0865c6ba2db3fc97e99f928e3fde2f71f01ce	app/scripts/conduct_check.py:flags handover missing GO or old cron deletion	
-REQ-0909	CODED	5b7f74898fa962f5156a3ad1f0f7901d45f6e1ac	app/scripts/conduct_check.py:flags handover without ack or old session closed	
+REQ-0904	CODED	f2428ec05453b144909c35996ed89ab9181261c7	app/scripts/conduct_check.py:71	flags beat builders lacking REQ or feature/issue label
+REQ-0905	CODED	82b365da5775c8cd4077e88e53043ad051feb62f	app/scripts/conduct_check.py:81	flags verdicts on launches too young to judge
+REQ-0906	CODED	82da070b6ebd49d6976b41f7b60fc81dc1b1466c	app/scripts/conduct_check.py:88	flags live sessions a sweep did not check
+REQ-0907	CODED	7e52027e793230533a4e52318ff670c45f15cd06	app/scripts/conduct_check.py:93	flags forced hand-off with no successor
+REQ-0908	CODED	2aa0865c6ba2db3fc97e99f928e3fde2f71f01ce	app/scripts/conduct_check.py:102	flags handover missing GO or old cron deletion
+REQ-0909	CODED	5b7f74898fa962f5156a3ad1f0f7901d45f6e1ac	app/scripts/conduct_check.py:110	flags handover without ack or old session closed
