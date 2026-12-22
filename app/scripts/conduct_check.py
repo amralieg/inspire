@@ -264,6 +264,13 @@ def blocked_walk_unhandled(events, _):
 CHECKS["blocked_walk_unhandled"] = blocked_walk_unhandled
 
 
+def waiting_relay_unfinished(events, _):
+    return [f"{w['id']}: waiting relay without {need}" for w in events if w.get("kind") == "waiting" for need in ("record", "close", "followup")
+            if not any(x.get("kind") == need and x.get("id") == w["id"] for x in events)]
+
+CHECKS["waiting_relay_unfinished"] = waiting_relay_unfinished
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

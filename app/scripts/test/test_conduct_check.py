@@ -230,6 +230,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-12-15T09:00Z', "kind": 'blocked', "id": 'walk574g'}, {"t": '2026-12-15T09:02Z', "kind": 'close', "id": 'walk574g'}, {"t": '2026-12-15T09:03Z', "kind": 'redispatch', "id": 'walk574g'}]
         self.assertEqual(C.violations(events, blocked_walk_unhandled=True), [])
 
+    def test_must_fail_REQ_1320(self):
+        events = [{"t": '2026-12-15T12:00Z', "kind": 'waiting', "id": 'walk620f'}, {"t": '2026-12-15T12:01Z', "kind": 'record', "id": 'walk620f'}, {"t": '2026-12-15T12:02Z', "kind": 'close', "id": 'walk620f'}]
+        self.assertEqual(C.violations(events, waiting_relay_unfinished=True), ["walk620f: waiting relay without followup"])
+
+    def test_must_keep_REQ_1320(self):
+        events = [{"t": '2026-12-15T12:00Z', "kind": 'waiting', "id": 'walk620f'}, {"t": '2026-12-15T12:01Z', "kind": 'record', "id": 'walk620f'}, {"t": '2026-12-15T12:02Z', "kind": 'close', "id": 'walk620f'}, {"t": '2026-12-15T12:03Z', "kind": 'followup', "id": 'walk620f'}]
+        self.assertEqual(C.violations(events, waiting_relay_unfinished=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
