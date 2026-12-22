@@ -55,8 +55,13 @@ const trendOf = (trend, old) => {
 };
 
 // FX-97: the market and customer factors of a plan (the old single economic_trend of a stored plan reads as one factor bounded by its options).
+const FACTOR_CARDS = 6;
 export function factorsOf(plan) {
-  if (Array.isArray(plan?.economic_factors) && plan.economic_factors.length) return plan.economic_factors;
+  if (Array.isArray(plan?.economic_factors) && plan.economic_factors.length) {
+    const seen = new Set();
+    const usable = plan.economic_factors.filter((f) => f?.id && !seen.has(f.id) && seen.add(f.id) && [f.likely_pct, f.min_pct, f.max_pct].every((n) => n !== null && n !== '' && Number.isFinite(Number(n))));
+    return usable.slice(0, FACTOR_CARDS);
+  }
   const options = plan?.economic_trend?.options || [];
   if (!options.length) return [];
   const pcts = options.map((o) => Number(o.pct));
