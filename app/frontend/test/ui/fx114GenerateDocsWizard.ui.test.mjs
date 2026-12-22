@@ -430,3 +430,32 @@ test('W11: the in-dialog problem and the page toast render the same FileProblem 
     await ui.close();
   }
 });
+
+// REQ-663 ("the images for style and color are bad"): every style card shows a rendered page sample, and its words are big enough to read.
+test('W7b: every style card shows a rendered page sample whose text reads at 7px or more (REQ-663)', async () => {
+  const ui = await openResults(backend().mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'style'; i += 1) await next(dialog);
+    await dialog.locator('[data-doc-style-thumb]').first().waitFor();
+    const cards = await dialog.locator('[data-doc-style]').evaluateAll((els) => Promise.all(els.map(async (card) => {
+      const img = card.querySelector('[data-doc-style-thumb]');
+      if (!img) return { id: card.getAttribute('data-doc-style'), img: false };
+      await img.decode().catch(() => {});
+      const svg = decodeURIComponent(img.src.split(',')[1] || '');
+      const box = Number((svg.match(/viewBox="0 0 ([\d.]+) /) || [])[1]);
+      const sizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+      const median = sizes[Math.floor(sizes.length / 2)] || 0;
+      return { id: card.getAttribute('data-doc-style'), img: true, texts: sizes.length, px: median * img.getBoundingClientRect().width / box };
+    })));
+    assert.equal(cards.length, DOC_STYLES.length, 'a card per style');
+    for (const c of cards) {
+      assert.ok(c.img, `REQ-663 ${c.id}: the card shows a rendered page sample`);
+      assert.ok(c.texts > 0, `REQ-663 ${c.id}: the sample is a page with words`);
+      assert.ok(c.px >= 7, `REQ-663 ${c.id}: its typical word reads at ${c.px.toFixed(1)}px, needs 7px or more`);
+    }
+  } finally {
+    await ui.close();
+  }
+});

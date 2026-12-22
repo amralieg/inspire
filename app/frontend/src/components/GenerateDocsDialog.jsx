@@ -41,14 +41,18 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
     return infographicSvg(m, resolveTheme(options.style, options.palette, options.customColor, options.theme), views);
   }, [pageId, businessName, useCases, values, summary, foundations, options, withInfographic]);
 
-  // REQ-663: the thumbnail is the top of the infographic cut to a 4:3 window (width x 0.75), big enough to read, not the whole tall document.
-  const pageOne = (svg) => svg.replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) \d+"([^>]*?) height="\d+"/, (_, a, w, b) => `<svg ${a}viewBox="0 0 ${w} ${Math.round(w * 0.75)}"${b} height="${Math.round(w * 0.75)}"`);
-  // REQ-526: one thumbnail per design drawn from the same model, theme mode and colour as the preview.
+  // REQ-663: the thumbnail is the top-left of the infographic cut to a 4:3 window about 30 typical words-heights wide, so its words are big enough to read on the card.
+  const pageOne = (svg) => svg.replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) \d+" width="\d+" height="\d+"/, (_, a, w) => {
+    const sizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1])).sort((x, y) => x - y);
+    const cw = Math.round(Math.min(w / 2, Math.max(160, 30 * (sizes[Math.floor(sizes.length / 2)] || 13)))); const ch = Math.round(cw * 0.75);
+    return `<svg ${a}viewBox="0 0 ${cw} ${ch}" width="${cw}" height="${ch}"`;
+  });
+  // REQ-526 REQ-663: one thumbnail per style drawn from the same model, theme mode and colour as the preview.
   const thumbs = useMemo(() => {
     if (pageId !== 'style') return {};
     const m = buildDocModel({ businessName, useCases, values, options });
     const views = buildAgentModel({ businessName, useCases, values, summary, foundations }).ranked;
-    return Object.fromEntries(DOC_STYLES.filter((s) => s.design).map((s) => [s.id, pageOne(infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views))]));
+    return Object.fromEntries(DOC_STYLES.map((s) => [s.id, pageOne(infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views))]));
   }, [pageId, businessName, useCases, values, summary, foundations, options]);
 
   const names = useCases.map((uc) => String(uc.Name || uc.name || uc.use_case || trackingIdOf(uc)));
