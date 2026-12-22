@@ -209,6 +209,13 @@ def handover_next(h):
     return "handover complete" if h.get("ack") else "wait for GO ACK"
 
 
+def run_post_line(post):
+    missing = [k for k in ("run_id", "state", "due") if not post.get(k)]
+    if missing:
+        return "run post: missing " + ", ".join(missing)
+    return f"run post: {post['run_id']} {post['state']} due {post['due']}"
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -216,6 +223,8 @@ def report(data, now):
     step = handover_next(data["handover"]) if "handover" in data else None
     if step:
         out.append(f"handover: {step}")
+    if "run_post" in data:
+        out.append(run_post_line(data["run_post"]))
     return out
 
 
