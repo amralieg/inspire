@@ -1,0 +1,9 @@
+D-SL-8A	CODED	b88d5a188	app/installer/inspire_setup.py:15	SCAN_GRANTS includes READ METADATA, granted at :2079
+D-SL-7A	CODED	867fee21d	app/dbx_generate_demo_data.py:813	_kind_signal_checks plants one signal check per AI kind (frames at :281)
+REQ-413	CODED	ac3c08268	app/agent/agent/inspire_lib.py:57584	signal-column gate logs a clean line when no gap is found
+REQ-416	CODED	8a794e0eb	app/agent/agent/app_shell/web/src/kinds.js:21	styleOfKind maps each kind to its App style
+REQ-418	CODED	c5c54bfa9	app/frontend/src/lib/implementWizard.js:215	withHiddenAppAccess sends the service principal when the identity step is hidden
+D-BETA-3A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:75131	probe_ai_functions with ai_query fallback sentence at :1255, startup call at :37953
+REQ-0906	BLOCKED-AMR	-	-	coordinator sweep or relay process row with no product code: owner decides whether to close it as process-only
+REQ-0914	BLOCKED-AMR	-	-	coordinator sweep or relay process row with no product code: owner decides whether to close it as process-only
+REQ-0915	BLOCKED-AMR	-	-	coordinator sweep or relay process row with no product code: owner decides whether to close it as process-only
