@@ -22,3 +22,7 @@ def pause_pick(burn_per_h, builders, cap=BURN_CAP_PER_H):
     if burn_per_h <= cap or not builders:
         return None
     return max(builders, key=builders.get)
+
+
+def untriaged(failures, triage):
+    return [f for f in failures if not (triage.get(f, {}).get("fix") or triage.get(f, {}).get("defect"))]

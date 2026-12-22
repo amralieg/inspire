@@ -38,3 +38,12 @@ class Burn(unittest.TestCase):
 
     def test_under_cap_pauses_none(self):
         self.assertIsNone(cc.pause_pick(16.0, {"b1": 2.0}))
+
+
+class Triage(unittest.TestCase):
+    # REQ-0889: every failed run has a fix or a filed defect before any rerun.
+    def test_failure_without_fix_or_defect_flagged(self):
+        self.assertEqual(cc.untriaged(["mvp", "mvp2"], {"mvp": {"fix": "abc"}}), ["mvp2"])
+
+    def test_all_triaged_pass(self):
+        self.assertEqual(cc.untriaged(["mvp"], {"mvp": {"defect": "REQ-1"}}), [])
