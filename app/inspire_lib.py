@@ -21006,6 +21006,9 @@ def implement_checklist_texts(evidence, unchecked: bool = False) -> dict:
         shown = f"{shown.rstrip('. ')}: {IMPLEMENT_NO_DATA_CHOICES}"
     return {"evidence": shown, "fact": implement_entry_fact(shown)[0]}
 
+def implement_status_honest(status: str, said: str) -> str:
+    return said.replace(" is published with ", " is not fully published, with ") if status == "failed" else said
+
 def implement_unmet_published_text(unmet: list, version: int, published: bool = True, titles=None) -> str:
     listed = "; ".join(f"{implement_asset_heading(entry['part'], None, titles) if entry.get('part') else 'No part'}"
                        f"{' (' + entry['where'] + ')' if entry.get('where') else ''}: {entry.get('requirement')}: "
@@ -63456,6 +63459,7 @@ class JobLauncher:
         told = implement_undelivered_lines(asset_status)
         said_status = "; ".join(p for p in (undelivered, implement_compose([w for w in warnings if w not in told])) if p)
         status = implement_final_status(asked, asset_status, held_outputs, key[2], warnings)
+        said_status = implement_status_honest(status, said_status)
         if status == "failed" or asset_status[IMPLEMENT_DELIVERY]["not_delivered"]:
             said_status = "; ".join(p for p in (said_status, IMPLEMENT_NOT_DONE_NEXT) if p)
         routed = routed_spec()
