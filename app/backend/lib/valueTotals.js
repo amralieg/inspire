@@ -129,7 +129,7 @@ function countable(useCases) {
     if (!COUNTED.includes(e.status)) continue;
     // A second count (the run value after the run panel, all runs after each run) starts from a clean entry.
     delete e.counted; delete e.overlap; delete e.counted_amount;
-    if (e.status === 'estimated' && e.check && e.check.outside) {
+    if (e.status === 'estimated' && e.check && (e.check.outside || e.check.unchecked)) {
       e.counted = false;
       e.counted_amount = 0;
       const row = excluded.get(e.currency) || { currency: e.currency, amount: 0, n: 0 };
