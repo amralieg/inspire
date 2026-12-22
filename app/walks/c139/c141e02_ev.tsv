@@ -116,3 +116,9 @@ REQ-0968	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a status due time
 REQ-0969	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a beat due time passed with no answer given
 REQ-0974	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a walk due time passed with no owner update
 REQ-0975	CODED	61cc8a8ad	app/scripts/conduct_check.py:32	Flags a clean-CI branch left unmerged past ten minutes
+REQ-215	CODED	8e4270b90	app/agent/agent/app_shell/server/shell_agent.py:741	relative windows rewritten to dates from as-of
+REQ-190	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_agent.py:1069	topic_by_rule returns UNRELATED only off-scope
+REQ-185	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71613	grants audience after share; relocated code, origin SHA unproven
+REQ-197	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71712	restores live views on failed rebuild; relocated, origin unproven
+REQ-202	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71646	candidate scopes built; relocated, swap clause unverified
+REQ-181	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:28656	drivers chart off without signal; relocated, origin unproven
