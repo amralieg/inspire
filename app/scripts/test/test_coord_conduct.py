@@ -138,3 +138,11 @@ class Cli1277(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["unrelayed_waiting"], ['w1'])
         self.assertNotIn("unrelayed_waiting", run_cli({})[1])
+
+
+class Cli1281(unittest.TestCase):
+    def test_cli_flags_unanswered_governor(self):
+        rc, out = run_cli({'requests': [{'id': 'r1', 'missed': True}], 'answers': {'r1': {'status': 'ok'}}})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["unanswered_governor"], ['r1'])
+        self.assertNotIn("unanswered_governor", run_cli({})[1])
