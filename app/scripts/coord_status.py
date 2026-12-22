@@ -35,3 +35,9 @@ def idle_action(idle_minutes, has_result, threshold):
 
 def weakened_checks(old, new, ruled):
     return [k for k, v in old.items() if new.get(k) != v and k not in ruled]
+
+
+def walk_close_blockers(rows):
+    if not rows:
+        return ["no rows"]
+    return [r for r, s in rows.items() if str(s).lower() != "pass"]
