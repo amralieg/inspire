@@ -9,7 +9,7 @@ export function offerShown(offer) {
 export function accessRequestResultText(result) {
   if (!result) return '';
   if (result.sent) {
-    const where = Array.isArray(result.destinations) ? result.destinations.filter(Boolean).join(', ') : '';
+    const where = Array.isArray(result.destinations) ? result.destinations.map((d) => String(d).trim()).filter((d, i, all) => d && all.indexOf(d) === i).join(', ') : '';
     return where ? `Request sent to ${where}` : 'Request sent';
   }
   const reason = String(result.reason || '').trim();

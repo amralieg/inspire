@@ -91,3 +91,8 @@ test('REQ-300: a statement shared by two grants is copied once and a blank state
   const text = copyText([{ statements: [GRANT, '  '] }, { statements: [`${GRANT};`] }]);
   assert.equal(text, `${GRANT};`);
 });
+
+test('REQ-311: a destination named twice is said once in the request result line', async () => {
+  const { accessRequestResultText } = await import('../src/lib/accessRequestText.js');
+  assert.equal(accessRequestResultText({ sent: true, destinations: ['a@x.com', ' a@x.com', '', 'b@x.com'] }), 'Request sent to a@x.com, b@x.com');
+});
