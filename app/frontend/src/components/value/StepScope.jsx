@@ -11,6 +11,17 @@ import { SCOPE_ROUTE, choiceDates, factsLine, scopeChoices, scopeOfChoice } from
 const SCOPE_ICON = { all: Globe, last_12: CalendarRange, filter: ListFilter };
 const card = 'rounded-lg border px-4 py-4 text-start text-sm';
 
+export function DatePick({ facts, onChange }) {
+  return (
+    <div data-date-pick="" className="space-y-1">
+      <p data-date-question="" className="text-sm font-semibold text-text-primary">Which date shows when each record happened?</p>
+      <p className="text-sm text-text-secondary">For example: the day an order was placed, not the day it was edited. Pick one.</p>
+      <OptionCards label="Which date shows when each record happened?" value={facts.date_column || ''} onChange={onChange}
+        options={facts.date_candidates.map((c) => ({ id: c.column, label: plainCamel(c.column), detail: choiceDates({ start: c.first, end: c.last }), icon: CalendarDays }))} />
+    </div>
+  );
+}
+
 export default function StepScope({ page, facts, scope, onScope, onFacts, post, useCase }) {
   const [error, setError] = useState('');
   const [changing, setChanging] = useState(false);
@@ -29,10 +40,7 @@ export default function StepScope({ page, facts, scope, onScope, onFacts, post, 
           <p>{factsLine(facts, useCase?.noun || 'record')}</p>
           {facts.date_column && <p>Date used to place each record in time: <b>{plainCamel(facts.date_column)}</b>{facts.date_candidates?.length > 1 && <button data-variant="secondary" type="button" onClick={() => setChanging((c) => !c)} className="ms-2 text-db-red-fg underline">{changing ? 'Keep it' : 'Change'}</button>}</p>}
         </div>
-        {changing && facts.date_candidates?.length > 1 && (
-          <OptionCards label="Date column" value={facts.date_column || ''} onChange={pick}
-            options={facts.date_candidates.map((c) => ({ id: c.column, label: plainCamel(c.column), detail: choiceDates({ start: c.first, end: c.last }), icon: CalendarDays }))} />
-        )}
+        {changing && facts.date_candidates?.length > 1 && <DatePick facts={facts} onChange={pick} />}
         {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       </div>
     );
