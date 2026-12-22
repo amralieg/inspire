@@ -62,3 +62,7 @@ def merge_target(apps, install_id):
 
 def foreign_page_tables(tables, principal):
     return [t["name"] for t in tables if t.get("owner") not in (None, principal)]
+
+
+def next_enabled(tables, unreadable, minimum=2):
+    return len([t for t in tables if t not in set(unreadable)]) >= minimum
