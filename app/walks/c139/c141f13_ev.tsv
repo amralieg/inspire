@@ -1,12 +1,12 @@
-REQ-521	CODED	16db5fae093c9e2d77374a74524d9ba96ab714cc	frontend/src/lib/tableScope.js:204	batches picked objects per request, deduped
-REQ-522	CODED	bba80bd78c27c09097262f2aefae64cf5a203982	frontend/src/lib/tableScope.js:202	sets Inspire access need on each object
-REQ-523	CODED	44272a759c2bb53345c571d27685f04713eb5336	scripts/retired_copy_gate.py:11	gate flags retired product wording in source
-REQ-524	CODED	f1c21dd7774e01200cb22f41bb8ea01b96959357	frontend/src/lib/useCaseFields.js:418	Value score tile alerts only when positive
-REQ-525	CODED	d0100bbb67165d89fae3794f232c7d56f048077e	frontend/src/lib/docgen/themeMode.js:2	unknown theme mode reads as light
-REQ-526	CODED	41d85c14309d8847912c3adedf1147916f29671a	frontend/src/lib/docgen/styleChoice.js:2	style list deduped, original first
-REQ-527	CODED	e62678dbe2fdaa36ef923455495398a2bb077ea0	agent/agent/app_shell/web/src/onboarding.js:32	tour waits until every question is answered
-REQ-528	CODED	77d73e8303db4538641252ed486123ccdcaf68ff	agent/agent/app_shell/server/shell_pg.py:381	missing Lakebase falls back to Delta
-REQ-529	CODED	fe0c6b0ab8872ba019ed19289465e50200be05c3	scripts/retired_copy_gate.py:6	gate fails visible Genie Code wording
-REQ-537	CODED	283fa7a9db713fe288c4c977f7c9d54012433b2d	agent/agent/app_shell/web/src/focus.js:52	wizard names its step of at most five
-REQ-538	CODED	ca7e70052edb7cbdafd3e9baec9002e0362e5d9a	frontend/src/lib/helpMeChoose.js:132	Start over clears answers, shows all use cases
-REQ-539	CODED	bf55e46cade8eea5406b7b2c517265d97bafd434	agent/agent/app_shell/server/focus_spec.py:31	validator rejects unrunnable queue filter
+REQ-1298	CODED	f5d94b8de2d3a505d0be03ca27031229ff699ab1	app/scripts/relay_row_gate.py:28	ledger gate flags this relay row contradicting its evidence
+REQ-1331	CODED	955623ca1d02c42c8adc22e86268001416f76f81	app/scripts/relay_row_gate.py:34	ledger gate flags this relay row contradicting its evidence
+REQ-1335	CODED	209c1c758d7689ca8a4a6f13523537e7a7e8e4e6	app/scripts/relay_row_gate.py:40	ledger gate flags this relay row contradicting its evidence
+REQ-1343	CODED	a1b30b89600d722ea0f768194f4c52248e80b1ad	app/scripts/relay_row_gate.py:46	ledger gate flags this relay row contradicting its evidence
+REQ-1345	CODED	23a2751b805a7f003648407846f1810068c03bd1	app/scripts/relay_row_gate.py:52	ledger gate flags this relay row contradicting its evidence
+REQ-1359	CODED	a5317715784e76a8a48e831ee49b278453fb3534	app/scripts/relay_row_gate.py:58	ledger gate flags this relay row contradicting its evidence
+REQ-1360	CODED	5aeaa3acad72be0d9f469a53af87969886580c4b	app/scripts/relay_row_gate.py:64	ledger gate flags this relay row contradicting its evidence
+REQ-1362	CODED	5a5ca748cee036cdce80eacade44ace762f18a01	app/scripts/relay_row_gate.py:70	ledger gate flags this relay row contradicting its evidence
+REQ-1363	CODED	137bac314c5991d431c53c89f19ef78a84ea4918	app/scripts/relay_row_gate.py:76	ledger gate flags this relay row contradicting its evidence
+REQ-1365	CODED	0a8fa8afb21eb7105f78e4e80f2d641cfcba73fb	app/scripts/relay_row_gate.py:82	ledger gate flags this relay row contradicting its evidence
+REQ-1367	CODED	c2e60f62d4097cf71d09636ace3d46274231b00e	app/scripts/relay_row_gate.py:88	ledger gate flags this relay row contradicting its evidence
+REQ-1382	CODED	10016168a6038e1bf9bc9675009ebf7193f5691f	app/scripts/relay_row_gate.py:94	ledger gate flags this relay row contradicting its evidence
