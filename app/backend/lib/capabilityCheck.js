@@ -86,11 +86,15 @@ async function runProbe({ get, getPerson, warehouseId, database }) {
   const acl = warehouseId && person.ok ? await get(`/api/2.0/permissions/sql/warehouses/${enc(warehouseId)}`) : { ok: false };
   const sp = app.ok && app.data.applicationId;
   const grants = catalog && schema && sp ? await get(`/api/2.1/unity-catalog/effective-permissions/schema/${enc(`${catalog}.${schema}`)}?principal=${enc(sp)}`) : { ok: false };
-  const held = grants.ok && (grants.data.privilege_assignments || []).some((a) => a.principal === sp && (a.privileges || []).some((x) => ['CREATE_TABLE', 'ALL_PRIVILEGES'].includes(x.privilege)));
+  const holds = (r, names) => (r.data.privilege_assignments || []).some((a) => a.principal === sp && (a.privileges || []).some((x) => names.includes(x.privilege)));
+  // IPG-058: a schema grant under a catalog the App cannot open fails at MVP start; read the catalog too. Unreadable is no opinion.
+  const cat = catalog && sp ? await get(`/api/2.1/unity-catalog/effective-permissions/catalog/${enc(catalog)}?principal=${enc(sp)}`) : { ok: false };
+  const catalogClosed = cat.ok && (cat.data.privilege_assignments || []).length > 0 && !holds(cat, ['USE_CATALOG', 'ALL_PRIVILEGES']);
+  const held = grants.ok && holds(grants, ['CREATE_TABLE', 'ALL_PRIVILEGES']) && !catalogClosed;
   return [
     { kind: 'create_job', ...answer(jobs.ok ? true : jobs.status === 403 ? false : null, "The go/inspire App cannot create jobs: an admin turns on Workspace access for it, then Check again.") },
     { kind: 'warehouse_use', ...answer(acl.ok && (acl.data.access_control_list || []).length ? holdsLevel(acl.data, [person.data.userName], (person.data.groups || []).map((g) => g && g.display), USE) : null, 'You cannot use the SQL warehouse go/inspire runs on: ask its manager for Can use.') },
-    { kind: 'output_schema', ...answer(grants.ok && (grants.data.privilege_assignments || []).length ? held : null, `The SP cannot write to ${catalog}.${schema}: its owner runs the GRANT.`) },
+    { kind: 'output_schema', ...answer(grants.ok && (grants.data.privilege_assignments || []).length ? held : null, catalogClosed ? `The SP cannot use the catalog ${catalog}: its owner runs GRANT USE CATALOG.` : `The SP cannot write to ${catalog}.${schema}: its owner runs the GRANT.`) },
   ];
 }
 
