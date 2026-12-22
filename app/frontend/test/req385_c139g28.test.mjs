@@ -18,9 +18,14 @@ test('REQ-385 must-keep: the column part is the column as given, and a table wit
   assert.equal(dotted(nameParts('t', 'x', false)), '.t.x'); // no catalog.schema: an empty head, never a throw
 });
 
-test('REQ-385 must-fail: a row that ignores the collapse choice, or keeps the full name when collapsed, is caught', () => {
-  const ignoring = (table, column) => ({ head: table.split('.').slice(0, -1).join('.'), table: table.split('.').pop(), column });
-  assert.notEqual(dotted(ignoring('main.sales.orders', 'segment')), dotted(nameParts('main.sales.orders', 'segment', true)), 'collapsed row would still show the full name');
+test('REQ-385 must-fail: a row that ignores the collapse choice, or keeps the full name when collapsed, is caught', async () => {
+  const hitsSrc = readFileSync(new URL('../src/lib/columnHits.js', import.meta.url), 'utf8');
+  const mutated = hitsSrc.replace('head: collapsed ? COLLAPSED_HEAD : prefixOf(table)', 'head: prefixOf(table)');
+  assert.notEqual(mutated, hitsSrc, 'the mutant was planted');
+  const { nameParts: ignoring } = await import(`data:text/javascript,${encodeURIComponent(mutated)}`);
+  const collapsedOk = (fn) => dotted(fn('main.sales.orders', 'segment', true)) === '<..>.orders.segment';
+  assert.equal(collapsedOk(nameParts), true, 'the real function passes the check');
+  assert.equal(collapsedOk(ignoring), false, 'collapsed row would still show the full name');
 });
 
 test('REQ-385: HitRow takes its <..> text from nameParts, and the Collapse names box starts ticked unless the person unticked it', () => {
