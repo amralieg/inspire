@@ -222,6 +222,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "fix096", "reqs": ["REQ-095", "REQ-096"]}] + [{"t": "2026-12-15T11:00Z", "kind": "walk", "id": r, "viewport": v} for r in ("REQ-095", "REQ-096") for v in ("1440x900", "1280x800")]
         self.assertEqual(C.violations(events, reqs_unwalked=True), [])
 
+    def test_must_fail_REQ_1315(self):
+        events = [{"t": '2026-12-15T09:00Z', "kind": 'blocked', "id": 'walk574g'}, {"t": '2026-12-15T09:02Z', "kind": 'close', "id": 'walk574g'}]
+        self.assertEqual(C.violations(events, blocked_walk_unhandled=True), ["walk574g: blocked and never redispatched"])
+
+    def test_must_keep_REQ_1315(self):
+        events = [{"t": '2026-12-15T09:00Z', "kind": 'blocked', "id": 'walk574g'}, {"t": '2026-12-15T09:02Z', "kind": 'close', "id": 'walk574g'}, {"t": '2026-12-15T09:03Z', "kind": 'redispatch', "id": 'walk574g'}]
+        self.assertEqual(C.violations(events, blocked_walk_unhandled=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

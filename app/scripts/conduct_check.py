@@ -253,6 +253,17 @@ def reqs_unwalked(events, _):
 CHECKS["reqs_unwalked"] = reqs_unwalked
 
 
+def blocked_walk_unhandled(events, _):
+    out = []
+    for b in (x for x in events if x.get("kind") == "blocked"):
+        for need in ("close", "redispatch"):
+            if not any(x.get("kind") == need and x.get("id") == b["id"] for x in events):
+                out.append(f"{b['id']}: blocked and never {need}d" if need == "close" else f"{b['id']}: blocked and never redispatched")
+    return out
+
+CHECKS["blocked_walk_unhandled"] = blocked_walk_unhandled
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
