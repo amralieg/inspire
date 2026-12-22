@@ -28,3 +28,15 @@ REQ-1184	BLOCKED-RUN	-	app/backend/implementRoutes.js:276	audit test req593a_ide
 REQ-1189	BLOCKED-RUN	-	app/scripts/live_walk/walkbatch1.mjs:365	superseded walk-harness note of REQ-634; signed-in browser needed
 REQ-1197	BLOCKED-RUN	-	app/scripts/live_walk/mvpChecks.mjs:36	ask is wizard walk through all steps after MVP build; live run
 REQ-1198	BLOCKED-RUN	-	app/scripts/live_walk/walkpick.mjs:7	ledger records live PASS of W03 picker; no code gap found
+REQ-434	BLOCKED-RUN	-	frontend/src/components/ValueDisclaimer.jsx:10	code and test already on branch; only live walk remains
+REQ-435	BLOCKED-RUN	-	backend/lib/valueDriversCalc.js:1	code and test already on branch; only live walk remains
+REQ-441a	BLOCKED-RUN	-	frontend/src/lib/valueBulk.js:6	code and test already on branch; only live walk remains
+REQ-442	BLOCKED-RUN	-	frontend/src/components/CalculateValueDialog.jsx:236	code and test already on branch; only live walk remains
+REQ-478	BLOCKED-RUN	-	backend/implementRoutes.js:619	code and test already on branch; only live walk remains
+REQ-483	BLOCKED-RUN	-	backend/lib/implementControl.js:322	code and test already on branch; only live walk remains
+REQ-484	BLOCKED-RUN	-	agent/agent/inspire_lib.py:29681	code and test already on branch; only live walk remains
+REQ-485	BLOCKED-RUN	-	frontend/src/lib/useCaseFields.js:188	code and test already on branch; only live walk remains
+REQ-486	BLOCKED-RUN	-	frontend/src/lib/implementControl.js:294	code and test already on branch; only live walk remains
+REQ-487	BLOCKED-RUN	-	frontend/src/components/ValueTotalsPanel.jsx:164	code and test already on branch; only live walk remains
+REQ-489	BLOCKED-RUN	-	frontend/src/components/ValueDisclaimer.jsx:10	code and test already on branch; only live walk remains
+REQ-492	BLOCKED-RUN	-	frontend/src/components/valueWizard/FormulaDiagram.jsx:3	code and test already on branch; only live walk remains
