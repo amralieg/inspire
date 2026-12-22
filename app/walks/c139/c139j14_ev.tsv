@@ -50,3 +50,5 @@ REQ-433	BLOCKED-AMR	-	-	owner removed this ask via REQ-523 (ledger SUPERSEDED); 
 REQ-434	CODED	0ff7aa7d7	app/backend/lib/valueDisclaimer.json:3	shared disclaimer text: must be validated by specialist value teams; ValueDisclaimer.jsx renders it
 REQ-512d	BLOCKED-AMR	-	-	BuildNextPanel has no call site; REQ-609 header shows run name and value; owner decides if that meets the ask
 REQ-512e	CODED	0b6f56ca7	app/frontend/src/components/results/UseCaseRow.jsx:34	Build MVP column cell; row has Strategy Docs and no Domain or MVP columns
+REQ-654	BLOCKED-AMR	-	-	code still caps value at hard cap or revenue (valueCasePlan.js:383, valueReview.js:30); owner decides remove cap or keep
+REQ-663	CODED	89c931f21	app/frontend/src/components/GenerateDocsPages.jsx:236	style step thumbnails fill their card, preview scrolls at 60vh
