@@ -64,6 +64,12 @@ def compare_without_run(r):
     return 'compare' in r['title'] and not re.search(r'\bCI\b', r['rest'])
 
 
+@rule("REQ-1362")
+def ci_without_baseline(r):
+    """a full-CI row names the dev baseline run"""
+    return 'full CI' in r['title'] and 'baseline' not in r['rest']
+
+
 # RULES-END
 
 
