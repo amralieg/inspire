@@ -2783,6 +2783,7 @@ async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: 
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
+  if (noSession) return { status: 403, request: 'person', permissions: [], unreadable: [] }; // REQ-1419: another person's launch with no readable scope was never probed: a manager does not see it either
   if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
   // REQ-1533: a table the person picked stands in for the run scope only when it is in that scope (the table, its schema or its catalog); any other table is no way into this session.
   if (withinScope && !(Array.isArray(tables) ? tables : []).every((t) => tableInScope(t, scope))) return { status: 403, request: 'person', permissions: [], unreadable: [] };

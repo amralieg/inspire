@@ -185,6 +185,14 @@ for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) 
     try { got = await call(sid, W.READER); } finally { restore(); }
     assert.equal(got.status, 403, got.text.slice(0, 300));
   });
+  test(`REQ-1419 ${route}: a manager gets 403 for another person's launch when __inspire_session is missing`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER }, managers: [W.READER] });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+  });
   test(`REQ-1410 ${route}: a session whose scope holds a table the person cannot read stays 403`, async () => {
     await W.seed();
     const got = await S.request('GET', one(route) + (route.endsWith('answers') ? UC : ''), { person: W.READER });
