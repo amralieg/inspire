@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf, narrowByWildcard, nameParts, dottedName, filtersInUse } from '../lib/columnHits';
+import { termOf, hitRowsOf, narrowByWildcard, nameParts, dottedName, filtersInUse, searchErrorLine } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -338,7 +338,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
         .catch((e) => {
           if (cancelled) return;
           const permissions = Array.isArray(e.body?.permissions) ? e.body.permissions : [];
-          setSearch({ status: 'error', rows: [], total: 0, error: e.message || 'The columns could not be searched. Try again.' });
+          setSearch({ status: 'error', rows: [], total: 0, error: searchErrorLine(e) });
           raisePermissions(permissions, { retry: () => setAttempt((n) => n + 1) });
         });
     }, SEARCH_DEBOUNCE_MS);

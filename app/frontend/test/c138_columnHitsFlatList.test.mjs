@@ -85,3 +85,10 @@ test('REQ-377: Filters in use lists only real filters, an empty or column-less e
   assert.deepEqual(used.map((u) => [u.table, u.index]), [['c.s.a', 0]]);
   assert.deepEqual(H377.filtersInUse(['c.s.b'], (t) => store[t]), []);
 });
+
+import * as H378 from '../src/lib/columnHits.js';
+test('REQ-378: a failed column search is one line with the reason and Try again', () => {
+  assert.equal(H378.searchErrorLine(new Error('The warehouse is stopped.\n  Start it.')), 'The warehouse is stopped. Start it. Try again.');
+  assert.equal(H378.searchErrorLine({}), 'The columns could not be searched. Try again.');
+  assert.equal(H378.searchErrorLine(new Error('Network down. Try again.')), 'Network down. Try again.');
+});

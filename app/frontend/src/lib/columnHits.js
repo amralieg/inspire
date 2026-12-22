@@ -9,6 +9,12 @@ export function filtersInUse(tables, rowsOf) {
   return tables.flatMap((table) => rowsOf(table).map((f, index) => ({ table, f, index })).filter(({ f }) => f && f.column));
 }
 
+export function searchErrorLine(error) {
+  const reason = String(error?.message || '').replace(/\s+/g, ' ').trim();
+  const line = reason || 'The columns could not be searched.';
+  return /try again\.?$/i.test(line) ? line : `${line.replace(/\.$/, '')}. Try again.`;
+}
+
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
 export function matchesText(name, q) {
