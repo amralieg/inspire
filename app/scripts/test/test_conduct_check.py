@@ -46,3 +46,38 @@ def test_on_dev_flags_a_commit_that_is_not_on_the_branch(tmp_path):
     g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
     sha = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     assert C.main(["on-dev", sha, "--repo", str(tmp_path)]) == 1
+
+
+def test_a_beat_line_with_a_null_or_missing_count_is_flagged():
+    lines = ['{"counts": {"a": 1, "b": 0}}', '{"counts": {"a": null}}', '{"beat": 3}']
+    assert C.null_beats(lines) == [2, 3]
+
+
+def test_a_finished_or_stalled_row_not_acted_on_within_ten_minutes_is_flagged():
+    ev = [
+        {"id": "late", "state": "DONE", "seen": "2026-12-14T01:00Z", "acted": "2026-12-14T01:15Z"},
+        {"id": "never", "state": "STALL", "seen": "2026-12-14T01:00Z"},
+        {"id": "ok", "state": "BLOCKED", "seen": "2026-12-14T01:00Z", "acted": "2026-12-14T01:09Z"},
+        {"id": "running", "state": "RUNNING", "seen": "2026-12-14T00:00Z"},
+    ]
+    assert C.unacted(ev, datetime(2026, 12, 14, 1, 30, tzinfo=timezone.utc)) == ["late", "never"]
+
+
+def test_idle_builders_a_short_live_count_and_session_closing_mistakes_are_flagged():
+    rows = [
+        {"id": "w", "live": True, "idle_min": 39},
+        {"id": "f", "live": False, "state": "DONE", "archived": False},
+        {"id": "p", "live": False, "state": "DONE", "archived": True, "rolled_over": True},
+        {"id": "r", "live": False, "state": "DONE", "archived": False, "rolled_over": True},
+    ]
+    assert C.idle_builders(rows) == ["w"]
+    assert C.live_short(rows) == ["1 live of 6"]
+    assert C.finished_open(rows) == ["f"]
+    assert C.closed_predecessors(rows) == ["p"]
+
+
+def test_sessions_cli_exits_one_on_any_violation(tmp_path):
+    f = tmp_path / "s.json"
+    f.write_text('[{"id": "w", "live": true, "idle_min": 5}]')
+    assert C.main(["sessions", str(f), "--target", "1"]) == 0
+    assert C.main(["sessions", str(f), "--target", "2"]) == 1

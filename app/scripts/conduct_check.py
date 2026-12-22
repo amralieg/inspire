@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -30,6 +31,51 @@ def bundled_merges(merges):
 def deadline_missed(deadline, done, now):
     stop = parse_stamp(deadline)
     return (done is None and now > stop) or (done is not None and parse_stamp(done) > stop)
+
+
+TERMINAL = {"DONE", "BLOCKED", "FAILED", "STALLED", "CLOSED"}
+SWEEP_MINUTES = 10
+IDLE_MINUTES = 30
+LIVE_BUILDERS = 6
+
+
+def null_beats(lines):
+    bad = []
+    for n, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        counts = json.loads(line).get("counts")
+        if not isinstance(counts, dict) or not counts or any(v is None for v in counts.values()):
+            bad.append(n)
+    return bad
+
+
+def unacted(events, now, minutes=SWEEP_MINUTES):
+    bad = []
+    for e in events:
+        if e["state"] not in TERMINAL and e["state"] != "STALL":
+            continue
+        end = parse_stamp(e["acted"]) if e.get("acted") else now
+        if end - parse_stamp(e["seen"]) > timedelta(minutes=minutes):
+            bad.append(e["id"])
+    return bad
+
+
+def idle_builders(sessions, minutes=IDLE_MINUTES):
+    return [s["id"] for s in sessions if s.get("live") and s.get("idle_min", 0) >= minutes]
+
+
+def live_short(sessions, target=LIVE_BUILDERS):
+    live = sum(1 for s in sessions if s.get("live"))
+    return [f"{live} live of {target}"] if live < target else []
+
+
+def finished_open(sessions):
+    return [s["id"] for s in sessions if s.get("state") in TERMINAL and not s.get("archived") and not s.get("rolled_over")]
+
+
+def closed_predecessors(sessions):
+    return [s["id"] for s in sessions if s.get("rolled_over") and s.get("archived")]
 
 
 def git(repo, *args):
@@ -65,6 +111,13 @@ def main(argv=None):
     c.add_argument("sha")
     c.add_argument("--repo", default=".")
     c.add_argument("--branch", default="origin/dev")
+    bt = sub.add_parser("beats")
+    bt.add_argument("file")
+    ev = sub.add_parser("sweep")
+    ev.add_argument("file")
+    ss = sub.add_parser("sessions")
+    ss.add_argument("file")
+    ss.add_argument("--target", type=int, default=LIVE_BUILDERS)
     a = ap.parse_args(argv)
     now = datetime.now(timezone.utc)
     if a.cmd == "state-times":
@@ -73,6 +126,13 @@ def main(argv=None):
         bad = burn_over([(l, float(u)) for l, u in a.hour])
     elif a.cmd == "bundles":
         bad = bundled_merges(merges_on(a.repo, a.branch))
+    elif a.cmd == "beats":
+        bad = null_beats(open(a.file).read().splitlines())
+    elif a.cmd == "sweep":
+        bad = unacted(json.load(open(a.file)), now)
+    elif a.cmd == "sessions":
+        rows = json.load(open(a.file))
+        bad = idle_builders(rows) + live_short(rows, a.target) + finished_open(rows) + closed_predecessors(rows)
     elif a.cmd == "deadline":
         bad = [a.deadline] if deadline_missed(a.deadline, a.done, now) else []
     else:
