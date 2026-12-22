@@ -473,3 +473,15 @@ def finished_open_violations(builders, grace_min=10, now=None):
             if age > grace_min:
                 out.append(f"{b['id']}: finished {int(age)} min ago and still open")
     return out
+
+
+def dev_green_refill_violations(live, want, builders, now, deadline, reply):
+    out = []
+    if live < want and _t(now) >= _t(deadline):
+        out.append(f"{live}/{want} live at the {deadline} deadline")
+    if not any(b.get("goal") == "dev_green" and b.get("state") not in ("DONE", "BLOCKED") for b in builders):
+        out.append("no builder on getting dev green")
+    out += [f"reply missing {k}" for k in ("live", "dev_merge_eta", "rc_eta") if not reply.get(k)]
+    if reply.get("live") and reply["live"] != f"{live}/{want}":
+        out.append(f"reply says {reply['live']}, actual {live}/{want}")
+    return out
