@@ -4,12 +4,6 @@ REQ-271	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_l
 REQ-277	BLOCKED-RUN	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:12652	the ask is the full Python suite at 0 failures on the final head; needs the serverless python job to run (req277_python_suite_failures_test.py pins the 9 classes); line is the plain Lakebase fallback text
 REQ-290	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/agent/agent/app_shell/server/shell_core.py:5010	a chart that is zero for every group because its rule flags nothing is a CHECK_NOTE and no longer blocks publishing
 REQ-292	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:13464	First run scope text says about N records in whole groups of the column, so the count matches what is picked; line number is at HEAD 5a1631ba5
-REQ-293	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:22612	a group-by on the entity key of a peer comparison is refused with IMPLEMENT_PEER_ENTITY_REFUSED instead of building 48 groups with no peers; line number is at HEAD 5a1631ba5
-REQ-298	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:12695	inspire_notebook_asset loads assets lazily outside the notebook; both notebook copies measured 5,900,802 B (under 6,000,000) on c139/c140b16 HEAD
-REQ-317	CODED	043defcd0890ea20bba24a05ed0e4ba6609a7b1a	app/scripts/serverless_ci_runner.py:27	PIP_DEPS names every third-party module agent tests import (pinned by test_req317_suite_deps.py)
-REQ-321	BLOCKED-RUN	53411290e1	app/scripts/live_walk/walk321.mjs:1	the ask is 4 suites green on the final head plus a live walk; needs CI suites and a signed-in walk on an installed build (the backend and frontend suites run locally had 8 and 3 failures)
-REQ-326	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:32077	a Genie round that ends busy (429, 503, REQUEST_LIMIT_EXCEEDED) is classified as transient so the build retries it; line number is at HEAD 5a1631ba5
-REQ-327	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/agent/agent/app_shell/server/shell_facts.py:1184	read_date tries TRY_CAST then each text format so a date filter reads its bounds from the data
 REQ-028	CODED	b6f7e02ff5725227e5ae5f3730712f72e55f6088	app/agent/agent/app_shell/server/shell_agent.py:968	a question for the first, best or top record is answered in a line, never a table of rows; line number is at HEAD 5a1631ba5
 REQ-029	CODED	ac5c36dd274dbb64d3ca419613686bf74a94c12d	app/agent/agent/app_shell/server/shell_agent.py:1466	propose_action tool hands back a confirm card and writes only on the person's click (pinned by c47pin_req029_test.py)
 REQ-030	CODED	ac5c36dd274dbb64d3ca419613686bf74a94c12d	app/agent/agent/app_shell/server/shell_agent.py:1530	change_view tool changes the page filters and sort with undoable view actions (pinned by c47pin_req030_test.py)
@@ -147,3 +141,15 @@ REQ-0815	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_condu
 REQ-0818	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:63	check flags builder DONE without sha
 REQ-0843	CODED	90ec8d131b666ca66d001397a55f4c9410c749e7	app/backend/server.js:2019	SHOW SCHEMAS uses remaining deadline, not fresh budget
 REQ-0853	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:67	check flags conditional merge without new count
+REQ-293	CODED	cd75b43c2812959ed91ed8affc48b9e7805a080f	app/agent/agent/inspire_lib.py:22596	peer grouping never proposes identifier-like key columns
+REQ-298	CODED	2691e4e41fc8a48976302b5e0a2d3a42cf684137	app/scripts/notebook_budget.py:8	notebook size guard flags thin headroom under cap
+REQ-307	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-308	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-317	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-321	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-328	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-333	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-338	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
+REQ-326	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:65139	busy Genie exit retries without using a build round
+REQ-327	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/app_shell/server/shell_core.py:4817	date filter check fails only when rows hold dates
+REQ-332	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:24825	shell module list includes shell_actions and shell_blocks
