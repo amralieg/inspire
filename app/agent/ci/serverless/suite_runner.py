@@ -1,13 +1,12 @@
 # Databricks notebook source
 # COMMAND ----------
-import subprocess, tarfile, sys, os
+import subprocess, tarfile, sys, os, tempfile
 dbutils.widgets.text("workdir", "")
 dbutils.widgets.text("shard", "0")
 dbutils.widgets.text("shards", "1")
 w = dbutils.widgets.get("workdir")
 shard, shards = int(dbutils.widgets.get("shard")), int(dbutils.widgets.get("shards"))
-d = "/tmp/inspire_suite_%d" % shard
-os.makedirs(d, exist_ok=True)
+d = tempfile.mkdtemp(prefix="inspire_suite_%d_" % shard)
 tarfile.open(w + "/src.tgz").extractall(d)
 sys.path.insert(0, d + "/app/agent/ci/serverless")
 import suite_lib
