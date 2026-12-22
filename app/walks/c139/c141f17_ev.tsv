@@ -1,6 +1,12 @@
-REQ-1062	CODED	789b79986	app/scripts/governor_check.py:12	flags deadline passing with no feature DONE
-REQ-1068	CODED	343b4aa61	app/scripts/governor_check.py:19	flags short builder pool or builder off feature/High rows
-REQ-1069	CODED	a2e323629	app/scripts/governor_check.py:31	flags open rows without ETA or ETA past finish date
-REQ-1076	CODED	05d4c1200	app/scripts/governor_check.py:46	flags stale beat, unnamed builders, too few closes
-REQ-1089	CODED	e03ad1370	app/scripts/governor_check.py:60	flags silent session, idle slots, no feature on dev
-REQ-1112	CODED	5877babe2	app/agent/agent/inspire_lib.py:39932	discovery table profiling runs in parallel workers
+REQ-0867	CODED	9ae59f742	app/scripts/governor_check.py:71	flags 3+ lookups not sent as one haiku scout call
+REQ-0868	CODED	4abb4b6be	app/scripts/governor_check.py:76	flags Opus on any task but gate-failed-twice
+REQ-0869	CODED	bf5a4f93d	app/scripts/governor_check.py:85	flags new-failure count not posted by deadline
+REQ-0870	CODED	d227f34d5	app/scripts/governor_check.py:92	flags ended queued walk unread or builder restart
+REQ-0873	CODED	99ec31fc5	app/scripts/governor_check.py:105	flags over six walks, bad spread, missing burn post
+REQ-0876	CODED	f5cefd769	app/scripts/governor_check.py:113	flags session due to close still live
+REQ-0878	CODED	0e4ad8e98	app/scripts/governor_check.py:121	answers M3 feasibility; flags missing opus spend, M1 posts
+REQ-0880	CODED	b87e3ce64	app/scripts/governor_check.py:131	flags INTERNAL_ERROR with no scratch rerun, missing M1 posts
+REQ-0886	CODED	3fbb81f90	app/scripts/governor_check.py:136	flags no haiku share, burn over cap, close without SHA
+REQ-0888	CODED	5c100ed3f	app/scripts/governor_check.py:146	flags burn over cap with no builder paused
+REQ-0889	CODED	255a4331c	app/scripts/governor_check.py:155	flags failure without fix or defect, rerun without fix
+REQ-0890	CODED	bab560d71	app/scripts/governor_check.py:169	flags over 30 minutes between beats
