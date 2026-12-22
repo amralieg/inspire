@@ -22,3 +22,15 @@ REQ-131	CODED	e80ada8d6	app/backend/lib/permissionError.js:50	the required GRANT
 REQ-132	CODED	44e1a77bc	app/installer/inspire_setup.py:1511	the installer's third setting: consent line and one read GRANT per picked catalog
 REQ-134	BLOCKED-AMR	-	app/installer/inspire_setup.py:1511	owner decision: the two-releases ask is an open release-process request (rc.1 was cut instead); its parts are covered by REQ-119, REQ-121 and REQ-132; confirm it is closed
 REQ-135	BLOCKED-AMR	-	app/backend/test/fx116NoAgentDocuments.test.js:1	owner decision: PDF and Excel by default per Discover run was replaced by the Strategy Docs wizard (REQ-503); confirm the ask is closed or restore it
+REQ-587a	CODED	0922f685d	app/frontend/src/lib/runPlanner.js:8	RECOMMENDED_RUNS is the recommended default the guided wizard selects; REQ-830 later changed the count from top 2 to 3
+REQ-589	CODED	338df7a80	app/frontend/src/lib/classifyTree.js:1	pure logic of the classification tree step the wizard W4 builds on
+REQ-590	CODED	f99de2c25	app/backend/lib/runSummary.js:30	firstUseCaseAt gives when the first use case reached the Monitoring board; the per-version TTFUC comparison itself is a report
+REQ-592	CODED	dfbd81a89	app/backend/lib/runPlans.js:68	ledgerStatement reads the session's cache read and write tokens for the prompt-cache hit and saved line
+REQ-593a	CODED	88fd5ef34	app/agent/agent/inspire_lib.py:5218	PERSON_READS holds the metadata snapshot the App read as the signed-in person
+REQ-593e	CODED	0a4a43a06	app/agent/agent/inspire_lib.py:8326	a table the person's token cannot read is never profiled by the job
+REQ-594	CODED	e8437fca8	app/frontend/src/lib/valueFormula.js:50	formulaOf builds the value formula of each driver as words from its inputs
+REQ-594k	CODED	f9f42c6cf	app/frontend/src/lib/consultantSaved.js:1	consultantSaved gives how much the run saved against consultant cost
+REQ-595	CODED	3cf2a58aa	app/frontend/src/lib/reviewFigures.js:247	compareNullsLast sorts by value with missing values last; REQ-595b counting is at :255
+REQ-596	CODED	3ef009437	app/backend/lib/capabilityCheck.js:76	createCapabilityCheck reads what the App and builder may create, so the wizard validates before the user picks everything
+REQ-AUD-02	CODED	370252c37	app/frontend/src/lib/runTimeEstimate.js:1	the time estimate each suggested run shows; the run plan rows are RunsPlanStep.jsx
+REQ-AUD-03	CODED	0a4a43a06	app/agent/agent/inspire_lib.py:8326	an unreadable table is never profiled; the never-write-customer-data half is the metadata-only guard test v120
