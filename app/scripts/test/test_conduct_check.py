@@ -41,6 +41,17 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
         self.assertEqual(C.violations(events, merge_ci=True), [])
 
+    # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
+    def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
+        events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]
+        self.assertEqual(C.violations(events, rewalk=["REQ-800", "REQ-UPG-01"]),
+                         ["REQ-UPG-01: no install after the merge at 2026-12-14T13:30Z", "REQ-UPG-01: no walk after the merge at 2026-12-14T13:30Z"])
+
+    def test_must_keep_a_walk_before_the_merge_does_not_count(self):
+        events = [{"t": "2026-12-14T13:00Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:05Z", "kind": "walk", "id": "REQ-800"}, {"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}]
+        self.assertEqual(len(C.violations(events, rewalk=["REQ-800"])), 2)
+        self.assertEqual(C.violations([{"t": "2026-12-14T13:00Z", "kind": "install", "id": "REQ-800"}], rewalk=["REQ-800"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()

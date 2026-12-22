@@ -33,8 +33,22 @@ def unmerged_after_ci(events):
             if e.get("kind") == "ci_clean" and not any(i == e["id"] and t >= when(e["t"]) for i, t in merges)]
 
 
-def violations(events, dues=(), busy=0, merge_ci=False):
-    return missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
+def unwalked_after_merge(events, ids):
+    merged = [when(e["t"]) for e in events if e.get("kind") == "merge"]
+    if not merged:
+        return []
+    last = max(merged)
+    out = []
+    for step in ("install", "walk"):
+        for i in ids:
+            if not any(e.get("kind") == step and e.get("id") == i and when(e["t"]) > last for e in events):
+                out.append(f"{i}: no {step} after the merge at {last.strftime('%Y-%m-%dT%H:%MZ')}")
+    return out
+
+
+def violations(events, dues=(), busy=0, merge_ci=False, rewalk=()):
+    return (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
+            + unwalked_after_merge(events, rewalk))
 
 
 def strike_line(events, dues):
@@ -46,7 +60,8 @@ def main(argv):
     events = [json.loads(l) for l in open(argv[1]) if l.strip()]
     dues = [tuple(a[6:].split(",")) for a in argv[2:] if a.startswith("--due=")]
     busy = next((int(a[7:]) for a in argv[2:] if a.startswith("--busy=")), 0)
-    bad = violations(events, dues, busy, "--merge-ci" in argv)
+    rewalk = [a[10:] for a in argv[2:] if a.startswith("--rewalk=")]
+    bad = violations(events, dues, busy, "--merge-ci" in argv, rewalk)
     print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
     return 1 if bad else 0
 
