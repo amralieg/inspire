@@ -5140,7 +5140,8 @@ def parse_table_scopes(text, view_database="", view_tag="") -> dict:
             label = f"Table Scope for {table_name}, filter {index}"
             column = str((row or {}).get("column") or "").strip()
             op = str((row or {}).get("op") or "").strip().lower()
-            values = [str(v).strip() for v in (row or {}).get("values") or []]
+            raw = (row or {}).get("values")
+            values = [str(v).strip() for v in ([raw] if isinstance(raw, (str, int, float)) and not isinstance(raw, bool) else raw or [])]
             if not column:
                 raise ValueError(f"{label} needs a column")
             if op not in TABLE_SCOPE_OP_VALUES:
@@ -7082,6 +7083,14 @@ def joined_dataset_line(evidence, label):
     parts = [inspire_plural(record["profile"].get("rows", 0), "row")]
     parts += profile_column_parts(record["profile"], lambda column: names.get(str(column).lower(), column))
     return f"- joined dataset `{label}` (linked by the person's joins, read once): " + "; ".join(parts)
+
+def use_case_joined_dataset(tables, groups) -> str:
+    named = {".".join(str(t).replace("`", "").lower().split(".")[-3:]) for t in tables or []}
+    for group in groups or []:
+        members = sorted(".".join(key) for key in group)
+        if len(members) > 1 and sum(m in named for m in members) > 1:
+            return " + ".join(m for m in members if m in named)
+    return ""
 
 JOINED_DATASET_MAX_ROW_FACTOR = 3  # REQ-373: a joined group's join may multiply the anchor's rows by at most this factor
 
@@ -12699,7 +12708,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a31e9fa468ef5f24d21b28372e4b06b83857b78f3ca37c2530061f0c70a27e10", "size": 2055212}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "f6a1885f8aa7101057b910e62e17668f2b3cbe91d2a02ac62bb296e1f03f88f4", "size": 2055384}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -51177,6 +51186,9 @@ Only include entries for subdomains that need renaming. Start your response with
             if getattr(getattr(self, "data_loader", None), "_person_relations", None):
                 # REQ-373: a joined dataset is named once: two spellings of one table in Tables Involved list it once.
                 resolved = list(dict.fromkeys(resolved))
+                joined = use_case_joined_dataset(resolved, self.data_loader.joined_groups())
+                if joined:
+                    uc["Joined Dataset"] = joined
             raw_parts = [p.strip().lower() for p in str(uc.get("Tables Involved") or "").split(",") if p.strip()]
             if raw_parts != [r.lower() for r in resolved]:
                 uc["Tables Involved"] = ", ".join(resolved)
