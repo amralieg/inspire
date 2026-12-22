@@ -80,6 +80,12 @@ def stall_check(d):
         out.append("no verified feature merged by the deadline")
     return out
 
+@rule("walk_followups")
+def walk_followups(d):
+    need = {"FAILED": "diagnose", "SUCCESS": "read"}
+    return ["%s %s needs a %s follow-up" % (r["id"], r["state"], need[r["state"]]) for r in d["runs"]
+            if r["state"] in need and d["followups"].get(r["id"]) != need[r["state"]]]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
