@@ -10,3 +10,13 @@ class Opus(unittest.TestCase):
 
     def test_at_cap_passes(self):
         self.assertFalse(cc.opus_over_cap(8.0))
+
+
+class Cutoff(unittest.TestCase):
+    # REQ-0880: the M1 compare result is posted by the hard cutoff (HH:MM, same day).
+    def test_unposted_or_late_flagged(self):
+        self.assertTrue(cc.cutoff_missed(None, "18:00"))
+        self.assertTrue(cc.cutoff_missed("18:05", "18:00"))
+
+    def test_on_time_passes(self):
+        self.assertFalse(cc.cutoff_missed("17:58", "18:00"))
