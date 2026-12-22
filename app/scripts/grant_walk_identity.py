@@ -2,6 +2,7 @@
 """REQ-822: print the read grants a walk identity needs on scale-fixture catalogs, so no grant is ever made by hand.
 
 Usage: python3 scripts/grant_walk_identity.py [--app] PRINCIPAL CATALOG [CATALOG...]
+--answers PRINCIPAL TABLE prints SELECT and MODIFY on that one answers table only (REQ-0976).
 --app prints the plan for the App's service principal (REQ-1116): its source check also needs USE CATALOG and READ METADATA.
 Prints one GRANT statement per line (run them in a SQL editor as a catalog owner). Offline; touches nothing.
 """
@@ -21,7 +22,17 @@ def app_grant_plan(principal, catalogs):
     return [f"GRANT {', '.join(APP_READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
 
+def answers_grant_plan(principal, table):
+    return [f"GRANT {g} ON TABLE {table} TO `{principal}`" for g in ("SELECT", "MODIFY")]
+
+
 def main(argv):
+    if argv and argv[0] == "--answers":
+        if len(argv) != 3:
+            print(__doc__)
+            return 2
+        print("\n".join(answers_grant_plan(argv[1], argv[2])))
+        return 0
     app = bool(argv) and argv[0] == "--app"
     argv = argv[1:] if app else argv
     if len(argv) < 2:
