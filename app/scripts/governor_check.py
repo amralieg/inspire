@@ -514,3 +514,29 @@ def status_file_fresh_violations(files, now, max_age_min=30):
         elif (_t(now) - _t(f["updated_at"])).total_seconds() > max_age_min * 60:
             out.append(f"{name} status file older than {max_age_min} min")
     return out
+
+
+def run_checks(state):
+    out = []
+    for name, args in state.items():
+        fn = globals().get(name)
+        if not name.endswith("_violations") or not callable(fn):
+            out.append(f"{name}: unknown check")
+            continue
+        out += [f"{name}: {v}" for v in (fn(*args) or [])]
+    return out
+
+
+def main(argv=None, emit=print):
+    import json
+    import sys
+    path = (argv if argv is not None else sys.argv[1:])[0]
+    with open(path) as fh:
+        found = run_checks(json.load(fh))
+    for line in found:
+        emit(line)
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
