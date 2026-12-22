@@ -8,6 +8,9 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
+import { createLimiter, queuedListing } from '../lib/listQueue';
+
+const COLUMN_LIMIT = createLimiter(6); // REQ-793: a filter applied to thousands of tables reads their columns at most 6 at a time
 import { termOf, hitRowsOf, nameParts } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
@@ -292,7 +295,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   // The columns of one table, read once. A failure is kept on the table (a metric view is named as one, see the effect below).
   const loadColumns = (table) => {
     if (!pending.current[table]) {
-      pending.current[table] = apiFetch(`/api/inspire/implement/columns?${browseQuery(warehouseId, table)}`)
+      pending.current[table] = queuedListing(COLUMN_LIMIT, () => apiFetch(`/api/inspire/implement/columns?${browseQuery(warehouseId, table)}`))
         .then((d) => {
           const columns = d.columns || [];
           setColumnsOf((prev) => ({ ...prev, [table]: { columns, keys: d.primary_keys || [] } }));
