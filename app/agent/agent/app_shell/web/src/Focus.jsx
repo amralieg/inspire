@@ -6,7 +6,7 @@ import { genieAnswer, genieOn } from './genieAsk.js';
 import { guideOf } from './guide.js';
 import { StepBody } from './GuidedAnswer.jsx';
 import { GenieMark } from './icons.jsx';
-import { actionValues, choicesOf, fillAnswer, FOCUS_MODE, NOTE_FIELDS, queueOf, stepsOf, summaryOf } from './focus.js';
+import { actionValues, choicesOf, fillAnswer, FOCUS_MODE, NOTE_FIELDS, queueOf, stepLabel, stepsOf, summaryOf } from './focus.js';
 import { useMyView } from './MyView.jsx';
 import { motionOf } from './onboarding.js';
 import { windowParams } from './prefs.js';
@@ -282,7 +282,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
     <section className="focus" data-focus aria-label="One by one">
       <header className="focus-head">
         <span className="focus-count" data-focus-count>Item {at.i + 1} of {items.length}</span>
-        <ol className="focus-dots" data-focus-dots aria-label="Steps">
+        <ol className="focus-dots" data-focus-dots aria-label={stepLabel(steps, at.step)}>
           {steps.map((s, n) => <li key={s.id} data-dot aria-current={n === at.step ? 'step' : undefined} className={n <= at.step ? 'is-on' : ''} />)}
         </ol>
       </header>
