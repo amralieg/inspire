@@ -1,12 +1,12 @@
-REQ-782	CODED	b88b7af26b745649e13324c88c1d1816ee94d9fe	app/frontend/src/components/value/StepAdjustments.jsx:23	customer factors step named, additive or multiplier choice
-REQ-790	CODED	0e8eb18c9294fc9a7f63716375e9399c2e50a252	app/frontend/src/components/ValueDrivers.jsx:46	currency picker removed from value assumptions panel
-REQ-792	CODED	4cf6a50129765e0b5e7ccacc58c3bdc9f0264a43	app/frontend/src/pages/LaunchPage.jsx:1281	optional profile load failure shown as neutral status
-REQ-795	CODED	2b42ac39a045e424c56464b57fad104519988686	app/frontend/src/components/RequestAccessBar.jsx:74	request access posts through API, page opens only on click
-REQ-796	CODED	a4e2eaeb16ce10e2fd29635b7d1005d4b51dbb30	app/frontend/src/components/RequestAccessBar.jsx:84	Try again sits beside Request Access
-REQ-1102	CODED	c95dd90ef44876e1453faaeb3862c85a87c10ea5	app/backend/lib/ucReads.js:282	unreadable existing table answers ask owner for SELECT; existing code
-REQ-1535	CODED	e54411787f5c50bda940f22b682c3d59af50eca9	app/agent/agent/dbx_inspire_ai_agent.ipynb:50059	deep value and full text run bounded concurrent; existing code
-REQ-1536	CODED	68ecbedf20c308ef5c72104802fe63e12f7fe114	app/frontend/src/ThemeContext.jsx:16	saved theme paints html class on first render
-REQ-1537	CODED	87e6529fee790d64755d72989193e47eba84ced5	app/frontend/src/lib/docgen/agentPptx.js:278	diagram fills 80 percent of its own slide; existing code
-REQ-1538	CODED	e70c249ec69266218ff20c7dab849b49017b11ff	app/frontend/src/lib/docgen/agentPdf.js:792	PDF diagram full width, over 45 percent page height; existing
-REQ-1539	CODED	6e12b81d2559448b1984983d45524428df452024	app/frontend/src/lib/docgen/storyParts.js:122	executive summary keeps scope and top domains
-REQ-1552	CODED	161c42a1f32275209a10bfc257d24efdc53e431e	app/frontend/src/lib/valueBulk.js:47	progress count includes extra rows, matches top box
+REQ-1225	CODED	3fdf8e1c89afd57a3074c277a97959104eaf225b	app/scripts/test_assertion_guard.py:37	flags removed test assertions with no equal added
+D-44	CODED	b07a7c9bb905bc97c97a234b6404f6c1f2bfdb58	app/scripts/merge_decided_tests_guard.py:38	flags merge result differing from decided tests
+REQ-1338	CODED	19800c0b6747b198b99ac66e26783978d9a21e41	app/scripts/superseded_open_check.py:19	flags superseded duplicate rows still open
+REQ-1045	CODED	eacd8b4adeae162e07d29c845c16d082c2dbc930	app/scripts/feature_done_deadline_check.py:27	flags too few features DONE at deadline
+REQ-1306	CODED	7833a9bfeb3423cbcb55c17350ee2dfa940ac1a1	app/scripts/blocked_tsv_check.py:22	flags BLOCKED lines lacking cited reason or ask item
+REQ-1332	CODED	feae7960f69db62ff7edaf6ad2f6210b21eeba03	app/scripts/blocked_relay_check.py:13	flags BLOCKED relay without cite, R-step FAIL without dispatch
+REQ-0811	CODED	f6c3b5e6ec9ffc2e0b48c0557b26b1467f0b4802	app/scripts/beat_report_check.py:17	flags beat lacking measured ETA, disk or burn
+REQ-0815	CODED	2a354d41b28b29b49edde1e3c77480a074b20513	app/scripts/report_open_defect_check.py:9	flags open High report without continuing builder
+REQ-369	CODED	00c7f9e14d08f9497912fa1f9fe37163bc6b3976	app/frontend/src/components/DataFilters.jsx:493	column search capped at 40 tables with note
+REQ-100	CODED	55864444744dfe07fe7a63562dec844f5e00e017	app/frontend/src/lib/tableScope.js:233	Data step lists per-source filter counts, edit link
+REQ-179	CODED	2d2a186b7fa7a85c776d6f430f552b98464f5937	app/scripts/merge_notebook_guard.py:31	merge guard compares decoded cell source, gates unparsable cells
+REQ-045	CODED	9c9505f16bed8c31a7f46a2587637198a0662426	app/agent/agent/inspire_lib.py:65462	add-column result check matches spaced column names
