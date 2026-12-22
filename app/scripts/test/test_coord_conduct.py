@@ -76,3 +76,9 @@ class RefillGaps(unittest.TestCase):
 class Unchecked(unittest.TestCase):
     def test_merge_ci_and_mvp_run_must_be_checked(self):
         self.assertEqual(coord_conduct.unchecked_runs(["merge6-ci", "mvp"], ["mvp"]), ["merge6-ci"])
+
+
+class Tick(unittest.TestCase):
+    def test_tick_must_end_at_target(self):
+        self.assertEqual(coord_conduct.tick_shortfall(13, 14), 1)
+        self.assertEqual(coord_conduct.tick_shortfall(14, 14), 0)
