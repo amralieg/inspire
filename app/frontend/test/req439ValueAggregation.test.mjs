@@ -64,3 +64,22 @@ test('REQ-439 must-keep: a card has a "How we got this number" view whose parts 
   assert.match(out, /= \$2M/);
   assert.match(out, /3 of 3 groups covered/);
 });
+
+test('REQ-439 must-fail: a planted valueTotals.js whose mergeRuns drops the runs does not reach the all-runs total', async () => {
+  const d = mkdtempSync(path.join(os.tmpdir(), 'req439m-'));
+  const out = path.join(d, 'm.cjs');
+  await build({
+    stdin: { contents: "export { runOf, mergeRuns } from '../backend/lib/valueTotals.js';", resolveDir: root, loader: 'js', sourcefile: 'm.js' },
+    plugins: [{ name: 'plant', setup(pb) { pb.onLoad({ filter: /valueTotals\.js$/ }, (a) => {
+      const src = readFileSync(a.path, 'utf8');
+      const planted = src.replace('return { totals: totalsOf(countable(all).counted), ...counts };', 'return { totals: totalsOf([]), ...counts };');
+      assert.notEqual(planted, src, 'the plant must change the module');
+      return { contents: planted, loader: 'js' };
+    }); } }],
+    bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', loader: { '.json': 'json' },
+  });
+  const m = createRequire(import.meta.url)(out);
+  rmSync(d, { recursive: true, force: true });
+  const bad = m.mergeRuns([one.run, two.run], [one.use_cases, two.use_cases]);
+  assert.notEqual(bad.totals[0]?.amount, 6e6);
+});
