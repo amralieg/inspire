@@ -24,6 +24,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
         self.assertEqual(C.strike_line(events, [("status", "REQ-425", "2026-12-14T13:30Z")]), "")
 
+    # REQ-0954: six builders stay busy while work is queued.
+    def test_must_fail_fewer_than_six_live_builders_with_work_queued_is_flagged(self):
+        events = [{"t": "2026-12-14T12:35Z", "kind": "builders", "live": 4, "queued": 3}, {"t": "2026-12-14T12:40Z", "kind": "builders", "live": 6, "queued": 3}]
+        self.assertEqual(len(C.violations(events, busy=6)), 1)
+
+    def test_must_keep_an_empty_queue_needs_no_builders(self):
+        self.assertEqual(C.violations([{"t": "2026-12-14T12:35Z", "kind": "builders", "live": 2, "queued": 0}], busy=6), [])
+
 
 if __name__ == "__main__":
     unittest.main()

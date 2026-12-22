@@ -22,8 +22,13 @@ def missed_deadlines(events, dues):
     return out
 
 
-def violations(events, dues=()):
-    return missed_deadlines(events, dues)
+def underfilled(events, want):
+    return [f"{e['t']}: {e.get('live', 0)} builders live with {e['queued']} queued, want {want}" for e in events
+            if e.get("kind") == "builders" and e.get("queued", 0) > 0 and e.get("live", 0) < want]
+
+
+def violations(events, dues=(), busy=0):
+    return missed_deadlines(events, dues) + (underfilled(events, busy) if busy else [])
 
 
 def strike_line(events, dues):
@@ -34,7 +39,8 @@ def strike_line(events, dues):
 def main(argv):
     events = [json.loads(l) for l in open(argv[1]) if l.strip()]
     dues = [tuple(a[6:].split(",")) for a in argv[2:] if a.startswith("--due=")]
-    bad = violations(events, dues)
+    busy = next((int(a[7:]) for a in argv[2:] if a.startswith("--busy=")), 0)
+    bad = violations(events, dues, busy)
     print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
     return 1 if bad else 0
 
