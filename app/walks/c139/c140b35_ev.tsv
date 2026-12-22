@@ -125,3 +125,9 @@ REQ-1058	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code
 REQ-1059	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
 REQ-1063	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
 REQ-1064	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
+REQ-444-contract	BLOCKED-RUN	-	app/frontend/src/pages/ResultsPage.jsx:594	all-runs read already coded and pinned at startTotals.test.js:136; walked live on hz20r3
+REQ-462	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPages.jsx:314	Excel column list step already coded; walk d3e8b1a94 passed
+REQ-464	BLOCKED-RUN	-	app/frontend/src/components/ValueBox.jsx:84	glowing calculating box coded with CSS at index.css:778; walk passed
+REQ-472	BLOCKED-RUN	-	app/backend/lib/valueReview.js:30	value capped by business share, title coded at valueLabels.js:31; walked
+REQ-473	BLOCKED-RUN	-	app/frontend/src/lib/moneyParts.js:2	by-group, movement and sign questions already removed; walked on both viewports
+REQ-474	BLOCKED-RUN	-	app/backend/lib/valueCasePlan.js:245	economic trend factors already coded in the plan; walked live
