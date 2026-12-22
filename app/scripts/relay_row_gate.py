@@ -52,6 +52,12 @@ def redispatch_open(r):
     return 're-dispatch' in r['title'] and r['state'] == 'OPEN' and 'In Progress' in r['rest']
 
 
+@rule("REQ-1359")
+def partial_without_successor(r):
+    """a partial walk report names the walk dispatched to finish it"""
+    return 'partial' in r['title'] and 'dispatched' not in r['rest']
+
+
 # RULES-END
 
 
