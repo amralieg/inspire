@@ -6,3 +6,5 @@ cd "$(dirname "$0")/.."
 node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
+# REQ-0809, REQ-0812, REQ-1278, REQ-1347: when RELAY_REPORT names a relay report file, every relay gate must pass on it.
+if [ -n "${RELAY_REPORT:-}" ]; then python3 scripts/relay_report_check.py --report "$RELAY_REPORT"; fi

@@ -10,3 +10,7 @@ SKIP REQ-276 DONE Medium deferred D-G46-7
 SKIP REQ-314 DONE Medium deferred D-G46-7
 SKIP REQ-341 DONE Medium deferred D-G46-7
 SKIP REQ-349 DONE Medium deferred D-G46-7
+SELFCHECK REQ-0809 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
+SELFCHECK REQ-0812 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
+SELFCHECK REQ-1278 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
+SELFCHECK REQ-1347 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
