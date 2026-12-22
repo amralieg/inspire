@@ -82,3 +82,9 @@ class Tick(unittest.TestCase):
     def test_tick_must_end_at_target(self):
         self.assertEqual(coord_conduct.tick_shortfall(13, 14), 1)
         self.assertEqual(coord_conduct.tick_shortfall(14, 14), 0)
+
+
+class TickExcess(unittest.TestCase):
+    def test_tick_must_not_exceed_target(self):
+        self.assertEqual(coord_conduct.tick_excess(16, 14), 2)
+        self.assertEqual(coord_conduct.tick_excess(14, 14), 0)

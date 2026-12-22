@@ -64,3 +64,7 @@ def unchecked_runs(required, checked):
 
 def tick_shortfall(live_after_tick, target):
     return max(0, target - live_after_tick)
+
+
+def tick_excess(live_after_tick, target):
+    return max(0, live_after_tick - target)
