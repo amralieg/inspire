@@ -129,3 +129,15 @@ REQ-1334	CODED	28471055cda66bfc5ef5418da27dd1f2125903fb	app/scripts/conduct_chec
 REQ-1480	CODED	a1953cc71da9e1d7895a3270926a8a7d792a667a	app/scripts/serverless_ci.py:97	CI env installs from wheelhouse with no package repository
 REQ-1555	CODED	714c6b914d1baaea928dfc3d9ec75330aa6c35ac	app/frontend/src/components/monitor/StageDurationsDialog.jsx:22	stage time counts only gaps under idle limit; existing code
 REQ-344	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/pages/ImplementWizard.jsx:2531	early Build button names kept defaults beforehand; existing code
+REQ-456-status	CODED	d186f960e7dbf224f610efd62e1869d97a74e20c	app/installer/inspire_setup.py:1801	Grants account users USE CATALOG and USE SCHEMA on catalogs
+REQ-531	CODED	0e9fab44bf51f97657407db2bf6c31693a6c8068	app/agent/agent/app_shell/server/shell_core.py:1381	Direction-aware population summary returns structured compared
+REQ-532	CODED	7ca80593c148a81d3aab0ff6126311fe49750556	app/agent/agent/app_shell/server/shell_core.py:1903	Money label chosen by kind and sign
+REQ-594h	CODED	5aee5516a29c51aa2cdabf6b4875757e26a8f8aa	app/frontend/src/lib/valueBulk.js:131	Saves default-assumption value when no model plan exists
+REQ-594i	CODED	87546a08c8ec0923193966cea3d7f682dda17483	app/frontend/src/lib/valueLedger.js:14	Value sum uncapped; display cap and ceiling removed
+REQ-595b	CODED	541f69668a2a22c160f718bde118cf276034ae12	app/frontend/src/lib/implementWizard.js:3413	MVP built count returns only live succeeded bucket
+REQ-0821	CODED	e749a72352d810a0202d2e70c082d7bffa80cb06	app/scripts/conduct_check.py:157	Flags TTFUC median not below prior
+REQ-0841	CODED	038d11fdd2bd3acca1e8095e1f10940fef51bee7	app/scripts/conduct_check.py:162	Flags 403 rerun not re-dispatched when App free
+REQ-1111	CODED	96dda426f24737f53862c73c9e20bddd6b6c74e6	app/scripts/conduct_check.py:166	Flags blocked walk not re-dispatched on serverless runner
+REQ-1121	CODED	c353050507e9328d1db80b3b4069d964e2cfdc37	app/scripts/conduct_check.py:170	Flags failed or blocked walk without diagnosis
+REQ-1123	CODED	a5ab4603f63f094916c2d7444afe4045e563adf7	app/scripts/conduct_check.py:174	Flags fixture revoked after walk start
+REQ-1146	CODED	4c807efa063635e42e0d812d5c20616f6843912b	app/scripts/conduct_check.py:179	Flags blocked builder decision with no recorded D-id
