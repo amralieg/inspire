@@ -100,6 +100,8 @@ def violations(state):
             out.append(f"REQ-1311 report {r.get('name')} found a product defect with no ledger row")
         if r.get("cleanup_owed") and not r.get("cleanup_listed"):
             out.append(f"REQ-1311 report {r.get('name')} owes cleanup that is not listed")
+    if any(r.get("status") == "done" for r in state.get("reports", [])) and state.get("free_slots", 0) > 0 and state.get("backlog", 0) > 0 and not state.get("refill_dispatched"):
+        out.append("REQ-1312 builders finished, slots are free and work waits, but no refill was dispatched")
     return out
 
 
