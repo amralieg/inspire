@@ -240,3 +240,13 @@ class Checkpoint1186(unittest.TestCase):
     def test_complete_on_time_passes(self):
         self.assertEqual(cc.checkpoint_gaps({"features_done_of_463": 1, "rc_eta": 1}, 20, 30), [])
 
+
+
+class Green0935(unittest.TestCase):
+    # REQ-0935: whatever is green is merged.
+    def test_green_unmerged_flagged(self):
+        self.assertEqual(cc.green_unmerged([{"id": "a", "green": True}, {"id": "b", "green": True, "merged": True}]), ["a"])
+
+    def test_red_or_merged_pass(self):
+        self.assertEqual(cc.green_unmerged([{"id": "c"}]), [])
+
