@@ -104,3 +104,15 @@ REQ-075	CODED	8316122051	app/frontend/src/pages/ResultsPage.jsx:78	strategy-leve
 REQ-076	CODED	d49020af8a	app/frontend/src/lib/docgen/xlsxDoc.js:56	one Excel column per strategy level
 REQ-081	CODED	18ac23197e	app/agent/agent/app_shell/server/shell_core.py:2972	forecast/review route; plan-vs-actuals part not confirmed
 REQ-083	OPEN	-	-	no feedback-grant or installer-advice code found; not built
+REQ-063	OPEN	-	-	no built-App title code found; not built
+REQ-066	OPEN	-	-	bundle split not built; no node_modules to run tests
+REQ-086	CODED	e80ada8d6d	app/agent/agent/app_shell/web/src/Layouts.jsx:99	plan card count hidden when decided; weak cite
+REQ-090	OPEN	-	-	ledger says superseded; not built
+REQ-091	OPEN	-	-	no kind filter code found; not built
+REQ-095	CODED	8e3a0081c5	app/frontend/src/components/ValueTotalsPanel.jsx:167	Value across runs panel; ordering clause unverified
+REQ-096	CODED	d62c1b7406	app/frontend/src/components/RunMetrics.jsx:40	Not calculated badge on cards without value
+REQ-098	CODED	87546a08c8	app/frontend/src/pages/ResultsPage.jsx:465	renameUseCase in-place handler; icon clause unverified
+REQ-099	CODED	87546a08c8	app/agent/agent/app_shell/web/src/RecordForm.jsx:106	SaveButton shows busy state; weak cite
+REQ-155	OPEN	-	-	duplicated-name card text; not built
+REQ-166	OPEN	-	-	step-bar label count while loading; not built
+REQ-218	OPEN	-	-	Could not fix copy; not built
