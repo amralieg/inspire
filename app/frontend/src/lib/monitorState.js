@@ -153,6 +153,8 @@ export function isUnrecordedRefusal(error) {
   return error?.status === 403 && error?.body?.policy?.rule === 'recorded';
 }
 
+export const recordWaitMsFor = (launchedHere) => (launchedHere ? RUN_RECORD_WAIT_MS : 0);
+
 export function unrecordedWaitOver(firstRefusedAt, now, waitMs = RUN_RECORD_WAIT_MS) {
   return firstRefusedAt != null && now - firstRefusedAt >= waitMs;
 }
