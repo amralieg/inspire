@@ -30,3 +30,5 @@ REQ-1376	OPEN	-	-	no table-level owner filter found: appOfOtherInstall (inspireI
 REQ-1383	CODED	2b75958d08	app/backend/lib/scopeDomains.js:43	askJson retries the model call once on an empty or unparsable reply before answering, so domains/propose no longer returns 502 on the first bad reply; proved by req1383ProposeNo502.test.js
 REQ-1385	OPEN	-	-	no source change found for the W05 wizard links fix (6ccc75a3d only adds a cleanup list report); needs a builder with the failing W05 link from reports/c86/fixw05links4_result.md
 REQ-1392	BLOCKED-AMR	-	-	ledger records it SUPERSEDED as a duplicate of REQ-1407; owner confirms SUPERSEDED, no code belongs to this row
+REQ-135	BLOCKED-AMR	-	-	no default-both PDF and Excel code found in agent; owner decides if App documents (xlsxDoc.js) now replace it
+REQ-145	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:2017	needs live walk of card action row at 1440, 1280 and dark; no code change built
