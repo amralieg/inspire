@@ -137,7 +137,12 @@ def coordinator_silent(beat):
             if c.get("state") == "running" and (now - when(c["last_activity"])).total_seconds() > limit]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged, coordinator_silent]
+def ci_jobs_below_floor(beat):
+    floor = int(beat.get("ci_floor", 4))
+    return [f"REQ-1456 profile {p['name']} has {p['active_ci']} active CI jobs, {floor} wanted" for p in beat.get("profiles", []) if int(p.get("active_ci", 0)) < floor]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged, coordinator_silent, ci_jobs_below_floor]
 
 
 def check(beat):
