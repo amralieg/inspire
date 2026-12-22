@@ -210,3 +210,6 @@ export function calcNowWhy({ busy = false, calcWaiting = false, ready = false, f
   if (!ready) return !facts ? 'go/inspire is reading your data' : page === 'data' && !scopeDone ? 'Check your filter first' : 'Work out the value with the numbers so far';
   return !anyOn ? 'Tick a kind of value first' : 'Save these numbers as a provisional estimate';
 }
+
+// REQ-437: one kind of value ticked in or out of the estimate (the Kinds step and the Save step both call this).
+export const toggleKind = (answers, id) => ({ ...answers, drivers: { ...answers.drivers, [id]: { ...answers.drivers[id], on: !answers.drivers[id]?.on } } });

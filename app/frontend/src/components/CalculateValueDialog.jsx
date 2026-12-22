@@ -24,7 +24,7 @@ import StepAdjustments from './value/StepAdjustments.jsx';
 import StepStory from './value/StepStory.jsx';
 import usePreview from './valueWizard/usePreview.js';
 import { nameOfUseCase, trackingIdOf } from '../lib/useCaseFields';
-import { calcNowWhy } from '../lib/valueWizard.js';
+import { calcNowWhy, toggleKind } from '../lib/valueWizard.js';
 import { measureOfSaved } from '../lib/measureSettings.js';
 import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
@@ -165,7 +165,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   const edit = (fn) => { setError(''); setAnswers((a) => fn(a)); };
   const setInput = (id, askId, v) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], inputs: { ...a.drivers[id].inputs, [askId]: v } } } }));
-  const toggleDriver = (id) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], on: !a.drivers[id].on } } }));
+  const toggleDriver = (id) => edit((a) => toggleKind(a, id));
   const setFactor = (id, patch) => edit((a) => ({ ...a, economic_factors: { ...a.economic_factors, [id]: { ...a.economic_factors?.[id], ...patch } } }));
   const setCredit = (v) => edit((a) => ({ ...a, attribution_pct: v }));
   const setEconomics = (e) => edit((a) => ({ ...a, economics: e }));
@@ -396,7 +396,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {last && (
           <StepSave useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
-            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
+            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude} onToggleKind={toggleDriver}>
             {rangeWarn}
             {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}
             {done && <ValueHistory history={history} busy={busy} onUndo={undo} undoWhy={mayEdit ? '' : 'Only an owner of the use case, or an App manager, can go back to an earlier version.'} />}

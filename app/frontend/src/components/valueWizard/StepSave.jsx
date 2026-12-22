@@ -7,7 +7,7 @@ import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 
 // REQ-544, step 5: the terms, a read-only line per ticked kind with the total, the Accept tick and "Accept and save" (the one PUT). After the
 // save the same page shows the total and its status, and the children (range note, history with undo). Numbers are edited on the earlier steps.
-export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
+export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, onToggleKind, children }) {
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
@@ -22,12 +22,15 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
         <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
-          {driversOn(plan, answers).map((d) => {
-            const part = partOf(yearly, d.id);
+          {(onToggleKind && !saved ? plan.drivers : driversOn(plan, answers)).map((d) => {
+            const on = Boolean(answers.drivers[d.id]?.on);
+            const part = on ? partOf(yearly, d.id) : null;
             const how = (part?.inputs || []).map((i) => `${i.label} ${figureText(i.kind, i.value, answers.currency || yearly?.currency)}`).join('; ');
+            const onlyOne = on && driversOn(plan, answers).length === 1;
             return (
-              <li key={d.id} data-kind-amount-row={d.id} title={how || undefined}>
-                <span className="font-semibold">{kindLabel(d)}</span>: {part ? `${moneyText(unit, part.amount)} a year` : '...'}
+              <li key={d.id} data-kind-amount-row={d.id} title={how || undefined} className={on ? '' : 'text-text-tertiary'}>
+                {onToggleKind && !saved && <input type="checkbox" data-kind-include={d.id} aria-label={`Include ${d.label}`} checked={on} disabled={onlyOne} onChange={() => onToggleKind(d.id)} className="me-1 h-4 w-4 align-middle" />}
+                <span className="font-semibold">{kindLabel(d)}</span>: {!on ? 'left out' : part ? `${moneyText(unit, part.amount)} a year` : '...'}
               </li>
             );
           })}
