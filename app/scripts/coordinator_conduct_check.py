@@ -125,6 +125,11 @@ def refill_gap_violations(state):
     return [f"{live} live builders after the beat, refill target {target}"] if state.get('beat_done') and live < target else []
 
 
+def unarchived_done_builders(state):
+    return [f"builder {b.get('id')} is {b.get('state')} and still not archived after the beat" for b in state.get('builders', [])
+            if state.get('beat_done') and b.get('state') in ('DONE', 'BLOCKED', 'IDLE') and not b.get('archived')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -174,6 +179,8 @@ def main(argv=None):
         bad += [f'REQ-1021 {v}' for v in unscouted_batches(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1252 {v}' for v in refill_gap_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1255 {v}' for v in unarchived_done_builders(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

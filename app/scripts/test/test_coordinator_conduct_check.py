@@ -7,7 +7,7 @@ import contextlib, io, json as _json
 
 def cli(state):
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
-        _json.dump({'features_closed': 2, **state}, f)
+        _json.dump({'features_closed': 2, 'live_builders': 14, 'builder_target': 14, **state}, f)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = main(['--state', f.name])
@@ -166,3 +166,13 @@ class Refill1252(unittest.TestCase):
 
     def test_fourteen_live_builders_pass(self):
         self.assertEqual(cli({'beat_done': True, 'live_builders': 14, 'builder_target': 14})[0], 0)
+
+
+class Archive1255(unittest.TestCase):
+    def test_a_finished_builder_left_unarchived_after_a_beat_is_flagged(self):
+        code, out = cli({'beat_done': True, 'builders': [{'id': 'b1', 'state': 'DONE', 'archived': False}, {'id': 'b2', 'state': 'RUNNING'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1255 builder b1 is DONE and still not archived after the beat', out)
+
+    def test_archived_and_running_builders_pass(self):
+        self.assertEqual(cli({'beat_done': True, 'builders': [{'id': 'b1', 'state': 'DONE', 'archived': True}, {'id': 'b2', 'state': 'RUNNING'}]})[0], 0)
