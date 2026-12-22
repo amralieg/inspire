@@ -2382,6 +2382,8 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
 // REQ-793 (C65-CLS5K): the answer of one run check, as the send of it to whichever request collects it (runChecks below), so the request answers within a fixed bound.
 async function runCheckAnswer(req, params) {
   try {
+    const capabilitiesRead = runCapabilities(req, params);
+    capabilitiesRead.catch(() => {});
     const { reads, access, model } = await checkLaunchReads(req, params, true);
     if (reads.refusal) {
       // RC7W-W1b-09: Review asks once: every table it named that the person cannot read, listable or not (the person already holds these names).
@@ -2390,7 +2392,7 @@ async function runCheckAnswer(req, params) {
       const { refusal } = reads;
       return (res) => PM_ERROR.sendFailure(res, refusal.status, refusal.message, { ...refusalExtra(refusal), ...(all.length ? { unreadable_all: all } : {}) });
     }
-    const body = { permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) };
+    const body = { permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await capabilitiesRead };
     return Object.assign((res) => res.json(body), { clear: body.permissions.length === 0 });
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
