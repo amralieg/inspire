@@ -1,6 +1,12 @@
-REQ-049	CODED	87dca16a19f716c24ffd8cd09c5b32ed19251625	app/frontend/src/pages/ConfigPage.jsx:368	Settings now shows Feedback and Report an issue link
-REQ-051	CODED	0dc508b879f6742edb82b0f3c79edd32a010d4ec	app/scripts/ui_words_gate.py:7	Gate flags fraud words in UI source
-REQ-055	CODED	b6b0f1dbc29bd7713458ca0831abe4709be040ca	app/frontend/src/components/Header.jsx:41	Header bar forced nowrap and shrinkable
-REQ-056	CODED	24d08ec89ce16d1f43a475ef9b4158a6a2cf6bbb	app/scripts/raw_id_gate.py:6	Gate flags raw record ids interpolated in sentences
-REQ-068	CODED	831fe2210eefd18bba78795e4d8f3622077ba980	app/frontend/src/lib/measureSettings.js:48	Measure summaries pass through plainBusiness, no snake_case
-REQ-074	CODED	14a87bb2d72445fd47b1b2cbba799d6d38d392b6	app/scripts/heartbeat_gate.py:15	Gate checks heartbeat fields and 15-minute gaps
+REQ-216	CODED	71d541ee42bc42bfe7216bcff583d394c6c35097	app/frontend/src/lib/permissionBus.js:128	optional-only grant list never opens a dialog over a rebuild
+REQ-219	CODED	fdcfe794de857abd95a4dcb2d594b54aa7c981b4	app/agent/agent/app_shell/server/shell_agent.py:2208	named split restored in the question asked of Genie
+REQ-220	CODED	4cff8f88a8befa338e2197a446da9e81d7878c17	app/frontend/src/lib/permissionBus.js:138	grants raised before mount merge into one dialog
+REQ-276	CODED	c356af7ca67a1c4f28bf6d6c39d5b4976d8e3014	app/backend/lib/capabilityCheck.js:93	schema check sentence no longer names a GRANT
+REQ-296	CODED	29323b0c368864e3514e0e0b1ca29000f2509532	app/backend/lib/inspireImplement.js:4187	no principal reads as people opening the App
+REQ-314	CODED	903c448269114c8a5131a4a5652fc3f21c2ba1fe	app/backend/lib/scopeClassify.js:286	permission refusal answers 403 not a retry 502
+REQ-322	CODED	905d263e0d7969bd38771d482209331666636ee3	app/frontend/src/lib/implementWizard.js:42	ticked Genie Agent states why it is ticked
+REQ-369	CODED	5a84ba49dc81c3f29885f6cc4541ead23c9b7a3e	app/backend/lib/relationships.js:105	metric views left out of the relationship scope
+REQ-373	CODED	fa138ff418a8acf9c7fe05e1bd7cbff6d8dc5a4c	app/agent/agent/inspire_lib.py:7104	a join drawn twice is one condition
+REQ-390	CODED	b7f4e4456ea8e70c2dbc3fa51e460476211589a8	app/frontend/src/pages/LaunchPage.jsx:260	profile picker label and restored profile
+REQ-391	CODED	dcc503c91669c7d7acf3be5217c134cefd807e1c	app/frontend/src/lib/implementWizard.js:360	Classic UI is tagged default, Agentic is not
+REQ-400	CODED	380a8af349d57531acf62deda7db0cff1b47458d	app/agent/agent/app_shell/server/shell_core.py:1331	q value found in any column case
