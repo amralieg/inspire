@@ -136,6 +136,12 @@ function grantKeys(permissions) {
   return permissions.flatMap((p) => (p?.statements?.length ? p.statements : [entryKey(p)]));
 }
 
+export function deniedPermissions(status, message, permissions) {
+  if (Array.isArray(permissions) && permissions.length) return permissions;
+  if (status !== 403 || !String(message || '').trim()) return permissions;
+  return [{ why: String(message).trim(), statements: [] }];
+}
+
 export function raisePermissions(permissions, extra = {}, { explicit = false } = {}) {
   if (!Array.isArray(permissions) || !permissions.length) return;
   const keys = grantKeys(permissions);

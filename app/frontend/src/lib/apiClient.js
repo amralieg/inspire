@@ -1,5 +1,5 @@
 import { apiErrorDetail, parseApiErrorMessage } from './ucPermissionErrors.js';
-import { raisePermissions } from './permissionBus.js';
+import { deniedPermissions, raisePermissions } from './permissionBus.js';
 import { withDeadline } from './startDeadline.js';
 import { splitTechnical } from './plainText.js';
 import { trackAi } from './aiStatus.js';
@@ -48,9 +48,10 @@ export async function responseError(resp, { raise = true } = {}) {
   err.body = parsed && typeof parsed === 'object' ? parsed : null;
   err.showcase = resp.status === 403 && err.body?.showcase === true;
   // Every failed request reaches the App-level Permission Required dialog when it carries grants.
-  if (raise) raisePermissions(err.body?.permissions);
+  const asked = deniedPermissions(err.showcase ? 0 : resp.status, message, err.body?.permissions);
+  if (raise) raisePermissions(asked);
   // dialog: the Permission Required dialog was raised from this refusal. A page then shows no second message next to it (REQ-220).
-  err.dialog = Boolean(raise) && Array.isArray(err.body?.permissions) && err.body.permissions.length > 0;
+  err.dialog = Boolean(raise) && Array.isArray(asked) && asked.length > 0;
   return err;
 }
 
