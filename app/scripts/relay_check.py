@@ -74,6 +74,11 @@ RULES = {
         "needs": [("the active count per profile", r"\bmy-[a-z]+\s*[:=]\s*\d+")],
         "forbid": [("a profile under 4 active jobs", r"\bmy-[a-z]+\s*[:=]\s*[0-3]\b(?!\d)")],
     },
+    "req1459": {
+        "trigger": r"\bbeat\b",
+        "needs": [("the builder titles", r"builders?\s*:\s*\S+"), ("the builder count", r"\b\d+\s+builders?\b")],
+        "forbid": [("more than 28 builders", r"\b(?:29|[3-9]\d|\d{3,})\s+builders?\b")],
+    },
 }
 
 
