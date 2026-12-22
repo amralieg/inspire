@@ -1,12 +1,12 @@
-REQ-0817	CODED	f02dfe446	app/scripts/governor_check.py:175	a DONE report needs a SHA on the remote
-REQ-0819	CODED	5ff41767e	app/scripts/governor_check.py:188	owner per row, green rows closed, slots filled
-REQ-082	CODED	e80ada8d6	app/frontend/src/pages/ImplementPage.jsx:1636	already on dev: one action grants when person can; no new diff
-REQ-0822	CODED	ad475ba3a	app/scripts/governor_check.py:201	commitment past time needs run id or closure
-REQ-0824	CODED	6f3398b62	app/scripts/governor_check.py:211	walk result closed or sent back to builder
-REQ-0828	CODED	66af0edaf	app/scripts/governor_check.py:222	failing walk needs fix builder, Opus tagged
-REQ-0829	CODED	f3b0cb4b3	app/scripts/governor_check.py:235	waiting builder needs run id and follow-up
-REQ-0830	CODED	74888ff35	app/scripts/governor_check.py:247	no builders in freeze; beat carries freeze and rate
-REQ-0847	CODED	b55bf9c7b	app/scripts/governor_check.py:281	independent open work needs a running builder
-REQ-0848	CODED	b8ab73888	app/scripts/governor_check.py:258	no dev commit needs dispatch list with deadlines
-REQ-0849	CODED	0767568f4	app/scripts/governor_check.py:266	idle session read, closed, work re-dispatched
-REQ-0850	CODED	2340bd836	app/scripts/governor_check.py:275	free slot needs next High assigned
+REQ-1058	CODED	fbb9bf87f	app/scripts/governor_check.py:287	sweep must be one Haiku scout call
+REQ-1059	CODED	057204ac9	app/scripts/governor_check.py:313	merge on time, clean compare, ls-remote SHA quoted
+REQ-1063	CODED	265622d1e	app/scripts/governor_check.py:327	beat by time; one Sonnet builder on a feature row
+REQ-1065	CODED	ee70f6d01	app/scripts/governor_check.py:295	every DONE, BLOCKED or stalled session gets an action
+REQ-1066	CODED	a3b48d221	app/scripts/governor_check.py:301	each sweep schedules the next wake, no pause
+REQ-1070	CODED	899ba7744	app/scripts/governor_check.py:308	sweep covers every live builder
+REQ-1087	CODED	bedc9d1b8	app/scripts/governor_check.py:339	verified on dev by deadline, closed, slots refilled
+REQ-1088	CODED	5eafc7f68	app/scripts/governor_check.py:349	gate waiter acks, closes; slot refilled in 5 minutes
+REQ-1090	CODED	cb29d2e17	app/scripts/governor_check.py:363	RECEIVED, wait for GO before resume work
+REQ-1091	CODED	2d28bb509	app/scripts/governor_check.py:377	named row refilled first; every run id watched
+REQ-1097	CODED	0793c3369	app/scripts/governor_check.py:386	committed RC ETA sent by the deadline
+REQ-1098	CODED	5cad8c1ae	app/scripts/governor_check.py:394	silent builder needs run handed over
