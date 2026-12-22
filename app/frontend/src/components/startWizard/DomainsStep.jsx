@@ -11,7 +11,7 @@ import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, vali
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
 import DomainIcon from '../DomainIcon';
-import { Combine, Pencil, Scissors, Trash2 } from 'lucide-react';
+import { Combine, Pencil, Scissors, X } from 'lucide-react';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
 const chunkSize = (n) => Math.min(100, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; a model call over 100 tables outlasts the Apps proxy's request limit
@@ -69,7 +69,7 @@ function Subdomain({ sub, onRename }) {
   );
 }
 
-function Domain({ domain, domains, onChange }) {
+export function Domain({ domain, domains, onChange }) {
   const [renaming, setRenaming] = useState(false);
   const [moving, setMoving] = useState(false);
   const [picked, setPicked] = useState([]);
@@ -97,7 +97,7 @@ function Domain({ domain, domains, onChange }) {
       </div>
       <div className="flex gap-1">
         {icon('Rename domain', Pencil, () => setRenaming(true), renaming)}
-        {icon(`Remove ${domain.name}`, Trash2, () => onChange(domains.filter((d) => d.name !== domain.name)))}
+        {icon(`Remove ${domain.name}`, X, () => onChange(domains.filter((d) => d.name !== domain.name)))}
         {icon(`Merge ${domain.name}`, Combine, () => setMerging((on) => !on), !others.length)}
         {icon(`Split ${domain.name}`, Scissors, () => setMoving((on) => !on), !others.length)}
       </div>
