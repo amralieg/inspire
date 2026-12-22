@@ -76,6 +76,12 @@ def walk_without_successor(r):
     return 'walk' in r['title'] and 'dispatched' not in r['rest']
 
 
+@rule("REQ-1365")
+def done_report_without_next(r):
+    """a DONE report row names the merge that follows its CI"""
+    return 'DONE report' in r['title'] and 'merge' not in r['rest']
+
+
 # RULES-END
 
 
