@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyText as grantText } from '../../../../../frontend/src/lib/permissionBus.js';
-import { groupRequestLinks, linksOfRun, offerShown, otherRequestLinks, requestFormLink, requestSentText, requestStepLines } from '../../../../../frontend/src/lib/accessRequestText.js';
+import { groupRequestLinks, linksOfRun, offerShown, otherLinksLead, otherRequestLinks, requestFormLink, requestSentText, requestStepLines } from '../../../../../frontend/src/lib/accessRequestText.js';
 import { accessRequestCheck, accessRequestSend } from './api.js';
 import { copyText } from './Draft.jsx';
 import { ACCESS_CHECKED, AccessActions, diagnoseAccess } from './ui.jsx';
@@ -91,7 +91,7 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
         {formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer">{formLink.full_name}</a>}
         {otherRequestLinks(offer?.links).length > 0 && (
           <div data-request-links="">
-            <p>Also request access on:</p>
+            <p>{otherLinksLead}</p>
             <div data-request-box="" style={{ maxHeight: '16rem', overflowY: 'auto', border: '1px solid currentColor', borderRadius: 6, padding: 8 }}>
               <ul>
                 {groupRequestLinks(otherRequestLinks(offer.links)).map((group) => (

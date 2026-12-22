@@ -81,6 +81,8 @@ export function groupRequestLinks(links) {
   });
 }
 
+export const otherLinksLead = 'Also request access on these. Each opens on its Permissions tab: click Request permission there.';
+
 // c42b: the one place the Permissions-page steps are written (plain text), for the App and the MVP shell.
 export const requestStepLines = (name) => [
   `Click Open the Permissions page. It opens ${name} on the Permissions tab in a new browser tab.`,

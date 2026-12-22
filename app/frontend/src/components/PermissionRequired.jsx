@@ -3,7 +3,7 @@ import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
 import CheckAccessNow from './CheckAccessNow';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
-import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
+import { groupRequestLinks, linksOfRun, otherLinksLead, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
 import { Loader2 } from 'lucide-react';
 
@@ -152,7 +152,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
       {linkShown && formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{formLink.full_name}</a>}
       {otherRequestLinks(offer?.links).length > 0 && (
         <div data-request-links="" className="space-y-1">
-          <p className="text-xs text-text-secondary">Also request access on:</p>
+          <p className="text-xs text-text-secondary">{otherLinksLead}</p>
           <div data-request-box="" className="max-h-64 overflow-y-auto rounded-md border border-border p-2">
             <ul className="space-y-1">
               {groupRequestLinks(otherRequestLinks(offer.links)).map((group) => (
