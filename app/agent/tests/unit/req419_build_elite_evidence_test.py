@@ -52,3 +52,10 @@ def test_a_discover_run_keeps_reading_through_its_own_scan_loader(agent_ns):
     evidence = obj._load_elite_evidence([uc("Forecasting", "c.s.channel_lines")])
     assert scan.requests and obj._genie_metadata_only_loader.requests == []
     assert "c.s.channel_lines" in evidence
+
+
+def test_req_419_a_planted_error_log_is_caught_by_the_no_error_check(agent_ns, caplog):
+    obj = build_run(agent_ns)
+    with caplog.at_level(logging.WARNING, logger="req419"):
+        obj.logger.error("[ELITE] metadata evidence unavailable (AttributeError: 'NoneType' object has no attribute 'get_metadata_evidence')")
+    assert [r for r in caplog.records if r.levelno >= logging.ERROR]
