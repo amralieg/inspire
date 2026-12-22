@@ -1,0 +1,6 @@
+REQ-0824	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1152	Walk-result note, no product code; owner: close as OUT?
+REQ-0828	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1156	Dispatch note, no product code; owner: close as OUT?
+REQ-0829	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1157	Spec-build status note, no product code; owner: close as OUT?
+REQ-0830	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1158	Freeze beat lives in out-of-repo hook; owner: OUT or other repo?
+REQ-0848	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1173	Governor dispatch deadline, process only; owner: close as OUT?
+REQ-0849	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1174	Session-close instruction, process only; owner: close as OUT?
