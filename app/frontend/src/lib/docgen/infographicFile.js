@@ -22,5 +22,5 @@ export function infographicFile({ businessName = '', useCases = [], values = {},
   }
   const m = buildDocModel({ businessName, useCases, values, options, summary, foundations });
   const views = buildAgentModel({ businessName, useCases, values, summary, foundations }).ranked;
-  return { name: `${stem(businessName) || 'go-inspire'}_infographic.svg`, svg: infographicSvg(m, theme, views) };
+  return { name: `${stem(businessName) || 'go-inspire'}_infograph.svg`, svg: infographicSvg(m, theme, views) };
 }
