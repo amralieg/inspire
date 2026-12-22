@@ -138,7 +138,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-[30px]' : 'px-2 pt-3') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className={inset ? 'text-caption font-semibold uppercase leading-tight tracking-tight' : 'text-caption tracking-wide'}>{m.verb}</span>
       <span data-value-amount="" className={`${inset ? 'text-[20px]' : 'text-[22px]'} leading-6 font-extrabold tabular-nums ${amt}`}>{text}</span>
-      <span data-value-qualifier="" className="sr-only">{m.state === 'measured' ? '(measured)' : statusLabel(m.calculated)}</span>
+      <span data-value-qualifier="" className={m.state === 'estimated' ? `text-caption ${sub}` : 'sr-only'}>{m.state === 'measured' ? '(measured)' : m.state === 'estimated' ? '(estimated)' : statusLabel(m.calculated)}</span>
       <span data-value-period="" className={`text-caption ${sub}`}>Per year</span>
       {editable && (
         <span className="absolute end-0.5 top-0.5">
