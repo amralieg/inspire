@@ -1,2 +1,8 @@
 REQ-AUD-04	CODED	81d382f25f65a037e83cbe4141dcebe336d787ec	app/frontend/src/App.jsx:534	load-time scan raises missing grants before any flow
 REQ-AUD-07	BLOCKED-AMR	-	app/frontend/src/pages/ResultsPage.jsx:1490	Owner picks: tabs top-middle (AUD-07) or on run-name row (REQ-1550)
+REQ-1047	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1369	Decide: close as OUT, a governor process directive with no code
+REQ-1053	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1375	Decide: close as OUT, a governor process directive with no code
+REQ-1054	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1376	Decide: close as OUT, a governor process directive with no code
+REQ-1060	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1382	Decide: close as OUT, a governor process directive with no code
+REQ-1061	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1383	Decide: close as OUT, a governor process directive with no code
+REQ-1062	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1384	Decide: close as OUT, a governor process directive with no code
