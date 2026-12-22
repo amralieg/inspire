@@ -66,3 +66,9 @@ REQ-1555	CODED	714c6b914	app/frontend/src/components/monitor/StageDurationsDialo
 REQ-344	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/pages/ImplementWizard.jsx:694	Early build button shows one line naming skipped steps defaults
 REQ-1334	CODED	43d0f6624	app/frontend/src/lib/strategyDocRun.js:1	Review first paint defers document generator; on fix/c86_fix806d
 REQ-194	CODED	4808c1de34239a8aba1aaa2ffee02cefc414697b	app/frontend/src/pages/ImplementWizard.jsx:1845	Build Summary shows result table short name
+REQ-1015	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1337	Coordinator beat log; selfwake lives outside this repo, grep empty
+REQ-1016	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1338	Coordinator beat log; selfwake lives outside this repo, grep empty
+REQ-1020	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1342	Coordinator beat log; selfwake lives outside this repo, grep empty
+REQ-1022	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1344	Coordinator beat log; selfwake lives outside this repo, grep empty
+REQ-1023	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1345	Coordinator beat log; selfwake lives outside this repo, grep empty
+REQ-1024	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1346	Coordinator beat log; selfwake lives outside this repo, grep empty
