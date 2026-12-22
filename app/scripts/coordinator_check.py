@@ -135,7 +135,23 @@ def walk_REQ1139(records):
     return hits + ([("ttfuc_seconds", f"ttfuc_{ttfuc[0][2]}_over_{TTFUC_LIMIT}")] if int(ttfuc[0][2]) > TTFUC_LIMIT else [])
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139}
+def sweep_gaps(records, due, grace=5):
+    hits = [] if any(len(r) >= 2 and r[0] == "sweep" and 0 <= minutes(r[1]) - minutes(due) <= grace for r in records) else [("sweep", f"no_sweep_at_{due}")]
+    for r in records:
+        if len(r) < 2 or r[0] == "sweep":
+            continue
+        if r[1] in ("paused", "stopped"):
+            hits.append((r[0], "builder_paused_or_stopped"))
+        elif r[1] in ("DONE", "BLOCKED", "stalled") and not (len(r) > 2 and r[2]):
+            hits.append((r[0], f"{r[1]}_without_action"))
+    return hits
+
+
+def selfwake_REQ1004(records):
+    return sweep_gaps(records, "15:59")
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004}
 
 
 def main(argv):
