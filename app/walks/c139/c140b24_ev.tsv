@@ -10,3 +10,13 @@ REQ-1344	CODED	b2bc106b8	app/scripts/relay_check.py:39	flags relay not recorded,
 REQ-1355	CODED	071831135	app/scripts/relay_check.py:43	flags idle sessions not adopted or closed, no ETA
 REQ-092	CODED	28fbcb9b2	app/agent/agent/app_shell/web/src/App.jsx:104	landingOf uses genieLanding: Genie open on first load
 REQ-105	CODED	a36f4e492	app/frontend/src/App.jsx:543	Build next gated by showsBuildNext, never on Start page
+REQ-441-status	CODED	9b48246e13	app/frontend/src/lib/valueBulk.js:47	pre-existing, no new commit: bar counts exclude skipped rows
+REQ-466	CODED	d8d067a12	app/frontend/src/lib/docgen/docOptions.js:68	default Excel pick drops Priority and Best-of-Best reason
+REQ-490	CODED	fd386302c2	app/frontend/src/components/results/ResultsNav.jsx:31	pre-existing, no new commit: tabs across top, rail only below
+REQ-497	CODED	6d6df5b057	app/frontend/src/lib/valueLabels.js:24	pre-existing, no new commit: Provisional estimate, Reviewed calculation labels
+REQ-496b-r	CODED	e679c4fde2	app/frontend/src/components/valueWizard/StepSave.jsx:22	pre-existing, no new commit: compact Save step summary; fit unwalked
+REQ-534	CODED	2beeaff749	app/agent/agent/app_shell/web/src/explainers.js:12	pre-existing, no new commit: all 38 technique kinds covered by test
+REQ-594d	CODED	3471fdcc26	app/frontend/src/components/value/StepMacro.jsx:39	pre-existing, no new commit: Request Access link for uninstalled listings
+REQ-594g	CODED	6d6df5b057	app/frontend/src/components/value/ProjectionChart.jsx:1	pre-existing, no new commit: ledger row already DONE, walked
+REQ-0844	CODED	98d95cac5d	app/backend/server.js:2019	pre-existing, no new commit: SHOW SCHEMAS aborted and cancelled past budget
+REQ-1230	CODED	c5f8fcc291	app/frontend/test/ui/support/uiFlowProbe.js:111	pre-existing, no new commit: probe has horizontal-overlap test
