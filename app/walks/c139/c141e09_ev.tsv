@@ -1,12 +1,12 @@
-REQ-1035	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:17	flags missing feature DONE with dev SHA past deadline
-REQ-1043	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:54	flags overdue scheduled action not done
-REQ-1044	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:54	flags overdue scheduled action not done
-REQ-1062	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:17	flags missing feature DONE with dev SHA past deadline
-REQ-1068	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:32	flags builder count, non-sonnet, no assigned row
-REQ-1069	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:51	flags features not DONE after final deadline
-REQ-1076	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:22	flags stale beat; deadline check covers closes
-REQ-1089	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:35	flags silent builder not terminated and relaunched
-REQ-1112	CODED	b7a845c1213fbd408bb7a5e4f6a14866935450ac	app/agent/agent/inspire_lib.py:39931	parallel table profiling only; first batch, context overlap not coded
-REQ-1120	CODED	87b4701993a1aaf2629a6343311d9c00284205c3	app/agent/agent/gen_notebooks.py:39	pin error names stale path; results record first-use-case delta
-REQ-1127	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:45	flags stalled walkers and unresubmitted INTERNAL_ERROR runs
-REQ-1132	CODED	84af60b913bce21ee08a6588c6963a6ed3641ca2	app/scripts/governor_check.py:40	flags idle builders not closed, silent not relaunched
+REQ-1199	CODED	6a28bdb013925f5c081faaab68973ffccf0b9276	app/scripts/walk_requeue_check.py:15	relayed walk BLOCKED enforced: flags missing re-queue
+REQ-1202	CODED	6a28bdb013925f5c081faaab68973ffccf0b9276	app/scripts/walk_requeue_check.py:15	flags relayed BLOCKED or FAIL walk lines without re-queue
+REQ-1208	CODED	178dc84f23d0dc65e97082624a3515f51fc71eb2	app/frontend/src/pages/MonitorPage.jsx:189	remembered run without launch record falls back at first 403
+REQ-1212	CODED	25a52dd852e4803df19bb760b170785b8df52ad4	app/backend/server.js:185	blank installer env values trimmed so wizard is not skipped
+REQ-1217	CODED	7fe866fc374ebd68c77e783a7a79e242ccf78ae1	app/backend/lib/launchBoard.js:8	start route answer bound cut to 2.5 s
+REQ-1223	CODED	ff4dd6a891429d073a3cb1d5fc05e4277aa3256f	app/frontend/src/pages/ResultsPage.jsx:2058	Review filter toggles now 56 px cards
+REQ-1233	CODED	79dcb3d3795c580e9dc78e4a957feafe68c8d4b6	app/agent/agent/app_shell/server/shell_core.py:5210	Genie panel answer shaped against the asked question
+REQ-1237	CODED	ff32ae2f971bdfe8d785f1ff6f4dc1612dbfead4	app/backend/server.js:3075	launch check uses the run check background bound
+REQ-1253	CODED	b13ace42499cd23ab8d5ebaf2607848c853b7b57	app/frontend/src/lib/implementControl.js:329	second Build press shares the first submit
+REQ-1257	CODED	e5ac66bd4cfbc2f6f7fe5e06c723560804111040	app/frontend/src/lib/docgen/pdfLayout.js:108	PDF layout svg lookup cached; fewer style reads
+REQ-1260	CODED	adede767d512c1440653f8f268427410f3b7f845	app/backend/lib/sourceAccess.js:102	cold source probe is one statement for several tables
+REQ-1283	CODED	ce47ea2cef7d22f336cafaf35156cc32acd50b57	app/backend/implementRoutes.js:320	table type scope refusal no longer Permission Required
