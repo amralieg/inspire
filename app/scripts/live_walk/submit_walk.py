@@ -40,6 +40,16 @@ def job_spec(name, ws, app, script, extra, classic=None):
     return spec
 
 
+OFF_RUNNER = re.compile(r"Arclet browser|no renderer|PAT bearer", re.I)
+
+
+def redispatch_name(report):
+    m = re.search(r"\b(walk\w*?)([a-y])\b[^\n]*\bBLOCKED\b", report)
+    if not m or not OFF_RUNNER.search(report):
+        return None
+    return m.group(1) + chr(ord(m.group(2)) + 1)
+
+
 def grant_body(app_sp):
     # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
@@ -60,10 +70,16 @@ if __name__ == "__main__":
     ap.add_argument("--classic-node-type", help="run on an ephemeral job cluster of this node type instead of serverless")
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     ap.add_argument("--grant-app-sp", help="App service principal client id that gets CAN MANAGE on the results folder before the walk starts")
+    ap.add_argument("--redispatch-from", help="walk report of a walk BLOCKED off the serverless runner; submits its next letter on serverless")
     ap.add_argument("script")
-    ap.add_argument("name")
+    ap.add_argument("name", nargs="?")
     ap.add_argument("extra", nargs="*", default=[])
     a, rest = ap.parse_known_args(); a.extra += rest
+    if a.redispatch_from:
+        a.name = redispatch_name(open(a.redispatch_from, encoding="utf-8").read())
+        if not a.name:
+            raise SystemExit("the report names no walk BLOCKED off the serverless walk runner")
+        a.classic_node_type = None
     ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
