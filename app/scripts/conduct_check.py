@@ -52,3 +52,7 @@ def misplaced(placements, load, allowed, limit=2.0):
 def unmerged_done(done, merged):
     return [sha for sha in done if sha not in merged]
 
+
+def unowned_rows(rows):
+    return [r["id"] for r in rows if not r.get("owner")]
+

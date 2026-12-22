@@ -97,3 +97,13 @@ class Merged(unittest.TestCase):
     def test_merged_pass(self):
         self.assertEqual(cc.unmerged_done(["f51f0f4"], {"f51f0f4"}), [])
 
+
+
+class Unowned(unittest.TestCase):
+    # REQ-0819: the open list has 0 unowned rows.
+    def test_unowned_flagged(self):
+        self.assertEqual(cc.unowned_rows([{"id": "R1"}, {"id": "R2", "owner": "w10"}]), ["R1"])
+
+    def test_all_owned_pass(self):
+        self.assertEqual(cc.unowned_rows([{"id": "R2", "owner": "w10"}]), [])
+
