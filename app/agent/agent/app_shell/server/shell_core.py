@@ -4806,7 +4806,10 @@ class Shell:
         bounds or options did not return are a failure: a read bug."""
         date = f["type"] == "date_range"
         label = f"date filter {f['id']}" if date else f"filter {f['id']}"
-        rows, values = self.filter_scope(page, f["id"], ws)
+        try:
+            rows, values = self.filter_scope(page, f["id"], ws)
+        except (HttpError, QueryError, ValueError) as error:
+            return CHECK_FAILED, f"{where}: {label} could not be judged because its scope could not be read: {shell_sql.error_text(error)}"
         if not rows:
             return CHECK_NOTE, (f"{where}: {label} finds nothing because its data holds no rows in its whole scope "
                                 "(zero matches, not a filter problem)")
