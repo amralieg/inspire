@@ -4,3 +4,4 @@ REQ-495	CODED	5fee21a8eb	app/frontend/src/components/valueWizard/ValueCharts.jsx
 SELFCHECK REQ-454 a,b,c,d=yes
 SELFCHECK REQ-476 a,b,c,d=yes
 SELFCHECK REQ-495 a,b,c,d=yes
+REQ-524	BUILT	83b1c87718	app/frontend/src/components/UseCaseStrategyDetail.jsx:144 (caller UseCaseDrawer.jsx)	app/frontend/test/ui/REQ-524_drawerValueFilled.ui.test.mjs	FAIL-BEFORE ✖ REQ-524: in the use case side panel the value tile is a filled red box, the score tile is not, and the saved value shows with its pill inside the box	PASS-AFTER ✔ same test	clauses: red box is the value not the score=done; box border no longer over the pill text=done	SELFCHECK REQ-524 a,b,c,d=yes
