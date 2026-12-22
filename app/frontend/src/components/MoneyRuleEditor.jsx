@@ -50,6 +50,30 @@ function valueOf(pick) {
   return { value: { method: 'equation', expression: pick.expression.trim(), ...currency }, problems };
 }
 
+const EXAMPLE_AMOUNT = 1000;
+const amountText = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+export function currencyCalcText(draft) {
+  if (draft.mode !== 'convert') return 'Calculation: 1,000 EUR and 500 USD stay two totals; they are never added together.';
+  const base = draft.base || 'the reporting currency';
+  if (draft.rateSource === 'column') return `Calculation: each record's amount × the rate in ${draft.rateColumn || 'its rate column'} = the amount in ${base}.`;
+  const row = (draft.rates || []).find((r) => r.code && r.code !== draft.base && Number(r.rate) > 0);
+  if (!row) return `Calculation: 1,000 EUR × the rate you type = the amount in ${base}.`;
+  return `Calculation: ${amountText(EXAMPLE_AMOUNT)} ${row.code} × ${row.rate} = ${amountText(EXAMPLE_AMOUNT * Number(row.rate))} ${base}.`;
+}
+
+export function statusChoicesOf(sample) {
+  if (Array.isArray(sample?.statuses)) return sample.statuses;
+  const rows = Array.isArray(sample?.rows) && sample?.status ? sample.rows : [];
+  return [...new Set(rows.map((row) => row?.[sample.status]).filter((v) => v != null && String(v).trim()).map(String))];
+}
+
+export function windowCalcText(draft) {
+  const n = Number(draft.window);
+  const what = Number.isInteger(n) && n > 0 ? `the last ${n} closed periods are` : 'every closed period is';
+  return `Your pick: ${what} added up; the period still open is never counted.`;
+}
+
 // A radio or checkbox sits to the left of its label, on the same row.
 function Choice({ control, label, hint = '' }) {
   return (
@@ -195,6 +219,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
         <>
           <p className="font-semibold text-text-primary">What this means</p>
           <p className="text-text-secondary">A currency code is the three-letter money code, such as USD or AED. The value currency says what each value is written in; the reporting currency is the one every total is shown in when you convert.</p>
+          <p className="text-text-primary" data-money-currency-calc="">{currencyCalcText(draft)}</p>
           {!hasCurrencyColumn && <p className="text-text-secondary">The table has no currency column, so every amount is taken in the currency code you pick.</p>}
           {notice && <p className="text-text-secondary" data-money-rates-notice>{notice}</p>}
           {draft.mode === 'convert' && draft.rateSource !== 'column' && (
@@ -227,8 +252,10 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
           </label>
           <datalist id="money-window-choices">{WINDOW_CHOICES.map((n) => <option key={n} value={n} />)}</datalist>
           <label className="block">Statuses that count, comma-separated (empty for every status)
-            <input dir="auto" className="block mt-1 w-full" placeholder="for example closed, paid" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
+            <input dir="auto" className="block mt-1 w-full" placeholder="for example closed, paid" list="money-status-choices" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
           </label>
+          <datalist id="money-status-choices">{statusChoicesOf(sample).map((v) => <option key={v} value={v} />)}</datalist>
+          <datalist id="money-columns">{columns.map((name) => <option key={name} value={name} />)}</datalist>
           {draft.statuses.trim() && (
             <label className="block">Status column (type or pick)
               <input dir="auto" className="block mt-1 w-40" list="money-columns" value={draft.statusColumn} onChange={(e) => setDraftPart({ statusColumn: e.target.value.trim() })} data-money-status-column />
@@ -242,6 +269,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
           <p className="text-text-secondary">How many past periods to add up. All adds every closed period; 12 means the last 12 months.</p>
           <p className="text-text-secondary">Example: with 12, a closed month from 13 months ago is left out. Statuses keep only the rows whose status is listed.</p>
           <p className="text-text-secondary">Default: All closed periods, every status.</p>
+          <p className="text-text-primary" data-money-window-calc="">{windowCalcText(draft)}</p>
         </>
       )}
     />
