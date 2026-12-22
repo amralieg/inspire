@@ -27,7 +27,7 @@ function ValueCard({ value, why, setWhy }) {
       <span className={`${CAP} flex items-center gap-2`}><Tile metric="value" />{RUN_VALUE_LABEL} · per year</span>
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral separate /></span>
       <span className="text-caption text-text-secondary">
-        <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
+        <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-text-secondary' : 'bg-warning-fg'}`} />
         {statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}
       </span>
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" separate />
