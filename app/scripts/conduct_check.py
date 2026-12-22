@@ -111,7 +111,11 @@ def report_extended(beat):
             if r.get("final_due") and "due" in r and when(r["due"]) > when(r["final_due"])]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended]
+def rerun_waiting_after_gate(beat):
+    return [f"REQ-1435 rerun {r['name']} still waits though its gating runs ended" for r in beat.get("reruns", []) if r.get("state") == "waiting" and r.get("gate_runs_live", 1) == 0]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate]
 
 
 def check(beat):

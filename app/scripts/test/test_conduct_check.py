@@ -162,3 +162,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1033_report_extended_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "reports": [{"name": "walk800c", "state": "running", "due": "2026-12-14T12:00:00Z", "final_due": "2026-12-14T12:00:00Z"}]}), [])
+
+    def test_req1435_rerun_waiting_after_gate_is_flagged(self):
+        beat = {"now": NOW, "reruns": [{"name": "walkchip_build", "state": "waiting", "gate_runs_live": 0}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("walkchip_build", " ".join(check(beat)))
+
+    def test_req1435_rerun_waiting_after_gate_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "reruns": [{"name": "walkchip_build", "state": "waiting", "gate_runs_live": 2}, {"name": "b", "state": "running", "gate_runs_live": 0}]}), [])
