@@ -1,6 +1,6 @@
-REQ-1350	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1680	Coordinator session chore, not product behavior; no source code can implement it
-REQ-1351	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1681	Coordinator session chore, not product behavior; no source code can implement it
-REQ-1352	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1682	Coordinator session chore, not product behavior; no source code can implement it
-REQ-1353	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1683	Coordinator session chore, not product behavior; no source code can implement it
-REQ-1354	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1684	Coordinator session chore, not product behavior; no source code can implement it
-REQ-1356	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1686	Coordinator session chore, not product behavior; no source code can implement it
+REQ-1331	CODED	1bbe0835d	app/scripts/ledger_conduct_check.py:21	Check flags ledger rows left OPEN whose acceptance says Done
+REQ-1335	CODED	f476dc3f0	app/scripts/ledger_conduct_check.py:25	Check flags open relay rows with no owning lane
+REQ-1343	CODED	3ddd6e7cb	app/scripts/ledger_conduct_check.py:29	Check flags open CI rows naming no run id
+REQ-1345	CODED	459d33e83	app/scripts/ledger_conduct_check.py:44	Check flags open WAITING relays older than a day
+REQ-1347	CODED	6e276516d	app/scripts/ledger_conduct_check.py:49	Check flags DONE relay rows still showing in progress
+D-44	CODED	4986fa5e0	app/scripts/ledger_conduct_check.py:60	Check flags diffs removing more test assertions than added
