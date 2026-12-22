@@ -252,6 +252,8 @@ const JARGON = [
   [/\bquantiles?\b/gi, 'range'],
   [/\bqty\b/gi, 'quantity'],
   [/\bpct\b/gi, '%'],
+  [/\s*\((?:AI Enhanced|Standard) Discovery[^)]*\)/gi, ''],
+  [/\b(?:AI Enhanced|Standard) Discovery\b/gi, 'discovery'],
 ];
 
 export function plainWords(text) {
