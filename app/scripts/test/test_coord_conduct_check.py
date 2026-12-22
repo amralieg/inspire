@@ -186,3 +186,24 @@ class CoordConductCheck(unittest.TestCase):
     def test_req1330_fix_commit_carries_a_ci_result(self):
         self.assertTrue(any("REQ-1330" in v for v in violations({"reports": [dict(self.FULL, status="waiting", fix_sha="1e4", fix_ci=None)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting", fix_sha="1e4")]}), [])
+
+    def test_req0856_builders_ordered_up_are_live(self):
+        self.assertTrue(any("REQ-0856" in v for v in violations({"builders_target": 6, "builders_live": 4, "backlog": 3})))
+        self.assertEqual(violations({"builders_target": 6, "builders_live": 6, "backlog": 3}), [])
+
+    def test_req0928_done_report_fix_is_on_dev(self):
+        self.assertTrue(any("REQ-0928" in v for v in violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=False)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=True)]}), [])
+
+    def test_req0951_missed_deadline_launches_a_parallel_walk(self):
+        late = {"run_id": "r1", "deadline_passed": True, "run_passed": False}
+        self.assertTrue(any("REQ-0951" in v for v in violations({"walks": [late]})))
+        self.assertEqual(violations({"walks": [dict(late, parallel_launched=True)]}), [])
+        self.assertEqual(violations({"walks": [dict(late, run_passed=True)]}), [])
+
+    def test_req1017_merge_by_deadline_gives_ls_remote(self):
+        only = lambda merges: [v for v in violations({"merges": merges}) if "REQ-1017" in v]
+        self.assertTrue(only([{"name": "m", "deadline_passed": True}]))
+        self.assertTrue(only([{"name": "m", "merged": True}]))
+        self.assertEqual(only([{"name": "m", "merged": True, "ls_remote": "abc"}]), [])
+        self.assertEqual(only([{"name": "m", "deadline_passed": True, "red_quoted": True}]), [])

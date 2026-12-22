@@ -125,6 +125,19 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("fix_sha") and not r.get("fix_ci"):
             out.append(f"REQ-1330 report {r.get('name')} names fix {r.get('fix_sha')} with no CI result")
+    if state.get("builders_target") and state.get("builders_live", 0) < state["builders_target"] and state.get("backlog", 0) > 0:
+        out.append(f"REQ-0856 builders ordered up to {state['builders_target']} but {state.get('builders_live', 0)} are live")
+    for r in state.get("reports", []):
+        if r.get("status") == "done" and r.get("fix_sha") and not r.get("fix_on_dev"):
+            out.append(f"REQ-0928 done report {r.get('name')} names fix {r.get('fix_sha')} that is not on dev")
+    for w in state.get("walks", []):
+        if w.get("deadline_passed") and not w.get("run_passed") and not w.get("parallel_launched"):
+            out.append(f"REQ-0951 run {w.get('run_id')} missed its deadline and no parallel walk was launched")
+    for m in state.get("merges", []):
+        if m.get("deadline_passed") and not m.get("merged") and not m.get("red_quoted"):
+            out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
+        if m.get("merged") and not m.get("ls_remote"):
+            out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
     return out
 
 
