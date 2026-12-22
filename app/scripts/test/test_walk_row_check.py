@@ -47,5 +47,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("issue-close-recommended-open", self.names(ledger("REQ-1187", 'rev074 DONE: recommend closing the issue', state="DONE")))
 
 
+    def test_installer_wait_open_flagged_and_kept(self):
+        self.assertIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App')))
+        self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b installer finished')))
+        self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()
