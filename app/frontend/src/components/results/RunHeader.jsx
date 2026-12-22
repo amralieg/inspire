@@ -71,13 +71,16 @@ export default function RunHeader({ tabs, title, business, dateText, badge, onCh
   const [why, setWhy] = useState(false);
   return (
     <section aria-label="This run" data-run-box="" className="mb-3 mt-4 rounded-2xl border border-border bg-surface px-6 py-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-x-6">
         <div data-run-heading="" className="min-w-0">
           <p className={CAP}>This run</p>
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={title || undefined}>{title}</h2>
-            {tabs && <div data-run-tabs="" className="min-w-0">{tabs}</div>}
-          </div>
+          <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={title || undefined}>{title}</h2>
+        </div>
+        {tabs ? <div data-run-tabs="" className="min-w-0">{tabs}</div> : <span />}
+        <span />
+      </div>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-text-secondary">
             <span data-run-business="">{business}</span>
             {dateText && <span>· {dateText}</span>}
