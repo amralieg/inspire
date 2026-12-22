@@ -135,3 +135,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req1302_done_report_carries_a_ci_result(self):
         self.assertTrue(any("REQ-1302" in v for v in violations({"reports": [dict(self.FULL, ci=None)]})))
         self.assertEqual(violations({"reports": [self.FULL]}), [])
+
+    def test_req1305_script_fault_is_marked_fixed(self):
+        self.assertTrue(any("REQ-1305" in v for v in violations({"reports": [dict(self.FULL, fault="s", fault_fixed=False)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, fault="s")]}), [])

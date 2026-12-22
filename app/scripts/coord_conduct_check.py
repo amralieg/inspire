@@ -86,6 +86,9 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("status") == "done" and r.get("sha") and r.get("ci") not in ("green", "failed"):
             out.append(f"REQ-1302 done report {r.get('name')} gives a commit with no CI result")
+    for r in state.get("reports", []):
+        if r.get("fault") and not r.get("fault_fixed"):
+            out.append(f"REQ-1305 report {r.get('name')} names a script fault not marked fixed")
     return out
 
 
