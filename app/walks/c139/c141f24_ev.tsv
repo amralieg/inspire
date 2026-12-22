@@ -1,0 +1,6 @@
+REQ-1021	BLOCKED-AMR	-	-	Scout routing is global hook policy outside repo; decide: repo gate or supersede
+REQ-1034	BLOCKED-AMR	-	-	Dated 18:30Z merge deadline, process action; decide: supersede as expired
+REQ-1035	BLOCKED-AMR	-	-	Dated ledger-progress deadline, process action; decide: supersede as expired
+REQ-1043	BLOCKED-AMR	-	-	Dated 18:40Z compare send, process action; decide: supersede as expired
+REQ-1044	BLOCKED-AMR	-	-	Dated 19:00Z merge of named commits; decide: supersede as expired
+REQ-1045	BLOCKED-AMR	-	-	Dated 19:00Z feature-DONE target; decide: supersede as expired
