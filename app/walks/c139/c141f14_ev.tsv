@@ -57,3 +57,4 @@ REQ-1101	BLOCKED	1666b0eae857d563a0a700447cab8a9ef66ac3e6	n/a	n/a	n/a	n/a	BLOCKE
 REQ-1104	BLOCKED	b2710aaef68bd800afefe1feeb2ea9a478b9211c	n/a	n/a	n/a	n/a	BLOCKED REQ-1104: stall-check log, already DONE in ledger; no product code
 REQ-1108	PRESENT	6fc909903fb835cc6b1bbd35f90e1eee0a79aa34	app/installer/inspire_setup.py:1383,1499 (COMPUTE_WAIT_MINUTES=30, step_deploy_source)	app/installer/test/test_setup.py:1459	n/a (wait was 5 min per ledger; now 30, ancestor 1b7fcfdbd4 region)	1 passed (-k compute)	SELFCHECK REQ-1108 a=no,b,c,d=yes (already on branch; reinstall walk is not mine)
 REQ-1145	BLOCKED	626eac26319be95bc1523953475f08f33326db0a	n/a	n/a	n/a	n/a	BLOCKED REQ-1145: governor staffing directive, duplicate of REQ-1144, DONE in ledger; no product code
+REQ-1153	BLOCKED	4aca61ef8c3fc5c6b5194b01ae499a4e43ef9752	n/a	n/a	n/a	n/a	BLOCKED REQ-1153: live walk of the Build wizard on an installed build; walks are out of scope for this builder
