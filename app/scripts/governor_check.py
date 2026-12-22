@@ -442,3 +442,15 @@ def sweep_due_violations(due_ticks, sweeps, slack_min=5):
 def refill_tick_violations(free_before, dispatched, queue):
     want = min(free_before, queue)
     return [f"{free_before} free slots, {queue} queued, {dispatched} dispatched, want {want}"] if dispatched < want else []
+
+
+def waiting_relay_violations(relays, watched_runs):
+    out = []
+    for r in relays:
+        if r.get("state") != "WAITING":
+            continue
+        if not r.get("run_id"):
+            out.append(f"{r['builder']}: WAITING relayed with no run id")
+        elif r["run_id"] not in set(watched_runs):
+            out.append(f"{r['builder']}: run {r['run_id']} not in the watcher")
+    return out
