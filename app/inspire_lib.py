@@ -24211,6 +24211,39 @@ def implement_date_leakage_problems(cells) -> list:
                                 "in its SQL frame, so the leakage check stops the run: end a feature's frame at 1 PRECEDING")
     return problems
 
+IMPLEMENT_PARAMETER_CHECK = "group_by check"
+
+def implement_group_by_rejection_problems(cells) -> list:
+    """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
+    group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
+    found = []
+    for label, source in cells or []:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
+                continue
+            guards = []
+            for part in ast.walk(function):
+                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Assert):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
+                    guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
+            for guard in guards:
+                for part in ast.walk(guard):
+                    if isinstance(part, ast.Compare) and any(
+                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
+                        found.append(f"{label} line {part.lineno} (in {function.name})")
+    if not found:
+        return []
+    return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
+            "function that raises, so a Grouping the person chose on the Run page stops the run with a ValueError: the person's explicit "
+            f"Grouping wins, so validate no {INSPIRE_GROUP_BY} value; read the widget into {INSPIRE_GROUP_BY} and pass it to "
+            f"{IMPLEMENT_GROUP_FUNCTION}"]
+
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
 
@@ -30354,6 +30387,11 @@ def implement_lakebase_permission_entry(error, builder: str = ""):
     return {**implement_permission_entry(builder, [refusal.statement],
                                       f"Optional: pages load faster with Lakebase. Until then the App reads Delta tables: {refusal.args[0]}."), "optional": True}
 
+def implement_lakebase_app_grant_entry(principal: str, statement: str) -> dict:
+    """REQ-216: the Permission Required entry for the App's own Lakebase read grant. The App reads Delta without it, so it is optional and
+    never gates a build or a rebuild (the same flag the builder's database grant carries)."""
+    return {**implement_permission_entry(principal, [statement], "Optional: pages load faster with Lakebase. Until this access is granted the App "
+                                                                 "reads Delta tables."), "optional": True}
 
 def implement_lakebase_column(name: str, text: str) -> dict:
     text = " ".join(str(text or "").split())
@@ -30956,6 +30994,17 @@ def implement_app_source(files: dict, settings_file: str, pages_dir: str, settin
         out[f"{pages_dir}/{page['id']}.json"] = json.dumps(page, indent=2, ensure_ascii=False) + "\n"
     return out
 
+def implement_app_space_ids(files: dict, space_id: str = "") -> list:
+    """Every Genie space the App's files point at (its settings and each page), plus `space_id`: the App's own service principal needs
+    CAN RUN on each of them, or Ask Genie, readiness and preview fail with 'Unable to get space'."""
+    found = [str(space_id or "")]
+    for name, text in (files or {}).items():
+        if name == IMPLEMENT_APP_SETTINGS_FILE or (name.startswith(IMPLEMENT_APP_PAGES_DIR + "/") and name.endswith(".json")):
+            try:
+                found.append(str(((json.loads(text) or {}).get("genie") or {}).get("space_id") or ""))
+            except (ValueError, AttributeError, TypeError):
+                continue
+    return [i for i in dict.fromkeys(found) if i and i != IMPLEMENT_GENIE_PENDING]
 
 IMPLEMENT_DEFAULT_RANGE = "default_range"
 
@@ -64542,8 +64591,8 @@ class JobLauncher:
                                 f"its outputs build, and the Sharing step tries again: {implement_compose(early)[:600]}")
         for name in touched:
             build_output(name)
-        if set(context.get("published_views") or ()) & {"genie_space", "dashboard"}:
-            warnings += self._implement_regrant_app_readers(context, asset_status, assets.get("app") or "")
+        if not hold_mode:
+            warnings += self._implement_regrant_after_publish(context, asset_status, assets)
         self._implement_vibe_checklist(context)
         if hold_mode:
             unmet = implement_build_unmet(implement_unmet_asks(asset_status), dict(spec, vibes=build_spec_in.get("vibes")), previous_spec, asset_status, key[2])
@@ -64563,6 +64612,8 @@ class JobLauncher:
                 self._implement_vibe_checklist(context)
             if unmet:
                 warnings.append(implement_unmet_published_text(unmet, key[2], not implement_unpublished(asked, asset_status, held_outputs, key[2]), implement_asset_titles(asset_status)))
+            # REQ-185: a hold-mode build publishes its Genie space and dashboard in this second pass, after the first regrant point.
+            warnings += self._implement_regrant_after_publish(context, asset_status, assets)
         app_entry = asset_status.get("app") if isinstance(asset_status.get("app"), dict) else None
         if untrusted_app and app_entry and app_entry.get("state") == "ready" and app_entry.get("spec_version") == key[2]:
             app_entry[IMPLEMENT_UNTRUSTED_APP] = True
@@ -65902,6 +65953,7 @@ class JobLauncher:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
                 + implement_value_formula_problems(cells) + implement_date_leakage_problems(cells)
+                + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
@@ -71652,7 +71704,7 @@ class JobLauncher:
             files, on_lakebase = scope_publish_rename(lakebase["delta_files"], publish_pairs), False
             warnings.append(implement_lakebase_fallback(reason, statement))
             if statement:
-                permissions.append(implement_permission_entry(client_id, [statement], "The App needs this access to read its Lakebase tables."))
+                permissions.append(implement_lakebase_app_grant_entry(client_id, statement))
             self.logger.warning(f"[IMPLEMENT-LAKEBASE] {context['uc_id']}: {warnings[-1]}" + (f" (grant: {statement})" if statement else ""))
         try:
             app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
@@ -71761,14 +71813,14 @@ class JobLauncher:
                                                                     IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
                     warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
-                if space_id:
+                for held_space in implement_app_space_ids(files, space_id):
                     try:
-                        spaces += [{"space_id": space_id, "level": r["level"], "before": r["before"]} for r in
-                                   self._implement_grant("genie", space_id, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
+                        spaces += [{"space_id": held_space, "level": r["level"], "before": r["before"]} for r in
+                                   self._implement_grant("genie", held_space, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
                                    or []]
                     except Exception as error:
                         warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
-                                        f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
+                                        f"Genie Agent {held_space}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
                 denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
                 if denied_scope:
@@ -72688,6 +72740,13 @@ class JobLauncher:
         if asset_status is not None:
             implement_set_grants(asset_status, "app_audience", app_name, {"sql": ran})
         return problems
+
+    def _implement_regrant_after_publish(self, context: dict, asset_status: dict, assets: dict) -> list:
+        # Runs once the Genie space and dashboard have published their views (a hold-mode build publishes them late), so the App's readers
+        # hold their grants on the views as rewritten.
+        if set(context.get("published_views") or ()) & {"genie_space", "dashboard"}:
+            return self._implement_regrant_app_readers(context, asset_status, assets.get("app") or "")
+        return []
 
     def _implement_regrant_app_readers(self, context: dict, asset_status: dict, app_name: str) -> list:
         # A Genie space or a dashboard publish rewrites the live Table Scope views the App reads (CREATE OR REPLACE VIEW), and a rewrite

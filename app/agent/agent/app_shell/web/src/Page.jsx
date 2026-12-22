@@ -35,7 +35,7 @@ import { pageMode, sectionTitle } from './modes.js';
 import { contractOf, styleOfPage } from './kinds.js';
 import { tourFacts } from './tourStart.js';
 import { FOCUS_MODE, modeOf, stepsOf } from './focus.js';
-import { KPI_TARGET, MEASURES, kpiGap, kpiGapText, promisedView, valueLine } from './impact.js';
+import { KPI_TARGET, moneyKindOf, MEASURES, kpiGap, kpiGapText, promisedView, valueLine } from './impact.js';
 
 const FeedbackSettings = lazy(() => import('./Feedback.jsx').then((m) => ({ default: m.FeedbackSettings })));
 const PromisedDelivered = lazy(() => import('./Performance.jsx').then((m) => ({ default: m.PromisedDelivered })));
@@ -203,7 +203,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
   const freshness = useFreshness({ page, builtAt: app.built_at || '', showThrough: !!meta && !runDate?.high, onRefreshed: () => setNonce((n) => n + 1), onRun: () => setRunNonce((n) => n + 1),
     onSeeChanged: seeWhatChanged });
   const address = usePageAddress({ page, meta, state, onState, view: shown, onView: (to) => go(to), views });
-  const latestRun = counted.current.latest ? latestRunText(counted.current.latest) : freshness.fresh?.last_run ? `${lastRunText(freshness.fresh.last_run).text}.`
+  const latestRun = counted.current.latest ? latestRunText(counted.current.latest, undefined, moneyKindOf(page)) : freshness.fresh?.last_run ? `${lastRunText(freshness.fresh.last_run).text}.`
     : runs.busy ? 'Reading the latest run.' : latestRunText(null);
   const { errors } = failures;
   const alert = app.alerts?.[page.id] || app.alerts_home;

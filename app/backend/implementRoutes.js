@@ -2100,6 +2100,9 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-460: the person agreed that uninstalling this use case also uninstalls the use cases that share its App, so each gets its own uninstall version.
   // A holder that cannot be queued is reported on its own line; it never undoes the uninstall that already started.
+  const VERSION_ACTION_FIELDS = ['vibes', 'vibe_previous', 'retry_outputs', 'retry_asks', 'rollback_outputs', 'remove_kept'];
+  const withoutVersionActions = (spec) => Object.fromEntries(Object.entries(spec || {}).filter(([key]) => !VERSION_ACTION_FIELDS.includes(key)));
+
   async function uninstallSharingUseCases(req, { sid, warehouseId, catalog, schema, useCaseId }) {
     const { shared, shared_error: sharedError } = await sharedOf(req, { sid, warehouseId, catalog, schema, useCaseId });
     if (sharedError) throw I.badRequest(`Inspire could not check which use cases share this App, so it did not uninstall them: ${sharedError}`, 502);
@@ -2117,7 +2120,7 @@ function registerImplementRoutes(app, deps) {
         Object.defineProperties(sub, {
           query: { value: { ...req.query, session_id: h.session_id, use_case_id: h.use_case_id } },
           body: { value: { inspire_database: q(req, 'inspire_database'), warehouse_id: warehouseId,
-            spec: { ...built.spec_json, uninstall: true, based_on_version: built.spec_version } } },
+            spec: { ...withoutVersionActions(built.spec_json), uninstall: true, based_on_version: built.spec_version } } },
         });
         const got = await oneBuildAtATime(sub, async () => startVersion(sub, await prepareSubmission(sub)));
         results.push({ session_id: h.session_id, use_case_id: h.use_case_id, spec_version: got.spec_version });

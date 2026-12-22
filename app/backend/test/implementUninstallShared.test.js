@@ -19,8 +19,8 @@ const OWN = built('N01-U01', 'Predict churn');
 const OTHER = built('N01-U02', 'Forecast demand');
 const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn' }, { id: 'N01-U02', use_case: 'Forecast demand' }];
 
-async function uninstall(extra) {
-  const made = makeApp({ history: [OWN, OTHER], registry: [OWN, OTHER], useCases: USE_CASES,
+async function uninstall(extra, rows = [OWN, OTHER]) {
+  const made = makeApp({ history: rows, registry: rows, useCases: USE_CASES,
     appsByName: { 'churn-desk': { name: 'churn-desk', url: 'https://churn-desk.example.com' } } });
   const srv = await listen(made.app);
   try {
@@ -47,4 +47,11 @@ test('without the agreement only the asked use case is uninstalled', async () =>
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.inserts.map((s) => s.use_case_id), ['N01-U01']);
   assert.equal(got.jobs.length, 1);
+});
+
+test('REQ-1469: a sharing use case built with a vibe is still uninstalled, its vibe is not copied into the Uninstall version', async () => {
+  const vibed = { ...OTHER, spec_json: JSON.stringify({ ...specFor('N01-U02', 'Forecast demand'), vibes: 'Show the top accounts by risk' }) };
+  const got = await uninstall({ uninstall_shared: true }, [OWN, vibed]);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.deepEqual(got.inserts.map((s) => [s.use_case_id, s.uninstall, s.vibes]), [['N01-U01', true, undefined], ['N01-U02', true, undefined]]);
 });

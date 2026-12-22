@@ -190,11 +190,11 @@ export function errorText(run) {
 
 export const STOPPED = ['failed', 'canceled', 'skipped'];
 
-export function latestRunText(run, now = Date.now()) {
+export function latestRunText(run, now = Date.now(), moneyKind = 'saving') {
   if (!run) return 'No run is recorded yet.';
   const when = stampText(run.started, now);
   const head = `Latest run${when ? `, ${when}` : ''}: ${runFlag(run.status).text}.`;
-  const body = STOPPED.includes(run.status) ? `${errorText(run).lead}.` : run.status === 'done' ? foundText(run) : '';
+  const body = STOPPED.includes(run.status) ? `${errorText(run).lead}.` : run.status === 'done' ? foundText(run, moneyKind) : '';
   return [head, body].filter(Boolean).join(' ');
 }
 
@@ -220,8 +220,15 @@ export function couldSaveRunFormula(run) {
   return `${stakeName(unitOf(run), kindOf(run))} on ${fix} in Act now and Review, added up when the run ended = ${formatValue(run.could_save, unitOf(run) ? 'currency' : 'number', unitOf(run), undefined, kindOf(run))}`;
 }
 
-export function foundText(run) {
-  const saving = run.could_save == null ? '' : ` that could save ${formatValue(run.could_save, unitOf(run) ? 'currency' : 'number', unitOf(run), undefined, kindOf(run))}`;
+// REQ-532: the run sentence follows the page's money kind and the amount's sign; a gain is never "could save".
+const RUN_MONEY_PHRASE = { saving: 'that could save', gain: 'with a gain of', loss: 'with a loss of' };
+export function runMoneyPhrase(kind, amount) {
+  const real = kind === 'variance' ? (Number(amount) < 0 ? 'loss' : 'gain') : kind;
+  return RUN_MONEY_PHRASE[real] || RUN_MONEY_PHRASE.saving;
+}
+
+export function foundText(run, moneyKind = 'saving') {
+  const saving = run.could_save == null ? '' : ` ${runMoneyPhrase(moneyKind, run.could_save)} ${formatValue(run.could_save, unitOf(run) ? 'currency' : 'number', unitOf(run), undefined, kindOf(run))}`;
   const counted = run.to_fix ? `${integer(run.to_fix)} thing${run.to_fix === 1 ? '' : 's'} to fix${saving}.` : run.to_fix === 0 ? 'Nothing to fix.' : '';
   const lead = [run.summary, run.nothing_to_act].filter(Boolean).join(' ') || counted;
   const covered = run.segments == null ? '' : run.segments.length ? `It covered ${coveredText(run.segments)}` : 'It covered all the data';

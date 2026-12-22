@@ -91,3 +91,13 @@ test('T-594-g-02: the chart set follows the use case value kinds: same input, sa
   assert.ok(risk.includes('parts_bars'), 'more than one kind: the parts chart is in the set');
   assert.ok(!cost.includes('parts_bars'), 'one kind: no parts chart');
 });
+
+// C86-VALUE-RECORDS0: the record count is unknown until the scope is counted or the plan arrives; the formula never says 0 in between.
+test('C86-VALUE-RECORDS0: an unknown record count is null and "Not set", never 0', () => {
+  const noPlan = { case_noun: 'record', groups: [], drivers: [] };
+  const { terms, text } = model().totalFormulaOf({ plan: noPlan, answers: { drivers: {} }, yearly: null });
+  assert.equal(terms[0].value, null);
+  assert.equal(terms[0].label, 'Not set');
+  assert.doesNotMatch(text, /^0 /);
+  assert.equal(model().totalFormulaOf({ plan: noPlan, answers: { drivers: {}, scope: { rows_after: 50 } }, yearly: null }).terms[0].label, '50 records in scope');
+});
