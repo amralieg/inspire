@@ -63,7 +63,12 @@ def merge_1930(records):
     return [] if ok else [("merge", "no_clean_merge_with_ls_remote_sha_by_19:30")]
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930}
+def feature_1930(records):
+    ok = [r for r in records if len(r) >= 4 and r[0] == "feature" and re.fullmatch(r"REQ-[\w-]+", r[1]) and r[2] == "DONE" and minutes(r[3]) <= minutes("19:30")]
+    return [] if ok else [("feature", "no_feature_done_by_19:30")]
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930}
 
 
 def main(argv):
