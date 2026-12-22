@@ -216,7 +216,11 @@ def refill_dispatch(live, target, load_over, queue):
     return queue[:refill_count(live, target)]
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch')
+def merge_beat(done_reviewed, load_over, queue):
+    return {"merge": list(done_reviewed), "dispatch": [] if load_over else list(queue)}
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat')
 
 
 def check(name, args):
