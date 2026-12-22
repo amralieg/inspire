@@ -461,6 +461,7 @@ APP_DEFAULTS_ROUTE = "/api/defaults"
 MODEL_CHECK_FIELD = "modelAccess"
 MODEL_CHECK_TRIES = 18
 MODEL_CHECK_WAIT_S = 10
+NO_STEPS_ADMIN_STEP = "Grant {principal} CAN_QUERY on a chat model endpoint in Serving, or serve one and grant it."
 AI_GATEWAY_LIMIT_PAGE = "Open AI Gateway > Rate limits in the workspace and raise or remove the limit on that model."
 
 
@@ -490,7 +491,8 @@ def app_model_check(ctx, app_url):
     if state != "checked":
         return [f"⚠️ App model check: not made ({record.get('reason') or state}). Models are NOT confirmed."]
     if record.get("blocked"):
-        steps = "\n".join(f"  {i}. {step}" for i, step in enumerate(record.get("steps") or [], 1))
+        listed = record.get("steps") or [NO_STEPS_ADMIN_STEP.format(principal=record.get("principal") or "the App's service principal")]
+        steps = "\n".join(f"  {i}. {step}" for i, step in enumerate(listed, 1))
         raise RuntimeError(f"The App checked itself as its service principal {record.get('principal')}: setup {record.get('setup')}. No chat model "
                            f"answered, so the App cannot call one and every run would fail. Admin steps:\n{steps}\nThen run this installer again.")
     if record.get("setup") == "rate limit":

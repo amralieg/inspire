@@ -281,6 +281,7 @@ import {
   APP_READ_ACTION,
   APP_READS_CHECK,
   PRINCIPAL_KINDS, principalSearchUrl,
+  noticeText,
 } from '../lib/implementWizard';
 import { raisePermissions } from '../lib/permissionBus';
 import {
@@ -784,7 +785,7 @@ export default function ImplementWizard({
             catalog: own.catalog, schema: own.schema, tags: schemaTagsOf({ sessionId, useCaseId: fallback.use_case_id, businessName: data.business_name, inspireDatabase }),
           }).then((made) => {
             if (cancelled) return;
-            if ((made.warnings || []).length) setPlaceNote((made.warnings || []).join(' '));
+            if ((made.warnings || []).length) setPlaceNote(noticeText(made.warnings || []));
             setGrantRound((n) => n + 1);
           }).catch(() => {});
         }
@@ -822,7 +823,7 @@ export default function ImplementWizard({
         const lost = tablesOf(row).filter((t) => chosenOf(t) && missing.some((m) => same(m.table, chosenOf(t))));
         const stillLost = missing.filter((m) => lost.some((t) => same(chosenOf(t), m.table)))
           .map((m) => (same(chosenOf(primaryTableOf(row)), m.table) ? { ...m, primary: true } : m));
-        setNotice([revertedSwapsText(reverted), lostTablesText(stillLost)].filter(Boolean).join(' '));
+        setNotice(noticeText(revertedSwapsText(reverted), lostTablesText(stillLost)));
         setCollectedNote(collectedVibesText(collected));
         if (lost.length) {
           setChanging(Object.fromEntries(lost.map((t) => [t, true])));
@@ -1093,7 +1094,7 @@ export default function ImplementWizard({
           catalog: own.catalog, schema: own.schema, tags: schemaTagsOf({ sessionId, useCaseId: spec.use_case_id, businessName: context?.business_name, inspireDatabase }),
         }).then(async (made) => {
           setOwnSchema((prev) => ({ ...(prev || {}), own_table: ownTable, table: ownTable, place: 'own', create: false }));
-          setPlaceNote((made.warnings || []).join(' '));
+          setPlaceNote(noticeText(made.warnings || []));
           const check = await apiFetch(outputCheckPath(), { raise: false }).catch((e) => (checkCallRefused(e) ? { ok: false, detail: e.message } : { ok: true, unchecked: outputUncheckedText(spec.config.result_table, e) }));
           setOutputCheck(check.unchecked ? null : check);
           const failed = [check.write, check.safety, check.model].find((c) => c && !c.ok);
@@ -1286,7 +1287,7 @@ export default function ImplementWizard({
     const dropped = withoutMissingRoles(spec, columnsByTable);
     if (!dropped.note) return;
     setSpec((prev) => withoutMissingRoles(prev, columnsByTable).spec);
-    setNotice((prev) => [prev, dropped.note].filter(Boolean).join(' '));
+    setNotice((prev) => noticeText(prev, dropped.note));
   }, [columnsByTable, spec]);
 
   useEffect(() => {

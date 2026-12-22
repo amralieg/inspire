@@ -268,7 +268,7 @@ function validateRelationshipParams(params, picks = params['01_uc_metadata']) {
     throw paramError('Table relationships: the relationships are not valid JSON.');
   }
   const { relations, problems } = relationshipsFromObject(parsed);
-  if (problems.length) throw paramError(`Table relationships: ${problems.join(' ')}`);
+  if (problems.length) throw paramError(`Table relationships: ${joinSentences(...problems)}`);
   const covered = relations.filter((r) => tableIsPicked(r.from.table, picks) && tableIsPicked(r.to.table, picks));
   if (covered.length) params['18_table_relationships'] = JSON.stringify(covered);
   else delete params['18_table_relationships'];

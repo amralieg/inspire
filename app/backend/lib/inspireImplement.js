@@ -415,7 +415,7 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
   let tableScope = null;
   if (data.table_scope !== undefined && data.table_scope !== null) {
     const parsed = scopesFromObject(data.table_scope);
-    if (parsed.problems.length) errors.push(`table scope: ${parsed.problems.join(' ')}`);
+    if (parsed.problems.length) errors.push(`table scope: ${joinSentences(...parsed.problems)}`);
     else tableScope = parsed.scopes;
   }
   const profileText = textValue(data.run_profile);

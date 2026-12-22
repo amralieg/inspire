@@ -17,6 +17,7 @@ import {
   swapParts,
   failureChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
   unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
+  noticeText,
 } from '../lib/implementWizard';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson } from '../lib/apiClient';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -1166,7 +1167,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       // Build progress panel that opens is in view and its Close is reachable. A rejected submit keeps the drawer for its error.
       setDrawer(null);
       setFeatures(null);
-      setNotice([resultTableMoveNote(data?.summary), ...(Array.isArray(data?.warnings) ? data.warnings : [])].filter(Boolean).join(' '));
+      setNotice(noticeText(resultTableMoveNote(data?.summary), Array.isArray(data?.warnings) ? data.warnings : []));
       await loadStatus();
       return true;
     } catch (e) {
