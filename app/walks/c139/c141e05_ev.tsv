@@ -1,0 +1,12 @@
+REQ-224	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_facts.py:532	open_work_sql is the one open-work predicate (snoozed rows excluded) read by the scope line the Genie count uses and by the Work list; pinned by c132_req224_test.py
+REQ-225	CODED	484b2b491a	app/agent/tests/conftest.py:128	autouse fixture restores every cached shared agent namespace after each test; pinned by req225_shared_ns_restore_test.py
+REQ-229	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_sql.py:4898	snooze date is joined onto the page rows only, not the full list; keeps the list-query contract
+REQ-230	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:31159	verdict sent back to Genie keeps exact names (D-NAMES); the Copy-label fix e6aa5caec at app/frontend/src/components/PermissionRequired.jsx:97 is the walked part
+REQ-233	CODED	a0702cbcb0	app/agent/agent/app_shell/server/shell_core.py:480	page_genie returns the page's own Genie space and shows the off note only when none exists; pinned by c47pin_req233_test.py
+REQ-235	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:71592	side App audience grants run on its own versioned views after share; pinned by rc2_fix_side_grants_test.py
+REQ-238	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5425	implement_use_case_table treats live, candidate and versioned views of a table as the use case by root; pinned by rc2_fix_use_case_views_test.py
+REQ-247	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5611	join spec identifiers are rewritten to the scope view the Genie Agent holds; pinned by rc2_fix_join_scope_test.py
+REQ-250	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:33284	implement_use_case_reads allows the use case's own result companions and no other use case's; pinned by rc2_fix_app_fit_companions_test.py and rc2_fix_genie_companions_test.py
+REQ-251	CODED	b596794b31	app/agent/agent/inspire_lib.py:21881	three-pass repair of placeholder widget defaults and bound references; pinned by req251_placeholder_bound_test.py
+REQ-253	CODED	a0702cbcb0	app/agent/agent/app_shell/server/shell_core.py:2099	mine_today counts only the viewer's own fixes today (v168 group); v161 and v169 groups pass on dev via req253_suite_reds_test.py
+REQ-263	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21862	implement_placeholder_default returns Whole data (all) for the grouping widget, so the placeholder never reaches a run; pinned by p73_placeholder_default_test.py
