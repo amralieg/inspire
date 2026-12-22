@@ -1,12 +1,12 @@
-REQ-1275	CODED	f458ded35bcfc0dba423148a7375d8eb23dbb8cb	app/scripts/coord_conduct.py:29	flags GO messages never acknowledged
-REQ-1276	CODED	c66314fcf89841bdb5de1a18f38ca455a189a893	app/scripts/coord_conduct.py:33	flags dev fast-forward without green full CI
-REQ-1277	CODED	871ceb883866ecafc1d1e05a1c26f32d8162a414	app/scripts/coord_conduct.py:37	flags WAITING reports not relayed
-REQ-1281	CODED	4d279760b280869112c57f8d1e314286ae444f93	app/scripts/coord_conduct.py:41	flags governor asks missing status or checkpoint cause
-REQ-1289	CODED	366e0c9ed4dfb5a66bd3173b1eae1d72e37eef10	app/scripts/coord_conduct.py:45	flags missed idle close, refill, beat, ETA
-REQ-1297	CODED	a165a84fd4a0d85a208e6e20409bb061e61f69e7	app/scripts/coord_conduct.py:58	reports live shortfall and unwatched CI/MVP runs
-REQ-1301	CODED	b1b441f63da1bfe962356e56fe9f62b3b6976042	app/scripts/coord_conduct.py:62	flags merge CI or MVP run not checked
-REQ-1303	CODED	321e3e5c0ef26ed4f4b99e2be54f2b6c6cb98ae7	app/scripts/coord_conduct.py:66	reports shortfall after a refill tick
-REQ-1307	CODED	f8a5c63887355e7ee017f75cc05856535a0df43e	app/scripts/coord_conduct.py:70	reports excess live sessions after a tick
-REQ-1310	CODED	8795592367a04218c742a2a1c849eeffb657cf5d	app/scripts/coord_conduct.py:74	flags finished builders left open
-REQ-1314	CODED	6684e87a29f10c5faa60b596dbf63d0ac8c56152	app/scripts/coord_conduct.py:78	flags skipped CI or MVP status check
-REQ-1316	CODED	765231536eae05a9effedda29e5a9422e72c28d2	app/scripts/coord_conduct.py:82	lists DONE, BLOCKED, WAITING builders to close
+REQ-1275	CODED	bde205c50ba8e0093f71d5c281ac22e87cc0f7b0	app/scripts/coord_conduct.py:87	flags GO messages never acknowledged (audit CLI)
+REQ-1276	CODED	637bb0b7493482cd5c01fb30619ed1330ce94429	app/scripts/coord_conduct.py:88	flags dev fast-forward without green full CI (audit CLI)
+REQ-1277	CODED	b6ff22a363bd53ffe10fa0cc999598466d8b6f87	app/scripts/coord_conduct.py:89	flags WAITING reports not relayed (audit CLI)
+REQ-1281	CODED	ec9281a1d35796032268610838dd70ded065c507	app/scripts/coord_conduct.py:90	flags governor asks missing status or checkpoint cause (audit CLI)
+REQ-1289	CODED	b99f84e556f0a89d87cd2af0cd08d61ce8790a64	app/scripts/coord_conduct.py:91	flags missed idle close, refill, beat, ETA (audit CLI)
+REQ-1297	CODED	0cf32da381a92ff1c1ff7cfa7076215614fded70	app/scripts/coord_conduct.py:92	reports live shortfall and unwatched CI/MVP runs (audit CLI)
+REQ-1301	CODED	02c1d7609433025979eda8bddc1247922e399cce	app/scripts/coord_conduct.py:93	flags merge CI or MVP run not checked (audit CLI)
+REQ-1303	CODED	03c3c7e29c185449b1f3c6082b79b56f5ae21570	app/scripts/coord_conduct.py:94	reports shortfall after a refill tick (audit CLI)
+REQ-1307	CODED	ab576ade33c6f0b44b830e87dbc43a016810b41f	app/scripts/coord_conduct.py:95	reports excess live sessions after a tick (audit CLI)
+REQ-1310	CODED	8f3261b7e079d3c93dd128f2d56494f2e6ebcf3c	app/scripts/coord_conduct.py:96	flags finished builders left open (audit CLI)
+REQ-1314	CODED	82857fc76c765b9b6223bc2a401ae8bd2ab60f9c	app/scripts/coord_conduct.py:97	flags skipped CI or MVP status check (audit CLI)
+REQ-1316	CODED	6df2044b7249e0e564f3260c50e34fd07daa6904	app/scripts/coord_conduct.py:98	lists DONE, BLOCKED, WAITING builders to close (audit CLI)
