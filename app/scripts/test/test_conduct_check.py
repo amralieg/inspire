@@ -57,3 +57,12 @@ class ConductCheck(unittest.TestCase):
                  {"name": "b", "merged": False, "blocker": "CI queue", "due": "2026-12-14T11:00:00Z"},
                  {"name": "c", "merged": False, "due": "2026-12-14T12:00:00Z"}]
         self.assertEqual(check({"now": "2026-12-14T11:30:00Z", "lanes": lanes}), [])
+
+    def test_req0940_a_rerun_queued_while_a_host_is_idle_is_flagged(self):
+        beat = {"now": NOW, "idle_hosts": 1, "reruns": [{"name": "walk 1280x800", "state": "queued"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("walk 1280x800", check(beat)[0])
+
+    def test_req0940_a_running_rerun_or_no_idle_host_passes(self):
+        self.assertEqual(check({"now": NOW, "idle_hosts": 1, "reruns": [{"name": "w", "state": "running"}]}), [])
+        self.assertEqual(check({"now": NOW, "idle_hosts": 0, "reruns": [{"name": "w", "state": "queued"}]}), [])

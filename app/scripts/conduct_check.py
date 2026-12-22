@@ -38,7 +38,12 @@ def lane_past_deadline(beat):
             for l in beat.get("lanes", []) if l.get("due") and when(l["due"]) <= now and not l.get("merged") and not str(l.get("blocker", "")).strip()]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline]
+def queued_while_idle(beat):
+    idle = int(beat.get("idle_hosts", 0))
+    return [f"REQ-0940 {r['name']} is queued while {idle} host(s) are idle; start it now" for r in beat.get("reruns", []) if r.get("state") == "queued" and idle > 0]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle]
 
 
 def check(beat):
