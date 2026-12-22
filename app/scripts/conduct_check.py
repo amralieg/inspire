@@ -15,6 +15,18 @@ def null_counts(beat):
     return [f"count {k} is null" for k, v in (beat.get("counts") or {}).items() if v is None]
 
 
+@beat_check
+def beat_content(beat):
+    problems = []
+    if not beat.get("sessions"):
+        problems.append("beat lists no sessions")
+    if not beat.get("eta"):
+        problems.append("beat has no ETA")
+    elif not beat.get("eta_cause"):
+        problems.append("ETA has no cause")
+    return problems
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
