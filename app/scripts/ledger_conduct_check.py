@@ -21,11 +21,18 @@ def open_but_done(rows):
     return [(r["id"], "open_but_done") for r in rows if r["state"] in OPEN_STATES and r["check"].lower().startswith("done")]
 
 
+def relay_unowned(rows):
+    return [(r["id"], "relay_unowned") for r in rows if r["state"] in OPEN_STATES and not r["lane"] and re.search(r"relay|refill|heartbeat|waiting", r["ask"], re.I)]
+
+
+CHECKS = [open_but_done, relay_unowned]
+
+
 def main(argv):
     path = argv[1] if len(argv) > 1 else "app/docs/requirements/ledger.md"
     with open(path, encoding="utf-8") as f:
         rows = parse_ledger(f.read())
-    found = open_but_done(rows)
+    found = [f for check in CHECKS for f in check(rows)]
     for row_id, kind in found:
         print(f"{row_id}\t{kind}")
     return 1 if found else 0
