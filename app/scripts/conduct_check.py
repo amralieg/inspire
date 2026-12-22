@@ -114,6 +114,17 @@ def ttfuc_rerun(d):
         out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], d.get("baseline", 345)))
     return out
 
+@rule("undeclared_imports")
+def undeclared_imports(d):
+    import ast
+    allowed = set(sys.stdlib_module_names) | set(d.get("declared", [])) | set(d.get("local", []))
+    out = []
+    for path in sorted(pathlib.Path(d["dir"]).glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) and not node.level else []
+            out.extend("%s imports %s" % (path.name, n.split(".")[0]) for n in names if n.split(".")[0] not in allowed)
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
