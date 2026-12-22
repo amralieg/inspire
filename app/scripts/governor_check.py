@@ -41,3 +41,17 @@ def finish_by_violations(rows, deadline, now):
         elif now > deadline:
             out.append(f"{r['id']}: still open past {deadline}")
     return out
+
+
+def beat_violations(beats, closes, now, stale_min=30, beat_by=None, close_by=None, need=2):
+    out = []
+    last = max((b["at"] for b in beats), default=None)
+    if last is None or (_t(now) - _t(last)).total_seconds() > stale_min * 60:
+        out.append(f"beat stale over {stale_min} min")
+    if beat_by and _t(now) >= _t(beat_by) and not any(b["at"] <= beat_by and b["at"] >= beat_by[:11] + "00:00Z" and b.get("builders") for b in beats):
+        out.append(f"no beat naming builders by {beat_by}")
+    if close_by and _t(now) >= _t(close_by):
+        got = [c for c in closes if c.get("kind") == "feature" and c.get("sha") and c.get("at", "9") <= close_by]
+        if len(got) < need:
+            out.append(f"{len(got)} of {need} features closed with a SHA by {close_by}")
+    return out
