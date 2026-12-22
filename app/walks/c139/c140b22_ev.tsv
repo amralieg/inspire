@@ -1,6 +1,6 @@
-REQ-1193	BLOCKED-RUN	c7841cd1b	app/backend/test/inspireSetup.test.js:59	Needs dev CI green on inspireSetup test; fix already on dev, no product change
-REQ-1194	BLOCKED-RUN	c7841cd1b	app/frontend/src/components/CalculateValueDialog.jsx:115	Needs live walk078 on installed App; value estimates code exists
-REQ-1195	BLOCKED-RUN	c7841cd1b	app/backend/lib/valueCasePlan.js:139	Needs Discover run then walkdevhi3; CASEPLAN-400 code exists
-REQ-1196	BLOCKED-RUN	c7841cd1b	app/backend/test/inspireSetup.test.js:583	Needs installer run then walk072c; setup code exists
-REQ-1203	BLOCKED-RUN	c7841cd1b	app/frontend/src/lib/uninstallMany.js:24	Needs install then walkc47b; REQ-800 fix already on dev
-REQ-1206	BLOCKED-RUN	c7841cd1b	app/frontend/src/components/GenerateDocsPages.jsx:58	Needs install then walkf585; REQ-585/620 code exists
+REQ-1322	BLOCKED-RUN	863eea8b7	app/backend/test/inspireSetup.test.js:583	Relay of walk574h awaiting installer run; no code change can satisfy a walk status
+REQ-1344	BLOCKED-RUN	863eea8b7	app/backend/test/inspireSetup.test.js:59	Relay record of walkaud03b and fiximplookup2; no product code asked, nothing to build
+REQ-1355	BLOCKED-RUN	863eea8b7	app/frontend/src/lib/uninstallMany.js:24	Governor session-close and ETA relay; no product code asked, nothing to build
+REQ-092	BLOCKED-RUN	863eea8b7	app/agent/agent/app_shell/web/test/genieFirstLoad.test.mjs:19	Genie-open code and test on dev; only built-App live walk left
+REQ-105	BLOCKED-RUN	863eea8b7	app/frontend/src/pages/ImplementPage.jsx:622	Build next only in Implement flow, absent from Start; live walk left
+REQ-139	BLOCKED-RUN	863eea8b7	app/backend/server.js:2960	Missing-table maps to first_run state, tested; fresh-install live walk left
