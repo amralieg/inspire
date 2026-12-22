@@ -165,3 +165,4 @@ REQ-630	CODED	f3aa62467e	app/frontend/src/components/RunMetrics.jsx:56	run boxes
 REQ-639	CODED	c9c67189a8	app/frontend/src/components/startWizard/WizardJoins.jsx:37	Links step shows progress from first paint, then lists SELFCHECK REQ-639 a,b,c,d=yes
 REQ-AUD-03	CODED	61f75476c6	app/agent/agent/inspire_lib.py:1618	fail-closed guard refuses customer-table DDL/DML before run SELFCHECK REQ-AUD-03 a,b,c,d=yes
 REQ-530	72930b6fe99b83635246b75777fe763898373254	app/agent/agent/app_shell/web/src/RecordStory.jsx:69	Records.jsx:452	test/req530StoryNoBlob.test.mjs fail-pre 1/2 pass-post 2/2	SELFCHECK a=yes b=yes c=yes d=yes
+REQ-598	935cc1efeed0d62a339f95b8f7a166f1dc859f56	app/agent/agent/inspire_lib.py:71146	_implement_share from inspire_lib.py:63485	app/agent/tests/unit/req598_share_all_users_test.py fail-pre 0/2 pass-post 2/2 (with v161_shared_unshare, a06_thin_notebooks: 23 passed)	SELFCHECK a=yes b=yes c=yes d=yes
