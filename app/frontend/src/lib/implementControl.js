@@ -206,11 +206,21 @@ export function deliveredOutputs(latest) {
 const CARD_LINK_LABELS = { app: 'Open App', dashboard: 'Open Dashboard', genie_space: 'Open Genie Agent', alert: 'Open alert' };
 const CARD_LINK_ORDER = ['app', 'dashboard', 'genie_space', 'alert'];
 
-export function cardAssetLinks(latest) {
+const CARD_LINK_PATHS = { dashboard: (id) => `/dashboardsv3/${id}/published`, genie_space: (id) => `/genie/rooms/${id}`, alert: (id) => `/sql/alerts-v2/${id}` };
+
+function assetUrlOf(latest, id, host) {
+  const stored = String(latest[OUTPUT_URLS[id]] || '').trim();
+  if (stored) return stored;
+  const base = String(host || '').trim().replace(/\/+$/, '');
+  const assetId = String(latest[OUTPUT_IDS[id]] || '').trim();
+  return CARD_LINK_PATHS[id] && assetId && /^https:\/\//i.test(base) ? `${base}${CARD_LINK_PATHS[id](encodeURIComponent(assetId))}` : '';
+}
+
+export function cardAssetLinks(latest, host = '') {
   if (!latest || typeof latest !== 'object') return [];
   const delivered = new Set(deliveredOutputs(latest));
   return CARD_LINK_ORDER
-    .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: String(latest[OUTPUT_URLS[id]] || '').trim() }))
+    .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: assetUrlOf(latest, id, host) }))
     .filter((link) => delivered.has(link.id) && /^https:\/\//i.test(link.url));
 }
 
