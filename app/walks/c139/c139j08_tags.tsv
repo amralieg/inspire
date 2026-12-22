@@ -1,0 +1,51 @@
+REQ-1397	BLOCKED-AMR	-	-	coordinator sweep log of walk sessions; no product code; closing it is the coordinator's call
+REQ-1399	OPEN	-	-	walk-fixture row: change needed is locating the App code that excludes dev_* tables (not found by this session) then a live walk
+REQ-1400	BLOCKED-AMR	-	-	owner decision: confirm REQ-1400 is a duplicate of REQ-1407 so it can close
+REQ-1419	CODED	07445c892	app/backend/server.js:2910	non-launcher missing-table path; test req1419_missing_table_non_launcher.test.js
+REQ-1431	CODED	e9ec039a7	app/backend/implementRoutes.js:740	generate-genie route, one job; test req1431_planted_double_launch.test.js
+REQ-273	BLOCKED-RUN	e80ada8d6	app/frontend/src/pages/ImplementPage.jsx:1073	needs a browser UI run of implementChangeChoices.ui.test.mjs and a live walk
+REQ-278	OPEN	-	-	implement badges: locate source and plant must-fail; frontend/src/components/ImplementStatusBadge.jsx:9 is the component; needs a browser run
+REQ-284	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5300	assert_scope_columns case-insensitive; test req284_scope_column_case_planted_test.py
+REQ-286	CODED	2dcb02367	app/agent/agent/app_shell/server/shell_core.py:950	public_page keeps kpis caption; test req286_kpi_caption_planted_test.py
+REQ-287	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_core.py:338	stored default_range skips inline scan; test req287_first_load_planted_test.py
+REQ-0887	CODED	c95dd90ef	app/backend/lib/ucReads.js:282	refusal wording; test req0887_refusal_wording_planted.test.js
+REQ-0888	BLOCKED-AMR	-	-	governor instruction on session burn per hour; needs live billing data and coordinator authority
+REQ-0889	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:8870	triage of failed workspace walks needs the run logs from a Databricks run
+REQ-0890	BLOCKED-AMR	-	-	recurring coordinator-notes cadence; coordinator duty, no code
+REQ-0891	BLOCKED-AMR	-	-	merge docsinfo to dev after CI green; needs the coordinator to push and merge
+REQ-1178	OPEN	-	-	locate value-estimate source for the rule tested by valueEstimateRule; buildValueEstimate.ui needs a browser run
+REQ-1183	BLOCKED-AMR	-	-	live walk of REQ-078 rows needs a fresh install on a scratch App; coordinator decision to run it
+REQ-1187	OPEN	-	-	review says no product change; close condition is serverless CI green on dev (test backend/test/inspireSetup.test.js); needs coordinator run
+REQ-1188	BLOCKED-AMR	-	-	live walk of REQ-072 layout rows on a new scratch App at both viewports; coordinator decision to run it
+REQ-1191	BLOCKED-AMR	-	-	process rule in the coordinator brief header; no code
+REQ-044	CODED	1914aef66	app/agent/agent/app_shell/web/src/Genie.jsx:29	plainOffNote; test req044_off_text_planted.test.mjs
+REQ-051	OPEN	-	-	Merge / Keep separate page: locate source in app_shell/web/src; existing test entityMatching.test.mjs:81 needs a browser run
+REQ-053	CODED	db780d4ae	app/agent/agent/app_shell/web/src/format.js:269	answerLabel; test req053_answer_headers_planted.test.mjs
+REQ-054	CODED	232e50ead	app/frontend/src/components/SaveButton.jsx:6	disabled Save shows why; test req054_save_why_planted.test.mjs
+REQ-058	CODED	a0702cbcb	app/agent/agent/app_shell/web/src/records.js:245	overdueFirst; test req058_overdue_planted.test.mjs
+REQ-1066	BLOCKED-AMR	-	-	coordinator scheduling rule; no product code
+REQ-1070	BLOCKED-AMR	-	-	coordinator scheduling rule; no product code
+REQ-1087	BLOCKED-AMR	-	-	coordinator merge deadline; live git state, no product code
+REQ-1088	BLOCKED-AMR	-	-	builder-ack and idle-slot rule is coordinator process; walk scripts only cite the id (app/scripts/live_walk/walkpick.mjs:59)
+REQ-1090	BLOCKED-AMR	-	-	resume handshake for a coordinator session; no product code
+REQ-1151	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:8870	needs an install of current dev plus a live GET /api/app walk
+REQ-1156	BLOCKED-RUN	c95dd90ef	app/backend/lib/ucReads.js:282	needs a live installed App, an SP read grant and a 7-row walk at both viewports
+REQ-1157	BLOCKED-RUN	759a0c82d	app/backend/implementRoutes.js:2824	needs a live installed App, SELECT on the starter warehouse and a six-row Genie walk
+REQ-1159	BLOCKED-AMR	-	-	owner decision: reopened SUPERSEDED duplicate of REQ-634; R03/R04 also need a --value-sql walk flag that does not exist
+REQ-1164	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:8870	R01 fail was walk setup order (revoke before run start); needs a Databricks run
+REQ-1168	CODED	759a0c82d	app/backend/implementRoutes.js:2824	money routes read with req.dbToken; test req1168_money_token_planted.test.js
+REQ-040	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/WaitingForAccess.jsx:11	waiting dialog; test req040_waiting_planted.test.mjs
+REQ-042	CODED	226627faf	app/agent/agent/app_shell/web/src/PermissionDialog.jsx:70	tryAgain re-diagnoses; test req042_check_again_planted.test.mjs
+REQ-038	CODED	df082cdb0	app/frontend/src/components/startWizard/StartWizard.jsx:151	samples sentence at pick time
+REQ-1552	CODED	0e0d877bf	app/frontend/src/pages/ResultsPage.jsx:1303	valued count includes runDoneIds
+REQ-1553	BLOCKED-AMR	-	-	owner decision: the ask is a cut-off sentence; the owner must finish it
+REQ-800	BLOCKED-RUN	5d86e23fb	app/scripts/live_walk/lifecycle.mjs:1	install, run, uninstall and vibe-add-feature need a live workspace run
+REQ-388	CODED	5023844ca	app/frontend/src/lib/catalogList.js:63	wholeCatalogsWithoutPicks; test req388_whole_planted.test.mjs
+REQ-429	OPEN	-	-	harden openFolded count() at frontend/test/ui/uiSupport.mjs:469 (test harness); not reproduced in 3 runs
+REQ-430	OPEN	-	-	same harness hardening as REQ-429 at frontend/test/ui/uiSupport.mjs:469; not reproduced in 3 runs
+REQ-449-status	BLOCKED-RUN	a691437c5	app/frontend/src/components/valueWizard/StepSave.jsx:8	live walk of Accept and save on an installed build
+REQ-450-status	BLOCKED-RUN	baed917c4	app/frontend/src/components/valueWizard/Steps.jsx:75	live walk of slider update on an installed build
+REQ-451-status	BLOCKED-RUN	1147b58c8	app/backend/implementRoutes.js:2975	live walk of currency on value-dialog numbers on an installed build
+REQ-1086	BLOCKED-AMR	-	-	owner decision on the walk target workspace
+REQ-1089	BLOCKED-AMR	-	-	governor directive; no code; fix recorded on dev b72171276
+REQ-0936	BLOCKED-AMR	-	-	governor directive; lane merges and CI are the coordinator's
