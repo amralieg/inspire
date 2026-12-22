@@ -193,6 +193,7 @@ def counts_from(output):
 
 
 TAIL_LINES = 200
+NODE_TEST_TIMEOUT_MS = 300000
 TEST_TIMEOUT = 600  # pytest --timeout per test; the job timeout must leave room above it (REQ-1471)
 
 
@@ -320,7 +321,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd, node_env)
+        code, out = run(["node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS] + rel, cwd, node_env)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
