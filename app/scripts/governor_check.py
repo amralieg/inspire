@@ -26,3 +26,18 @@ def builder_lane_violations(builders, rows, want=12):
         elif row.get("kind") != "feature" and row.get("severity") not in ("Critical", "High"):
             out.append(f"{b['id']}: row {row['id']} is neither a feature nor Critical or High")
     return out
+
+
+def finish_by_violations(rows, deadline, now):
+    out = []
+    for r in rows:
+        if r.get("state") not in OPEN_STATES:
+            continue
+        eta = r.get("eta")
+        if eta is None:
+            out.append(f"{r['id']}: open with no ETA")
+        elif eta > deadline:
+            out.append(f"{r['id']}: ETA {eta} is after {deadline}")
+        elif now > deadline:
+            out.append(f"{r['id']}: still open past {deadline}")
+    return out
