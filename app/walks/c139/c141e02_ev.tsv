@@ -78,3 +78,5 @@ REQ-001	BLOCKED-RUN	e80ada8d6	app/frontend/src/lib/implementWizard.js:53	MEASURE
 REQ-1561	BLOCKED-RUN	a806209fe	app/docs/requirements/ledger.md:1848	the row is met only when the next dev CI run on the merged fixes finishes with every job green; that is a GitHub CI run, which this task may not start, and no source line implements it
 D-AGENT	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:474	Amr froze Agentic App work (D-NOAGENT, 16 Nov); he must lift the freeze before any build
 REQ-303	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:595	Amr must choose: narrow 768px Start column, or the REQ-520 Caps everywhere 1440px cap he later chose
+D-SL-9A	CODED	d64db22f2	app/backend/lib/sourceAccess.js:170	Full grant set listed when the App access check cannot run; else only missing
+D-SL-10B	BLOCKED-RUN	45f8052bc	app/backend/lib/sourceAccess.js:86	App-identity reads merged (f47ddc07a); only a live Discover, build and list walk as the App SP remains
