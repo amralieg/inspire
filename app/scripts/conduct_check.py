@@ -144,3 +144,7 @@ def idle_builder_gap(busy, target=6):
 def overdue_rows(rows, now_min):
     return [r["id"] for r in rows if r["due_min"] < now_min and not r.get("done")]
 
+
+def clean_unlanded(cis):
+    return [c["id"] for c in cis if c["state"] == "clean" and not c.get("landed")]
+

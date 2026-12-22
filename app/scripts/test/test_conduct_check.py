@@ -301,3 +301,13 @@ class Overdue0958(unittest.TestCase):
     def test_not_due_passes(self):
         self.assertEqual(cc.overdue_rows([{"id": "R425", "due_min": 30}], 20), [])
 
+
+
+class Land0960(unittest.TestCase):
+    # REQ-0960: a fix lands as soon as its CI is clean.
+    def test_clean_unlanded_flagged(self):
+        self.assertEqual(cc.clean_unlanded([{"id": "upg8", "state": "clean"}, {"id": "upg9", "state": "red"}]), ["upg8"])
+
+    def test_landed_passes(self):
+        self.assertEqual(cc.clean_unlanded([{"id": "upg8", "state": "clean", "landed": True}]), [])
+
