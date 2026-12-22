@@ -67,3 +67,24 @@ test('REQ-440 must-keep: the saved value is one per use case and the MVP measure
   assert.match(none, /No value yet/);
   assert.match(none, /Calculate/);
 });
+
+test('REQ-440 must-fail: a planted valueTotals.js that ignores the measured money lets the saved value win', async () => {
+  const d = mkdtempSync(path.join(os.tmpdir(), 'req440m-'));
+  const out = path.join(d, 'm.cjs');
+  await build({
+    stdin: { contents: "export { runOf } from '../backend/lib/valueTotals.js'; export { versionOf } from '../backend/lib/valueAnswers.js';", resolveDir: root, loader: 'js', sourcefile: 'm.js' },
+    plugins: [{ name: 'plant', setup(pb) { pb.onLoad({ filter: /valueTotals\.js$/ }, (a) => {
+      const src = readFileSync(a.path, 'utf8');
+      const planted = src.replace('const money = measuredOf(measured);', 'const money = null;');
+      assert.notEqual(planted, src, 'the plant must change the module');
+      return { contents: planted, loader: 'js' };
+    }); } }],
+    bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', loader: { '.json': 'json' },
+  });
+  const m = createRequire(import.meta.url)(out);
+  rmSync(d, { recursive: true, force: true });
+  const saved = m.versionOf({ version: 1, answers: JSON.stringify({ shape: 2, currency: 'USD', calculated: true, plan: { basis: 'use_case', table: 'main.s.cases', case_filter: null, groups: [{ g: 'a' }] } }),
+    yearly: JSON.stringify(yearly(2e6)) });
+  const r = m.runOf({ ids: [ID], saved: new Map([[ID, saved]]), estimates: {}, measured: { [ID]: { verb: 'REDUCE COST', entries: [{ kind: 'money', unit: 'USD', amount: 5e6 }] } }, noTable: new Set() });
+  assert.notEqual(r.use_cases[ID].status, 'measured');
+});
