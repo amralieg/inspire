@@ -40,11 +40,15 @@ def waiting_without_next_lane(text):
     return [r[0] for r in rows(text) if "WAITING" in r[2] and "(next)" not in r[4]]
 
 
+def done_report_left_open(text):
+    return [r[0] for r in rows(text) if r[2].find("DONE") >= 0 and r[3] == "OPEN"]
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 and argv[1].isdigit() else []
     if len(argv) > 1 and not argv[1].isdigit():
         text = open(argv[1]).read()
-        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane):
+        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open):
             flags += [f"{check.__name__}: {r}" for r in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
