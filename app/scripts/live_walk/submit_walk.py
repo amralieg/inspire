@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 
@@ -52,7 +52,24 @@ def walk_extra(extra, app_sp):
     return list(extra) + (["--app-sp", app_sp] if app_sp and "--app-sp" not in extra else [])
 
 
+def followup(state, run_id):
+    if state in ("FAILED", "INTERNAL_ERROR", "TIMEDOUT", "CANCELED"):
+        return f"FOLLOW-UP diagnose run {run_id}: it ended {state}; queue a diagnosing walk before anything else"
+    if state == "SUCCESS":
+        return f"FOLLOW-UP read run {run_id}: it ended SUCCESS; queue a session that reads its results"
+    return f"FOLLOW-UP none yet for run {run_id}: it is {state}"
+
+
 if __name__ == "__main__":
+    if "--followup" in sys.argv:
+        fa = argparse.ArgumentParser()
+        fa.add_argument("--followup", required=True, metavar="RUN_ID")
+        fa.add_argument("--profile", required=True)
+        fo = fa.parse_args()
+        run = json.loads(subprocess.run(["databricks", "jobs", "get-run", fo.followup, "--profile", fo.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
+        status = run.get("state", {})
+        print(followup(status.get("result_state") or status.get("life_cycle_state"), fo.followup))
+        sys.exit(0)
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", required=True)
     ap.add_argument("--app", required=True)
