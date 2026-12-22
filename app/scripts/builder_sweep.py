@@ -62,6 +62,13 @@ def report(rows, as_json=False):
     return "\n".join(f"{'live' if r['live'] else 'idle'}\t{r['branch']}\tdirty={r['dirty']}\tunpushed={r['unpushed']}\t{r['path']}" for r in rows)
 
 
+def default_target(env):
+    try:
+        return max(int(env.get("INSPIRE_BUILDER_TARGET", "")), 0)
+    except ValueError:
+        return 14
+
+
 def beat(rows, target):
     live = sum(r["live"] for r in rows)
     return f"live {live}/{target}, refill {max(target - live, 0)}, close {len(closeable(rows))}"
@@ -80,9 +87,9 @@ def main(argv):
     ap.add_argument("repo", nargs="?", default=".")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--stalled", type=int, default=None)
-    ap.add_argument("--target", type=int, default=None)
+    ap.add_argument("--target", type=int, nargs="?", const=-1, default=None)
     a = ap.parse_args(argv[1:])
-    print(render(sweep(a.repo), a.json, a.stalled, a.target))
+    print(render(sweep(a.repo), a.json, a.stalled, default_target(os.environ) if a.target == -1 else a.target))
     return 0
 
 
