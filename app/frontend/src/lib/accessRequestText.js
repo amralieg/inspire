@@ -88,3 +88,6 @@ export const requestStepLines = (name) => [
   'Pick SELECT (or the privilege needed) and click Request.',
   'Come back to this tab and click Try again.',
 ];
+
+// REQ-797: when the browser blocks the new tab, the person is told exactly what to do instead of being left with a bare link.
+export const blockedPageText = (name) => `Your browser blocked the new tab. Click the link below to open ${name} on its Permissions tab, then click Request permission, pick SELECT and click Request. Come back here and click Try again.`;

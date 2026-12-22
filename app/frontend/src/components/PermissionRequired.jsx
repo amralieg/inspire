@@ -3,7 +3,7 @@ import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
 import CheckAccessNow from './CheckAccessNow';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
-import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
+import { blockedPageText, groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
 import { Loader2 } from 'lucide-react';
 
@@ -149,6 +149,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
       {phase === 'sent' && <CheckAccessNow />}
       {requestText && <p role="status" data-access-request-result="" className="text-sm text-text-primary break-words">{requestText}</p>}
       {open && <RequestSteps name={formLink.full_name} reason={formLink.reason} />}
+      {linkShown && formLink && <p data-request-blocked="" className="text-sm text-text-primary">{blockedPageText(formLink.full_name)}</p>}
       {linkShown && formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{formLink.full_name}</a>}
       {otherRequestLinks(offer?.links).length > 0 && (
         <div data-request-links="" className="space-y-1">
