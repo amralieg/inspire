@@ -329,7 +329,7 @@ function registerImplementRoutes(app, deps) {
 
 
   // The App's service principal as the build names it: its display name, else its application id.
-  const builderLabelOf = (me) => String((me && (me.displayName || me.applicationId)) || '').trim();
+  const builderLabelOf = I.builderLabel;
 
   async function loadBuilderPrincipal(req) {
     const got = await readMeFor(req)(await appTokenOf(req));

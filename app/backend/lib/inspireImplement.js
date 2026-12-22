@@ -4219,7 +4219,13 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
   return cache.get(jobId);
 }
 
+function builderLabel(me) {
+  const name = String((me && me.displayName) || '').replace(/^app-[0-9a-f]{4,}\s+/i, '').trim();
+  return name || (me && me.applicationId ? 'Inspire' : '');
+}
+
 module.exports = {
+  builderLabel,
   IMPLEMENT_METADATA_ONLY_PRIVILEGES,
   opensAppSentence,
   appIdentityReadPermission,

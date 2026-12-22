@@ -1347,3 +1347,10 @@ test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND probe counts as a lost ta
   const other = new Error('[UNRESOLVED_COLUMN] information_schema.columns column x not found');
   assert.equal(I.pickedTableError(other, 'main.s.returns'), other);
 });
+
+test('REQ-478: the Build step names the App by its name, never the raw app-<hex> identity or an application id', () => {
+  assert.equal(I.builderLabel({ displayName: 'app-3f9a1c Inspire Showcase', applicationId: '1234' }), 'Inspire Showcase');
+  assert.equal(I.builderLabel({ displayName: 'Ada Lovelace' }), 'Ada Lovelace');
+  assert.equal(I.builderLabel({ applicationId: '0b1c-22' }), 'Inspire');
+  assert.equal(I.builderLabel({}), '');
+});
