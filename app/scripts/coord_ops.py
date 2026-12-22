@@ -75,3 +75,7 @@ def sweep_overdue(last_sweep, now, period=600):
 
 def sweep_model_problem(model):
     return [] if "haiku" in model else [f"sweep ran on {model}, must be haiku"]
+
+
+def pause_problem(state_text):
+    return ["session paused"] if "paused" in state_text.lower() else []
