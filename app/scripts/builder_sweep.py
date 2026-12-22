@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+import sys
+
+STALL_AFTER_S = 900
+
+
+def status(builder, now):
+    state = str(builder.get("state") or "").upper()
+    if state in ("DONE", "BLOCKED", "WAITING"):
+        return state
+    return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
+
+
+ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume"}
+NEVER = ("pause", "stop")
+assert not set(ACTIONS.values()) & set(NEVER)
+
+
+def action(builder, now):
+    return ACTIONS.get(status(builder, now))
+
+
+def line(builder, now):
+    ago = int(now - float(builder.get("last_push") or 0))
+    return f"{builder.get('id')}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
+
+
+def sweep(builders, now):
+    return [line(b, now) for b in builders]
+
+
+def summary(builders, now, limit=1024):
+    out, size = [], 0
+    for i, text in enumerate(sweep(builders, now)):
+        if size + len(text) + 1 > limit - 20:
+            out.append(f"+{len(builders) - i} more")
+            break
+        out.append(text)
+        size += len(text) + 1
+    return "\n".join(out)
+
+
+def main(argv=None):
+    import json
+    import time
+    args = argv if argv is not None else sys.argv[1:]
+    builders = json.load(open(args[0])) if args else json.load(sys.stdin)
+    now = time.time()
+    print(summary(builders, now))
+    return 1 if any(action(b, now) for b in builders) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+def finished(builders, now):
+    return [b["id"] for b in builders if status(b, now) in ("DONE", "BLOCKED", "WAITING")]
+
+
+LIVE_TARGET = 14
+
+
+def open_slots(builders, now, target=LIVE_TARGET):
+    return max(0, target - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+
+
+def refill_plan(builders, now):
+    return {"close": finished(builders, now), "open": open_slots(builders, now), "target": LIVE_TARGET}
+
+
+def checks_line(ci, mvp):
+    return f"CI {ci.get('id', 'unknown')}: {ci.get('state', 'unknown')}; MVP {mvp.get('id', 'unknown')}: {mvp.get('state', 'unknown')}"
+
+
+def fast_forward_command(branch, target="dev"):
+    return ["git", "merge", "--ff-only", branch] if branch and target == "dev" else []
+
+
+def close_plan(session, ci):
+    return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}
+
+
+HANDOFF_COMPACTIONS = 5
+
+
+def handoff_now(compactions):
+    return int(compactions or 0) >= HANDOFF_COMPACTIONS
+
+
+def relay(builder, now, to):
+    state = status(builder, now)
+    if state not in ("BLOCKED", "WAITING"):
+        return None
+    return f"relay to {to}: {builder.get('id')} {state}" + (f" (fix {builder['fix'][:9]})" if builder.get("fix") else "")
+
+
+def relay_all(builders, now, to):
+    return [m for m in (relay(b, now, to) for b in builders) if m]
+
+
+def restart_needed(app_state, walk_state):
+    return app_state == "STARTING" and walk_state == "WAITING"
+
+
+def close_if_resolved(review):
+    return bool(review.get("resolved_on")) and not review.get("product_change")
