@@ -61,7 +61,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, docsMadeCompare, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import { pollEvery } from '../lib/visiblePoll';
 import {
   NOT_ALIGNED_FILTER,
@@ -838,7 +838,7 @@ export default function ResultsPage({
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
-    docs: (a, b) => compareNullsLast(a.docs_generated_at || null, b.docs_generated_at || null, 1), // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
+    docs: docsMadeCompare, // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
