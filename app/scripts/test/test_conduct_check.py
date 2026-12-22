@@ -230,3 +230,13 @@ class Actions1185(unittest.TestCase):
     def test_all_done_pass(self):
         self.assertEqual(cc.handover_actions_missing(set(cc.HANDOVER_ACTIONS)), [])
 
+
+
+class Checkpoint1186(unittest.TestCase):
+    # REQ-1186: the post carries features done/463 and the RC ETA by the deadline.
+    def test_missing_or_late_flagged(self):
+        self.assertEqual(cc.checkpoint_gaps({"features_done_of_463": 443}, 40, 30), ["rc_eta", "late"])
+
+    def test_complete_on_time_passes(self):
+        self.assertEqual(cc.checkpoint_gaps({"features_done_of_463": 1, "rc_eta": 1}, 20, 30), [])
+

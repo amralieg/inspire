@@ -114,3 +114,8 @@ HANDOVER_ACTIONS = ("cron_recreated", "watchers_relaunched", "walks_closed", "re
 def handover_actions_missing(done):
     return [a for a in HANDOVER_ACTIONS if a not in done]
 
+
+def checkpoint_gaps(post, posted_min, deadline_min):
+    gaps = [k for k in ("features_done_of_463", "rc_eta") if not post.get(k)]
+    return gaps + (["late"] if posted_min > deadline_min else [])
+
