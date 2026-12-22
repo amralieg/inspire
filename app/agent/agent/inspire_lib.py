@@ -36727,6 +36727,9 @@ def apply_customer_goal_name(uc, record, tree, names_in_use: set) -> bool:
         return False
     if " ".join(str(uc.get("user_use_case_name") or "").split()) or not name_fits_rule(new_name, DATA_FILTER_LABEL["text"]):
         return False
+    name_words = set(new_name.casefold().split())
+    if not any(goal and goal <= name_words for goal in (set(" ".join(str(node.get("name") or "").split()).casefold().split()) for node, _path in iter_strategy_entries(tree))):
+        return False
     if new_name.casefold() in names_in_use:
         return False
     names_in_use.add(new_name.casefold())

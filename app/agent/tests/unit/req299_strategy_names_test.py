@@ -152,3 +152,9 @@ def test_the_re_asks_and_the_alignment_pass_are_wired_to_the_customer_rule(agent
     assert source.count("strategy_rule=strategy_rule") == 2, "both name re-asks (labels, lengths) pass the customer rule on"
     assert 'strategy_rule = strategy_name_rule(getattr(self, "strategy_tree", None))' in source
     assert "if apply_customer_goal_name(uc, record, tree, names_in_use):" in source
+
+
+def test_a_name_that_is_a_synonym_of_the_customer_goal_is_not_applied(agent_ns):
+    uc_row = {"Name": "Original name"}
+    assert agent_ns["apply_customer_goal_name"](uc_row, _record("Increase Revenue by Region"), _customer_tree(agent_ns), set()) is False
+    assert uc_row["Name"] == "Original name"
