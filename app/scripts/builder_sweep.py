@@ -154,3 +154,7 @@ def cleanup_after_rerun(app, folder, rerun_state):
 
 def merge_report(ci_state, sha):
     return f"merge dev {sha}" if str(ci_state).upper() == "SUCCESS" and sha else None
+
+
+def clock_skew(stamp_epoch, now_epoch, limit_s=60):
+    return abs(float(stamp_epoch) - float(now_epoch)) > limit_s
