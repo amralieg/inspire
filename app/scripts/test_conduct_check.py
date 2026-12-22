@@ -198,3 +198,13 @@ def test_notebook_merge_during_freeze_flagged_dnbfreeze():
         {"kind": "merge", "branch": "c", "touches_notebook": True},
     ]
     assert cc.freeze_merges(events) == ["a"]
+
+
+def test_second_or_early_prerelease_flagged_done_rc():
+    events = [
+        {"kind": "prerelease", "id": "early"},
+        {"kind": "agentic_merged"},
+        {"kind": "prerelease", "id": "second"},
+    ]
+    assert cc.rc_violations(events) == ["early", "second"]
+    assert cc.rc_violations([{"kind": "agentic_merged"}, {"kind": "prerelease", "id": "only"}]) == []
