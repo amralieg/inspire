@@ -10,13 +10,13 @@ const GENIE = read('Genie.jsx');
 const APP = read('App.jsx');
 
 test('the record Explain asks for an in-place answer and shows it under Why it is flagged (must-fail and must-keep)', () => {
-  assert.match(RECORDS, /onExplain\('record', title, \{[^}]*key: linkKey \}, \{ inPlace: true \}\)/, 'Explain on a record passes inPlace');
+  assert.match(RECORDS, /explainInPlace\(onExplain, title, \{[^}]*key: linkKey \}\)/, 'Explain on a record passes inPlace');
   assert.match(RECORDS, /<ExplainedAnswer explained=\{explained\} \/>/, 'the answer renders inside the Why block');
   assert.match(RECORDS, /explained\.state === 'failed'[\s\S]{0,200}Try Explain again/, 'a failure is told in place, with a retry');
 });
 
 test('an in-place explain neither opens the panel nor pins it, and the thread is not written (must-fail and must-keep)', () => {
-  assert.match(APP, /const explain = \(request\) => \{ if \(!request\.inPlace\) openGenie\(\); return genie\.explain\(request\); \};/);
+  assert.match(APP, /const explain = \(request\) => routeExplain\(request, openGenie, genie\.explain\);/);
   const at = GENIE.indexOf('const explain = useCallback(');
   const body = GENIE.slice(at, GENIE.indexOf('}, [send, sendAgent]);', at));
   const inPlace = body.slice(body.indexOf('if (inPlace)'), body.indexOf('setPinned(k)'));

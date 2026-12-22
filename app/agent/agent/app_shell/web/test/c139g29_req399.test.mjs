@@ -9,9 +9,9 @@ const REAL = { records: read('Records.jsx'), app: read('App.jsx'), genie: read('
 
 function violations({ records, app, genie }) {
   const out = [];
-  if (!/onExplain\('record', title, \{[^}]*key: linkKey \}, \{ inPlace: true \}\)/.test(records)) out.push('record-explain-not-in-place');
+  if (!/explainInPlace\(onExplain, title, \{[^}]*key: linkKey \}\)/.test(records)) out.push('record-explain-not-in-place');
   if (!/<ExplainedAnswer explained=\{explained\} \/>/.test(records)) out.push('answer-not-in-why-block');
-  if (!/const explain = \(request\) => \{ if \(!request\.inPlace\) openGenie\(\); return genie\.explain\(request\); \};/.test(app)) out.push('panel-opens-for-in-place');
+  if (!/const explain = \(request\) => routeExplain\(request, openGenie, genie\.explain\);/.test(app)) out.push('panel-opens-for-in-place');
   const at = genie.indexOf('const explain = useCallback(');
   const body = genie.slice(at, genie.indexOf('}, [send, sendAgent]);', at));
   const inPlace = body.slice(body.indexOf('if (inPlace)'), body.indexOf('setPinned(k)'));
@@ -30,11 +30,11 @@ test('REQ-399 must-keep: the real source explains in place, opens no panel and w
 });
 
 test('REQ-399 must-fail: Explain on a record that is not in place is caught', () => {
-  assert.ok(violations(swap('records', '{ inPlace: true }', '{}')).includes('record-explain-not-in-place'));
+  assert.ok(violations(swap('records', 'explainInPlace(onExplain, title,', "onExplain('record', title,")).includes('record-explain-not-in-place'));
 });
 
 test('REQ-399 must-fail: opening the Genie panel for an in-place Explain is caught', () => {
-  assert.ok(violations(swap('app', 'if (!request.inPlace) openGenie();', 'openGenie();')).includes('panel-opens-for-in-place'));
+  assert.ok(violations(swap('app', 'routeExplain(request, openGenie, genie.explain)', '(openGenie(), genie.explain(request))')).includes('panel-opens-for-in-place'));
 });
 
 test('REQ-399 must-fail: an in-place Explain that writes the thread (not quiet) is caught', () => {

@@ -5,7 +5,7 @@ import { GenieMark, Icon } from './icons.jsx';
 import { ExplainButton } from './Genie.jsx';
 import Markdown from './Markdown.jsx';
 import { AGENT_OPEN, showVisible } from './agentView.js';
-import { askGenieAbout, fixQuestion, genieOn } from './genieAsk.js';
+import { askGenieAbout, explainInPlace, fixQuestion, genieOn } from './genieAsk.js';
 import { BUSY_TITLE, fieldsOf, tableContext } from './explain.js';
 import { AskGenie } from './AskGenie.jsx';
 import { DraftDialog } from './Draft.jsx';
@@ -366,7 +366,7 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
   }, [linkKey, pageId, nonce]);
   const explain = genieOn(app, pageId) && onExplain ? () => {
     setExplained({ state: 'busy' });
-    Promise.resolve(onExplain('record', title, { ...explainContext(meta, log.data, row, unit, kind), key: linkKey }, { inPlace: true })).then((answer) => {
+    Promise.resolve(explainInPlace(onExplain, title, { ...explainContext(meta, log.data, row, unit, kind), key: linkKey })).then((answer) => {
       if (explainKey.current === linkKey) setExplained(answer?.text ? { state: 'done', text: answer.text } : { state: 'failed' });
     });
   } : null;

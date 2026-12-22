@@ -15,6 +15,7 @@ import SetAside from './SetAside.jsx';
 const Admin = lazy(() => import('./Admin.jsx'));
 import { ADMIN_ROUTE } from './admin.js';
 import GeniePanel, { useGenie } from './Genie.jsx';
+import { routeExplain } from './genieAsk.js';
 import Welcome from './Welcome.jsx';
 import AvatarMenu from './AvatarMenu.jsx';
 import { ValueChip } from './ValueCounter.jsx';
@@ -253,7 +254,7 @@ function Shell({ app, onRefreshSiblings }) {
     try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode keeps the choice for this visit */ }
   };
   const ask = (q) => { openGenie(); genie.ask(q); };
-  const explain = (request) => { if (!request.inPlace) openGenie(); return genie.explain(request); };
+  const explain = (request) => routeExplain(request, openGenie, genie.explain);
   const setPageState = (id) => (next) => setStates((s) => ({ ...s, [id]: next }));
   const setPageLook = (id) => (change) => setLooks((l) => ({ ...l, [id]: change(l[id] || EMPTY_LOOK) }));
   const themeKey = `${palette}:${theme}:${app.style}`;
