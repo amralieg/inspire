@@ -1,12 +1,12 @@
-REQ-561	BLOCKED-RUN	-	app/frontend/src/lib/docgen/agentPptx.js:355	Panel fields and value story slide already coded; only a live walk proves it
-REQ-562	CODED	6b76d910e	app/frontend/src/components/GenerateDocsDialog.jsx:69	Wizard final button reads Re-generate when documents already exist
-REQ-569	CODED	2a3d661ee	app/frontend/src/lib/docgen/docModel.js:13	Old Nx-Ux ids inside document prose now print as AIx-UCx
-REQ-570	BLOCKED-RUN	-	app/frontend/src/lib/docgen/docOptions.js:10	Overall docs limited to three kinds already; only a live walk proves it
-REQ-571	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPages.jsx:158	Landscape and portrait choice already in dialog; only a live walk proves it
-REQ-641	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:307	Next already waits for reads; only a live walk proves it
-REQ-642	BLOCKED-RUN	-	app/frontend/src/lib/startWizard.js:102	Filters step already in both paths; only a live walk proves it
-REQ-644	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:582	Catalog list already cached once per wizard; only a live walk proves it
-REQ-645	BLOCKED-RUN	-	app/backend/implementRoutes.js:2806	Request access already sends with App token; only a live walk proves it
-REQ-649	BLOCKED-RUN	-	app/frontend/src/lib/startWizard.js:102	Both data choices share the same remaining steps; walk proves it
-REQ-655	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:434	Accept and save already sits in the shared footer; walk proves it
-REQ-656	CODED	53ab4a0b9	app/frontend/src/lib/docgen/xlsxDoc.js:132	Excel Use cases sheet folds row filters to stay within 20 columns
+REQ-1172	CODED	231cf995601fd77029c5e6109da5d36487a776ae	app/backend/lib/genieCodeCheck.js:60	Genie-off reason strips UUIDs, paths, tracebacks; already on branch
+REQ-1174	CODED	c60a93f0376b248b611e320a9b391124d2914938	app/agent/agent/app_shell/web/src/genieHold.js:6	Screen choice now writes the closed flag; new commit, test fails before
+REQ-1182	BLOCKED-RUN	none	app/backend/lib/sourceAccess.js:78	Ask is a live W03 walk result after a grant; no code change yields it
+REQ-1204	CODED	1b90971f73b5a24c01dd4dec8c85abb128b6d57e	app/frontend/src/lib/valueMapTags.js:40	Tags avoid tier-name boxes on left axis; new commit, test fails before
+REQ-1231	BLOCKED-RUN	none	app/frontend/src/pages/ImplementPage.jsx:1305	Harness lacks workspace UI sign-in; product only links out, nothing to change
+REQ-1241	CODED	6f23c363a78333d0dad8cfe9f0d4b51e80731db6	app/scripts/showcaseRecorder.mjs:39	Idle settle returns at once, replay faster; new commit, test fails before
+REQ-1262	CODED	0aebbf96fc9a74038d0cb10c17a10d7ee489959b	app/installer/inspire_setup.py:1405	Installer waits 20 min for deploy; already on branch, test passes
+REQ-1291	BLOCKED-RUN	none	app/backend/lib/matchRoutes.js:81	Ask is a live R04 walk result of a 409 on repeat start; no code gap
+REQ-1294	CODED	a757eab208266225fcc7b7d4ef1bfd7c6181c92e	app/frontend/src/components/valueWizard/FormulaBar.jsx:26	Records counted reads Not set, never 0; already on branch with test
+REQ-1300	CODED	a4bb3c10dcac99d943aabef1f96a25272e355b98	app/backend/lib/preflightProbe.js:3	Preflight bounded by one 18 s budget; already on branch
+REQ-1336	CODED	98f4d133bd1b2e470ab2f2ab1e56e1d74b1977af	app/agent/release/build_assets.py:128	Wheel files fetched via package mirror; new commit, test fails before
+REQ-1358	BLOCKED-RUN	none	app/backend/server.js:1521	Ask is a live export walk waiting on a discovery run; no code change yields it
