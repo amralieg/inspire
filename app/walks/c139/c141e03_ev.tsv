@@ -6,3 +6,9 @@ REQ-1054	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1376	No code can satisfy 
 REQ-1060	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1382	No code can satisfy a governor deadline or triage reply; proves ledger row state
 REQ-1061	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1383	No code can satisfy a governor deadline or triage reply; proves ledger row state
 REQ-1062	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1384	No code can satisfy a governor deadline or triage reply; proves ledger row state
+REQ-1236	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1563	Coordinator staffing chore, no product code exists; proved by live builder count
+REQ-1238	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1565	Coordinator staffing chore, no product code exists; proved by live builder count
+REQ-1240	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1567	Coordinator staffing chore, no product code exists; proved by live builder count
+REQ-1243	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1570	Coordinator staffing chore, no product code exists; proved by live builder count
+REQ-1246	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1573	Coordinator staffing chore, no product code exists; proved by live builder count
+REQ-1246	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1574	Coordinator staffing chore, no product code exists; proved by live builder count
