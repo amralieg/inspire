@@ -1,3 +1,12 @@
-REQ-784	CODED	8ffa47fe126d37b60b067c35d74e03f33f80302a	app/frontend/src/components/ValueBulkBar.jsx:17	Select all of a run, past filters, for Calculate value
-REQ-785	CODED	c6b87139065c34212b41d3495f63a16131fba6b1	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:176	Accept now button stops sorting and unlocks Next
-REQ-AUD-05	CODED	c45818bb05024b736f7be943c5139b74452adc97	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:185	Request Access button for catalogs the App cannot read
+REQ-563	CODED	31237e6a4bc247445e9c4a81a4d394bf606192cb	app/frontend/src/lib/docgen/agentPdf.js:1140	PDF now carries its report title in the file info
+REQ-564	CODED	b759df4e5581b0d4f5ae35f87ceb93299189188f	app/frontend/src/lib/docgen/designs/scoreInfographic.js:179	Document titles use go/inspire wording, no strategic AI phrase
+REQ-566	CODED	dd8408456b4946944382537ee2f45e57000650ad	app/frontend/src/lib/docgen/agentPdf.js:1065	JPEG fallback pages raised to quality 0.85 for crisp text
+REQ-567	CODED	2427806de73fe9e1d05851149dd9d9ab05210bb0	app/frontend/src/lib/docgen/docStyles.js:80	Brand colour accepted with or without hash, short form
+REQ-572	CODED	ec3a94cddbff11084c4be1aab2b190ea5f634c7b	app/frontend/src/lib/generateDocs.js:69	Vibe text capped at one limit wherever it is used
+REQ-574	CODED	e65d8c803f404032464521fe52778abeb65f2811	app/frontend/src/lib/docgen/designs/infog/icons.js:70	Unknown icon names draw fallback, never written into SVG
+REQ-575	CODED	3b7ccd15918878a047a54291486367c523881c82	app/frontend/src/lib/reviewFigures.js:89	Run search ignores accents and case
+REQ-576	CODED	e236276c393b637dcb7d15bd9a9fe6ca64839a1b	app/frontend/src/components/results/RunHeader.jsx:30	Run value card dot is neutral beside the red figure
+REQ-577	CODED	5db3582ebf301e9985577a88d8fa4986c7e76237	app/frontend/src/components/startWizard/FindDataStep.jsx:19	Find path scopes to ticked readable catalogs, else all readable
+REQ-578	CODED	7fb5c68db4bcf628d6a34717ad44f86af3c322b2	app/backend/lib/matchRoutes.js:212	Server refuses choices for missing, matched or no-known-data pieces
+REQ-579	BLOCKED-RUN	-	app/frontend/src/components/match/MatchMonitorBoxes.jsx:83	Monitor already shows each use case box with matched status; no gap
+REQ-580	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:72906	All Tables election already skips classifier, labels from rules only
