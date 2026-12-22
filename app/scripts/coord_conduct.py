@@ -76,3 +76,7 @@ def unclosed_finished(finished, closed):
 
 def status_unchecked(ci_checked, mvp_checked):
     return [n for n, ok in (("CI", ci_checked), ("MVP", mvp_checked)) if not ok]
+
+
+def closable(builders):
+    return sorted(b["id"] for b in builders if b["state"] in ("DONE", "BLOCKED", "WAITING"))

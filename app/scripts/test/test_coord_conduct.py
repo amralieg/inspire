@@ -99,3 +99,9 @@ class StatusChecked(unittest.TestCase):
     def test_ci_and_mvp_status_must_both_be_checked(self):
         self.assertEqual(coord_conduct.status_unchecked(True, False), ["MVP"])
         self.assertEqual(coord_conduct.status_unchecked(True, True), [])
+
+
+class Closable(unittest.TestCase):
+    def test_done_blocked_waiting_builders_are_closable(self):
+        bs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "WAITING"}, {"id": "d", "state": "BLOCKED"}]
+        self.assertEqual(coord_conduct.closable(bs), ["a", "c", "d"])
