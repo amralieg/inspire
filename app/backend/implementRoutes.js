@@ -1822,7 +1822,7 @@ function registerImplementRoutes(app, deps) {
     const sid = sessionIdOf(req);
     const warehouseId = warehouseOf(req);
     const { inspire_database, catalog, schema } = dbOf(req, splitInspireDatabase);
-    const raw = I.withInspireUrl(req.body?.spec || req.body, appBaseUrl(req));
+    const raw = I.withMvpApp(I.withInspireUrl(req.body?.spec || req.body, appBaseUrl(req)));
     const draftId = I.validateImplementSpec(raw).spec.use_case_id;
     const history = draftId && I.IMPLEMENT_USE_CASE_ID_RE.test(draftId)
       ? await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, draftId) : [];
