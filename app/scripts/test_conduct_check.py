@@ -102,3 +102,11 @@ def test_incomplete_run_post_flagged_req0926():
         {"kind": "run_post", "id": "c", "run_id": "r1", "state": "RUNNING", "due": "12:00Z", "latest": "11:30Z"},
     ]
     assert cc.incomplete_run_posts(events) == ["b", "c"]
+
+
+def test_shown_builders_under_target_flagged_req0929():
+    events = [
+        {"kind": "builder_report", "at": "a", "target": 6, "shown": 6},
+        {"kind": "builder_report", "at": "b", "target": 6, "shown": 4},
+    ]
+    assert cc.shown_under_target(events) == ["b"]
