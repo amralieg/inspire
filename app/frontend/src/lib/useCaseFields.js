@@ -391,7 +391,8 @@ export function subtitleOfUseCase(uc, titlePlain) {
   const u = uc && typeof uc === 'object' ? uc : {};
   const plain = (v) => displayCleanText(String(v ?? '').replace(/<[^>]*>/g, ' '));
   const title = plain(titlePlain).toLowerCase();
-  return [u.subtitle, u.description, u.Description, u.usecase, u.use_case, u.short_name, u.shortName]
+  const technique = plain(u['Analytics Technique'] || u.analytics_technique);
+  return [u.subtitle, u.description, u.Description, u.usecase, u.use_case, u.short_name, u.shortName, u.name_with_technique, technique && `Analytics Technique: ${technique}`]
     .map(plain)
     .find((t) => t && t.toLowerCase() !== title) || '';
 }
