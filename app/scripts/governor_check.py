@@ -322,3 +322,15 @@ def merge_report_violations(merges, now):
         elif not m.get("quoted_sha") or not str(m.get("remote_sha", "")).startswith(m["quoted_sha"]):
             out.append(f"{m['id']}: quoted SHA is not the ls-remote SHA")
     return out
+
+
+def beat_add_violations(beats, added, rows, due):
+    out = []
+    if not any(_t(b) <= _t(due) for b in beats):
+        out.append(f"no beat by {due}")
+    if len(added) > 1:
+        out.append(f"{len(added)} builders added, at most one")
+    kinds = {r["id"]: r.get("kind") for r in rows}
+    out += [f"{a['id']}: added builder {a['model']} on {a['row']} is not a Sonnet builder on a feature row" for a in added
+            if a.get("model") != "sonnet" or kinds.get(a["row"]) != "feature"]
+    return out
