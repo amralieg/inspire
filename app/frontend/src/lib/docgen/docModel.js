@@ -3,14 +3,14 @@ import { aiWording, fieldOf, inspireScoreFromUc, trackingIdOf, scoreOf, belowBar
 import { runConsultantSaved } from '../consultantSaved.js';
 import { localMoneyIn, moneyText } from '../valueWizard.js';
 import { v130View, kpiText, bestOfBestReasonOf } from '../v130UseCase.js';
-import { displayId } from '../../../../shared/useCaseId.mjs';
+import { displayId, displayText } from '../../../../shared/useCaseId.mjs';
 import { plainDocText, foundationLabel, plainBusiness, dropTableSentences } from './docText.js';
 
 export const RTL_LANGUAGES = ['Arabic', 'Hebrew', 'Persian', 'Farsi', 'Urdu'];
 export const isRtl = (language) => RTL_LANGUAGES.includes(language);
 
 // REQ-529c: every text in a document (PDF, PowerPoint, Excel) goes through the wording rule, so older runs never print the retired product name.
-const clean = (v) => plainDocText(aiWording(v)).trim();
+const clean = (v) => displayText(plainDocText(aiWording(v))).trim();
 // REQ-561 (c27): business lines in Word and Excel drop column and table identifiers, as in the PDF and deck.
 const biz = (v) => plainBusiness(clean(v));
 const tablesOf = (uc) => clean(fieldOf(uc, 'Tables Involved', 'tables_involved')).split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean);
