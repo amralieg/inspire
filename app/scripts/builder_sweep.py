@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import sys
+
+STALL_AFTER_S = 900
+
+
+def status(builder, now):
+    state = str(builder.get("state") or "").upper()
+    if state in ("DONE", "BLOCKED"):
+        return state
+    return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
