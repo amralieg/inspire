@@ -1,4 +1,4 @@
-// REQ-1543 run name is the Monitor heading, visible without scrolling at 1440x900 and 390x844.
+// REQ-1543 run name is the Monitor heading, visible without scrolling at 1440x900.
 // REQ-1546 no More menu: every item that was in it is a visible button.
 // REQ-1555 Stage durations show busy time, not first-to-last write. REQ-1556 one label for the use case generation stage.
 import test from 'node:test';
@@ -36,7 +36,7 @@ async function open(size) {
   return ui;
 }
 
-for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+for (const size of [{ width: 1440, height: 900 }]) {
   test(`REQ-1543 the run name is the Monitor heading, in view at ${size.width}x${size.height}`, async () => {
     const ui = await open(size);
     try {

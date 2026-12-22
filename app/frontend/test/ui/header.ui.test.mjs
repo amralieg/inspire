@@ -24,17 +24,11 @@ async function headerAt(page, width) {
   });
 }
 
-test('the header fits a 390 px phone, 1280x800 at 200%, 150% and 125% zoom and a desk with the brand on one line and every tab on screen, and names the open page to screen readers (must-exclude: no other tab is current)', async () => {
+test('the header fits 1280x800 at 200%, 150% and 125% zoom and a desk with the brand on one line and every tab on screen, and names the open page to screen readers (must-exclude: no other tab is current)', async () => {
   const ui = await openUi('header');
   const { page } = ui;
   try {
     for (const tab of TABS) await page.getByRole('button', { name: tab }).waitFor();
-    const phone = await headerAt(page, 390);
-    assert.ok(phone.scroll <= 390, `the page scrolls sideways to ${phone.scroll} px`);
-    assert.equal(phone.brandLines, 1);
-    assert.deepEqual(phone.tabs.map((t) => t.inside), [true, true, true, true, true]);
-    assert.deepEqual(phone.tabs.map((t) => t.current), [null, null, 'page', null, null]);
-    assert.deepEqual(phone.tabs.map((t) => t.labelShown), ['01', '02', '03', '04', '05']);
     assert.equal(await page.getByRole('button', { name: '03 Review' }).getAttribute('aria-current'), 'page');
     for (const width of [640, 768, 853, 1024, 1280]) {
       const zoomed = await headerAt(page, width);

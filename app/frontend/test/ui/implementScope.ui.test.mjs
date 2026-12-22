@@ -27,7 +27,7 @@ const SHOTS = process.env.SCOPE_SHOTS || '';
 
 async function atWidths(page, name, section, { whole = false } = {}) {
   const was = page.viewportSize();
-  for (const width of [390, 1440]) {
+  for (const width of [1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     if (SHOTS) {

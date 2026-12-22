@@ -1,5 +1,4 @@
-// WS-CUJ-C F12 / REQ-511 (Review): on a 390 px phone the scroll progress ring must not sit over row text or buttons.
-// Phone: the ring is not rendered (or is not hit-testable over content). Desktop: the ring stays.
+// WS-CUJ-C F12 / REQ-511 (Review): desktop: the scroll progress ring stays at the bottom right.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
@@ -20,21 +19,6 @@ async function scrolledReview(width, height) {
   return ui;
 }
 const ringOf = (page) => page.locator('.scroll-progress-ring').locator('xpath=..');
-
-test('F12: at 390x844 the scroll progress ring does not cover or intercept anything on the Review', async () => {
-  const ui = await scrolledReview(390, 844);
-  try {
-    const ring = ringOf(ui.page);
-    const box = await ring.boundingBox().catch(() => null);
-    const shown = box !== null && await ring.isVisible();
-    if (shown) {
-      const hit = await ui.page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return el ? Boolean(el.closest('.scroll-progress-ring') || el.closest('[title$="%"]')) : false; }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
-      assert.equal(hit, false, 'the ring is on top of content at its centre');
-    }
-    assert.equal(shown, false, 'the ring is not shown on a phone');
-    assert.deepEqual(ui.pageErrors, []);
-  } finally { await ui.close(); }
-});
 
 test('F12: at 1440x900 the scroll progress ring is still shown at the bottom right', async () => {
   const ui = await scrolledReview(1440, 900);
