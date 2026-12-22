@@ -1,4 +1,4 @@
-import { MACHINE_ID } from './plainText.js';
+import { DENIED_TEST, MACHINE_ID } from './plainText.js';
 
 const OBJECT_ON = /\bon\s+(catalog|schema|table|view|volume|function|warehouse)\s+[`'"]?([\w-]+(?:[`'"]?\.[`'"]?[\w-]+)*)/i;
 const OBJECT_NAMED = /\b(?:the\s+)?(table|view|table or view|schema|catalog)\s+[`'"]?([\w-]+(?:[`'"]?\.[`'"]?[\w-]+)*)[`'"]?\s+(?:cannot be found|does not exist|was not found)/i;
@@ -47,7 +47,7 @@ export const FAILURE_CAUSES = [
     text: () => 'the SQL warehouse is stopped, so start it on the SQL Warehouses page or ask its owner to, then try again' },
   { kind: 'not_found', test: /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION|(?:CATALOG|SCHEMA|TABLE)_DOES_NOT_EXIST)\b|\b(?:Catalog|Schema|Table)\s+'[^']+'\s+does not exist\b/,
     text: (raw) => `${objectOf(raw, OBJECT_NAMED) || 'a table it needs'} does not exist, so check that it was not renamed or dropped, or pick another one` },
-  { kind: 'denied', test: /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bInsufficient privileges\b|\bUser does not have\b|\(HTTP 403\)/i,
+  { kind: 'denied', test: DENIED_TEST,
     text: (raw, securable) => {
       const ask = askFor(securable);
       const object = objectOf(raw, OBJECT_ON);
