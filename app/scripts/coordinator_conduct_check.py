@@ -30,6 +30,10 @@ def live_shortfall(text, target):
     return max(0, target - int(m.group(1)))
 
 
+def unruled_check_changes(items):
+    return [i.get("check", "?") for i in items if i.get("changed") and not re.search(r"\bD-[A-Za-z0-9-]+\b", str(i.get("ruling", "")))]
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "sweep":
         bad = unacted_sweep(json.load(open(argv[1])))
@@ -52,6 +56,11 @@ def main(argv):
         if short:
             print(f"live short by {short}")
         return 1 if short else 0
+
+    if len(argv) == 2 and argv[0] == "checks":
+        bad = unruled_check_changes(json.load(open(argv[1])))
+        print("\n".join(map(str, bad)))
+        return 1 if bad else 0
 
     print("usage: coordinator_conduct_check.py merges FILE | beats FILE NOW MAXMIN | sweep FILE | live FILE TARGET")
     return 2
