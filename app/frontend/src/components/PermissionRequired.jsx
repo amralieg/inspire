@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
-import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
+import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants, sentencesOnce } from '../lib/permissionBus';
 import CheckAccessNow from './CheckAccessNow';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
 import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
@@ -33,8 +33,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   const granted = (permissions || []).filter((p) => (p?.statements || []).length > 0);
   // Copy steps: the folder Share and CLI steps. A note (a reason to rebuild) is plain text, shown once, never copied.
   const steps = copyStepsText(permissions);
-  const notes = (permissions || []).flatMap((p) => p?.instructions || []);
-  const reasons = (permissions || []).filter((p) => p?.why).map((p) => p.why);
+  const reasons = sentencesOnce((permissions || []).filter((p) => p?.why).map((p) => p.why));
+  const notes = sentencesOnce([...reasons, ...(permissions || []).flatMap((p) => p?.instructions || [])]).slice(reasons.length);
   const asked = statementsOf(permissions);
   const listKey = grantListKey(permissions);
   // The grants stay readable while the access check is still out (ISS-C85-02 REQ-406); an offer to send the request is what folds them.

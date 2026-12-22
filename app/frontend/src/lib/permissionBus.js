@@ -78,8 +78,27 @@ export function copyStepsText(permissions) {
   return (permissions || []).flatMap((p) => p?.steps || []).join('\n');
 }
 
+const GRANT_SQL = /^\s*GRANT\s/i;
 export function copyText(permissions) {
-  return (permissions || []).flatMap((p) => (p?.statements || []).map((s) => (String(s).endsWith(';') ? s : `${s};`))).join('\n');
+  const lines = (permissions || []).flatMap((p) => (p?.statements || []).map((s) => String(s).trim()).filter((s) => GRANT_SQL.test(s))
+    .map((s) => (s.endsWith(';') ? s : `${s};`)));
+  return [...new Set(lines)].join('\n');
+}
+
+const ASK_ADMIN = /^ask (your|the|a) (databricks )?(workspace )?admin/i;
+export function sentencesOnce(texts) {
+  const seen = new Set();
+  const out = [];
+  for (const text of texts || []) {
+    const kept = String(text || '').split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => {
+      const key = s.toLowerCase();
+      if (!s || ASK_ADMIN.test(s) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (kept.length) out.push(kept.join(' '));
+  }
+  return out;
 }
 
 // RC6-B-10: the missing grant of one catalog is its own statements only, never the statements of the other partial catalogs.
