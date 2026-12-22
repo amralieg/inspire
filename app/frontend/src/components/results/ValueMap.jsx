@@ -61,7 +61,8 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
   // REQ-1123: the tag width is measured in the real 12px bold font of the page, so a wide font or a long id never overlaps its neighbour.
   const measure = useMemo(() => { try { const g = document.createElement('canvas').getContext('2d'); g.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; return (t) => g.measureText(t).width || estimateWidth(t); } catch { return estimateWidth; } }, []);
-  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true, measure });
+  const tierNameBoxes = [...TIERS].reverse().map((n, k) => { const i = 3 - k; const lo = i ? TIER_RADII[i - 1] : 0; const hi = i < 3 ? TIER_RADII[i] : 1; const by = T + PLOT_H - FLOOR - ((lo + hi) / 2) * (PLOT_H - FLOOR) + 4; return [L + 6, by - 12, L + 6 + measure(n) + 4, by + 3]; }); // REQ-1204: same position as the drawn tier-name text (12px)
+  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true, measure, avoid: tierNameBoxes }); // REQ-1204: the tier names are obstacles too
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (

@@ -32,10 +32,12 @@ function boxGrid() {
 /** circles: [{ no, t, cx, cy, r }]; returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
 // REQ-1123: `measure(text)` is the label's width in the font it is drawn in (canvas measureText); without it the width is a 7.5 px per character estimate.
 export const estimateWidth = (t) => t.length * 7.5;
-export function placeTags(circles, W, H, { leaders = false, measure = estimateWidth } = {}) {
+// REQ-1204: `avoid` is a list of [x1, y1, x2, y2] boxes (the tier names on the left axis) no label may cover.
+export function placeTags(circles, W, H, { leaders = false, measure = estimateWidth, avoid = [] } = {}) {
   const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
   const grid = boxGrid();
   for (const b of bubbles) grid.add(b);
+  for (const b of avoid) grid.add(b);
   return circles.map((c) => {
     const w = measure(c.t) + 4;
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
