@@ -442,8 +442,15 @@ function inspireTagValue(value) {
  * Non-ASCII characters (after NFKD, combining marks dropped) become word separators, so a name with no ASCII letters encodes to ''.
  * Truncation keeps whole words within max; with no word boundary it cuts at max.
  */
+const NAME_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodeEntities = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+  if (e[0] !== '#') return NAME_ENTITIES[e.toLowerCase()] ?? m;
+  const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+});
+
 function useCaseNameTag(name, max = inspireTagValueMax()) {
-  const ascii = String(name ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7f]/g, ' ');
+  const ascii = decodeEntities(String(name ?? '')).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7f]/g, ' ');
   const slug = ascii.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   if (slug.length <= max) return slug;
   const cut = slug.slice(0, max + 1);
