@@ -1,12 +1,12 @@
-REQ-646	CODED	3407b7d40	app/frontend/src/components/TableBrowser.jsx:116	Table Browser, Generate data, Launch use shared UcIcon
-REQ-647	CODED	e0824e7d7	app/frontend/src/components/startWizard/DomainsStep.jsx:100	domain tile remove control is now a cross
-REQ-648	CODED	3667b756d	app/frontend/src/components/startWizard/RunsPlanStep.jsx:93	Review states selected runs go one at a time
-REQ-650	CODED	348d48729	app/frontend/src/components/value/StepEconomics.jsx:38	ramp year inputs span full width in three columns
-REQ-651	CODED	f5ce42ff8	app/frontend/src/components/UseCaseNameEditor.jsx:43	Edit button gets outline and 14px text
-REQ-652	CODED	a36cfef67	app/frontend/src/components/value/StepScope.jsx:14	date picker asks plain question with example
-REQ-653	CODED	508d2673b	app/frontend/src/components/value/MacroChart.jsx:28	chart axis text raised to 14px
-REQ-657	CODED	641d7d81a	app/frontend/src/components/results/ResultsOverview.jsx:173	Overview no longer renders the use-case table
-REQ-658	CODED	4a4d4c9a2	app/frontend/src/lib/sortMarker.js:2	one sortMarker draws marker on every sortable header
-REQ-659	CODED	5f0c5ad4c	app/frontend/src/components/ValueTotalsPanel.jsx:283	run card discovery cost opens its hours
-REQ-660	BLOCKED-RUN	-	app/frontend/src/components/results/ResultsOverview.jsx:173	Overview renders no stepper; Monitor stepper is decided REQ-508, tested ended
-REQ-661	CODED	b152480b7	app/frontend/src/components/results/UseCaseRow.jsx:133	docs button uses filled Build MVP style
+REQ-1252	CODED	043352ce8	app/scripts/coordinator_conduct_check.py:123	check flags a beat leaving fewer than 14 live builders
+REQ-1255	CODED	6e28d9da9	app/scripts/coordinator_conduct_check.py:128	check flags finished builders left unarchived after a beat
+REQ-1256	CODED	16ad7fc03	app/scripts/coordinator_conduct_check.py:133	check flags walk WAITING reports not relayed to coordinator
+REQ-1258	CODED	9b02ad584	app/scripts/coordinator_conduct_check.py:138	check flags green branch left unmerged after a beat
+REQ-1259	CODED	ac66f1b75	app/scripts/coordinator_conduct_check.py:143	check flags fewer than 14 ready briefs after a beat
+REQ-1261	CODED	eaae10dc4	app/scripts/coordinator_conduct_check.py:148	check flags exhausted briefs, open feature rows, no scout
+REQ-1270	CODED	e3e7a9a3b	app/scripts/coordinator_conduct_check.py:154	check flags a rollover with no RECEIVED reply
+REQ-1274	CODED	27b362142	app/scripts/coordinator_conduct_check.py:158	check flags briefs held on runs while below 14 builders
+REQ-1274	CODED	89487003f	app/scripts/coordinator_conduct_check.py:165	check flags WAITING report not relayed to successor coordinator
+REQ-1280	CODED	4c3740282	app/scripts/coordinator_conduct_check.py:172	check flags cron beat below 14 builders that dispatched nothing
+REQ-1282	CODED	ab6cf85e7	app/scripts/coordinator_conduct_check.py:178	check flags dev ff without CI, beat gap, unlogged 403
+REQ-1288	CODED	3501749bd	app/scripts/coordinator_conduct_check.py:193	check flags unresolved idle builders and unanswered ETA
