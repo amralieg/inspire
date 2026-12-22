@@ -25,6 +25,7 @@ SCHEMA_MODE_CATALOG_NOTE = ("the installer grants the App's service principal an
                             "checks them, and stops before the deploy with the exact GRANT statements when one is missing")
 # REQ-456: privileges that open no data. Shared with the App (IMPLEMENT_METADATA_ONLY_PRIVILEGES); both read catalog_access_cases.json.
 METADATA_ONLY_PRIVILEGES = ("BROWSE", "READ METADATA")
+INSTALL_CATALOG_GRANTS = ("USE CATALOG", "BROWSE", "READ METADATA", "CREATE SCHEMA")
 SYSTEM_SCHEMA = "information_schema"
 BELOW_CATALOG_VIEWS = (("schema", "schema_privileges", "schema_name", "schema_name"),
                        ("table", "table_privileges", "table_schema", "table_name"),
@@ -2295,7 +2296,7 @@ def _lakebase_grant(sp, lakebase_catalog):
 
 
 def _grant_plan(sp, catalog, schema, visible, lakebase_catalog=""):
-    plan = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE", "CREATE SCHEMA")]
+    plan = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in INSTALL_CATALOG_GRANTS]
     plan += [f"GRANT {p} ON SCHEMA `{catalog}`.`{schema}` TO `{sp}`"
              for p in ("USE SCHEMA", "CREATE TABLE", "SELECT", "MODIFY", "CREATE MODEL", "CREATE VOLUME", "READ VOLUME", "WRITE VOLUME", "MANAGE")]
     if lakebase_catalog and lakebase_catalog in visible and lakebase_catalog != catalog:
@@ -2321,7 +2322,7 @@ def _missing_privileges(w, sp, grants):
     return missing
 
 
-READ_PRIVILEGES = ("USE_CATALOG", "BROWSE", "USE_SCHEMA", "SELECT", "READ_VOLUME")
+READ_PRIVILEGES = ("USE_CATALOG", "BROWSE", "READ_METADATA", "USE_SCHEMA", "SELECT", "READ_VOLUME")
 
 
 def _blocking_read_grants(failed):
@@ -2358,7 +2359,7 @@ def _schema_mode_access(ctx):
     if warehouse_id:
         _ensure_value_ledger(w, warehouse_id, catalog, schema)
     schema_sql = [sql for sql in _grant_plan(sp, catalog, schema, set()) if " ON SCHEMA " in sql] if sp else []
-    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE", "CREATE SCHEMA")] if sp else []
+    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in INSTALL_CATALOG_GRANTS] if sp else []
     failed = {sql: error for sql in schema_sql + catalog_sql if (error := _grant_error(w, warehouse_id, sql))}
     print(f"  The App's service principal reads `{catalog}`.`{schema}` with its own access. "
           f"Grants: {len(schema_sql) + len(catalog_sql) - len(failed)} of {len(schema_sql) + len(catalog_sql)} ran {'✅' if not failed else '⚠️'}")
