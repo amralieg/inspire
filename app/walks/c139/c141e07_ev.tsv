@@ -104,3 +104,15 @@ REQ-0906	CODED	82da070b6ebd49d6976b41f7b60fc81dc1b1466c	app/scripts/conduct_chec
 REQ-0907	CODED	7e52027e793230533a4e52318ff670c45f15cd06	app/scripts/conduct_check.py:93	flags forced hand-off with no successor
 REQ-0908	CODED	2aa0865c6ba2db3fc97e99f928e3fde2f71f01ce	app/scripts/conduct_check.py:102	flags handover missing GO or old cron deletion
 REQ-0909	CODED	5b7f74898fa962f5156a3ad1f0f7901d45f6e1ac	app/scripts/conduct_check.py:110	flags handover without ack or old session closed
+REQ-1356	CODED	4b5bfacd29fe8d45b56b96cd7e1eb9127d63971b	app/scripts/conduct_check.py:116	flags waiting builders not closed with next dispatched
+REQ-1357	CODED	c14aa15ae081fd096dcc4d3d7d71fef7201c398c	app/scripts/conduct_check.py:124	flags live count below target with queued briefs
+REQ-1366	CODED	9a22779097ab730f9ea7123ab3166c42345b753d	app/scripts/conduct_check.py:130	flags finished builders left open
+REQ-1370	CODED	601f924cf72e09267b644ed6055849ca4a4d5031	app/scripts/conduct_check.py:138	flags live over cap and non-Haiku lookups
+REQ-1371	CODED	b4ab429bc2b4714b2a306b7a31f1bb05f305829b	app/scripts/conduct_check.py:145	flags running builders whose status file was unchecked
+REQ-1377	CODED	3c250654fd40d4148d5a39dd6341aaad63dfe0ad	app/scripts/conduct_check.py:151	flags gating runs without a watcher
+REQ-1379	CODED	5961f790a59a19365ba1b1015456259de97a26b9	app/scripts/conduct_check.py:159	flags handoff count mismatch or missing GO
+REQ-1380	CODED	9dba9d46b6eabfec892f0c38cee96e5b5fdd55c0	app/scripts/conduct_check.py:167	flags old coordinator dispatching after GO
+REQ-1381	CODED	9a3122ec6cb8d6937a3ba5c083d4b2537e59d9a0	app/scripts/conduct_check.py:175	flags takeover missing builders, watchers, heartbeat or refill
+REQ-1445	CODED	0fbc10b14d2e44cc1ea0aab930e623f20b2371b0	app/scripts/conduct_check.py:184	flags RECEIVED handshake without GO reply
+REQ-1446	CODED	8dc645168de86961d2821d7e5f4793bd50d5b138	app/scripts/conduct_check.py:190	flags GO ACK without live cron and posted beat
+REQ-1463	CODED	c9b098c479d4c5b29410fe7c12b48959f1498a05	app/scripts/conduct_check.py:199	flags resume missing check, cron, redispatch or first answer
