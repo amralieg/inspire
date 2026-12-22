@@ -10,3 +10,15 @@ REQ-180	CODED	e80ada8d6d	app/backend/lib/inspireImplement.js:2385	pickedTableErr
 REQ-198	CODED	8e71393e00	app/agent/agent/app_shell/result_history.txt:1550	the run-start one-model guard inlined into generated notebooks reads run_grouping.one_model from INSPIRE_RUN and INSPIRE_ONE_MODEL_REFUSED, no agent-only name
 REQ-200	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21015	implement_unmet_published_text says 'is not fully published' when the App was not published, and 'is published' only when it was (caller at 63414 passes not implement_unpublished)
 REQ-208	CODED	7a79a9eea8	app/backend/lib/valueTotals.js:15	the value label fallback reads VALUE AT STAKE; shell_core.py:1514 and frontend valueLabels.js:31 use Value at Stake, and req208_value_at_stake_test.py fails on any remaining Value at Risk
+REQ-1353	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1354	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1355	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1356	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1357	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1370	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1371	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1379	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1380	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1381	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
+REQ-1369	CODED	d8719c206a	app/backend/lib/inspireImplement.js:3495	abacUnreadableSentence returns the READ METADATA verdict wording for an unreadable source access policy (the Medium issue the row names), locked by preflightParity.test.js:58
+REQ-1372	CODED	1e0f6cac12	app/frontend/src/components/results/ValueMap.jsx:84	value map wave chart draws the dashed superellipse tier curves and tier names (REQ-812); live walk of both viewports is in reports/c86/walk812n_result.md
