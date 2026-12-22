@@ -64,6 +64,10 @@ export function wholeCatalogsWithoutPicks(whole, schemas, tables) {
   return whole.filter((c) => ![...schemas, ...tables].some(under(c)));
 }
 
+export function savedWholeCatalogs(form) {
+  return wholeCatalogsWithoutPicks(form.wholeCatalogs || [], form.selectedSchemas || [], form.selectedTables || []);
+}
+
 export function scopeSummary(scope) {
   return [
     scope.tables.length && counted(scope.tables.length, 'table'),
