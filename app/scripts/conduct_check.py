@@ -63,6 +63,18 @@ def cost_red(data):
     return []
 
 
+@rule("beat")
+def beat_builders(data):
+    out = []
+    for b in data["beat"].get("builders", []):
+        if not b.get("req") or b.get("kind") not in ("feature", "issue"):
+            out.append(f"beat-builder-unlabelled {b.get('id')}")
+    live = {s for s in data.get("live_builders", [])}
+    listed = {b.get("id") for b in data["beat"].get("builders", [])}
+    out += [f"beat-builder-missing {i}" for i in sorted(live - listed)]
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

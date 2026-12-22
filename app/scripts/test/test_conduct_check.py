@@ -66,3 +66,13 @@ class Burn(unittest.TestCase):
     def test_keeps_under_ceiling_or_none_started(self):
         self.assertEqual(cc.RULES["burn"]({"burn_per_h": 10, "builders_started_while_red": 3}), [])
         self.assertEqual(cc.RULES["burn"]({"burn_per_h": 20, "builders_started_while_red": 0}), [])
+
+
+class Beat(unittest.TestCase):
+    def test_flags_unlabelled_and_missing(self):
+        d = {"beat": {"builders": [{"id": "b1", "req": "REQ-1"}]}, "live_builders": ["b1", "b2"]}
+        self.assertEqual(cc.RULES["beat"](d), ["beat-builder-unlabelled b1", "beat-builder-missing b2"])
+
+    def test_keeps_complete_beat(self):
+        d = {"beat": {"builders": [{"id": "b1", "req": "REQ-1", "kind": "issue"}]}, "live_builders": ["b1"]}
+        self.assertEqual(cc.RULES["beat"](d), [])
