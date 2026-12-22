@@ -82,3 +82,5 @@ D-SL-9A	CODED	d64db22f2	app/backend/lib/sourceAccess.js:170	Full grant set liste
 D-SL-10B	BLOCKED-RUN	45f8052bc	app/backend/lib/sourceAccess.js:86	App-identity reads merged (f47ddc07a); only a live Discover, build and list walk as the App SP remains
 REQ-502	CODED	71dab15a4	app/installer/inspire_setup.py:2277	Installer PATCHes the App ACL giving users group CAN_USE; test_app_users_access covers it
 REQ-503	CODED	9b48246e1	app/frontend/src/lib/docgen/docOptions.js:78	Generate docs wizard pages: documents, layout, style, Excel columns, review
+REQ-597	CODED	3e3633ce4	app/frontend/src/components/startWizard/CatalogGrid.jsx:101	Locked catalog rows name the missing grant and who gives it
+REQ-598	CODED	a981dc6f2	app/agent/agent/inspire_lib.py:71892	Every built asset and job is shared with the users group
