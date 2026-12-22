@@ -164,3 +164,9 @@ def triage_violations(failures, triage):
         if t is not None and t.get("model") != "haiku":
             out.append(f"{f}: triage not done by a haiku scout")
     return out
+
+
+def beat_gap_violations(beat_times, now, gap_min=30):
+    marks = sorted(beat_times) + [now]
+    return [f"no beat for {int((_t(b) - _t(a)).total_seconds() // 60)} min after {a}" for a, b in zip(marks, marks[1:])
+            if (_t(b) - _t(a)).total_seconds() > gap_min * 60]
