@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickedTableNames, scopeKeyOf, tableBrowseQuery } from '../lib/tableScope';
-import { listErrorLines, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
+import { failedListings, listErrorLines, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
 import { createLimiter, queuedListing } from '../lib/listQueue';
 import { isInspireOwnName } from '../lib/inspireOwnObjects';
 
@@ -77,5 +77,13 @@ export default function useDataTables({ scope, scopes, apiFetch, warehouseId }) 
     setCatalogSchemas((prev) => Object.fromEntries(Object.entries(prev).filter(([, c]) => !c.error)));
     setAttempt((n) => n + 1);
   };
-  return { tables, metricViews, addMetricViews, leftOut, listErrors, retry };
+  const failures = failedListings(listed, catalogSchemas);
+  const retryOne = (kind, name) => {
+    requested.current.delete(`${kind}:${warehouseId || ''}:${name}`);
+    const drop = (prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== name));
+    if (kind === 'schema') setListed(drop);
+    else setCatalogSchemas(drop);
+    setAttempt((n) => n + 1);
+  };
+  return { tables, metricViews, addMetricViews, leftOut, listErrors, failures, retry, retryOne };
 }

@@ -45,3 +45,10 @@ export function unusableSwapRows(list) {
 export function listErrorLines(listed, catalogSchemas) {
   return [...new Set([...Object.values(listed || {}), ...Object.values(catalogSchemas || {})].map((l) => l && l.error).filter(Boolean))];
 }
+
+export const FAILED_ROWS_SHOWN = 10;
+
+export function failedListings(listed, catalogSchemas) {
+  const rows = (kind, group) => Object.entries(group || {}).filter(([, l]) => l && l.error).map(([name, l]) => ({ kind, name, error: l.error }));
+  return [...rows('catalog', catalogSchemas), ...rows('schema', listed)];
+}

@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
 import { METRIC_VIEW_REFUSAL } from '../lib/pickProblem';
-import { leftOutLine } from '../lib/tableUsability';
+import { FAILED_ROWS_SHOWN, leftOutLine } from '../lib/tableUsability';
 import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
@@ -583,8 +583,18 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
               <div className="flex flex-wrap items-center gap-2" data-list-errors>
                 <PlainMessage role="alert" className="text-error-fg" text={listing.listErrors[0]} />
                 {listing.listErrors.length > 1 && <span className="text-text-secondary">and {listing.listErrors.length - 1} more</span>}
-                <button data-variant="secondary" type="button" className={BUTTON} onClick={listing.retry}>Try again</button>
+                {listing.failures.length > FAILED_ROWS_SHOWN && <button data-variant="secondary" type="button" className={BUTTON} onClick={listing.retry}>Try all again</button>}
               </div>
+            )}
+            {listing.failures.length > 0 && (
+              <ul data-list-failures className="space-y-1">
+                {listing.failures.slice(0, FAILED_ROWS_SHOWN).map((f) => (
+                  <li key={`${f.kind}:${f.name}`} data-list-failure={f.name} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 break-all text-text-primary">{f.name}</span>
+                    <button data-variant="secondary" type="button" className={BUTTON} onClick={() => listing.retryOne(f.kind, f.name)}>Try again</button>
+                  </li>
+                ))}
+              </ul>
             )}
             {listing.leftOut.map((l) => <p key={`${l.schema}-${l.count}`} data-left-out="" className="text-text-secondary">{leftOutLine(l)}</p>)}
             {hits.length > 0 && (
