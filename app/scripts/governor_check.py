@@ -113,3 +113,13 @@ def plan_violations(plan, workspaces, cap=6):
 def close_violations(sessions, due):
     live = {s["id"] for s in sessions if s.get("live")}
     return [f"{sid}: due to close and still live" for sid in due if sid in live]
+
+
+REQUIRED_POSTS["REQ-0878"] = ("opus_spend", "m1", "m3_feasibility")
+
+
+def m3_feasible(open_rows, builders, rows_per_builder_hour, now, deadline):
+    if builders < 1 or rows_per_builder_hour <= 0:
+        return False
+    hours = (_t(deadline) - _t(now)).total_seconds() / 3600
+    return open_rows <= builders * rows_per_builder_hour * hours
