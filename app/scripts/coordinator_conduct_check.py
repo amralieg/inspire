@@ -135,6 +135,11 @@ def unrelayed_waiting_reports(state):
             if r.get('kind') == 'walk' and r.get('relayed_to') != state.get('coordinator')]
 
 
+def green_unmerged_at_beat(state):
+    return [f"{b.get('name')} is green and was not merged at the beat" for b in state.get('branches', [])
+            if state.get('beat_done') and b.get('ci_clean') and not b.get('merged')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -188,6 +193,8 @@ def main(argv=None):
         bad += [f'REQ-1255 {v}' for v in unarchived_done_builders(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1256 {v}' for v in unrelayed_waiting_reports(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1258 {v}' for v in green_unmerged_at_beat(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

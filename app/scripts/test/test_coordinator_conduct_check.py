@@ -187,3 +187,14 @@ class Waiting1256(unittest.TestCase):
 
     def test_relayed_reports_pass(self):
         self.assertEqual(cli({'coordinator': 'C84', 'waiting_reports': [{'id': 'walk527e', 'kind': 'walk', 'relayed_to': 'C84'}]})[0], 0)
+
+
+class Merge1258(unittest.TestCase):
+    def test_a_green_branch_left_unmerged_after_a_beat_is_flagged(self):
+        code, out = cli({'beat_done': True, 'branches': [{'name': 'fix812d', 'ci_clean': True, 'merged': False}, {'name': 'int6high', 'ci_clean': False}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1258 fix812d is green and was not merged at the beat', out)
+        self.assertNotIn('int6high', out)
+
+    def test_merged_and_red_branches_pass(self):
+        self.assertEqual(cli({'beat_done': True, 'branches': [{'name': 'a', 'ci_clean': True, 'merged': True}, {'name': 'b', 'ci_clean': False}]})[0], 0)
