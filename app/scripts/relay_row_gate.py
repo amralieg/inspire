@@ -167,6 +167,12 @@ def heartbeat3_done_unproven(r):
     return (r['title'].strip(' "()').upper().endswith('HEARTBEAT') or 'HEARTBEAT' in r['title']) and unproven(r)
 
 
+@rule("REQ-1078")
+def selfwake6_done_unproven(r):
+    """a closed sweep row carries the commit that acted on it"""
+    return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
