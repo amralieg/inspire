@@ -78,3 +78,9 @@ D-2017	BLOCKED-AMR	-	-	coordinator suite-slot decision; owner confirms it, no pr
 D-2020	BLOCKED-AMR	-	-	coordinator load-guard decision; owner confirms it, no product code
 REQ-182	BLOCKED-RUN	-	app/frontend/src/lib/v130UseCase.js:128	four walk defects fixed in code; needs re-walk on an installed build
 D-WALK	BLOCKED-AMR	-	-	walk-scope decision by coordinator; owner confirms it, no product code
+REQ-1398	BLOCKED-AMR	-	-	Opus review must rule the changed R01 harness check is no weakening
+REQ-1402	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1147	wizard walk needs re-run with asset hash check on the RC install
+REQ-1405	BLOCKED-RUN	-	app/frontend/src/lib/implementWizard.js:41	App is forced client-side; needs R03/R04 and uninstall walk on install
+REQ-1407	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:1125	access walk passed 8/8; needs re-walk on the train build
+REQ-1409	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1147	install succeeded; Discover, Genie and implement walk rows still pending
+REQ-1411	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1147	12 rows passed; desktop R04 and second Discover still to walk
