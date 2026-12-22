@@ -66,3 +66,13 @@ class OverrunWgen(unittest.TestCase):
     def test_closed_or_in_budget_pass(self):
         self.assertEqual(cc.overrun_open([{"id": "w", "elapsed": 700, "budget": 600, "closed": True}, {"id": "x", "elapsed": 5, "budget": 600}]), [])
 
+
+
+class ReuseInstall(unittest.TestCase):
+    # REQ-0814: the replacing builder reuses the install the closed one proved.
+    def test_replacement_without_reuse_flagged(self):
+        self.assertEqual(len(cc.replacement_without_reuse([({"id": "n"}, {"installed": True})])), 1)
+
+    def test_reuse_passes(self):
+        self.assertEqual(cc.replacement_without_reuse([({"id": "n", "reuses_install": True}, {"installed": True})]), [])
+

@@ -38,3 +38,7 @@ def notes_stale(last_beat_min, now_min, max_age=NOTES_MAX_AGE_MIN):
 def overrun_open(builders):
     return [b["id"] for b in builders if b["elapsed"] > b["budget"] and not b.get("closed")]
 
+
+def replacement_without_reuse(pairs):
+    return [new for new, old in pairs if not new.get("reuses_install") and old.get("installed")]
+
