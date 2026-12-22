@@ -38,3 +38,7 @@ REQ-136	BLOCKED-AMR	-	-	process incident closed by git state (leaked commit fixe
 REQ-1530	BLOCKED-AMR	-	-	needs a green full dev CI run; GitHub workflow runs are barred (no billing), so owner decides to close on a Databricks serverless run instead
 REQ-070	BLOCKED-AMR	-	-	aggregate row (dev fully green over many sub-items); sub-items are tracked in their own rows, owner decides to close or supersede it
 REQ-109	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:151	code shows the samples copy notice in Get Started and backend copySamples builds the copy (app/backend/lib/sourceAccess.js:233); an installed-build walk must confirm the copy is offered before Start and a run on copies shows value
+REQ-1286	BLOCKED-AMR	-	-	walk-report relay between sessions (REQ-472 and 474 live FAIL is tracked in those rows); no implementing code, owner decides to close as process
+REQ-1296	BLOCKED-AMR	-	-	duplicate of REQ-620 closed on its verified close; owner decides to mark SUPERSEDED
+REQ-1306	BLOCKED-AMR	-	-	builder report about no installable build over 50 MB; ledger records the installed walk on rc.8, owner decides to close as process
+REQ-1332	BLOCKED-AMR	-	-	relay of a blocked builder report; no implementing code, owner decides to close as process
