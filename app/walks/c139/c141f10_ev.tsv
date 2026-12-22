@@ -4,3 +4,9 @@ REQ-1200	CODED	f83d1b614ece5d9f314a547d83652f54dd882779	app/backend/lib/inspireI
 REQ-1201	CODED	f83d1b614ece5d9f314a547d83652f54dd882779	app/backend/lib/inspireImplement.js:3242	same READ METADATA holds fix; ALL PRIVILEGES does not cover it
 REQ-1209	CODED	71d9bce7db4d288a277e1d548310da0813c27dbc	app/backend/lib/scopeDomains.js:150	domains/propose answers 202 inside 2500 ms, client follows launch
 REQ-1218	CODED	d093b3786d98f0567663906614fe40a0b7534d49	app/backend/server.js:2926	same fix as REQ-1177
+REQ-1302	CODED	fd1f9e64650d9bc50adebcb2a6f1b6807f639449	app/scripts/ledger_relay_rows_check.py:17	check flags relay status rows; fail-first pytest
+REQ-1305	CODED	fd1f9e64650d9bc50adebcb2a6f1b6807f639449	app/scripts/ledger_relay_rows_check.py:17	check flags relay status rows; fail-first pytest
+REQ-1308	CODED	fd1f9e64650d9bc50adebcb2a6f1b6807f639449	app/scripts/ledger_relay_rows_check.py:17	check flags relay status rows; fail-first pytest
+REQ-1309	CODED	fd1f9e64650d9bc50adebcb2a6f1b6807f639449	app/scripts/ledger_relay_rows_check.py:17	check flags relay status rows; fail-first pytest
+REQ-1311	CODED	fd1f9e64650d9bc50adebcb2a6f1b6807f639449	app/scripts/ledger_relay_rows_check.py:17	check flags relay status rows; fail-first pytest
+REQ-1312	CODED	fd1f9e64650d9bc50adebcb2a6f1b6807f639449	app/scripts/ledger_relay_rows_check.py:17	check flags relay status rows; fail-first pytest
