@@ -30277,6 +30277,11 @@ def implement_lakebase_permission_entry(error, builder: str = ""):
     return {**implement_permission_entry(builder, [refusal.statement],
                                       f"Optional: pages load faster with Lakebase. Until then the App reads Delta tables: {refusal.args[0]}."), "optional": True}
 
+def implement_lakebase_app_grant_entry(principal: str, statement: str) -> dict:
+    """REQ-216: the Permission Required entry for the App's own Lakebase read grant. The App reads Delta without it, so it is optional and
+    never gates a build or a rebuild (the same flag the builder's database grant carries)."""
+    return {**implement_permission_entry(principal, [statement], "Optional: pages load faster with Lakebase. Until this access is granted the App "
+                                                                 "reads Delta tables."), "optional": True}
 
 def implement_lakebase_column(name: str, text: str) -> dict:
     text = " ".join(str(text or "").split())
@@ -71552,7 +71557,7 @@ class JobLauncher:
             files, on_lakebase = scope_publish_rename(lakebase["delta_files"], publish_pairs), False
             warnings.append(implement_lakebase_fallback(reason, statement))
             if statement:
-                permissions.append(implement_permission_entry(client_id, [statement], "The App needs this access to read its Lakebase tables."))
+                permissions.append(implement_lakebase_app_grant_entry(client_id, statement))
             self.logger.warning(f"[IMPLEMENT-LAKEBASE] {context['uc_id']}: {warnings[-1]}" + (f" (grant: {statement})" if statement else ""))
         try:
             app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
