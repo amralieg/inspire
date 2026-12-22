@@ -28,6 +28,12 @@ def open_while_running(r):
     return 'WAITING' in r['title'] and r['state'] == 'OPEN' and 'In Progress' in r['rest']
 
 
+@rule("REQ-1331")
+def open_after_relay_done(r):
+    """a relayed fix row is not OPEN once the relay is Done"""
+    return 'relay' in r['title'].lower() and r['state'] == 'OPEN' and 'Done' in r['rest']
+
+
 # RULES-END
 
 
