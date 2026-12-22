@@ -15,3 +15,4 @@ REQ-1051	BLOCKED	-	-	-	-	-	BLOCKED: governor conduct ask (quote devbase and resc
 REQ-1079	BLOCKED	-	-	-	-	-	BLOCKED: coordinator sweep conduct ask, no product path; SELFCHECK REQ-1079 a,b,c,d=no
 REQ-1115	BLOCKED	-	-	-	-	-	BLOCKED: coordinator handover record, no product path; SELFCHECK REQ-1115 a,b,c,d=no
 REQ-1125	BLOCKED	-	-	-	-	-	BLOCKED: governor session-refill conduct ask, no product path; SELFCHECK REQ-1125 a,b,c,d=no
+REQ-1206	BLOCKED	-	-	-	-	-	BLOCKED: live-walk wait on an install, walks barred by brief, no product path; SELFCHECK REQ-1206 a,b,c,d=no
