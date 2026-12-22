@@ -128,3 +128,9 @@ def missing_rows(reqs, ledger_ids):
 
 def unwalked(rows):
     return [r["id"] for r in rows if str(r.get("result") or "").upper() not in ("PASS", "FAIL")]
+
+
+def after_walk(results, app, finished):
+    if not finished:
+        return []
+    return [f"read {results}", f"delete app {app}"]
