@@ -80,3 +80,5 @@ REQ-0996	CODED	d780e90c5	app/scripts/ledger_publish.py:main	check flags amr-asks
 REQ-0997	CODED	344fa77d8	app/scripts/ledger_publish.py:main	check flags queue sweep directive rows
 REQ-0998	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	same SELFWAKE pattern; shared commit, no separate diff
 REQ-0999	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	same SELFWAKE pattern; shared commit, no separate diff
+REQ-480	CODED	7a910abfdab495d69469d8d2d6886a5eaf137362	app/frontend/src/lib/valueLedger.js:27	totals above 20M read 20+M; other clauses unverified
+REQ-459	BLOCKED-RUN	-	app/installer/inspire_setup.py:15	no DBU or system.billing code exists; grants list has no billing
