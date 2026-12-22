@@ -226,3 +226,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1459_builders_below_open_work_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "open_feature_rows": 1, "open_high_issues": 1, "builders": [{"state": "live"}, {"state": "live"}]}), [])
+
+    def test_req1334_partial_relay_open_is_flagged(self):
+        beat = {"now": NOW, "relays": [{"name": "fix806d", "partial": True}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("fix806d", " ".join(check(beat)))
+
+    def test_req1334_partial_relay_open_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "relays": [{"name": "fix806d", "partial": True, "remainder_queued": True}]}), [])
