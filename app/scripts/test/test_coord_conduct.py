@@ -47,3 +47,8 @@ class Go(unittest.TestCase):
 class FastForward(unittest.TestCase):
     def test_dev_ff_needs_full_ci(self):
         self.assertEqual(coord_conduct.ff_without_full_ci(["m4", "m5"], ["m4"]), ["m5"])
+
+
+class WaitingRelay(unittest.TestCase):
+    def test_waiting_report_must_be_relayed(self):
+        self.assertEqual(coord_conduct.unrelayed_waiting(["w22", "w23"], ["w22"]), ["w23"])

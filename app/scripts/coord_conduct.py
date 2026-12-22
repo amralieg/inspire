@@ -31,3 +31,7 @@ def unacked_go(received, acked):
 
 def ff_without_full_ci(ff_targets, full_ci_green):
     return sorted(t for t in ff_targets if t not in set(full_ci_green))
+
+
+def unrelayed_waiting(waiting_reports, relayed):
+    return sorted(set(waiting_reports) - set(relayed))
