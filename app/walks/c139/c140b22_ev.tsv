@@ -1,6 +1,6 @@
-REQ-1545	BLOCKED-AMR	614c0abe5	app/docs/requirements/ledger.md:1832	Owner must finish the cut-off sentence; amr-asks item 3
-REQ-1546	CODED	714c6b914	app/frontend/src/components/monitor/MonitorHero.jsx:20	Monitor actions render as visible buttons, no More menu; pre-existing commit
-REQ-1547	CODED	2998743025	app/agent/agent/inspire_lib.py:42062	Strict dedupe above 100 use cases; pre-existing commit, test_req1547 exists
-REQ-1548	CODED	2998743025	app/agent/agent/inspire_lib.py:43546	Strict score cut above threshold, user count wins; pre-existing commit
-REQ-1549	CODED	2998743025	app/agent/agent/inspire_lib.py:42125	Strict flag passed to filter steps for large portfolios; pre-existing commit
-REQ-1550	CODED	fd386302c	app/frontend/src/components/results/RunHeader.jsx:79	Use Cases and Overview tabs render in run header row; pre-existing commit
+REQ-349	CODED	d8719c206	app/agent/agent/inspire_lib.py:19937	Refusal names real grouping reason and keeps grouping; pre-existing, no new commit
+REQ-429	BLOCKED-RUN	614c0abe5	app/frontend/test/ui/uiSupport.mjs:516	Needs 3 live runs; ledger says no repro on dev; openFolded unchanged
+REQ-594j	BLOCKED-AMR	614c0abe5	app/scripts/value_persona_grade.mjs:1	Persona approver and run undecided; amr-asks item 4
+REQ-0809	BLOCKED-AMR	614c0abe5	app/scripts/walk_persona_sps.py:1	IP ACL change is owner security choice; amr-asks item 5
+REQ-0811	CODED	c04c82c0e	app/scripts/beat_check.py:11	New check flags beats missing ETA, disk or burn; fail-first test added
+REQ-0812	BLOCKED-RUN	614c0abe5	app/scripts/ci_status.py:1	Superseded duplicate of REQ-0817; builder relay, no code asked
