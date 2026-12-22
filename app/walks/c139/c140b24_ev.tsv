@@ -44,3 +44,21 @@ REQ-762	BLOCKED-RUN	6c6140720	app/frontend/src/components/startWizard/StartWizar
 REQ-763	BLOCKED-RUN	4e8ae20fd	app/frontend/src/components/startWizard/MatchUseCasesStep.jsx:34	use case list editable in wizard; needs live Match walk
 REQ-764	BLOCKED-RUN	bef8cdba1	app/agent/agent/inspire_lib.py:63455	match status from verdict exists; needs live match run
 REQ-765	BLOCKED-RUN	3971d1b2e	app/frontend/src/components/InspireScoreBadge.jsx:7	match score label exists; needs live signed-in walk
+
+for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
+
+for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
+
+for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
+
+for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
+
+for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
+
+for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
+REQ-1305	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
+REQ-1308	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
+REQ-1309	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
+REQ-1311	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
+REQ-1312	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
+REQ-1313	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
