@@ -260,3 +260,14 @@ class Lanes0936(unittest.TestCase):
     def test_before_deadline_passes(self):
         self.assertEqual(cc.lanes_unresolved([{"id": "a"}], 10, 90), [])
 
+
+
+class Rerun0940(unittest.TestCase):
+    # REQ-0940: a rerun starts now on an idle profile instead of queueing.
+    def test_queued_with_idle_flagged(self):
+        self.assertEqual(cc.queued_with_idle([{"id": "q3", "state": "queued"}], ["my-uae"]), ["q3"])
+
+    def test_running_or_no_idle_pass(self):
+        self.assertEqual(cc.queued_with_idle([{"id": "q3", "state": "running"}], ["my-uae"]), [])
+        self.assertEqual(cc.queued_with_idle([{"id": "q3", "state": "queued"}], []), [])
+

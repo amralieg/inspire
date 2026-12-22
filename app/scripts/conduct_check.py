@@ -128,3 +128,7 @@ def green_unmerged(lanes):
 def lanes_unresolved(lanes, now_min, deadline_min):
     return [l["id"] for l in lanes if now_min >= deadline_min and not l.get("merged") and not l.get("blocker")]
 
+
+def queued_with_idle(reruns, idle_profiles):
+    return [r["id"] for r in reruns if r.get("state") == "queued" and idle_profiles]
+
