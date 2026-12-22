@@ -1,0 +1,15 @@
+REQ-302	CODED	e80ada8d6	agent/agent/app_shell/web/src/records.js:367	record heading and goal line exist; only a live walk on an installed build is owed
+REQ-145	CODED	1a6a6e12f	frontend/src/pages/ImplementPage.jsx:1973	two-line clamped header title exists; live walk owed
+D-180A	CODED	e80ada8d6	agent/agent/dbx_inspire_ai_agent.ipynb:51482	METRIC_VIEW_ONLY grounding drop exists; a Databricks run is owed to prove it
+REQ-180	CODED	e80ada8d6	backend/lib/inspireImplement.js:2381	pickedTableError names the picked table; live walk owed
+REQ-131	CODED	759a0c82d	backend/lib/routePolicy.js:324	interactive reads run as the person, jobs as the App; live walk owed
+REQ-137	CODED	e80ada8d6	backend/lib/permissionError.js:108	refusal answers 403 with exact GRANTs for the Permission Required dialog; live walk owed
+REQ-536	CODED	8e71393e0	agent/agent/app_shell/result_history.txt:750	inspire_share_cuts caps full-list Act now at max(3,20%); headline cap 12 at :285; live walk owed
+D-LIVE2	CODED	e80ada8d6	backend/lib/inspireImplement.js:2022	liveAppOf newest-build fallback exists; live walk owed
+REQ-296	CODED	e80ada8d6	backend/lib/inspireImplement.js:4184	opensAppSentence names People in group; live walk owed
+REQ-322	CODED	a08829e93	frontend/src/lib/implementWizard.js:39	App card blurb names the Genie Agent; live walk owed
+REQ-0888	OPEN	-	-	governor spend directive (burn at or under 16 dollars an hour, pause a builder); no repo file implements it, the change is a coordinator action
+REQ-0889	OPEN	-	-	triage of four failed workspace runs needs their run logs; no code change known until the failure causes are read
+REQ-0890	OPEN	-	-	coordinator notes beat every 30 minutes; no repo file implements it, the change is a coordinator routine
+REQ-0891	BLOCKED-AMR	-	-	waits on the owner's approval to push and merge docsinfo to dev, and on a CI result without GitHub Actions
+REQ-1054	OPEN	-	-	governor milestone of one feature DONE; DONE needs a live walk, no code change identified
