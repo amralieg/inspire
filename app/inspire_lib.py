@@ -29625,23 +29625,28 @@ def implement_app_removals(asks_text, layout_id) -> tuple:
         match = IMPLEMENT_NAV_REMOVE_RE.match(ask)
         if not match:
             continue
-        said = " ".join(match.group(1).split())
-        base = re.sub(r"\s+(?:chart|table|tile)$", "", said.lower())
-        key = by_label.get(said.lower())
-        section = sections.get(said.lower()) or sections.get(base)
-        if key in ("performance", "runs"):
-            if key not in ids:
-                ids.append(key)
-        elif key:
-            notes.append(IMPLEMENT_NAV_STAYS.format(label=items[key]))
-        elif section:
-            if section not in removed_sections:
-                removed_sections.append(section)
-        elif said.lower().replace(" ", "_") in kept or said.lower() in {k.replace("_", " ") for k in kept}:
-            notes.append(f"{said} is required by the {layout.get('label') or IMPLEMENT_OUTPUT_LABELS['app']} layout, so it stays")
-        else:
-            names = list(items.values()) + [name.replace("_", " ") for name in sections.values()]
-            notes.append(f"the App has no nav item or section named {said}: it has {', '.join(names)}")
+        whole = " ".join(match.group(1).split())
+        known = lambda text: (text.lower() in by_label or text.lower() in sections or re.sub(r"\s+(?:chart|table|tile)$", "", text.lower()) in sections
+                              or text.lower().replace(" ", "_") in kept or text.lower() in {k.replace("_", " ") for k in kept})
+        parts = [re.sub(r"\s+(?:pages?|screens?|tabs?|sections?|views?)$", "", re.sub(r"^the\s+", "", part.strip(), flags=re.IGNORECASE), flags=re.IGNORECASE)
+                 for part in re.split(r"\s*(?:,|;|&|\band\b)\s*", whole) if part.strip()]
+        for said in ([whole] if known(whole) or len(parts) < 2 else parts):
+            base = re.sub(r"\s+(?:chart|table|tile)$", "", said.lower())
+            key = by_label.get(said.lower())
+            section = sections.get(said.lower()) or sections.get(base)
+            if key in ("performance", "runs"):
+                if key not in ids:
+                    ids.append(key)
+            elif key:
+                notes.append(IMPLEMENT_NAV_STAYS.format(label=items[key]))
+            elif section:
+                if section not in removed_sections:
+                    removed_sections.append(section)
+            elif said.lower().replace(" ", "_") in kept or said.lower() in {k.replace("_", " ") for k in kept}:
+                notes.append(f"{said} is required by the {layout.get('label') or IMPLEMENT_OUTPUT_LABELS['app']} layout, so it stays")
+            else:
+                names = list(items.values()) + [name.replace("_", " ") for name in sections.values()]
+                notes.append(f"the App has no nav item or section named {said}: it has {', '.join(names)}")
     return ids, [items[key] for key in ids], removed_sections, notes
 
 def implement_removed_section_uses(page, removed) -> list:
