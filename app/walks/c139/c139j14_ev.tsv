@@ -42,3 +42,5 @@ REQ-1286	BLOCKED-AMR	-	-	walk-report relay between sessions (REQ-472 and 474 liv
 REQ-1296	BLOCKED-AMR	-	-	duplicate of REQ-620 closed on its verified close; owner decides to mark SUPERSEDED
 REQ-1306	BLOCKED-AMR	-	-	builder report about no installable build over 50 MB; ledger records the installed walk on rc.8, owner decides to close as process
 REQ-1332	BLOCKED-AMR	-	-	relay of a blocked builder report; no implementing code, owner decides to close as process
+REQ-111	BLOCKED-AMR	-	-	REQ-506 (Amr approved) replaced brand-left, centred-title header with switcher-left; owner decides to mark REQ-111 SUPERSEDED
+REQ-121	BLOCKED-AMR	-	-	documents moved to the App, which builds the strategy PDF on Results open (app/frontend/src/lib/strategyDoc.js:30); owner decides if that meets by default
