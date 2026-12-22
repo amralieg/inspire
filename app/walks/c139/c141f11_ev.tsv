@@ -10,3 +10,15 @@ SKIP REQ-1023 DONE
 SKIP REQ-1024 DONE
 SKIP REQ-1026 DONE
 SKIP REQ-1027 DONE
+SELFCHECK REQ-1004 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1008 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1009 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1010 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1013 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1015 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1020 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1022 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1023 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1024 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1026 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+SELFCHECK REQ-1027 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
