@@ -23365,6 +23365,47 @@ def _implement_writes_stake(tree) -> bool:
             return True
     return False
 
+def implement_settings_read_problems(cells) -> list:
+    parsed = [tree for tree in (_implement_cell_tree(source) for _label, source in cells) if tree is not None]
+    run = None
+    for tree in parsed:
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "INSPIRE_RUN" for t in node.targets):
+                try:
+                    run = ast.literal_eval(node.value)
+                except ValueError:
+                    run = None
+    if not isinstance(run, dict) or not run.get("settings_read"):
+        return []
+    constants, formula = {}, None
+    for tree in parsed:
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
+                for t in node.targets:
+                    if isinstance(t, ast.Name):
+                        constants[t.id] = node.value.value
+    formula = constants.get(INSPIRE_VALUE_FORMULA_NAME)
+    named = [m.group(1).strip() for m in re.finditer(r"\{([^{}:]*)(?::[^{}]*)?\}", formula)] if isinstance(formula, str) else []
+    declared = ([str(s["name"]) for s in run.get("settings") or [] if isinstance(s, dict) and s.get("name")
+                 and s["name"] not in INSPIRE_SCOPE_SETTINGS and s["name"] != INSPIRE_CAPACITY_SETTING]
+                + [n for n in named if isinstance(constants.get(n), (int, float)) and not isinstance(constants.get(n), bool)])
+    read = set()
+    for tree in parsed:
+        for fn in ast.walk(tree):
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and not fn.name.startswith("inspire_"):
+                for part in ast.walk(fn):
+                    if isinstance(part, ast.Name):
+                        read.add(part.id)
+                    elif isinstance(part, ast.Attribute):
+                        read.add(part.attr)
+                    elif (isinstance(part, ast.Call) and isinstance(part.func, ast.Name) and part.func.id == "inspire_accepted"):
+                        read.update(c.value for c in ast.walk(part) if isinstance(c, ast.Constant) and isinstance(c.value, str))
+    unread = [n for n in dict.fromkeys(declared) if n not in read]
+    if not unread:
+        return []
+    return [f"settings read: Settings: {IMPLEMENT_SETTINGS_UNREAD_MARK} {', '.join(unread)}, so the preview run would stop on the "
+            "settings guard; read each one, by its own name, inside the step it controls, when that step runs"]
+
 def implement_value_formula_problems(cells) -> list:
     """REQ-1470: a notebook whose rows carry value_at_stake (or a currency) defines VALUE_AT_STAKE_FORMULA at top level, or its run stops
     with InspireOutcomeMissing; this is the check of that, before any run, so a notebook without it goes back to Genie."""
@@ -64653,7 +64694,8 @@ class JobLauncher:
 
     def _implement_formula_problems(self, path: str) -> list:
         """REQ-1470: the value formula check alone, for a notebook about to be launched on a route that skips the full cell check."""
-        return implement_value_formula_problems(self._implement_genie_cells(path, "to check its value formula before the preview run") or [])
+        cells = self._implement_genie_cells(path, "to check its value formula before the preview run") or []
+        return implement_value_formula_problems(cells) or implement_settings_read_problems(cells)
 
     def _implement_genie_cells(self, path: str, purpose: str):
         try:
