@@ -16,7 +16,6 @@ export function strategyPagesSvg({ businessName, useCases, values, summary, foun
 
 export const strategyFileName = (businessName) => `${String(businessName || 'inspire').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'inspire'}_strategy.pdf`;
 
-// The run's own listed files once the run is finished and well, has use cases, and every listing is read; null before that.
 function readRunFiles({ session, useCases, rootFiles, tree }) {
   if (!sessionFinished(session) || sessionFailed(session)) return null;
   if (!Array.isArray(useCases) || useCases.length === 0) return null;
@@ -31,7 +30,6 @@ function readRunFiles({ session, useCases, rootFiles, tree }) {
 
 export const strategyDocNeeded = (args) => { const files = readRunFiles(args); return files != null && !hasStrategyDocument(files); };
 
-// REQ-135: the use case Excel is made by default with the strategy PDF, so a finished run that lists no workbook needs one.
 export const useCaseWorkbookNeeded = (args) => { const files = readRunFiles(args); return files != null && !hasUseCaseWorkbook(files); };
 
 export async function saveStrategyDoc({ post, folder, businessName, useCases, values, summary, foundations, inspireDatabase, warehouseId, sessionId }) {
@@ -48,7 +46,6 @@ export async function saveStrategyDoc({ post, folder, businessName, useCases, va
 export async function saveUseCaseWorkbook({ post, folder, businessName, useCases, values, summary, foundations, inspireDatabase, warehouseId, sessionId, build }) {
   const options = { ...defaultDocOptions('English', useCases.length), businessName, kinds: ['xlsx'] };
   const plan = planFiles(options, useCases);
-  // No use_case_ids: like the strategy PDF, this workbook does not mark any use case as documented.
   const unmarked = (url, body) => post(url, url === '/api/inspire/docs/save' ? { ...body, use_case_ids: undefined } : body);
   const saved = await generateDocs({ plan, options, useCases, values, businessName, summary, foundations, folder, post: unmarked, inspireDatabase, warehouseId, sessionId, build,
     onFile: (name, state, message) => { if (state === 'failed') throw new Error(message || `${name} failed`); } });

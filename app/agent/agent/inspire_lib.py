@@ -24919,7 +24919,6 @@ IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # the shell's app.yaml 
 IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": "".join(f"{name}\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)}  # D-C68-4: the plan carries what the writer installs
 
 def implement_app_requirements(text) -> str:
-    """requirements.txt as the App installs it: exactly the runtime packages, whatever the file held (D-C69-1, REQ-0852)."""
     return IMPLEMENT_APP_DELTA_REQUIREMENTS["requirements.txt"]
 IMPLEMENT_LAKEBASE_PROJECT = "inspire-apps"
 IMPLEMENT_LAKEBASE_BRANCH = f"projects/{IMPLEMENT_LAKEBASE_PROJECT}/branches/production"
@@ -34178,7 +34177,6 @@ PROGRESS_BATCH_STAGES = {"Pass1Batch": ("generation", 2), "Pass2Batch": ("genera
 PROGRESS_GENERATION_BATCHES = 4
 PROGRESS_SUBDOMAIN_BATCHES = 2
 def generate_choice_list(raw=None) -> list:
-    """The run's outputs: the choices passed, or the use cases with the strategy PDF and the use case Excel when none is passed (REQ-135)."""
     chosen = [part.strip() for part in str(raw or "").split(",") if part.strip()]
     return chosen or list(GENERATE_DEFAULT_CHOICES)
 
