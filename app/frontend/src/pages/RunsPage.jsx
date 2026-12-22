@@ -45,7 +45,7 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
+function RunRow({ run, value, mvpsLive, useCases, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
   const state = stateOf(run);
@@ -78,7 +78,7 @@ function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel,
           <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
         </span>
         <span className="text-text-secondary">{total ? `${done} of ${total}` : live ? 'No progress yet' : state === 'done' ? 'Finished' : ''}</span>
-        <RunValueLine value={value} mvpsLive={mvpsLive} compact />
+        <RunValueLine value={value} mvpsLive={mvpsLive} useCases={useCases} compact />
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="md:col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
@@ -245,7 +245,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
+              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} useCases={portfolio?.sessions?.[String(run.session_id)]?.use_cases} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );
