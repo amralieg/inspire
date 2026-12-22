@@ -1,148 +1,16 @@
-REQ-335	CODED	16a55b910	app/scripts/ledger_publish.py:50	customer-name pattern is read from the private names file, never held in the repo; publisher refuses without it
-REQ-336	CODED	b1647cc94	app/scripts/ledger_publish.py:172	history_leaks scans commit messages and every added line of pushed history for customer names; guard test ledger_leak_gate_test.py:211
-REQ-1284	CODED	e21f599ea	app/frontend/src/components/startWizard/CatalogGrid.jsx:26	a table the person cannot read is never Accessible or tickable in the Data step grid
-REQ-037	CODED	d21cbbed3	app/frontend/src/pages/ImplementWizard.jsx:1152	appBlocked from app_unreadable refuses the build and shows the access action; line 1011 stops a refused count from blocking Next
-REQ-039	CODED	87546a08c	app/agent/agent/dbx_inspire_ai_agent.ipynb:70461	new App principal read grants are checked before deploy and an unread source raises ImplementBlocked so no 502 App ships; live redeploy check remains
-REQ-043	CODED	df7e09187	app/agent/agent/dbx_inspire_ai_agent.ipynb:62817	each use case build requests the pinned sqlglot before parsing any SQL; pin in INSPIRE_ASSET_WHEELS matches requirements.txt; Ask Genie reason rule in shell_core.genie_problems
-REQ-046	CODED	4c1b652f5	app/agent/agent/dbx_inspire_ai_agent.ipynb:23946	a build with unmet asks publishes and lists them as "published with N unmet ask" instead of holding
-REQ-048	CODED	43462743e	app/agent/agent/dbx_inspire_ai_agent.ipynb:16746	inspire_run_use_case stops a use case past its budget with a reason; line 15153 drops the global sort when the sample covers the table
-REQ-062	CODED	232c7772a	app/agent/agent/inspire_lib.py:70141	look-only rebuild keeps held settings (decisions option) and the held decision page; pin c47pin_req062_rebuild_decisions_test.py
-REQ-071	CODED	202b7719d	.github/workflows/ci.yml:236	CI leak step decodes the LEAK_SCAN_PY secret and scans; fails with an error when the secret is missing (line 231); test leak_scan_ci_test.py
-REQ-097	CODED	a1a1cc10f	app/agent/agent/inspire_lib.py:38441	the Discover run grants the App CAN_MANAGE on its run folder so the strategy document saves without the user opening the folder
-REQ-118	CODED	6bccea573	app/agent/agent/dbx_inspire_ai_agent.ipynb:41859	_key_measure_swap swaps a zero-row key measure for the nearest value with rows, or marks the KPI unmeasurable, never zero
-REQ-209	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:611	D-NOAGENT (Amr 2026-11-16) froze Agentic App work and hid the Agent link; Amr must lift the freeze before the ask can be built
-D-AGENT	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:611	Same D-NOAGENT freeze; Amr must decide whether the Agent track resumes
-REQ-245	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71592	_implement_app_audience_after_share applies the audience after the App is shared
-REQ-299	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:36721	apply_customer_goal_name carries the customer goal name into the use-case naming
-REQ-300	CODED	0e0e70ed5	app/frontend/src/components/PermissionRequired.jsx:14	ADVANCED_LINE shows the SQL grant text in the advanced section of the Permission Required dialog
-REQ-301	CODED	e80ada8d6	app/backend/lib/inspireImplement.js:3555	Implement path checks source access and raises the permission-required response
-REQ-306	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:6580	plain_unit and impact_of give plain-language units and impact in the shell SQL
-REQ-310	BLOCKED-RUN	0e0e70ed5	app/frontend/src/components/PermissionRequired.jsx:14	Needs a signed-in live walk where a use case cannot load data and the Permission Required dialog appears on a scratch App
-REQ-311	CODED	c9198e1b7	app/backend/lib/accessRequest.js:116	checkAccessRequest invokes Databricks Request for Access as the signed-in person
-REQ-313	BLOCKED-AMR	11efd99c6	app/frontend/src/components/PermissionRequired.jsx:133	Request-access button covers Inspire and build; the Agentic App clause is parked by D-NOAGENT, Amr must say if it stays out of scope
-REQ-339	CODED	be2bfcce1	app/installer/inspire_setup.py:283	assets_build_id gives each build its own assets folder
-REQ-340	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:51	inspire_usecase_name_tag builds the use-case name tag
-REQ-613	CODED	f96eac6a0	app/agent/agent/inspire_lib.py:39573	The user's Generation Instructions go to the AI verbatim under one header, never parsed
-REQ-614	CODED	68a9e67c7	app/agent/release/rc_release.py:164	prune_dry removes dry-run folders so release work stops storing assets locally
-REQ-617	CODED	abe5df628	app/backend/lib/demoDataPipeline.js:216	Demo generate task keeps its job parameter under the 10,000-char limit
-REQ-618	CODED	d08c21c0d	app/backend/lib/buildDiagnostics.js:178	Report issue collects every error by source from job logs for the dialog
-REQ-620	CODED	7bec11f13	app/frontend/src/components/GenerateDocsPages.jsx:58	pickSelectionInfographic offers the infographic and catalog for a selection of all use cases
-REQ-621	CODED	f77320796	app/backend/implementRoutes.js:3775	A run's documents go into their own docs_<session id> folder with separate infographic and catalog names
-REQ-626	CODED	d391b4b56	app/frontend/src/components/DomainIcon.jsx:5	DomainIcon puts an icon on each domain across the App
-REQ-627	CODED	aa2f30f1b	app/frontend/src/components/DatabricksLogo.jsx:5	DatabricksLogo renders the one go/inspire favicon mark used app-wide
-REQ-628	CODED	d8719c206	app/frontend/src/components/BuildChoice.jsx:8	Visible text says go/inspire
-REQ-630	CODED	b7da2b091	app/frontend/src/lib/metricStyle.js:4	The three headline figures share one colour and icon in every App screen
-REQ-632	CODED	f84dff0a1	app/frontend/src/components/results/RunDownloadMenu.jsx:6	One Download menu per run for Catalog and Strategy on each Runs row and the run header
-REQ-633	CODED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:37	Run status (deferred, cancelled, failed) shows beside the badge with run stats
-D-COV-1A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:56350	_plan_join_groups plans each join group as its primary tables plus the master tables that join them as context within the column budget
-D-EXEC-5A	CODED	de113fe36	app/backend/lib/grantScope.js:21	coarseGrants coarsens only the admin-facing SQL statements, so Inspire's own grants stay exact
-D-LEAK-1	CODED	16a55b910	app/scripts/ledger_publish.py:288	Publisher stops with an error when the private names file is missing
-D-SL-5A	CODED	7830651e6	app/backend/lib/inspireImplement.js:4089	settleUninstallRunJob deletes the build launcher job once the Uninstall all run is terminated
-REQ-014	BLOCKED-RUN	06404ac98	app/agent/agent/app_shell/web/src/Tour.jsx:22	Needs a signed-in live walk of the tour on a published MVP App (rc.8 walk NOT-RUN) to prove it explains every box
-REQ-015	CODED	06404ac98	app/agent/agent/app_shell/web/src/SectionHelp.jsx:7	SectionHelp renders the small help button on a section header that starts that section's tour
-REQ-018	BLOCKED-RUN	06404ac98	app/agent/agent/app_shell/web/src/Tour.jsx:22	Needs a signed-in live walk on a published MVP App to read the tour stops in business words (rc.8 walk NOT-RUN)
-REQ-019	CODED	40bda4f6f	app/frontend/src/components/ImplementCardActions.jsx:18	Use case card Open MVP button; the per-asset links are not separately cited
-REQ-022	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:32648	implement_app_read_scopes_for_pages gives the App a read view that keeps the selected columns and row filters
-REQ-027	CODED	a0702cbcb	app/frontend/src/components/PortfolioCards.jsx:35	Start page Across all runs section holds the overall totals
-D-INLINE	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/PermissionDialog.jsx:48	the inline flag renders the access component as a region in the chat instead of the full-screen backdrop modal, with Request access as its first action; Genie answers and agent confirms pass compact (Genie.jsx:583)
-REQ-342	CODED	e1778eafd	app/agent/agent/app_shell/web/src/Genie.jsx:457	the question box is a controlled input with onChange and a submit form, so typed text is taken and Enter sends; agentPage.test.mjs covers typing while a question runs; D-NOAGENT only hides the Agent link
-REQ-343	CODED	87546a08c	app/agent/agent/app_shell/web/src/Genie.jsx:220	openRecord applies an open_record view action so a record link in an agent answer opens its record panel
-REQ-354	CODED	1db8301f1	app/frontend/src/pages/ImplementPage.jsx:2049	the Uninstall dialog names the notebook, job, build jobs of every version and the rest it deletes; the behaviour is settleUninstallRunJob (7830651e6, app/backend/lib/inspireImplement.js:4089)
-REQ-396	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:18532	implement_choice_pinned pins the thresholds the person set so a repair cannot change them; Genie changes are named by implement_genie_change_notes; test r47_req396_threshold_pin_test.py
-REQ-404	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:30876	implement_app_kept_warning keeps another use case's broken page as it was, names it with the fix, and the build publishes its own page; tests r45_shared_app_page_test.py and r48_set_aside_test.py
-REQ-419	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:43812	_load_elite_evidence takes its loader from _ensure_genie_metadata_loader, so a build run with data_loader None reads metadata evidence instead of raising AttributeError; test req419_build_elite_evidence_test.py
-D-uae-02	CODED	d547f6d8a	app/agent/agent/dbx_inspire_ai_agent.ipynb:26098	the row-filter guard skips any name that is no real column of the tables the build reads, so model settings such as n_estimators are never refused as row filters; test fx93_scope_guard_model_settings_test.py
-D-uae-03	CODED	05ddc9ec1	app/frontend/src/pages/BareBuildPage.jsx:34	the bare Build route shows a Loader2 spinner with Loading your builds while it reads; App.jsx preloads the page chunk (c2a6a4bd0); test fx94BuildBareRoute.ui.test.mjs
-D-aws-02	CODED	1b4573645	app/agent/agent/dbx_inspire_ai_agent.ipynb:3525	InspirePromptTemplates becomes a MutableMapping with a per-instance overlay and __setitem__, so merge steps can assign temporary templates without the item-assignment error
-D-aws-03	CODED	02a25bc90	app/backend/lib/inspireJobParams.js:339	TAG_LIST_SEP is a space so a multi-use-case job tag matches the Jobs API character rule; test fx109JobTagListSeparator.test.js
-D-aws-05	CODED	64765a236	app/backend/implementRoutes.js:2623	the value review call asks with FB.JSON_ANSWER_MAX_TOKENS (4000, appFeedback.js:13) so reasoning tokens no longer cut the JSON review; test daws05RunReviewRoom.test.js
-REQ-1272	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1597	Coordinator hand-over acknowledgement message, no product behaviour and no source line; the governor must rule the row OUT (REQ-0048: feature rows are only asks Amr typed)
-REQ-1273	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1598	Relay of a walker WAITING report to a coordinator, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1275	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1600	Coordinator GO ACK and cron restart, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1276	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1602	Relay of a merge DONE report with full CI still owed, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1277	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1603	Relay of a walker WAITING report to a coordinator, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1278	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1604	Relay of a walker DONE report (R03 unproven), no product behaviour and no source line; the governor must rule the row OUT
-REQ-1281	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1607	Governor status answer about a missed checkpoint, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1289	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1615	Governor instruction to close idle sessions and refill builders, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1297	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1623	Refill cron message to keep builders live, no product behaviour and no source line; the governor must rule the row OUT
-REQ-1291	BLOCKED-RUN	75de60ce7	app/backend/implementRoutes.js:1299	the walk070f R04 result needs the live walk (walk070r04.mjs, only on scratch branches, 153b40d0d) against an installed build to show a first start answers 200 or 202 and a duplicate start answers 409 through this buildGuard.claim route; REQ-070 is an umbrella that closes on a green CI run on the final dev head
-REQ-1294	CODED	a757eab20	app/frontend/src/lib/valueModel.js:17	totalFormulaOf returns a null volume when no group is counted so the Records counted box shows Not set, never 0 (FormulaBar.jsx:26); tests r594_valueModel.test.mjs and c33Wz2FormulaBar.ui.test.mjs; the earlier fix 21031d0f3 is not on dev and this commit supersedes it
-REQ-1300	CODED	5209370a5	app/backend/implementRoutes.js:750	the Implement context starts every read at once and the feature probes run under CONTEXT_FEATURES_BUDGET_MS so the slow Databricks AI check no longer holds the launch preflight; test in implementRoutes.test.js
-REQ-1476	CODED	d21425490	app/installer/inspire_setup.py:2003	_own_inspire_output_access creates the person inspire_output folder (mkdirs) and returns _app_folder_access giving the App principal CAN_MANAGE on it; step_grant_permissions calls it, so Generate docs save no longer 404s on a fresh install
-REQ-002	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:46	WHERE_STEP is one wizard step whose panels are place, pages, access, features, experience, storage and look, and DATA_STEP (Data & results) is one step, so the separate Where it lives, Who uses the App and App look steps are merged; the rc.8 FAIL in the row predates this and the REQ-002_wizardMergedSteps test covers it
-REQ-001	BLOCKED-RUN	e80ada8d6	app/frontend/src/lib/implementWizard.js:53	MEASURE_IMPACT_PARTS splits Measure impact into one decision per screen (KPI, then hold-back) and the experience is its own panel; only a signed-in live walk of every step on an installed build can prove each step shows one decision, since the earlier PASS was a text-presence check
-REQ-1561	BLOCKED-RUN	a806209fe	app/docs/requirements/ledger.md:1848	the row is met only when the next dev CI run on the merged fixes finishes with every job green; that is a GitHub CI run, which this task may not start, and no source line implements it
-D-AGENT	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:474	Amr froze Agentic App work (D-NOAGENT, 16 Nov); he must lift the freeze before any build
-REQ-303	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:595	Amr must choose: narrow 768px Start column, or the REQ-520 Caps everywhere 1440px cap he later chose
-D-SL-9A	CODED	d64db22f2	app/backend/lib/sourceAccess.js:170	Full grant set listed when the App access check cannot run; else only missing
-D-SL-10B	BLOCKED-RUN	45f8052bc	app/backend/lib/sourceAccess.js:86	App-identity reads merged (f47ddc07a); only a live Discover, build and list walk as the App SP remains
-REQ-502	CODED	71dab15a4	app/installer/inspire_setup.py:2277	Installer PATCHes the App ACL giving users group CAN_USE; test_app_users_access covers it
-REQ-503	CODED	9b48246e1	app/frontend/src/lib/docgen/docOptions.js:78	Generate docs wizard pages: documents, layout, style, Excel columns, review
-REQ-597	CODED	3e3633ce4	app/frontend/src/components/startWizard/CatalogGrid.jsx:101	Locked catalog rows name the missing grant and who gives it
-REQ-598	CODED	a981dc6f2	app/agent/agent/inspire_lib.py:71892	Every built asset and job is shared with the users group
-REQ-1068	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:1437	Governor staffing directive, no code; Amr or governor must rule OUT or SUPERSEDED
-REQ-1069	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1388	Governor deadline directive, no code; Amr or governor must rule OUT or SUPERSEDED
-REQ-1076	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1395	Governor strike heartbeat directive, no code; governor must rule OUT or SUPERSEDED
-REQ-1089	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:1458	Governor merge-deadline directive, no code; governor must rule OUT or SUPERSEDED
-REQ-1112	CODED	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Table profiling runs deep_scan_concurrency at a time, not serially
-REQ-1120	BLOCKED-RUN	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Status note, code is REQ-1112; no code change can measure time-to-first-use-case, a live run must
-REQ-0898	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1220	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
-REQ-0899	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1221	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
-REQ-0900	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1222	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
-REQ-0904	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1226	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
-REQ-0905	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1227	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
-REQ-0906	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1228	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
-REQ-1154	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1478	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
-REQ-1185	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1509	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
-REQ-1186	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1510	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
-REQ-1219	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1543	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
-REQ-1220	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1544	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
-REQ-1221	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1545	Coordinator slot, rollover or heartbeat note, no repo code; Amr rules OUT or heartbeat repo; no amr-asks item
-REQ-0966	CODED	f1dfda14e	app/installer/inspire_setup.py:2373	Schema-mode install now grants read on picked catalogs; test covers every grant site
-REQ-1018	CODED	c3d626046	app/scripts/evidence_lines_check.py:36	Flags assigned rows with no DONE or BLOCKED evidence line
-REQ-1052	CODED	c3d626046	app/scripts/evidence_lines_check.py:15	Flags builder reports lacking an accepted class, not a bare ledger cite
-REQ-1105	CODED	0aebbf96f	app/installer/inspire_setup.py:1499	Install waits 30 minutes for App compute, not 5, fixing the walk506b failure
-D-29	BLOCKED-RUN	0aebbf96f	app/installer/inspire_setup.py:1499	Needs a live fresh dev install plus Discover and Build MVP; no code change can supply a build hash
-REQ-1103	BLOCKED-RUN	b15001e25	app/scripts/walk_persona_sps.py:14	Needs live walks on a scratch schema; no code change can run them
-REQ-0964	CODED	61cc8a8ad	app/scripts/conduct_check.py:17	Flags DONE, BLOCKED or stalled builders unacted after ten minutes
-REQ-0965	CODED	61cc8a8ad	app/scripts/conduct_check.py:17	Flags DONE, BLOCKED or stalled builders unacted after ten minutes
-REQ-0970	CODED	61cc8a8ad	app/scripts/conduct_check.py:17	Flags DONE, BLOCKED or stalled builders unacted after ten minutes
-REQ-0971	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
-REQ-0973	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
-REQ-0977	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
-REQ-0978	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
-REQ-0979	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
-REQ-0968	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a status due time passed with no status given
-REQ-0969	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a beat due time passed with no answer given
-REQ-0974	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a walk due time passed with no owner update
-REQ-0975	CODED	61cc8a8ad	app/scripts/conduct_check.py:32	Flags a clean-CI branch left unmerged past ten minutes
-REQ-215	CODED	8e4270b90	app/agent/agent/app_shell/server/shell_agent.py:741	relative windows rewritten to dates from as-of
-REQ-190	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_agent.py:1069	topic_by_rule returns UNRELATED only off-scope
-REQ-185	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71613	grants audience after share; relocated code, origin SHA unproven
-REQ-197	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71712	restores live views on failed rebuild; relocated, origin unproven
-REQ-202	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71646	candidate scopes built; relocated, swap clause unverified
-REQ-181	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:28656	drivers chart off without signal; relocated, origin unproven
-REQ-581	CODED	d0834eb11	app/frontend/src/lib/candidates.js:29	Monitor reads skipped steps, provisional cards, pending artifacts
-REQ-582	CODED	c44e0f451	app/agent/agent/inspire_lib.py:181	business table filter moved to fast model tier
-REQ-583	CODED	bbed25e6b	app/backend/lib/appTableLabels.js:21	labels dev/prod and transaction, master, reference, technical
-REQ-584	CODED	24b43e655	app/agent/agent/inspire_lib.py:10481	removed joins never used or inferred back
-REQ-585	CODED	cdeba3e49	app/backend/lib/labelProgress.js:1	dev warning keeps picked catalogs; labelling progress n of N
-REQ-586	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:31	thin notebooks plus library; version tags preserved
-REQ-586a	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:31	tags preserved across split; library hash pinned
-REQ-587	CODED	dc4127e93	app/backend/lib/runPlans.js:21	two Discover jobs at once, runs of 25 tables
-REQ-587a	CODED	906c0372d	app/backend/lib/scopeDomains.js:61	domain one word, subdomain two words validator
-REQ-589	CODED	fc4cfea1a	app/backend/lib/runPlans.js:537	run plan store, launcher queue and routes for Runs page
-REQ-590	CODED	f99de2c25	app/backend/server.js:3872	first_use_case_at reported per run
-REQ-591	CODED	6f024b2b7	app/agent/agent/inspire_lib.py:58120	use cases streamed as each record closes in batch
-REQ-227	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:19237	plain-words change text drops internal names, keeps qualified names
-D-NAMES	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:19237	fully qualified names kept exactly in change text
-REQ-234	CODED	e80ada8d6	app/frontend/src/components/Header.jsx:54	header shows the release tag from INSPIRE_RELEASE_TAG
-REQ-237	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_facts.py:1233	page wording is its title, never internal id
-REQ-239	CODED	e80ada8d6	app/frontend/src/lib/permissionBus.js:106	optional grant keyed by identity, shown once
-D-PERUSER	CODED	a0702cbcb	app/agent/agent/inspire_lib.py:71298	per-user App gets read+modify on settings sibling, result MODIFY decisions-only
-D-LABEL	CODED	207090a9a	app/agent/agent/inspire_lib.py:5817	names short plain phrases, technique and scope to subtitle
-REQ-258	CODED	5f3921cb1	app/agent/agent/inspire_lib.py:29811	same-name use cases told apart by subdomain or ordinal
-REQ-266	CODED	e80ada8d6	app/backend/lib/groupingProfile.js:497	whole-data single group wording for one-model fit
-REQ-283	CODED	5023844ca	app/frontend/src/lib/catalogList.js:63	whole catalogs kept separate from table picks
-D-OPTREAD	CODED	b2b4a8fc5	app/backend/implementRoutes.js:340	optional column-tag read degrades with warning, never raises dialog
-REQ-323	CODED	e80ada8d6	app/frontend/src/pages/ImplementPage.jsx:139	submitted build shows as queued at once
+REQ-175	CODED	0dc0c7f5f	app/frontend/src/lib/useCaseFields.js:395	subtitle now carries the technique under the plain name
+REQ-207	CODED	904345a76	app/agent/agent/app_shell/web/src/agentView.js:87	agent chips always include Tell me what to do
+REQ-209	CODED	e99b9d5c8	app/frontend/src/lib/implementWizard.js:39	wizard output label reads Agentic App
+REQ-303	CODED	f9a85ff4a	app/frontend/src/lib/layout.js:7	Start page column capped at 768 px
+REQ-313	CODED	a408a85cf	app/agent/agent/app_shell/web/src/genieAsk.js:3	answer-table access refusal opens inline access dialog
+REQ-320	CODED	833d1b7b9	app/backend/lib/inspireImplement.js:2933	refused optional registry read degrades, journey continues
+REQ-340	CODED	fd5f84f50	app/backend/implementRoutes.js:93	implement statements tagged with encoded use case name
+REQ-350	CODED	535bfd233	app/agent/agent/app_shell/web/src/modes.js:12	rail drops the Agent section
+SELFCHECK REQ-175 a,b,c,d=yes
+SELFCHECK REQ-207 a,b,c,d=yes
+SELFCHECK REQ-209 a,b,c,d=yes
+SELFCHECK REQ-303 a,b,c,d=yes
+SELFCHECK REQ-313 a,b,c,d=yes
+SELFCHECK REQ-320 a,b,c,d=yes
+SELFCHECK REQ-340 a,b,c,d=yes
+SELFCHECK REQ-350 a,b,c,d=yes
