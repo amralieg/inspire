@@ -131,3 +131,9 @@ REQ-464	BLOCKED-RUN	-	app/frontend/src/components/ValueBox.jsx:84	glowing calcul
 REQ-472	BLOCKED-RUN	-	app/backend/lib/valueReview.js:30	value capped by business share, title coded at valueLabels.js:31; walked
 REQ-473	BLOCKED-RUN	-	app/frontend/src/lib/moneyParts.js:2	by-group, movement and sign questions already removed; walked on both viewports
 REQ-474	BLOCKED-RUN	-	app/backend/lib/valueCasePlan.js:245	economic trend factors already coded in the plan; walked live
+REQ-0891	CODED	e17bebaa2	app/scripts/conduct_check.py:47	check flags a merge commit absent from dev; test fails before
+REQ-0893	CODED	e17bebaa2	app/scripts/conduct_check.py:16	flags state stamps ahead of UTC; pytest covers it
+REQ-0895	CODED	e17bebaa2	app/scripts/conduct_check.py:30	flags a missed dev deadline or one unmet; pytest covers it
+REQ-0897	CODED	e17bebaa2	app/scripts/conduct_check.py:22	flags any hour over 16 dollars; pytest covers it
+REQ-0902	CODED	e17bebaa2	app/scripts/conduct_check.py:26	flags octopus or bundled merges on dev; pytest covers it
+REQ-0903	CODED	e17bebaa2	app/scripts/conduct_check.py:30	flags a missed App install deadline; pytest covers it
