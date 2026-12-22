@@ -15,3 +15,10 @@ def test_req1205_flags_superseded_row_left_building():
     ok = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup] |"
     assert c.superseded_still_live(bad) == ["REQ-9"]
     assert c.superseded_still_live(ok) == []
+
+
+def test_req1213_flags_superseded_row_without_verified_commit():
+    bad = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup REQ-1] |"
+    ok = "| REQ-9 | d | ask | SUPERSEDED | x | y | Superseded: SUPERSEDED [dup REQ-1 (verified on dev abc123)] |"
+    assert c.superseded_without_commit(bad) == ["REQ-9"]
+    assert c.superseded_without_commit(ok) == []

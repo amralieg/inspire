@@ -16,6 +16,10 @@ def superseded_still_live(text):
     return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and r[3] in ("BUILDING", "OPEN")]
 
 
+def superseded_without_commit(text):
+    return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and not re.search(r"verified on dev\b", " ".join(r))]
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 else []
     print("\n".join(flags))
