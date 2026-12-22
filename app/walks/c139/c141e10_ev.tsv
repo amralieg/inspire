@@ -65,3 +65,12 @@ REQ-1106	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1433	Superseded walk stat
 REQ-1147	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1474	Superseded walk report; duplicate of REQ-1153, no code to change
 REQ-1159	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1486	Superseded walk report; duplicate of REQ-634, no code to change
 REQ-1171	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1498	Superseded walk report; duplicate of REQ-1128, no code to change
+REQ-AUD-05	BLOCKED-RUN	-	app/frontend/src/lib/accessRequest.js:25	dialog needs browser walk; playwright absent; code present, unproven
+REQ-AUD-07	BLOCKED-RUN	-	app/frontend/src/components/ui/Tabs.jsx:1	tab centring is viewport geometry; needs browser walk, none available
+REQ-UPG-01	BLOCKED-RUN	-	inspire_installer.py:1	upgrade over a prior install needs a workspace run, none allowed
+D-LEAK-1	CODED	16a55b9101906614a645bed06c0430bdbee6e696	app/scripts/ledger_publish.py:483	publisher refuses without names file; 42 tests pass
+REQ-136	CODED	e13da4ad1486c81e0c6857b82a03964704738cae	app/scripts/secret_scan.py:19	diff gate flags home paths; fail-first test, 3 pass
+REQ-178	CODED	ed848b97664d	app/backend/lib/routePolicy.js:162	non-owner grant refused by route policy; 5 tests pass
+REQ-198	CODED	5879e71e7	app/agent/agent/inspire_lib.py:28165	symtable test on inlined guard passes; code already present
+REQ-200	CODED	7a5e91ea8	app/agent/agent/inspire_lib.py:21018	unmet-ask text via real build test passes; code present
+REQ-214	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_core.py:934	scoreboard filter check; 31 tests pass
