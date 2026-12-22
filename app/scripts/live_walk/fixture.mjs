@@ -47,6 +47,25 @@ export async function ownRunFolder({ host = process.env.WALK_HOST, token = curre
   return `/Workspace${folder}`;
 }
 
+const HAS_BROWSE = (eff) => (eff.privilege_assignments || []).some((a) => (a.privileges || []).some((p) => ['BROWSE', 'ALL_PRIVILEGES'].includes(p.privilege)));
+export async function walkCatalogBrowse({ host = process.env.WALK_HOST, token = currentToken(), catalog, fetchImpl = fetch }) {
+  if (!catalog) throw new Error('walkCatalogBrowse needs the catalog the walk reads');
+  const base = String(host).replace(/\/$/, '');
+  const call = async (path, opts = {}) => {
+    const r = await fetchImpl(`${base}${path}`, { ...opts, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+    const text = await r.text(); let data = {}; try { data = JSON.parse(text); } catch { data = { message: text }; }
+    if (!r.ok) throw new Error(`the walk principal has no BROWSE on catalog ${catalog} and could not get it: ${opts.method || 'GET'} ${path} answered HTTP ${r.status}: ${scrub(String(data.message || data.error || '')).slice(0, 200)}`);
+    return data;
+  };
+  const me = await call('/api/2.0/preview/scim/v2/Me');
+  const principal = me.userName || me.applicationId;
+  const effective = `/api/2.1/unity-catalog/effective-permissions/catalog/${encodeURIComponent(catalog)}?principal=${encodeURIComponent(principal)}`;
+  if (HAS_BROWSE(await call(effective))) return { granted: false, catalog, principal };
+  await call(`/api/2.1/unity-catalog/permissions/catalog/${encodeURIComponent(catalog)}`, { method: 'PATCH', body: JSON.stringify({ changes: [{ principal, add: ['BROWSE'] }] }) });
+  if (!HAS_BROWSE(await call(effective))) throw new Error(`the walk principal has no BROWSE on catalog ${catalog}: the grant answered without it`);
+  return { granted: true, catalog, principal };
+}
+
 export function fixtureSchemaName(stamp) { return `walk_fixture_${String(stamp).replace(/[^a-z0-9_]/gi, '').toLowerCase()}`; }
 export async function fixtureSchema({ host = process.env.WALK_HOST, token = currentToken(), catalog, stamp, fetchImpl = fetch }) {
   if (!catalog) throw new Error('fixtureSchema needs --fixture-catalog <an existing catalog>: the metastore is at its catalog limit, so the walk makes a schema, not a catalog');

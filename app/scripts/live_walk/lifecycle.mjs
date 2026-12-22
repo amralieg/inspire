@@ -7,7 +7,7 @@ import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
-import { ownRunFolder, fixtureSchema, fixtureTables } from './fixture.mjs';
+import { ownRunFolder, fixtureSchema, fixtureTables, walkCatalogBrowse } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
 
 const a = args();
@@ -47,6 +47,8 @@ const handlers = {
     return { failures: f, asserted: ['health', 'wizardSkipped', 'assetHash'], detail: `agent ${d.json.agentVersion} assets ${hashes.join(',')}` };
   },
   async 'L02-discovery'() {
+    const walkCatalog = a['fixture-catalog'] || String(ctx.db || '').split('.')[0];
+    if (walkCatalog) await walkCatalogBrowse({ catalog: walkCatalog });
     if (!ctx.db && a['fixture-catalog']) ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) });
     if (a['scale-tables'] && ctx.db && ctx.wh) ctx.tables = ctx.tables.concat(await fixtureTables({ warehouse: ctx.wh, schema: ctx.db, count: Number(a['scale-tables']) }));
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
