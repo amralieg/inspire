@@ -1,4 +1,4 @@
-import datetime
+import datetime, sys
 
 
 def missing_from_asks(items, asks_text):
@@ -318,3 +318,27 @@ def checkpoint_post_gaps(post, slots_ordered, deadline):
     return gaps
 
 CHECKS["REQ-1186"] = checkpoint_post_gaps
+
+
+def _revive(v):
+    if isinstance(v, str):
+        try:
+            return datetime.datetime.fromisoformat(v)
+        except ValueError:
+            return v
+    if isinstance(v, list):
+        return [_revive(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _revive(x) for k, x in v.items()}
+    return v
+
+
+def main(argv):
+    import json
+    gaps = run(argv[1], *[_revive(json.loads(a)) for a in argv[2:]])
+    print(json.dumps(gaps))
+    return 1 if gaps else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
