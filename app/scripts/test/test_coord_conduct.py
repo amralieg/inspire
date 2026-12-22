@@ -21,3 +21,9 @@ class Followups(unittest.TestCase):
 class Relay(unittest.TestCase):
     def test_done_report_must_be_relayed(self):
         self.assertEqual(coord_conduct.unrelayed_done(["walk527f", "x"], ["walk527f"]), ["x"])
+
+
+class Remaining(unittest.TestCase):
+    def test_waiting_row_lists_what_is_still_to_do(self):
+        rows = [{"id": "a", "state": "WAITING", "remaining": ["App walk"]}, {"id": "b", "state": "WAITING", "remaining": []}, {"id": "c", "state": "DONE"}]
+        self.assertEqual(coord_conduct.waiting_without_remaining(rows), ["b"])

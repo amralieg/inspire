@@ -11,3 +11,7 @@ def missing_followups(waiting, followups):
 
 def unrelayed_done(done_reports, relayed):
     return sorted(set(done_reports) - set(relayed))
+
+
+def waiting_without_remaining(rows):
+    return sorted(r["id"] for r in rows if r["state"] == "WAITING" and not r.get("remaining"))
