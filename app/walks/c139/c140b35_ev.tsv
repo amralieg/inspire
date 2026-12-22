@@ -155,3 +155,15 @@ REQ-1351	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, 
 REQ-1352	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
 REQ-1353	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
 REQ-1354	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-004	BLOCKED-RUN	b43f0b5f7	app/frontend/src/pages/ImplementWizard.jsx:3009	StakeQuestions lets user define the value calc; remaining proof is a live wizard walk
+REQ-005	BLOCKED-RUN	10886ff36	app/agent/agent/app_shell/web/src/KindParts.jsx:175	row choice buttons render for every batch row; pinned by c139g16 test; live walk needed
+REQ-008	BLOCKED-RUN	e80ada8d6	app/agent/agent/app_shell/web/src/Records.jsx:1088	Clear my queue and bulk done coded and tested; ledger needs live Work walk
+REQ-009	BLOCKED-RUN	e9d5779f1	app/frontend/src/lib/implementWizard.js:31	deliver and place are separate labelled steps; rc.8 walk passed, ledger open on RC2 scope
+REQ-010	BLOCKED-RUN	413215b0f	app/frontend/src/lib/implementWizard.js:277	Fast pages (Lakebase) vs Delta with reason coded; walk PASS recorded
+REQ-011	BLOCKED-RUN	79820d793	app/agent/agent/app_shell/server/shell_core.py:3120	siblings switcher reads live use cases; needs a published MVP App to walk
+REQ-012	BLOCKED-RUN	87546a08c	app/agent/agent/app_shell/web/src/FilterBar.jsx:151	grouping text shown on top filters from the same grouping; needs published MVP App walk
+REQ-013	BLOCKED-RUN	06404ac98	app/agent/agent/app_shell/web/src/Page.jsx:409	Settings Measurement group holds measure, target, how calculated; needs published App walk
+REQ-017	BLOCKED-RUN	765baf780	app/frontend/src/pages/ImplementPage.jsx:117	Build page header is one title and one short line; tests pass; live walk needed
+REQ-020	BLOCKED-RUN	87546a08c	app/frontend/src/pages/ResultsPage.jsx:288	archive and unarchive with Active/Archived views coded; rc.8 walk PASS
+REQ-023	BLOCKED-RUN	2b25e8aa7	app/frontend/src/lib/useCaseFields.js:402	stored user name read first by every title helper; PDF, deck, Genie unwalked
+REQ-024	BLOCKED-RUN	c67d99780	app/frontend/src/components/UseCaseCard.jsx:151	card shows at stake and saved values; live publish of values not walked
