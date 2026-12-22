@@ -63,3 +63,4 @@ D-SL-7A	PRESENT	-	app/agent/tests/unit/v200_kinds_demo_data_test.py	app/agent/te
 D-SL-9A	PRESENT	-	app/backend/lib/permissions.js:67	app/backend/test/c132_req417.test.js	not shown: built under REQ-417	node --test c132_req417+permissions+grantScope pass 31 fail 0	SELFCHECK D-SL-9A a=no(already present),b=yes,c=yes,d=unverified(full-set-on-check-failure branch not confirmed)
 REQ-015	PRESENT	-	-	-	-	-	SELFCHECK REQ-015 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-027	PRESENT	-	-	-	-	-	SELFCHECK REQ-027 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-036	PRESENT	-	-	-	-	-	SELFCHECK REQ-036 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
