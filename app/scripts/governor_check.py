@@ -196,3 +196,13 @@ def open_list_violations(rows, slots):
         if s["running"] < s.get("min", 1):
             out.append(f"{name}: {s['running']} running, below {s.get('min', 1)}")
     return out
+
+
+def deadline_violations(commitments, now):
+    out = []
+    for c in commitments:
+        if _t(now) <= _t(c["due"]):
+            continue
+        if not (c.get("closed") or c.get("run_id") or c.get("walk_closed")):
+            out.append(f"{c['id']}: due {c['due']}, no live run id and not closed")
+    return out
