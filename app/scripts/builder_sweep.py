@@ -38,3 +38,17 @@ def summary(builders, now, limit=1024):
         out.append(text)
         size += len(text) + 1
     return "\n".join(out)
+
+
+def main(argv=None):
+    import json
+    import time
+    args = argv if argv is not None else sys.argv[1:]
+    builders = json.load(open(args[0])) if args else json.load(sys.stdin)
+    now = time.time()
+    print(summary(builders, now))
+    return 1 if any(action(b, now) for b in builders) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
