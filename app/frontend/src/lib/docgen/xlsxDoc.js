@@ -93,7 +93,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const strategy = aligned && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
   const depth = Math.max(0, ...strategy.map((l) => l.length));
   const filterOf = (i) => (aligned && Array.isArray(rawUseCases[i]?.data_filters) ? rawUseCases[i].data_filters : []);
-  const filterCols = [...new Set(model.useCases.flatMap((_, i) => filterOf(i).map((f) => String(f.column))))];
+  const filterCols = [...model.useCases.flatMap((_, i) => filterOf(i).map((f) => String(f.column))).reduce((m, c) => (m.has(c.toLowerCase()) ? m : m.set(c.toLowerCase(), c)), new Map()).values()];
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
@@ -130,7 +130,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
 
   // Use cases: every ticked column, then the strategy levels, then the extra columns.
   const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...filterCols.map((c) => `Filter: ${c}`), ...extra.map((x) => x.key)];
-  const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...filterCols.map((c) => ({ value: filterOf(i).filter((f) => String(f.column) === c).map((f) => f.text).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
+  const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...filterCols.map((c) => ({ value: filterOf(i).filter((f) => String(f.column).toLowerCase() === c.toLowerCase()).map((f) => f.text).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
   const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth + filterCols.length }, () => 30), ...extra.map(() => 24)];
   sheet(wb, 'Use cases', head, rows, { widths, headFill, rtl: !!model.rtl, frozen: true, tones: cols.map((id) => TONE[id]) });
 
