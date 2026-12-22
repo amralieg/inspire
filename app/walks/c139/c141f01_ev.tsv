@@ -1,12 +1,12 @@
-REQ-188	CODED	e80ada8d6	app/frontend/src/lib/monitorState.js:156	a just-launched run reads as starting; refusal only after bounded wait
-REQ-344	CODED	e80ada8d6	app/frontend/src/pages/ImplementWizard.jsx:2531	early build button shows a line naming the defaults it keeps
-REQ-594j	CODED	7658093ea	app/scripts/value_persona_grade.mjs:19	offline senior-consultant persona grader returns pass only above bar, no weak pillar
-D-COMPANION	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:33300	one reads list: allowed tables plus own result companions, never another's
-D-GAP-1	CODED	7979164d55e8568563100d0c095e8ad31c7fecdd	app/scripts/conduct_check.py:35	check script flags rows set OUT by triage without Amr decision; fail-first pytest
-D-LIVE2	CODED	e80ada8d6	app/backend/lib/inspireImplement.js:2024	with no finished build, newest build's App is shown as live
-D-RANGE	CODED	e80ada8d6	app/backend/lib/dataFilters.js:31	range filters join picks in use-case Data Filters, page and Excel
-REQ-051	CODED	6e107d9be	app/agent/agent/app_shell/kinds.json:3641	entity matching labels Merge, Keep separate, no fraud words
-REQ-092	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/App.jsx:103	App lands in Genie by default unless user chose Screen
-REQ-105	CODED	87546a08c	app/frontend/src/pages/ImplementPage.jsx:622	Build next renders only on the Build tab; Start page has none
-REQ-1126	CODED	7b666fc902b5cd0859759ddb91f63c6cd56a5619	app/scripts/secret_scan.py:18	leak scan defaults to walks and reports folders and flags local paths
-REQ-1163	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5434	scope gate rejects any read of the base table, only scope view allowed
+REQ-183	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:32296	implement_short_reason names cause; 8 tests pass
+REQ-185	CODED	d732f0911	app/agent/agent/inspire_lib.py:29166	audience view grants via implement_audience_grant_why; 4 tests pass
+REQ-191	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:1314	column_filters honoured by list queries; 19 tests pass
+REQ-193	CODED	b6beea75a	app/agent/agent/inspire_lib.py:13976	one-model grouping defaults; 30 tests pass
+REQ-216	CODED	4f5eabbf4	app/agent/agent/app_shell/server/shell_agent.py:760	window_note rewrites stale window; 10 tests pass
+REQ-219	CODED	c1f067f2c	app/agent/agent/app_shell/server/shell_agent.py:119	agent keeps narrowing words; Genie gets split; 2 tests pass
+REQ-229	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:2242	contract_problems checks list queries; v144 contract tests pass
+REQ-235	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:71603	side App reads versioned views; 5 tests pass
+REQ-238	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:5421	versioned views count as use case tables; 23 tests pass
+REQ-242	CODED	59a27f48d	app/agent/agent/inspire_lib.py:5631	use_case_data_filters carries samples path filters; 2 tests pass
+REQ-244	CODED	308b4abd0	app/agent/agent/inspire_lib.py:5634	numeric bound filters listed; 2 tests pass
+REQ-254	BLOCKED-RUN	-	app/agent/tests/unit/rc14_list_drop_test.py:1	full-suite reds need CI run; superseded by REQ-070
