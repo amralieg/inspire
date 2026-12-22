@@ -34,3 +34,15 @@ REQ-595	CODED	3cf2a58aa	app/frontend/src/lib/reviewFigures.js:247	compareNullsLa
 REQ-596	CODED	3ef009437	app/backend/lib/capabilityCheck.js:76	createCapabilityCheck reads what the App and builder may create, so the wizard validates before the user picks everything
 REQ-AUD-02	CODED	370252c37	app/frontend/src/lib/runTimeEstimate.js:1	the time estimate each suggested run shows; the run plan rows are RunsPlanStep.jsx
 REQ-AUD-03	CODED	0a4a43a06	app/agent/agent/inspire_lib.py:8326	an unreadable table is never profiled; the never-write-customer-data half is the metadata-only guard test v120
+D-C1	BLOCKED-AMR	-	app/agent/agent/inspire_lib.py:5710	owner decision: the ledger says a label is soft up to 6 words (2 to 6) but the code admits a label into the use case name only at 1 or 2 words; confirm which rule stands
+D-OWNSCHEMA	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:1227	ownSchemaPickPermission raises the own-schema grant dialog only when Its own schema is picked
+D-FIRSTREAD	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_core.py:324	first load uses the default range stored in the page spec; empty when any date filter lacks a stored low and high
+REQ-296	CODED	e80ada8d6	app/backend/lib/inspireImplement.js:3995	opensAppSentence names the group as the subject of the Permission Required dialog; the live walk the ledger lists as pending is not done
+D-PARITY	CODED	4473a7eeb	app/frontend/src/lib/runScope.js:438	recordGroupsSaid is the JS side of the shared first_run_count_cases.json rule; the Python side is inspire_scope_text at app/agent/agent/app_shell/result_history.txt:3427 (8e71393e0)
+D-NESTGROUP	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:22085	a Grouping is refused as one-value only when every picked column holds one value
+D-SIZE	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:3287	PROMPT_TEMPLATES loads from the notebook prompts.json asset lazily; the 100 KB budget guard was not located
+D-KEYLIKE	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:6867	_is_key_like_column; a peer comparison drops only key-like columns the use case does not name
+D-NBFREEZE	BLOCKED-AMR	-	app/agent/agent/inspire_lib.py:3287	owner decision: a merge-freeze process rule with no source; it ended when the prompt asset move landed, confirm the row is closed
+D-ONE-RC	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1	owner decision: a release timeline for rc2 with no source; confirm the row is closed
+REQ-314	CODED	b484f16bb	app/backend/implementRoutes.js:317	group-counts handles a table the person cannot see instead of failing with 500
+REQ-322	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:1318	the Genie Agent is ticked with the App with one plain reason line; live pass is recorded in the ledger
