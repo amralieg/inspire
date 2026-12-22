@@ -78,6 +78,28 @@ export function copyStepsText(permissions) {
   return (permissions || []).flatMap((p) => p?.steps || []).join('\n');
 }
 
+export function coarseGrants(statements) {
+  const table = /^GRANT SELECT ON TABLE ((?:`[^`]+`\.){2}`[^`]+`) TO (.+)$/;
+  const bySchema = new Map();
+  for (const sql of statements || []) {
+    const m = table.exec(String(sql).trim().replace(/;$/, ''));
+    if (!m) continue;
+    const key = `${m[1].slice(0, m[1].lastIndexOf('.'))}|${m[2]}`;
+    bySchema.set(key, (bySchema.get(key) || 0) + 1);
+  }
+  const done = new Set();
+  const out = [];
+  for (const sql of statements || []) {
+    const m = table.exec(String(sql).trim().replace(/;$/, ''));
+    const key = m && `${m[1].slice(0, m[1].lastIndexOf('.'))}|${m[2]}`;
+    if (!m || bySchema.get(key) < 2) { out.push(sql); continue; }
+    if (done.has(key)) continue;
+    done.add(key);
+    out.push(`GRANT SELECT ON SCHEMA ${m[1].slice(0, m[1].lastIndexOf('.'))} TO ${m[2]}`);
+  }
+  return out;
+}
+
 export function copyText(permissions) {
   return (permissions || []).flatMap((p) => (p?.statements || []).map((s) => (String(s).endsWith(';') ? s : `${s};`))).join('\n');
 }

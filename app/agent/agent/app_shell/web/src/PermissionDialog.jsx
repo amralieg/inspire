@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { copyText as grantText } from '../../../../../frontend/src/lib/permissionBus.js';
+import { coarseGrants, copyText as grantText } from '../../../../../frontend/src/lib/permissionBus.js';
 import { groupRequestLinks, linksOfRun, offerShown, otherRequestLinks, requestFormLink, requestSentText, requestStepLines } from '../../../../../frontend/src/lib/accessRequestText.js';
 import { accessRequestCheck, accessRequestSend } from './api.js';
 import { copyText } from './Draft.jsx';
@@ -16,7 +16,7 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
   const statements = (found?.tables || []).flatMap((t) => t.grants || []);
   const key = statements.join('|');
   // REQ-408: the copy text is the server's schema-level SQL; Grant still runs the exact statements of the found tables.
-  const text = found?.sql || grantText([{ statements }]);
+  const text = found?.sql || grantText([{ statements: coarseGrants(statements) }]);
   const checkRef = useRef(null);
   const [offer, setOffer] = useState(null);
   const [advancedState, setAdvancedState] = useState(null);
