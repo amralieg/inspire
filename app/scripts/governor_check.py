@@ -296,3 +296,10 @@ def sweep_action_violations(found, actions):
     acted = {a["session"] for a in actions}
     return [f"{s['id']}: {s['state']} found by the sweep with no action" for s in found
             if s["state"] in ("DONE", "BLOCKED", "stalled") and s["id"] not in acted]
+
+
+def sweep_chain_violations(sweeps):
+    marks = sorted(sweeps, key=lambda s: s["at"])
+    return [f"{s['at']}: sweep ends with no next wake scheduled (a pause)" for i, s in enumerate(marks)
+            if i < len(marks) - 1 and not s.get("next_wake")] + (
+        [f"{marks[-1]['at']}: last sweep has no next wake scheduled"] if marks and not marks[-1].get("next_wake") else [])
