@@ -199,3 +199,17 @@ def refused_walk_gaps(refused, asks_text, row_states, redispatched):
         if r in redispatched:
             gaps.append("%s re-dispatched after refusal" % r)
     return gaps
+
+
+CHECKS = {}
+
+
+def run(rid, *args):
+    return CHECKS[rid](*args)
+
+def selfwake_gaps(report, actions):
+    gaps = ["no action on %s" % b for b in report["act"] + report["stalled"] if b not in actions]
+    gaps += ["paused: %s" % b for b in report["paused"]]
+    return gaps
+
+CHECKS["REQ-1079"] = selfwake_gaps

@@ -186,6 +186,13 @@ class TBlocked1825(unittest.TestCase):
         self.assertEqual(cc.refused_walk_gaps(["REQ-048"], "Step 3: approve REQ-048 walker", {"REQ-048": "OPEN"}, set()), [])
         self.assertEqual(len(cc.refused_walk_gaps(["REQ-048"], "Step 1", {"REQ-048": "DONE"}, {"REQ-048"})), 3)
 
+class T1079(unittest.TestCase):
+    def test_every_actionable_builder_needs_an_action_and_none_is_paused(self):
+        rep = {"act": ["b1"], "stalled": ["b2"], "paused": []}
+        self.assertEqual(cc.run("REQ-1079", rep, {"b1", "b2"}), [])
+        self.assertEqual(cc.run("REQ-1079", rep, {"b1"}), ["no action on b2"])
+        self.assertEqual(cc.run("REQ-1079", {"act": [], "stalled": [], "paused": ["b3"]}, set()), ["paused: b3"])
+
 
 if __name__ == "__main__":
     unittest.main()
