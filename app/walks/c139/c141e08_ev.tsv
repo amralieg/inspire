@@ -127,3 +127,12 @@ REQ-537	PRESENT	-	-	no unimplemented clause found; no code change made
 REQ-538	PRESENT	-	-	no unimplemented clause found; no code change made
 REQ-541	PRESENT	-	-	no unimplemented clause found; no code change made
 SELFCHECK REQ-489 a,b,c,d=yes
+REQ-330	CODED	ed636b833aceb32a7aab423b827c0cda8727695c	app/agent/agent/app_shell/server/shell_agent.py:981	relay line Asked Genie dropped from final Ask answer text
+REQ-252	PRESENT	-	app/agent/agent/inspire_lib.py:32315	unpublished App already ends failed; no unimplemented clause found
+REQ-285	PRESENT	-	app/agent/agent/app_shell/web/src/Records.jsx:327	status-only bulk done not merged; no gap found
+REQ-288	PRESENT	-	app/agent/agent/app_shell/server/shell_core.py:6142	row, drawer and batch undo exist; no gap found
+REQ-312	PRESENT	-	app/agent/agent/app_shell/embed.py:42	all pinned assets ship via installer; no gap found
+REQ-319	PRESENT	-	-	generated-notebook undefined-name test exists; no gap found
+REQ-329	PRESENT	-	app/agent/agent/inspire_lib.py:22449	grouping guard refuses rebinding; no gap found
+REQ-331	PRESENT	-	app/agent/agent/inspire_lib.py:64127	repair swap of chosen grouping already refused; no gap found
+SELFCHECK REQ-330 a,b,c,d=yes
