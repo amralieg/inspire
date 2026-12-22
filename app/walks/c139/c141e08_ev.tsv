@@ -41,3 +41,5 @@ REQ-018	OPEN	-	-	tour text in business terms not located in source and not built
 REQ-021	BLOCKED-AMR	-	-	ledger says SUPERSEDED by REQ-119 (Data Filters wizard); owner decides to mark the row SUPERSEDED
 REQ-361	CODED	63a72308011d03385b2656b01750971c2a376008	app/frontend/src/components/DataManagement.jsx:41	Data Management renders Relationships section first, then Data filter; pre-existing, no new diff
 REQ-362	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/frontend/src/components/RelationshipsSection.jsx:158	RelationshipsSection lists tables, pairs columns, add/remove links; pre-existing, no new diff
+D-INSTALL-2A	CODED	512886a4745029ae7885267a98fdcb9eeff86479	app/installer/inspire_setup.py:392	app_model_check polls the App's own live chat check, ends install red with admin steps; pre-existing, no new diff
+REQ-423	CODED	512886a4745029ae7885267a98fdcb9eeff86479	app/installer/test/test_model_access_worlds.py:46	model-access worlds matrix test fails the install on a blocked setup; pre-existing, no new diff
