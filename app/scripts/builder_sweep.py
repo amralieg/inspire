@@ -12,6 +12,8 @@ def status(builder, now):
 
 
 ACTIONS = {"DONE": "close", "BLOCKED": "escalate", "STALLED": "resume"}
+NEVER = ("pause", "stop")
+assert not set(ACTIONS.values()) & set(NEVER)
 
 
 def action(builder, now):
@@ -21,3 +23,7 @@ def action(builder, now):
 def line(builder, now):
     ago = int(now - float(builder.get("last_push") or 0))
     return f"{builder.get('id')}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
+
+
+def sweep(builders, now):
+    return [line(b, now) for b in builders]
