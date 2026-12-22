@@ -24,6 +24,10 @@ RULES = {
         "trigger": r"\bPASS\b",
         "needs": [("the build", r"\bbuild\s+\S+"), ("the URL", r"https?://\S+"), ("both viewports", r"1440x900[^\n]*1280x800|1280x800[^\n]*1440x900")],
     },
+    "req1315": {
+        "trigger": r"\bBLOCKED\b",
+        "needs": [("the session closed", r"\bclosed\b"), ("the re-dispatched session", r"re-?dispatch(?:ed)?\s+\S+")],
+    },
 }
 
 
