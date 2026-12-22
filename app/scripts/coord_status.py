@@ -126,3 +126,7 @@ def selfwake_actions(builders, stall_s=600):
         elif b.get("idle_s", 0) > stall_s:
             out.append((b["id"], "nudge"))
     return out
+
+
+def walk_workspaces(stats, max_fail=0.5):
+    return [w for w, (bad, runs) in stats.items() if not runs or bad / runs <= max_fail]
