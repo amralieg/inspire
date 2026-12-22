@@ -145,3 +145,14 @@ test('the refusal carries the platform reason: its message, redacted and capped,
   const denied = apiRefusalText('read that file', 403, JSON.stringify({ message: 'User does not have READ on the folder.' }));
   assert.equal(denied, 'go/inspire could not read that file: User does not have READ on the folder. Your sign-in or the App lacks a permission it needs. Ask an App manager to check the grants, then try again.');
 });
+
+test('a Run again the App cannot view answers 403 with one plain sentence: no JSON, no platform wording, no raw request id (REQ-184)', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.runViewDenied = { tokens: [S.APP_TOKEN], jobId: '5' };
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 403, again.text.slice(0, 300));
+  assert.equal(typeof again.data.error, 'string');
+  assert.doesNotMatch(again.data.error, /[{}"]|error_code|request_id|View or Admin|Manage Run or Owner/);
+  assert.match(again.data.error, /CAN VIEW/);
+  assert.equal(creates().length, before, 'no job starts');
+});
