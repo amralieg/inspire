@@ -996,6 +996,11 @@ export function setFilterValues(spec, table, column, op, values) {
 
 const sameTableName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 
+export function tableFiltersSummary(filters, tables) {
+  const n = (filters || []).filter((f) => (tables || []).includes(f.table)).length;
+  return n ? `${n} filter${n === 1 ? '' : 's'} on ${tables.length} ${tables.length === 1 ? 'table' : 'tables'}` : '';
+}
+
 export function filterTablesOutside(filters, tables) {
   return [...new Set((filters || []).map((f) => f.table).filter((t) => t && !(tables || []).some((x) => sameTableName(x, t))))];
 }

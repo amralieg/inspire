@@ -70,6 +70,7 @@ import {
   historyNeedOf,
   columnsReadOf,
   filterTablesOutside,
+  tableFiltersSummary,
   withoutTableFilters,
   withChosenScope,
   groupPartColumns,
@@ -941,7 +942,7 @@ export default function ImplementWizard({
   const filtersShown = dataFolded === null || dataFolded === 'filters' || dataFolded === 'closed';
   // The Source tables and Table filters lines show whenever their block is folded, also when the Data panel itself is folded to its one line.
   const sourcesFold = !sourcesShown && <FoldLine label="Source tables" what="Source tables" summary={`${sourceTables.length} ${sourceTables.length === 1 ? 'table' : 'tables'}: ${sourceTables.join(', ')}`} onOpen={() => { openFoldSection('data'); setDataChoice('sources'); }} />;
-  const filtersFold = !filtersShown && <FoldLine label="Table filters" what="Table filters" summary={`${(spec.data.filters || []).length} filter${(spec.data.filters || []).length === 1 ? '' : 's'} on ${sourceTables.length} ${sourceTables.length === 1 ? 'table' : 'tables'}`} onOpen={() => { openFoldSection('data'); setDataChoice('filters'); }} />;
+  const filtersFold = !filtersShown && !!tableFiltersSummary(spec.data.filters, sourceTables) && <FoldLine label="Table filters" what="Table filters" summary={tableFiltersSummary(spec.data.filters, sourceTables)} onOpen={() => { openFoldSection('data'); setDataChoice('filters'); }} />;
   const reach = steps.map((s, i) => i <= stepIndex || steps.slice(0, i).every((p) => !stepErrors(p.id, spec, extras, mode).length));
   const done = steps.map((s, i) => i < stepIndex && !stepErrors(s.id, spec, extras, mode).length);
   const goTo = (id) => { setErrors([]); setStep(id); };
