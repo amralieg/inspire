@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import UcIcon from '../components/UcIcon';
 import {
   ArrowLeft,
   ArrowRight,
@@ -146,7 +147,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
 
         <div>
           <label htmlFor="demo-schema" className="flex items-center gap-2 text-xs font-bold text-text-primary mb-2">
-            <Database size={14} className="text-text-tertiary" />
+            <UcIcon kind="schema" size={14} className="text-text-tertiary" />
             Schema name
           </label>
           <input dir="auto" id="demo-schema"

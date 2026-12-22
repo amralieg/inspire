@@ -2195,7 +2195,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         {canLaunch && (
           <div className="flex flex-wrap items-center gap-2 mb-5">
             <Chip icon={<Building2 size={14} />}>{params['00_business_name']}</Chip>
-            <Chip icon={<Database size={14} />}>{params['02_inspire_database']}</Chip>
+            <Chip icon={<UcIcon kind="schema" size={14} />}>{params['02_inspire_database']}</Chip>
             {scope.tables.length > 0 && <Chip icon={<UcIcon kind="table" size={14} />}>{counted(scope.tables.length, 'table')}</Chip>}
             {pickedAll.schemas.length > 0 && <Chip icon={<UcIcon kind="schema" size={14} />}>{counted(pickedAll.schemas.length, 'schema')}</Chip>}
             {pickedAll.catalogs.length > 0 && <Chip icon={<UcIcon kind="catalog" size={14} />}>{counted(pickedAll.catalogs.length, 'catalog')}</Chip>}
