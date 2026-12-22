@@ -241,6 +241,12 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     if (!todo.length) return spec;
     const who = await appIdentity(req, app);
     const tables = { ...((spec.data && spec.data.tables) || {}) };
+    const taken = new Map();
+    for (const { chosen } of todo) {
+      const copy = I.sampleCopyTarget(resultTable, chosen);
+      if (taken.has(copy) && taken.get(copy) !== chosen) throw new Error(`${taken.get(copy)} and ${chosen} would both be copied as ${copy.replace(/`/g, '')}. Pick one of them, or copy one yourself under another name.`);
+      taken.set(copy, chosen);
+    }
     for (const { original, chosen } of todo) {
       const copy = I.sampleCopyTarget(resultTable, chosen);
       const schema = I.quoteTable(copy).split('.').slice(0, 2).join('.');
