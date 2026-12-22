@@ -232,3 +232,13 @@ def test_strike_deadline_lane_unverified_or_coordinator_unclosed_flagged_req0842
         {"kind": "session_closed", "session": "c68"},
     ]
     assert cc.strike_followups_missed(events) == ["late", "unchecked", "c67"]
+
+
+def test_walks_unrebuilt_after_script_fault():
+    events = [
+        {"kind": "walk_report", "walk": "a", "status": "WAITING", "root_cause": "script_fault"},
+        {"kind": "walk_report", "walk": "b", "status": "WAITING", "root_cause": "script_fault"},
+        {"kind": "walk_rebuilt", "walk": "b"},
+        {"kind": "walk_report", "walk": "c", "status": "WAITING", "root_cause": "build"},
+    ]
+    assert cc.walks_unrebuilt_after_script_fault(events) == ["a"]
