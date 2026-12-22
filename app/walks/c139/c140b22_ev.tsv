@@ -1,12 +1,12 @@
-REQ-1117	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1444	row records a walk-setup grant gap, not product code; no code change fits
-REQ-1128	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1455	walker wait state, superseded; no product behaviour to implement
-REQ-1131	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1458	walker wait report, superseded as duplicate; no code change fits
-REQ-1135	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1462	walker wait report, duplicate of REQ-1162; no code change fits
-REQ-1142	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1469	walk fixture grant, ledger says not code; no code change fits
-REQ-1149	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1476	walker environment grant gap, duplicate of REQ-1158; no code
-REQ-1175	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	flags fewer live sessions than target 14 and idle sessions
-REQ-1205	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1532	relay of blocked walk, duplicate of REQ-102 and REQ-189; no code
-REQ-1213	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1540	walk relay waiting on a Discover session, duplicate; no code change fits
-REQ-1222	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1549	walk relay, superseded by REQ-1234; no code change fits
-REQ-1279	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1608	walker blocked report relayed to C85; no product behaviour to build
-REQ-181	CODED	47305df68	app/agent/agent/inspire_lib.py:28633	driver mark cleared when chart skips output table; existing, no new commit
+REQ-1384	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1714	relay of builder and watcher relaunch, no product behaviour; no code change fits
+REQ-1386	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1716	walker wait report on a Discover run; no code change fits
+REQ-1390	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1720	cancelling live runs is a Databricks action, not code; no code change fits
+REQ-1391	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1721	walker wait report on a review run; no code change fits
+REQ-1393	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1723	walker wait report on a Discover run; no code change fits
+REQ-1398	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1728	harness check change needs Opus review; no product code to change
+REQ-140	CODED	47305df68	app/frontend/src/components/startWizard/CatalogGrid.jsx:137	picking a table replaces its picked ancestor; existing, no new commit
+REQ-1405	CODED	47305df68	app/frontend/src/lib/implementWizard.js:41	App output forced on unless blocked; existing, no new commit
+REQ-1409	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1740	walker status report, installs and Discover runs; no code change fits
+REQ-1411	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1742	walker status report on a running Discover; no code change fits
+REQ-1420	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	flags live sessions below 14; cost and merge rate not checked
+REQ-1430	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1761	assets tar build ran on serverless; App zip npm step needs a run to prove
