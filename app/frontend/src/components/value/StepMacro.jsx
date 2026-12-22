@@ -3,7 +3,7 @@ import { Globe, Store } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import MacroChart from './MacroChart.jsx';
 import { ReleaseRange } from '../valueWizard/ReleaseRange.jsx';
-import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery, sourceStatus } from '../../lib/macroData.js';
+import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, elasticityText, orderSources, seriesQuery, sourceStatus } from '../../lib/macroData.js';
 
 // REQ-507 L5: the Market data pages macro:offer, macro:series and macro:factor. Every fetch goes through the App (get(route, query)); the
 // server returns the series and the scaled factor, and this step only shows them and saves the factor with its source into the plan.
@@ -271,7 +271,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <div data-elasticity="" className="text-sm text-text-secondary">
           <label>How much should it move your number? <ReleaseRange min={0} max={3} step={0.1} value={elasticity}
             onCommit={(v) => { setElasticity(v); ask(v); }} className="w-full" /></label>
-          <span className="tabular-nums">{elasticity}</span>
+          <span className="tabular-nums">{elasticityText(elasticity)}</span>
         </div>
         {saved && <p role="status" className="text-sm text-text-secondary">{saved}</p>}
         <div className="flex gap-2">
