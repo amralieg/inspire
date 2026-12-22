@@ -80,7 +80,7 @@ function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, 
     const row = ws.addRow([]);
     r.forEach((c, k) => { put(row.getCell(k + 1), c); if (i % 2 && !c.fill) row.getCell(k + 1).fill = fill('F6F4F0'); }); // banded rows
   });
-  if (frozen && header.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: header.length } };
+  if (header.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: header.length } };
   return ws;
 }
 
