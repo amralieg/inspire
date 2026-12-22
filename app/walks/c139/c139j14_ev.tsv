@@ -52,3 +52,9 @@ REQ-512d	BLOCKED-AMR	-	-	BuildNextPanel has no call site; REQ-609 header shows r
 REQ-512e	CODED	0b6f56ca7	app/frontend/src/components/results/UseCaseRow.jsx:34	Build MVP column cell; row has Strategy Docs and no Domain or MVP columns
 REQ-654	BLOCKED-AMR	-	-	code still caps value at hard cap or revenue (valueCasePlan.js:383, valueReview.js:30); owner decides remove cap or keep
 REQ-663	CODED	89c931f21	app/frontend/src/components/GenerateDocsPages.jsx:236	style step thumbnails fill their card, preview scrolls at 60vh
+REQ-1207	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
+REQ-1211	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
+REQ-1214	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
+REQ-1215	BLOCKED-AMR	-	-	walk relay with no implementing code; owner decides to close as process or supersede by the walked rows
+REQ-1216	BLOCKED-AMR	-	-	walk relay; script fix 7ac0b5dd9 is test tooling; owner decides to close as process
+REQ-1224	BLOCKED-AMR	-	-	REQ-C65-005 row text missing; owner supplies its ask or declares it void
