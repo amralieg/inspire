@@ -204,6 +204,13 @@ class T1083(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1083", {"owns": "Inspire", "predecessor_idle": True}, "Inspire"), [])
         self.assertEqual(cc.run("REQ-1083", {"owns": "Other", "predecessor_idle": False}, "Inspire"), ["GO ACK does not say it owns Inspire", "predecessor not idle"])
 
+class T1104(unittest.TestCase):
+    def test_silent_builder_needs_a_stall_message(self):
+        now = datetime.datetime(2026, 12, 14, 23, 58)
+        last = {"fixrun403": now - datetime.timedelta(minutes=29), "walk634i": now - datetime.timedelta(minutes=2)}
+        self.assertEqual(cc.run("REQ-1104", last, now, {"fixrun403"}), [])
+        self.assertEqual(cc.run("REQ-1104", last, now, set()), ["fixrun403 silent and not messaged"])
+
 
 if __name__ == "__main__":
     unittest.main()
