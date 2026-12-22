@@ -11,3 +11,9 @@ def beat_has_milestones(text):
 
 def mergeable_lanes(lanes):
     return [l for l in lanes if l.get("ci") == "green" and not l.get("merged")]
+
+
+def deadline_violations(lanes, past_deadline):
+    if not past_deadline:
+        return []
+    return [l["name"] for l in lanes if not l.get("merged") and not (l.get("blocker") or "").strip()]
