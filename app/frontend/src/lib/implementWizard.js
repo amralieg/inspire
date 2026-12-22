@@ -3024,6 +3024,8 @@ export function tableRows(reads) {
   return rows.filter((r, i) => rows.findIndex((o) => appReadsName(o.table) === appReadsName(r.table)) === i);
 }
 
+export const grantSendTarget = (reads) => appReadsOwners(reads);
+
 export function appReadsOwners(reads) {
   return joinWords([...new Set((reads?.tables || []).map((t) => t.owner).filter((o) => o && !o.includes('@')))]) || 'your data owner';
 }
