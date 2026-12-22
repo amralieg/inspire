@@ -83,6 +83,14 @@ class TrustTest(StarterCase):
         followed = handler.redirect_request(urllib.request.Request(f"{LATEST}/manifest.json"), None, 302, "Found", {}, f"{LATEST}/manifest.json")
         self.assertEqual(followed.full_url, f"{LATEST}/manifest.json")
 
+    def test_REQ_117_the_online_install_never_asks_another_release_for_its_files(self):
+        seen = []
+        other = LATEST.replace("amralieg/inspire", "someone/else")
+        self.assertNotEqual(other, LATEST)
+        with self.assertRaises(self.ns["InspireTrustError"]):
+            self.ns["acquire_online"](other, "someone/else", str(self.folder), opener=lambda *a: seen.append(a))
+        self.assertEqual(seen, [])
+
     def test_a_download_whose_final_address_is_another_host_is_refused_and_leaves_no_file(self):
         def opener(url, repo, timeout):
             return support.FakeResponse(b"x", "https://evil.example.com/manifest.json")

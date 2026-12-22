@@ -386,6 +386,8 @@ def github_reachable(base, repo, incoming, opener=open_trusted):
 
 
 def acquire_online(base, repo, folder, opener=open_trusted):
+    if TAG.fullmatch(RELEASE_TAG) and base != release_base(RELEASE_TAG):
+        raise InspireTrustError(f"{base[:200]} is not this installer's release {release_base(RELEASE_TAG)}, so nothing is downloaded from it.")
     incoming = os.path.join(STAGE, "incoming", MANIFEST)
     if not github_reachable(base, repo, incoming, opener):
         raise InspireReleaseError("not tried, because INTERNET_BLOCKED is True in this installer.")
