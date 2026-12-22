@@ -100,8 +100,8 @@ RULES = {
         "needs": [('the sweep time', r'\b\d{1,2}:\d{2}Z'),('the closed sessions', r'\bclosed\b'),('the dispatched sessions', r'\bdispatched\b')],
     },
     "req1399": {
-        "trigger": r'WAITING[^\\n]*\\bfix\\w+',
-        "needs": [('the branch and sha', r'\\S+\\s*@\\s*[0-9a-f]{7,40}'),('the run id', r'\\b\\d{5,}\\b'),('the D-33 cleanup', r'D-33')],
+        "trigger": r'WAITING',
+        "needs": [('the branch and sha', r'\S+\s*@\s*[0-9a-f]{7,40}'),('the run id', r'\b\d{5,}\b'),('the D-33 cleanup', r'D-33')],
     },
     "req1400": {
         "trigger": r'WAITING[^\\n]*\\bwalk\\w+',
