@@ -22,3 +22,4 @@ REQ-0860	PRESENT	1199d57558	app/backend/server.js (joined launch returns its ses
 REQ-0897	BLOCKED	-	-	-	-	-	coordinator operating directive (spend rate via Haiku scout), no product code to build
 REQ-0900	BLOCKED	-	-	-	-	-	coordinator heartbeat sweep note, no product ask or code
 REQ-0903	BLOCKED	-	-	-	-	-	needs an installed App and live walks, which this brief forbids; no product code
+REQ-091	PRESENT	1a6a6e12f	app/frontend/src (Build page asset filter, see REQ-091 marker)	app/frontend/test/ui/c47pin_REQ-091.test.mjs	parent-fail not re-derived	tests 5 pass 5 fail 0 incl. browser at 1440x900 and 1280x800 ticking Apps	SELFCHECK REQ-091 a=no(no fail-before run),b=yes,c=n/a,d=yes(all four filters and untick restore tested)
