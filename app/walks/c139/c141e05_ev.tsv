@@ -60,3 +60,9 @@ REQ-1027	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1349	Builder slot allocat
 REQ-1028	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1350	ETA-cause explanation in a coordinator beat; no product behaviour to code
 REQ-1029	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1351	Coordinator scout sweep of live sessions; no product behaviour, nothing in repo to code
 REQ-1030	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1352	Coordinator scout sweep of live sessions; no product behaviour, nothing in repo to code
+D-SL-13	CODED	4932e2f34	app/scripts/slot_cap_check.py:3	shared test-slot cap 3 enforced by check script
+REQ-422	CODED	ee52f8716	app/agent/agent/inspire_lib.py:1230	calls model as Unity Gateway service when it answers
+REQ-428	CODED	c0d8c44df	app/scripts/release_prune.py:8	prune plan empty at five or fewer releases
+D-REL-1	CODED	c0d8c44df	app/scripts/release_prune.py:8	delete only when more than five releases
+D-SL-14	CODED	d18c8fc50	app/agent/agent/app_shell/server/shell_core.py:2430	inside pages read as App service principal
+REQ-432	CODED	d8719c206	app/backend/lib/groupingProfile.js:276	Calculate estimate SQL scales sample to all records
