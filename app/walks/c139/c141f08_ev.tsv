@@ -1,12 +1,12 @@
-REQ-563	CODED	31237e6a4bc247445e9c4a81a4d394bf606192cb	app/frontend/src/lib/docgen/agentPdf.js:1140	PDF now carries its report title in the file info
-REQ-564	CODED	b759df4e5581b0d4f5ae35f87ceb93299189188f	app/frontend/src/lib/docgen/designs/scoreInfographic.js:179	Document titles use go/inspire wording, no strategic AI phrase
-REQ-566	CODED	dd8408456b4946944382537ee2f45e57000650ad	app/frontend/src/lib/docgen/agentPdf.js:1065	JPEG fallback pages raised to quality 0.85 for crisp text
-REQ-567	CODED	2427806de73fe9e1d05851149dd9d9ab05210bb0	app/frontend/src/lib/docgen/docStyles.js:80	Brand colour accepted with or without hash, short form
-REQ-572	CODED	ec3a94cddbff11084c4be1aab2b190ea5f634c7b	app/frontend/src/lib/generateDocs.js:69	Vibe text capped at one limit wherever it is used
-REQ-574	CODED	e65d8c803f404032464521fe52778abeb65f2811	app/frontend/src/lib/docgen/designs/infog/icons.js:70	Unknown icon names draw fallback, never written into SVG
-REQ-575	CODED	3b7ccd15918878a047a54291486367c523881c82	app/frontend/src/lib/reviewFigures.js:89	Run search ignores accents and case
-REQ-576	CODED	e236276c393b637dcb7d15bd9a9fe6ca64839a1b	app/frontend/src/components/results/RunHeader.jsx:30	Run value card dot is neutral beside the red figure
-REQ-577	CODED	5db3582ebf301e9985577a88d8fa4986c7e76237	app/frontend/src/components/startWizard/FindDataStep.jsx:19	Find path scopes to ticked readable catalogs, else all readable
-REQ-578	CODED	7fb5c68db4bcf628d6a34717ad44f86af3c322b2	app/backend/lib/matchRoutes.js:212	Server refuses choices for missing, matched or no-known-data pieces
-REQ-579	BLOCKED-RUN	-	app/frontend/src/components/match/MatchMonitorBoxes.jsx:83	Monitor already shows each use case box with matched status; no gap
-REQ-580	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:72906	All Tables election already skips classifier, labels from rules only
+D-REL-1	CODED	b5c7731db	app/scripts/release_prune.py:8	delete plan only above five releases, never the latest
+D-SL-11	BLOCKED-RUN	none	app/frontend/src/lib/implementWizard.js:224	REQ-599 later ruling pins per-user default in decided tests
+D-SL-13	CODED	19b8bd1b4	app/scripts/coord_ops.py:116	shared test slot cap check set to three
+D-SL-14	BLOCKED-RUN	none	app/backend/lib/inspireImplement.js:1462	decision is keep the App as built; no new page
+D-SL-7A	CODED	2f4bb0702	app/scripts/kind_signal_check.py:21	fails any kind lacking a passing planted signal
+D-SL-8A	CODED	f216d58a9	app/installer/inspire_setup.py:28	install catalog also gets READ METADATA; refusal blocks install
+REQ-041	CODED	805e3ed3d	app/agent/agent/app_shell/web/src/plainText.js:119	owner emails become your data owner, email under Details
+REQ-110	CODED	089910710	app/agent/agent/app_shell/web/src/links.js:25	navigation drops Feedback and Reported issues entries
+REQ-111	CODED	9369a0e49	app/agent/agent/app_shell/web/src/styles/mission.css:3	header grid centres the use case title
+REQ-121	CODED	6cc031a74	app/frontend/src/lib/strategyDocEnabled.js:1	PDF still built when value read fails
+REQ-137	CODED	f5d5b8274	app/backend/lib/permissionError.js:4	more refusal wordings open the Permission Required dialog
+REQ-1540	CODED	6c9b23b48	app/frontend/src/lib/plainValue.js:21	plain wording, 20-word cap; wireframe layout trim pending
