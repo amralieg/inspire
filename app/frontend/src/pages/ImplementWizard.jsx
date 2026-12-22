@@ -2305,10 +2305,10 @@ export default function ImplementWizard({
                 onPrevious={(choice) => patch('vibe_previous', choice)} />
             )}
             <section aria-label="What go/inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
-              <dl className="grid grid-cols-1 sm:grid-cols-[10rem_1fr_auto] gap-x-4 gap-y-2 text-[12px]">
+              <dl className="grid grid-cols-1 sm:grid-cols-[minmax(10rem,14rem)_1fr_auto] gap-x-4 gap-y-2 text-[12px]">
                 {summaryRows.map((row) => (
                   <div key={row.id} data-picked-row={row.id} className="contents">
-                    <dt className="text-text-tertiary">{row.label}</dt>
+                    <dt className="text-text-tertiary break-words min-w-0" title={row.label}>{row.label}</dt>
                     <dd data-picked-value="" className="text-text-primary break-words">
                       {row.value}
                       {hiddenErrors(row).map((e, i) => <span key={i} data-picked-error="" className="block text-error-fg">{e}</span>)}
