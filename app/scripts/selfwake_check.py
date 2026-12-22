@@ -22,6 +22,9 @@ def violations(text):
         for b in filter(None, f.get("done", "").split(",")):
             if b not in acted:
                 found.append((n, f"DONE builder {b} not acted on"))
+        for b in filter(None, f.get("blocked", "").split(",")):
+            if b not in acted:
+                found.append((n, f"BLOCKED builder {b} not acted on"))
     return found
 
 
