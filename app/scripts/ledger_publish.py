@@ -213,7 +213,6 @@ REPORT_SKIPPED = frozenset({".png", ".tsv"})
 
 
 def report_leaks(root):
-    """path:line (kind) for every catalog literal in a tracked report file. Under app/walks, where the walk reports live, only a line that names a scratch catalog counts."""
     names = subprocess.run(["git", "ls-files", *REPORT_ROOTS], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines()
     found = []
     for name in names:
