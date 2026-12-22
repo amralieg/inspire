@@ -52,7 +52,27 @@ def done_but_in_progress(rows):
 CHECKS = [open_but_done, relay_unowned, ci_without_run, stale_relays, done_but_in_progress]
 
 
+def weakened_tests(diff_text):
+    out, path, removed, added = [], None, 0, 0
+    for line in diff_text.splitlines() + ["+++ b/"]:
+        if line.startswith("+++ b/"):
+            if path and re.search(r"(^|/)(test_[^/]*\.py|[^/]*\.test\.[mc]?js|[^/]*\.test\.mjs)$", path) and removed > added:
+                out.append((path, "weakened_test"))
+            path, removed, added = line[6:], 0, 0
+        elif re.match(r"-\s*(assert\b|assert\.|expect\()", line):
+            removed += 1
+        elif re.match(r"\+\s*(assert\b|assert\.|expect\()", line):
+            added += 1
+    return out
+
+
 def main(argv):
+    if len(argv) > 2 and argv[1] == "--diff":
+        with open(argv[2], encoding="utf-8") as f:
+            hits = weakened_tests(f.read())
+        for path, kind in hits:
+            print(f"{path}\t{kind}")
+        return 1 if hits else 0
     path = argv[1] if len(argv) > 1 else "app/docs/requirements/ledger.md"
     with open(path, encoding="utf-8") as f:
         rows = parse_ledger(f.read())
