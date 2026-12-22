@@ -60,3 +60,9 @@ REQ-1165	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/backend/server
 REQ-1166	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/frontend/src/components/CalculateValueDialog.jsx:379	Walk status only; live walk proves value-calculation page
 REQ-1167	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/frontend/src/components/RunMetrics.jsx:40	Walk status only; live walk proves Not-calculated card state
 REQ-1173	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/backend/server.js:4766	Install walk status only; live run proves MVP and wizard skipped
+REQ-1459	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1790	Staffing beat by coordinator, no product code can satisfy it; beat line proves
+REQ-1480	CODED	8d9b264b9e25a4349b408b44bb6e61f021b83176	app/backend/lib/inspireJobParams.js:509	Job environment drops package dependencies; no repository needed
+REQ-1555	CODED	714c6b914	app/frontend/src/components/monitor/StageDurationsDialog.jsx:22	Busy-time sum skips idle gaps over two minutes
+REQ-344	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/pages/ImplementWizard.jsx:694	Early build button shows one line naming skipped steps defaults
+REQ-1334	CODED	43d0f6624	app/frontend/src/lib/strategyDocRun.js:1	Review first paint defers document generator; on fix/c86_fix806d
+REQ-194	CODED	4808c1de34239a8aba1aaa2ffee02cefc414697b	app/frontend/src/pages/ImplementWizard.jsx:1845	Build Summary shows result table short name
