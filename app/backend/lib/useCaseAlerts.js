@@ -7,6 +7,7 @@ const I = require('./inspireImplement');
 const { appShellPayload, bundledAppShellText } = require('./appShell');
 const { pythonFor, runPythonJson } = require('./hostedRun');
 const { forwardedTokenOf } = require('./requestPerson');
+const { plainScope, platformReasonOf } = require('./apiRefusal');
 const ALERT_RULE_FILES = ['shell_alerts.py', 'shell_sql.py', 'shell_facts.py', 'shell_db.py', 'shell_redact.py'];
 const ALERT_RULES_VERSION = 1;
 const ALERT_RULES_SCRIPT = 'import sys; sys.path.insert(0, sys.argv[1]); import shell_alerts; sys.exit(shell_alerts.cli())';
@@ -281,27 +282,30 @@ function createUseCaseAlerts({ rules = createAlertRules(), listCap = ALERT_LIST_
     const user = /Failed to get user id for email:?\s*([^\s,;]+)/i.exec(text);
     if (user) return coded(400, `${user[1]} is not a user of this workspace; alerts go only to workspace users`);
     if (/required scope|oauth scope|scopes? (are|is) (missing|required)/i.test(text)) return coded(403, ALERT_TEXT.scope);
+    const said = plainScope(text);
     if (code === 'FEATURE_DISABLED' || code === 'ENDPOINT_NOT_FOUND' || /not enabled|is disabled|not available in this workspace/i.test(text)) {
       return coded(409, ALERT_TEXT.off);
     }
     if (/warehouse/i.test(text) && [400, 403, 404].includes(got.status)) {
-      return coded(409, `Databricks did not ${action} because of the SQL warehouse ${ctx.warehouse}: ${text}. You need Can Use on it, and it must still exist.`);
+      return coded(409, `Databricks did not ${action} because of the SQL warehouse ${ctx.warehouse}: ${said}. You need Can Use on it, and it must still exist.`);
     }
     if (got.status === 403 || code === 'PERMISSION_DENIED') {
-      return coded(403, `Databricks did not let you ${action}: ${text}. Ask the owner of the MVP or a workspace admin for Can Edit on the alerts folder ${ctx.folder}, or for Can Manage on the alert.`);
+      return coded(403, `Databricks did not let you ${action}: ${said}. Ask the owner of the MVP or a workspace admin for Can Edit on the alerts folder ${ctx.folder}, or for Can Manage on the alert.`);
     }
-    if (got.status === 404) return coded(404, `Databricks has no such alert any more: ${text}. Refresh the list.`);
-    return coded(got.status >= 400 && got.status < 500 ? got.status : 502, `Databricks did not ${action}: ${text}`);
+    if (got.status === 404) return coded(404, `Databricks has no such alert any more: ${said}. Refresh the list.`);
+    return coded(got.status >= 400 && got.status < 500 ? got.status : 502, `Databricks did not ${action}: ${said}`);
   }
 
   function sqlError(err, ctx) {
     const text = str(err && err.message);
     if (/required scope|oauth scope/i.test(text)) return coded(403, ALERT_TEXT.scope);
+    const envelope = text.indexOf('{');
+    const said = envelope > 0 ? platformReasonOf(text.slice(envelope)) || plainScope(text.slice(0, envelope).trim()) : plainScope(text);
     if (/SQL failed \((403|404)\)/.test(text) || /warehouse/i.test(text)) {
-      return coded(409, `go/inspire could not check the value on the SQL warehouse ${ctx.warehouse} as you: ${text}. You need Can Use on it.`);
+      return coded(409, `go/inspire could not check the value on the SQL warehouse ${ctx.warehouse} as you: ${said}. You need Can Use on it.`);
     }
-    if (/PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|privilege/i.test(text)) return coded(403, `The App cannot read ${ctx.page.result_table || ctx.table}: ${text}`);
-    return coded(502, `The check of the current value failed: ${text}`);
+    if (/PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|privilege/i.test(text)) return coded(403, `The App cannot read ${ctx.page.result_table || ctx.table}: ${said}`);
+    return coded(502, `The check of the current value failed: ${said}`);
   }
 
   async function person(io, ctx, planned, action) {

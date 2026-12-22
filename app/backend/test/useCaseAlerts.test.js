@@ -490,3 +490,38 @@ test('the folder of a use case is the App folder when its App sends alerts, else
   assert.deepEqual([base.segments, base.owners, base.warehouse, base.mvp], [['region'], [OWNER], 'wh1', MVP]);
   assert.deepEqual(A.personOf({ headers: { 'x-forwarded-access-token': 'Bearer abc', 'x-forwarded-email': ` ${OWNER} ` } }), { token: 'abc', email: OWNER });
 });
+
+const LEAK = /PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|\bGRANT\b|@/;
+
+test('REQ-041: an alert refusal reads as one plain sentence, no code word, GRANT or owner email, and names your data owner', { skip }, async () => {
+  assert.match('go/inspire could not check: [PERMISSION_DENIED] no. Contact the owner (a.b@example.com) or run GRANT SELECT ON TABLE t TO x', LEAK, 'the leak check catches a raw refusal');
+  const denied = '[PERMISSION_DENIED] User does not have SELECT on Table main.inspire.churn_out. Contact the owner (jane.doe@example.com) or run GRANT SELECT ON TABLE main.inspire.churn_out TO x';
+  const ws = workspace({ fail: { 'POST /api/2.0/alerts': [{ error_code: 'PERMISSION_DENIED', message: denied }, 403] } });
+  await withAlerts({ ws }, async (base) => {
+    const out = await send(base, 'save', newAlert());
+    assert.equal(out.status, 403);
+    assert.doesNotMatch(out.data.error, LEAK);
+    assert.match(out.data.error, /User does not have SELECT on Table main\.inspire\.churn_out\. Contact your data owner\. Ask the owner of the MVP/);
+  });
+  const sqlDenied = `SQL failed (403): ${JSON.stringify({ error_code: 'PERMISSION_DENIED', message: denied })}`;
+  await withAlerts({ sqlErrors: { 'WITH latest AS': sqlDenied } }, async (base) => {
+    const out = await send(base, 'preview', { watch: ROWS_TO_ACT });
+    assert.equal(out.status, 403);
+    assert.doesNotMatch(out.data.error, LEAK);
+    assert.match(out.data.error, /^go\/inspire could not check the value on the SQL warehouse wh1 as you: User does not have SELECT on Table main\.inspire\.churn_out\. Contact your data owner\. You need Can Use on it\.$/);
+  });
+  await withAlerts({ sqlErrors: { 'WITH latest AS': `Insufficient privileges: ${denied}` } }, async (base) => {
+    const out = await send(base, 'preview', { watch: ROWS_TO_ACT });
+    assert.equal(out.status, 403);
+    assert.doesNotMatch(out.data.error, LEAK);
+    assert.match(out.data.error, /^The App cannot read main\.inspire\.churn_out: /);
+  });
+});
+
+test('REQ-041 must-keep: a plain refusal with no code word, GRANT or email is shown unchanged', { skip }, async () => {
+  const ws = workspace({ fail: { 'POST /api/2.0/alerts': [{ error_code: 'PERMISSION_DENIED', message: 'User does not have CAN_EDIT on the folder' }, 403] } });
+  await withAlerts({ ws }, async (base) => {
+    const out = await send(base, 'save', newAlert());
+    assert.match(out.data.error, /^Databricks did not let you create the alert: User does not have CAN_EDIT on the folder\. Ask the owner/);
+  });
+});
