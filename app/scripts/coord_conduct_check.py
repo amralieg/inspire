@@ -42,6 +42,9 @@ def violations(state):
             out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
     if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
         out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
+    for m in state.get("merges", []):
+        if not m.get("opus_review") or m.get("ci") != "green":
+            out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
     return out
 
 

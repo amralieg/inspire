@@ -72,3 +72,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"cap": 1, "backlog": 2, "builders": [{"name": "i", "state": "closed"}, {"name": "r", "state": "running", "run_id": "r"}]}
         self.assertEqual(sum("REQ-1245" in v for v in violations(bad)), 2)
         self.assertEqual(violations(good), [])
+
+    def test_req1250_merge_needs_opus_review_and_green_ci(self):
+        bad = {"merges": [{"name": "m", "ci": "green"}]}
+        good = {"merges": [{"name": "m", "ci": "green", "opus_review": True}]}
+        self.assertTrue(any("REQ-1250" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
