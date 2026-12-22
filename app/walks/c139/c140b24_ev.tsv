@@ -129,3 +129,4 @@ REQ-0948	PRESENT	-	-	-	-	-	SELFCHECK REQ-0948 a=no,b=unverified,c=yes,d=unverifi
 REQ-0950	PRESENT	-	-	-	-	-	SELFCHECK REQ-0950 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-0989	PRESENT	-	-	-	-	-	SELFCHECK REQ-0989 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-194	PRESENT	-	-	-	-	-	SELFCHECK REQ-194 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-001	PRESENT	pending	app/frontend/src/pages/ImplementWizard.jsx:3014	app/frontend/test/ui/wizardMeasureParts.ui.test.mjs	FAIL-BEFORE: with the line 3014 guard "if (i > moneyActive) return null" removed, the Measure one-decision-per-screen test fails	PASS-AFTER: 10/10 pass (wizardOneScreenDecision + wizardMeasureParts, all wizard paths one decision per screen)	SELFCHECK REQ-001 a=yes(mutation),b=yes,c=yes,d=yes
