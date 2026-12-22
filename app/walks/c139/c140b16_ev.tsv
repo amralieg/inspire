@@ -109,3 +109,9 @@ REQ-1183	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:1	scratch install and w
 REQ-1187	BLOCKED-RUN	-	app/installer/inspire_setup.py:3067	fix c9f1706a9 already on dev; needs setup CI before closing.
 REQ-1188	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:1	scratch install and MVP layout walk; no source owed.
 REQ-1191	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1518	brief-rule process line, no source; owner marks OUT.
+REQ-595d	BLOCKED-RUN	-	app/frontend/src/components/useBuildDiagnostics.jsx:21	dialog and copy-on-open coded; no code left, rc walk proves it.
+REQ-0937	BLOCKED-RUN	-	app/scripts/serverless_ci.py:33	conduct breach already fixed by serverless rerun; gate code exists, no change.
+REQ-0972	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1293	rewrite of an ask script, not product code; no source can satisfy.
+REQ-1011	BLOCKED-RUN	-	app/scripts/premerge-check.sh:5	merge-conduct rule for coordinators; no code can quote a CI run id.
+REQ-1126	BLOCKED-RUN	-	app/backend/test/noCompanyNames.test.js:161	leak scan already lists all paths incl. reports; nothing to add.
+REQ-1141	BLOCKED-RUN	-	app/installer/inspire_setup.py:3067	fix c9f1706a9 already on dev; report says no change needed.
