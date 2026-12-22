@@ -96,3 +96,15 @@ REQ-1145	CODED	b4dfb47fe	app/scripts/conduct_check.py:104	check flags post made 
 REQ-1154	CODED	94189c131	app/scripts/conduct_check.py:108	check flags slots below the 14 target
 REQ-1185	CODED	91aaa06fb	app/scripts/conduct_check.py:115	check flags handover actions not done
 REQ-1186	CODED	d05444f65	app/scripts/conduct_check.py:120	check flags checkpoint missing fields or late
+REQ-0935	CODED	37192e0f2	app/scripts/conduct_check.py:125	check flags green lanes left unmerged
+REQ-0936	CODED	6b35a47c9	app/scripts/conduct_check.py:129	check flags lanes neither merged nor given a blocker
+REQ-0940	CODED	6c6454ecb	app/scripts/conduct_check.py:133	check flags rerun queued while a profile is idle
+REQ-0943	CODED	8bf226db7	app/scripts/conduct_check.py:137	check flags merges or beat past deadline
+REQ-0944	CODED	0dc0d508c	app/scripts/repo_root_check.py:7	check flags stray repo root entries such as reports
+REQ-0954	CODED	0760bfd1f	app/scripts/conduct_check.py:141	check flags fewer than six busy builders
+REQ-0958	CODED	2e28c7c1e	app/scripts/conduct_check.py:145	check flags rows overdue and not done
+REQ-0960	CODED	0f02675c2	app/scripts/conduct_check.py:149	check flags clean CI with fix not landed
+REQ-0967	CODED	9f89b7fb3	app/scripts/conduct_check.py:153	check flags merge without reinstall and rewalk
+REQ-0976	CODED	ce1a1e04e	app/scripts/conduct_check.py:157	check flags needed grant missing from amr-asks
+REQ-0983	CODED	a9f05a9c1	app/scripts/conduct_check.py:161	check flags walk without run ids or two-profile split
+REQ-0984	CODED	71d3636ba	app/scripts/conduct_check.py:165	check flags walk waiting on SP-owned table
