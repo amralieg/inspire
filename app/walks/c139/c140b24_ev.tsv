@@ -80,3 +80,4 @@ REQ-1383	PRESENT	-	app/backend (propose route, see test)	app/backend/test/req138
 REQ-1388	PRESENT	-	-	-	-	-	SELFCHECK REQ-1388 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-208	PRESENT	-	-	-	-	-	SELFCHECK REQ-208 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-247	PRESENT	-	-	-	-	-	SELFCHECK REQ-247 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-250	PRESENT	-	-	-	-	-	SELFCHECK REQ-250 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
