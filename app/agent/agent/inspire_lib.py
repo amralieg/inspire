@@ -28389,6 +28389,9 @@ def implement_money_brief(money) -> str:
     parts = []
     if money.get("statuses"):
         parts.append("keep only rows whose status is one of " + ", ".join(repr(s) for s in money["statuses"]) + ", each written as a quoted literal in the dataset SQL")
+    value = money.get("value") if isinstance(money.get("value"), dict) else None
+    if value and not inspire_shell_facts.money_value_problems(value):
+        parts.append("the money of each record is " + inspire_shell_facts.money_value_sql(value) + ", the amount every money total sums")
     parts.append("losses only: each loss is netted at zero, as GREATEST(-effect, 0)" if money.get("rule", "losses") == "losses" else "net: the signed effect, gains and losses netted")
     if money.get("per") == "group":
         parts.append("each group (" + str(money.get("group_column")) + ") counts once, with its largest row")
