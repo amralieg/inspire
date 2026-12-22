@@ -82,6 +82,12 @@ def young_launch_verdict(data):
             if s["age_min"] < lim and s.get("verdict") in ("stalled", "failed", "no-output")]
 
 
+@rule("sweep")
+def sweep_coverage(data):
+    seen = set(data["sweep"].get("checked", []))
+    return [f"sweep-missed {i}" for i in data["live"] if i not in seen]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

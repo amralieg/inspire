@@ -87,3 +87,13 @@ class Selfwake(unittest.TestCase):
         d = {"min_age_min": 10, "checks": [{"id": "a", "age_min": 30, "verdict": "stalled"},
                                            {"id": "b", "age_min": 3, "verdict": "pending"}]}
         self.assertEqual(cc.RULES["selfwake"](d), [])
+
+
+class Sweep(unittest.TestCase):
+    def test_flags_unchecked_live_session(self):
+        d = {"live": ["s1", "s2"], "sweep": {"checked": ["s1"]}}
+        self.assertEqual(cc.RULES["sweep"](d), ["sweep-missed s2"])
+
+    def test_keeps_full_sweep(self):
+        d = {"live": ["s1"], "sweep": {"checked": ["s1", "x"]}}
+        self.assertEqual(cc.RULES["sweep"](d), [])
