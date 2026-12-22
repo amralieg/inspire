@@ -47,9 +47,9 @@ REQ-508	BLOCKED-RUN	8f4f11d1dbb4491d7436f0e0291dfa7ee13ff3b3	app/frontend/src/co
 REQ-510	BLOCKED-RUN	ac701a53eea28fc7af41824d7fa559bce5f120f9	app/frontend/src/components/ui/MoreMenu.jsx:7	Shared More menu declutter exists; needs live walk. No new diff
 REQ-606	BLOCKED-RUN	a9097ec953c32dd7a7852249aaed3ae13aa520bb	app/frontend/src/components/startWizard/CatalogGrid.jsx:113	Tri-state grid and 6-step wizard exist; needs live walk. No new diff
 REQ-608	BLOCKED-RUN	9f1ff7cd6bec4f0989ba6458fc76539cf84e69f2	app/frontend/src/components/OptionCards.jsx:8	Icon option cards and UI-flow fixes exist; needs live walk. No new diff
-REQ-1139	BLOCKED-RUN	f99de2c25f5c98dc8e8e55e08eb00995c69abb7f	app/backend/lib/runSummary.js:30	Time-to-first-use-case code exists; needs live run timing. No new diff
-REQ-1152	BLOCKED-RUN	d3fbdb8729e42698f7c19365be2724c273fff99b	app/frontend/src/pages/MonitorPage.jsx:304	Unreadable-table naming exists; needs live walk both viewports. No new diff
-REQ-1153	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	Build wizard exists; needs live walk and MVP build. No new diff
-REQ-1155	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	MVP walk needs a running MVP App; code exists. No new diff
-REQ-1158	BLOCKED-RUN	d0c4c82ed70d9b79135ab65161b1eed56ed830b9	app/frontend/src/pages/MonitorPage.jsx:58	Monitor page exists; owes 1280x800 live walk. No new diff
-REQ-1160	BLOCKED-RUN	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:19770	Alert options code exists; needs live alert-list walk. No new diff
+REQ-1139	CODED	240b5a5a1d57d6a9d1087485e6c247bb21110c66	app/backend/lib/runSummary.js:38	ttfuc_s seconds to first use case added to run status
+REQ-1152	BLOCKED-RUN	d3fbdb8729e42698f7c19365be2724c273fff99b	app/frontend/src/pages/MonitorPage.jsx:304	Ask is a two-viewport walk of existing naming code; no code change can satisfy
+REQ-1153	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	Ask is a Build wizard walk and MVP build run; no code gap named
+REQ-1155	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	Ask is a walk needing the MVP App running; no code change satisfies
+REQ-1158	BLOCKED-RUN	d0c4c82ed70d9b79135ab65161b1eed56ed830b9	app/frontend/src/pages/MonitorPage.jsx:58	Ask is the owed 1280x800 walk; desktop already passed, no code gap
+REQ-1160	BLOCKED-RUN	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:19770	Ask is an alerts-list walk of existing alert code; no code change satisfies
