@@ -1,6 +1,6 @@
-REQ-0987	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1308	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
-REQ-0988	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1309	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
-REQ-0989	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1310	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
-REQ-0990	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1311	Governor reporting deadline for a walk; no product behaviour to code
-REQ-0992	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1313	Scheduling deadline and builder cap for a walk; no code satisfies it
-REQ-0993	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1314	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
+REQ-433	BLOCKED-RUN	-	app/frontend/src/pages/ResultsPage.jsx:1	SUPERSEDED: owner removed banner via REQ-523; coding it would reverse that
+REQ-437	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1	SUPERSEDED by REQ-544 owner decision; no code wanted
+REQ-427-status	BLOCKED-RUN	-	app/frontend/src/lib/useCaseAssets.js:1	Yes/No flags built, tested in req427StatusAssetFlags.test.mjs; live walk only
+REQ-481	BLOCKED-RUN	-	app/frontend/src/components/ValueDisclaimer.jsx:9	Disclaimer built on all value pages, 3 tests; only rc live walk remains
+REQ-506	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Dashboard.jsx:1	Mission control and value chip built with tests; walk remains
+REQ-508	BLOCKED-RUN	-	app/frontend/src/components/RunStepper.jsx:4	L1-L6 design lint and stepper built with tests; walk remains
