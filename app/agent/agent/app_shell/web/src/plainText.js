@@ -112,6 +112,8 @@ function plainCause(raw, securable) {
   return { plain: prefix ? `${prefix}: ${clause}.` : `${capital(clause)}.`, details: [rest], kind: cause.kind };
 }
 
+const OWNER_NAMED_BY_EMAIL = /\b(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*(?::|is)?\s*\(?[\w.+-]+@[\w.-]+\)?/ig;
+
 export function splitTechnical(text, { securable = '' } = {}) {
   const raw = unwrapJson(String(text ?? ''));
   const caused = plainCause(raw, securable);
@@ -123,9 +125,9 @@ export function splitTechnical(text, { securable = '' } = {}) {
   let plain = raw.replace(STATEMENT, keep);
   const asked = forPerson(details) ? ASK_OWNER_TEXT : ASK_OWNER_APP_TEXT;
   plain = plain.replace(API_PATH, keep).replace(MACHINE_PATH, keep).replace(ERROR_CODE, keep).replace(SQLSTATE, keep).replace(HTTP_STATUS, keep).replace(MACHINE_ID, keep);
-  if (!details.length) return { plain: raw, details };
+  if (!details.length) return { plain: raw.replace(OWNER_NAMED_BY_EMAIL, 'your data owner'), details };
   plain = plain.replace(/\bcontact\s+(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*\(?[\w.+-]+@[\w.-]+\)?(?:\s+or run)?/ig, asked)
-    .replace(/\b(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*(?:is\s+)?\(?[\w.+-]+@[\w.-]+\)?/ig, 'your data owner').replace(/\s+or run\s*$/i, '');
+    .replace(OWNER_NAMED_BY_EMAIL, 'your data owner').replace(/\s+or run\s*$/i, '');
   plain = plain.replace(ASK_TO_RUN, (m) => `${m[0] === 'A' ? 'A' : 'a'}${asked.slice(1)} `)
     .replace(/\(\s*\)/g, '')
     .replace(/(?:\s*[;,])+(\s*(?:[;,]|$))/g, '$1')
