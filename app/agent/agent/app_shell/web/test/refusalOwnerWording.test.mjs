@@ -60,3 +60,11 @@ test('the same refusal with no securable, or a data securable, still asks your d
   assert.equal(splitTechnical(WAREHOUSE_LIST, { securable: 'data' }).plain,
     'User is not allowed to list SQL warehouses, so ask your data owner or a workspace admin to give you access.');
 });
+
+test('REQ-310: every access-failure wording is a denied cause, so Permission Required opens for it', () => {
+  const denied = FAILURE_CAUSES.find((c) => c.kind === 'denied');
+  for (const raw of ['AccessDenied: reading s3://bucket/key', 'Access denied for the table', 'Permission denied on the volume', 'The user is not authorized to access this schema']) {
+    assert.ok(denied.test.test(raw), raw);
+  }
+  assert.ok(!denied.test.test('The table is ready'));
+});
