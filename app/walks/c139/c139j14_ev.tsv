@@ -34,3 +34,7 @@ REQ-791	CODED	178e4152c	app/backend/lib/relationships.js:216	partnerIndex builds
 REQ-793	CODED	1056ab196	app/backend/lib/runCheckJobs.js:33	run check races a fixed timer so it answers within a bound at any scope size
 REQ-797	CODED	226627faf	app/frontend/src/lib/accessRequestText.js:85	requestStepLines gives the exact steps shown by RequestSteps when the page must be opened
 REQ-798	CODED	11efd99c6	app/backend/lib/accessRequest.js:189	link built with ?activeTab=permissions; steps tell the user to click Request Permission
+REQ-136	BLOCKED-AMR	-	-	process incident closed by git state (leaked commit fixed in 4ecc1d692, remote branches deleted); no implementing code, owner decides whether git state counts as evidence
+REQ-1530	BLOCKED-AMR	-	-	needs a green full dev CI run; GitHub workflow runs are barred (no billing), so owner decides to close on a Databricks serverless run instead
+REQ-070	BLOCKED-AMR	-	-	aggregate row (dev fully green over many sub-items); sub-items are tracked in their own rows, owner decides to close or supersede it
+REQ-109	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:151	code shows the samples copy notice in Get Started and backend copySamples builds the copy (app/backend/lib/sourceAccess.js:233); an installed-build walk must confirm the copy is offered before Start and a run on copies shows value
