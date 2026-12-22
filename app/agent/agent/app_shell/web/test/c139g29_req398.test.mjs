@@ -47,3 +47,9 @@ test('REQ-398 must-fail: a toast without Undo or without Apply to N similar is c
   assert.ok(violations(RECORDS, swap(WORK, '{ actions: undoing, ms: UNDO_MS }', '{ ms: UNDO_MS }')).includes('no-undo-action'));
   assert.ok(violations(RECORDS, swap(WORK, 'actions: [...undoing, { label: `Apply to', 'actions: [{ label: `Apply to')).includes('no-apply-to-similar'));
 });
+
+test('REQ-398: the toast text is held to two lines so Undo and Apply to N similar stay in view', () => {
+  const rule = read('styles/work.css').split('\n').find((l) => l.startsWith('.toast-t{')) || '';
+  assert.match(rule, /-webkit-line-clamp:2/);
+  assert.match(rule, /overflow:hidden/);
+});
