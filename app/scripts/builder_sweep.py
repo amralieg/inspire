@@ -53,7 +53,7 @@ def stalled(rows, limit_s):
 
 
 def closeable(rows):
-    return [r for r in rows if not r["live"] and r["dirty"] == 0 and r["unpushed"] == 0 and r["branch"]]
+    return [r for r in rows if not r["live"] and r.get("dirty", 0) == 0 and r.get("unpushed", 0) == 0 and r.get("branch", "")]
 
 
 def report(rows, as_json=False):
@@ -64,7 +64,7 @@ def report(rows, as_json=False):
 
 def beat(rows, target):
     live = sum(r["live"] for r in rows)
-    return f"live {live}/{target}, refill {max(target - live, 0)}"
+    return f"live {live}/{target}, refill {max(target - live, 0)}, close {len(closeable(rows))}"
 
 
 def render(rows, as_json=False, stalled_min=None, target=None):
