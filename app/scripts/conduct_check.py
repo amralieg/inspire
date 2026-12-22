@@ -125,6 +125,12 @@ def refill_gap(data):
     return []
 
 
+@rule("finished_open")
+def finished_open(data):
+    return [f"finished-not-closed {b['id']}" for b in data["builders"]
+            if b["state"] in ("done", "superseded", "blocked") and not b.get("closed")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

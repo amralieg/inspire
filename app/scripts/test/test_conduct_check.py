@@ -143,3 +143,11 @@ class RefillGap(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["refill_gap"]({"target": 14, "live": 14, "queued_briefs": 3}), [])
+
+
+class FinishedOpen(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["finished_open"]({"builders": [{"id": "x", "state": "done"}]}), ["finished-not-closed x"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["finished_open"]({"builders": [{"id": "x", "state": "done", "closed": True}, {"id": "y", "state": "running"}]}), [])
