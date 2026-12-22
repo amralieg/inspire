@@ -49,7 +49,11 @@ def done_but_in_progress(rows):
     return [(r["id"], "done_but_in_progress") for r in rows if r["state"] == "DONE" and re.match(r"in progress|open|blocked", r["check"], re.I)]
 
 
-CHECKS = [open_but_done, relay_unowned, ci_without_run, stale_relays, done_but_in_progress]
+def done_in_progress_lane(rows):
+    return [(r["id"], "done_in_progress_lane") for r in rows if r["state"] == "DONE" and re.match(r"in progress|open|blocked", r["lane"], re.I)]
+
+
+CHECKS = [open_but_done, relay_unowned, ci_without_run, stale_relays, done_but_in_progress, done_in_progress_lane]
 
 
 def weakened_tests(diff_text):
