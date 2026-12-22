@@ -1,12 +1,2 @@
-REQ-1311	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
-REQ-1312	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
-REQ-1313	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past governor GO event; no product behaviour a code change could satisfy
-REQ-132	CODED	f1dfda14e	app/installer/inspire_setup.py:2241	existing: installer grants App read on picked catalogs; no new commit
-REQ-1323	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay and handoff event record, no product behaviour
-REQ-1327	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
-REQ-1328	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
-REQ-1329	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
-REQ-1330	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
-REQ-1333	CODED	d8719c206	app/installer/inspire_setup.py:2263	existing: refused grant stops install, prints exact statement; no new commit
-REQ-1334	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past partial-fix relay event record, no product behaviour
-REQ-1364	CODED	e9ec039a7	app/backend/lib/launchBoard.js:31	existing: second start joins running launch; no new commit
+REQ-444	CODED	0d14b50f5	app/frontend/src/lib/resultsView.js:7	existing: results open on Use cases; Assets and Business folded into Overview; no new commit
+REQ-780	CODED	641956d3c	app/frontend/src/lib/resultsView.js:2	existing: ROI card removed from results header; no new commit
