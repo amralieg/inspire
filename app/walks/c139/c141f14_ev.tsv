@@ -1,6 +1,6 @@
-REQ-1282	CODED	61c37c3a4172252cbce2c95dd7920e007010f702	app/scripts/coordinator_plan.py:6	beat every 30 minutes; non-admin 403 logged
-REQ-1288	CODED	380eb5134ed019e645c2e6611c14136b8548e93c	app/scripts/coordinator_plan.py:17	idle builders merge when green, else close
-REQ-1289	CODED	d85e901c248685fc2bbec12ce2cfe55ac6e51e41	app/scripts/coordinator_plan.py:24	refills live builders up to target 14
-REQ-1292	CODED	5ed764819125c77e00b86214edaf264b36dd0ee3	app/scripts/coordinator_plan.py:28	lands merges only when their CI is green
-REQ-1297	CODED	7c23312c52d433994bf245f45cd192677c0fb060	app/scripts/coordinator_plan.py:32	lists unfinished CI and MVP watchers to check
-REQ-1301	CODED	c6c247c94e1fd3d45fdd7cc0fd91eb1157854735	app/scripts/coordinator_plan.py:36	one tick line: refill, land, check watchers
+REQ-1485	ALREADY-CODED	bde68a8c5	app/agent/agent/dbx_inspire_ai_agent.ipynb:23057	flags createDataFrame without schema; unparseable cells rejected; test unrun here
+REQ-1531	ALREADY-CODED	4f6b34bac1	app/agent/agent/inspire_lib.py:19584	owner lookup logic exists; test unrun here, line approximate
+REQ-1532	ALREADY-CODED	9797a566e	app/agent/agent/gen_notebooks.py:22	thin notebooks pin lib sha256; guard test unrun here
+REQ-1533	ALREADY-CODED	f0e77aa1f	app/backend/implementRoutes.js:207	case-plan checks picked table only; test unrun here
+REQ-1534	ALREADY-CODED	4f6b34bac1	app/scripts/serverless_ci.py:224	created registry cancels runs in finally; test unrun here
+REQ-1177	ALREADY-CODED	7641c6359	app/backend/lib/valueTotals.js:39	measured totals builder exists; test unrun here, line approximate
