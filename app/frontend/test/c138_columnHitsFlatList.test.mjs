@@ -49,3 +49,9 @@ test('REQ-383: only columns are searched, a table-only or schema-only row is nev
   const hits = H383.hitRowsOf([{ table: 'c.s.orders', column: 'segment' }, { table: 'c.s.segments' }, { schema: 'segment' }, { table: 'c.s.t', column: '' }], 'segment');
   assert.deepEqual(hits.map((h) => h.column), ['segment']);
 });
+
+import * as H384 from '../src/lib/columnHits.js';
+test('REQ-384: columns that do not contain the search text are not listed', () => {
+  const hits = H384.hitRowsOf([{ table: 'c.s.t', column: 'segment' }, { table: 'c.s.t', column: 'order_id' }, { table: 'c.s.t', column: 'amount' }], 'segment');
+  assert.deepEqual(hits.map((h) => h.column), ['segment']);
+});
