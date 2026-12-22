@@ -613,8 +613,10 @@ export function liveVersionForVibes(history) {
 export function appVersionLines(history) {
   const live = liveAppVersion(history);
   const side = sideAppVersion(history);
+  const newest = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0))[0];
+  const unserved = live == null && side == null && newest?.asset_status?.app && Number(newest.spec_version) > 0;
   return {
-    live: live != null ? `Live: v${live}` : '',
+    live: live != null ? `Live: v${live}` : unserved ? `Newest build: v${Number(newest.spec_version)} (its App has not served yet)` : '',
     side: side != null ? `Side App: v${side} (not live yet)` : '',
   };
 }

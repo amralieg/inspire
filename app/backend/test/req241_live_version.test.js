@@ -30,3 +30,11 @@ test('REQ-241 (must-keep): with no kept App the newest built App is live', async
   assert.equal(W.liveAppVersion(plain), 3);
   assert.equal(W.sideAppVersion(plain), null);
 });
+
+test('D-LIVE2: with no App ever served, the Build page names the newest build and its App state stays visible', async () => {
+  const W = await lib('implementWizard.js');
+  const failedFirst = [{ spec_version: 1, status: 'failed', asset_status: { app: { state: 'failed', spec_version: 1 } } }];
+  assert.equal(W.appVersionLines(failedFirst).live, 'Newest build: v1 (its App has not served yet)');
+  assert.equal(W.appVersionLines(rows()).live, 'Live: v6');
+  assert.equal(W.appVersionLines([]).live, '');
+});
