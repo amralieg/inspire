@@ -10,3 +10,9 @@ class Beat(unittest.TestCase):
         self.assertEqual(v(True, [], "run-9"), "")
         self.assertEqual(v(True, [], ""), "no merge and no blocking CI run named")
         self.assertEqual(v(False, ["a"], ""), "no beat posted")
+
+
+class Followups(unittest.TestCase):
+    def test_waiting_builder_needs_a_queued_followup(self):
+        got = coord_conduct.missing_followups(["fix800c", "walk634t"], {"fix800c": ["fix800d"], "walk634t": []})
+        self.assertEqual(got, ["walk634t"])
