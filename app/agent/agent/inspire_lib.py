@@ -25988,9 +25988,12 @@ def implement_undo_routes(removed: dict, impact=None, titles=None) -> dict:
             for asset, asks in (removed or {}).items() if asks}
 
 
-IMPLEMENT_VIBE_GLOBAL_GROUPING_RE = re.compile(r"(?i)\b(?:global\s+grouping|no\s+grouping|grouping\s*(?:is\s+|:\s*|=\s*)all)\b")
-IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?:is\s+|:\s*|=\s*|by\s+))"
-                                              r"([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)")
+IMPLEMENT_VIBE_GROUPING_SET_TO = r"(?:(?:set|change|switch|make)\s+(?:the\s+)?grouping\s+to|grouping\s+(?:is\s+)?set\s+to)\s+"
+IMPLEMENT_VIBE_GLOBAL_GROUPING_RE = re.compile(r"(?i)\b(?:global\s+grouping|no\s+grouping|grouping\s*(?:is\s+|:\s*|=\s*)(?:all|none)|"
+                                               + IMPLEMENT_VIBE_GROUPING_SET_TO + r"(?:all|none))\b")
+IMPLEMENT_VIBE_GROUPING_COLUMNS = r"[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*"
+IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?::\s*|=\s*|by\s+)|\bgrouping\s+is\s+(?=" + IMPLEMENT_VIBE_GROUPING_COLUMNS
+                                              + r"\s*(?:[.;!]|$))|\b" + IMPLEMENT_VIBE_GROUPING_SET_TO + r")(" + IMPLEMENT_VIBE_GROUPING_COLUMNS + ")")
 
 
 def implement_vibe_grouping(asks) -> list:
