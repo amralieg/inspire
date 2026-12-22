@@ -7083,6 +7083,14 @@ def joined_dataset_line(evidence, label):
     parts += profile_column_parts(record["profile"], lambda column: names.get(str(column).lower(), column))
     return f"- joined dataset `{label}` (linked by the person's joins, read once): " + "; ".join(parts)
 
+def use_case_joined_dataset(tables, groups) -> str:
+    named = {".".join(str(t).replace("`", "").lower().split(".")[-3:]) for t in tables or []}
+    for group in groups or []:
+        members = sorted(".".join(key) for key in group)
+        if len(members) > 1 and sum(m in named for m in members) > 1:
+            return " + ".join(m for m in members if m in named)
+    return ""
+
 JOINED_DATASET_MAX_ROW_FACTOR = 3  # REQ-373: a joined group's join may multiply the anchor's rows by at most this factor
 
 def joined_dataset_plan(joins):
@@ -51181,6 +51189,9 @@ Only include entries for subdomains that need renaming. Start your response with
             if getattr(getattr(self, "data_loader", None), "_person_relations", None):
                 # REQ-373: a joined dataset is named once: two spellings of one table in Tables Involved list it once.
                 resolved = list(dict.fromkeys(resolved))
+                joined = use_case_joined_dataset(resolved, self.data_loader.joined_groups())
+                if joined:
+                    uc["Joined Dataset"] = joined
             raw_parts = [p.strip().lower() for p in str(uc.get("Tables Involved") or "").split(",") if p.strip()]
             if raw_parts != [r.lower() for r in resolved]:
                 uc["Tables Involved"] = ", ".join(resolved)
