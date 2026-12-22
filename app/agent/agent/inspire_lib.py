@@ -74569,6 +74569,38 @@ def _should_fire_launcher_gate(is_job_context, widget_session_id, child_marker=N
     _is_inner_job = bool(is_job_context) and bool(_widget_sid)
     return not _is_inner_job
 
+INSPIRE_RUN_GUIDE = "To run Inspire: import this notebook, then Run all. If it does not finish, send the diagnostics zip written next to this notebook."
+
+
+def write_inspire_diagnostics_zip(notebook_path, log_path, details, workspace_root="/Workspace"):
+    import zipfile
+    if not notebook_path:
+        return ""
+    folder = os.path.dirname(notebook_path)
+    target = os.path.join(workspace_root, folder.lstrip("/"), "inspire_diagnostics_" + str(details.get("session_id") or "run") + ".zip")
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            if log_path and os.path.isfile(log_path):
+                archive.write(log_path, "log.txt")
+            archive.writestr("run.json", json.dumps(details, indent=2, default=str))
+            archive.writestr("README.txt", INSPIRE_RUN_GUIDE + "\n")
+    except OSError:
+        return ""
+    return target
+
+
+def collect_inspire_diagnostics(status, session_id="", error=None):
+    log_path = next((h.baseFilename for h in logging.root.handlers if isinstance(h, logging.FileHandler)), "")
+    try:
+        notebook_path = JobLauncher.get_current_notebook_path()
+    except Exception:
+        notebook_path = ""
+    path = write_inspire_diagnostics_zip(notebook_path, log_path, {"status": status, "session_id": session_id, "error": error})
+    print(f"  Diagnostics: {path}" if path else f"  {INSPIRE_RUN_GUIDE}")
+    return path
+
+
 def main():
     """
     Main function to read widget values, validate inputs,
@@ -75061,6 +75093,7 @@ def main():
         inspirer.run()
         inspirer.raise_if_empty_discovery()
         inspirer.finalize_atomic_writer(success=True)
+        collect_inspire_diagnostics("succeeded", user_session_id)
 
         if widget_values.get("_running_in_job_context"):
             try:
@@ -75102,6 +75135,7 @@ def main():
         if inspirer:
             inspirer.finalize_atomic_writer(success=False, error_message=redact_error(e), failure_kind=inspire_failure_kind(e))
         logging.getLogger("main").critical(f"Main execution failed: {redact_error(e)}")
+        collect_inspire_diagnostics("failed", user_session_id, redact_error(e))
         raise
     except KeyboardInterrupt:
         if inspirer:
