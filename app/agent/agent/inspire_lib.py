@@ -5245,9 +5245,14 @@ def implement_scope_text(data, tables, columns_of=None) -> dict:
     filters = (data or {}).get("filters") or []
     swaps = {inspire_table_scope_key(original): inspire_table_scope_key(chosen) for original, chosen in ((data or {}).get("tables") or {}).items()}
     text = {}
-    for table in tables or []:
-        if len(str(table).replace("`", "").split(".")) != 3:
-            continue
+    tables = [t for t in tables or [] if len(str(t).replace("`", "").split(".")) == 3]
+    covered = {k for t in tables for k in (inspire_table_scope_key(t), *(o for o, c in swaps.items() if c == inspire_table_scope_key(t)))}
+    for f in filters:
+        key = inspire_table_scope_key(f["table"])
+        if key not in covered:
+            tables.append(swaps.get(key, key))
+            covered |= {key, swaps.get(key, key)}
+    for table in tables:
         key = inspire_table_scope_key(table)
         replaced = [original for original, chosen in swaps.items() if chosen == key]
         keys = {key, *replaced}
