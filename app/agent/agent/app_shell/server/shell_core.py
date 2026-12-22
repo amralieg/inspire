@@ -671,7 +671,7 @@ def rfa_explorer_url(host: str, securable: dict) -> str:
     parts = "/".join(quote(p, safe="") for p in names)
     path = f"/explore/data/{parts}"
     origin = base if base.lower().startswith(("http://", "https://")) else f"https://{base}"
-    return origin + path
+    return origin + path + "?activeTab=permissions"
 
 
 def rfa_links(host: str, statements) -> list:
