@@ -381,3 +381,11 @@ def go_refill_violations(refills, first_row, run_ids, watcher_runs):
     missing = [r for r in run_ids if r not in set(watcher_runs)]
     out += [f"run {r}: not in the relaunched watcher" for r in missing]
     return out
+
+
+def eta_violations(eta_sent_at, due, eta):
+    if not eta_sent_at or _t(eta_sent_at) > _t(due):
+        return [f"no committed RC ETA sent by {due}"]
+    if eta.get("at"):
+        return []
+    return [] if eta.get("unknown") and eta.get("missing_input") else ["ETA is neither a time nor unknown with its missing input"]
