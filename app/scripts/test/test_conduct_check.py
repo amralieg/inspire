@@ -178,3 +178,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1436_stray_run_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "runs": [{"id": "r9", "state": "running", "owner": "w1"}, {"id": "r8", "state": "done"}]}), [])
+
+    def test_req1438_real_failure_unfixed_is_flagged(self):
+        beat = {"now": NOW, "ci_triage": [{"sha": "2fad9c192", "class": "real"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("2fad9c192", " ".join(check(beat)))
+
+    def test_req1438_real_failure_unfixed_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "ci_triage": [{"sha": "2fad9c192", "class": "real", "fix": "fix1394b"}, {"sha": "f72623785", "class": "clean"}]}), [])
