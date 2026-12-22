@@ -15,3 +15,7 @@ def run_identity(install_mode, installer, starter):
 
 def patch_steps(version):
     return [f"reinstall {version} with INSPIRE_SCHEMA empty", "grant the App service principal Can Query on a Claude chat endpoint"]
+
+
+def parked(req, freeze_active, parked_with=("REQ-209",)):
+    return bool(freeze_active) and req in parked_with
