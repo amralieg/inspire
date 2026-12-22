@@ -3,7 +3,10 @@
 // `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
-export function hitRowsOf(rows, q) {
+const isColumnRow = (row) => typeof row?.column === 'string' && row.column !== '';
+
+export function hitRowsOf(allRows, q) {
+  const rows = allRows.filter(isColumnRow);
   const term = termOf(q);
   const tablesOf = new Map();
   for (const row of rows) {
