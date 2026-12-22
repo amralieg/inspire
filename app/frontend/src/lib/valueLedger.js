@@ -22,3 +22,10 @@ export function valueChips(entries, limit = VALUE_CHIP_LIMIT) {
 export function valueQuery(db, warehouseId, extra = {}) {
   return new URLSearchParams({ inspire_database: db, warehouse_id: warehouseId, ...extra }).toString();
 }
+
+export const TOTAL_CAP = 20e6;
+export const totalMoneyText = (unit, amount) => {
+  const n = Number(amount);
+  const text = valueChips([{ kind: 'money', unit: unit || 'USD', amount: Math.min(n, TOTAL_CAP) }]).shown[0]?.text || '';
+  return n > TOTAL_CAP ? text.replace(/M$/, '+M') : text;
+};

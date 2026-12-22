@@ -5,7 +5,7 @@ import ValueInfo from './ValueInfo';
 import Badge from './ui/Badge';
 import { metricStyle } from '../lib/metricStyle.js';
 import { outsideValueRange } from '../lib/valueBulk.js';
-import { valueChips } from '../lib/valueLedger';
+import { valueChips, totalMoneyText } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
@@ -74,7 +74,7 @@ export function TotalBox({ label, totals, sub }) {
   return (
     <div data-value-total="" data-metric="value" className="flex min-w-[9rem] flex-col items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-center">
       <span className="text-caption tracking-wide text-text-primary">{label}{totals.length > 0 && <ValueInfo />}</span>
-      {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
+      {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{totalMoneyText(t.currency, t.amount)}</span>)
         : <span data-total-amount="" className="text-[22px] font-extrabold text-text-tertiary">None yet</span>}
       <span className="text-caption text-text-secondary">{sub}</span>
       <span className="text-caption text-text-secondary">Per year</span>
@@ -89,7 +89,7 @@ const TEAL = 'color-mix(in srgb, color-mix(in srgb, var(--color-info) 50%, var(-
 const split = (totals, shown = {}) => totals.flatMap((t) => {
   const tag = totals.length > 1 ? ` ${t.currency}` : '';
   const named = (f) => (f === 'estimated' ? shown : {})[t.currency];
-  const part = (name, f, color) => ({ name: `${name}${tag}`, value: Number(t[f]) || 0, text: moneyText(t.currency, named(f) != null ? named(f) : Number(t[f]) || 0), color });
+  const part = (name, f, color) => ({ name: `${name}${tag}`, value: Number(t[f]) || 0, text: totalMoneyText(t.currency, named(f) != null ? named(f) : Number(t[f]) || 0), color });
   return [part(STATUS_LABELS.calculated, 'calculated', GREEN), part(STATUS_LABELS.estimated, 'estimated', AMBER), ...(Number(t.measured) > 0 ? [part('Measured', 'measured', TEAL)] : [])];
 });
 
