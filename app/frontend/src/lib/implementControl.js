@@ -322,7 +322,16 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => { LEAVING = true; });
   window.addEventListener('pageshow', () => { LEAVING = false; });
 }
-export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.now()) {
+const SUBMITTING = new Map();
+export function trackBuildSubmit(spec, send, onQueued = null, now = Date.now()) {
+  const id = String(spec?.use_case_id ?? '').trim();
+  if (!id) return submitTracked(spec, send, onQueued, now);
+  if (SUBMITTING.has(id)) return SUBMITTING.get(id);
+  const sent = submitTracked(spec, send, onQueued, now).finally(() => SUBMITTING.delete(id));
+  SUBMITTING.set(id, sent);
+  return sent;
+}
+async function submitTracked(spec, send, onQueued, now) {
   const id = String(spec?.use_case_id ?? '').trim();
   const name = spec?.use_case_name;
   if (id) markBuildPending(id, { name, version: null, baseline: baselineVersionOf(id) }, now);
