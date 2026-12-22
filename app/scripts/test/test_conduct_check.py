@@ -271,3 +271,13 @@ class Rerun0940(unittest.TestCase):
         self.assertEqual(cc.queued_with_idle([{"id": "q3", "state": "running"}], ["my-uae"]), [])
         self.assertEqual(cc.queued_with_idle([{"id": "q3", "state": "queued"}], []), [])
 
+
+
+class Deadline0943(unittest.TestCase):
+    # REQ-0943: merges and the beat land by their deadlines.
+    def test_missing_or_late_flagged(self):
+        self.assertEqual(cc.deadline_misses({"infographic": 130}, {"infographic": 120, "beat": 110}), ["infographic", "beat"])
+
+    def test_on_time_passes(self):
+        self.assertEqual(cc.deadline_misses({"beat": 100}, {"beat": 110}), [])
+

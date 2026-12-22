@@ -132,3 +132,7 @@ def lanes_unresolved(lanes, now_min, deadline_min):
 def queued_with_idle(reruns, idle_profiles):
     return [r["id"] for r in reruns if r.get("state") == "queued" and idle_profiles]
 
+
+def deadline_misses(events, deadlines):
+    return [k for k, due in deadlines.items() if events.get(k) is None or events[k] > due]
+
