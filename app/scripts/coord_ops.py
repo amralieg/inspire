@@ -104,3 +104,7 @@ def refill_pick(candidates):
 
 def burn_problem(rate, builders, ceiling=16, max_builders=6):
     return ([f"burn {rate}/h over {ceiling}"] if rate > ceiling else []) + ([f"{builders} builders over {max_builders}"] if builders > max_builders else [])
+
+
+def seventh_builder_problem(builders, rate, ceiling=16):
+    return (["seventh builder"] if builders > 6 else []) + ([f"burn {rate}/h over {ceiling}"] if rate > ceiling else [])
