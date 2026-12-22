@@ -46,3 +46,6 @@ def closure_problem(closed, now, deadline, state_text, need=2):
 
 def gate_problem(required, ran):
     return [f"gate {g} not run" for g in required if g not in ran]
+
+def unmerged_clean(branches, on_dev, evidence):
+    return [b for b in branches if b["done"] and b["ci_clean"] and (b["name"] not in on_dev or b["name"] not in evidence)]
