@@ -1,0 +1,21 @@
+REQ-1419	CODED	0d8acde31	app/backend/server.js:2769	no manager pass for a session scope only the person's read called missing; fail-first test req1419_missing_table_non_launcher.test.js
+REQ-1431	CODED	e9ec039a7	app/backend/lib/launchBoard.js:79	board.start joins the running launch so a repeat press starts no second run; planted test c139j15_req1431Planted.test.js
+REQ-1441	BLOCKED-RUN	-	app/scripts/live_walk/walk634.mjs:6	R03-R06 (dashboard, Genie, alert of a generated App) need a live generated App on an installed build and a Databricks run; no code change needed
+REQ-1442	CODED	8e3a0081c	app/frontend/src/pages/ChoosePage.jsx:459	Value across all runs toggle closes the panel; planted test req1442PlantedBroken.ui.test.mjs; live re-walk with asset hash is a separate owed step
+REQ-1457	CODED	9e66a153d	app/backend/implementRoutes.js:1918	unknown alert recipient refused with a named sentence; planted test c139h15_req1457Planted.test.js
+REQ-1416	BLOCKED-RUN	-	app/backend/lib/capabilityCheck.js:59	the code already names the missing CAN_MANAGE on the warehouse; the row waits on a live post-walk and uninstall walk on an installed App after the grant is fixed
+REQ-0879	CODED	d3d5865a1	app/backend/lib/ucReads.js:281	person-side refusal wording for unreadable source tables; planted test c139j15_req0879Planted.test.js; the separate live submit 409 is not part of this row's wording
+REQ-0869	BLOCKED-AMR	-	-	coordinator report ask (post CI failure count by a clock time): no product code; waits on Amr or the coordinator deciding whether a process row stays in the product ledger
+REQ-0870	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:218	queued live walks (TTFUC, provisional cards, export 404) need running builds on a workspace; no code change needed
+REQ-0873	BLOCKED-AMR	-	-	governance plan (walk cap, burn and CI count posts): no product code; waits on Amr or the coordinator deciding whether a process row stays in the product ledger
+REQ-0876	BLOCKED-AMR	-	-	request to close coordinator sessions is an ops action with no source; waits on Amr or the coordinator closing or retiring the row
+REQ-0878	BLOCKED-AMR	-	-	spend cap and milestone report for the coordinator: no product code; waits on Amr or the coordinator deciding whether a process row stays in the product ledger
+REQ-631	CODED	031f63bcb	app/frontend/src/lib/metricStyle.js:6	METRIC_HEX colours used by xlsxDoc.js:61 (31ae30ad7); planted test c139j15_req631Planted.test.mjs; PDF, PPTX and infographic live walk still owed
+REQ-637	CODED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:142	Included and Excluded lists; planted test c139j15_req637Planted.test.mjs; live walk of the two-list layout still owed
+REQ-638	CODED	bcfecce4b	app/frontend/src/lib/classifyTree.js:94	moving one schema keeps earlier exclusions; planted test c139j15_req638Planted.test.mjs; live walk still owed
+REQ-640	CODED	2b75958d0	app/backend/lib/scopeDomains.js:43	a failed chunk is retried; planted test c139j15_req640Planted.test.js; live progress tiles still owed
+D-180A	CODED	1a6a6e12f	app/backend/lib/metricViews.js:29	metric views dropped from App table lists; planted test c139j15_d180aPlanted.test.js; Discover notebook side covered by existing agent unit tests only
+REQ-180	CODED	e80ada8d6	app/frontend/src/lib/tableUsability.js:12	a busy type check is a try again, not a verdict; planted test c139j15_req180Planted.test.mjs; items 1 and 4 of the row not re-proven here
+REQ-1224	OPEN	-	app/docs/requirements/ledger.md	change needed: add the row text for REQ-C65-005 to the ledger (a ledger edit, outside builder scope); no source change can supply it
+REQ-1241	CODED	dbc251a59	app/scripts/showcaseRecorder.mjs:38	idle settle no longer waits the full quiet window (SETTLE_FLOOR_MS, count() ignores unchanged open requests); fail-first showcaseBundles.ui.test.mjs; live walk of Review time still owed
+REQ-1262	CODED	1b7fcfdbd	app/installer/inspire_setup.py:1382	installer waits 20 min for a deployment (loop at :1405); planted test test_c139j15_req1262_planted.py; the remaining int6high fixes on fix/c84_int6high are a merge decision for the owner
