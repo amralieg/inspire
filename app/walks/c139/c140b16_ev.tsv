@@ -234,3 +234,4 @@ REQ-067	PRESENT	15d1efc1de	app/agent/agent/app_shell/server/shell_sql.py:3128	ap
 REQ-1399	BLOCKED	8d27e1c219	-	-	-	-	SELFCHECK REQ-1399 a,b,c,d=no (live-walk harness row on a scratch workspace, no product code; walks are out of scope for this queue)
 REQ-153	BLOCKED	35cebd0743	-	-	-	-	SELFCHECK REQ-153 a,b,c,d=no (ledger OUT: one-off workspace grants run 11-13, blocker moved to REQ-405; no product code)
 REQ-1552	PRESENT	ed2ce1d341	app/frontend/src/pages/ResultsPage.jsx:1304	app/frontend/test/ui/req1552ValueCountsMatch.ui.test.mjs	FAIL-BEFORE (runDoneIds term removed: 0 pass 1 fail); original commit ed2ce1d341 is fail-first, row-only	PASS-AFTER 1/1	SELFCHECK REQ-1552 a=yes(mutation),b=yes,c=yes,d=yes (tick-by-tick bar count equals top box; live walk not run)
+REQ-352	BLOCKED	70e5c2ad85	-	-	-	-	SELFCHECK REQ-352 a,b,c,d=no (SUPERSEDED by REQ-070: whole-suite red on an old head, full suites run on CI; no row-sized product code)
