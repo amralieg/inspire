@@ -116,3 +116,15 @@ REQ-099	CODED	87546a08c8	app/agent/agent/app_shell/web/src/RecordForm.jsx:106	Sa
 REQ-155	OPEN	-	-	duplicated-name card text; not built
 REQ-166	OPEN	-	-	step-bar label count while loading; not built
 REQ-218	OPEN	-	-	Could not fix copy; not built
+REQ-1215	BLOCKED-RUN	-	app/scripts/live_walk/walk634.mjs:1	walk relay waits on a Discover run; no code change satisfies it
+REQ-1216	BLOCKED-RUN	-	app/scripts/live_walk/walk634.mjs:1	walk rerun plus App deletion are live steps; no code change
+REQ-1224	OPEN	-	-	missing ledger row text; publisher-only edit, not built
+REQ-1226	BLOCKED-RUN	-	-	scratch App delete needs live workspace action; no code change
+REQ-1242	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:68368	live confirm walk owed; build-error page naming code exists
+REQ-1244	BLOCKED-RUN	-	app/scripts/live_walk/walk634.mjs:1	walk waits on a live run; no code change
+REQ-1245	OPEN	-	-	governor conduct directive; enforcement script not built
+REQ-1250	BLOCKED-RUN	-	app/scripts/live_walk/walk634.mjs:1	builder takeover plus live Discover run; no code change
+REQ-1264	OPEN	-	-	governor beat rule; enforcement script not built
+REQ-1265	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walk634.mjs:1	install and build runs pending; walk script exists
+REQ-1290	BLOCKED-RUN	-	-	MVP run and App deletes are live steps; no code change
+REQ-1295	BLOCKED-RUN	-	-	cleanup deletes denied by safety check; live action only
