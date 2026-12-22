@@ -416,3 +416,13 @@ def go_after_received_violations(handovers):
         elif _t(h["go_at"]) < _t(h["received_at"]):
             out.append(f"{h['id']}: GO sent before RECEIVED")
     return out
+
+
+def handover_complete_violations(handover):
+    out = []
+    if not handover.get("go_at"):
+        return ["no GO to acknowledge"]
+    if not handover.get("ack_at") or _t(handover["ack_at"]) < _t(handover["go_at"]):
+        out.append("no GO ACK after the GO")
+    out += [f"handover step not done: {s}" for s in ("state_file_moved", "predecessor_closed", "crons_recreated") if not handover.get(s)]
+    return out
