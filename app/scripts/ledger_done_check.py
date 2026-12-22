@@ -27,6 +27,15 @@ def duplicate_violations(rows):
     return out
 
 
+def walk_viewport_violations(rows):
+    out = []
+    for rid, row in sorted(rows.items()):
+        text = row["text"]
+        if row["state"] == "DONE" and re.search(r"live walk", text, re.I) and not ("1440x900" in text and "1280x800" in text):
+            out.append(f"{rid}: live walk without both viewports 1440x900 and 1280x800")
+    return out
+
+
 if __name__ == "__main__":
     found = duplicate_violations(parse_rows(open(sys.argv[1]).read()))
     print("\n".join(found))

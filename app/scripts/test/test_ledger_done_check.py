@@ -13,3 +13,13 @@ class DuplicateCheck(unittest.TestCase):
     def test_done_duplicate_of_an_open_row_is_flagged_and_a_done_target_passes(self):
         got = duplicate_violations(parse_rows(LEDGER))
         self.assertEqual(got, ["REQ-1: DONE as duplicate of REQ-2 which is not DONE"])
+
+
+class WalkViewports(unittest.TestCase):
+    def test_a_done_live_walk_must_name_both_viewports(self):
+        from ledger_done_check import walk_viewport_violations
+        rows = parse_rows("""| REQ-5 | x | live walk PASS 1440x900 | DONE |
+| REQ-6 | x | live walk PASS 1440x900 and 1280x800 | DONE |
+| REQ-7 | x | no walk claimed | DONE |
+""")
+        self.assertEqual(walk_viewport_violations(rows), ["REQ-5: live walk without both viewports 1440x900 and 1280x800"])
