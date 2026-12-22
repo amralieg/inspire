@@ -1,2 +1,8 @@
 REQ-AUD-08	CODED	1d5a0c378	app/frontend/src/lib/implementControl.js:212	Card links live deployed App when newest build is not live
 REQ-AUD-13	CODED	ddf99411e	app/agent/agent/inspire_lib.py:74575	Run writes diagnostics zip beside notebook, prints run guide
+REQ-1127	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1454	Coordination log entry, no product behaviour; decide: mark OUT
+REQ-1130	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1457	Coordination log entry, no product behaviour; decide: mark OUT
+REQ-1132	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1459	Coordination log entry, no product behaviour; decide: mark OUT
+REQ-1133	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1460	Coordination log entry, no product behaviour; decide: mark OUT
+REQ-1134	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1461	Coordination log entry, no product behaviour; decide: mark OUT
+REQ-1136	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1463	Coordination log entry, no product behaviour; decide: mark OUT
