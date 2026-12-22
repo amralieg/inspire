@@ -14,3 +14,5 @@ python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
 if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
 if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
+# REQ-1131: the committed frontend build must be rebuilt after any change to its source.
+python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
