@@ -94,6 +94,13 @@ def cleanup_without_sha(r):
     return 'cleanup waits' in r['title'] and not re.search(r'\b[0-9a-f]{7,40}\b', r['rest'])
 
 
+SHA = re.compile(r"\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
+
+
+def unproven(r):
+    return r["state"] == "DONE" and not SHA.search(r["rest"])
+
+
 # RULES-END
 
 
