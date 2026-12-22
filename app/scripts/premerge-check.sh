@@ -8,5 +8,5 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 # REQ-1042: no tracked reports/ file may name a real catalog.
 python3 scripts/ledger_publish.py --check-reports ..
-# REQ-0809, REQ-0812, REQ-1278, REQ-1347: when RELAY_REPORT names a relay report file, every relay gate must pass on it.
+# REQ-0809, REQ-0812, REQ-1278, REQ-1347, REQ-1105: when RELAY_REPORT names a relay report file, every relay gate must pass on it.
 if [ -n "${RELAY_REPORT:-}" ]; then python3 scripts/relay_report_check.py --report "$RELAY_REPORT"; fi

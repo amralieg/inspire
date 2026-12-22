@@ -5,7 +5,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-GATES = ("blocker_relay_gate", "open_decision_relay_gate", "unproven_walk_relay_gate", "relay_batch_gate")
+GATES = ("blocker_relay_gate", "open_decision_relay_gate", "unproven_walk_relay_gate", "relay_batch_gate", "walk_followup_gate")
 
 
 def main(argv):
