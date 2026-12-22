@@ -1,6 +1,6 @@
-REQ-0824	CODED	cee64b23487364cfc4d93b346830481002096f98	app/scripts/coord_status.py:1	Splits walk results into done and send-back lists
-REQ-0828	CODED	08f9eeb6705d7dd64086204a57b286bcd8e62085	app/scripts/coord_status.py:8	Failed rows redispatched; Opus after two failures
-REQ-0829	CODED	7d5befe84b5830c09417043fa18e6221567bc09d	app/scripts/coord_status.py:12	Follow-up starts only when its build is done
-REQ-0830	CODED	6098ccf02bfd3b3c0e6b52e4fd35848d8dbc0f67	app/scripts/coord_status.py:16	Beat line carries freeze flag and family cost per hour
-REQ-0848	CODED	4a5e14ccb3abc50e388cb610b0d9317755c9571c	app/scripts/coord_status.py:24	No commits at deadline yields dispatch list with deadlines
-REQ-0849	CODED	4e757dd597390baaadb663e3bbfc81257584e6d4	app/scripts/coord_status.py:30	Idle session closed, re-dispatched when no result
+REQ-313	CODED	3e8d8bd8289b93a58a762ac57cfb1d2c687f54cc	app/frontend/src/lib/permissionBus.js:139	A 403 without grants now opens the Permission Required dialog
+REQ-320	CODED	e9a1cf330235c803cc44f9baa82b98875435c429	app/scripts/journey_gate.py:7	Gate flags any red or missing journey step
+REQ-368	CODED	695719344eca3adc755df685a2167207f34ab0ba	app/backend/lib/businessProfiles.js:161	Run list now carries who saved the profile and when
+REQ-392	CODED	cd5faa0846181c41b9800a7ffba30dd2be39952d	app/agent/agent/app_shell/web/src/modes.js:44	Side menu filters out the Agent entry
+REQ-397	CODED	f88233d3bc36abdd7e4f595f514fee973017c544	app/agent/agent/app_shell/web/src/records.js:723	Record form shows exactly one note box per state
+REQ-408	CODED	5a70ddceea5cde61857f689f7fcc6e2437765a9e	app/frontend/src/lib/permissionBus.js:81	Dialog SQL asks one schema grant for several tables
