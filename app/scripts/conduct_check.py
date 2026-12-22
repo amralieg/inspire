@@ -51,7 +51,11 @@ def unacted_blocked(beat):
     return [f"REQ-1023 builder {b.get('name', '?')} is BLOCKED and the sweep did not act on it" for b in beat.get("builders", []) if b.get("state") == "blocked" and b.get("acted") is False]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked]
+def unacted_stalled(beat):
+    return [f"REQ-1024 builder {b.get('name', '?')} is stalled and the sweep did not act on it" for b in beat.get("builders", []) if b.get("state") == "stalled" and b.get("acted") is False]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled]
 
 
 def check(beat):
