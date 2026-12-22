@@ -532,7 +532,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
               const counts = runCounts(listOverview, portfolio, session, { running: status === 'running' || status === 'quiet', mvpError: portfolioError });
               const buildingCount = Number(portfolio?.sessions?.[String(session.session_id)]?.mvps_building) || 0;
               const mvpsStarted = Number(portfolio?.sessions?.[String(session.session_id)]?.mvps_started) || 0;
-              const buildFilter = mvpsStarted ? buildFilterOf('mvps_started', [session], portfolio) : null;
+              const buildFilter = (mvpsStarted || buildingCount) ? buildFilterOf('mvps_started', [session], portfolio) : null;
 
               // Build a short text description from domain names and catalog
               const description = (() => {
