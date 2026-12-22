@@ -101,6 +101,12 @@ def unproven(r):
     return r["state"] == "DONE" and not SHA.search(r["rest"])
 
 
+@rule("REQ-1050")
+def selfwake_done_unproven(r):
+    """a closed scout-sweep row carries the commit that acted on it"""
+    return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
