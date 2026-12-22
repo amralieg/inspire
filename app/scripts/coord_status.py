@@ -25,3 +25,9 @@ def dispatch_list(new_commits, now, deadline, rows):
     if new_commits > 0 or now < deadline:
         return []
     return [{"req": r, "owner": o, "deadline": deadline} for r, o in rows]
+
+
+def idle_action(idle_minutes, has_result, threshold):
+    if idle_minutes < threshold:
+        return "keep"
+    return "close" if has_result else "close_and_redispatch"
