@@ -6,7 +6,10 @@ SKIP REQ-1112 OPEN (Medium, deferred D-G46-7)
 SKIP REQ-1120 OPEN (Medium, deferred D-G46-7)
 SKIP REQ-1127 OPEN (Medium, deferred D-G46-7)
 SKIP REQ-108 DONE (history marks it OUT, superseded by v1.5.4-rc.1; no severity)
-REQ-1105	CODED	479f2c615cbdbf7d25c92ada0cd3ac2aae3dc971	app/scripts/live_walk/submit_walk.py:55	follow-up owed per finished run state: diagnose or read
+REQ-1105	CODED	ef2e5115e6436ab84aa04ef818cb59eb494922bb (impl 479f2c615)	app/scripts/live_walk/submit_walk.py:55	follow-up owed per finished run state: diagnose or read
 REQ-1109	BLOCKED-RUN	-	app/scripts/conduct_check.py:90	GO-order timing lives in coordinator sessions; no repo path to gate
-REQ-1113	CODED	21abc6fe321ff648c6e79248c3869f2676555360	app/scripts/live_walk/walklib.mjs:96	results.json lists steps not passed in both viewports
+REQ-1113	CODED	c9f7036c9c76a9309a969cab8a138ce3b1bef710	app/scripts/live_walk/walklib.mjs:96	results.json lists steps not passed in both viewports
 REQ-1124	CODED	be82b30a83dc40dddf74db4b1aeea6b3631df31a	app/agent/agent/app_shell/embed.py:303	embed check fails on undeclared App server imports
+SELFCHECK REQ-1105 a,b,c,d=yes
+SELFCHECK REQ-1113 a,b,c,d=yes
+SELFCHECK REQ-1124 a,b,c,d=yes
