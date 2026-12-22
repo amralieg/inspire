@@ -25,9 +25,11 @@ export function onboardAsked(search = window.location.search) {
   return new URLSearchParams(search).get(ONBOARD_PARAM) || '';
 }
 
+export const unansweredQuestions = (prefs) => QUESTIONS.filter((q) => !(prefs || {})[q.key]).map((q) => q.id);
+
 // Asked once per person: all three answers stored (Skip stores the defaults). Automation is not asked unless the URL asks.
 export function onboardDue(prefs, asked = onboardAsked(), automated = !!navigator.webdriver) {
-  if (prefs.workMode && prefs.help && prefs.motion) return false;
+  if (unansweredQuestions(prefs).length === 0) return false;
   if (asked === '1') return true;
   return !automated;
 }
