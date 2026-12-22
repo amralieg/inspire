@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, weakened_check, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, build_not_dev, weakened_check, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -66,6 +66,13 @@ class WalkHygiene(unittest.TestCase):
         out = weakened_check(data)
         self.assertEqual(len(out), 1)
         self.assertIn("w1", out[0])
+
+    def test_walk_installs_the_dev_head(self):
+        # REQ-1409: a walk is valid only on the build installed from the current dev head.
+        data = {"dev_head": "e30ea6e91ffff", "walks": [{"id": "w1", "installed_build": "e30ea6e91"}, {"id": "w2", "installed_build": "58841400"}]}
+        out = build_not_dev(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("w2", out[0])
 
 
 if __name__ == "__main__":

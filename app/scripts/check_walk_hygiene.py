@@ -63,8 +63,14 @@ def weakened_check(data):
             for c in data.get("check_changes", []) if c.get("before") != c.get("after") and c.get("opus_ruling") != "not a weakening"]
 
 
+def build_not_dev(data):
+    head = data.get("dev_head", "")
+    return [f"REQ-1409 walk {w['id']} installed {w['installed_build']}, not the dev head {head}"
+            for w in data.get("walks", []) if w.get("installed_build") and head and not head.startswith(w["installed_build"]) and not w["installed_build"].startswith(head)]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps, unwalked_rows, weakened_check]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps, unwalked_rows, weakened_check, build_not_dev]
 
 
 def flagged(data):
