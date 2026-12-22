@@ -33972,6 +33972,7 @@ def implement_app_page_sources(pages, candidates=(), skip=()) -> list:
     # name, plus each candidate source (the use case's own tables) that a page reads bare or schema-qualified after FROM or JOIN, or
     # backticked. No second SQL parser: the same pattern the publish gate uses.
     texts = [str(d.get("sql") or "") for p in pages or [] if isinstance(p, dict) for d in (p.get("datasets") or []) if isinstance(d, dict)]
+    skip = {*skip, *(c for t in skip if t for c in implement_app_result_reads(t))}
     found = [t for t in implement_app_page_reads(pages) if t not in skip]
     for name in candidates or ():
         parts = [part.strip() for part in str(name).replace("`", "").split(".")]
