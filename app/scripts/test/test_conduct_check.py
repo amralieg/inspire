@@ -321,3 +321,13 @@ class Rewalk0967(unittest.TestCase):
     def test_both_done_passes(self):
         self.assertEqual(cc.merge_unwalked([{"id": "m", "reinstalled": True, "rewalked": True}]), [])
 
+
+
+class Asks0976(unittest.TestCase):
+    # REQ-0976: a grant the walk needs is in the amr-asks script.
+    def test_missing_grant_flagged(self):
+        self.assertEqual(cc.grants_not_in_asks(["GRANT SELECT ON answers"], "GRANT USE CATALOG c"), ["GRANT SELECT ON answers"])
+
+    def test_present_passes(self):
+        self.assertEqual(cc.grants_not_in_asks(["GRANT SELECT ON answers"], "x GRANT SELECT ON answers y"), [])
+

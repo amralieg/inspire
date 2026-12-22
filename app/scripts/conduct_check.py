@@ -152,3 +152,7 @@ def clean_unlanded(cis):
 def merge_unwalked(merges):
     return [m["id"] for m in merges if not (m.get("reinstalled") and m.get("rewalked"))]
 
+
+def grants_not_in_asks(grants, asks_text):
+    return [g for g in grants if g not in asks_text]
+
