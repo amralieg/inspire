@@ -23,6 +23,9 @@ const redactedText = (...args) => redactSecrets(util.format(...args));
 const DATABRICKS_HOST_SUFFIX = /\.(?:cloud\.databricks\.com|(?:azure)?databricks\.net|gcp\.databricks\.com|databricks\.com|databricksapps\.com)/;
 const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}/;
 const IP_RE = /(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\d)/g;
+const IPV6_RE = /(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})(?![\w:])/gi;
+const WIN_PATH_RE = /(?<![\w])[A-Za-z]:\\[^\s"'`<>,;)\]]*/g;
+const DBFS_URI_RE = /\bdbfs:\/[^\s"'`<>,;)\]]*/gi;
 const URL_RE = /\b(?:https?|wss?|s3a?|abfss?|gs):\/\/[^\s"'`<>]+/gi;
 const HOST_NAME_RE = new RegExp(`\\b[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*${DATABRICKS_HOST_SUFFIX.source}\\b`, 'gi');
 const PATH_ROOTS = 'Workspace|Volumes|Users|Repos|home|dbfs|Shared|tmp|local_disk0|databricks|mnt';
@@ -105,13 +108,13 @@ function maskPrivate(text, { label = nameLabels(), known = {}, hosts = [], keep 
   const named = knownNamesRe(names);
   const values = knownNamesRe({ value: valueNames });
   let out = redactSecrets(text).replace(ANSI_RE, '').replace(TRACE_ID_RE, '$1[id]');
-  out = out.replace(TILDE_RE, '~/[path]').replace(URL_RE, '[link]');
+  out = out.replace(TILDE_RE, '~/[path]').replace(URL_RE, '[link]').replace(DBFS_URI_RE, 'dbfs:/[path]').replace(WIN_PATH_RE, '[path]');
   out = out.replace(PATH_RE, (_m, root) => `/${root}/[path]`);
   out = out.replace(new RegExp(EMAIL_RE.source, 'g'), '[email]');
   for (const host of hosts.map((h) => String(h || '').replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '')).filter(Boolean)) {
     out = out.replace(new RegExp(escapeRe(host), 'gi'), '[workspace]');
   }
-  out = out.replace(HOST_NAME_RE, '[workspace]').replace(IP_RE, '[ip]');
+  out = out.replace(HOST_NAME_RE, '[workspace]').replace(IP_RE, '[ip]').replace(IPV6_RE, '[ip]');
   out = out.replace(SINGLE_QUOTED_RE, "'[value]'").replace(DOUBLE_QUOTED_RE, '"[value]"');
   if (values) out = out.replace(values.re, '[value]');
   out = out.replace(SQL_IN_LIST_RE, 'IN ([values])');
