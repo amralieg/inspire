@@ -56,3 +56,19 @@ export async function fixtureSchema({ host = process.env.WALK_HOST, token = curr
   if (!r.ok && !/already exists/i.test(String(data.message || ''))) throw new Error(`the walk could not make fixture schema ${catalog}.${name}: HTTP ${r.status}: ${scrub(String(data.message || data.error || text).slice(0, 200))}`);
   return `${catalog}.${name}`;
 }
+
+export function scaleTableNames(schema, count) { return Array.from({ length: count }, (_v, i) => `${schema}.t${String(i).padStart(5, '0')}`); }
+export async function fixtureTables({ host = process.env.WALK_HOST, token = currentToken(), warehouse, schema, count, fetchImpl = fetch, parallel = 16 }) {
+  const names = scaleTableNames(schema, count);
+  const url = `${String(host).replace(/\/$/, '')}/api/2.0/sql/statements`;
+  let next = 0;
+  const worker = async () => {
+    while (next < names.length) {
+      const name = names[next++];
+      const r = await fetchImpl(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: warehouse, wait_timeout: '30s', statement: `CREATE TABLE IF NOT EXISTS ${name} AS SELECT 1 AS id` }) });
+      if (!r.ok) throw new Error(`the walk could not make scale table ${name}: HTTP ${r.status}`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, names.length) }, worker));
+  return names;
+}
