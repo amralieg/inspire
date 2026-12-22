@@ -183,3 +183,16 @@ def done_report_violations(reports, remote_shas):
         elif not any(s.startswith(sha) or sha.startswith(s) for s in remote_shas):
             out.append(f"{r['id']}: DONE SHA {sha} not on the remote")
     return out
+
+
+def open_list_violations(rows, slots):
+    out = []
+    for r in rows:
+        if not r.get("owner"):
+            out.append(f"{r['id']}: no owner in the open list")
+        if r.get("state") in OPEN_STATES and r.get("green_on_dev"):
+            out.append(f"{r['id']}: green on dev but not closed")
+    for name, s in sorted(slots.items()):
+        if s["running"] < s.get("min", 1):
+            out.append(f"{name}: {s['running']} running, below {s.get('min', 1)}")
+    return out
