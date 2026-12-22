@@ -40,3 +40,15 @@ REQ-486	BLOCKED-RUN	-	frontend/src/lib/implementControl.js:294	code and test alr
 REQ-487	BLOCKED-RUN	-	frontend/src/components/ValueTotalsPanel.jsx:164	code and test already on branch; only live walk remains
 REQ-489	BLOCKED-RUN	-	frontend/src/components/ValueDisclaimer.jsx:10	code and test already on branch; only live walk remains
 REQ-492	BLOCKED-RUN	-	frontend/src/components/valueWizard/FormulaDiagram.jsx:3	code and test already on branch; only live walk remains
+REQ-0965	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	selfwake check flags unacted DONE, BLOCKED, stalled and paused builders
+REQ-0968	CODED	41d554e0ed6b	app/scripts/coordinator_conduct_check.py:25	flags a status missing run id or new due
+REQ-0969	CODED	d386d3d5eada	app/scripts/coordinator_conduct_check.py:38	flags unwithdrawn ask made unnecessary by a fix
+REQ-0970	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
+REQ-0971	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
+REQ-0973	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
+REQ-0974	CODED	be1c98c5807a	app/scripts/coordinator_conduct_check.py:43	flags struck walk lacking new due and owner
+REQ-0975	CODED	35e72562ab23	app/scripts/coordinator_conduct_check.py:52	flags clean-CI branch left unmerged
+REQ-0977	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
+REQ-0978	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
+REQ-0979	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
+REQ-0980	CODED	dfddd260d8c2	app/scripts/coordinator_conduct_check.py:56	flags rollover without GO or closed old coordinator
