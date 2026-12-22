@@ -75,3 +75,7 @@ def checks_line(ci, mvp):
 
 def fast_forward_command(branch, target="dev"):
     return ["git", "merge", "--ff-only", branch] if branch and target == "dev" else []
+
+
+def close_plan(session, ci):
+    return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}
