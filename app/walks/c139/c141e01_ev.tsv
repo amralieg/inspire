@@ -186,3 +186,4 @@ SELFCHECK REQ-458 a=not-run b=yes c=no d=not-verified
 SELFCHECK REQ-472 a=not-run b=yes c=no d=not-verified
 SELFCHECK REQ-512 a=not-run b=yes c=no d=not-verified
 SELFCHECK REQ-499 a=n/a b=n/a c=n/a d=n/a
+D-INSTALL-2A	BUILT	66ab5f7f40	app/backend/lib/modelAccess.js:214 (caller app/backend/server.js:2514, installer app/installer/inspire_setup.py:1633)	app/backend/test/dInstall2aGatewayLiveCall.test.js	FAIL-BEFORE parent a44c8e398b: tests 3 pass 0 fail 3	PASS-AFTER 66ab5f7f40: pass 16 fail 0 (with req405ModelAccess), pass 20 fail 0 (modelAccessWorlds, req422, modelSelfCheck); installer pytest not run (pytest absent on host)	SELFCHECK D-INSTALL-2A a,b,c,d=yes
