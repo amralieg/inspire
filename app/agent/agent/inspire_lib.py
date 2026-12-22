@@ -24158,6 +24158,56 @@ def implement_value_formula_problems(cells) -> list:
                     f"InspireOutcomeMissing: {rule}"]
     return []
 
+IMPLEMENT_LEAKAGE_CHECK = "date leakage"
+_IMPLEMENT_SQL_FRAME = re.compile(r"order\s+by\s+[^()]*?(?:date|time|day)[^()]*?\s(?:range|rows)\s+between\s+(?:unbounded\s+preceding|\d+\s+preceding|current\s+row)"
+                                  r"\s+and\s+(?:current\s+row|\d+\s+following|unbounded\s+following)(?:[^,]*?\bas\s+(\w+))?", re.I)
+
+def _implement_frame_bound(node, low: bool):
+    """The offset of a Window frame bound (0 is the anchor's own date), None when it is not a plain constant."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, int):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
+        return -node.operand.value
+    if isinstance(node, ast.Attribute):
+        return {"unboundedPreceding": float("-inf"), "currentRow": 0, "unboundedFollowing": float("inf")}.get(node.attr)
+    return None
+
+def _implement_dated_order(window, tree) -> bool:
+    """Whether the window expression, or the variable it extends, is ordered by a date or time."""
+    dated = lambda node: any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "orderBy"
+                             and re.search(r"date|time|day", ast.unparse(n), re.I) for n in ast.walk(node))
+    base = window.value if isinstance(window, ast.Attribute) else window
+    if dated(base):
+        return True
+    return isinstance(base, ast.Name) and any(isinstance(a, ast.Assign) and dated(a.value)
+                                              and any(isinstance(t, ast.Name) and t.id == base.id for t in a.targets) for a in ast.walk(tree))
+
+def implement_date_leakage_problems(cells) -> list:
+    """REQ-1473: a feature whose window over the dates reads the anchor's own date or a later one (frame from the past up to CURRENT ROW or
+    beyond) leaks the outcome into its history and stops the run at the leakage check. An outcome window starts after the anchor and is kept."""
+    problems = []
+    for label, source in cells:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        names = {id(inner): str(call.args[0].value) for call in ast.walk(tree) if isinstance(call, ast.Call)
+                 and isinstance(call.func, ast.Attribute) and call.func.attr == "withColumn" and len(call.args) == 2
+                 and isinstance(call.args[0], ast.Constant) for inner in ast.walk(call.args[1])}
+        for inner in (n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                      and n.func.attr == "rangeBetween" and len(n.args) == 2):
+            start, end = (_implement_frame_bound(arg, False) for arg in inner.args)
+            ordered = _implement_dated_order(inner.func, tree)
+            if ordered and start is not None and end is not None and start <= 0 <= end:
+                column = names.get(id(inner)) or f"the window on line {inner.lineno}"
+                problems.append(f"{IMPLEMENT_LEAKAGE_CHECK}: {column} ({label} line {inner.lineno}) reads rows dated on or after its anchor "
+                                f"date (frame {ast.unparse(inner.args[0])} to {ast.unparse(inner.args[1])}), so the leakage check stops "
+                                "the run: end a feature's frame at -1 (the dates strictly before the anchor)")
+        for text in (n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)):
+            for match in _IMPLEMENT_SQL_FRAME.finditer(text):
+                problems.append(f"{IMPLEMENT_LEAKAGE_CHECK}: {match.group(1) or 'a window'} ({label}) reads rows dated on or after its anchor date "
+                                "in its SQL frame, so the leakage check stops the run: end a feature's frame at 1 PRECEDING")
+    return problems
+
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
 
@@ -65844,7 +65894,7 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
-                + implement_value_formula_problems(cells)
+                + implement_value_formula_problems(cells) + implement_date_leakage_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
