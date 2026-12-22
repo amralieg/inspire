@@ -137,3 +137,9 @@ REQ-0895	CODED	e17bebaa2	app/scripts/conduct_check.py:30	flags a missed dev dead
 REQ-0897	CODED	e17bebaa2	app/scripts/conduct_check.py:22	flags any hour over 16 dollars; pytest covers it
 REQ-0902	CODED	e17bebaa2	app/scripts/conduct_check.py:26	flags octopus or bundled merges on dev; pytest covers it
 REQ-0903	CODED	e17bebaa2	app/scripts/conduct_check.py:30	flags a missed App install deadline; pytest covers it
+REQ-0862	CODED	78b3428e7	app/scripts/conduct_check.py:64	flags idle live builders and a live count under six
+REQ-0883	CODED	78b3428e7	app/scripts/conduct_check.py:73	flags a finished session left open
+REQ-0884	CODED	78b3428e7	app/scripts/conduct_check.py:77	flags a rolled-over coordinator that was closed
+REQ-0898	CODED	78b3428e7	app/scripts/conduct_check.py:42	flags beat lines with null or missing counts
+REQ-0899	CODED	78b3428e7	app/scripts/conduct_check.py:53	flags DONE, BLOCKED or stall not acted within ten minutes
+REQ-0900	CODED	78b3428e7	app/scripts/conduct_check.py:53	same sweep check covers the 01:10Z sweep
