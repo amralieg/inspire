@@ -33,8 +33,6 @@ REQ-0817	BLOCKED-AMR	-	-	row is a builder DONE relay whose only commit f51f0f430
 REQ-0843	CODED	98d95cac5d1cc47962101d78d69fdce1845c7d60	app/backend/server.js:2017	one picker deadline covers SHOW SCHEMAS and the inspire-state probe in the schema expand (probe waits deadline minus now)
 REQ-1129	BLOCKED-AMR	-	-	walk status relay, ledger names it a duplicate of REQ-1142 whose cause was a walk fixture grant, no repo code; owner decides to mark the row OUT or SUPERSEDED as non-code
 REQ-1131	BLOCKED-AMR	-	-	walk status relay, ledger marks it a duplicate of REQ-1162 and others, no repo code in the row itself; owner decides to mark the row OUT or SUPERSEDED as non-code
-REQ-1135	BLOCKED-AMR	-	-	walk status relay, ledger names the cause as walk setup (service principal lacked BROWSE on the scratch catalog) and a duplicate of REQ-1162, not product code; owner decides to mark the row OUT or SUPERSEDED as non-code
-REQ-1142	BLOCKED-AMR	-	-	ledger records the 403 as a walk fixture grant (persona lacked SELECT), not a code defect, so no source line implements it; owner decides to mark the row OUT or SUPERSEDED as non-code
 REQ-020	CODED	87546a08c8ec0923193966cea3d7f682dda17483	app/frontend/src/lib/useCaseArchive.js:24	toggledArchive flips a use case between Active and Archived and persists it, called from ResultsPage.jsx; storage is browser localStorage, not shared server state
 REQ-016	OPEN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	only a Take the tour menu item inside the avatar menu exists, not a tour icon beside the user name; not built because the session is past its time budget (hook 2049s of 1800s), input missing is time
 REQ-018	OPEN	-	-	tour text in business terms not located in source and not built; session past its time budget, input missing is time
@@ -59,3 +57,9 @@ REQ-1249	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner 
 REQ-1251	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
 REQ-1252	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
 REQ-1255	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
+REQ-1135	CODED	44d56b321d86c8c8997576bfb6f7dbf8d3ab453a	app/scripts/grant_walk_identity.py:25	--tables grants persona BROWSE, USE SCHEMA, SELECT; fail-first test
+REQ-1142	CODED	44d56b321d86c8c8997576bfb6f7dbf8d3ab453a	app/scripts/grant_walk_identity.py:25	--tables grants persona BROWSE, USE SCHEMA, SELECT; fail-first test
+REQ-1149	CODED	44d56b321d86c8c8997576bfb6f7dbf8d3ab453a	app/scripts/grant_walk_identity.py:25	--tables grants persona BROWSE, USE SCHEMA, SELECT; fail-first test
+REQ-1147	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	Run-wait relay, no code can satisfy; would prove Build wizard on finished run
+REQ-1159	BLOCKED-RUN	e1565d704baf9fa905adb5009595cc7490c1bb1f	app/agent/agent/app_shell/server/shell_sql.py:3250	Walk R03 R04 relay, no code can satisfy; would prove value_sql on live run
+REQ-1171	BLOCKED-RUN	e2422154102608493d53873da17b9277a6ddb0ba	app/backend/lib/inspireImplement.js:1819	Rebuild-wait relay, no code can satisfy; would prove vibe rebuild statuses live
