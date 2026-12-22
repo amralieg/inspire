@@ -151,6 +151,11 @@ class T1359(unittest.TestCase):
         rs = [{"id": "a", "state": "PARTIAL"}, {"id": "b", "state": "PARTIAL"}]
         self.assertEqual(cc.partial_without_continuation(rs, {"b"}), ["a"])
 
+class T1360(unittest.TestCase):
+    def test_done_sha_needs_ci_and_baseline(self):
+        self.assertEqual(cc.ci_compare_gaps("s", {"s": "r"}, ["b"]), [])
+        self.assertEqual(len(cc.ci_compare_gaps("s", {}, [])), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

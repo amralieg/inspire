@@ -147,3 +147,12 @@ def decided_test_edits(changed_files, decided_tests):
 
 def partial_without_continuation(reports, dispatched):
     return sorted(r["id"] for r in reports if r["state"] == "PARTIAL" and r["id"] not in dispatched)
+
+
+def ci_compare_gaps(done_sha, ci, baselines):
+    gaps = []
+    if done_sha not in ci:
+        gaps.append("no full CI on the SHA")
+    if not baselines:
+        gaps.append("no baseline to compare")
+    return gaps
