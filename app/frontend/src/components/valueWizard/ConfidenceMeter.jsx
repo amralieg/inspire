@@ -1,8 +1,8 @@
 // REQ-495: the Low/Medium/High confidence the user chose, drawn as three steps that light up to the chosen level.
-const LEVELS = ['low', 'medium', 'high'];
+import { CONFIDENCE_LEVELS as LEVELS, confidenceLevelOf } from '../../lib/valueWizard.js';
 const TONE = { low: 'bg-error', medium: 'bg-warning', high: 'bg-ok' };
 export default function ConfidenceMeter({ level }) {
-  const at = LEVELS.indexOf(String(level || '').toLowerCase());
+  const at = LEVELS.indexOf(confidenceLevelOf(level));
   if (at < 0) return null;
   const name = LEVELS[at];
   return (
