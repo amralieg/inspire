@@ -63,3 +63,15 @@ REQ-1149	CODED	44d56b321d86c8c8997576bfb6f7dbf8d3ab453a	app/scripts/grant_walk_i
 REQ-1147	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	Run-wait relay, no code can satisfy; would prove Build wizard on finished run
 REQ-1159	BLOCKED-RUN	e1565d704baf9fa905adb5009595cc7490c1bb1f	app/agent/agent/app_shell/server/shell_sql.py:3250	Walk R03 R04 relay, no code can satisfy; would prove value_sql on live run
 REQ-1171	BLOCKED-RUN	e2422154102608493d53873da17b9277a6ddb0ba	app/backend/lib/inspireImplement.js:1819	Rebuild-wait relay, no code can satisfy; would prove vibe rebuild statuses live
+REQ-1059	CODED	b7e4444561584f1de09d985e12ed1754f6c8eb4c	app/scripts/coordinator_conduct_check.py:10	check flags a merge claim lacking a remote SHA
+REQ-1063	CODED	257d220c5fb89739afda4a5e2d60f72bff334f6f	app/scripts/coordinator_conduct_check.py:14	check flags a stale beat log
+REQ-1064	CODED	257d220c5fb89739afda4a5e2d60f72bff334f6f	app/scripts/coordinator_conduct_check.py:14	check flags a stale beat log
+REQ-1071	CODED	257d220c5fb89739afda4a5e2d60f72bff334f6f	app/scripts/coordinator_conduct_check.py:14	check flags a stale beat log
+REQ-1073	CODED	257d220c5fb89739afda4a5e2d60f72bff334f6f	app/scripts/coordinator_conduct_check.py:14	check flags a stale beat log
+REQ-1077	CODED	257d220c5fb89739afda4a5e2d60f72bff334f6f	app/scripts/coordinator_conduct_check.py:14	check flags a stale beat log
+REQ-1065	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
+REQ-1066	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
+REQ-1070	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
+REQ-1072	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
+REQ-1074	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
+REQ-1075	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
