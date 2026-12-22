@@ -20,6 +20,10 @@ RULES = {
         "needs": [("the fix sha", SHA), ("the passing test count", r"\b\d+\s+passed")],
         "ancestry": True,
     },
+    "req1304": {
+        "trigger": r"\bPASS\b",
+        "needs": [("the build", r"\bbuild\s+\S+"), ("the URL", r"https?://\S+"), ("both viewports", r"1440x900[^\n]*1280x800|1280x800[^\n]*1440x900")],
+    },
 }
 
 
