@@ -214,6 +214,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "REQ-004", "state": "ALREADY-DONE"}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-004", "viewport": "1440x900"}, {"t": "2026-12-15T11:05Z", "kind": "walk", "id": "REQ-004", "viewport": "1280x800"}]
         self.assertEqual(C.violations(events, already_done_unwalked=True), [])
 
+    def test_must_fail_REQ_1167(self):
+        events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "fix096", "reqs": ["REQ-095", "REQ-096"]}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-095", "viewport": "1440x900"}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-095", "viewport": "1280x800"}]
+        self.assertEqual(C.violations(events, reqs_unwalked=True), ["REQ-096: reported by fix096 and 1440x900 not walked", "REQ-096: reported by fix096 and 1280x800 not walked"])
+
+    def test_must_keep_REQ_1167(self):
+        events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "fix096", "reqs": ["REQ-095", "REQ-096"]}] + [{"t": "2026-12-15T11:00Z", "kind": "walk", "id": r, "viewport": v} for r in ("REQ-095", "REQ-096") for v in ("1440x900", "1280x800")]
+        self.assertEqual(C.violations(events, reqs_unwalked=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -242,6 +242,17 @@ def already_done_unwalked(events, _):
 CHECKS["already_done_unwalked"] = already_done_unwalked
 
 
+def reqs_unwalked(events, _):
+    out = []
+    for e in (x for x in events if x.get("kind") == "report" and x.get("reqs")):
+        for req in e["reqs"]:
+            seen = {w.get("viewport") for w in events if w.get("kind") == "walk" and w.get("id") == req}
+            out += [f"{req}: reported by {e['id']} and {v} not walked" for v in ("1440x900", "1280x800") if v not in seen]
+    return out
+
+CHECKS["reqs_unwalked"] = reqs_unwalked
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
