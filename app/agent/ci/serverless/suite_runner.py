@@ -6,7 +6,7 @@ dbutils.widgets.text("shard", "0")
 dbutils.widgets.text("shards", "1")
 w = dbutils.widgets.get("workdir")
 shard, shards = int(dbutils.widgets.get("shard")), int(dbutils.widgets.get("shards"))
-d = "/tmp/inspire_suite"
+d = "/tmp/inspire_suite_%d" % shard
 os.makedirs(d, exist_ok=True)
 tarfile.open(w + "/src.tgz").extractall(d)
 sys.path.insert(0, d + "/app/agent/ci/serverless")
