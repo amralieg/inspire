@@ -167,3 +167,15 @@ REQ-017	BLOCKED-RUN	765baf780	app/frontend/src/pages/ImplementPage.jsx:117	Build
 REQ-020	BLOCKED-RUN	87546a08c	app/frontend/src/pages/ResultsPage.jsx:288	archive and unarchive with Active/Archived views coded; rc.8 walk PASS
 REQ-023	BLOCKED-RUN	2b25e8aa7	app/frontend/src/lib/useCaseFields.js:402	stored user name read first by every title helper; PDF, deck, Genie unwalked
 REQ-024	BLOCKED-RUN	c67d99780	app/frontend/src/components/UseCaseCard.jsx:151	card shows at stake and saved values; live publish of values not walked
+REQ-1431	CODED	dd5525383	app/backend/implementRoutes.js:716	press during queued notebook version joins its run, no 409
+REQ-1419	CODED	24fb18afd	app/backend/server.js:2803	missing session table with another's launch refuses managers too
+REQ-1413	BLOCKED-RUN	2b39ae85e	app/backend/lib/modelJson.js:35	shared reader already on dev, three callers; no gap left to code
+REQ-1404	BLOCKED-RUN	2b39ae85e	app/backend/lib/modelJson.js:6	multi-object reply reader already on dev; walkdev98b passed
+REQ-1410	BLOCKED-RUN	a1318506b	app/backend/server.js:2911	missing table is no scope; already on dev, tests pass
+REQ-1417	BLOCKED-RUN	a1318506b	app/backend/server.js:2911	same sessionHidden fix as REQ-1410, already on dev
+REQ-1414	BLOCKED-RUN	f72623785	app/agent/agent/inspire_lib.py:32739	companions skip scope view; fail-first test already on dev
+REQ-1408	BLOCKED-RUN	4394efb29	app/agent/agent/inspire_lib.py:32281	stop reason keeps page problem; test already on dev
+REQ-1406	BLOCKED-RUN	f99de2c25	app/backend/lib/runSummary.js:30	first use case time from streamed steps; already on dev
+REQ-1425	BLOCKED-RUN	cfd6e555e	app/frontend/src/pages/ChoosePage.jsx:182	wizard reopens after sign-in reload; already on dev
+REQ-1416	BLOCKED-RUN	d8719c206	app/backend/lib/capabilityCheck.js:10	superseded duplicate; warehouse Can manage gap already reported by probe
+REQ-1403	BLOCKED-RUN	f64fde072	app/backend/lib/capabilityCheck.js:24	superseded duplicate; walk harness grant, probe reports missing grants
