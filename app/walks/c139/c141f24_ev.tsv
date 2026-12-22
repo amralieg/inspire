@@ -1,6 +1,6 @@
-REQ-1021	BLOCKED-AMR	-	-	Scout routing is global hook policy outside repo; decide: repo gate or supersede
-REQ-1034	BLOCKED-AMR	-	-	Dated 18:30Z merge deadline, process action; decide: supersede as expired
-REQ-1035	BLOCKED-AMR	-	-	Dated ledger-progress deadline, process action; decide: supersede as expired
-REQ-1043	BLOCKED-AMR	-	-	Dated 18:40Z compare send, process action; decide: supersede as expired
-REQ-1044	BLOCKED-AMR	-	-	Dated 19:00Z merge of named commits; decide: supersede as expired
-REQ-1045	BLOCKED-AMR	-	-	Dated 19:00Z feature-DONE target; decide: supersede as expired
+REQ-1021	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:10	Three or more read-only lookups route to scout
+REQ-1034	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:15	Reports named commits not merged, with remote check
+REQ-1035	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:32	Counts DONE features; exit 1 below minimum
+REQ-1043	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:41	Compare dispatch accepts only scratch my-* profiles
+REQ-1044	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:15	Reports which named merge commits are not ancestors
+REQ-1045	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:32	Counts DONE features; exit 1 below minimum
