@@ -29,3 +29,4 @@ REQ-1024	BLOCKED	-	-	-	no product code: coordinator SELFWAKE scout sweep, record
 REQ-1027	BLOCKED	-	-	-	no product code: governor directive to fill builder slots, recorded DONE	-	SELFCHECK REQ-1027 blocked: process ask, no code path
 REQ-1058	BLOCKED	-	-	-	no product code: coordinator SELFWAKE scout sweep (duplicate of REQ-1024)	-	SELFCHECK REQ-1058 blocked: process ask, no code path
 REQ-1086	BLOCKED	-	-	-	no product code: governor relay on which workspace walks run on (run routing, not a product behaviour)	-	SELFCHECK REQ-1086 blocked: process ask, no code path
+REQ-1088	BLOCKED	-	-	-	no product code: governor rule on idle builder slots and ack format	-	SELFCHECK REQ-1088 blocked: process ask, no code path
