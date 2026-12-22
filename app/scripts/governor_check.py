@@ -494,3 +494,12 @@ def run_check_violations(live_runs, checked_runs, heartbeat_at, refill_at):
     if not refill_at:
         out.append("no refill")
     return out
+
+
+def heartbeat_refill_live_violations(sweep, want=14):
+    out = []
+    if not sweep.get("heartbeat_sent"):
+        out.append("heartbeat not sent")
+    if sweep.get("live", 0) < want and sweep.get("queued", 0) > 0:
+        out.append(f"{sweep.get('live', 0)} live, want {want}, {sweep['queued']} queued")
+    return out
