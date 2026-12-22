@@ -32,3 +32,4 @@ REQ-0953	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0953 a,b,c,d=no: ask is a gove
 REQ-1000	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1000 a,b,c,d=no: ask is a governor directive to the coordinator (close walk800b, Opus builder owns REQ-800 and REQ-608 R03), no repo behaviour; sessions and walks are outside this lane
 REQ-1066	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1066 a,b,c,d=no: ask is a coordinator selfwake directive (one scout sweep of live builders, act on DONE/BLOCKED/stall), no repo behaviour
 REQ-1071	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1071 a,b,c,d=no: ask is the bare word HEARTBEAT (a coordinator cron prompt), no repo behaviour to build
+REQ-1100	BLOCKED	-	app/scripts/coord_status.py (dab6c1b4be, no caller)	app/agent/tests/test_req_1100.py	n/a	n/a	SELFCHECK REQ-1100 a,b,c,d=no: ask relays a walk616f report (walk artefacts, noeffect rerun pending), no repo behaviour; only a zero-caller coordinator helper exists
