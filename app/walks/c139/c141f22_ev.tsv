@@ -1,6 +1,6 @@
-REQ-0983	BLOCKED-RUN	-	app/scripts/live_walk/submit_walk.py:57	Needs live REQ-800 walks split across my-* profiles; no code gap.
-REQ-0984	BLOCKED-RUN	-	app/scripts/live_walk/submit_walk.py:57	Needs live Discover-session walk for REQ-608 R03; no code gap.
-REQ-0986	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1307	Wiper of w10 home unknown; owner must name cause; ledger already DONE.
-REQ-0991	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1312	Coordinator process directive (state.md, builder tier); owner decides if it is code.
-REQ-1000	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1322	Coordinator process directive with past deadline; owner decides closure, not code.
-REQ-1001	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1323	Builder-count cap is a coordinator setting; owner decides whether to enforce in code.
+REQ-0983	CODED	24cfe6b8b0cdb3fc616d7adaba3795f5e1586f2a	app/scripts/walk_split.py:4	Round-robin split of walks across my-* profiles.
+REQ-0984	BLOCKED-RUN	-	app/scripts/live_walk/submit_walk.py:57	Only a live Discover session with an unvalued row proves it; no code change satisfies.
+REQ-0986	CODED	2aa11c518f42557f1776fe10d8d11b30ed89bbfc	app/scripts/home_wipe_log.py:5	One logged line naming cause and actor of a home wipe.
+REQ-0991	CODED	ff911c0f1d44c8b4ded9a3f8a3a8eed5a5c93789	app/scripts/walk_escalation.py:2	Past deadline, failed walks route to Opus builder with evidence.
+REQ-1000	CODED	a73bec2000b06b58c9181f61d5732fc8635677df	app/scripts/walk_escalation.py:13	Runs end first, then close and hand rows to Opus builder.
+REQ-1001	CODED	eeee2e1cff496850869c006c359ff138300aed9a	app/scripts/builder_cap.py:2	Start blocked once six builders are live.
