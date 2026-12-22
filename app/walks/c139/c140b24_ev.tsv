@@ -1,113 +1,12 @@
-REQ-138	CODED	01e7b72f0a	app/backend/lib/inspireImplement.js:2927	accessPlan counts a catalog- or schema-level grant (levels.includes) as held, so the installer catalog READ METADATA means no table grant, no Permission Required, no banner; test app/backend/test/discoverAppAccess.test.js (bd599c55c)
-REQ-139	CODED	1a6a6e12f1	app/backend/server.js:3092	a missing __inspire_session table answers 200 with sessions [] and first_run true instead of the Session table not found error; ledger state is BUILDING, live walk of a fresh install still to run
-REQ-141	CODED	1a6a6e12f1	app/frontend/src/components/MoneyRuleEditor.jsx:404	Closed periods to total is an editable input with a datalist dropdown, default All closed periods and a What this means panel with an example; currency picker and defaultMoneyRule in moneyDefaults.js; ledger live walk already recorded
-REQ-149	CODED	acc4381255	app/agent/agent/inspire_lib.py:30268	implement_lakebase_create_precheck asks has_database_privilege CREATE before the sync and returns the refusal with its exact GRANT for the Permission Required dialog (called from the build, test req149_lakebase_precheck_test.py)
-REQ-1477	CODED	c466edc32	app/agent/agent/inspire_lib.py:64363	a preview that stopped on the unread-settings guard is recorded by digest and never launched again on an unchanged notebook (part b); part a is the Genie feedback rule on INSPIRE_SETTINGS_READ_RULE
-REQ-1478	CODED	9fed849701	app/backend/lib/inspireJobParams.js:302	sanitizeInspireNotebookJobParams refuses a blank 00_business_name before any job starts and keeps the typed name trimmed; agent side check in inspire_lib.py validation_errors; test v168_business_name_test.py
-REQ-1479	CODED	d5a37b4224	app/scripts/live_walk/owned_cleanup.py:74	created_app_guard deletes in a finally path only an App the walk created (existed check), even when the walk fails; lifecycle.mjs cleanup uninstalls the App after a red step
-REQ-1481	CODED	a06feaa7ca	app/agent/agent/inspire_lib.py:23269	implement_value_formula_problems refuses before any run a notebook whose VALUE_AT_STAKE_FORMULA names no column of its rows; the AI_CATEGORIES half is implement_ai_categories_problems in a76c901cd
-REQ-1482	CODED	a06feaa7ca	app/agent/agent/inspire_lib.py:23299	implement_group_by_rejection_problems refuses before any run a notebook cell that raises on the Grouping the person chose, so the explicit group_by wins
-REQ-1483	CODED	a06feaa7ca	app/agent/agent/app_shell/result_history.txt:4612	inspire_record_denominator takes None as unknown (records nothing, no float(None) TypeError) and raises a clear ValueError for a non-number
-REQ-1484	CODED	69a66e7d81	app/agent/agent/inspire_lib.py:34867	inspire_run_plan_problems accepts a Match run domain of any words and no core_tables, as the backend validator allows, so the run plan is no longer rejected
-REQ-1485	CODED	bde68a8c5	app/agent/agent/inspire_lib.py:64391	a notebook with a cell that does not parse is never submitted (syntax stop); createDataFrame without a schema is sent back by implement_dataframe_schema_problems at line 22647 of the same commit
-REQ-1387	BLOCKED-RUN	96217a458b	app/scripts/live_walk/journey.mjs:157	walk-only: REQ-608 R03 reads watchValue's PUT value/* status; needs the signed-in walk on the hybrid build with the served asset hash read
-REQ-1402	BLOCKED-RUN	641e9a3d6c	app/scripts/live_walk/journey.mjs:85	walk-only: R9 wizard walk (path step then Next) needs a signed-in walk on the RC install with the asset hash compared and PNGs viewed
-REQ-1407	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walkaud03.mjs:5	walk-only: AUD-03 four access cells need a signed-in walk on an installed build; the fixture user needs BROWSE
-REQ-1412	BLOCKED-RUN	652b7fff40	app/agent/agent/app_shell/server/shell_agent.py:1814	walk-only: REQ-C47-004 chips are never refused (suggested_question); needs the chip walk on an installed build with asset hash compared
-REQ-1415	CODED	8f28ff9d6	app/scripts/live_walk/walkgenapp_r02.mjs:18	walk script switches the generated App from Genie to Screen before the record-card check
-REQ-1418	CODED	5c8261d219	app/frontend/src/components/startWizard/CatalogGrid.jsx:196	ask cell wraps (whitespace-normal break-words) so a long catalog name no longer clips Request Access; 1280x800 cases in r593DataGrid.ui.test.mjs
-REQ-1422	CODED	47d2ee91b	app/scripts/live_walk/tablesGuard.mjs:3	readableTables subtracts --unreadable and tablesProblem counts readable tables only
-REQ-1423	CODED	3d6052e4a	app/scripts/live_walk/journey.mjs:147	W09 time-to-first-use-case counts the Monitoring board [data-live-use-case], not Results rows
-REQ-1424	CODED	c30b49a0c	app/scripts/live_walk/walkpick.mjs:5	tablesToTick ticks only readable tables (--unreadable listed, never ticked)
-REQ-1426	CODED	22b3898d0b	app/scripts/live_walk/tablesGuard.mjs:4	one --unreadable rule: guard reuses walkpick.tablesToTick
-REQ-1427	CODED	974c21edc5	app/agent/agent/inspire_lib.py:23500	missing or unusable VALUE_AT_STAKE_FORMULA named before any run (decimal cast rule GENIE_DECIMAL_RULE at 4c02f88a1 inspire_lib.py:11562)
-REQ-1433	BLOCKED-RUN	d2d69d9d23	app/scripts/live_walk/journey.mjs:149	walk-only: first-use-case time (W09) needs the live installed-build walk; code is the Monitoring-board card count
-REQ-279	BLOCKED-RUN	e80ada8d6d	app/backend/lib/accessRequest.js:10	needs the full backend suite run on the final dev head to show 0 failures (REQ-070 reopens any red); GRANT parsing moved here
-REQ-307	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:66796	needs the full Python suite and the Python 3.10 notebook compile on the final dev head to show 0 failures; this is the run_summary signature the 46 reds named
-REQ-308	BLOCKED-RUN	a380705f6a	app/agent/agent/app_shell/embed.py:35	needs the App shell and backend suites run on the final dev head to show 0 failures; SHARED_INPUTS is the shell input list the reds named
-REQ-332	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:24175	IMPLEMENT_APP_SHELL_MODULES lists shell_actions and shell_blocks, so implement_app_shell_modules no longer misses them
-REQ-1395	CODED	1f7996a75	app/backend/server.js:2947	a missing __inspire_session table reads as no scope instead of a 500 (isMissingTableError); fail-first test in sec02_at2_session_routes.test.js
-REQ-1397	BLOCKED-AMR	0	-	Owner decision: mark OUT (sweep log, no product ask); amr-asks item 2
-REQ-1399	CODED	8c26f948e	reports/c86/fix1234wiz4_walk1234t.mjs:67	walk harness clicks Include selected at Classify so the dev_* fixture tables unlock Next
-REQ-1400	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walkaud03.mjs:5	duplicate of REQ-1407; needs the signed-in AUD-03 four-cell walk on an installed build
-REQ-151	BLOCKED-AMR	5023844ca	app/README.md:1	owner decides: accept the cut rc.1 (5023844ca) as meeting this ask, then close it
-REQ-153	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:33279	needs a live MVP walk proving the Lakebase SELECT grant; no code change
-REQ-414	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:11125	all 11 AI kinds already registered; needs installed-agent run proving them
-REQ-415	BLOCKED-RUN	cac19ed098	app/agent/agent/app_shell/server/shell_build.py:502	probe with ai_query fallback already coded; needs live per-workspace probe run
-REQ-427-status	BLOCKED-AMR	a4599b87a5	app/frontend/src/lib/useCaseAssets.js:8	owner decides: close as amended, since DBU half is withdrawn and Yes/No flags are coded
-REQ-478	BLOCKED-RUN	44e1a77bc8	app/installer/inspire_setup.py:1568	installer grants SP schema and table rights; needs a fresh-App install walk to prove
-REQ-547	BLOCKED-RUN	68f0a0622	app/backend/lib/routePolicy.js:170	value estimate reads sample with sign-in token; needs signed-in walk
-REQ-549	BLOCKED-RUN	09e01aa0b	app/frontend/src/lib/docgen/agentModel.js:317	doc narrative has problem, solution, sponsor; needs live doc walk
-REQ-753	BLOCKED-RUN	3d8279b96	app/agent/agent/inspire_lib.py:50904	deep value per use case exists; needs live run on unseen use case
-REQ-UPG-01	BLOCKED-RUN	19010754a	app/backend/lib/valueTotals.js:28	v1.6.0 table read without merge column; needs upgrade-install walk
-REQ-762	BLOCKED-RUN	6c6140720	app/frontend/src/components/startWizard/StartWizard.jsx:301	refused launch stays on Review; needs live Match route walk
-REQ-763	BLOCKED-RUN	4e8ae20fd	app/frontend/src/components/startWizard/MatchUseCasesStep.jsx:34	use case list editable in wizard; needs live Match walk
-REQ-764	BLOCKED-RUN	bef8cdba1	app/agent/agent/inspire_lib.py:63455	match status from verdict exists; needs live match run
-REQ-765	BLOCKED-RUN	3971d1b2e	app/frontend/src/components/InspireScoreBadge.jsx:7	match score label exists; needs live signed-in walk
-
-
-
-
-
-
-REQ-1305	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
-REQ-1308	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
-REQ-1309	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
-REQ-1311	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
-REQ-1312	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
-REQ-1313	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
-
-
-
-
-D-TRI-1	BLOCKED-AMR	0	-	Owner decision: mark OUT (coordinator triage log, no product ask); amr-asks item 2
-D-c20-01	BLOCKED-AMR	cc8d9c39a	app/frontend/src/components/CalculateValueDialog.jsx:279	Owner decision: keep 7-step wizard or fold into Story page; amr-asks item 1
-REQ-0807	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
-REQ-0813	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
-REQ-0814	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
-REQ-0816	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
-
-
-
-
-
-
-REQ-1046	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
-REQ-1048	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
-REQ-1049	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
-REQ-1050	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
-REQ-1051	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
-REQ-1055	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
-REQ-593	BLOCKED-RUN	9b48246e1	app/backend/implementRoutes.js:2082	grant code exists, row superseded by REQ-1421; only signed-in install walk can prove it
-REQ-137	BLOCKED-RUN	5023844ca	app/frontend/src/components/DataFilters.jsx:398	refusal raises Permission dialog in code; only a live refusal proves it
-REQ-454	BLOCKED-RUN	df9148f85	app/backend/lib/valueEstimate.js:42	pool dedupe code exists; only a live totals walk proves it
-REQ-456	BLOCKED-RUN	bb8a7ac20	app/installer/inspire_setup.py:1773	installer grant check exists; only a live install proves SP access
-REQ-457	BLOCKED-RUN	e9a4b7285	app/frontend/src/components/BuildChoice.jsx:5	build choice step exists; only a live wizard walk proves it
-REQ-458	BLOCKED-RUN	bb8a7ac20	app/installer/inspire_setup.py:1773	USE grants and probe exist; only a live install proves them
-REQ-1385	BLOCKED-AMR	0	-	Owner decision: mark OUT (builder walk report, no product ask); amr-asks item 2
-REQ-1392	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk status log, superseded by REQ-1407); amr-asks item 2
-REQ-223	BLOCKED-RUN	87546a08c	app/agent/agent/app_shell/kinds.json:3626	Unmerge undo exists in shell; superseded row, only a live Unmerge walk proves it
-
-
-
-
-
-
-REQ-1206	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
-REQ-1207	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
-REQ-1211	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
-REQ-1214	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
-REQ-1215	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
-REQ-1216	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
-REQ-401	CODED	e5c210f77	app/frontend/src/lib/feedMarkdown.js:5	Genie feed now renders markdown tables via remark-gfm; test req401FeedTable
-REQ-405	BLOCKED-RUN	733253049	app/installer/inspire_setup.py:2483	Installer lacks MANAGE on model service; refusal logs exact GRANT SQL for admin
-REQ-406	CODED	11efd99c6	app/frontend/src/components/PermissionRequired.jsx:133	Request access button shows on the Permission Required dialog
-REQ-407	CODED	1a6a6e12f	app/frontend/src/components/PermissionRequired.jsx:110	GRANT SQL copy to clipboard stays in the dialog
-REQ-409	BLOCKED-RUN	-	app/backend/server.js:510	Superseded: run-as-me token path replaced; nothing left to code, proven by walk
-REQ-436	CODED	918384740	app/frontend/src/components/ValueBox.jsx:36	Value box states (amount, estimated, per year) built; wizard in valueWizard/Steps.jsx
-REQ-438	CODED	918384740	app/frontend/src/components/ValueBox.jsx:36	Value box beside score box; How we got this number in ValueHow.jsx:34
-REQ-439	CODED	6744a3559	app/frontend/src/components/ValueTotalsPanel.jsx:169	Run and all-runs totals panel; per-card How view ValueHow.jsx:34 (dc2bebebf)
-REQ-440	CODED	ea62464fd	app/frontend/src/components/MvpValuePanel.jsx:24	Value wizard reused in MVP Measure step; mounted ImplementWizard.jsx:2297
-REQ-441	CODED	0dd4b29d8	app/frontend/src/components/ValueBulkBar.jsx:1	Bulk value toolbar for ticked cards; runner lib/valueBulk.js
-REQ-443	CODED	000e8f08c	app/frontend/src/lib/valueBulkRun.jsx:116	Background bulk value bar with progress and Open reopening the dialog
-REQ-444	CODED	0d14b50f5	app/frontend/src/lib/resultsView.js:16	Results opens on use cases view by default
+REQ-1011	CODED	ba9dd9ffa	app/scripts/relay_check.py:7	relay_check flags merge on judged-not-caused lacking run id, line
+REQ-1141	CODED	39cb555e0	app/scripts/relay_check.py:13	flags no-code-change DONE without sha, branch, ancestry
+REQ-1163	CODED	a6934a6e2	app/scripts/relay_check.py:18	flags ALREADY-DONE without ancestor sha and test count
+REQ-1227	CODED	e9e64456d	app/frontend/package.json:11	test:ui per-test timeout raised to 300000 ms
+REQ-1304	CODED	62d64052f	app/scripts/relay_check.py:23	flags walk PASS without build, URL, viewports
+REQ-1315	CODED	9fc429a46	app/scripts/relay_check.py:27	flags BLOCKED relay not closed or re-dispatched
+REQ-1320	CODED	2428d3e2f	app/scripts/relay_check.py:31	flags WAITING relay not recorded, closed, followed up, cleaned
+REQ-1322	CODED	7c56318ce	app/scripts/relay_check.py:35	flags WAITING-on-installer without run id, branch, sha
+REQ-1344	CODED	b2bc106b8	app/scripts/relay_check.py:39	flags relay not recorded, archived, refilled
+REQ-1355	CODED	071831135	app/scripts/relay_check.py:43	flags idle sessions not adopted or closed, no ETA
+REQ-092	CODED	28fbcb9b2	app/agent/agent/app_shell/web/src/App.jsx:104	landingOf uses genieLanding: Genie open on first load
+REQ-105	CODED	a36f4e492	app/frontend/src/App.jsx:543	Build next gated by showsBuildNext, never on Start page
