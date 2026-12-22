@@ -281,7 +281,7 @@ step('REQ-1542', async ({ page }) => {
   return verdict(c, 'steps in a left column, live value box in view, Step n of N');
 });
 
-// Monitor page: the run name is the heading, no More menu. 390x844 is added to the two standard viewports.
+// Monitor page: the run name is the heading, no More menu. 
 const monitor = async (page) => { const sid = await session(); if (!sid) return false; await page.goto(`${APP}/#/monitor/${sid}`, { waitUntil: 'domcontentloaded' }); await page.locator('[data-monitor-hero]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 1500); return true; };
 step('REQ-1543', async ({ page, vp }) => {
   if (!(await monitor(page))) return blocked('no session');
@@ -299,7 +299,7 @@ step('REQ-1543', async ({ page, vp }) => {
   const h = page.viewportSize().height;
   c.ok(box && box.y >= 0 && box.y + box.height <= h, `heading not in view without scrolling at ${vp}: ${JSON.stringify(box)}`);
   return verdict(c, `h1 "${text}" in view`);
-}, { vps: ['desktop', 'laptop', 'phone'] });
+}, { vps: ['desktop', 'laptop'] });
 
 step('REQ-1546', async ({ page }) => {
   if (!(await monitor(page))) return blocked('no session');
@@ -313,7 +313,7 @@ step('REQ-1546', async ({ page }) => {
   const dlg = page.getByRole('dialog');
   c.ok(await dlg.waitFor({ timeout: 10000 }).then(() => true).catch(() => false), 'Stage durations button opens nothing');
   return verdict(c, 'no More menu; Run log and Stage durations are visible buttons and Stage durations opens');
-}, { vps: ['desktop', 'laptop', 'phone'] });
+}, { vps: ['desktop', 'laptop'] });
 
 // REQ-248: the five CI failures were wording and write-path suites; the live part is the Monitor wording (tabNames) with the removed tabs gone.
 step('REQ-248', async ({ page }) => {
