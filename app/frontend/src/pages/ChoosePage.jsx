@@ -423,7 +423,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
             <div data-runs-none="" className="rounded-xl border border-dashed border-border px-5 py-6 text-center">
               <p className="text-sm font-semibold text-text-primary">No runs of your own yet</p>
               <p className="mt-1 text-xs text-text-secondary">Start a discovery on your data. Your runs show up here.</p>
-              <div className="mt-4 flex justify-center">{startButton()}</div>
+              <div className="mt-4 flex flex-wrap justify-center gap-3">{startButton()}{demo && onDemo && <Button variant="secondary" onClick={onDemo}><Eye size={16} aria-hidden /> See Demo</Button>}</div>
             </div>
           </div>
         </div>
