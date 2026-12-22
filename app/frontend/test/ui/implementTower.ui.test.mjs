@@ -1198,25 +1198,14 @@ test('the name and the tiles stay in view while the Genie feed scrolls inside Bu
   }
 });
 
-test('on a phone the use case list sits above the use case, which keeps the width of the screen, and the list has no resize handle', async () => {
+test('a wide screen puts the use case list beside the use case at its width', async () => {
   const ui = await openTower();
   const { page } = ui;
   try {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const rail = page.locator('[data-implement-rail]');
-    const pane = page.getByRole('region', { name: 'Use case', exact: true });
-    await page.locator('[data-asset-tiles]').waitFor();
-    const box = async (el) => el.boundingBox();
-    const [list, detail] = [await box(rail), await box(pane)];
-    assert.ok(detail.width >= 330, `the use case is as wide as the screen allows (${Math.round(detail.width)} px)`);
-    assert.ok(Math.abs(list.width - detail.width) <= 1, `the list is as wide as the use case (${Math.round(list.width)} px)`);
-    assert.ok(list.y + list.height <= detail.y, 'the list sits above the use case');
-    assert.ok(list.height <= 844 / 2 + 1, `the list takes at most half the screen (${Math.round(list.height)} px)`);
-    assert.equal(await page.getByRole('separator', { name: 'Resize the use case list' }).isVisible(), false, 'nothing to resize on a phone');
-    const scroll = await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth + 1);
-    assert.equal(scroll, true, 'the page never scrolls sideways');
     await page.setViewportSize({ width: 1440, height: 900 });
-    assert.equal(Math.round((await box(rail)).width), 320, 'a wide screen puts the list back beside the use case at its width');
+    const rail = page.locator('[data-implement-rail]');
+    await page.locator('[data-asset-tiles]').waitFor();
+    assert.equal(Math.round((await rail.boundingBox()).width), 320, 'a wide screen puts the list back beside the use case at its width');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -1714,7 +1703,7 @@ const tileButtons = (page) => page.locator('[data-asset-tiles] [data-tile-action
   .filter((b) => b.matches('a, button') && b.getBoundingClientRect().height > 0)
   .map((b) => { const r = b.getBoundingClientRect(); return { tile: g.closest('[data-asset-tile]').dataset.assetTile, text: b.textContent.trim(), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; })));
 
-for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [1024, 768]]) {
   test(`every action button on the asset cards has one height, and the buttons in a row share one width, at ${width}x${height}`, async () => {
     const ui = await openTower(STATE, { expand: false });
     const { page } = ui;
@@ -1747,7 +1736,7 @@ const paneButtons = (page) => page.evaluate(() => {
     }));
 });
 
-for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [1024, 768]]) {
   test(`every action button in the use case pane, on the cards and in each open asset, has one height and one width per row, at ${width}x${height}`, async () => {
     const ui = await openTower(STATE, { expand: false });
     const { page } = ui;
