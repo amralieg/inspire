@@ -127,3 +127,4 @@ REQ-0904	PRESENT	-	-	-	-	-	SELFCHECK REQ-0904 a=no,b=unverified,c=yes,d=unverifi
 REQ-092	PRESENT	-	app/agent/agent/app_shell/web genieLanding (28fbcb9b2c)	app/agent/agent/app_shell/web/test/genieFirstLoad.test.mjs	-	node --test genieFirstLoad pass 3 fail 0	SELFCHECK REQ-092 a=unverified,b=yes,c=yes,d=unverified(live walk pending)
 REQ-0948	PRESENT	-	-	-	-	-	SELFCHECK REQ-0948 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-0950	PRESENT	-	-	-	-	-	SELFCHECK REQ-0950 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-0989	PRESENT	-	-	-	-	-	SELFCHECK REQ-0989 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
