@@ -26,6 +26,15 @@ def feature_deadline(repo, since, minimum=1):
     return {"met": len(done) >= minimum, "done": done, "missing": max(0, minimum - len(done))}
 
 
+def clean_merges(repo, since, remote="origin"):
+    remote_shas = {l.split()[0] for l in git(repo, "ls-remote", remote).splitlines() if l.strip()}
+    out = []
+    for sha in git(repo, "log", "--merges", f"--since={since}", "--format=%H").split():
+        if git(repo, "diff", "--check", f"{sha}^1", sha) == "" and any(r == sha for r in remote_shas):
+            out.append(sha)
+    return out
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
