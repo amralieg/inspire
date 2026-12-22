@@ -1,6 +1,6 @@
-REQ-198	CODED	527d299ac	app/agent/agent/inspire_lib.py:61194	build refuses inlined run-start code reading agent-only names
-REQ-200	CODED	cf8473a53	app/agent/agent/inspire_lib.py:21022	failed build status never says published
-REQ-214	CODED	cb9eccf19	app/agent/agent/inspire_lib.py:26502	served filter counts met despite another filter erroring
-REQ-252	CODED	29da4bbde	app/agent/agent/inspire_lib.py:32331	App without URL ends build failed
-REQ-269	CODED	4430706f5	app/agent/agent/app_shell/server/shell_agent.py:955	Genie answer names first-run sample
-REQ-285	CODED	2f5f729a5	app/agent/agent/app_shell/web/src/records.js:36	bulk dialog never defaults to Merge choice
+REQ-0977	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
+REQ-0978	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
+REQ-0979	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
+REQ-0980	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
+REQ-0982	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
+REQ-0985	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
