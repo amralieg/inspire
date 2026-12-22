@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { sameLink, MAX_LINK_ROWS } from '../lib/tableRelationships';
+import { sameLink, offeredPick, MAX_LINK_ROWS } from '../lib/tableRelationships';
 import BusyNote from './BusyNote';
 
 const ANSWER_MS = 20000;
@@ -157,8 +157,10 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
 // Source and Target; the picks stay when a link is made, so one side can change alone. Link opens the dialog to pair columns. Every link
 // is kept at once and listed below with a count, and each can be removed.
 export default function RelationshipsSection({ tables, relationships, onRelationships, apiFetch, warehouseId, onMetricViews = () => {} }) {
-  const [source, setSource] = useState('');
-  const [target, setTarget] = useState('');
+  const [pickedSource, setSource] = useState('');
+  const [pickedTarget, setTarget] = useState('');
+  const source = offeredPick(pickedSource, tables);
+  const target = offeredPick(pickedTarget, tables);
   const [dialog, setDialog] = useState(null);
   const run = dialog?.run ?? 0;
 
