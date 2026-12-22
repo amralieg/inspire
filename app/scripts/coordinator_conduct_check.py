@@ -58,6 +58,14 @@ def rollover_violations(rollovers):
             for r in rollovers if not r.get("go_sent") or not r.get("old_closed")]
 
 
+SEVERITIES = ("Critical", "High", "Medium", "Low", "Very Low")
+
+
+def recurrence_violations(recurrences):
+    return ["%s: defect recurred with no issue row of a named severity" % r["id"]
+            for r in recurrences if not r.get("issue") or r.get("severity") not in SEVERITIES]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("state", help="JSON file: {now, builders: [{id, state, since, acted_at}]}")
@@ -70,6 +78,7 @@ def main(argv=None):
     bad += walk_due_violations(data.get("walks", []), parse_time(data["now"]))
     bad += merge_violations(data.get("branches", []))
     bad += rollover_violations(data.get("rollovers", []))
+    bad += recurrence_violations(data.get("recurrences", []))
     for line in bad:
         print("VIOLATION " + line)
     return 1 if bad else 0
