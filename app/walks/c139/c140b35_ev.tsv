@@ -83,15 +83,45 @@ for r in 1323 1327 1328 1329 1330 1331
 for r in 1323 1327 1328 1329 1330 1331
 
 for r in 1323 1327 1328 1329 1330 1331
-REQ-1323	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
-REQ-1327	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
-REQ-1328	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
-REQ-1329	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
-REQ-1330	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
-REQ-1331	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
+REQ-1323	BLOCKED-AMR	-	amr-asks.sh:Item 4	relay note, no product code; owner decision: close as process row
+REQ-1327	BLOCKED-AMR	-	amr-asks.sh:Item 4	relay note, no product code; owner decision: close as process row
+REQ-1328	BLOCKED-AMR	-	amr-asks.sh:Item 4	relay note, no product code; owner decision: close as process row
+REQ-1329	BLOCKED-AMR	-	amr-asks.sh:Item 4	relay note, no product code; owner decision: close as process row
+REQ-1330	BLOCKED-AMR	-	amr-asks.sh:Item 4	relay note, no product code; owner decision: close as process row
+REQ-1331	BLOCKED-AMR	-	amr-asks.sh:Item 4	relay note, no product code; owner decision: close as process row
 D-COPYNAME	CODED	223eea3e1	app/backend/lib/sourceAccess.js:247	collision refusal before any copy; separator kept, pinned by older tests
 REQ-165	BLOCKED-RUN	-	app/frontend/src/lib/qualityBarWording.js:3	one function already words the count on every page; only a live read-back proves it
 REQ-222	BLOCKED-RUN	-	app/agent/tests/unit/v146_lakebase_build_test.py:1058	test already blocks socket and DNS; no code change left, full-suite run pending
 REQ-129	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:5755	FIRED line already shows generated and repaired counts; only a live run proves it
 D-208	BLOCKED-RUN	-	app/agent/tests/unit/req208_value_at_stake_test.py:15	no old phrase left in any source and the guard test exists; nothing to code
 D-EARLYWALK	BLOCKED-RUN	-	CLAUDE.md:84	release-process choice to start walks early, no product code can satisfy it
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+
+for r in 1056 1057 1058 1059 1063 1064
+REQ-1056	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
+REQ-1057	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
+REQ-1058	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
+REQ-1059	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
+REQ-1063	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
+REQ-1064	BLOCKED-AMR	-	amr-asks.sh:Item 5	coordinator beat note, no product code; owner decision: close as process row
