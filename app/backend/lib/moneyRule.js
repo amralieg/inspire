@@ -131,7 +131,7 @@ function moneyRuleProblems(rule) {
   if (!PER.includes(per)) problems.push(`per is one of ${PER.join(', ')}`);
   if (per === 'group' && (typeof rule.group_column !== 'string' || !COLUMN.test(rule.group_column))) problems.push('per group needs group_column, the plain column name that identifies each group');
   if (mode === 'convert') problems = problems.concat(rateProblems(rule));
-  if (rule.rule === 'gains' && !isPlain(rule.sign)) problems.push('gains needs a sign: the column whose positive values are gains, or the status value that marks a gain');
+  if (rule.rule === 'gains' && !isPlain(rule.sign)) problems.push('Gains only needs a sign, so pick the column whose positive values are gains or the status value that marks a gain');
   if (rule.sign !== undefined) problems = problems.concat(signProblems(rule.sign));
   if (rule.value !== undefined) problems = problems.concat(valueProblems(rule.value));
   return problems;
