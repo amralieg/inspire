@@ -182,3 +182,8 @@ def gated_walk_gaps(next_walk, started, viewports):
     if set(viewports) != {"1440x900", "1280x800"}:
         gaps.append("both viewports not reviewed")
     return gaps
+
+
+def rc_walk_gaps(rcs, walks):
+    ok = {w["rc"] for w in walks if w.get("enforced") and w.get("result") == "PASS"}
+    return sorted(r for r in rcs if r not in ok)

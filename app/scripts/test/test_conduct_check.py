@@ -175,6 +175,12 @@ class T1367(unittest.TestCase):
         self.assertEqual(cc.gated_walk_gaps({"gate": "g"}, {"g"}, ["1440x900", "1280x800"]), [])
         self.assertEqual(len(cc.gated_walk_gaps({"gate": "g"}, set(), ["1440x900"])), 2)
 
+class T425(unittest.TestCase):
+    def test_every_rc_needs_a_pass_on_an_enforced_workspace(self):
+        walks = [{"rc": "rc.7", "enforced": True, "result": "PASS"}, {"rc": "rc.8", "enforced": False, "result": "PASS"}, {"rc": "rc.9", "enforced": True, "result": "FAIL"}]
+        self.assertEqual(cc.rc_walk_gaps(["rc.7", "rc.8", "rc.9", "rc.10"], walks), ["rc.10", "rc.8", "rc.9"])
+        self.assertEqual(cc.rc_walk_gaps(["rc.7"], walks), [])
+
 
 if __name__ == "__main__":
     unittest.main()
