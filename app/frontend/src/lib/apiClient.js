@@ -69,6 +69,10 @@ async function send(url, init, { retry = false } = {}) {
   }
 }
 
+const WIZARD_KEY = 'inspire.wizardOpen';
+export const markWizardOpen = (open) => { try { if (open) globalThis.sessionStorage?.setItem(WIZARD_KEY, '1'); else globalThis.sessionStorage?.removeItem(WIZARD_KEY); } catch { return; } };
+export const wizardOpenAfterReload = () => { try { return globalThis.sessionStorage?.getItem(WIZARD_KEY) === '1'; } catch { return false; } };
+
 export function makeApiFetch({ token, databricksHost, showcase = '' } = {}) {
   // raise: false for a check or probe that shows its own refusal inline, so the App-level dialog does not open over it.
   // A read is tried once more when it gets no answer; a write never is. RC3-W2b-04: { method, body } make it a write (the wizard's run check is a POST).

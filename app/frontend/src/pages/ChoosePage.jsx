@@ -16,7 +16,7 @@ import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
-import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiFetch, requestHeaders, responseError, markWizardOpen, wizardOpenAfterReload } from '../lib/apiClient';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, runsByValue, latestRunIds, runBusiness } from '../lib/reviewFigures';
@@ -178,7 +178,8 @@ function getListRowOverview(session) {
 }
 
 export default function ChoosePage({ settings, update, onNoData, onDemo, demo = null, onLaunched, onViewResults, onOpenBuild }) {
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(wizardOpenAfterReload);
+  useEffect(() => { markWizardOpen(wizardOpen); return () => markWizardOpen(false); }, [wizardOpen]);
   const { token, databricksHost, warehouseId, inspireDatabase, showcase = '' } = settings;
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
