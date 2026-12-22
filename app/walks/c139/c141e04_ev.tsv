@@ -116,3 +116,9 @@ REQ-0828	CODED	09f2140c1	app/scripts/coord_conduct_check.py:14	Check flags faili
 REQ-0829	CODED	a97f2c59f	app/scripts/coord_conduct_check.py:17	Check flags waiting builders naming no run awaited
 REQ-0830	CODED	50d0c517a	app/scripts/coord_conduct_check.py:20	Check flags freeze without family rate or new builders
 REQ-0848	CODED	ae44a0bc6	app/scripts/coord_conduct_check.py:27	Check flags stalled dev lacking dispatch list deadlines
+REQ-1224	CODED	760e6e59a	app/scripts/coord_conduct_check.py:29	Check flags referenced ids lacking a ledger row
+REQ-1226	CODED	ba67d291e	app/scripts/coord_conduct_check.py:32	Check flags undeletable scratch apps missing an amr-asks step
+REQ-1242	CODED	10ee1f24c	app/scripts/coord_conduct_check.py:35	Check flags live confirm walks before green CI
+REQ-1244	CODED	ab1d1ef36	app/scripts/coord_conduct_check.py:38	Check flags done walks naming no build or dev status
+REQ-1245	CODED	5ddcbbde6	app/scripts/coord_conduct_check.py:42	Check flags idle open builders and unfilled slots
+REQ-1250	CODED	2fe61926b	app/scripts/coord_conduct_check.py:47	Check flags merges lacking Opus review or green CI
