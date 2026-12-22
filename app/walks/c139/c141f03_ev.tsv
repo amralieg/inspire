@@ -39,3 +39,4 @@ REQ-0938	BLOCKED	643e2abb97	-	-	-	-	BLOCKED: post status messages to the Governo
 REQ-0942	BLOCKED	b6493ad7a5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep 6 routine; no product code path; ledger already DONE
 REQ-0979	BLOCKED	59917b11c5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
 REQ-0987	BLOCKED	81b9fa67d8	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
+REQ-1025	BLOCKED	983070c522	-	-	-	-	BLOCKED: coordinator SELFWAKE scout sweep of live builders; no product code path
