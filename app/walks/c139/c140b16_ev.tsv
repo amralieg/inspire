@@ -41,7 +41,6 @@ D-REDACT	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_
 D-TEST14	BLOCKED-AMR	none	none	coordinator process decision (14:00 test build is a scratch install, two scratch Apps) with no source to cite; owner must accept that it needs no code evidence
 D-TRIAGE	BLOCKED-AMR	none	none	coordinator triage decision with no source; REQ-207 Agent design waits on Amr (rc3)
 REQ-276	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/lib/ucPermissionErrors.js:73	frontend never writes a GRANT itself, the statements come only from the Permission Required payload; pinned by app/backend/test/c47pin_req276.test.js:25
-D-WHERE	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/pages/ImplementWizard.jsx:2764	the Apps list renders only when joined or no open choices
 D-FIT	BLOCKED-RUN	e1778eafdd8e77393bd25caaed744ac289bfee19	app/frontend/src/pages/ImplementWizard.jsx:2766	needs a 1280x800 live walk of REQ-002 Where it lives; the overflow-y-auto panel at this line is the Apps list, the place list panel itself was not located
 REQ-1056	BLOCKED-AMR	none	none	coordinator SELFWAKE sweep (REQ-0894), a process action with no source in app/; grep finds no code for it; owner must accept that it needs no code evidence
 REQ-1072	BLOCKED-AMR	none	none	coordinator SELFWAKE sweep (REQ-0894), a process action with no source in app/; grep finds no code for it; owner must accept that it needs no code evidence
@@ -65,7 +64,6 @@ REQ-1049	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1371	coordinator SELFWAKE
 REQ-1050	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1372	coordinator SELFWAKE sweep (REQ-0894) is a session routine with no implementing source in the repo (git grep selfwake finds only docs); owner decides whether to mark the row OUT as process-only
 REQ-1046	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1368	governor directive on coordinator conduct (beat file, walk deadline, builder cap) has no implementing source in the repo; owner decides whether to mark the row OUT as process-only
 REQ-0852	CODED	23defab18b3d87a9a0b87db7eecfeb119e02b142	app/agent/agent/inspire_lib.py:24908	the App's requirements.txt carries exactly the two runtime packages fastapi and uvicorn (IMPLEMENT_APP_RUNTIME_PACKAGES, written by implement_app_requirements at lines 24911-24915); pinned by req0852_app_requirements_two_packages_test.py; line number is at HEAD 65e4f7d38
-REQ-0853	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1178	a conditional merge instruction to the coordinator (merge datastep at 15:00Z if CI new=0) with no implementing source; the owner decides whether to mark the row OUT as process-only
 REQ-0854	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1179	a conditional merge instruction to the coordinator (merge MVP if CI new=0) with no implementing source; the owner decides whether to mark the row OUT as process-only
 REQ-1042	CODED	f866ecb1e18dee8d5c403345d0a6aa47c2dd41dd	app/scripts/ledger_publish.py:195	find_catalog_literals returns every three-part name or catalog field in a text, and req1042_reports_catalog_literal_test.py runs it over every file under reports/ and fails on a hit; line number is at HEAD 65e4f7d38
 REQ-1116	CODED	0f84dce40b14a1fcbbd5c3e5ee5a01cc81e2fddb	app/scripts/grant_walk_identity.py:12	APP_READ now carries USE CATALOG, USE SCHEMA, SELECT and READ METADATA and app_grant_plan grants all four to the App principal, so the Build MVP source check no longer refuses on a missing READ METADATA; pinned by req1116_grant_walk_identity_test.py
@@ -137,3 +135,15 @@ REQ-0939	CODED	2103fc4718bc6d2de771ce4a041ba76435d72c0d	app/scripts/beat_check.p
 REQ-0941	CODED	1f117dfc87c391e5d8be6e88ebc121cc6141ff55	app/scripts/beat_check.py:33	beat check flags sweep gap over 12 minutes
 REQ-0942	CODED	6d529afca4109d0322b083d38f69dff71d1f8c51	app/scripts/beat_check.py:38	beat check flags skipped sweep number
 REQ-0945	CODED	53a16cea7890bdd57c66aa138ad53b06283df511	app/scripts/beat_check.py:43	beat check flags sweep with no time
+D-SIZE	CODED	2691e4e41fc8a48976302b5e0a2d3a42cf684137	app/scripts/notebook_budget.py:8	notebook size guard keeps headroom under import cap
+D-SL-5A	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:72098	uninstall deletes build launcher jobs; existing code and test
+D-WHERE	CODED	4fc495e784c4430525bae72c95d1898381648e40	app/backend/implementRoutes.js:1931	submit refuses Gains only without sign; apps list gated on join
+REQ-015	CODED	752d0ba5ce7b4e71c47b8f2ed4dc958a48438e7c	app/frontend/src/components/ui/PageHeader.jsx:20	section header help icon opens its tour
+REQ-019	CODED	a0e18cbd0e1281a42912452b73b7ce3e960fee3e	app/frontend/src/lib/implementControl.js:206	card link labels for every built asset, guarded by test
+REQ-022	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:23192	publish gate refuses MVP reads of unselected columns or rows
+REQ-027	CODED	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/backend/lib/reviewFigures.js:94	portfolio ranks latest run per business across all runs
+REQ-045	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:26505	add-column vibe check passes when column shown; existing test
+REQ-0815	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:59	check flags merged claim without dev sha
+REQ-0818	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:63	check flags builder DONE without sha
+REQ-0843	CODED	90ec8d131b666ca66d001397a55f4c9410c749e7	app/backend/server.js:2019	SHOW SCHEMAS uses remaining deadline, not fresh budget
+REQ-0853	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:67	check flags conditional merge without new count
