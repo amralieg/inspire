@@ -31,3 +31,7 @@ def idle_action(idle_minutes, has_result, threshold):
     if idle_minutes < threshold:
         return "keep"
     return "close" if has_result else "close_and_redispatch"
+
+
+def weakened_checks(old, new, ruled):
+    return [k for k, v in old.items() if new.get(k) != v and k not in ruled]
