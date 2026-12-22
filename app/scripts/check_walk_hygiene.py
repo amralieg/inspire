@@ -6,6 +6,7 @@
 Exit 0 when nothing is flagged, 1 when any rule flags a record (one line each).
 """
 import argparse
+import glob
 import json
 import sys
 
@@ -79,10 +80,16 @@ def flagged(data):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data", required=True)
+    ap.add_argument("--data", action="append", default=[])
+    ap.add_argument("--glob")
     args = ap.parse_args(argv)
-    with open(args.data) as f:
-        found = flagged(json.load(f))
+    paths = args.data + (sorted(glob.glob(args.glob)) if args.glob else [])
+    if not paths and not args.glob:
+        ap.error("--data or --glob required")
+    found = []
+    for path in paths:
+        with open(path) as f:
+            found += flagged(json.load(f))
     for line in found:
         print(line)
     return 1 if found else 0

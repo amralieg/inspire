@@ -97,6 +97,12 @@ function failureStatus(err, fallback = 500) {
 const INTERNAL_TABLE = /(?:`[^`]+`\.){0,2}`?__inspire_[a-z_]+`?/g;
 const plainTables = (message) => (typeof message === 'string' ? message.replace(INTERNAL_TABLE, 'the Inspire run history') : message);
 
+const plainErrors = (req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body) => json(body && typeof body === 'object' && typeof body.error === 'string' ? { ...body, error: plainTables(body.error) } : body);
+  next();
+};
+
 function failureBody(res, message, denial) {
   const permission = errorPermission((res && res.req) || {}, denial || message);
   return { error: plainTables(message), ...(permission ? { permissions: [permission] } : {}) };
@@ -117,4 +123,4 @@ function sessionRefusalText(hidden) {
   return h.message || SESSION_UNCHECKED;
 }
 
-module.exports = { SESSION_REFUSAL, sessionRefusalText, deniedObjectOf, permissionFor, errorPermission, failureBody, plainTables, sendFailure, accessDenied, failureStatus };
+module.exports = { SESSION_REFUSAL, sessionRefusalText, deniedObjectOf, permissionFor, errorPermission, failureBody, plainTables, plainErrors, sendFailure, accessDenied, failureStatus };

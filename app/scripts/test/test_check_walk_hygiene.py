@@ -1,6 +1,6 @@
-import os, sys, unittest
+import json, os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, build_not_dev, weakened_check, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import main, flagged, build_not_dev, weakened_check, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -77,3 +77,20 @@ class WalkHygiene(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HygieneGate(unittest.TestCase):
+    def run_gate(self, record):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "walks", "c1"))
+            with open(os.path.join(d, "walks", "c1", "hygiene.json"), "w") as f:
+                json.dump(record, f)
+            return main(["--glob", os.path.join(d, "walks", "*", "hygiene.json")])
+
+    def test_gate_fails_on_a_bad_record(self):
+        self.assertEqual(self.run_gate({"walks": [{"id": "w1", "state": "WAITING"}]}), 1)
+
+    def test_gate_passes_a_clean_record_and_no_records(self):
+        self.assertEqual(self.run_gate({"walks": []}), 0)
+        self.assertEqual(main(["--glob", "/nonexistent/*/hygiene.json"]), 0)

@@ -6,3 +6,5 @@ cd "$(dirname "$0")/.."
 node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
+# D-G46-8: every walk record under walks/*/hygiene.json must pass the walk hygiene rules.
+python3 scripts/check_walk_hygiene.py --glob 'walks/*/hygiene.json'

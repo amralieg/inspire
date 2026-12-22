@@ -127,6 +127,7 @@ const { generationFolder } = require('../frontend/src/lib/workspaceLinks.js');
 const { createPlaceSql, quotedIdent } = require('../frontend/src/lib/tableName.js');
 
 const app = express();
+app.use(PM_ERROR.plainErrors);
 app.use(crossSiteGuard);
 const routePolicy = RP.createRoutePolicy({
   enforce: () => policyEnforced(),
