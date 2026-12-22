@@ -15,7 +15,8 @@ const brokenButtons = (jsx) => {
   const custom = jsx.match(/const BUILD_CUSTOM_BUTTON = '[^']*'/);
   if (!custom || /bg-primary-solid/.test(custom[0])) out.push('Build custom is highlighted or missing');
   const at = jsx.indexOf('const buildNow = async');
-  const body = at < 0 ? '' : jsx.slice(at, at + 2600);
+  const end = at < 0 ? -1 : jsx.indexOf('\n  };', at); // the function ends at its closing brace, however long it grows
+  const body = end < 0 ? '' : jsx.slice(at, end);
   if (!/\/api\/inspire\/implement\/submit/.test(body)) out.push('Build Now does not submit');
   if (/onBuildCustom/.test(body)) out.push('Build Now opens the wizard');
   if (!/data-build-custom=\{row\.id\} onClick=\{\(\) => onBuildCustom\(/.test(jsx)) out.push('Build custom does not open the wizard');
