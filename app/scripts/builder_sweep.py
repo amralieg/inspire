@@ -63,3 +63,7 @@ LIVE_TARGET = 14
 
 def open_slots(builders, now, target=LIVE_TARGET):
     return max(0, target - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+
+
+def refill_plan(builders, now):
+    return {"close": finished(builders, now), "open": open_slots(builders, now), "target": LIVE_TARGET}
