@@ -229,8 +229,13 @@ def not_caused_merge_violations(state):
     return bad
 
 
+def sha_on_origin_dev(sha, repo=None):
+    import subprocess
+    return subprocess.run(['git', '-C', repo or '.', 'merge-base', '--is-ancestor', sha, 'origin/dev'], capture_output=True).returncode == 0
+
+
 def unproven_already_fixed(state):
-    return [f"{r.get('id')} reports no code change needed but {r.get('sha') or 'no sha'} is not on origin/dev" for r in state.get('no_change_reports', []) if not (r.get('sha') and r.get('sha_on_dev'))]
+    return [f"{r.get('id')} reports no code change needed but {r.get('sha') or 'no sha'} is not on origin/dev" for r in state.get('no_change_reports', []) if not (r.get('sha') and (r['sha_on_dev'] if r.get('sha_on_dev') is not None else sha_on_origin_dev(r['sha'], r.get('repo'))))]
 
 
 def done_reports_unproven(state):
