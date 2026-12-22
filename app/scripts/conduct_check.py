@@ -213,3 +213,15 @@ def selfwake_gaps(report, actions):
     return gaps
 
 CHECKS["REQ-1079"] = selfwake_gaps
+
+def handshake_gaps(received):
+    gaps = []
+    if not received.get("received"):
+        gaps.append("no RECEIVED handshake")
+    if received.get("counts") != received.get("handoff_counts"):
+        gaps.append("HANDOFF counts do not match")
+    if not received.get("go_sent"):
+        gaps.append("GO not sent")
+    return gaps
+
+CHECKS["REQ-1082"] = handshake_gaps

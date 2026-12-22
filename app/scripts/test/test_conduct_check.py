@@ -193,6 +193,12 @@ class T1079(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1079", rep, {"b1"}), ["no action on b2"])
         self.assertEqual(cc.run("REQ-1079", {"act": [], "stalled": [], "paused": ["b3"]}, set()), ["paused: b3"])
 
+class T1082(unittest.TestCase):
+    def test_received_handshake_needs_matching_counts_and_go(self):
+        ok = {"received": True, "counts": {"live": 3}, "handoff_counts": {"live": 3}, "go_sent": True}
+        self.assertEqual(cc.run("REQ-1082", ok), [])
+        self.assertEqual(cc.run("REQ-1082", dict(ok, handoff_counts={"live": 4}, go_sent=False)), ["HANDOFF counts do not match", "GO not sent"])
+
 
 if __name__ == "__main__":
     unittest.main()
