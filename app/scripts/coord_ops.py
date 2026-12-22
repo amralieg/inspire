@@ -71,3 +71,7 @@ def unacted_reports(reports, acted):
 
 def sweep_overdue(last_sweep, now, period=600):
     return now - last_sweep > period
+
+
+def sweep_model_problem(model):
+    return [] if "haiku" in model else [f"sweep ran on {model}, must be haiku"]
