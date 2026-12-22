@@ -21,8 +21,13 @@ def waiting_without_run(data):
             for w in data.get("walks", []) if w.get("state") == "WAITING" and not w.get("run_id")]
 
 
+def go_without_cron(data):
+    return [f"REQ-1384 relay {r['id']} was acknowledged GO but has no cron or watchers"
+            for r in data.get("relays", []) if r.get("go_ack") and not (r.get("cron_id") and r.get("watchers"))]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron]
 
 
 def flagged(data):

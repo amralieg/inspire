@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -18,6 +18,13 @@ class WalkHygiene(unittest.TestCase):
         out = waiting_without_run(data)
         self.assertEqual(len(out), 1)
         self.assertIn("w1", out[0])
+
+    def test_go_needs_cron_and_watchers(self):
+        # REQ-1384: a GO relay is acted on only when its cron and watchers exist.
+        data = {"relays": [{"id": "r1", "go_ack": True}, {"id": "r2", "go_ack": True, "cron_id": "c", "watchers": ["w"]}, {"id": "r3"}]}
+        out = go_without_cron(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("r1", out[0])
 
 
 if __name__ == "__main__":
