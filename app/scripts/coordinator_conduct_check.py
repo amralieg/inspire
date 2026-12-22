@@ -155,6 +155,13 @@ def rollover_unreceived(state):
     return [f"rollover to {r.get('to')} has no RECEIVED reply" for r in state.get('rollovers', []) if not r.get('received')]
 
 
+def briefs_held_while_short(state):
+    held = state.get('briefs_held_on_runs', 0)
+    if held > 0 and state.get('live_builders', 14) < state.get('refill_target', 14):
+        return [f"{held} briefs held on runs while {state.get('live_builders')} builders live, refill target {state.get('refill_target', 14)}"]
+    return []
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -216,6 +223,8 @@ def main(argv=None):
         bad += [f'REQ-1261 {v}' for v in exhausted_briefs_unscouted(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1270 {v}' for v in rollover_unreceived(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1274 {v}' for v in briefs_held_while_short(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

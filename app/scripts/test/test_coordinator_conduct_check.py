@@ -229,3 +229,13 @@ class Rollover1270(unittest.TestCase):
 
     def test_a_received_rollover_passes(self):
         self.assertEqual(cli({'rollovers': [{'to': 'C85', 'received': True}]})[0], 0)
+
+
+class Held1274(unittest.TestCase):
+    def test_briefs_held_on_runs_while_below_target_is_flagged(self):
+        code, out = cli({'live_builders': 13, 'briefs_held_on_runs': 6})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1274 6 briefs held on runs while 13 builders live, refill target 14', out)
+
+    def test_full_roster_with_held_briefs_passes(self):
+        self.assertEqual(cli({'live_builders': 14, 'briefs_held_on_runs': 6})[0], 0)
