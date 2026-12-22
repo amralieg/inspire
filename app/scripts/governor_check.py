@@ -261,3 +261,12 @@ def stalled_dev_violations(dev_commit_times, deadline, now, dispatch_list):
     if not dispatch_list:
         return [f"dev has no new commit by {deadline} and no dispatch list was sent"]
     return [f"dispatch {d.get('id')}: no deadline" for d in dispatch_list if not d.get("deadline")]
+
+
+def idle_session_violations(sessions, now, limit_min=30):
+    out = []
+    for s in sessions:
+        if (_t(now) - _t(s["last_active"])).total_seconds() < limit_min * 60 or s.get("closed") and s.get("result_read") and (s.get("redispatched") or s.get("slot_reused")):
+            continue
+        out.append(f"{s['id']}: idle {int((_t(now) - _t(s['last_active'])).total_seconds() // 60)} min, result read, closed and work re-dispatched or slot reused not all done")
+    return out
