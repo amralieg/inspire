@@ -1,6 +1,6 @@
-REQ-1544	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPanel.jsx:29	Rename already built; needs live walk
-REQ-1545	BLOCKED-AMR	-	-	Ask sentence cut off; Amr must finish the use case ID instruction
-REQ-1546	BLOCKED-RUN	-	app/frontend/src/pages/MonitorPage.jsx:1	More menu already removed; needs live walk
-REQ-1547	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:42111	Strict dedupe built with tests; needs live run
-REQ-1548	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:43595	Strict scoring built with tests; needs live run
-REQ-1549	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:42033	Strict filters built with tests; needs live run
+REQ-1226	BLOCKED-AMR	-	-	Deleting scratch App was denied; Amr must approve deletion
+REQ-1242	BLOCKED-RUN	-	app/backend/lib/genieJobGuard.js:1	Fit-check fix lives outside this branch; needs confirm walk
+REQ-1244	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:1	Wizard walk result row; needs live walk, no code
+REQ-1245	BLOCKED-AMR	-	-	Governor ops directive, no product code; Amr to mark OUT
+REQ-1250	BLOCKED-AMR	-	-	Review-and-merge directive, no product code; Amr to mark OUT
+REQ-1264	BLOCKED-AMR	-	-	Beat-and-merge directive, no product code; Amr to mark OUT
