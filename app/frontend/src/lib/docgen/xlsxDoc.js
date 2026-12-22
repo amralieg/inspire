@@ -17,7 +17,13 @@ const BANDS = [[9, 'Ultra high', 'D9F2E4', '14663D'], [8, 'Very high', 'E8F5D9',
 const bandOf = (score) => (Number.isFinite(score) ? BANDS.find(([min]) => score >= min) : null);
 const quote = (v) => String(v).replace(/"/g, '""');
 // A link cell is a HYPERLINK formula with its text as the cached result: Excel and Sheets draw it as a link, and the cell reads as its text.
-const link = (url, label) => (url ? { value: { formula: `HYPERLINK("${quote(url)}","${quote(label)}")`, result: String(label) }, font: LINK } : { value: String(label) });
+// REQ-555: Excel reads no text longer than 255 characters in a formula, so a longer address or label is a plain cell hyperlink instead.
+const FORMULA_TEXT_MAX = 255;
+export const link = (url, label) => {
+  if (!url) return { value: String(label) };
+  if (String(url).length > FORMULA_TEXT_MAX || String(label).length > FORMULA_TEXT_MAX) return { value: { text: String(label), hyperlink: String(url) }, font: LINK };
+  return { value: { formula: `HYPERLINK("${quote(url)}","${quote(label)}")`, result: String(label) }, font: LINK };
+};
 const lines = (items) => (items || []).join('\n');
 // RC11K3-K12-01: a money cell is the shared value text (moneyText), never a raw number that Excel shows as 1.3E+21.
 const yearOf = (u, n, m) => { const y = (u.value?.yearly || []).find((x) => Number(x.year) === n); return y && Number.isFinite(Number(y.likely)) ? moneyText(u.value.currency, Number(y.likely), m?.language) : null; };
