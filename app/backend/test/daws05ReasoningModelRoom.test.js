@@ -80,3 +80,32 @@ test('a model that never finishes is still reported as no usable review, never a
   assert.match(String(got.data.plan.review.reason), /gave no usable review/);
   assert.equal(got.data.plan.review.approved, false);
 });
+
+const replyFor = (kind, choice) => ({ path: p, body }) => {
+  if (!p.endsWith('/chat-new/invocations')) return undefined;
+  const first = String(body.messages[0].content);
+  const asked = /^You anchor/.test(first) ? 'anchor' : /^You review/.test(first) ? 'review' : /value rule|directive/i.test(first) ? 'describe' : 'plan';
+  if (asked === kind) return [{ choices: [choice] }, 200];
+  return reasoningModel([])({ path: p, body });
+};
+
+test('a review cut off at the token limit names that real reason, not only "no usable review"', async () => {
+  const got = await casePlan(replyFor('review', { finish_reason: 'length', message: { content: '{"appro' } }));
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.plan.review.approved, false);
+  assert.match(String(got.data.plan.review.reason), /cut off at the token limit/);
+});
+
+test('a review that finished but is not the asked JSON names that real reason', async () => {
+  const got = await casePlan(replyFor('review', { finish_reason: 'stop', message: { content: 'Looks fine to me.' } }));
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.plan.review.approved, false);
+  assert.match(String(got.data.plan.review.reason), /not the JSON it was asked for/);
+  assert.doesNotMatch(String(got.data.plan.review.reason), /cut off/);
+});
+
+test('a plan cut off at the token limit names that real reason', async () => {
+  const got = await casePlan(replyFor('plan', { finish_reason: 'length', message: { content: '{"case_noun": "or' } }));
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.match(String(got.data.plan.model_reason), /cut off at the token limit/, JSON.stringify(got.data.plan).slice(0, 300));
+});

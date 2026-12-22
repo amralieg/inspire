@@ -3040,7 +3040,7 @@ function registerImplementRoutes(app, deps) {
     if (!asked.got) return without(asked.reason);
     const plan = VCP.planFrom(asked.got.data, columns, groupBy, counted ? Number(counted.records) || 0 : null);
     const usable = plan.drivers.some((d) => d.on) || plan.metrics.length || plan.case_filter || plan.case_noun !== 'record';
-    return usable ? { ...VCP.withKindOn(plan, useCase), model: asked.endpoint } : without('The model reply was not a usable plan.');
+    return usable ? { ...VCP.withKindOn(plan, useCase), model: asked.endpoint } : without(`The model reply was not a usable plan: ${VR.unusableWhy(asked.got.data)}.`);
   }
 
   // REQ-472 (a): the anchor, one model call before the plan; null when the model gives none (the generic range is used then).
@@ -3058,7 +3058,7 @@ function registerImplementRoutes(app, deps) {
     const asked = await askChatModelOnce(req, VR.reviewMessages({ useCase, businessName: useCase.business_name, anchor, amount, drivers: VR.onDriversOf(plan) }), FB.JSON_ANSWER_MAX_TOKENS);
     if (!asked.got) return { failed: asked.reason };
     const got = VR.reviewFrom(asked.got.data);
-    return got ? { ...got, model: asked.endpoint } : { failed: 'The AI reviewer gave no usable review.' };
+    return got ? { ...got, model: asked.endpoint } : { failed: `The AI reviewer gave no usable review: ${VR.unusableWhy(asked.got.data)}.` };
   }
 
   // FX-34 (D5): the use case the plan is for (name, statement, business value). Unreadable: the id alone, so the plan is still its own.

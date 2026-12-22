@@ -134,6 +134,9 @@ function reviewFrom(data) {
   return { approved: got.approved, amount: Number.isFinite(amount) && amount >= 0 ? amount : null, reason: text(got.reason, 300) };
 }
 
+const unusableWhy = (data) => ((data && data.stop_reason === 'max_tokens') || ((data && data.choices) || []).some((c) => c && c.finish_reason === 'length')
+  ? 'its answer was cut off at the token limit before the JSON ended' : 'its answer was not the JSON it was asked for');
+
 // The ON drivers of a plan with their estimate inputs, for the review prompt.
 const onDriversOf = (plan) => (plan.drivers || []).filter((d) => d.on).map((d) => ({ label: d.label, inputs: d.asks.filter((a) => a.source === 'estimate').map((a) => ({ label: a.label, default: a.default })) }));
 
@@ -200,4 +203,4 @@ function savedReviewOf(answerRows, versionOf) {
   return r && typeof r === 'object' && r.scales ? { ai_checked: Boolean(r.ai_checked), reason: text(r.reason, 300), scales: r.scales } : null;
 }
 
-module.exports = { RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, onDriversOf, agrees, round2 };
+module.exports = { RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, unusableWhy, onDriversOf, agrees, round2 };
