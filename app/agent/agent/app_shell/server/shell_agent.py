@@ -952,9 +952,9 @@ def counted_line(genie: list, question: str = "", scope=None) -> str:
     if not genie:
         return sample_line(scope) if COUNT_ASK.search(str(question or "")) else ""
     last = genie[-1] or {}
-    scope = last.get("scope") or {}
-    if read_sample([last]) and scope.get("scope") not in (None, "", "all"):
-        return sample_line(scope)
+    sampled = next((g for g in reversed(genie) if read_sample([g]) and ((g or {}).get("scope") or {}).get("scope") not in (None, "", "all")), None)
+    if sampled is not None:
+        return sample_line(sampled["scope"])
     named = FROM_TABLE.search(str(last.get("sql") or ""))
     label = plain_name(named.group(1).replace("`", "")) if named else ""
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."

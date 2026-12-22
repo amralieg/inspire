@@ -50,3 +50,10 @@ def test_a_non_count_answer_from_the_page_context_gets_no_scope_line():
 def test_an_all_rows_scope_adds_no_sample_line_without_a_genie_call():
     out = shell_agent.finish_text("There are 9 trips.", "How many trips are there?", scope={"scope": "all", "table": SOURCE})
     assert "Counted over" not in out, out
+
+
+def test_an_earlier_sampled_call_still_names_the_sample_when_the_last_call_read_the_whole_source():
+    sampled = {"sql": "SELECT COUNT(*) FROM cat_a._inspire.trips_scored", "rows": [], "scope": SCOPE}
+    whole = {"sql": f"SELECT COUNT(*) FROM {SOURCE}", "rows": [], "scope": SCOPE}
+    out = shell_agent.finish_text("There were 4 trips.", "How many trips?", genie=[sampled, whole])
+    assert out.endswith("Counted over the first-run sample of 1,000 records."), out
