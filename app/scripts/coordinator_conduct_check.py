@@ -175,6 +175,21 @@ def beat_without_dispatch(state):
     return []
 
 
+def governor_07_violations(state):
+    bad = []
+    for b in state.get('merge4green', []):
+        if b.get('ff_dev') and not b.get('full_ci'):
+            bad.append(f"{b.get('branch')} fast-forwarded to dev without a full CI run on merge4green")
+    stamps = [datetime.fromisoformat(t) for t in state.get('beat_times', [])]
+    for a, b in zip(stamps, stamps[1:]):
+        if (b - a).total_seconds() > 1800:
+            bad.append(f"beat gap {a.isoformat()} -> {b.isoformat()} over 30 minutes")
+    for e in state.get('non_admin_403s', []):
+        if not e.get('logged'):
+            bad.append(f"non-admin 403 on {e.get('path')} not logged")
+    return bad
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -242,6 +257,8 @@ def main(argv=None):
         bad += [f'REQ-1274 {v}' for v in waiting_not_relayed_to_successor(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1280 {v}' for v in beat_without_dispatch(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1282 {v}' for v in governor_07_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

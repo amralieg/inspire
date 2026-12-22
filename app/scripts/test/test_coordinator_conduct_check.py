@@ -260,3 +260,25 @@ class CronBeat1280(unittest.TestCase):
 
     def test_a_dispatch_passes(self):
         self.assertEqual(cli({'cron_beat': True, 'live_builders': 13, 'ready_briefs': 6, 'builder_target': 13, 'dispatched_this_beat': 1})[0], 0)
+
+
+class Governor1282(unittest.TestCase):
+    def test_each_governor_clause_is_flagged(self):
+        code, out = cli({
+            'merge4green': [{'branch': 'lane/a', 'ff_dev': True, 'full_ci': False}, {'branch': 'lane/b', 'ff_dev': True, 'full_ci': True}],
+            'beat_times': ['2026-12-15T16:00:00+00:00', '2026-12-15T16:45:00+00:00'],
+            'non_admin_403s': [{'path': '/api/x', 'logged': False}, {'path': '/api/y', 'logged': True}],
+        })
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1282 lane/a fast-forwarded to dev without a full CI run on merge4green', out)
+        self.assertIn('REQ-1282 beat gap 2026-12-15T16:00:00+00:00 -> 2026-12-15T16:45:00+00:00 over 30 minutes', out)
+        self.assertIn('REQ-1282 non-admin 403 on /api/x not logged', out)
+        self.assertNotIn('lane/b', out)
+        self.assertNotIn('/api/y', out)
+
+    def test_compliant_state_passes(self):
+        self.assertEqual(cli({
+            'merge4green': [{'branch': 'lane/b', 'ff_dev': True, 'full_ci': True}],
+            'beat_times': ['2026-12-15T16:00:00+00:00', '2026-12-15T16:30:00+00:00'],
+            'non_admin_403s': [{'path': '/api/y', 'logged': True}],
+        })[0], 0)
