@@ -87,3 +87,23 @@ test('REQ-096 an in-progress run card shows Not calculated in its value box, and
     await ui.close();
   }
 });
+
+test('REQ-096 a finished run card with no calculated value says Not calculated, not a lowercase "not calculated yet"', async () => {
+  const EMPTY = { totals: [], n: 0, n_calculated: 0, n_estimated: 0, n_measured: 0, n_none: 0, n_shared: 0, saved: [], kinds: [], n_mvps: 0 };
+  const ui = await openUi('app', { ...REVIEW_STATE }, '', { mount: (app) => {
+    app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
+    app.get('/api/showcase', (_req, res) => res.json({}));
+    app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(req.query.session_id ? TOTALS_ONE
+      : { runs: [{ session_id: '42', name: 'Acme', ...EMPTY, run_value: EMPTY }], all: EMPTY, truncated: false, cap: 20 }));
+  } });
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
+    const badge = page.locator('[data-run="42"] [data-run-value-state="not-calculated"]').first();
+    await badge.waitFor({ timeout: 20000 });
+    assert.equal((await badge.innerText()).trim(), 'Not calculated');
+  } finally {
+    await ui.close();
+  }
+});
