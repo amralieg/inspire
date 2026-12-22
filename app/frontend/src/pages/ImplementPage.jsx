@@ -1493,6 +1493,12 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               <Sparkles size={14} /> {VIBE_FEATURES_LABEL}
             </Button>
           )}
+          {buildAgain && onEdit && !protection && !dataStop && !stopped && !userCancel && latest?.status === 'failed' && (
+            <Button type="button" size="sm" variant="secondary" data-failure-scope="" disabled={locked} title={lockedReason || undefined}
+              onClick={() => { setFeatures(null); onEdit({ step: 'data' }, live); }}>
+              <Settings2 size={14} /> Change source or scope
+            </Button>
+          )}
           {onEdit && !unpublished && (
             <Button type="button" size="sm" variant={buildAgain ? 'secondary' : 'primary'} onClick={openSettings}>
               <Settings2 size={14} /> Change choices

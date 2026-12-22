@@ -798,7 +798,7 @@ export default function ImplementWizard({
         setMissingTables(missing);
         const focusBuild = buildOfFocus(focus) || remembered.current.choice || BUILD_STANDARD;
         const loadScope = { ...NO_SCOPE_STEPS, editing: Boolean(data.latest), build: focusBuild };
-        if (['review', 'summary', 'vibes', 'settings', 'app', 'app_pages', 'app_place', 'app_access', 'app_features', 'app_storage', 'app_look', 'run', 'measure', 'stake', 'money', 'fresh'].includes(focus?.step) || opensOnImpact(focus)) setStep(initialStepId(focus, 'mvp', next, loadScope));
+        if (['data', 'review', 'summary', 'vibes', 'settings', 'app', 'app_pages', 'app_place', 'app_access', 'app_features', 'app_storage', 'app_look', 'run', 'measure', 'stake', 'money', 'fresh'].includes(focus?.step) || opensOnImpact(focus)) setStep(initialStepId(focus, 'mvp', next, loadScope));
         // A remembered Standard choice while changing a built use case goes straight to Build.
         else if (!focus?.step && remembered.current.choice === BUILD_STANDARD && data.latest) setStep(SUMMARY_STEP.id);
         loadedSpec.current = next;
