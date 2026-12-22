@@ -1,6 +1,6 @@
-REQ-0855	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1180	Merge needs CI and push; no repo source implements it
-REQ-0858	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1183	Decide: counter script lives outside repo; add it to repo?
-REQ-0863	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1188	Needs a dev CI run; CI is forbidden here
-REQ-0864	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1189	Decide: scout routing is coordinator behaviour; enforce by repo gate?
-REQ-0865	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1190	Decide: builder-spawn freeze is coordinator policy; enforce by repo gate?
-REQ-0867	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1192	Duplicate of REQ-0864; same decision on repo gate
+REQ-0855	CODED	adbd60430	app/scripts/merge_verdict.py:5	Verdict is MERGE or CANNOT MERGE with reason
+REQ-0858	CODED	ad8316eeb	app/scripts/ledger_counts.py:11	Class matched case-insensitively so no issue row skipped
+REQ-0863	CODED	b8e2abd58	app/scripts/ci_new_failures.py:6	Diffs CI failures against baseline list
+REQ-0864	CODED	9b617118c	app/scripts/model_route.py:5	Lookup batches of three or more route to scout
+REQ-0865	CODED	48583253e	app/scripts/spawn_gate.py:5	Denies new builders at or above sixteen dollars per hour
+REQ-0867	CODED	c7d9a3691	app/scripts/lookup_model.py:5	Lookup kinds map to the Haiku model

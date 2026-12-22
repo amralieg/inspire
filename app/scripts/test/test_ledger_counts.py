@@ -4,7 +4,6 @@ from ledger_counts import issue_counts
 
 
 class LedgerCounts(unittest.TestCase):
-    # REQ-0858: lowercase "issue" rows were skipped, so Critical and High were under-reported.
     def test_lowercase_and_uppercase_class_both_counted(self):
         rows = [
             {"class": "issue", "severity": "Critical"},
