@@ -28,3 +28,4 @@ REQ-561	BLOCKED-RUN	-	app/frontend/src/lib/docgen/agentPdf.js:1004	Panel content
 REQ-568	BLOCKED-RUN	-	app/frontend/src/lib/resultsView.js:4	Overview tab replaces Assets; walk PASS recorded, no gap
 REQ-569	BLOCKED-RUN	-	app/backend/lib/showcase.js:238	AIx-UCx display layer exists; walk PASS recorded, no gap
 REQ-571	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPages.jsx:26	Orientation choice and infographics exist; walk PASS recorded
+REQ-181	PRESENT	e5c4836900	app/agent/agent/inspire_lib.py:28577 (caller :69463 drivers_optional=name=="app")	app/agent/tests/unit/c133h09_req181_test.py	FAIL-BEFORE: with implement_settle_drivers call removed, 3 failed 2 passed (Drivers chart by_rule refused after 3 Genie rounds)	PASS-AFTER: 5 passed	SELFCHECK REQ-181 a,b,c,d=yes (c: no new product commit, row already built; this commit is the evidence line only)
