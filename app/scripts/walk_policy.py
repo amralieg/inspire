@@ -54,3 +54,11 @@ def clean_walk(w):
 
 def clips(container_w, content_w):
     return content_w > container_w
+
+
+def merge_target(apps, install_id):
+    return [a["name"] for a in apps if a.get("created_by_install") == install_id]
+
+
+def foreign_page_tables(tables, principal):
+    return [t["name"] for t in tables if t.get("owner") not in (None, principal)]
