@@ -479,7 +479,6 @@ export function EffectCard({ page, data, filters, onPick }) {
               <p className="effect-range">Range {shown(cols.lower || cols.effect, row.lower)} to {shown(cols.upper || cols.effect, row.upper)}</p>
               <p className="effect-verdict" data-verdict={verdict.state}>{verdict.text}</p>
               <dl>
-                <div><dt>{cols.roi?.label || 'ROI'}</dt><dd>{shown(cols.roi || { format: 'percent' }, row.roi)}</dd></div>
                 {cols.incremental_value && <div><dt>{cols.incremental_value.label}</dt><dd>{shown(cols.incremental_value, row.incremental_value)}</dd></div>}
                 {cols.cost && <div><dt>{cols.cost.label}</dt><dd>{shown(cols.cost, row.cost)}</dd></div>}
               </dl>
