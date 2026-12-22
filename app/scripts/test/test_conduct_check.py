@@ -130,3 +130,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1026_report_missing_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "reports": [{"name": "a", "state": "done", "due": "2026-12-14T11:00:00Z"}, {"name": "b", "state": "blocked", "cause": "queue", "new_due": "2026-12-14T12:00:00Z", "due": "2026-12-14T11:00:00Z"}, {"name": "c", "state": "running", "due": "2026-12-14T12:00:00Z"}]}), [])
+
+    def test_req1027_idle_slots_unfilled_is_flagged(self):
+        beat = {"now": NOW, "open_rows": 4, "builders_wanted": 0, "hosts": [{"name": "w11", "idle_slots": 2}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("w11", " ".join(check(beat)))
+
+    def test_req1027_idle_slots_unfilled_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "open_rows": 0, "hosts": [{"name": "w11", "idle_slots": 2}]}), [])
