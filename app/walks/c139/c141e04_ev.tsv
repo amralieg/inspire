@@ -58,3 +58,15 @@ REQ-0955	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product
 REQ-0989	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
 REQ-0951	BLOCKED-RUN	-	-	conditional order to launch a parallel walk of REQ-800 on the scratch workspace; no code change, only a live walk run is left; owner decision also needed to mark it OUT as a process directive
 REQ-0953	BLOCKED-AMR	-	-	coordinator order to merge the infographic branch or hand it to a builder (git and dispatch step, no product source); owner decision needed to mark the row OUT as a process directive
+REQ-1182	BLOCKED-RUN	-	-	walk record only (W03 PASS on a scratch App, both viewports); no code change, only a signed-in live walk on an installed build can evidence it, and the cited scratch commit is not a pushed branch
+REQ-1186	BLOCKED-AMR	-	-	governor order to fill slots and post a feature count and ETA to the inbox, no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1219	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1220	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1221	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1247	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1248	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1251	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1263	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1266	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1268	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1271	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
