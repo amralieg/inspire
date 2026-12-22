@@ -151,3 +151,16 @@ def test_req1233_a_which_is_first_question_gets_a_line_not_a_table_of_five_rows(
 def test_req1233_a_list_question_still_gets_its_table():
     for q in ["Show a table of 5 customer records with their name, match score and status.", "List the top 5 records, which is first?", "Ranked?"]:
         assert "| Rank |" in shell_agent.finish_text(FIRST_TABLE, q), q
+
+
+def test_req1233_the_genie_panel_first_answer_is_a_line_when_the_question_asks_for_the_first_one(tmp_path):
+    from v223_genie_number_scope_test import GenieCounts
+
+    class FirstTable(GenieCounts):
+        def genie_message(self, space, conversation, message, row_limit=50):
+            return {"state": "done", "text": FIRST_TABLE, "sql": "", "question": "Which customer is first?",
+                    "columns": [], "rows": [], "truncated": False}
+
+    s, _ws, _made = agent_shell(tmp_path, ws=FirstTable(95))
+    status, msg = call(s, "GET", "genie/message", query={"page": "n01_u05", "conversation_id": "c1", "message_id": "m1"})
+    assert status == 200 and "|" not in msg["text"] and "Jimmy Cross" in msg["text"] and len(msg["text"]) < 300, msg["text"]
