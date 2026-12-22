@@ -40,6 +40,10 @@ RULES = {
         "trigger": r"\b(?:DONE|WAITING)\b",
         "needs": [("the relay recorded", r"\brecorded\b"), ("the session archived", r"\barchived\b"), ("the slot refilled", r"\brefilled\b")],
     },
+    "req1355": {
+        "trigger": r"\bidle\b",
+        "needs": [("the session adopted or closed", r"\b(?:adopted|closed)\b"), ("the dev merge ETA", r"\bETA\s*\d{1,2}:\d{2}Z")],
+    },
 }
 
 
