@@ -36,7 +36,7 @@ def load_inspire_lib(pin=INSPIRE_LIB_SHA256, name="inspire_lib.py"):
         data = handle.read()
     found = hashlib.sha256(data).hexdigest()
     if found != pin:
-        raise RuntimeError(f"{{name}} sha256 mismatch: the notebook pins {{pin}} but the file is {{found}}; integrity check failed")
+        raise RuntimeError(f"{{name}} sha256 mismatch: the notebook pins {{pin}} but the file at {{path}} is {{found}}; integrity check failed (a stale assets path: re-import the notebook and {{name}} from the same build)")
     exec(compile(data.decode("utf-8"), path, "exec"), globals())
 
 
