@@ -242,3 +242,15 @@ def test_walks_unrebuilt_after_script_fault():
         {"kind": "walk_report", "walk": "c", "status": "WAITING", "root_cause": "build"},
     ]
     assert cc.walks_unrebuilt_after_script_fault(events) == ["a"]
+
+
+def test_closed_without_ci_rebase_merge_walk():
+    events = [
+        {"kind": "ci_green", "row": "full"}, {"kind": "rebase_clean", "row": "full"},
+        {"kind": "merged", "row": "full"}, {"kind": "walked", "row": "full"},
+        {"kind": "row_closed", "row": "full"},
+        {"kind": "ci_green", "row": "part"}, {"kind": "merged", "row": "part"},
+        {"kind": "row_closed", "row": "part"},
+        {"kind": "row_closed", "row": "bare"},
+    ]
+    assert cc.closed_without_ci_rebase_merge_walk(events) == ["part", "bare"]

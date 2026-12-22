@@ -252,7 +252,20 @@ def walks_unrebuilt_after_script_fault(events):
             and e.get("root_cause") == "script_fault" and e.get("walk") not in rebuilt]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short, "REQ-0915": selfwake_not_scout, "REQ-0916": selfwake_halts_work, "REQ-0917": selfwake_gaps, "REQ-0926": incomplete_run_posts, "REQ-0929": shown_under_target, "REQ-1464": go_unacked, "D-1945": parked_merges, "D-2017": overlapping_suites, "D-2020": dispatch_under_load, "D-WALK": walk_scope_violations, "D-TEST14": extra_scratch_apps, "D-TRIAGE": unmatched_acceptance, "D-C1": superseded_without_link, "D-NBFREEZE": freeze_merges, "D-ONE-RC": rc_violations, "D-C74-1": unjustified_asks, "REQ-0842": strike_followups_missed, "REQ-1173": walks_unrebuilt_after_script_fault}
+def closed_without_ci_rebase_merge_walk(events):
+    need = ("ci_green", "rebase_clean", "merged", "walked")
+    seen = {}
+    out = []
+    for e in events:
+        k = e.get("kind")
+        if k in need:
+            seen.setdefault(e.get("row"), set()).add(k)
+        elif k == "row_closed" and not set(need) <= seen.get(e.get("row"), set()):
+            out.append(e.get("row"))
+    return out
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short, "REQ-0915": selfwake_not_scout, "REQ-0916": selfwake_halts_work, "REQ-0917": selfwake_gaps, "REQ-0926": incomplete_run_posts, "REQ-0929": shown_under_target, "REQ-1464": go_unacked, "D-1945": parked_merges, "D-2017": overlapping_suites, "D-2020": dispatch_under_load, "D-WALK": walk_scope_violations, "D-TEST14": extra_scratch_apps, "D-TRIAGE": unmatched_acceptance, "D-C1": superseded_without_link, "D-NBFREEZE": freeze_merges, "D-ONE-RC": rc_violations, "D-C74-1": unjustified_asks, "REQ-0842": strike_followups_missed, "REQ-1173": walks_unrebuilt_after_script_fault, "REQ-1176": closed_without_ci_rebase_merge_walk}
 
 
 def main(path):
