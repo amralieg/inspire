@@ -144,6 +144,7 @@ const factorsOff = (answers) => ({
   ...(answers.economic_factors ? { economic_factors: Object.fromEntries(Object.entries(answers.economic_factors).map(([id, a]) => [id, { ...a, on: false }])) } : {}),
   ...(answers.economic_trend ? { economic_trend: { ...answers.economic_trend, on: false } } : {}),
 });
+export const canAcceptAndSave = (accepted, busy) => accepted === true && !busy;
 export const CONFIDENCE_LEVELS = ['low', 'medium', 'high'];
 export const confidenceLevelOf = (level) => { const name = String(level ?? '').trim().toLowerCase(); return CONFIDENCE_LEVELS.includes(name) ? name : ''; };
 export const bodyOf = (plan, answers, calculated = false) => ({

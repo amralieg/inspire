@@ -29,7 +29,7 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, canAcceptAndSave, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
@@ -311,7 +311,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true, adjustments: yearly?.adjustments }) : null;
   const params = ready ? paramsOf(plan, answers, yearly) : null;
   const includeDocs = include ?? answers?.story?.include_in_docs !== false;
-  const acceptAndSave = () => { const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
+  const acceptAndSave = () => { if (!canAcceptAndSave(accepted, busy)) return undefined; const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
   const body = () => {
     if (page === 'data') {
       if (factsState.status === 'error') {
@@ -431,7 +431,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           {trail.length > 0 && !(last && busy) && <button data-variant="secondary" type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
             done ? <button data-variant="secondary" type="button" onClick={onClose} className={primary}>Close</button>
-              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
+              : <button data-variant="secondary" type="button" disabled={!canAcceptAndSave(accepted, busy)} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
           ) : (
             <>
               <button data-variant="secondary" type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
