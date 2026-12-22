@@ -8973,6 +8973,19 @@ class DeepEvidence:
         row = first.asDict() if hasattr(first, "asDict") else dict(first or {})
         return None if row.get("k") is None else int(_deep_signal_number(row.get("k")) or 0)
 
+    def within_group_variation(self, table, column, group_columns, scopes=None):
+        if self.is_policied(table) or not group_columns:
+            return None
+        keys = ", ".join(inspire_quote_identifier(g) for g in group_columns)
+        sql = (f"SELECT COUNT(*) AS g, SUM(CASE WHEN k > 1 THEN 1 ELSE 0 END) AS varying FROM (SELECT {keys}, "
+               f"COUNT(DISTINCT {inspire_quote_identifier(column)}) AS k FROM {inspire_scoped_read_source(table, scopes)} GROUP BY {keys})")
+        rows = self._read("signal_values", table, sql, budget="signal", scopes=scopes)
+        first = rows[0] if rows else None
+        row = first.asDict() if hasattr(first, "asDict") else dict(first or {})
+        if row.get("g") is None:
+            return None
+        return int(_deep_signal_number(row.get("g")) or 0), int(_deep_signal_number(row.get("varying")) or 0)
+
     @staticmethod
     def _loss_row(row) -> dict:
         return row.asDict() if hasattr(row, "asDict") else dict(row or {})
@@ -45204,6 +45217,8 @@ Start your response with the CSV header line: use_case_id,domain
         for role in driver_roles:
             value = roles.get(role)
             named.extend((table, str(column or "").strip(), "") for column in (value if isinstance(value, list) else [value]))
+        group_value = roles.get("group")
+        group_columns = [str(g).strip() for g in (group_value if isinstance(group_value, list) else [group_value]) if str(g or "").strip()]
         failures = []
         for name_table, column, statement in dict.fromkeys(named):
             if not name_table or not column or self._column_is_personal(name_table.split("."), column) or _is_key_like_column(column):
@@ -45219,6 +45234,19 @@ Start your response with the CSV header line: use_case_id,domain
             if observed is not None and observed < minimum:
                 failures.append(f"{column} holds {inspire_plural(observed, 'distinct value')} in {name_table}, and the use case needs at least "
                                 f"{minimum} {what}" + (f" to show {statement}" if statement else " to show its effect"))
+            elif observed is not None and group_columns and column not in group_columns and name_table == table:
+                try:
+                    within = deep.within_group_variation(name_table, column, group_columns, scopes)
+                except SparkWorkCancelled:
+                    raise
+                except Exception as error:
+                    self.logger.warning(f"[SIGNAL-CHECK] could not count the groups where {column} varies in {name_table}, so it is not "
+                                        f"checked within groups: {redact_error(error, max_chars=160)}")
+                    within = None
+                if within is not None and within[0] >= 2 and within[1] == 0:
+                    failures.append(f"{column} holds one value inside every one of the {within[0]} groups of {', '.join(group_columns)} in "
+                                    f"{name_table}, and the use case needs at least {minimum} {what} inside a group"
+                                    + (f" to show {statement}" if statement else " to show its effect"))
         return failures
 
 
