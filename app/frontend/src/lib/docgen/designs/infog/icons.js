@@ -67,7 +67,8 @@ export const ICONS = {
 // One icon at (x, y) top-left, `size` px square, stroked in `color`.
 export function icon(name, x, y, size, color, sw = 1.8) {
   const k = size / 24;
-  return `<g data-icon="${name}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.sparkles}</g>`;
+  const drawn = ICONS[name] ? name : 'sparkles';
+  return `<g data-icon="${drawn}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[drawn]}</g>`;
 }
 
 // An icon centred on a filled disc (the "icon + number" anchor).
