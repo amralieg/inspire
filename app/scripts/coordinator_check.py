@@ -40,7 +40,25 @@ def approval_unrecorded(rows, approval_id, sha):
     return [] if got else [(approval_id, "approval_not_recorded")]
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check}
+def minutes(stamp):
+    hour, minute = stamp.split(":")[:2]
+    return int(hour) * 60 + int(minute)
+
+
+def beat_on_time(records, due, grace=5):
+    ok = [r for r in records if len(r) >= 2 and r[0] == "beat" and 0 <= minutes(r[1]) - minutes(due) <= grace]
+    return [] if ok else [("beat", f"no_beat_at_{due}")]
+
+
+def builders_halted(records):
+    return [(r[0], "builder_paused_or_stopped") for r in records if len(r) >= 2 and r[0] != "beat" and r[1] in ("paused", "stopped")]
+
+
+def beat_1840(records):
+    return beat_on_time(records, "18:40") + builders_halted(records)
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840}
 
 
 def main(argv):
