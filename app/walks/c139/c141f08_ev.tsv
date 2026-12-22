@@ -42,3 +42,19 @@ SELFCHECK REQ-AUD-14 a,b,c,d=yes
 SELFCHECK REQ-AUD-15 a,b,c,d=yes
 SELFCHECK REQ-E2E-01 a,b,c,d=yes
 SELFCHECK REQ-067 a,b,c,d=yes
+REQ-1544	CODED	7ccdc6820	app/agent/agent/dbx_inspire_ai_agent.ipynb:27	notebook text now says Strategy Docs wizard
+REQ-799	CODED	da2be8e0d	app/frontend/src/components/DataFilters.jsx:594	failed listing gets own row and own Try again
+REQ-1546	CODED	714c6b914d	app/frontend/src/components/monitor/MonitorHero.jsx:20	pre-existing; no gap found, no new commit
+REQ-1550	CODED	fd386302c2	app/frontend/src/pages/ResultsPage.jsx:1722	pre-existing tabsInHeader wiring; no gap found
+REQ-1551	CODED	fd386302c2	app/frontend/src/lib/resultsView.js:5	pre-existing Value Map tab; no gap found
+REQ-1549	CODED	2998743025	app/agent/agent/inspire_lib.py:42031	pre-existing strict portfolio filter; no gap found
+REQ-791	CODED	5ba9fb5623	app/backend/lib/relationships.js:84	pre-existing requestBudget; no gap found
+REQ-797	CODED	226627faf2	app/frontend/src/lib/accessRequestText.js:85	pre-existing request steps; ask ambiguous, no gap found
+SELFCHECK REQ-1544 a,b,c,d=yes
+SELFCHECK REQ-799 a,b,c,d=yes
+SELFCHECK REQ-1546 a=no,b=yes,c=no,d=yes (pre-existing, no new commit)
+SELFCHECK REQ-1550 a=no,b=yes,c=no,d=yes (pre-existing, no new commit)
+SELFCHECK REQ-1551 a=no,b=yes,c=no,d=yes (pre-existing, no new commit)
+SELFCHECK REQ-1549 a=no,b=yes,c=no,d=yes (pre-existing, no new commit)
+SELFCHECK REQ-791 a=no,b=yes,c=no,d=yes (pre-existing, no new commit)
+SELFCHECK REQ-797 a=no,b=yes,c=no,d=yes (pre-existing, no new commit)
