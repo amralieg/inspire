@@ -70,3 +70,7 @@ def slots_and_report(live, cap, reported, required):
 
 def sweep_due(last_run, now, interval):
     return last_run is None or now - last_run >= interval
+
+
+def refill_starts(live, target, queued):
+    return min(max(0, target - live), queued)
