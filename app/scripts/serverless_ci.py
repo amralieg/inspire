@@ -350,7 +350,10 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
         out("%s %s sha=%s runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8],
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
                                        "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad)))
-    if not rc:
+    owed = [x for x in GATE_SUITES if x not in suites]
+    if not rc and owed:
+        out("FULL-CI-OWED sha=%s missing=%s" % (sha[:8], ",".join(owed)))
+    elif not rc:
         out("MERGE-READY sha=%s suites=%s" % (sha[:8], ",".join(suites)))
     return 1 if rc else 0
 
