@@ -100,7 +100,7 @@ def notebook_assets(archive):
 
 def check_notebook_assets(pinned, files):
     listed = {str((entry or {}).get("file")): entry for entry in files}
-    wrong = [f"{name} ({pin['file']})" for name, pin in sorted(pinned.items())
+    wrong = [f"{name} ({pin['file']})" + ("" if pin["file"] in listed else " [missing from the assets]") for name, pin in sorted(pinned.items())
              if ((listed.get(pin["file"]) or {}).get("sha256"), (listed.get(pin["file"]) or {}).get("size")) != (pin["sha256"], pin["size"])]
     if wrong:
         raise ReleaseFailure(f"the assets do not carry the build of {', '.join(wrong)} that {AGENT} in {APP_ZIP} pins; run "
