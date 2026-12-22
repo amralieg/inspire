@@ -117,9 +117,6 @@ REQ-152	CODED	624c308e6	app/agent/agent/app_shell/web/src/AskGenie.jsx:22	Ask re
 REQ-488	CODED	20f17f563	app/frontend/src/components/ValueTotalsPanel.jsx:262	red-themed total box on every run with a total
 REQ-533	CODED	ed5aa5527	app/agent/agent/app_shell/web/src/RecordStory.jsx:99	story drawer folds How sure is this; queue line present
 REQ-535	CODED	a13ee2ce9	app/agent/agent/app_shell/web/src/styles/mission.css:32	Ask Genie column capped at 780px, centred
-REQ-536	CODED	dc6dd6cdd	app/agent/agent/app_shell/server/shell_sql.py:6072	full flagged list splits Act now at max(3,20REQ-488	CODED	20f17f563	app/frontend/src/components/ValueTotalsPanel.jsx:262	red-themed total box on every run with a total
-REQ-533	CODED	ed5aa5527	app/agent/agent/app_shell/web/src/RecordStory.jsx:99	story drawer folds How sure is this; queue line present
-REQ-535	CODED	a13ee2ce9	app/agent/agent/app_shell/web/src/styles/mission.css:32	Ask Genie column capped at 780px, centred
 REQ-536	CODED	dc6dd6cdd	app/agent/agent/app_shell/server/shell_sql.py:6072	full flagged list splits Act now at max of 3 and 20 percent
 REQ-594a	CODED	457db8fa7	app/frontend/src/components/valueWizard/FormulaFooter.jsx:12	live formula footer shown on each wizard step
 REQ-594b	CODED	a757eab20	app/frontend/src/lib/valueModel.js:17	volume per year read from data groups
