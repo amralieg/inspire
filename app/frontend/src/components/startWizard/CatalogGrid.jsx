@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, KeyRound, Loader2 } from 'lucide-react';
 import CheckAccessNow from '../CheckAccessNow';
 import { canReadNow, requestAccessFor } from '../../lib/accessRequest';
+import { rowReadable, STILL_NO_ACCESS } from '../../lib/accessRequestText';
 import { raisePermissions } from '../../lib/permissionBus';
 import { devWarningText, looksDev } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
@@ -116,10 +117,10 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   const tryAgain = async (row) => {
     setAgain((a) => ({ ...a, [row.fullName]: 'Checking' }));
     const body = await canReadNow([{ type: row.type, full_name: row.fullName }]).catch(() => null);
-    const ok = body?.results?.[0]?.readable === true;
+    const ok = rowReadable(body, row.fullName);
     const fix = (r) => (r.fullName === row.fullName ? { ...r, accessible: true } : r);
     if (ok) { setRows((rs) => rs.map(fix)); setKids((k) => Object.fromEntries(Object.entries(k).map(([n, v]) => [n, Array.isArray(v) ? v.map(fix) : v]))); setSent(({ [row.fullName]: _, ...s }) => s); }
-    setAgain((a) => ({ ...a, [row.fullName]: ok ? '' : 'Still no access. Try again after the owner grants it.' }));
+    setAgain((a) => ({ ...a, [row.fullName]: ok ? '' : STILL_NO_ACCESS }));
   };
 
   // REQ-803: a catalog row still unknown settles from what is known: an accessible schema makes it partly accessible, none makes it no access, a wait makes it a plain retry.

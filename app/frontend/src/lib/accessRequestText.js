@@ -91,3 +91,7 @@ export const requestStepLines = (name) => [
 
 // REQ-797: when the browser blocks the new tab, the person is told exactly what to do instead of being left with a bare link.
 export const blockedPageText = (name) => `Your browser blocked the new tab. Click the link below to open ${name} on its Permissions tab, then click Request permission, pick SELECT and click Request. Come back here and click Try again.`;
+
+// REQ-799: the row-level Try again answer for one row: Accessible when its read check says readable, else the plain line to try again later.
+export const STILL_NO_ACCESS = 'Still no access. Try again after the owner grants it.';
+export const rowReadable = (body, fullName) => (body?.results || []).some((r) => r.readable === true && (!fullName || !r.full_name || r.full_name === fullName));
