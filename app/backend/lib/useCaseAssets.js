@@ -9,13 +9,14 @@ const stopped = (row, output) => plain(row.asset_status) && plain(row.asset_stat
 // What the live build of one use case holds. A deleted or released asset is not held.
 function assetFlagsOf(rows) {
   const built = I.liveBuiltRow(rows);
-  if (!built) return { app: false, dashboard: false, lakebase: false, genie: false };
+  if (!built) return { app: false, dashboard: false, lakebase: false, genie: false, alert: false };
   const app = I.liveAppOf(rows);
   return {
     app: Boolean((app && app.name) || I.hostedRecord(built)) && !stopped(built, 'app'),
     dashboard: text(built.dashboard_id) !== '' && !stopped(built, 'dashboard'),
-    lakebase: text(built.lakebase_project_id) !== '',
+    lakebase: text(built.lakebase_project_id) !== '' && !stopped(built, 'lakebase'),
     genie: text(built.genie_space_id) !== '' && !stopped(built, 'genie_space'),
+    alert: text(built.alert_id) !== '' && !stopped(built, 'alert'),
   };
 }
 

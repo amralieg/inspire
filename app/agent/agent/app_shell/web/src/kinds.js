@@ -36,6 +36,8 @@ export function styleOfPage(page) {
   return style;
 }
 
+export const kickerOfPage = (page) => styleOfPage(page)?.label || '';
+
 // Moves the sections a style leads with to the top of the first screen, in the style's order. The rest keep the layout's order.
 export function leadSections(style, sections, holds = {}) {
   if (!style?.lead?.length) return sections;

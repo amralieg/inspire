@@ -89,3 +89,12 @@ test('the agent style is a console over the page; it names no Agent page and lea
   assert.ok(!agent.lead.includes('agent'), 'the lead does not point at the hidden Agent page');
   assert.equal(agent.needs, undefined, 'the agent style needs no data the page may lack');
 });
+
+test('REQ-416: the page header kicker names the App style of the kind, and nothing for an unknown kind', async () => {
+  const { kickerOfPage } = await import('../src/kinds.js');
+  for (const [id, kind] of Object.entries(WHO)) {
+    if (id === 'map') continue;
+    assert.equal(kickerOfPage({ kind }), styleById(id).label, `${id} kicker`);
+  }
+  assert.equal(kickerOfPage({ kind: 'no_such_kind' }), '');
+});
