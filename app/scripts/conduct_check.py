@@ -28,7 +28,16 @@ def untagged_opus(events):
     ]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus}
+def missed_deadlines(events):
+    posted = {e["name"]: e["at"] for e in events if e.get("kind") == "post"}
+    return [
+        e["name"]
+        for e in events
+        if e.get("kind") == "deadline" and posted.get(e["name"], "~") > e["due"]
+    ]
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines}
 
 
 def main(path):

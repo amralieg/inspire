@@ -21,3 +21,14 @@ def test_opus_without_gate_failed_twice_tag_flagged_req0868():
         {"kind": "session_create", "id": "c", "model": "claude-sonnet-5-5", "tag": ""},
     ]
     assert cc.untagged_opus(events) == ["a"]
+
+
+def test_late_or_missing_deadline_post_flagged_req0869():
+    events = [
+        {"kind": "deadline", "name": "ci", "due": "2026-12-13T16:15Z"},
+        {"kind": "deadline", "name": "burn", "due": "2026-12-13T16:15Z"},
+        {"kind": "deadline", "name": "ok", "due": "2026-12-13T16:15Z"},
+        {"kind": "post", "name": "ci", "at": "2026-12-13T16:40Z"},
+        {"kind": "post", "name": "ok", "at": "2026-12-13T16:10Z"},
+    ]
+    assert cc.missed_deadlines(events) == ["ci", "burn"]
