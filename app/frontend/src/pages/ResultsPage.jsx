@@ -61,7 +61,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, docsMadeCompare, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runAverageScore, runBusiness, runDate, runFigureParts, compareNullsLast, docsMadeCompare, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import { pollEvery } from '../lib/visiblePoll';
 import {
   NOT_ALIGNED_FILTER,
@@ -984,16 +984,7 @@ export default function ResultsPage({
   const techniqueCount = techniques.length;
   const uniqueSubdomainCount = new Set(builtUseCases.map((uc) => String(uc?.Subdomain || '').trim()).filter(Boolean)).size;
 
-  let _scoreSum = 0;
-  let _scoreN = 0;
-  for (const uc of builtUseCases) {
-    const sc = inspireScoreFromUc(uc);
-    if (sc != null && Number.isFinite(sc)) {
-      _scoreSum += sc;
-      _scoreN += 1;
-    }
-  }
-  const avgInspireScore = _scoreN > 0 ? _scoreSum / _scoreN : null;
+  const avgInspireScore = runAverageScore(sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.usecase_overview, builtUseCases);
 
   // Compute domain counts for sidebar
   const domainCounts = {};
