@@ -59,3 +59,9 @@ class Governor(unittest.TestCase):
         reqs = [{"id": "a", "missed": True}, {"id": "b", "missed": True}, {"id": "c", "missed": False}]
         ans = {"a": {"status": "s", "cause": "x"}, "b": {"status": "s"}, "c": {"status": "s"}}
         self.assertEqual(coord_conduct.unanswered_governor(reqs, ans), ["b"])
+
+
+class Deadline(unittest.TestCase):
+    def test_deadline_needs_close_refill_beat_and_eta(self):
+        self.assertEqual(coord_conduct.deadline_misses(["s1"], 12, 14, False, False), ["idle sessions still open", "below the live target", "no first beat", "ETA not answered"])
+        self.assertEqual(coord_conduct.deadline_misses([], 14, 14, True, True), [])

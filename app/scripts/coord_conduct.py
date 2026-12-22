@@ -39,3 +39,16 @@ def unrelayed_waiting(waiting_reports, relayed):
 
 def unanswered_governor(requests, answers):
     return sorted(r["id"] for r in requests if not (answers.get(r["id"]) or {}).get("status") or (r.get("missed") and not (answers.get(r["id"]) or {}).get("cause")))
+
+
+def deadline_misses(idle_open, live, target, beat_posted, eta_answered):
+    out = []
+    if idle_open:
+        out.append("idle sessions still open")
+    if live < target:
+        out.append("below the live target")
+    if not beat_posted:
+        out.append("no first beat")
+    if not eta_answered:
+        out.append("ETA not answered")
+    return out
