@@ -14,7 +14,7 @@ const cap = (s) => s.toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 const doFirst = (m) => (u) => u.score >= m.median.score && u.value.amount >= m.median.value;
 
 function topline(W, P, th, right) {
-  return rect(0, 0, W, 6, th.navy) + t(P, 30, 'DATABRICKS INSPIRE AI', { size: 12, weight: 700, fill: th.navy === '#6FA3FF' ? th.ink : th.navy, bg: th.page, ls: 1, font: BODY, ctx: 'top' })
+  return rect(0, 0, W, 6, th.navy) + t(P, 30, 'GO/INSPIRE', { size: 12, weight: 700, fill: th.navy === '#6FA3FF' ? th.ink : th.navy, bg: th.page, ls: 1, font: BODY, ctx: 'top' })
     + t(W - P, 30, right, { size: 12, fill: th.slate, bg: th.page, anchor: 'end', font: BODY, ctx: 'top r' }) + line(P, 40, W - P, 40, th.rule, 1);
 }
 const exhibit = (x, y, n, title, th, w, bg = th.page, size = 13) => {
@@ -111,7 +111,7 @@ function slideFrame(th, title, n, right) {
 
 function deckCover(m, th) {
   let s = rect(0, 0, SW, SH, th.page) + rect(0, 0, 24, SH, th.navy);
-  s += t(90, 90, 'DATABRICKS INSPIRE AI', { size: 18, weight: 700, fill: th.blueText, bg: th.page, ls: 2, font: BODY, ctx: 'brand' });
+  s += t(90, 90, 'GO/INSPIRE', { size: 18, weight: 700, fill: th.blueText, bg: th.page, ls: 2, font: BODY, ctx: 'brand' });
   s += t(90, 230, 'Use case portfolio review', { size: 56, weight: 700, fill: th.ink, bg: th.page, font: BODY, ctx: 'title' });
   s += t(90, 284, `${m.businessName} · November 2026`, { size: 26, fill: th.slate, bg: th.page, font: BODY, ctx: 'sub' });
   s += rect(90, 318, 120, 4, th.blue);

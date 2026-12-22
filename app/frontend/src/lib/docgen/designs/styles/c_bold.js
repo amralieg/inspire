@@ -33,7 +33,7 @@ function infographic(m, th, { W, H }) {
   const hh = small ? 214 : 232;
   s += rect(0, 0, W, hh, th.hero);
   s += `<g clip-path="url(#cHero)">${circle(W - 40, 30, 120, CATS[0], { op: 0.16 }) + circle(W - 120, hh - 10, 60, CATS[3], { op: 0.14 }) + circle(W - 10, hh - 60, 34, CATS[1], { op: 0.25 })}</g>`;
-  s += t(P + 4, 38, 'DATABRICKS INSPIRE AI', { size: 12, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 2, font: BODY, ctx: 'brand' });
+  s += t(P + 4, 38, 'GO/INSPIRE', { size: 12, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 2, font: BODY, ctx: 'brand' });
   s += t(W - P, 38, m.businessName.toUpperCase(), { size: 12, weight: 600, fill: th.heroMuted, bg: th.hero, ls: 1.5, anchor: 'end', font: BODY, ctx: 'brand r' });
   s += t(P + 4, 84, 'Where the value is', { size: 34, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(P + 4, 108, `${m.total.n} use cases, sized and scored, so you can pick where to start.`, { size: 14, weight: 500, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'title sub' });
@@ -112,7 +112,7 @@ const SW = 1333; const SH = 750;
 function deckCover(m, th) {
   const cm = colorMap(m);
   let s = rect(0, 0, SW, SH, th.hero);
-  s += t(70, 80, 'DATABRICKS INSPIRE AI', { size: 18, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 3, font: BODY, ctx: 'brand' });
+  s += t(70, 80, 'GO/INSPIRE', { size: 18, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 3, font: BODY, ctx: 'brand' });
   s += t(70, 190, 'Use case', { size: 72, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(70, 270, 'portfolio', { size: 72, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(70, 330, `Prepared for ${m.businessName}`, { size: 26, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'for' });
@@ -197,7 +197,7 @@ function briefPage1(m, th) {
   const W = 794; const H = 1123; const P = 40; const CW = W - 2 * P; const cm = colorMap(m);
   let s = rect(0, 0, W, H, th.canvas) + rect(0, 0, W, 170, th.hero);
   s += `<g clip-path="url(#cHero)">${circle(W - 30, 20, 110, CATS[0], { op: 0.16 }) + circle(W - 140, 160, 50, CATS[3], { op: 0.16 })}</g>`;
-  s += t(P, 46, 'DATABRICKS INSPIRE AI · USE CASE BRIEF', { size: 12, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 2, font: BODY, ctx: 'brand' });
+  s += t(P, 46, 'GO/INSPIRE · USE CASE BRIEF', { size: 12, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 2, font: BODY, ctx: 'brand' });
   s += t(P, 98, m.businessName, { size: 36, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(P, 132, `${m.total.yearText} estimated · ${m.total.n} use cases · ${m.total.nDomains} domains`, { size: 16, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'sub' });
   // REQ-526 part E: the summary card; the room a short summary leaves (or all of it with no summary) goes to "Where to start" inside the card.
@@ -255,7 +255,7 @@ function ucSkin(m, th, u, showScore) {
       const nm = T(P, 108, u.name, { size: 28, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, maxW: CW - 70, lines: 3, lh: 34, ctx: 'uc name' });
       heroH = 108 + (nm.lines - 1) * 34 + 30;
       return { h: heroH, svg: rect(0, 0, W, heroH, th.hero) + `<g clip-path="url(#cHero)">${circle(W - 30, 20, 110, c, { op: 0.2 }) + circle(W - 150, heroH - 6, 46, CATS[3], { op: 0.16 })}</g>`
-        + t(P, 40, 'DATABRICKS INSPIRE AI · USE CASE BRIEF', { size: 12, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 2, font: BODY, ctx: 'brand' })
+        + t(P, 40, 'GO/INSPIRE · USE CASE BRIEF', { size: 12, weight: 800, fill: th.heroAccent, bg: th.hero, ls: 2, font: BODY, ctx: 'brand' })
         + t(P, 72, [u.id, sub].filter(Boolean).join(' · '), { size: 14, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, maxW: CW - 70, lines: 1, ctx: 'uc kicker' }) + nm.svg
         + chip(W - P - 24, 52, 24, c, iconName(u.domain), 24) };
     },

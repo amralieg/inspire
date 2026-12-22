@@ -42,16 +42,16 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
     s += rect(0, 0, W, hh, P.coverBg);
     if (P.rings) { [[W - 70, 50, 110], [W - 70, 50, 75], [W - 120, hh - 20, 50]].forEach(([cx, cy, r]) => { s += circle(cx, cy, r, 'none', { stroke: '#FFFFFF', sw: 1.4, sop: 0.18 }); }); s += circle(W - 40, 36, 16, P.warm, { op: 0.9 }); }
     if (P.chips) s += circle(W - 40, 40, 90, P.cats[0], { op: 0.16 }) + circle(W - 110, hh - 12, 44, P.cats[3], { op: 0.14 }) + circle(W - 14, hh - 50, 26, P.cats[1], { op: 0.25 });
-    s += t(PAD, 40, 'DATABRICKS INSPIRE AI', { size: 12, weight: 700, fill: P.coverAccent, bg: P.coverBg, ls: 2, font: body, ctx: 'brand' });
+    s += t(PAD, 40, 'GO/INSPIRE', { size: 12, weight: 700, fill: P.coverAccent, bg: P.coverBg, ls: 2, font: body, ctx: 'brand' });
     s += drawTitle(86) + t(PAD, 86 + title.h + 4, subtitle, { size: 14, fill: P.coverMuted, bg: P.coverBg, font: body, ctx: 'subtitle' });
   } else if (P.masthead) {
     hh = 112 + title.h + 40;
-    s += rect(PAD, 30, CW, 3, P.rule) + t(PAD, 54, 'DATABRICKS INSPIRE AI', { size: 12, weight: 700, fill: P.ink, bg: P.page, ls: 2.2, font: body, ctx: 'mast' })
+    s += rect(PAD, 30, CW, 3, P.rule) + t(PAD, 54, 'GO/INSPIRE', { size: 12, weight: 700, fill: P.ink, bg: P.page, ls: 2.2, font: body, ctx: 'mast' })
       + t(W - PAD, 54, LB('Use case portfolio'), { size: 12, fill: P.ink, bg: P.page, anchor: 'end', caps: true, ls: 2.2, font: body, ctx: 'mast r' }) + rect(PAD, 64, CW, 1, P.rule);
     s += drawTitle(112) + t(PAD, 112 + title.h + 4, subtitle, { size: 14, italic: true, fill: P.muted, bg: P.page, font: text, kind: 'serif', ctx: 'subtitle' });
   } else {
     hh = 82 + title.h + 36;
-    s += rect(0, 0, W, 6, P.edge) + t(PAD, 34, 'DATABRICKS INSPIRE AI', { size: 12, weight: 700, fill: P.kicker, bg: P.page, ls: 1, font: body, ctx: 'top' })
+    s += rect(0, 0, W, 6, P.edge) + t(PAD, 34, 'GO/INSPIRE', { size: 12, weight: 700, fill: P.kicker, bg: P.page, ls: 1, font: body, ctx: 'top' })
       + t(W - PAD, 34, LB('Use case portfolio'), { size: 12, fill: P.muted, bg: P.page, anchor: 'end', font: body, ctx: 'top r' }) + line(PAD, 44, W - PAD, 44, P.rule, 1);
     s += drawTitle(82) + t(PAD, 82 + title.h + 4, subtitle, { size: 14, fill: P.muted, bg: P.page, font: body, ctx: 'subtitle' });
   }
@@ -176,7 +176,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
 // Colours are the deck palette (paletteOf); a domain keeps one colour in every chart and tile. Every chart is a <g data-chart="type">. Works with or without calculated values.
 const chart = (type, svg) => `<g data-chart="${type}">${svg}</g>`;
 
-const TITLE = 'Strategic AI Use Cases from go/inspire';
+const TITLE = 'Use Cases from go/inspire';
 
 // A scatter of use cases: x = priority score, y = readiness, one dot per use case in its domain colour; dashed medians split four quadrants.
 function matrix(pts, box, o) {
@@ -220,7 +220,7 @@ export function posterInfographic(m, th, { W = 794 } = {}, { id, fonts }, views 
   s += rect(0, 0, W, hh, heroBg);
   [[W - 70, 60, 120], [W - 70, 60, 84], [W - 130, hh - 10, 56]].forEach(([cx, cy, r]) => { s += circle(cx, cy, r, 'none', { stroke: heroInk, sw: 1.4, sop: 0.2 }); });
   s += circle(W - 44, 40, 16, P.warm, { op: 0.95 }) + circle(W - 120, hh - 56, 9, P.cats[2], { op: 0.9 }) + circle(W - 168, 84, 6, P.cats[1], { op: 0.9 });
-  s += t(PAD, 44, 'DATABRICKS INSPIRE AI', { size: 12, weight: 700, fill: heroMuted, bg: heroBg, ls: 2, font: body, ctx: 'brand' });
+  s += t(PAD, 44, 'GO/INSPIRE', { size: 12, weight: 700, fill: heroMuted, bg: heroBg, ls: 2, font: body, ctx: 'brand' });
   s += hero(94).svg;
   s += t(PAD, 94 + ttl.h + 14, m.businessName || 'go/inspire', { size: 18, weight: 700, fill: heroInk, bg: heroBg, font: display, kind: kindHead, ctx: 'business' });
   const domainsN = names.length;

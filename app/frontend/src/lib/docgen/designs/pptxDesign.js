@@ -52,7 +52,7 @@ export function buildDesignDeck(pptx, m, theme) {
       text(s, label, { x: W - 6.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, align: 'right', bg: P.page, color: P.ink, font: bodyFace });
     } else if (P.edge) {
       box(s, 0, 0, W, 0.1, P.edge);
-      text(s, 'DATABRICKS INSPIRE AI', { x: 0.6, y: 0.25, w: 6, h: 0.3, fontSize: 12, bold: true, bg: P.page, color: P.kicker, font: bodyFace });
+      text(s, 'GO/INSPIRE', { x: 0.6, y: 0.25, w: 6, h: 0.3, fontSize: 12, bold: true, bg: P.page, color: P.kicker, font: bodyFace });
       text(s, label, { x: W - 6.6, y: 0.25, w: 6, h: 0.3, fontSize: 12, align: 'right', bg: P.page, color: P.muted, font: bodyFace });
     } else {
       box(s, 0, 0, W, 0.14, id === 'bold' ? P.warm : P.accent);
@@ -86,8 +86,8 @@ export function buildDesignDeck(pptx, m, theme) {
   const cover = newSlide(P.coverBg);
   if (P.rings) { [[8.6, 0.2, 4.2, 0.9], [10.4, 0.5, 2.6, 0.88], [8.2, 3.6, 2.3, 0.92]].forEach(([x, y, d, tr]) => cover.addShape('ellipse', { x, y, w: d, h: d, fill: { color: 'FFFFFF', transparency: Math.round(tr * 100) }, line: { color: 'FFFFFF', width: 1, transparency: 80 } })); box(cover, 11.1, 1.2, 0.6, 0.6, P.warm, { round: true }); }
   if (P.edge) box(cover, 0, 0, 0.25, 7.5, P.edge);
-  if (P.masthead) { box(cover, 0.6, 0.3, W - 1.2, 0.04, P.rule); text(cover, 'DATABRICKS INSPIRE AI', { x: 0.6, y: 0.4, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.coverBg, color: P.coverInk }); }
-  else text(cover, 'DATABRICKS INSPIRE AI', { x: 0.8, y: 0.6, w: 8, h: 0.4, fontSize: 14, bold: true, charSpacing: 3, bg: P.coverBg, color: P.coverAccent });
+  if (P.masthead) { box(cover, 0.6, 0.3, W - 1.2, 0.04, P.rule); text(cover, 'GO/INSPIRE', { x: 0.6, y: 0.4, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.coverBg, color: P.coverInk }); }
+  else text(cover, 'GO/INSPIRE', { x: 0.8, y: 0.6, w: 8, h: 0.4, fontSize: 14, bold: true, charSpacing: 3, bg: P.coverBg, color: P.coverAccent });
   const title = { original: 'Data and AI use cases, ranked by value', editorial_ink: 'Use case review', bold: 'Use case portfolio', consulting: 'Use case portfolio review' }[id];
   text(cover, title, { x: 0.8, y: 1.5, w: 9, h: 1.7, fontSize: id === 'bold' ? 54 : 44, bold: true, bg: P.coverBg, color: P.coverInk, font: face });
   text(cover, `${LB('Prepared for')} ${m.businessName || 'go/inspire'}`, { x: 0.8, y: 3.3, w: 9, h: 0.6, fontSize: 24, bg: P.coverBg, color: P.coverMuted });

@@ -134,8 +134,8 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
     const dateText = new Date().toLocaleDateString(LOCALES[m.language] && LOCALES[m.language] !== 'en' ? LOCALES[m.language] : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     body.push(`<w:tbl>${tblPr()}<w:tblGrid><w:gridCol w:w="${W}"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="6600" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${W}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${DARK}"/><w:vAlign w:val="center"/></w:tcPr>`
       + (pics.get('logo') ? paraXml(picRun(pics.get('logo'), 'Logo'), { before: 400, after: 100 }) : '')
-      + paraXml(run('DATABRICKS INSPIRE AI', { bold: true, color: K.gold, size: 24 }), { before: pics.get('logo') ? 100 : 600, after: 200 })
-      + paraXml(run('Strategic AI Use Cases from go/inspire', { bold: true, color: 'FFFFFF', size: 72 }), { style: 'Title', before: 0, after: 300 })
+      + paraXml(run('GO/INSPIRE', { bold: true, color: K.gold, size: 24 }), { before: pics.get('logo') ? 100 : 600, after: 200 })
+      + paraXml(run('Use Cases from go/inspire', { bold: true, color: 'FFFFFF', size: 72 }), { style: 'Title', before: 0, after: 300 })
       + paraXml(run(m.businessName || 'go/inspire', { bold: true, color: K.gold, size: 48 }), { after: 120 })
       + paraXml(run(LB('Where data and AI pay back first'), { color: K.mint2, size: 28 }), { after: 120 })
       + paraXml(run(dateText, { color: K.mint2, size: 24 }), { after: 600 })
