@@ -28,3 +28,24 @@ def test_concrete_dispatch_and_closed_rows_pass(tmp_path):
         "| REQ-9004 | d | run CI: x DONE report | DONE | L | e | CI <id> | r | | issue | Medium |\n",
     ])
     assert r.returncode == 0 and r.stdout == ""
+
+
+def test_placeholder_in_ask_or_evidence_is_flagged(tmp_path):
+    r = run(tmp_path, [
+        '| REQ-9005 | d | fix report: "DONE head <id>" | BUILDING | L | e | merge after review | r | | issue | Medium |\n',
+        '| REQ-9006 | d | walk report: "WAITING run" | OPEN | L | CI <id> | walk9006 next | r | | issue | Medium |\n',
+    ])
+    assert "REQ-9005" in r.stdout and "REQ-9006" in r.stdout
+
+
+def test_already_done_without_live_pass_is_flagged(tmp_path):
+    r = run(tmp_path, [
+        '| REQ-9007 | d | fix report: "DONE (ALREADY-DONE) no live walk" | BUILDING | L | In Progress; 1f2ee2a63 | walk9007 | r | | issue | Medium |\n',
+        '| REQ-9008 | d | fix report: "DONE (ALREADY-DONE)" | BUILDING | L | LIVE-PASS 1f2ee2a63 | walk9008 | r | | issue | Medium |\n',
+    ])
+    assert "REQ-9007" in r.stdout and "REQ-9008" not in r.stdout
+
+
+def test_expired_hold_left_open_is_flagged(tmp_path):
+    r = run(tmp_path, ['| REQ-9009 | d | Governor 06 00:53Z: "SPEND GUARD" | BUILDING | L | e | holds until 01:00Z check | r | | issue | Medium |\n'])
+    assert "REQ-9009" in r.stdout
