@@ -398,3 +398,9 @@ def stallcheck_violations(builders, now, silent_min=15):
         if idle > silent_min and not b.get("handed_over"):
             out.append(f"{b['id']}: no edits for {idle} min and its run not handed over")
     return out
+
+
+def refill_state_violations(live, want, files_read, required=("ci", "mvp")):
+    out = [f"{live} live, want {want}"] if live < want else []
+    out += [f"{name} state file not checked" for name in required if name not in set(files_read)]
+    return out
