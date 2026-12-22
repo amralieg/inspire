@@ -62,3 +62,17 @@ REQ-1309	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mar
 REQ-1311	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
 REQ-1312	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
 REQ-1313	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
+
+for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
+
+for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
+
+for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
+
+for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
+D-TRI-1	BLOCKED-AMR	0	-	Owner decision: mark OUT (coordinator triage log, no product ask); amr-asks item 2
+D-c20-01	BLOCKED-AMR	cc8d9c39a	app/frontend/src/components/CalculateValueDialog.jsx:279	Owner decision: keep 7-step wizard or fold into Story page; amr-asks item 1
+REQ-0807	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
+REQ-0813	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
+REQ-0814	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
+REQ-0816	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
