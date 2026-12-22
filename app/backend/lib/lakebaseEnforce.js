@@ -111,4 +111,8 @@ async function tablesEnforcement(names, fetchJson) {
   return out;
 }
 
-module.exports = { rowFilterMapping, tableEnforcement, tablesEnforcement };
+function uncheckedEnforcement(name) {
+  return { table: name, enforced: false, masked: [], filtered: false, reason: `go/inspire did not check the row filter of ${name}` };
+}
+
+module.exports = { rowFilterMapping, tableEnforcement, tablesEnforcement, uncheckedEnforcement };
