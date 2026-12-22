@@ -35,7 +35,7 @@ import { pageMode, sectionTitle } from './modes.js';
 import { contractOf, styleOfPage } from './kinds.js';
 import { tourFacts } from './tourStart.js';
 import { FOCUS_MODE, modeOf, stepsOf } from './focus.js';
-import { KPI_TARGET, moneyKindOf, MEASURES, kpiGap, kpiGapText, promisedView, valueLine } from './impact.js';
+import { KPI_TARGET, moneyKindOf, MEASURES, kpiGapLine, promisedView, valueLine } from './impact.js';
 
 const FeedbackSettings = lazy(() => import('./Feedback.jsx').then((m) => ({ default: m.FeedbackSettings })));
 const PromisedDelivered = lazy(() => import('./Performance.jsx').then((m) => ({ default: m.PromisedDelivered })));
@@ -275,7 +275,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
   const kpiRun = summary?.run;
   const kpiTargetSetting = settings?.settings?.find((s) => s.name === KPI_TARGET);
   const kpiTarget = kpiTargetSetting?.value ?? '';
-  const kpiGapLine = kpiRun?.kpi_name ? `${kpiRun.kpi_name}: ${kpiGapText(kpiGap({ latest: kpiRun.kpi_latest, target: kpiTarget, direction: kpiRun.kpi_direction }), kpiRun.kpi_unit)}` : '';
+  const kpiGapSentence = kpiGapLine(kpiRun, kpiTarget);
   const cameFrom = useRef('');
   if (shown !== 'settings') cameFrom.current = feedbackSectionOf(shown);
   const focusBar = focusSpec && !(workMode === 'all' && opened) && (
@@ -407,7 +407,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
             )}
           </SettingGroup>
           <SettingGroup id="measurement" title="Measurement" why="How the value of this use case is measured, the target it should reach and how each number is worked out.">
-            {kpiGapLine && <p data-kpi-gap>{kpiGapLine}.</p>}
+            {kpiGapSentence && <p data-kpi-gap>{kpiGapSentence}.</p>}
             {promised?.estimate && <p data-measure-estimate>{promised.estimate}</p>}
             {promised?.value && <p>{promised.value}</p>}
             {promised?.benefits.length > 0 && <ul>{promised.benefits.map((b) => <li key={b}>{b}</li>)}</ul>}

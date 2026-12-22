@@ -1,4 +1,4 @@
-import { cap, countOf, grouped, percentOf, stakeName, stakeWords, sumOf, wholeMoney } from './format.js';
+import { cap, countOf, grouped, percentOf, plainWords, stakeName, stakeWords, sumOf, wholeMoney } from './format.js';
 import { NOT_MEASURED, plural, shortDay } from './hub.js';
 import { hasUnsetTarget, placeholderWords } from './placeholders.js';
 import { DEFAULT_CHOICES, NOT_IN_RUN, choiceLabel, statusKind } from './records.js';
@@ -74,6 +74,8 @@ export function kpiGapText(gap, unit = '') {
   if (gap.reached) return 'Target reached';
   return `${grouped(gap.amount, { maximumFractionDigits: 0 })}${unit === '%' ? '%' : unit ? ` ${unit}` : ''} to go`;
 }
+
+export const kpiGapLine = (run, target) => (run?.kpi_name ? `${plainWords(run.kpi_name)}: ${kpiGapText(kpiGap({ latest: run.kpi_latest, target, direction: run.kpi_direction }), run.kpi_unit)}` : '');
 
 export function targetKpiView(run) {
   const name = String(run?.kpi_name ?? '').trim();
