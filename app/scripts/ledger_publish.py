@@ -253,6 +253,33 @@ def walk_gate_failures(ledger_text):
     return bad
 
 
+# REQ-760-c27: before an rc is handed over, one table of every in-scope ask (inbox line, REQ id, SHA, walk verdict, deviation);
+# a row without a SHA and a GREEN walk blocks the hand-over. "Deviation: <reason>" in evidence lists a departure from the ask's words.
+SHA_TOKEN = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b")
+INBOX_LINE = re.compile(r"inbox lines? (\d+)")
+DEVIATION = re.compile(r"\bDeviation: *([^;|]+)")
+HANDOVER_SKIP_STATES = ("SUPERSEDED", "OUT")
+
+
+def handover_table(ledger_text):
+    """Return (markdown table, blockers) for every RC2 row; a blocker is a row lacking a SHA or a GREEN walk verdict."""
+    lines = ["| Inbox line | REQ | SHA | Walk | Deviation |", "|---|---|---|---|---|"]
+    blockers = []
+    for line in ledger_text.splitlines():
+        cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
+        if len(cells) not in (8, 9, 11) or cells[7] != RELEASE_RC2 or any(t in cells[3] for t in HANDOVER_SKIP_STATES):
+            continue
+        sha = SHA_TOKEN.search(cells[5])
+        walk = walk_of(cells[5])
+        inbox = INBOX_LINE.search(cells[2] + " " + cells[1])
+        dev = DEVIATION.search(cells[5])
+        verdict = walk[0] if walk else "none"
+        lines.append(f"| {inbox.group(1) if inbox else '-'} | {cells[0]} | {sha.group(0) if sha else 'none'} | {verdict} | {dev.group(1).strip() if dev else '-'} |")
+        if not sha or verdict != "GREEN":
+            blockers.append(f"{cells[0]}: hand-over blocked (SHA {sha.group(0) if sha else 'none'}, walk {verdict})")
+    return "\n".join(lines), blockers
+
+
 # D-C102-2: every published row carries exactly one state token (CLAUDE.md section 2) in the State column.
 STATE_TOKENS = ("OPEN", "BUILDING", "LOCAL", "DEV", "DONE", "BLOCKED", "OUT", "SUPERSEDED")
 STATE_TOKEN = re.compile(r"\b(" + "|".join(STATE_TOKENS) + r")\b")
@@ -455,6 +482,7 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--handover", action="store_true", help="REQ-760-c27: print the hand-over table of every RC2 row (SHA, walk verdict) from --out and exit 1 while any row lacks a SHA or a GREEN walk")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
 
@@ -465,6 +493,13 @@ def main(argv=None):
         for sha, kind, value in found:
             print(f"{sha[:9]}: {kind}: {value}")
         return 1 if found else 0
+
+    if args.handover:
+        table, blockers = handover_table(pathlib.Path(args.out).read_text(encoding="utf-8"))
+        print(table)
+        for m in blockers:
+            print(m)
+        return 1 if blockers else 0
 
     if args.check:
         bad = []
