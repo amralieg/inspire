@@ -194,6 +194,13 @@ def spend_guard_breach(events, _):
 CHECKS["spend_guard_breach"] = spend_guard_breach
 
 
+def one_viewport_walk(events, _):
+    return [f"{e['id']}: walked at {', '.join(e.get('viewports', [])) or 'no viewport'}, owes {v}" for e in events
+            if e.get("kind") == "walk_report" for v in ("1440x900", "1280x800") if v not in e.get("viewports", [])]
+
+CHECKS["one_viewport_walk"] = one_viewport_walk
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

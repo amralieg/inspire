@@ -166,6 +166,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T01:01Z", "kind": "create"}]
         self.assertEqual(C.violations(events, spend_guard_breach=True), [])
 
+    def test_must_fail_REQ_1158(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_report", "id": "fixttfucw03b", "viewports": ["1440x900"]}]
+        self.assertEqual(C.violations(events, one_viewport_walk=True), ["fixttfucw03b: walked at 1440x900, owes 1280x800"])
+
+    def test_must_keep_REQ_1158(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_report", "id": "fixttfucw03b", "viewports": ["1440x900", "1280x800"]}]
+        self.assertEqual(C.violations(events, one_viewport_walk=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
