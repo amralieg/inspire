@@ -1,6 +1,6 @@
-REQ-1296	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Duplicate of REQ-620 closed by live walk; relay log, no code change
-REQ-1306	BLOCKED-RUN	-	app/installer/inspire_setup.py:383	Builder relay already DONE by installed rc.8 walk; no installer gap named
-REQ-1332	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Relay of a builder BLOCKED report; no defect described, nothing to code
-REQ-1338	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	SUPERSEDED duplicate of REQ-1182 and REQ-1365; relay log only
-REQ-1373	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	SUPERSEDED duplicate of REQ-1387 and others; click timeout is walk wait
-REQ-1376	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:3945	Foreign-table refusal already built (D-C90-03), walked PASS on f8b593a78
+REQ-1136	CODED	0a2246763ee425e58fb2800037bfdb220f42b163	app/scripts/spend_guard_check.py:15	Flags builders created while projected spend exceeds cap
+REQ-1139	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Row is walker's WAITING report; TTFUC number needs a Launch walk
+REQ-1152	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Walker WAITING report; needs run result and both-viewport walk
+REQ-1153	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Walker WAITING report; needs Discovery run then Build wizard walk
+REQ-1155	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Walker WAITING report; needs MVP App up, rows walked
+REQ-1158	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Only 1280x800 laptop viewport walk is owed; no code
