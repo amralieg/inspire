@@ -32,3 +32,5 @@ REQ-1385	OPEN	-	-	no source change found for the W05 wizard links fix (6ccc75a3d
 REQ-1392	BLOCKED-AMR	-	-	ledger records it SUPERSEDED as a duplicate of REQ-1407; owner confirms SUPERSEDED, no code belongs to this row
 REQ-135	BLOCKED-AMR	-	-	no default-both PDF and Excel code found in agent; owner decides if App documents (xlsxDoc.js) now replace it
 REQ-145	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:2017	needs live walk of card action row at 1440, 1280 and dark; no code change built
+REQ-412	BLOCKED-AMR	-	-	research deliverable with no code by design; owner confirms row closed as research-only
+D-BETA-3A	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:1261	existing: per-workspace probe (shell_build.py:515) then ai_query fallback sentence; no new commit
