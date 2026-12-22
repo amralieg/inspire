@@ -463,3 +463,13 @@ def close_then_dispatch_violations(builders, dispatched, want=14):
     if live + dispatched < want:
         out.append(f"{live} live + {dispatched} dispatched, want {want}")
     return out
+
+
+def finished_open_violations(builders, grace_min=10, now=None):
+    out = []
+    for b in builders:
+        if b.get("state") in ("DONE", "BLOCKED") and not b.get("closed"):
+            age = (_t(now) - _t(b["finished_at"])).total_seconds() / 60 if now and b.get("finished_at") else grace_min + 1
+            if age > grace_min:
+                out.append(f"{b['id']}: finished {int(age)} min ago and still open")
+    return out
