@@ -1,12 +1,13 @@
-REQ-385	CODED	7e48f04c2	app/frontend/src/components/DataFilters.jsx:212	no-schema row drops empty and <..> head; hover shows full dotted name
-REQ-393	CODED	ec835d8c7	app/agent/agent/app_shell/web/src/links.js:78	agentic build lands on dashboard, removed Agent link falls back there
-REQ-398	CODED	0bb596d35	app/agent/agent/app_shell/web/src/Records.jsx:227	saving Action form with done status now closes the panel
-REQ-410	BLOCKED-RUN	-	app/docs/requirements/ledger.md:703	Amr withdrew the ask (D-SL-13, OUT); no code may satisfy it
-REQ-411	BLOCKED-RUN	-	app/docs/requirements/ledger.md:703	Amr withdrew the ask (D-SL-13, OUT); no code may satisfy it
-REQ-412	BLOCKED-RUN	-	app/docs/requirements/ledger.md:684	research ask, delivered; the row itself says no code by design
-REQ-433	BLOCKED-RUN	-	app/docs/requirements/ledger.md:870	owner ordered the banner removed (REQ-523 DONE); coding it reverts that
-REQ-434	CODED	8c443c3a8	app/agent/agent/app_shell/web/src/valueDisclaimer.js:15	chart PNG and SVG exports of currency charts carry the disclaimer
-SELFCHECK REQ-385 a,b,c,d=yes
-SELFCHECK REQ-393 a,b,c,d=yes
-SELFCHECK REQ-398 a,b,c,d=yes
-SELFCHECK REQ-434 a,b,c,d=yes
+REQ-606	BLOCKED-RUN	-	app/frontend/src/pages/StartPage.jsx:1	all 21 findings already DONE and walked; subsumed by REQ-608, no open clause
+REQ-607	BLOCKED-RUN	-	app/frontend/src/components/MvpProgress.jsx:192	follow-job link already shipped; only a live walk remains
+REQ-608	BLOCKED-RUN	-	app/frontend/test/ui/req608S6.ui.test.mjs:129	test expects Generate docs name, REQ-1544 renamed it; decided test locked
+REQ-609	CODED	a3b366f3c	app/frontend/src/components/ValueTotalsPanel.jsx:256	Runs row hours use the run's use case count, not value rows
+REQ-610	CODED	3a0f2a582	app/frontend/src/pages/ResultsPage.jsx:987	header average is the run's one average, server figure first
+REQ-619	CODED	6274115a4	app/frontend/src/components/results/OverviewTable.jsx:41	Overview mounts one page of rows plus Show more button
+REQ-622	CODED	1a2aa83f1	app/frontend/src/lib/docgen/xlsxDoc.js:83	every sheet with a header gets a column filter
+REQ-623	CODED	2a98879a4	app/frontend/src/lib/docgen/xlsxDoc.js:153	Data used links its use case IDs to the run page
+SELFCHECK REQ-609 a,b,c,d=yes
+SELFCHECK REQ-610 a,b,c,d=yes
+SELFCHECK REQ-619 a,b,c,d=yes
+SELFCHECK REQ-622 a,b,c,d=yes
+SELFCHECK REQ-623 a,b,c,d=yes
