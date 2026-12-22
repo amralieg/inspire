@@ -20,6 +20,10 @@ class WalkRowCheck(unittest.TestCase):
         self.assertEqual(self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk", date="2026-12-20")), [])
         self.assertEqual(self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk", state="DONE")), [])
 
+    def test_gated_dispatch_flagged_and_kept(self):
+        self.assertIn("dispatch-gated-on-runs", self.names(ledger("REQ-1384", "relay dispatched walk445j gated on runs")))
+        self.assertNotIn("dispatch-gated-on-runs", self.names(ledger("REQ-1384", "relay dispatched all")))
+
 
 if __name__ == "__main__":
     unittest.main()

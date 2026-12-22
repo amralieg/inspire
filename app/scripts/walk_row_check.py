@@ -31,6 +31,11 @@ def waiting_walk(row, age, max_age):
     return row["state"] in OPEN_STATES and re.search(r"\bWAITING\b", row["text"]) is not None and age > max_age
 
 
+@rule("dispatch-gated-on-runs")
+def gated_dispatch(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"gated on", row["text"], re.I) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):
