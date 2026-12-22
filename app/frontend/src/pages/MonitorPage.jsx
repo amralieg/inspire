@@ -70,6 +70,13 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   // Run-level state
   const [runInfo, setRunInfo] = useState(null);
+  useEffect(() => {
+    const name = String(runInfo?.run_name || '').trim();
+    if (!name) return undefined;
+    const before = document.title;
+    document.title = name;
+    return () => { document.title = before; };
+  }, [runInfo?.run_name]);
   const [runReadError, setRunReadError] = useState('');
   // The run has no launch record yet (or ever): Monitor waits RUN_RECORD_WAIT_MS before it says so, and shows Starting meanwhile.
   const [recordWaiting, setRecordWaiting] = useState(false);
