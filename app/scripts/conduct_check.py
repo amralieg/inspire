@@ -70,7 +70,12 @@ def sweep_not_scout(beat):
     return [f"REQ-1030 the sweep ran on {beat['sweep_model']}, not the Haiku scout"] if beat.get("sweep_model") and "haiku" not in str(beat["sweep_model"]).lower() else []
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout]
+def sweep_split(beat):
+    n = int(beat.get("sweeps_this_tick", 1))
+    return [f"REQ-1031 {n} sweeps ran in one tick; it must be one scout call"] if n > 1 else []
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split]
 
 
 def check(beat):

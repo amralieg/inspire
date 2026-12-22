@@ -114,3 +114,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1030_sweep_not_scout_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "sweep_model": "claude-haiku-5-5"}), [])
+
+    def test_req1031_sweep_split_is_flagged(self):
+        beat = {"now": NOW, "sweeps_this_tick": 3}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("3 sweeps", " ".join(check(beat)))
+
+    def test_req1031_sweep_split_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "sweeps_this_tick": 1}), [])
