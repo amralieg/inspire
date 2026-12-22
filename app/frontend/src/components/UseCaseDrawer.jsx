@@ -14,7 +14,7 @@ const typingTarget = (el) => !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagNam
 function ScoreTile({ label, value, hint }) {
   const shown = typeof value === 'number' && Number.isFinite(value) ? value.toFixed(1) : value || 'n/a';
   return (
-    <div className={`rounded-lg border ${SCORE_TILE_CLASS[scoreTileTone(label, value)]} bg-bg px-3 py-2 min-w-0`} title={hint || label}>
+    <div className={`rounded-lg border ${SCORE_TILE_CLASS[scoreTileTone(label, value)]} px-3 py-2 min-w-0`} title={hint || label}>
       <div className="text-caption font-bold uppercase tracking-[0.16em] text-text-tertiary truncate">{label}</div>
       <div className="mt-1 text-lg font-bold tabular-nums text-text-primary truncate">{shown}</div>
     </div>

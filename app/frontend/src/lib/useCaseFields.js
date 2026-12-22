@@ -414,5 +414,5 @@ export function cardTitlesOfUseCase(uc, index = 0) {
   return { title, subtitle: subtitleOfUseCase(uc, title) };
 }
 
-export const SCORE_TILE_CLASS = { plain: 'border-border', alert: 'border-transparent ring-2 ring-inset ring-danger' };
+export const SCORE_TILE_CLASS = { plain: 'border-border bg-bg', alert: 'border-transparent ring-2 ring-inset ring-danger bg-db-red-50' };
 export const scoreTileTone = (label, value) => (label === 'Value' && typeof value === 'number' && value > 0 ? 'alert' : 'plain');
