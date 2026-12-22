@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, missing_ledger_rows, forbidden_merge_violations, merge_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, unscouted_batches, missing_ledger_rows, forbidden_merge_violations, merge_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -139,3 +139,8 @@ class LedgerRow(unittest.TestCase):
 
     def test_a_done_row_passes(self):
         self.assertEqual(missing_ledger_rows({'required_rows': ['REQ-812'], 'ledger_text': '| REQ-812 | a | b | DONE |\n'}), [])
+
+
+class Scout(unittest.TestCase):
+    def test_a_batch_of_three_lookups_off_scout_is_flagged(self):
+        self.assertEqual(len(unscouted_batches({'batches': [{'id': 1, 'lookups': 3, 'agent': 'sonnet'}, {'id': 2, 'lookups': 2, 'agent': 'sonnet'}, {'id': 3, 'lookups': 5, 'agent': 'scout'}]})), 1)

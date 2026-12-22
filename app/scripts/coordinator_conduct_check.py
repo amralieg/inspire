@@ -115,6 +115,11 @@ def missing_ledger_rows(state):
     return [f"{r} has no DONE row in the ledger" for r in state.get('required_rows', []) if not re.search(r'^\| ' + re.escape(r) + r' \|.*\| DONE \|', text, re.M)]
 
 
+def unscouted_batches(state):
+    return [f"batch {c.get('id')} of {c.get('lookups')} lookups ran on {c.get('agent')}" for c in state.get('batches', [])
+            if c.get('lookups', 0) >= 3 and c.get('agent') != 'scout']
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -160,6 +165,8 @@ def main(argv=None):
         bad += [f'REQ-1007 {v}' for v in forbidden_merge_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1019 {v}' for v in missing_ledger_rows(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1021 {v}' for v in unscouted_batches(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
