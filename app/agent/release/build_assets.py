@@ -125,6 +125,11 @@ def probe(profile: str, env_version: str) -> dict:
     return found
 
 
+def mirrored(url: str) -> str:
+    host = "https://files.pythonhosted.org"
+    return f"{PYPI}{url[len(host):]}" if url.startswith(host + "/") and PYPI != "https://pypi.org" else url
+
+
 def wheel_for(name: str, version: str, python: str, machine: str) -> tuple:
     data = json.loads(fetch(f"{PYPI}/pypi/{name}/{version}/json"))
     wheels = [u for u in data["urls"] if u["filename"].endswith(".whl")]
@@ -180,7 +185,7 @@ def add_python(bundle: Bundle, pins: dict, python: str, machines: list, names) -
             file = pins["inspire_asset_file"]("python", name, wheel_machine, wheel_python)
             if any(e["file"] == file for e in bundle.entries):
                 continue
-            data = fetch(url["url"], sha=url["digests"]["sha256"])
+            data = fetch(mirrored(url["url"]), sha=url["digests"]["sha256"])
             if sha256(data) != url["digests"]["sha256"]:
                 raise SystemExit(f"{url['filename']} does not match the sha256 PyPI publishes")
             license_file = bundle.license(name, version, wheel_license(data, name))

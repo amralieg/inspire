@@ -70,6 +70,16 @@ def test_a_pure_wheel_is_taken_as_is_and_a_native_one_is_the_oldest_glibc_build_
         build.wheel_for("native", "1.0", "3.11", "aarch64")
 
 
+def test_a_wheel_file_comes_through_the_package_mirror_when_one_is_set_and_from_the_public_host_otherwise(monkeypatch):
+    build = _build()
+    file = "https://files.pythonhosted.org/packages/ab/cd/pkg-1.0-py3-none-any.whl"
+    monkeypatch.setattr(build, "PYPI", "https://pypi.org")
+    assert build.mirrored(file) == file
+    monkeypatch.setattr(build, "PYPI", "https://mirror.example/api/pypi/pypi")
+    assert build.mirrored(file) == "https://mirror.example/api/pypi/pypi/packages/ab/cd/pkg-1.0-py3-none-any.whl"
+    assert build.mirrored("https://other.example/x.whl") == "https://other.example/x.whl"
+
+
 def test_a_wheel_without_a_license_file_stops_the_build():
     build = _build()
     assert build.wheel_license(wheel(LICENSED), "zqv-dist").startswith("licenses/LICENSE\n\nMIT License")
