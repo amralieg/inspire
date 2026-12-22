@@ -7,7 +7,7 @@ import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
-import { ownRunFolder } from './fixture.mjs';
+import { ownRunFolder, fixtureSchema } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
 
 const a = args();
@@ -47,6 +47,7 @@ const handlers = {
     return { failures: f, asserted: ['health', 'wizardSkipped', 'assetHash'], detail: `agent ${d.json.agentVersion} assets ${hashes.join(',')}` };
   },
   async 'L02-discovery'() {
+    if (!ctx.db && a['fixture-catalog']) ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) });
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
     ctx.outFolder = ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) });
     const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: ctx.outFolder, warehouse: ctx.wh })), (p) => api('GET', p));
