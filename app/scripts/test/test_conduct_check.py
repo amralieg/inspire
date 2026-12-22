@@ -255,6 +255,13 @@ class T1185(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1185", orders, set(orders)), [])
         self.assertEqual(cc.run("REQ-1185", orders, set(orders[:3])), ["refill to 14 not done", "resubmit ci_mvpapp500 not done"])
 
+class T1186(unittest.TestCase):
+    def test_checkpoint_post_is_complete_and_on_time(self):
+        d = datetime.datetime(2026, 12, 15, 10, 30)
+        ok = {"slots_filled": 4, "features_done": "443/463", "rc_eta": "19:00Z", "at": d - datetime.timedelta(minutes=11)}
+        self.assertEqual(cc.run("REQ-1186", ok, 4, d), [])
+        self.assertEqual(cc.run("REQ-1186", dict(ok, slots_filled=2, rc_eta="", at=d + datetime.timedelta(minutes=1)), 4, d), ["only 2 of 4 slots filled", "post lacks rc_eta", "post missed the deadline"])
+
 
 if __name__ == "__main__":
     unittest.main()

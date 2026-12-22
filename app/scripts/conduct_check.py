@@ -305,3 +305,16 @@ def go_orders_gaps(ordered, done):
     return ["%s not done" % o for o in ordered if o not in done]
 
 CHECKS["REQ-1185"] = go_orders_gaps
+
+def checkpoint_post_gaps(post, slots_ordered, deadline):
+    gaps = []
+    if post.get("slots_filled", 0) < slots_ordered:
+        gaps.append("only %d of %d slots filled" % (post.get("slots_filled", 0), slots_ordered))
+    for key in ("features_done", "rc_eta"):
+        if not post.get(key):
+            gaps.append("post lacks %s" % key)
+    if post.get("at") is None or post["at"] > deadline:
+        gaps.append("post missed the deadline")
+    return gaps
+
+CHECKS["REQ-1186"] = checkpoint_post_gaps
