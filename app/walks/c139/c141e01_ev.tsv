@@ -1,0 +1,12 @@
+REQ-178	CODED	ca2e4a7d856369dcef4d37a46c30ad62537d1c41	app/backend/lib/inspireImplement.js:3362	audience grants filtered to App-owned views only, never a raw source table
+REQ-198	CODED	8e71393e0015bedc7e0510d5257d202ba766d440	app/agent/agent/app_shell/result_history.txt:1645	run-start guard in the inlined result_history source uses INSPIRE_ONE_MODEL_REFUSED/inspire_group_stop defined in the same inlined text, no agent-only name
+REQ-200	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:20434	status text says not fully published when no App was published, never says published
+REQ-214	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:26018	vibe filter ask is met only when the served App shows the filter, so split chart and filter asks score truthfully
+REQ-252	CODED	03abd20b25d369aa58abf71512e2e9584cb483fe	app/agent/agent/inspire_lib.py:33891	an App or dashboard not recorded as published is failed with a reason, even with no error text
+REQ-269	CODED	7f5b44821b36f2f4c0ddf76c4c15bbc123d7e616	app/agent/agent/app_shell/server/shell_agent.py:874	a Genie count over a sampled first-run scope is flagged as covering the sample so the answer names the scope
+REQ-285	CODED	1f06d5ba5366814a472e9ad6d907cc8e5d241984	app/agent/agent/app_shell/web/src/Records.jsx:328	a status-only close shows Reopen and never Unmerge; only a row carrying its own choice gets the undo word
+REQ-288	CODED	fb1f2d437dedebd45237d42553ff54319aaddc34	app/agent/agent/app_shell/web/src/KindParts.jsx:240	Recent changes dialog undoes a bulk batch from the page
+REQ-294	CODED	0f0ece39b95b27b0d3c922964a31ac5289732ad2	app/scripts/merge_notebook_guard.py:27	merge guard fails a merge that drops notebook lines a parent added
+REQ-312	CODED	182b4610956a169c568458a64f92c8b16a01d4ee	app/agent/release/build_assets.py:264	release bundle ships every pinned notebook asset derived from INSPIRE_NOTEBOOK_ASSETS and refuses a stale pin
+REQ-319	CODED	8e71393e0015bedc7e0510d5257d202ba766d440	app/agent/agent/app_shell/result_history.txt:1590	the one-value helper is defined in the inlined result_history source next to its caller
+REQ-334	CODED	aa50e260d7167c91f0e0e293eb194bfd623d7edb	app/installer/inspire_setup.py:624	installer requests only scopes the workspace accepts, no unity-catalog user scope
