@@ -68,6 +68,13 @@ def verdict(jobs):
     return "PASS" if all(j["conclusion"] in GOOD for j in jobs) else "FAIL"
 
 
+def new_failures(base, head):
+    """REQ-0869: names of jobs that fail on head and did not fail on base."""
+    def failed(jobs):
+        return {j["name"] for j in jobs if j["status"] == "completed" and j["conclusion"] not in GOOD}
+    return sorted(failed(head) - failed(base))
+
+
 def report(jobs):
     lines = ["%s %s" % (j["conclusion"] if j["status"] == "completed" else j["status"], j["name"]) for j in jobs]
     return lines + ["RESULT: " + verdict(jobs)]
@@ -81,6 +88,7 @@ def main(argv=None, get=http_get, out=print):
     ap.add_argument("--repo", required=True)
     ap.add_argument("--sha", required=True)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--base-sha")
     args = ap.parse_args(argv)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     try:
@@ -88,6 +96,12 @@ def main(argv=None, get=http_get, out=print):
     except Unreadable as e:
         out("RESULT: UNREADABLE (%s)" % e)
         return 3
+    if args.base_sha:
+        try:
+            out("NEW-FAILURES: %d" % len(new_failures(fetch_jobs(args.repo, args.base_sha, token, get), jobs)))
+        except Unreadable as e:
+            out("RESULT: UNREADABLE (%s)" % e)
+            return 3
     if args.json:
         out(json.dumps({"result": verdict(jobs), "jobs": jobs}))
     else:
