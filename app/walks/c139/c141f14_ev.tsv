@@ -1,0 +1,6 @@
+REQ-429	CODED	8e43d73ccf0acf2e79d3d2d783a4143bc93ef214	app/frontend/test/ui/foldSupport.mjs:3	waits for the folded line before count(), removing flaky instant check
+REQ-594j	BLOCKED-AMR	-	app/docs/requirements/ledger.md:962	needs owner decision: who or what approves the consultant-persona quality bar
+REQ-0809	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1137	needs owner decision: allow-list Arclet egress IP on scratch workspace ACL
+REQ-0811	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1139	beat.py is outside repo; owner must say where it lives
+REQ-0812	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1140	superseded duplicate of REQ-0817; owner confirms closing, no code
+REQ-0822	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1150	needs live wgen3/waws3/wadp3 run ids; no code involved
