@@ -20,3 +20,15 @@ REQ-594d	CODED	3471fdcc26	app/frontend/src/components/value/StepMacro.jsx:39	pre
 REQ-594g	CODED	6d6df5b057	app/frontend/src/components/value/ProjectionChart.jsx:1	pre-existing, no new commit: ledger row already DONE, walked
 REQ-0844	CODED	98d95cac5d	app/backend/server.js:2019	pre-existing, no new commit: SHOW SCHEMAS aborted and cancelled past budget
 REQ-1230	CODED	c5f8fcc291	app/frontend/test/ui/support/uiFlowProbe.js:111	pre-existing, no new commit: probe has horizontal-overlap test
+REQ-1435	CODED	ff724572056924469503c59e29f8d9d5fe0c6d1f	app/scripts/relay_check.py:47	rule flags walk status missing rerun, run ids, D-33 cleanup
+REQ-1436	CODED	7df881b7cdf3f6a1b5ac54642322a04410cc45c6	app/scripts/relay_check.py:51	rule flags stray-build note missing run id, cancel, D-33
+REQ-1438	CODED	22086e250319dc0c33f80571503662df63431faa	app/scripts/relay_check.py:55	rule flags triage lines missing dispatched fix or filed flake
+REQ-1439	CODED	cab1b59aaa66eda4d4d552b9794409ceef91540f	app/scripts/relay_check.py:59	rule flags chip-answer note missing build ids, walk order, D-33
+REQ-1443	CODED	79c14226b34aeed85be5f3fe509bbe6f1dc9eb4e	app/scripts/relay_check.py:63	rule flags re-apply report missing sha, CI, review, merge
+REQ-1444	CODED	54b1e167ba4259a78ff399699fdf228b7c65993e	app/scripts/relay_check.py:68	rule flags hung-session note missing successor, archive, heartbeat
+REQ-1456	CODED	7f45c63f18a1c633fbf18dcdb2c3fc2094cee96d	app/scripts/relay_check.py:72	rule flags CI report with a profile under four active jobs
+REQ-1459	CODED	3fdff99c6d1f0719f4f1fb88821960601c8d8609	app/scripts/relay_check.py:77	rule flags beat missing builder titles or over 28 builders
+REQ-1480	CODED	db081152e3455eeb19e66f779e0a92005b2292a2	app/scripts/serverless_ci_runner.py:109	CI ships pip wheels, runner installs --no-index from them
+REQ-1555	CODED	8919cba40a2ae27231d1eaf73293cd44777d55d5	app/frontend/src/lib/stageDurations.js:16	stage durations sum busy time, skip idle gaps over two minutes
+REQ-182	CODED	c933518d9d414c3e6086429bb7d7ce5d46df6bc3	app/frontend/src/components/ValueEstimateLine.jsx:19	pre-existing, no new commit: no residual gap found, live walk pending
+REQ-184	CODED	c933518d9d414c3e6086429bb7d7ce5d46df6bc3	app/backend/server.js:2469	pre-existing, no new commit: 403 names job and grant, no raw JSON
