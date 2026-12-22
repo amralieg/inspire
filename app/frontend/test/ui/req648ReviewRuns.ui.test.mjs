@@ -85,3 +85,51 @@ test('REQ-648 must-keep and must-fail: Active and Deferred tabs and the next bes
     assert.ok(problems.includes('next best run line is wrong'), problems.join('; '));
   } finally { await bad.close(); }
 });
+
+// c139g19 (Opus re-review): "best fit first" is judged from the signal each domain carries, not from the 1., 2., ... labels.
+// a run's signal: the domain's own, or the sum of the subdomains it carries (a large domain splits into several runs)
+const SIGNAL = {};
+for (const d of DOMAINS) {
+  const subs = d.subdomains || [];
+  if (!subs.length) SIGNAL[d.name] = d.signal;
+  const byName = Object.fromEntries(subs.map((x) => [x.name, x.signal]));
+  SIGNAL[`@${d.name}`] = byName;
+}
+const openReversed = () => openUi('wizStep', {}, '&step=runsPlan', { init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { path: 'discover', domains: [...DOMAINS].reverse(), hubs: HUBS }) });
+// the domain name of each rendered row, top to bottom, and the problems when the signal does not fall from one row to the next
+const judgeFit = (page) => page.evaluate((signal) => {
+  const rows = [...document.querySelectorAll('[data-wiz-step="runsPlan"] [data-run-row]')];
+  const names = rows.map((r) => r.querySelector('b').innerText.replace(/^\d+\.\s*/, '').split(' / '));
+  const fit = names.map(([domain, ...subs]) => (subs.length ? subs.reduce((t, n) => t + (signal[`@${domain}`]?.[n] ?? NaN), 0) : signal[domain]));
+  const problems = [];
+  fit.forEach((f, i) => { if (!Number.isFinite(f)) problems.push(`row ${i + 1} (${names[i].join(' / ')}) has no known signal`); });
+  for (let i = 1; i < fit.length; i += 1) if (fit[i] > fit[i - 1]) problems.push(`${names[i].join(' / ')} (${fit[i]}) is ranked below ${names[i - 1].join(' / ')} (${fit[i - 1]})`);
+  return { names: names.map((n) => n[0]), problems };
+}, SIGNAL);
+
+test('REQ-648 must-keep: the rows follow descending signal even when the domains arrive in the opposite order', async () => {
+  const ui = await openReversed();
+  try {
+    await ui.page.locator('[data-run-row]').first().waitFor({ timeout: 15000 });
+    const { names, problems } = await judgeFit(ui.page);
+    assert.deepEqual(problems, []);
+    assert.equal(names[0], 'Orders', 'the strongest signal (90) is on top');
+    assert.ok(names.indexOf('Orders') < names.indexOf('Customers') && names.indexOf('Customers') < names.indexOf('Finance'), `Orders 90 > Customers 70 > Finance 50, got ${names.join(', ')}`);
+  } finally { await ui.close(); }
+});
+
+test('REQ-648 must-fail: rows that keep their 1..n labels but swap which domain sits first are caught by signal, not by the labels', async () => {
+  const ui = await openReversed();
+  try {
+    await ui.page.locator('[data-run-row]').first().waitFor({ timeout: 15000 });
+    await ui.page.evaluate(() => { // the planted sort regression: names 1 and 2 trade places, the numbering stays 1., 2.
+      const [a, b] = [...document.querySelectorAll('[data-wiz-step="runsPlan"] [data-run-row] b')].slice(0, 2);
+      const [ta, tb] = [a.textContent.replace(/^\d+\.\s*/, ''), b.textContent.replace(/^\d+\.\s*/, '')];
+      a.textContent = `1. ${tb}`; b.textContent = `2. ${ta}`;
+    });
+    assert.deepEqual(await judgePlan(ui.page), [], 'the label judge alone cannot see this regression');
+    const { problems } = await judgeFit(ui.page);
+    process.stdout.write(`planted swap: ${problems.join('; ')}\n`);
+    assert.ok(problems.some((p) => /is ranked below/.test(p)), problems.join('; '));
+  } finally { await ui.close(); }
+});
