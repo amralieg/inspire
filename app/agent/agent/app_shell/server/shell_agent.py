@@ -109,6 +109,15 @@ BRIEF = (f"Lead with the direct answer in one sentence, the number or the decisi
          "phrases such as Here is or Sure, never close with a summary such as In short, Overall or Bottom line, generic advice or an offer "
          "of more help, and never write dashes such as -- between words. Every number names the rows it counts, such as the latest run "
          "only, every run, or the filters applied, so two numbers that count different rows are never read as the same number.")
+SAYS_UNRELATED = re.compile(r"\bnot (?:related|relevant) to (?:this|the) use case\b|\bunrelated to (?:this|the) use case\b", re.I)
+SCOPED_NOTE = ("The App already checked that this question belongs to this use case. Answer it from the data you can read, or say which data "
+               "you would need and do not have. Do not say it is not related to this use case.")
+
+
+def says_unrelated(text) -> bool:
+    return len(str(text or "")) < 400 and SAYS_UNRELATED.search(str(text or "")) is not None
+
+
 REWRITE_NOTE = (f"Rewrite your last answer shorter. It broke these rules: {{problems}}. Keep every number and fact that answers the question. "
                 f"Write at most {LEAD_SENTENCES} sentences, then at most {ANSWER_BULLETS} bullets of at most {BULLET_WORDS} words, each on its "
                 "own line starting with \"- \". No closing summary, no filler, no dashes, and no tool calls.")
@@ -2074,6 +2083,14 @@ class Agent:
                 messages.append({"role": "user", "content": FINAL_NOTE})
 
     def final_answer(self, ws, who: str, turn: Turn, job: dict, messages: list, content: str) -> str:
+        if says_unrelated(content) and turn.tokens < TURN_TOKENS:
+            body = {"messages": messages + [{"role": "assistant", "content": content}, {"role": "user", "content": SCOPED_NOTE}],
+                    "max_tokens": ANSWER_TOKENS, "temperature": 0}
+            try:
+                again = cut_lines(self.complete(ws, who, turn, body).get("content") or "", ANSWER_CHARS)
+            except (HttpError, QueryError):
+                again = ""
+            content = again if again and not says_unrelated(again) else content
         problems, far = answer_problems(content, answer_rows(turn))
         rewritten = False
         if far and turn.tokens < TURN_TOKENS:
