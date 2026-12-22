@@ -1,12 +1,12 @@
-REQ-1183	CODED	33bbc20ad2b2de61ee82b716d2a4b25cfc11901a	app/scripts/builder_sweep.py:102	a walk waiting on an App stuck STARTING needs a start and re-run
-REQ-1187	CODED	8c9ce4b719f3ce6d3e8fd0b778de89b882a1aedd	app/scripts/builder_sweep.py:106	an issue already resolved on dev with no product change is closed
-REQ-1188	CODED	c7d3d9ea7189f5caaf8b8fed1b44409fc36949f1	app/scripts/builder_sweep.py:110	a waiting walk is reported with its run and unwalked rows
-REQ-1191	CODED	264ab38dfdf818c9166a468a85f0b0d586edfe91	app/scripts/builder_sweep.py:117	every brief carries the delete-before-DONE rule once
-REQ-1193	CODED	774959aa5186c53cb46f19224e5afb7a87ac3214	app/scripts/builder_sweep.py:121	a branch whose fix already landed is marked superseded
-REQ-1203	CODED	43e56477639072edd96de69a64fa4d0055a52093	app/scripts/builder_sweep.py:125	requirement ids without a ledger row are listed
-REQ-1206	CODED	143fc5f2d6ca57a700901bdac648f4d552ada057	app/scripts/builder_sweep.py:129	rows without a PASS or FAIL are listed as not walked
-REQ-1207	CODED	afe632be3793bf153753c6f7cadb1acc10ee5fb2	app/scripts/builder_sweep.py:133	when a walk ends, read results then delete its App
-REQ-1211	CODED	e88bb61a7ca99bb02b4c96b2ec46d2e2cd575d76	app/scripts/builder_sweep.py:139	a walk relay lists every row with its result, WAITING if none
-REQ-1214	CODED	3909f7375d90e6c37d085b94022355ce203d8476	app/scripts/builder_sweep.py:143	a waiting walk names the thing it waits on
-REQ-1215	CODED	490c78010edc9adf0124d94296b22aa7e5d6219a	app/scripts/builder_sweep.py:147	after the awaited step, the remaining steps are queued in order
-REQ-1216	CODED	f036de6f0189937b67a0cdde6c55c968084098a9	app/scripts/builder_sweep.py:151	app and folder are deleted only after the rerun is done
+REQ-0891	CODED	77036e176c9a17de21d7168bffae28a896303284	app/scripts/builder_sweep.py:155	merge to dev only on green CI, and name the SHA
+REQ-0893	CODED	14235071f6034f4e5acd36606556a0ec8e4c9ac7	app/scripts/builder_sweep.py:159	a state-file time more than a minute off UTC is flagged
+REQ-0895	CODED	1e8d28c6cdb6d633ee1b956148d01425cc31939f	app/scripts/builder_sweep.py:163	at the deadline, report on dev or the failing step with its fixer
+REQ-0897	CODED	111961b257db549b09a4b7b794d00ff2dd2dd526	app/scripts/builder_sweep.py:172	spend above 16 USD per hour is flagged
+REQ-0902	CODED	9ae742da3b8340fb59793692947b346bd9fea6d7	app/scripts/builder_sweep.py:176	a merge carrying more than one lane is flagged as bundled
+REQ-0903	CODED	d37d13bc01db98c9340ba409132d8a1e91b2cdca	app/scripts/builder_sweep.py:180	an item with no completion time after its due time is overdue
+REQ-0927	CODED	c47dc3c76ce34b605b7bf4d83a6a4b4b5831c4ad	app/scripts/builder_sweep.py:184	a due row is reported overdue or on time against its due time
+REQ-0932	CODED	e59f47e7e3e709c77d697ac4cb815f65e25d7418	app/scripts/builder_sweep.py:188	the count of builders missing below the floor of six is reported
+REQ-0933	CODED	0ed05458f301dd19a48413b3a84333b9360359e3	app/scripts/builder_sweep.py:192	a beat without dated milestones is flagged
+REQ-001	CODED	744ca95fa5b34265991d884a36e9ae316fb6277e	app/scripts/wizard_steps_guard.py:9	a wizard step with more than one decision is flagged as jammed
+REQ-002	CODED	d4f74375b73ea4a62d04e6d58d2981916f6afb65	app/scripts/wizard_steps_guard.py:13	separate Data and Results steps are flagged as one page split in two
+REQ-003	CODED	839aeef12bcc9a410703353b2b6811e4905a505f	app/scripts/wizard_steps_guard.py:18	the last wizard step must show the chosen options in a scrollable area
