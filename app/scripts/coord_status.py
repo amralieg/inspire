@@ -59,3 +59,13 @@ def live_reply(live, target):
 
 def refill_count(live, target):
     return max(0, target - live)
+
+
+def manifest_mismatches(manifest, actual):
+    out = []
+    for name, digest in manifest.items():
+        if name not in actual:
+            out.append(f"{name}: missing")
+        elif actual[name] != digest:
+            out.append(f"{name}: sha256 differs")
+    return out
