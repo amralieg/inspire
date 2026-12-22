@@ -120,3 +120,7 @@ def with_cleanup_rule(brief):
 
 def superseded(branch, resolved_by):
     return f"{branch}: superseded by {resolved_by}" if resolved_by else f"{branch}: live"
+
+
+def missing_rows(reqs, ledger_ids):
+    return sorted(set(reqs) - set(ledger_ids))
