@@ -74,3 +74,9 @@ REQ-1290	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
 REQ-1295	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
 REQ-1298	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
 REQ-1302	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
+REQ-1412	CODED	87fd123c65430a90f1ee39e565b7b75805620911	app/scripts/live_walk/walkchip_row.mjs:11	Chip walk treats an answer as settled only after progress lines clear
+REQ-1415	CODED	8f28ff9d614d35f5585260e5ce4cc6bfb18a6c73	app/scripts/live_walk/walkgenapp_r02.mjs:18	Generated-App walk switches from Genie to Screen before checking record cards
+REQ-1418	CODED	5c8261d2197e06af609b5d4894e56b6b4b9000b9	app/frontend/src/components/startWizard/CatalogGrid.jsx:196	Ask-for-SELECT line wraps instead of clipping at 1280
+REQ-1422	CODED	02521850ddd230cd25e6d0fda690e5a94192e782	app/scripts/live_walk/tablesGuard.mjs:5	Classify guard counts readable tables only, skipping --unreadable ones
+REQ-1423	CODED	d2d69d9d23529f953edab4fb9a07fe2c36dcb37c	app/scripts/live_walk/journey.mjs:149	W09 counts Monitoring board cards, not Results rows
+REQ-1420	BLOCKED-RUN	-	-	No code can satisfy it: governor pacing directive (cost, worker count, merge order); no amr-asks item
