@@ -142,3 +142,14 @@ def test_req507_an_unapproved_story_is_not_carried(agent_ns):
     row["answers"]["story"] = {"approved": False, "owners": {}}
     assert "story" not in agent_ns["inspire_value_basis"](row)
     assert "story" not in agent_ns["inspire_value_basis"](_row())
+
+
+def test_req654_a_value_past_the_yearly_cap_is_no_basis(agent_ns):
+    assert agent_ns["inspire_value_basis"](_row(amount=2e10)) is None
+    assert agent_ns["inspire_value_basis"](_row(amount=1e10))["amount"] == 1e10
+    flagged = _row()
+    flagged["yearly"]["too_large"] = True
+    assert agent_ns["inspire_value_basis"](flagged) is None
+    part = _row()
+    part["yearly"]["parts"][0]["amount"] = 5e10
+    assert agent_ns["inspire_value_basis"](part) is None

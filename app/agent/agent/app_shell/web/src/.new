@@ -1,0 +1,16 @@
+
+cat /tmp/ev.tmp
+
+printf 'REQ-005\tBLOCKED-RUN\t-\tapp/agent/agent/app_shell/web/src/KindParts.jsx:174\tlive walk of Merge groups on Work in an installed App must show row actions still present; row Unmerge button is rendered here and the group bar keeps records in the list (KindParts.jsx:508-510)\n'
+
+printf 'REQ-007\tBLOCKED-AMR\t-\t-\tledger says OUT (obsolete) while state is DONE; owner decides the state and whether rc.4 becomes latest or v1.4.0 stays\n'
+
+grep -v -c . > /dev/null
+
+printf 'REQ-013\tCODED\t06404ac98a\tapp/agent/agent/app_shell/web/src/Page.jsx:365\tSettings > Measurement group (value measure, target, formulas) added in this commit; origin/main contains it\n'
+
+printf 'REQ-014\tCODED\t10deb0c788\tapp/agent/agent/app_shell/kinds.json:5505\ttour Act on it step names the side panel and the choices; test app/agent/tests/unit/c47pin_req014_test.py\n'
+
+printf 'REQ-1320_placeholder\n'
+
+grep -v .

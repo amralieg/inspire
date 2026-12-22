@@ -29678,6 +29678,9 @@ def _value_json(value):
             return None
     return value
 
+INSPIRE_MAX_YEARLY_USD = 1e10
+INSPIRE_MAX_YEARLY_ANY = 1e15
+
 def inspire_value_basis(row):
     """The saved Calculate answer of one use case as the App's value basis (no disclaimer), or None when it cannot back a number."""
     if not isinstance(row, dict):
@@ -29689,6 +29692,10 @@ def inspire_value_basis(row):
     amount = _value_number(total.get("amount"))
     currency = yearly.get("currency") or total.get("unit")
     if amount is None or not isinstance(currency, str) or not currency in INSPIRE_CURRENCY_CODES:
+        return None
+    limit = INSPIRE_MAX_YEARLY_USD if currency == "USD" else INSPIRE_MAX_YEARLY_ANY
+    parts_amounts = [_value_number(p.get("amount")) for p in (yearly.get("parts") or []) if isinstance(p, dict)]
+    if yearly.get("too_large") or any(n is not None and n > limit for n in [amount] + parts_amounts):
         return None
     typed = []
     for part in yearly.get("parts") or []:
