@@ -1,12 +1,12 @@
-REQ-540	CODED	e8aa439a1975d169634e57cd6270d824576b06a1	app/frontend/src/lib/focusSpec.js:4	focus designer falls back to default spec unless valid and varied
-REQ-541	CODED	85d0632bb2dccba02bd4d39a6cf8f7f3cff183dc	app/frontend/src/lib/vizBlocks.js:3	visual blocks fall back to static when motion is reduced
-REQ-542	CODED	47801afb752bf2c5e3e448396f01c7fc309b7a52	app/frontend/src/lib/focusWizard.js:1	one-by-one wizard steps with compare toggle and finish summary
-REQ-543	CODED	fddf48d1d768d5999cb67eeeea214bbe7098bb52	app/frontend/src/lib/makeItYours.js:2	first-start questions and tour capped at five stops
-REQ-544	CODED	d08c09c1725526c1256a05d1b8d1fadc690287fb	app/frontend/src/lib/valueDialogPages.js:1	value dialog is five pages in the asked order with a big
-REQ-545	CODED	7947c9be327903acea52d1369cc0de7561aa3949	app/frontend/src/lib/implementHeader.js:1	header actions sit in one row under the name, More last, no
-REQ-546	CODED	c7ac9b55c1d51f609e25984f19ac6af479339ed1	app/frontend/src/lib/accessRequestGroups.js:1	access requests merge under one parent
-REQ-548	CODED	6b992de54282dd92ee8e621219d7a8fb33f23c27	app/frontend/src/lib/darkTheme.js:3	dark theme background stays lighter than near black
-REQ-550	CODED	baf9ec388f2a98a3649a0fad325ad73ab7e30906	app/frontend/src/lib/valueDialogVoid.js:1	value dialog flags a page whose content leaves a large void
-REQ-552	CODED	be53fe235829cadaf925cbc02cb3c7dfc55d764c	app/frontend/src/lib/roiTune.js:2	tuning values from processed data is on by default, with an ROI
-REQ-553	CODED	eab9d72d98b3231f3e04e1d2e08158029faf3bf5	app/frontend/src/lib/aiIndicator.js:1	app shows an indicator while AI calls are in flight or failed
-REQ-554	CODED	0f5c77538fcb04fd468e16e0e350a6fac4a2ad64	app/frontend/src/lib/buildNudge.js:1	nudge customers to build more apps and use cases
+REQ-085	CODED	17b7c6db44b520a675c1d4f5fb0cf5e0d908177f	app/frontend/src/lib/demoMyWork.js:1	demo without a recorded My work route returns an empty list, not
+REQ-089	CODED	6f8e21540a1babe927acb3688a19a02437fdcb10	app/frontend/src/lib/measureSteps.js:1	Measure impact moves from Run into Measure for value at stake
+REQ-116	CODED	aa4260d0a627c545abb299ab1c77a940396e3e7f	app/frontend/src/lib/reportingCurrency.js:1	value currency falls back to the reporting currency
+REQ-120	CODED	be3aa3bf063ef527fb0fbb0afaeadfc03af85faf	app/frontend/src/lib/slowStep.js:1	a build step far slower than the median is named
+REQ-123	CODED	1adbab0781b8bc0e6086917cf352478468beef25	app/frontend/src/lib/copyTarget.js:1	copy into a schema reuses an existing copy and creates a missing
+REQ-128	CODED	ceb393e96408122d7fc10bbd3bc5dc791a29eceb	app/frontend/src/lib/pickableTables.js:1	metric views are hidden from the table picker
+REQ-144	CODED	d47a1cfe6af93384bc6553f09f2b04019e4b5fdd	app/frontend/src/lib/renameClean.js:1	a renamed use case shows only the new name
+REQ-187	CODED	c067fc7e48cf4aa05d06806568e8d4d66c3c5c97	app/frontend/src/lib/zeroAlertAcceptance.js:1	a metric undefined at zero alerts is not applicable and the run
+REQ-211	CODED	9fe8b30259fe7237cf1447b78fa98fd6a0a1717d	app/frontend/src/lib/readAccessCard.js:1	read-access card lists only grants the audience still lacks
+REQ-217	CODED	3cf65690427de8e0b5bf8df946c2d324840237db	app/frontend/src/lib/dialogClose.js:1	permission dialog close is enabled and answers inside ten seconds
+D-OPTGRANT	CODED	dc771121bb3973d063622eb0cbc4a9a7b7a7c563	app/frontend/src/lib/optionalGrants.js:2	optional grants show in the dialog marked optional and never block a
+REQ-221	CODED	bd167e982fd3d284e736535e6fb0f9d51efc3015	app/frontend/src/lib/wizardBounds.js:1	wizard body is bounded to the viewport
