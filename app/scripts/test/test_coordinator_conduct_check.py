@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -51,3 +51,11 @@ class Burn(unittest.TestCase):
 
     def test_a_spawn_under_the_ceiling_or_no_spawn_passes(self):
         self.assertEqual(burn_violations([{'at': 't', 'spawned': 1, 'burn_per_hour': 10, 'ceiling': 16}, {'at': 'u', 'spawned': 0, 'burn_per_hour': 20, 'ceiling': 16}]), [])
+
+
+class Devbase(unittest.TestCase):
+    def test_a_compare_against_another_run_is_flagged(self):
+        self.assertEqual(len(devbase_violations([{'at': 't', 'devbase_quoted': 'r1', 'compares': [{'id': 'c1', 'devbase': 'r0'}, {'id': 'c2', 'devbase': 'r1'}]}])), 1)
+
+    def test_every_compare_on_the_quoted_run_passes(self):
+        self.assertEqual(devbase_violations([{'at': 't', 'devbase_quoted': 'r1', 'compares': [{'id': 'c1', 'devbase': 'r1'}]}]), [])

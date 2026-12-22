@@ -42,6 +42,11 @@ def burn_violations(beats):
             for b in beats if b.get('spawned', 0) > 0 and b.get('burn_per_hour', 0) >= b.get('ceiling', float('inf'))]
 
 
+def devbase_violations(beats):
+    return [f"{b.get('at')} compare {c.get('id')} scored against {c.get('devbase')}, quoted devbase {b.get('devbase_quoted')}"
+            for b in beats for c in b.get('compares', []) if c.get('devbase') != b.get('devbase_quoted')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -66,6 +71,8 @@ def main(argv=None):
         bad += [f'SELFWAKE {v}' for v in selfwake_violations(load_beats(args.beats))]
     if args.beats:
         bad += [f'REQ-1046 {v}' for v in burn_violations(load_beats(args.beats))]
+    if args.beats:
+        bad += [f'REQ-1051 {v}' for v in devbase_violations(load_beats(args.beats))]
     for line in bad:
         print(line)
     return 1 if bad else 0
