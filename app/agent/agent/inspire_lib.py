@@ -34157,6 +34157,15 @@ PROGRESS_GENERATE_STAGE_PREFIX = "Generate "
 PROGRESS_SEQUENTIAL_PHASES = ("setup", "context", "tables", "generation", "domains", "prioritization")
 SIGNAL_CHECK_BATCH_SIZE = 12
 DEEP_EVIDENCE_PROGRESS_TABLES = 4
+DEEP_EVIDENCE_PROFILE_WORKERS = 4
+
+
+def run_profiles_parallel(items, work, workers=DEEP_EVIDENCE_PROFILE_WORKERS):
+    items = list(items)
+    if len(items) < 2 or workers < 2:
+        return [work(item) for item in items]
+    with ThreadPoolExecutor(max_workers=min(workers, len(items)), thread_name_prefix="profile") as pool:
+        return list(pool.map(work, items))
 DEEP_EVIDENCE_PROGRESS_JOINS = 8
 PROGRESS_SETTLE_SECONDS = 20.0
 PROGRESS_FIXED_STEPS = {"generation": 2, "domains": 4, "prioritization": 16}
@@ -39911,16 +39920,20 @@ class DatabricksInspire:
                                         + (1 if discovery_ai_sees_aggregates(discovery_type) else 0))
             try:
                 covered = self._profile_joined_datasets(deep, loader, profiled, columns_by_table, evidence)
+                def _profile_one(key):
+                    c, s, t = key
+                    tags = {}
+                    if loader is not None:
+                        tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
+                    return self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[key], lambda: deep.profile_table(
+                        scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[key], tags),
+                        on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
+                pending = [key for key in profiled if key not in covered]
+                measured = dict(zip(pending, run_profiles_parallel(pending, _profile_one)))
                 for index, (c, s, t) in enumerate(profiled, 1):
-                    if (c, s, t) not in covered:
-                        tags = {}
-                        if loader is not None:
-                            tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
-                        profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
-                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
-                            on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
-                        if profile is not None:
-                            evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
+                    profile = measured.get((c, s, t))
+                    if profile is not None:
+                        evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
                     if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
                         self._evidence_progress(f"profiled {implement_number_text(index)} of {inspire_plural(len(profiled), 'table')}")
                 for index, (child, child_col, parent, parent_col) in enumerate(joins, 1):
