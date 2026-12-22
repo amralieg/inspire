@@ -76,3 +76,14 @@ test('REQ-575 g: search for the 45th use case title of a 60-use-case run finds t
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('REQ-616: the value info button inside the run aside takes the click and opens the three disclaimers', async () => {
+  const ui = await open();
+  try {
+    const btn = ui.page.locator('[data-run="92"] [data-run-aside] [data-value-info] button[aria-label="About this value"]');
+    await btn.click({ timeout: 5000 });
+    assert.equal(await btn.getAttribute('aria-expanded'), 'true');
+    assert.ok(await ui.page.locator('[data-run="92"] [data-run-aside] [data-value-info-text]').isVisible(), 'the info text shows');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});

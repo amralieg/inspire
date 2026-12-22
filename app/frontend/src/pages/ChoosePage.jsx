@@ -11,6 +11,7 @@ import { SkeletonCard } from '../components/SkeletonLoader';
 import LatestRunBadge from '../components/LatestRunBadge';
 import PortfolioCards, { usePortfolio } from '../components/PortfolioCards';
 import { AllRunsValuePanel } from '../components/ValueTotalsPanel';
+import { VALUE_INFO_CLICKABLE } from '../components/ValueInfo';
 import { OverallBand, RunBoxes, RunSort, runAmount } from '../components/RunMetrics';
 import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
@@ -652,7 +653,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       </>
                     </div>
                   </button>
-                    <div data-run-aside="" className="pointer-events-none relative z-10 shrink-0 max-md:w-full [&_[data-saved-open]]:pointer-events-auto">
+                    <div data-run-aside="" className={`pointer-events-none relative z-10 shrink-0 max-md:w-full [&_[data-saved-open]]:pointer-events-auto ${VALUE_INFO_CLICKABLE}`}>
                       {portfolioKnown ? <RunBoxes status={status} score={listOverview?.avgScore ?? null} value={runValueOf(sidStr)} valueKnown={Boolean(allTotals)} uses={Number(listOverview?.total) || 0} mvps={Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0} docs={Number(listOverview?.docs) || 0} /> : <div aria-busy="true" data-run-boxes-loading="" className="w-[42rem] shrink-0" />}
                     </div>
                   </div>

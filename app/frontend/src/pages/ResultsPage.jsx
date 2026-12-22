@@ -55,6 +55,7 @@ import Button from '../components/ui/Button';
 import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
+import { VALUE_INFO_CLICKABLE } from '../components/ValueInfo';
 import { consultantCounts } from '../lib/consultantSaved';
 import { appBaseUrl } from '../lib/brand';
 import { valueQuery } from '../lib/valueLedger';
@@ -1616,7 +1617,7 @@ export default function ResultsPage({
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
                         </button>
-                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} className="mt-2" plain /></div>}
+                        {allTotals && <div className={`pointer-events-none relative z-10 ${VALUE_INFO_CLICKABLE}`}><RunValueLine value={runValueOf(s.session_id)} className="mt-2" plain /></div>}
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
