@@ -68,6 +68,7 @@ function registerMatchRoutes(app, deps) {
   // The marker is set before the first await, so two presses together reach the guard. A run that ended (or cannot be read) frees the key.
   const live = new Map();
   const ENDED = ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'];
+  const UNREADABLE_HOLD_MS = 120000;
   const oneRun = (name, keyOf, handler) => LB.answered(name, async (req, res) => {
     const key = `${LB.launcherKey(req)}|${keyOf(req)}`;
     const held = live.get(key);
@@ -76,11 +77,13 @@ function registerMatchRoutes(app, deps) {
       if (held.runId && readRun) {
         const got = await readRun(req, held.runId).catch(() => null);
         const life = str(got && got.data && got.data.state && got.data.state.life_cycle_state);
-        still = !!(got && got.ok !== false && life && !ENDED.includes(life));
+        const read = !!(got && got.ok !== false && life);
+        const gone = !!(got && got.status === 404);
+        still = !gone && (read ? !ENDED.includes(life) : Date.now() - held.at < UNREADABLE_HOLD_MS);
       }
       if (still || live.get(key) !== held) return res.status(409).json({ error: 'go/inspire is already running this match: nothing was started again.', state: 'running', ...(held.runId ? { run_id: held.runId } : {}) });
     }
-    const mine = { runId: null };
+    const mine = { runId: null, at: Date.now() };
     live.set(key, mine);
     const spy = { status(code) { res.status(code); return spy; }, json(data) { if (data && data.run_id) mine.runId = data.run_id; return res.json(data); } };
     try {

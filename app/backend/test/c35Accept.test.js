@@ -51,3 +51,15 @@ test('C90-ACCEPT-DOUBLE must-keep: a fresh accept after the first run ended star
   assert.notEqual(next.data.run_id, first.data.run_id);
   assert.equal(launches().length, 3);
 });
+
+test('REQ-1364: while the workspace cannot read the first accept run (a refused read), a repeat accept still answers 409 and starts nothing', async () => {
+  resetFor('1105', { 501: 'RUNNING', 502: 'RUNNING' });
+  const first = await accept('1105');
+  assert.equal(first.status, 200, first.text);
+  S.state.respond = (u) => (u.pathname === '/api/2.1/jobs/runs/get' ? { status: 403, data: { error_code: 'PERMISSION_DENIED', message: 'no view' } } : null);
+  const again = await accept('1105');
+  S.state.respond = null;
+  assert.equal(again.status, 409, again.text);
+  assert.equal(again.data.run_id, first.data.run_id);
+  assert.equal(launches().length, 1, 'one run');
+});
