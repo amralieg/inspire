@@ -1,6 +1,12 @@
-REQ-1001	CODED	c465ba77c79dc82a4e725bbf2e1ad64a91d25f64	app/scripts/coord_ops.py:40	Flags builder count off six
-REQ-1002	CODED	08bf6e82ebb78c0632e68632e14a180c702d15f2	app/scripts/coord_ops.py:43	Flags under two closes by deadline without reason
-REQ-1005	CODED	16dfbec7b4b9e85c62f1ce7b455b74016ce1a497	app/scripts/coord_ops.py:48	Flags required gate not run
-REQ-1006	CODED	914955cb0eb97cce94863dc44807b7817a2688bd	app/scripts/coord_ops.py:51	Lists clean done branches unmerged or lacking ls-remote evidence
-REQ-1007	CODED	6319e54055292383d85109a255548b5c3c05d59b	app/scripts/coord_ops.py:54	Flags merge of banned commit
-REQ-1012	CODED	c44480719151709698360b695cf689fb20ab8177	app/scripts/coord_ops.py:57	Lists compare-clean branches not yet merged
+REQ-0998	CODED	ccdf454cdeb30463751faa8500fa40b77594dd75	app/scripts/coord_ops.py:60	Names builders needing action
+REQ-0999	CODED	65d9221ecbd960f254eff0b5e99af1af38a8d613	app/scripts/coord_ops.py:64	Flags sweep not one scout call
+REQ-1003	CODED	56545e75a01e4df08d378e4ab307f7fa7eaef6da	app/scripts/coord_ops.py:68	Lists DONE or BLOCKED builders left unacted
+REQ-1004	CODED	c1348c40ef512ee3d20dc5cdc0d75ab94356a9df	app/scripts/coord_ops.py:72	Flags overdue sweep
+REQ-1008	CODED	ecd048dac9a273f90405963ff99b4e70d30c31dc	app/scripts/coord_ops.py:76	Flags sweep not on haiku
+REQ-1009	CODED	13fdd78b424253cd2e77b97e5a4155512e0199aa	app/scripts/coord_ops.py:80	Flags paused session
+REQ-1010	CODED	670ee43249553f3d49c1abb65986ffb8e33eccc9	app/scripts/coord_ops.py:84	Lists stalled builders left unacted
+REQ-1015	CODED	a0189f7245a255e2c3063ec685dc81e3d2cc1828	app/scripts/coord_ops.py:88	Flags sweep summary over one KB
+REQ-1016	CODED	da8c214a14fe1f8a769b4e605240cfa009e5de9f	app/scripts/coord_ops.py:92	Lists live builders sweep missed
+REQ-1013	CODED	1134531727d0d00cfd86de621f4f43a11684e1d6	app/scripts/coord_ops.py:96	Flags walk brief without per-row evidence push
+REQ-1014	CODED	2ae23f449cf71c8efb4e8084226f8251ff4fabc3	app/scripts/coord_ops.py:101	Picks fewest minutes refill; caps burn
+REQ-1020	CODED	e3e05cb3e72135fbc6d11e9d8f5b7559c4742cbf	app/scripts/coord_ops.py:109	Flags seventh builder or burn over ceiling
