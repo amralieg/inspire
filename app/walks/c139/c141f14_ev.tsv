@@ -38,3 +38,4 @@ REQ-0822	BLOCKED	0a5a8e82f76c2e18f345f9a0b4014f29775ead80	n/a	n/a	n/a	n/a	BLOCKE
 REQ-0828	BLOCKED	3e27c4efed85c0bcf6cea42b5dc91eccc3333b61	n/a	n/a	n/a	n/a	BLOCKED REQ-0828: status note on other builders (REQ-793, REQ-608 own the fixes); no own product change
 REQ-0867	BLOCKED	80fdf59b9e75cc045aa16f5067cc4b7ceac4beb3	n/a	n/a	n/a	n/a	BLOCKED REQ-0867: governor instruction on session behaviour (use a Haiku scout), not a repo change
 REQ-0869	BLOCKED	cf914d32404f10393abe30f2d682a6a765dfb26e	n/a	n/a	n/a	n/a	BLOCKED REQ-0869: asks for a CI failure count; CI is out of scope for this builder and no product code
+REQ-0870	BLOCKED	5016340f036254f74a2d05121e63d6679f8e365a	n/a	n/a	n/a	n/a	BLOCKED REQ-0870: live walks on a workspace; walks are out of scope for this builder
