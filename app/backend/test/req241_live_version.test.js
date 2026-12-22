@@ -30,3 +30,10 @@ test('REQ-241 (must-keep): with no kept App the newest built App is live', async
   assert.equal(W.liveAppVersion(plain), 3);
   assert.equal(W.sideAppVersion(plain), null);
 });
+
+test('REQ-241 (planted must-fail): a history with the kept-App record stripped names v7 live, so the v6 answer comes only from the kept record', async () => {
+  const W = await lib('implementWizard.js');
+  const stripped = rows().map((r) => ({ ...r, asset_status: { app: r.asset_status.app } }));
+  assert.equal(W.liveAppVersion(stripped), 7);
+  assert.notEqual(W.liveAppVersion(rows()), W.liveAppVersion(stripped));
+});
