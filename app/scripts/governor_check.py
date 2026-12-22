@@ -290,3 +290,9 @@ def sweep_scout_violations(sweeps):
         if s.get("model") != "haiku" or s.get("calls") != 1:
             out.append(f"{s['at']}: live-builder sweep not one haiku scout call")
     return out
+
+
+def sweep_action_violations(found, actions):
+    acted = {a["session"] for a in actions}
+    return [f"{s['id']}: {s['state']} found by the sweep with no action" for s in found
+            if s["state"] in ("DONE", "BLOCKED", "stalled") and s["id"] not in acted]
