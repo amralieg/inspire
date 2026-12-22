@@ -266,3 +266,11 @@ def test_closed_without_ui_ci_and_two_viewports():
         {"kind": "row_closed", "row": "noci"},
     ]
     assert cc.closed_without_ui_ci_and_two_viewports(events) == ["one", "noci"]
+
+
+def test_merge_done_without_green_ci():
+    events = [
+        {"kind": "merge_done", "sha": "a1"}, {"kind": "merge_done", "sha": "b2"}, {"kind": "merge_done", "sha": "c3"},
+        {"kind": "ci_result", "sha": "a1", "state": "green"}, {"kind": "ci_result", "sha": "b2", "state": "red"},
+    ]
+    assert cc.merge_done_without_green_ci(events) == ["b2", "c3"]
