@@ -102,3 +102,11 @@ def builder_done_next(report):
     if report.get("status") != "DONE" or not report.get("sha"):
         return []
     return [f"merge dev {report['sha']}", "queue ci"]
+
+
+def fill_to_floor(loads, floor=1.0):
+    return {w: floor - v for w, v in loads.items() if v < floor}
+
+
+def closable_rows(rows):
+    return [r["id"] for r in rows if r.get("on_dev") and r.get("walked")]
