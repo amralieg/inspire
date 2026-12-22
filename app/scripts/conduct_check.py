@@ -127,6 +127,13 @@ def stale_state(events, minutes):
 CHECKS["stale_state"] = stale_state
 
 
+def unsent_go(events, _):
+    return [f"{e['id']}: RECEIVED at {e['t']} and no GO sent" for e in events if e.get("kind") == "received" and not any(x.get("kind") == "handover_go" and x.get("id") == e["id"] and when(x["t"]) >= when(e["t"]) for x in events)]
+
+
+CHECKS["unsent_go"] = unsent_go
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

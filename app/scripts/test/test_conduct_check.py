@@ -112,6 +112,13 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1321(self):
         self.assertEqual(C.violations([{"t": "2026-12-15T21:00Z", "kind": "check", "id": "ci", "state_age_min": 3}], stale_state=30), [])
 
+    def test_must_fail_REQ_1324(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T20:35Z", "kind": "received", "id": "C87"}], unsent_go=True), ["C87: RECEIVED at 2026-12-15T20:35Z and no GO sent"])
+
+    def test_must_keep_REQ_1324(self):
+        events = [{"t": "2026-12-15T20:35Z", "kind": "received", "id": "C87"}, {"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}]
+        self.assertEqual(C.violations(events, unsent_go=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
