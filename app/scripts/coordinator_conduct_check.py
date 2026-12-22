@@ -19,7 +19,16 @@ def stale_beat_minutes(lines, now, max_minutes):
     return late if late > max_minutes else None
 
 
+def unacted_sweep(items):
+    return [i.get("id", "?") for i in items if i.get("paused") or (str(i.get("state", "")).upper() in ("DONE", "BLOCKED", "STALLED") and not i.get("action"))]
+
+
 def main(argv):
+    if len(argv) == 2 and argv[0] == "sweep":
+        bad = unacted_sweep(json.load(open(argv[1])))
+        print("\n".join(map(str, bad)))
+        return 1 if bad else 0
+
     if len(argv) == 4 and argv[0] == "beats":
         now = datetime.fromisoformat(argv[2].replace("Z", "+00:00"))
         late = stale_beat_minutes(open(argv[1]).read().splitlines(), now, float(argv[3]))
@@ -31,7 +40,7 @@ def main(argv):
         bad = merge_claims_without_sha(open(argv[1]).read().splitlines())
         print("\n".join(bad))
         return 1 if bad else 0
-    print("usage: coordinator_conduct_check.py merges FILE | beats FILE NOW MAXMIN")
+    print("usage: coordinator_conduct_check.py merges FILE | beats FILE NOW MAXMIN | sweep FILE")
     return 2
 
 

@@ -25,3 +25,20 @@ def test_a_beat_log_is_stale_past_its_interval(tmp_path):
     assert cc.main(["beats", str(f), "2026-12-14T20:15Z", "30"]) == 1
     f.write_text("2026-12-14T20:10Z beat 69\n")
     assert cc.main(["beats", str(f), "2026-12-14T20:15Z", "30"]) == 0
+
+
+def test_a_sweep_must_act_on_every_done_blocked_or_stalled_builder_and_never_pause(tmp_path):
+    items = [
+        {"id": "a", "state": "DONE", "action": "merged 971037cca"},
+        {"id": "b", "state": "BLOCKED"},
+        {"id": "c", "state": "stalled", "action": ""},
+        {"id": "d", "state": "WORKING"},
+        {"id": "e", "state": "WORKING", "paused": True},
+    ]
+    assert cc.unacted_sweep(items) == ["b", "c", "e"]
+    f = tmp_path / "sweep.json"
+    import json
+    f.write_text(json.dumps(items))
+    assert cc.main(["sweep", str(f)]) == 1
+    f.write_text(json.dumps(items[:1] + items[3:4]))
+    assert cc.main(["sweep", str(f)]) == 0
