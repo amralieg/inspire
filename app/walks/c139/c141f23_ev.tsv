@@ -1,0 +1,6 @@
+REQ-1002	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1324	Process deadline passed; needs feature closes via live walks, no source code
+REQ-1005	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1327	Asks to run a gate on Databricks; no code to write
+REQ-1006	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1328	Git merge to dev with CI evidence; no push allowed here
+REQ-1007	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1329	Git cherry-pick onto fresh branch; not a source change
+REQ-1012	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1334	Git merges plus ls-remote record; no push allowed here
+REQ-1019	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1702	REQ-812 DONE already recorded as REQ-1372; ledger publisher-generated
