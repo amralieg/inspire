@@ -16,5 +16,5 @@ D-NESTGROUP	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:22618	refuses only wh
 D-OWNSCHEMA	CODED	e80ada8d6	app/frontend/src/pages/ImplementWizard.jsx:1861	own-schema grant raised when picked
 D-PARITY	CODED	9c75fbe3b3d9b5b59de8ddfe435ec0a705e49548	app/scripts/parity_fixture_check.py:19	shared fixture moved to app/shared; check requires it there
 D-REDACT	CODED	156c2b94a40b5662ee9fb6e3dc8d06c2ea4912dc	app/scripts/redact_owner_check.py:12	flags redaction sentinel used outside the redaction owner
-REQ-1444	CODED	016d76c76bbcc5fdeedde8a07f40f836b1c1e53d	app/scripts/stale_session_check.py:14	flags running session idle past 30 minutes
-REQ-1420	CODED	3b1c5ffeb9d13fed81c2054db8c8033cd1d852af	app/scripts/live_count_check.py:6	flags live builders below target, names refill count
+REQ-1444	CODED	016d76c76bbcc5fdeedde8a07f40f836b1c1e53d	app/scripts/stale_session_check.py:18	flags running session idle past 30 minutes
+REQ-1420	CODED	3b1c5ffeb9d13fed81c2054db8c8033cd1d852af	app/scripts/live_count_check.py:7	flags live builders below target, names refill count
