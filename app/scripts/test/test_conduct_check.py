@@ -74,3 +74,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1022_unacted_done_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "builders": [{"name": "w1", "state": "done", "acted": True}, {"name": "w2", "state": "live"}]}), [])
+
+    def test_req1023_unacted_blocked_is_flagged(self):
+        beat = {"now": NOW, "builders": [{"name": "w3", "state": "blocked", "acted": False}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("w3", " ".join(check(beat)))
+
+    def test_req1023_unacted_blocked_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "builders": [{"name": "w3", "state": "blocked", "acted": True}]}), [])
