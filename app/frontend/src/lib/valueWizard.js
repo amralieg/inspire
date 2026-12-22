@@ -14,7 +14,7 @@ export const FALLBACK_NOTICE = 'go/inspire could not read the data for this; the
 // REQ-448: with no AI model the plan starts with every value driver off, so nothing is invented; the reason comes from the server.
 // RC7-B-03: a table with no date column is read as one year of data, said plainly, so the value is shown as an estimate.
 export const PERIOD_ASSUMED_NOTICE = 'This table has no date column, so go/inspire assumed its records cover one year. Treat the value as an estimate.';
-export const noModelNotice = (reason) => `No AI model planned this value${reason ? ` (${reason})` : ''}, so every value driver starts off. Turn on the ones that apply and set their numbers.`;
+export const noModelNotice = (reason, on = 0) => `No AI model planned this value${reason ? ` (${reason})` : ''}, so ${on ? `${on === 1 ? 'the value driver this use case names starts' : 'the value drivers this use case names start'} on with default numbers. Check ${on === 1 ? 'it' : 'them'}, turn on the others that apply and set their numbers.` : 'every value driver starts off. Turn on the ones that apply and set their numbers.'}`;
 
 // Round up to 1, 2, 5 or 10 times a power of ten.
 const nice = (x) => {

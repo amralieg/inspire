@@ -69,3 +69,12 @@ test('RC11K5-K03b-01: the opening spinner says what it reads for, and the likely
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 60), 'Likely value (AI): $450K; this use case earns 60% of it');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 100), 'Likely value (AI): $450K');
 });
+
+test('REQ-475: the no-model notice does not say every driver starts off when the fallback plan turned one on', async () => {
+  const { noModelNotice } = await import('../src/lib/valueWizard.js');
+  assert.match(noModelNotice('No chat model endpoint is ready in this workspace.'), /every value driver starts off/);
+  const one = noModelNotice('No chat model endpoint is ready in this workspace.', 1);
+  assert.doesNotMatch(one, /starts off/);
+  assert.match(one, /starts on with default numbers/);
+  assert.match(noModelNotice('', 2), /start on with default numbers/);
+});
