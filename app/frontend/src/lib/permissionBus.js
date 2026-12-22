@@ -114,6 +114,15 @@ function grantKeys(permissions) {
   return permissions.flatMap((p) => (p?.statements?.length ? p.statements : [entryKey(p)]));
 }
 
+// Two raises before a host mounts become one dialog list: a grant already waiting is kept once, a new one is added, and neither is lost.
+function mergePending(waiting, permissions, extra) {
+  const have = new Set(waiting.permissions.map((p) => grantListKey([p])));
+  return {
+    permissions: [...waiting.permissions, ...permissions.filter((p) => !have.has(grantListKey([p])))],
+    extra: { ...waiting.extra, ...extra },
+  };
+}
+
 export function raisePermissions(permissions, extra = {}, { explicit = false } = {}) {
   if (!Array.isArray(permissions) || !permissions.length) return;
   const keys = grantKeys(permissions);
@@ -125,7 +134,7 @@ export function raisePermissions(permissions, extra = {}, { explicit = false } =
     return;
   }
   if (!activeHost) {
-    pending = { permissions, extra };
+    pending = pending ? mergePending(pending, permissions, extra) : { permissions, extra };
     return;
   }
   activeHost(permissions, extra);
