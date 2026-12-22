@@ -84,3 +84,15 @@ REQ-0816	CODED	43a06cae8	app/scripts/conduct_check.py:49	check flags builders pl
 REQ-0817	CODED	42e58dc6d	app/scripts/conduct_check.py:53	check flags DONE sha not merged to dev
 REQ-0819	CODED	5fcae626d	app/scripts/conduct_check.py:57	check flags open rows with no owner
 REQ-0857	CODED	e9e188a63	app/scripts/conduct_check.py:66	check flags heartbeat missing RC ETA line
+REQ-1104	CODED	ca2425e0f	app/scripts/conduct_check.py:71	check flags silent builder with no stall message
+REQ-1115	CODED	ad996e730	app/scripts/conduct_check.py:75	check flags handover lacking ack, counts, cron deletion
+REQ-1118	CODED	3b04f13ac	app/scripts/conduct_check.py:79	check flags stall check past its cadence
+REQ-1125	CODED	18b8e07be	app/scripts/conduct_check.py:83	check flags idle builder not closed
+REQ-1138	CODED	d2c344172	app/scripts/conduct_check.py:87	check flags active claim without recent tool call
+REQ-1140	CODED	14f66f6ff	app/scripts/conduct_check.py:91	check flags refill outside feature, Critical, High
+REQ-1143	CODED	d3ded8c58	app/scripts/conduct_check.py:95	check flags reported live count differing from real
+REQ-1144	CODED	4f8780969	app/scripts/conduct_check.py:99	check flags post missing live count, evidence, ETA
+REQ-1145	CODED	b4dfb47fe	app/scripts/conduct_check.py:104	check flags post made before the refill
+REQ-1154	CODED	94189c131	app/scripts/conduct_check.py:108	check flags slots below the 14 target
+REQ-1185	CODED	91aaa06fb	app/scripts/conduct_check.py:115	check flags handover actions not done
+REQ-1186	CODED	d05444f65	app/scripts/conduct_check.py:120	check flags checkpoint missing fields or late
