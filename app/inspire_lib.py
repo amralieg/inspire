@@ -33310,16 +33310,25 @@ def implement_companion_tables(result_table: str) -> list:
              inspire_closes_table(table), inspire_plans_table(table)]
             if table else [])
 
+def implement_distinct_tables(tables) -> list:
+    seen, out = set(), []
+    for table in tables:
+        key = _implement_plain_table(table).lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(table)
+    return out
+
 def implement_use_case_reads(allowed, result_table) -> list:
     # REQ-250: the tables a use case's pages and Genie Agent may read: its allowed tables and its result table's own companions, the
     # list the App reads and is granted (implement_app_result_reads). Another use case's companions are not in it.
-    return list(dict.fromkeys(list(allowed or ()) + implement_app_result_reads(_implement_plain_table(result_table or ""))))
+    return implement_distinct_tables(list(allowed or ()) + implement_app_result_reads(_implement_plain_table(result_table or "")))
 
 def implement_written_reads(allowed, result_table) -> list:
     # FX-71 (REQ-264, REQ-250): the one list the page, dashboard and alert checks read from: the allowed tables (with the layout's companions
     # once the run wrote them) and the result's base companions. A contract companion the run has not
     # written is not in it, so no page, dashboard or alert reads a table that is not there.
-    return list(dict.fromkeys(list(allowed or ()) + implement_companion_tables(_implement_plain_table(result_table or ""))))
+    return implement_distinct_tables(list(allowed or ()) + implement_companion_tables(_implement_plain_table(result_table or "")))
 
 def implement_app_result_reads(result_table: str) -> list:
     table = str(result_table or "").strip()
