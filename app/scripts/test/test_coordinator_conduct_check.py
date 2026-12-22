@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, forbidden_merge_violations, merge_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, missing_ledger_rows, forbidden_merge_violations, merge_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -130,3 +130,12 @@ class Forbidden(unittest.TestCase):
 
     def test_not_merged_with_an_issue_row_passes(self):
         self.assertEqual(forbidden_merge_violations({'forbidden': ['4b60'], 'merged': ['aaa'], 'issue_rows': ['4b60']}), [])
+
+
+class LedgerRow(unittest.TestCase):
+    def test_a_required_row_that_is_absent_or_not_done_is_flagged(self):
+        s = {'required_rows': ['REQ-812', 'REQ-813'], 'ledger_text': '| REQ-812 | a | b | OPEN |\n'}
+        self.assertEqual(len(missing_ledger_rows(s)), 2)
+
+    def test_a_done_row_passes(self):
+        self.assertEqual(missing_ledger_rows({'required_rows': ['REQ-812'], 'ledger_text': '| REQ-812 | a | b | DONE |\n'}), [])

@@ -110,6 +110,11 @@ def forbidden_merge_violations(state):
     return out
 
 
+def missing_ledger_rows(state):
+    text = state.get('ledger_text', '')
+    return [f"{r} has no DONE row in the ledger" for r in state.get('required_rows', []) if not re.search(r'^\| ' + re.escape(r) + r' \|.*\| DONE \|', text, re.M)]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -153,6 +158,8 @@ def main(argv=None):
         bad += [f'REQ-1006 REQ-1012 REQ-1034 {v}' for v in merge_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1007 {v}' for v in forbidden_merge_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1019 {v}' for v in missing_ledger_rows(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
