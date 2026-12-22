@@ -979,13 +979,14 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-584: the suggested joins across every pair of the picked tables, by name and declared key; the label rows of the Inspire database
   // (when it names them and they read) skip dev and technical tables and make reference tables targets only. No labels read is no labels.
+  const relationshipsBudgetOf = (req) => (Number(req.body?.budget_ms) > 0 ? Number(req.body.budget_ms) : 45000);
   async function relationshipsAcross(req, res, warehouseId) {
     const scope = RL.pickedTablesOf(req.body.tables);
     const token = appReadToken(req);
     const chunks = RL.scopeChunks(scope);
     const catalogs = [...new Set(chunks.map((c) => c.catalog))];
     const labelStatement = RL.tableLabelsStatement(req.body.inspire_database, catalogs);
-    const budget = Number(req.body.budget_ms) > 0 ? Number(req.body.budget_ms) : 45000; // one HTTP request: the Apps proxy cuts it at about 60 s
+    const budget = relationshipsBudgetOf(req); // one HTTP request: the Apps proxy cuts it at about 60 s
     const late = new Set();
     // REQ-602: the Links wait counts its reads (3 per catalog chunk, and the labels read) at GET /api/inspire/labels/progress for the request's progress_id.
     const [catalogRows, keyRows, declaredRows, labelRows] = await labelProgress.track(req.body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => {
@@ -1028,11 +1029,14 @@ function registerImplementRoutes(app, deps) {
       const looked = await tableTypeOf(req, () => token, warehouseId, table);
       if (MV.isMetricViewType(looked.type)) return res.json({ tables: {}, suggestions: [], metric_views: [table] });
       const chunks = RL.scopeChunks(scope);
+      const budget = relationshipsBudgetOf(req);
+      let stopped = false; // REQ-791: a read still running at the time budget is left to finish unused; the answer says it is partial instead of holding the request open
+      const bounded = (statement) => within(statement, budget).catch((err) => { if (err.message !== 'budget') throw err; stopped = true; return []; });
       const reads = await I.readPickedTable(table, () => Promise.all([
-        Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, RL.scopeColumnsStatement(c.catalog, c.names)))),
-        Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, RL.scopeKeysStatement(c.catalog, c.names)))),
-        sqlRows(req.dbHost, token, warehouseId, RL.declaredKeysStatement(table)),
-        sqlRows(req.dbHost, token, warehouseId, RL.declaredIntoStatement(table)),
+        Promise.all(chunks.map((c) => bounded(sqlRows(req.dbHost, token, warehouseId, RL.scopeColumnsStatement(c.catalog, c.names))))),
+        Promise.all(chunks.map((c) => bounded(sqlRows(req.dbHost, token, warehouseId, RL.scopeKeysStatement(c.catalog, c.names))))),
+        bounded(sqlRows(req.dbHost, token, warehouseId, RL.declaredKeysStatement(table))),
+        bounded(sqlRows(req.dbHost, token, warehouseId, RL.declaredIntoStatement(table))),
       ]));
       const [catalogRows, keyRows, declared, into] = reads;
       const wanted = new Set(scope.map((t) => t.toLowerCase())); // the reads filter by schema; keep the picked tables only
@@ -1041,10 +1045,14 @@ function registerImplementRoutes(app, deps) {
       }))).filter((r) => wanted.has(r.table.toLowerCase()));
       const columns = rowsOf(catalogRows);
       const keys = rowsOf(keyRows);
-      if (!columns.some((c) => c.table.toLowerCase() === table.toLowerCase())) throw I.unreadableTableError(table);
+      const partial_note = `Stopped at the time budget (${Math.round(budget / 1000)} s). The columns are not read yet; try again.`;
+      if (!columns.some((c) => c.table.toLowerCase() === table.toLowerCase())) {
+        if (stopped) return res.json({ tables: {}, suggestions: [], metric_views: [], partial: true, partial_note, columns_note: partial_note });
+        throw I.unreadableTableError(table);
+      }
       // The other table of a link the dialog is making: its columns are sent first, so the answer can always pair them.
       const focus = Array.isArray(req.body?.focus) ? RL.pickedTablesOf(req.body.focus) : [];
-      res.json({ ...RL.relationshipsOfTable(table, { columns, keys, declared, into, focus }), metric_views: [] });
+      res.json({ ...RL.relationshipsOfTable(table, { columns, keys, declared, into, focus }), metric_views: [], ...(stopped ? { partial: true, partial_note } : {}) });
     } catch (err) {
       sendError(res, err);
     }
