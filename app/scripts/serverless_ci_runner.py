@@ -217,6 +217,16 @@ def junit_failures(path):
     return len(cases), bad
 
 
+def failing_from_output(out):
+    """REQ-070: failing test ids read from pytest -v / -rfE lines, for runs that died before junit was written."""
+    seen = []
+    for line in out.splitlines():
+        m = re.match(r"^(?:FAILED|ERROR)\s+(\S+::\S+)", line) or re.match(r"^(\S+::\S+)\s+(?:FAILED|ERROR)\b", line)
+        if m and m.group(1) not in seen:
+            seen.append(m.group(1))
+    return seen
+
+
 def summarize(code, out, junit_path=None):
     """The text a failed (or finished) run must surface: exit status, counts, failing tests, last TAIL_LINES lines."""
     why = "rc=%d" % code
@@ -226,6 +236,8 @@ def summarize(code, out, junit_path=None):
         except ValueError:
             pass
     ran, bad = junit_failures(junit_path) if junit_path else (0, [])
+    if junit_path and not bad:
+        bad = failing_from_output(out)
     lines = ["SUMMARY %s counts=%s junit_tests=%d junit_failing=%d" % (why, counts_from(out), ran, len(bad))]
     lines += ["FAILING " + b for b in bad[:100]]
     lines += ["--- last %d lines of pytest output ---" % TAIL_LINES] + out.splitlines()[-TAIL_LINES:]
@@ -329,7 +341,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1] if use in ("py", "installer") else []
+        bad = (junit_failures(junit)[1] or failing_from_output(out)) if use in ("py", "installer") else []
         raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
