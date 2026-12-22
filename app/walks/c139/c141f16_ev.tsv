@@ -1,6 +1,6 @@
-REQ-0969	CODED	33dead62f	app/scripts/schema_ask.py:2	Withdraw schema ask when fix creates schema
-REQ-0970	CODED	5cbb1e306	app/scripts/selfwake_sweep.py:5	Sweep acts on DONE and BLOCKED builders
-REQ-0971	CODED	947be5ce8	app/scripts/selfwake_sweep.py:10	Sweep drops any pause action
-REQ-0973	CODED	10244efb4	app/scripts/selfwake_sweep.py:14	Flags builders idle past the limit
-REQ-0974	CODED	9962507a4	app/scripts/walk_due.py:4	Walk needs owner; overdue flagged
-REQ-0975	CODED	537474689	app/scripts/merge_ready.py:2	Merges only branches whose CI is clean
+REQ-1357	CODED	7b0173059	app/scripts/live_report.py:3	Sweep line shows live over target and closed
+REQ-1366	CODED	a966d55e2	app/scripts/watcher_cover.py:2	Lists running runs lacking a watcher
+REQ-1370	CODED	c0b8ac302	app/scripts/trim_live.py:5	Picks excess builders to close down to target
+REQ-1371	CODED	619cba993	app/scripts/refill_plan.py:3	Close finished builders, dispatch up to target
+REQ-1377	CODED	19c8672cd	app/scripts/next_briefs.py:3	Picks undispatched briefs for free slots
+REQ-1379	CODED	941c919bd	app/scripts/handoff_check.py:2	Handoff OK only when counts match
