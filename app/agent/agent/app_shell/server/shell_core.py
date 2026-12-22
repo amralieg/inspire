@@ -2380,6 +2380,7 @@ class Shell:
                 if strict:
                     raise
                 self.backend_note = shell_sql.error_text(error)
+                self.backend = shell_pg.storage_after(self.backend, error)
             else:
                 self.pages = [shell_pg.served_page(p, self.backend) for p in self.pages]
         self.by_id = {p["id"]: p for p in self.pages}

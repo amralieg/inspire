@@ -378,6 +378,12 @@ def served_page(page: dict, backend: dict) -> dict:
     return dict(page, datasets=datasets)
 
 
+def storage_after(backend: dict, error=None) -> dict:
+    if (backend or {}).get("kind") == LAKEBASE and error is not None:
+        return {"kind": "delta", "fallback_from": LAKEBASE}
+    return backend or {"kind": "delta"}
+
+
 def delta_by_design(pages: list, backend: dict) -> set:
     out = set()
     for page in pages:
