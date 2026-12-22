@@ -80,3 +80,8 @@ def _beat_on_time(s):
         return []
     beat = s.get("beat_at")
     return [] if beat is not None and beat <= s["beat_deadline"] else ["heartbeat missed its deadline"]
+
+
+@check("REQ-0963")
+def _sweep_findings_acted(s):
+    return [f"{n} is {st} and was not acted on" for n, st in C.sweep_actions(s["sessions"]).items() if n not in s.get("acted", [])] if "sessions" in s else []
