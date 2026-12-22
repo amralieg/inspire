@@ -53,6 +53,18 @@ const pageOfBarStep = (p) => (p.startsWith('kind:') ? `driver:${p.slice(5)}` : p
 // REQ-544/REQ-782: the Calculate value wizard in 8 steps (Data, Kinds, Each kind, Market and public data, Your adjustments, Over time and cost, Value story, Terms and accept). It opens on the records found
 // (POST value/scope) and shows no money; the case plan is asked once, when the Data step is left, with the chosen scope; every amount on
 // screen is the server's reply to POST preview; "Accept and save" is the one PUT. `values` saves, reads history and undoes.
+export function ValueSideBox({ liveTotal, money, step, total }) {
+  return (
+  <aside data-value-side-box="" aria-label="Value so far" className="h-fit shrink-0 rounded-lg border border-border bg-surface px-4 py-3 text-center lg:sticky lg:top-0 lg:w-48">
+    <p className="text-sm uppercase tracking-wide text-text-secondary">Value so far</p>
+    {liveTotal ? <p data-live-amount="" className="text-2xl font-bold text-text-primary">{liveTotal}</p> : <p data-live-amount="" className="text-sm text-text-secondary">{money ? 'No value yet' : 'Pick the records first'}</p>}
+    {liveTotal && <p className="text-sm text-text-secondary">per year</p>}
+    <div role="progressbar" aria-label="Step progress" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} className="mt-2 h-2 overflow-hidden rounded bg-bg-subtle"><i className="block h-full bg-primary-solid" style={{ width: `${((step + 1) / total) * 100}%` }} /></div>
+    <p className="mt-1 text-sm text-text-secondary">{`Step ${step + 1} of ${total}`}</p>
+  </aside>
+  );
+}
+
 export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch, inspireDatabase, warehouseId, sessionId, saved = null, version = null, values, measure = null, mayEdit = true, onClose }) {
   const useCaseId = trackingIdOf(uc);
   const base = { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), use_case_id: useCaseId, table };
@@ -446,13 +458,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last || page.startsWith('driver:') ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
-      <aside data-value-side-box="" aria-label="Value so far" className="h-fit shrink-0 rounded-lg border border-border bg-surface px-4 py-3 text-center lg:sticky lg:top-0 lg:w-48">
-        <p className="text-caption uppercase tracking-wide text-text-secondary">Value so far</p>
-        {liveTotal ? <p data-live-amount="" className="text-2xl font-bold text-text-primary">{liveTotal}</p> : <p data-live-amount="" className="text-sm text-text-secondary">{money ? 'No value yet' : 'Pick the records first'}</p>}
-        {liveTotal && <p className="text-sm text-text-secondary">per year</p>}
-        <div role="progressbar" aria-label="Step progress" aria-valuemin={1} aria-valuemax={stepsOn.length} aria-valuenow={step + 1} className="mt-2 h-2 overflow-hidden rounded bg-bg-subtle"><i className="block h-full bg-primary-solid" style={{ width: `${((step + 1) / stepsOn.length) * 100}%` }} /></div>
-        <p className="mt-1 text-sm text-text-secondary">{`Step ${step + 1} of ${stepsOn.length}`}</p>
-      </aside>
+      <ValueSideBox liveTotal={liveTotal} money={money} step={step} total={stepsOn.length} />
       </div>
     </DrawerShell>
   );
