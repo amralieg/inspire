@@ -69,3 +69,19 @@ def test_a_changed_acceptance_check_needs_an_opus_ruling_id(tmp_path):
     assert cc.main(["checks", str(f)]) == 1
     f.write_text(json.dumps(items[1:]))
     assert cc.main(["checks", str(f)]) == 0
+
+
+def test_a_run_live_past_its_limit_must_have_a_cancel_requested(tmp_path):
+    runs = [
+        {"id": "a", "state": "RUNNING", "minutes": 95},
+        {"id": "b", "state": "RUNNING", "minutes": 95, "cancel_requested": True},
+        {"id": "c", "state": "RUNNING", "minutes": 10},
+        {"id": "d", "state": "TERMINATED", "minutes": 400},
+    ]
+    assert cc.stuck_runs(runs, 60) == ["a"]
+    f = tmp_path / "runs.json"
+    import json
+    f.write_text(json.dumps(runs))
+    assert cc.main(["runs", str(f), "60"]) == 1
+    f.write_text(json.dumps(runs[1:]))
+    assert cc.main(["runs", str(f), "60"]) == 0

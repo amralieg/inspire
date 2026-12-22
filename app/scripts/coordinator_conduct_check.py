@@ -34,6 +34,10 @@ def unruled_check_changes(items):
     return [i.get("check", "?") for i in items if i.get("changed") and not re.search(r"\bD-[A-Za-z0-9-]+\b", str(i.get("ruling", "")))]
 
 
+def stuck_runs(runs, max_minutes):
+    return [r.get("id", "?") for r in runs if str(r.get("state", "")).upper() in ("RUNNING", "PENDING", "QUEUED") and float(r.get("minutes", 0)) > max_minutes and not r.get("cancel_requested")]
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "sweep":
         bad = unacted_sweep(json.load(open(argv[1])))
@@ -59,6 +63,11 @@ def main(argv):
 
     if len(argv) == 2 and argv[0] == "checks":
         bad = unruled_check_changes(json.load(open(argv[1])))
+        print("\n".join(map(str, bad)))
+        return 1 if bad else 0
+
+    if len(argv) == 3 and argv[0] == "runs":
+        bad = stuck_runs(json.load(open(argv[1])), float(argv[2]))
         print("\n".join(map(str, bad)))
         return 1 if bad else 0
 
