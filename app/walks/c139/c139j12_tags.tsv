@@ -1,0 +1,21 @@
+REQ-1253	BLOCKED-RUN	c433ec946	app/frontend/src/components/ValueBulkBar.jsx:12	live double Build press (R04) on a finished Discover session on an installed App, desktop walk
+REQ-1254	BLOCKED-AMR	-	-	Amr runs amr-asks.sh with his six answers as arguments; an owner answer, no repo code
+REQ-1257	CODED	e394b6014	app/frontend/src/lib/docgen/pdfLayout.js:10	LAYOUT_PASS batching at agentPdf.js:1109; w86Pdf600 3/3 PASS, 1981 ms vs 2689 ms
+REQ-1260	BLOCKED-RUN	a4bb3c10d	app/backend/lib/preflightProbe.js:6	cold Build MVP preflight (G21, bar 3000 ms) timed on an installed App
+REQ-1267	BLOCKED-RUN	a4bb3c10d	app/backend/lib/preflightProbe.js:6	Discover run on a workspace to create a session, then time the Build MVP preflight
+REQ-1269	BLOCKED-RUN	f537cec45	app/frontend/src/components/MvpValuePanel.jsx:14	a generated MVP App on a workspace, then a signed-in walk
+REQ-0829	BLOCKED-RUN	f537cec45	app/frontend/src/components/MvpValuePanel.jsx:14	wgen3 MVP build run on Databricks must finish, then walk
+REQ-0830	BLOCKED-AMR	-	-	governor budget freeze waits on the UNFREEZE decision; tooling is outside the repo
+REQ-0838	BLOCKED-AMR	-	-	Amr must answer the v140 y/n once more in his own run; only his run can write the answer file
+REQ-0842	CODED	adb3898a7	app/agent/agent/inspire_generate.ipynb:1	lane/c67_mvpdeploy merged into HEAD (git merge-base --is-ancestor passes)
+REQ-0845	CODED	00a8b9fd8	app/agent/agent/inspire_discover.ipynb:1	lane/c68_datastep merged into HEAD (is-ancestor passes)
+REQ-0846	CODED	2d911409f	app/frontend/src/components/results/UseCaseRow.jsx:23	docsinfo REQ-806 fill-in (ROW_STEP 15) is in HEAD
+REQ-445	BLOCKED-RUN	9741b4025	app/frontend/src/components/ImplementControlTower.jsx:154	deep live campaign on installed Apps (vibe App, uninstall from build page, Genie, value generated)
+REQ-780	CODED	d366d3128	app/frontend/src/components/ValueBox.jsx:83	no ROI box; req780RoiBox.test.mjs 2/2 PASS
+REQ-581	CODED	d0834eb11	app/frontend/src/lib/runPhases.js:59	U2 skipped neutral; U3 candidates.js:32; req581RowProof 11/11 PASS
+REQ-439	CODED	d155a3046	app/backend/lib/valueTotals.js:193	mergeRuns and runOf aggregation, ValueHow.jsx:34; req439 3/3 PASS
+REQ-440	CODED	03c2f3700	app/backend/lib/valueTotals.js:75	measured money wins; req440 2/2 PASS
+REQ-442	CODED	556ba1f13	app/frontend/src/components/CalculateValueDialog.jsx:437	Calculate now on every step; req442 browser test PASS
+REQ-1007	OPEN	4b60456f1	app/scripts/live_walk/walk616.mjs:1	cherry-pick the clean diff of fix616 4b60456f1 onto a fresh branch (never merge it); the commit is not in HEAD
+REQ-1012	CODED	3c26e58cc	app/scripts/premerge-check.sh:6	fix/c74_ci070 3c26e58cc and upgwalk 7fdcccf25, 634c234e2 are all in HEAD
+REQ-430	BLOCKED-RUN	aaddb0dda	app/frontend/src/pages/ImplementPage.jsx:1603	no code change; userAppReads.ui.test.mjs passes 2/2 now; a repeated run on dev would confirm no flake
