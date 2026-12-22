@@ -245,6 +245,14 @@ def final_notes_problems(text, tag):
     for head in ("## Known issues", "## Install"):
         if head not in heads:
             found.append(f"no '{head}' section")
+            continue
+        written = []
+        for line in lines[heads.index(head) + 1:]:
+            if line.startswith("## "):
+                break
+            written.append(line)
+        if not any(line.strip() for line in written):
+            found.append(f"'{head}' has no text")
     return found
 
 

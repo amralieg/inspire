@@ -226,3 +226,12 @@ def test_f_the_validator_accepts_the_v160_notes_and_names_every_gap(release_tool
     assert release.final_notes_problems("", TAG)
     joined = " ".join(release.final_notes_problems("# go/inspire v9.9.9\n", TAG))
     assert "Changes" in joined and "Known issues" in joined and "Install" in joined
+
+
+def test_req500_a_known_issues_or_install_heading_with_no_text_is_named(release_tool):
+    release = release_tool.load("rc_release")
+    assert release.final_notes_problems(V160_NOTES, "v1.6.0") == []
+    bare = "# go/inspire v1.6.0\n\n## Changes\n\n- One change.\n\n## Known issues\n\n## Install\n\nDownload and run it.\n"
+    assert release.final_notes_problems(bare, "v1.6.0") == ["'## Known issues' has no text"]
+    no_install = "# go/inspire v1.6.0\n\n## Changes\n\n- One change.\n\n## Known issues\n\nNone.\n\n## Install\n"
+    assert release.final_notes_problems(no_install, "v1.6.0") == ["'## Install' has no text"]
