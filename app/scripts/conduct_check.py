@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def when(text):
@@ -144,6 +144,22 @@ def unfinished_handover(events, _):
 
 
 CHECKS["unfinished_handover"] = unfinished_handover
+
+
+def late_report(events, keys):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go"):
+        at = when(g["t"])
+        due = (at if at.minute < 33 else at + timedelta(hours=1)).replace(minute=33, second=0)
+        for key in keys:
+            if not any(e.get("kind") == "report" and e.get("id") == key and at <= when(e["t"]) <= due for e in events):
+                out.append(f"go at {g['t']}: {key} not reported by {due:%H:%MZ}")
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g.get("slots", 0) and at <= when(e["t"]) <= due for e in events):
+            out.append(f"go at {g['t']}: {g.get('slots', 0)} slots not refilled by {due:%H:%MZ}")
+    return out
+
+
+CHECKS["late_report"] = late_report
 
 
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):

@@ -127,6 +127,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}, {"t": "2026-12-15T20:36Z", "kind": "go_ack", "id": "C87"}, {"t": "2026-12-15T20:37Z", "kind": "handover_complete", "id": "C87"}]
         self.assertEqual(C.violations(events, unfinished_handover=True), [])
 
+    def test_must_fail_REQ_1326(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "go", "live": 11, "slots": 3}, {"t": "2026-12-15T20:34Z", "kind": "report", "id": "merge8-ci"}, {"t": "2026-12-15T20:32Z", "kind": "report", "id": "fixmerge6"}]
+        self.assertEqual(C.violations(events, late_report=["merge8-ci", "fixmerge6"]), ["go at 2026-12-15T20:30Z: merge8-ci not reported by 20:33Z", "go at 2026-12-15T20:30Z: 3 slots not refilled by 20:33Z"])
+
+    def test_must_keep_REQ_1326(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "go", "live": 11, "slots": 3}, {"t": "2026-12-15T20:32Z", "kind": "refill", "live": 14}, {"t": "2026-12-15T20:33Z", "kind": "report", "id": "merge8-ci"}]
+        self.assertEqual(C.violations(events, late_report=["merge8-ci"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()
