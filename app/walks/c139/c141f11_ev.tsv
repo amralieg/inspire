@@ -1,6 +1,6 @@
-REQ-1225	CODED	4217ad0f2	app/frontend/src/components/results/ValueMap.jsx:103	Small points now render above large bubbles, keeping hit areas
-REQ-1228	CODED	a43ffa5c1	app/agent/agent/app_shell/server/shell_core.py:2549	App info survives a failed money-rule read
-REQ-1229	CODED	a43ffa5c1	app/agent/agent/app_shell/server/shell_core.py:3246	Gate refusal names the real cause, not unlisted tables
-REQ-1234	CODED	3db8bc8d9	app/frontend/src/components/startWizard/StartWizard.jsx:402	Cancel and close ask before closing the wizard
-REQ-1317	CODED	e610952a5	app/frontend/src/lib/valueModel.js:18	Records counted stays Not set without group counts
-REQ-1319	CODED	50d0c545c	app/backend/lib/grantScope.js:30	Multi-privilege read grants collapse to schema level
+REQ-1350	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1680	Coordinator session chore, not product behavior; no source code can implement it
+REQ-1351	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1681	Coordinator session chore, not product behavior; no source code can implement it
+REQ-1352	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1682	Coordinator session chore, not product behavior; no source code can implement it
+REQ-1353	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1683	Coordinator session chore, not product behavior; no source code can implement it
+REQ-1354	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1684	Coordinator session chore, not product behavior; no source code can implement it
+REQ-1356	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1686	Coordinator session chore, not product behavior; no source code can implement it
