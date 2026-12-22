@@ -437,3 +437,8 @@ def sweep_due_violations(due_ticks, sweeps, slack_min=5):
         elif not any(s.get("heartbeat") and s.get("refill") for s in hit):
             out.append(f"{tick}: sweep lacks the heartbeat or the refill")
     return out
+
+
+def refill_tick_violations(free_before, dispatched, queue):
+    want = min(free_before, queue)
+    return [f"{free_before} free slots, {queue} queued, {dispatched} dispatched, want {want}"] if dispatched < want else []
