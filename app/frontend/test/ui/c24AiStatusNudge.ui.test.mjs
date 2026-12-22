@@ -79,6 +79,21 @@ test('a use case with a built asset nudges to build another and the button opens
   }
 });
 
+test('REQ-078: the build another nudge shows the estimated value of the use case it opens', async () => {
+  const ui = await openUi('app', { ...REVIEW_STATE, useCases: FOUR, history: [built({ use_case_id: 'N01-U01' })] }, '', { mount: mountBase });
+  const { page } = ui;
+  try {
+    await go(page, '#/build/42/N01-U01');
+    const nudge = page.locator('[data-build-another]');
+    await nudge.waitFor({ timeout: 20000 });
+    const line = nudge.locator('[data-value-estimate]');
+    await line.waitFor({ timeout: 10000 });
+    assert.match(await line.innerText(), /9[,.]?0{3}|9K/, 'the estimate of the next use case (9000 AED) is on the nudge');
+  } finally {
+    await ui.close();
+  }
+});
+
 test('a use case with no built asset shows no nudge', async () => {
   const ui = await openUi('app', { ...REVIEW_STATE, useCases: FOUR, history: [built({ use_case_id: 'N01-U01' })] }, '', { mount: mountBase });
   const { page } = ui;
