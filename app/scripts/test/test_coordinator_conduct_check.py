@@ -353,3 +353,15 @@ class NotCaused1011(unittest.TestCase):
 
     def test_quoted_dev_ci_failure_and_unmoved_bar_pass(self):
         self.assertEqual(cli({'merge_decisions': [{'branch': 'lane/b', 'reason': 'judged not caused', 'dev_ci_run_id': '77', 'failing_line': 'test_x:12', 'bar_ms': 3000}]})[0], 0)
+
+
+class AlreadyFixed1141(unittest.TestCase):
+    def test_no_code_change_report_without_a_sha_on_dev_is_flagged(self):
+        code, out = cli({'no_change_reports': [{'id': 'fixinstsetup1', 'sha': 'c9f1706a9', 'sha_on_dev': False}, {'id': 'fixb', 'sha_on_dev': False}, {'id': 'fixc', 'sha': 'abc1234', 'sha_on_dev': True}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1141 fixinstsetup1 reports no code change needed but c9f1706a9 is not on origin/dev', out)
+        self.assertIn('REQ-1141 fixb reports no code change needed but no sha is not on origin/dev', out)
+        self.assertNotIn('fixc', out)
+
+    def test_sha_on_dev_passes(self):
+        self.assertEqual(cli({'no_change_reports': [{'id': 'fixc', 'sha': 'abc1234', 'sha_on_dev': True}]})[0], 0)
