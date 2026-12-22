@@ -65,6 +65,9 @@ def violations(state):
     s = state.get("sweep")
     if s and s.get("model") != "haiku":
         out.append("REQ-0989 the builder sweep ran on a model other than a Haiku scout")
+    for p in state.get("walk_posts", []):
+        if p.get("due") and not (p.get("run_id") and p.get("cost") is not None):
+            out.append(f"REQ-0990 walk {p.get('walk')} post is due without a run id and cost so far")
     return out
 
 

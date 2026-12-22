@@ -104,3 +104,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0989_sweep_runs_on_haiku(self):
         self.assertTrue(any("REQ-0989" in v for v in violations({"sweep": {"model": "sonnet"}})))
         self.assertEqual(violations({"sweep": {"model": "haiku"}}), [])
+
+    def test_req0990_due_walk_post_has_run_id_and_cost(self):
+        self.assertTrue(any("REQ-0990" in v for v in violations({"walk_posts": [{"walk": "w", "due": True, "run_id": "r"}]})))
+        self.assertEqual(violations({"walk_posts": [{"walk": "w", "due": True, "run_id": "r", "cost": 0}]}), [])
