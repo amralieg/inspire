@@ -307,7 +307,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
     return 1 if rc else 0
 
 
-def main_gate(argv, apis=None):
+def main_gate(argv, apis=None, out=print):
     ap = argparse.ArgumentParser(prog="serverless_ci.py gate", description="REQ-1474 per-merge gate on serverless")
     ap.add_argument("--sha", help="full commit to gate (default: HEAD of --repo)")
     ap.add_argument("--repo", default=".")
@@ -325,7 +325,17 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_bundle=a.node_bundle)
+    suites = [s for s in a.suites.split(",") if s]
+    rc = gate(sha, a.repo, profiles, suites, apis, a.no_wait, out=out, node_bundle=a.node_bundle)
+    if a.no_wait:
+        return rc
+    missing = [s for s in GATE_SUITES if s not in suites]
+    if rc == 0 and missing:
+        out("PARTIAL gate: %d of %d suites ran green, not run: %s; this is not a green head" % (len(GATE_SUITES) - len(missing), len(GATE_SUITES), ",".join(missing)))
+        return 3
+    if rc == 0:
+        out("GREEN gate: all %d suites passed on sha=%s" % (len(GATE_SUITES), sha[:8]))
+    return rc
 
 
 def main(argv=None, api=None):
