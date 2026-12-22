@@ -117,6 +117,14 @@ def waiting_unhandled(data):
             if b["state"] == "waiting" and not (b.get("closed") and b.get("next_dispatched"))]
 
 
+@rule("refill_gap")
+def refill_gap(data):
+    gap = data["target"] - data["live"]
+    if gap > 0 and data.get("queued_briefs", 0) > 0:
+        return [f"refill-gap live={data['live']} target={data['target']} queued={data['queued_briefs']}"]
+    return []
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

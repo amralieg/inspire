@@ -135,3 +135,11 @@ class Waiting(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["waiting"]({"builders": [{"id": "w3", "state": "waiting", "closed": True, "next_dispatched": True}]}), [])
+
+
+class RefillGap(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["refill_gap"]({"target": 14, "live": 12, "queued_briefs": 3}), ["refill-gap live=12 target=14 queued=3"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["refill_gap"]({"target": 14, "live": 14, "queued_briefs": 3}), [])
