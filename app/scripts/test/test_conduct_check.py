@@ -291,3 +291,13 @@ class Busy0954(unittest.TestCase):
     def test_six_busy_passes(self):
         self.assertEqual(cc.idle_builder_gap(6), 0)
 
+
+
+class Overdue0958(unittest.TestCase):
+    # REQ-0958: rows due by a time are done by it.
+    def test_overdue_flagged(self):
+        self.assertEqual(cc.overdue_rows([{"id": "R425", "due_min": 10}, {"id": "R800", "due_min": 10, "done": True}], 20), ["R425"])
+
+    def test_not_due_passes(self):
+        self.assertEqual(cc.overdue_rows([{"id": "R425", "due_min": 30}], 20), [])
+

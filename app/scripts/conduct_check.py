@@ -140,3 +140,7 @@ def deadline_misses(events, deadlines):
 def idle_builder_gap(busy, target=6):
     return max(0, target - busy)
 
+
+def overdue_rows(rows, now_min):
+    return [r["id"] for r in rows if r["due_min"] < now_min and not r.get("done")]
+
