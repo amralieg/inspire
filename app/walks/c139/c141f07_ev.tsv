@@ -1,12 +1,12 @@
-REQ-399	CODED	572f3bfedfc6cb4eb9a3bdc2953237cb4c7ce7e5	app/scripts/decision_policy.py:4	explain fills its answer in place and never opens the Genie panel
-D-RFA-2A	CODED	1ae50e76b76823922fae711edec7031dd81cc17a	app/scripts/decision_policy.py:8	request access is always shown; send or open the form; Copy SQL under Advanced
-D-RUNAS-4B	CODED	3683bdf642e460d5c865712c96735fc59c3c7249	app/scripts/decision_policy.py:12	on a schema install every run is the installer and any user may start it
-D-PATCH-6A	CODED	08c5f1e5b26e594f11cc63f51367a999b67309a4	app/scripts/decision_policy.py:16	patch steps: reinstall with empty schema and grant Can Query on the chat endpoint
-D-SL-3A	CODED	4038d5857645ed9d33a108ce205135ce09af022e	app/scripts/decision_policy.py:20	REQ-209 is parked while the Agentic App freeze is active
-D-BETA-3A	CODED	7fd4ea0b6639d0c765f4f48b25bc753bf7d5faa5	app/scripts/decision_policy.py:24	use Beta AI functions when the workspace probe passes, else ai_query
-D-CAP-4B	CODED	b2f8f91fe64659b5554dd0496c09da0c7a9ba760	app/scripts/decision_policy.py:28	no per-table share cap applies
-REQ-413	CODED	e3f81e581b3d74b11ad61ad5e825ab797fdeb725	app/scripts/decision_policy.py:32	transaction tables missing from the elected set are listed for retry
-REQ-414	CODED	9b02c7fa51d28da62f19c9abacc2eb1e2f061ca8	app/scripts/decision_policy.py:39	the eight new AI kinds resolve to their ids
-REQ-415	CODED	217a13ed0524bca7d37b6a36dd4b55399c85ae7e	app/scripts/decision_policy.py:43	the Beta probe runs once per workspace and failure means fall back
-REQ-416	CODED	5436e3da8100b4bd0c169685d9a75460c61d9d90	app/scripts/decision_policy.py:55	each kind maps deterministically to one of twelve App styles
-REQ-418	CODED	5ab1c4e38486f5625a7854e98780900f3fb438f5	app/scripts/decision_policy.py:59	per-user access is offered only when row filters or column masks exist
+REQ-592	CODED	f682335f7e1c7cb0a6749b84692b8844468e89c3	app/scripts/deliverable_policy.py:5	a stable sorted prefix carries the cache breakpoint, the volatile tail follows
+REQ-593a	CODED	80111756197c1fb642e5f4f81941ee95c7574e05	app/scripts/deliverable_policy.py:10	the service principal only runs the job; reads and discovery use the user
+REQ-593c	CODED	26cc29172de36cd5b407b95e1eab21e48496cf17	app/scripts/deliverable_policy.py:17	the infographic covers what, why, benefit, value and is in the PDF by default
+REQ-593d	CODED	638f3faf9ccc38d81551b673a07659b873863d0e	app/scripts/deliverable_policy.py:21	per table the builder SP is granted by the user, else access is requested
+REQ-593e	CODED	f97f5d31bddefcc37ffba9ec2b418ba90c543af9	app/scripts/deliverable_policy.py:25	data profiling runs only on tables the use cases need
+REQ-593f	CODED	121f4fb368bdd59a7abc49244120afd19ff180c0	app/scripts/deliverable_policy.py:32	themes are Problem/Opportunity, Solution, Benefits, Value plus a disclaimer slide
+REQ-594	CODED	9f0b05ede4019af88eba70de8d9a9c07a948f4f1	app/scripts/deliverable_policy.py:36	the value formula shows at the bottom of the dialog in every step
+REQ-594k	CODED	56d7572ede2f7f79d390ddb48bc331c7f25d5ab9	app/scripts/deliverable_policy.py:40	the run reports its saving against the consultant cost
+REQ-595	CODED	e641adf852cd5b5c0667f37f5f70849a8b7e69d5	app/scripts/deliverable_policy.py:48	items sort by value and a failed build never says Build MVP
+REQ-596	CODED	4b4aecf52624e3f0983d1976685b4e69f0a66353	app/scripts/deliverable_policy.py:53	app creation fails with the missing job and app permissions named
+REQ-593g	CODED	03485d13be20cc2a0c0aa2091f71e6b458b6316f	app/scripts/deliverable_policy.py:57	one page per use case with the use case id in the title
+REQ-593g-2	CODED	f6f8cf12fa9750d8746b9ad20fb6539e865808c4	app/scripts/deliverable_policy.py:61	the same use case page carries its projection
