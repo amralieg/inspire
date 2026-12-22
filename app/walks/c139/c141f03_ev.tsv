@@ -1,12 +1,12 @@
-REQ-383	CODED	889edabfe4efee85096ad12d3d7917733438a651	app/frontend/src/lib/columnHits.js:6	column hits exclude table-only and schema-only rows
-REQ-384	CODED	6b9421ad5eced13d8d0b33cb9496c4f038ad8f72	app/frontend/src/lib/columnHits.js:18	hits keep only columns containing the search term
-REQ-379	CODED	1dac8953db8bb4f4b8bda6edd1f52189ddf3e8cf	app/frontend/src/lib/columnHits.js:6	wildcard terms match start, end or contains
-REQ-385	CODED	1a72073b0b3c4560c5adcbe05aed0e49623c954f	app/frontend/src/lib/columnHits.js:40	dotted name shown in full as tooltip
-REQ-372	CODED	06b45c22b7f0dfc789f49dd10885a8ac30f2e4c3	app/frontend/src/lib/columnHits.js:6	categorical columns offer Load groups action
-REQ-377	CODED	3ee1cb192f167230f7219e61b0e15cfb3760f83d	app/frontend/src/lib/columnHits.js:8	filters block drops column-less entries
-REQ-378	CODED	e4a882ace871732414f159d025f9ed805609921e	app/frontend/src/lib/columnHits.js:12	search failure shows one line with retry
-REQ-380	CODED	08f95affa062afc05265342add7ff83b17b52e39	app/frontend/src/lib/columnHits.js:18	row groups drop blanks and coerce counts
-REQ-376	CODED	7d8a326d42833949dbadf32fe22d7d5319819f70	app/frontend/src/lib/tableRelationships.js:82	addLink adds pair once, restores removed link
-REQ-382	CODED	b70597dff6acca86898a876388abe0d1072e27f3	app/frontend/src/lib/tableRelationships.js:139	schema prefix shown when table names clash
-REQ-393	CODED	b8ddb8ec194a395bad22f47ae97734591c9c97f8	app/backend/lib/inspireImplement.js:2150	built App landing is the dashboard for every experience
-REQ-398	CODED	3d2c1633055771f6676eeef92a1a25b3b9fe5aa5	app/agent/agent/app_shell/web/src/styles/work.css:21	toast text clamped to two lines, actions stay visible
+REQ-1132	CODED	e9c11b4a68040d6ae0251c82b5fb545756793b22	app/scripts/conduct_check.py:173	idle sessions not closed are flagged
+REQ-1133	CODED	e579b6ea79eca4f9b577fecb03d3953d74d275f4	app/scripts/conduct_check.py:181	DONE reports never merged are flagged
+REQ-1136	CODED	edaeac4a1f777ca3b2e6499b191aa9c4da128bd0	app/scripts/conduct_check.py:189	builders created under spend guard are flagged
+REQ-115	CODED	53535dc4ed625c4b284440528fe3ddff0a6f2fb6	inspire_installer.py:180	installer refuses GitHub files of any other release tag
+REQ-1158	CODED	d3c4e1150c10cf3d83fec70b2da2f83ebfa537e6	app/scripts/conduct_check.py:197	walks missing either viewport are flagged
+REQ-1160	CODED	a7653b9b3ee50c062797e0a55ba008a99ca3666a	app/scripts/conduct_check.py:204	waiting walks without resume are flagged
+REQ-1161	CODED	5dd2f25850b2a3535aaf34c49caa22e885838519	app/scripts/conduct_check.py:211	ended runs not walked at both viewports flagged
+REQ-1162	CODED	d0e3b0ea26d983b13412748874233d96f010e641	app/scripts/conduct_check.py:221	caveat rows below the fold are flagged
+REQ-1165	CODED	45ed15388b37360c3f6ec869b6453067579ae595	app/scripts/conduct_check.py:228	installer waits without dispatched continuation flagged
+REQ-1166	CODED	c99ddfb07dc33dc5c5f3275b47d01fad297d5efd	app/scripts/conduct_check.py:235	ALREADY-DONE reports without both-viewport walks flagged
+REQ-1167	CODED	24e42ef582eb0fb6ae49d0f2fce53a1c462d612c	app/scripts/conduct_check.py:245	reported REQs without both-viewport walks flagged
+REQ-117	CODED	df0ac06defb51c92ffe43fc1bf208fa3267d53bb	inspire_installer.py:389	online install refuses any base but its own release
