@@ -1,6 +1,20 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, grant_body, walk_extra, outside_imports, CLASSIC_MAX_WORKERS
+from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, walk_extra, outside_imports, CLASSIC_MAX_WORKERS
+
+
+class LiveWalkCap(unittest.TestCase):
+    # REQ-0866 (Governor: at most 6 concurrent walks across all profiles, 14 were live): a submit past the cap is refused.
+    def test_seventh_walk_across_profiles_is_refused(self):
+        a = [{"run_name": f"live walk w{i}"} for i in range(4)]
+        b = {"runs": [{"run_name": f"live walk x{i}"} for i in range(2)]}
+        self.assertEqual(MAX_LIVE_WALKS, 6)
+        self.assertIn("6 live walks are running, the cap is 6", over_cap([a, b]))
+
+    # must keep: five walks plus other jobs, or no walks at all, still submit.
+    def test_under_the_cap_and_other_jobs_do_not_block(self):
+        a = [{"run_name": f"live walk w{i}"} for i in range(5)] + [{"run_name": "ci run"}] * 9
+        self.assertEqual(over_cap([a, {"runs": []}, []]), "")
 
 
 class JobSpec(unittest.TestCase):

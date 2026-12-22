@@ -4,6 +4,17 @@
 import argparse, json, os, re, shutil, subprocess, tempfile, time
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
+MAX_LIVE_WALKS = 6
+
+
+def live_walks(listed):
+    runs = listed.get("runs", []) if isinstance(listed, dict) else (listed or [])
+    return sum(1 for r in runs if str(r.get("run_name", "")).startswith("live walk"))
+
+
+def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
+    count = sum(live_walks(x) for x in profile_listings)
+    return f"{count} live walks are running, the cap is {cap}: wait for one to end before submitting another" if count >= cap else ""
 
 
 def outside_imports(here):
@@ -60,10 +71,17 @@ if __name__ == "__main__":
     ap.add_argument("--classic-node-type", help="run on an ephemeral job cluster of this node type instead of serverless")
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     ap.add_argument("--grant-app-sp", help="App service principal client id that gets CAN MANAGE on the results folder before the walk starts")
+    ap.add_argument("--also-profile", action="append", default=[], help="another profile whose running walks count toward the cap")
+    ap.add_argument("--max-live-walks", type=int, default=MAX_LIVE_WALKS)
     ap.add_argument("script")
     ap.add_argument("name")
     ap.add_argument("extra", nargs="*", default=[])
     a, rest = ap.parse_known_args(); a.extra += rest
+    listings = [json.loads(subprocess.run(["databricks", "jobs", "list-runs", "--active-only", "-o", "json", "--profile", p], check=True, capture_output=True, text=True).stdout or "[]")
+                for p in [a.profile, *a.also_profile]]
+    refused = over_cap(listings, a.max_live_walks)
+    if refused:
+        raise SystemExit(refused)
     ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
