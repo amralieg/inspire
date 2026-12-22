@@ -91,6 +91,7 @@ def audit(s):
     out["deadline_misses"] = deadline_misses(s.get("idle_open", False), s.get("live", 0), s.get("target", 0), s.get("beat_posted", True), s.get("eta_answered", True))
     out["refill_gaps"] = {k: v for k, v in refill_gaps(s.get("live", 0), s.get("target", 0), s.get("running_runs", []), s.get("watchers", [])).items() if v}
     out["unchecked_runs"] = unchecked_runs(s.get("required", []), s.get("checked", []))
+    out["tick_shortfall"] = tick_shortfall(s.get("live_after_tick", 0), s.get("target", 0))
     return {k: v for k, v in out.items() if v}
 
 

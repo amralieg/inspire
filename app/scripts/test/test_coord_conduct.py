@@ -170,3 +170,11 @@ class Cli1301(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["unchecked_runs"], ['merge-ci'])
         self.assertNotIn("unchecked_runs", run_cli({})[1])
+
+
+class Cli1303(unittest.TestCase):
+    def test_cli_flags_tick_shortfall(self):
+        rc, out = run_cli({'live_after_tick': 13, 'target': 14})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["tick_shortfall"], 1)
+        self.assertNotIn("tick_shortfall", run_cli({})[1])
