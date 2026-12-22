@@ -250,3 +250,13 @@ class Successor1274(unittest.TestCase):
 
     def test_relayed_to_the_successor_passes(self):
         self.assertEqual(cli({'successor': 'C85', 'waiting_reports': [{'id': 'fix800e', 'kind': 'fix', 'relayed_to': 'C85'}]})[0], 0)
+
+
+class CronBeat1280(unittest.TestCase):
+    def test_cron_beat_below_target_with_briefs_and_no_dispatch_is_flagged(self):
+        code, out = cli({'cron_beat': True, 'live_builders': 13, 'ready_briefs': 6})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1280 cron beat with 13 live builders and 6 ready briefs dispatched nothing', out)
+
+    def test_a_dispatch_passes(self):
+        self.assertEqual(cli({'cron_beat': True, 'live_builders': 13, 'ready_briefs': 6, 'builder_target': 13, 'dispatched_this_beat': 1})[0], 0)
