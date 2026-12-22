@@ -38,3 +38,7 @@ def evidence_gaps(rec):
 
 def walk_state(rec):
     return "DONE" if walk_pass(rec.get("results", {})) and not evidence_gaps(rec) else "DEV"
+
+
+def fixture_fault(missing_privileges):
+    return f"fixture: signed-in user lacks {', '.join(missing_privileges)}" if missing_privileges else None
