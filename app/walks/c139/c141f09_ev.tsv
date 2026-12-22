@@ -113,3 +113,17 @@ SELFCHECK REQ-593g-3 a,b,c,d=no,yes,no,yes
 SELFCHECK REQ-599 a,b,c,d=no,yes,no,yes
 SELFCHECK REQ-600 a,b,c,d=no,yes,no,yes
 SELFCHECK REQ-605 a,b,c,d=no,yes,no,yes
+REQ-647	CODED	b052fd777	app/frontend/src/components/startWizard/DomainsStep.jsx:100	remove control is now a cross icon
+REQ-653	CODED	bdbafd21c	app/frontend/src/components/CalculateValueDialog.jsx:59	side box and macro axis text now 14px
+REQ-657	CODED	8704d0aee	app/frontend/src/components/results/ResultsOverview.jsx:173	Overview no longer renders the use-case table
+REQ-0851	SKIP	-	-	ledger state DONE, not open
+REQ-0874	SKIP	-	-	ledger state DONE, not open
+REQ-0961	SKIP	-	-	ledger state DONE, not open
+REQ-1478	SKIP	-	-	ledger state DONE, not open
+REQ-1548	SKIP	-	-	ledger state DONE, not open
+REQ-010	SKIP	-	-	ledger state DONE, not open
+REQ-1441	BLOCKED-RUN	-	app/scripts/live_walk/walk634.mjs:64	walk already opens dashboard, alert, Genie; no gap to code
+REQ-1442	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:195	panel already closes by toggle, Escape, outside click
+SELFCHECK REQ-647 a,b,c,d=yes,yes,yes,yes
+SELFCHECK REQ-653 a,b,c,d=yes,yes,yes,yes
+SELFCHECK REQ-657 a,b,c,d=yes,yes,yes,yes
