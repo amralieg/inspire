@@ -1,12 +1,12 @@
-REQ-1199	CODED	6a28bdb013925f5c081faaab68973ffccf0b9276	app/scripts/walk_requeue_check.py:15	relayed walk BLOCKED enforced: flags missing re-queue
-REQ-1202	CODED	6a28bdb013925f5c081faaab68973ffccf0b9276	app/scripts/walk_requeue_check.py:15	flags relayed BLOCKED or FAIL walk lines without re-queue
-REQ-1208	CODED	178dc84f23d0dc65e97082624a3515f51fc71eb2	app/frontend/src/pages/MonitorPage.jsx:189	remembered run without launch record falls back at first 403
-REQ-1212	CODED	25a52dd852e4803df19bb760b170785b8df52ad4	app/backend/server.js:185	blank installer env values trimmed so wizard is not skipped
-REQ-1217	CODED	7fe866fc374ebd68c77e783a7a79e242ccf78ae1	app/backend/lib/launchBoard.js:8	start route answer bound cut to 2.5 s
-REQ-1223	CODED	ff4dd6a891429d073a3cb1d5fc05e4277aa3256f	app/frontend/src/pages/ResultsPage.jsx:2058	Review filter toggles now 56 px cards
-REQ-1233	CODED	79dcb3d3795c580e9dc78e4a957feafe68c8d4b6	app/agent/agent/app_shell/server/shell_core.py:5210	Genie panel answer shaped against the asked question
-REQ-1237	CODED	ff32ae2f971bdfe8d785f1ff6f4dc1612dbfead4	app/backend/server.js:3075	launch check uses the run check background bound
-REQ-1253	CODED	b13ace42499cd23ab8d5ebaf2607848c853b7b57	app/frontend/src/lib/implementControl.js:329	second Build press shares the first submit
-REQ-1257	CODED	e5ac66bd4cfbc2f6f7fe5e06c723560804111040	app/frontend/src/lib/docgen/pdfLayout.js:108	PDF layout svg lookup cached; fewer style reads
-REQ-1260	CODED	adede767d512c1440653f8f268427410f3b7f845	app/backend/lib/sourceAccess.js:102	cold source probe is one statement for several tables
-REQ-1283	CODED	ce47ea2cef7d22f336cafaf35156cc32acd50b57	app/backend/implementRoutes.js:320	table type scope refusal no longer Permission Required
+REQ-027	CODED	68683545ffd7732bdfc3be5b87af0b750e7de2c2	app/backend/server.js:3734	all-runs total counts latest run per business; test fails on parent
+REQ-031	CODED	fb012d9a485475d11307103e3ff5efd93fbdb93f	app/scripts/done_walk_check.py:19	premerge flags DONE rows lacking live-walk or browser record
+REQ-036	CODED	ff95ecb5b9c951f5b29b9dab11c5875615cb7ba8	app/frontend/index.html:7	App document title now reads inspire
+REQ-060b	CODED	bcc7aeb406940c2afd11b8effaff410ba44cd3c2	app/backend/implementRoutes.js:920	unread or capped tables read Delta with reason, never enforced
+REQ-0852	CODED	38c27283666171566cbd893f615af8da95df2fa0	app/agent/agent/inspire_lib.py:24916	requirements.txt exactly fastapi and uvicorn, extras dropped
+REQ-093	CODED	42070b235f07f213a1053613ea82b4113b19223b	app/frontend/src/pages/ChoosePage.jsx:452	Start content uses full page width at 1440 and 1280
+REQ-094	CODED	4ad20927dc7e6f293769987bd181231ae2b7ad24	app/frontend/src/pages/ChoosePage.jsx:426	no-data Start shows See Demo beside start button
+REQ-1042	CODED	3f26d7b503f29f2d421323699e0cb5f26df34512	app/scripts/ledger_publish.py:215	reports guard scans real walk files, wired into check
+REQ-1116	CODED	619afcaf061126d48aa27970c791cf41df78c42c	app/backend/lib/sourceAccess.js:155	policy-read failure without grant cause no longer refuses sources
+REQ-127	CODED	fa08c1d7a30128e49db03bbb5ceac0effd3dbd17	app/backend/lib/permissionError.js:88	scope refusal never answered as missing grant
+REQ-134	CODED	1f13ee57d4a9d796e85a43b16cb46f73926c04f9	app/scripts/governor_check.py:55	governor flags release not ready, no E2E, never opened
+REQ-135	CODED	c8a09e56a284196966e4163084309ed180988e5d	app/agent/agent/inspire_lib.py:34180	Launch ticks both outputs; run defaults to PDF and Excel
