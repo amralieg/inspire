@@ -343,3 +343,14 @@ class Split0983(unittest.TestCase):
         self.assertFalse(cc.walk_deadline_gap([], ["my-uae", "my-aws"], True))
         self.assertFalse(cc.walk_deadline_gap([], ["my-uae"], False))
 
+
+
+class Discover0984(unittest.TestCase):
+    # REQ-0984: the walk uses a Discover session with an unvalued row, not the SP-owned table.
+    def test_sp_table_plan_flagged(self):
+        self.assertTrue(cc.waits_on_sp_table({"source": "sp_owned_table"}))
+        self.assertTrue(cc.waits_on_sp_table({"source": "discover"}))
+
+    def test_discover_unvalued_row_passes(self):
+        self.assertFalse(cc.waits_on_sp_table({"source": "discover", "discover_session_unvalued_row": True}))
+

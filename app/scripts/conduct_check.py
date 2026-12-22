@@ -160,3 +160,7 @@ def grants_not_in_asks(grants, asks_text):
 def walk_deadline_gap(run_ids, profiles, past_deadline):
     return past_deadline and not run_ids and len(set(profiles)) < 2
 
+
+def waits_on_sp_table(plan):
+    return plan.get("source") == "sp_owned_table" or not plan.get("discover_session_unvalued_row")
+
