@@ -93,6 +93,13 @@ class T0956(unittest.TestCase):
         ts = [t, t + datetime.timedelta(minutes=10), t + datetime.timedelta(minutes=40)]
         self.assertEqual(cc.missed_ticks(ts), [ts[2]])
 
+class T0957(unittest.TestCase):
+    def test_report_joins_action_stall_and_pause(self):
+        now = datetime.datetime(2026, 12, 14, 12, 58)
+        bs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "PAUSED"}]
+        r = cc.selfwake_report(bs, now, {"b": now - datetime.timedelta(minutes=30)})
+        self.assertEqual(r, {"act": ["a"], "stalled": ["b"], "paused": ["c"]})
+
 
 if __name__ == "__main__":
     unittest.main()

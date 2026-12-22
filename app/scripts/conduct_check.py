@@ -90,3 +90,8 @@ def paused_work(builders):
 def missed_ticks(times, every_min=10):
     limit = datetime.timedelta(minutes=every_min * 1.5)
     return [b for a, b in zip(times, times[1:]) if b - a > limit]
+
+
+def selfwake_report(builders, now, last_output):
+    stalled = [b["id"] for b in builders if b["id"] in last_output and is_stalled(last_output[b["id"]], now)]
+    return {"act": needs_action(builders), "stalled": stalled, "paused": paused_work(builders)}
