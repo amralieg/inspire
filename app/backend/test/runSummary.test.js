@@ -49,3 +49,13 @@ test('REQ-590: the run status carries the time the first use case landed, and it
   assert.equal(S.firstUseCaseAt([first]), S.firstUseCaseAt([first, later]));
   assert.equal(S.firstUseCaseAt([{ status: 'ended_success', last_updated: '2026-01-01T10:05:00Z', result_json: { use_cases: [uc('Score supplier risk')] } }]), '2026-01-01T10:05:00Z');
 });
+
+test('REQ-1139: the run status carries time-to-first-use-case in seconds from the first step', () => {
+  const step = (at, use_cases) => ({ step_id: at, status: 'ended_success', result_json: { event_at: at, use_cases } });
+  assert.equal(S.ttfucSeconds([]), null);
+  assert.equal(S.ttfucSeconds(null), null);
+  assert.equal(S.ttfucSeconds([step('2026-01-01T10:00:00Z', [])]), null);
+  const steps = [step('2026-01-01T10:00:00Z', []), step('2026-01-01T10:05:45Z', [{ id: 'a', name: 'Predict customer churn' }])];
+  assert.equal(S.ttfucSeconds(steps), 345);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'), /ttfuc_s: ttfucSeconds\(steps\)/);
+});

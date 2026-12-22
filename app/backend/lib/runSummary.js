@@ -35,4 +35,11 @@ function firstUseCaseAt(steps) {
   return null;
 }
 
-module.exports = { parseResultsJson, executiveSummaryOf, runResultsStatement, firstUseCaseAt };
+function ttfucSeconds(steps) {
+  const first = Date.parse(firstUseCaseAt(steps) || '');
+  const starts = (Array.isArray(steps) ? steps : []).map((s) => Date.parse(stepTime(s))).filter(Number.isFinite);
+  if (!Number.isFinite(first) || !starts.length) return null;
+  return Math.max(0, Math.round((first - Math.min(...starts)) / 1000));
+}
+
+module.exports = { parseResultsJson, executiveSummaryOf, runResultsStatement, firstUseCaseAt, ttfucSeconds };
