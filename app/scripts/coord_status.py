@@ -11,3 +11,11 @@ def redispatch_plan(failures):
 
 def ready_followups(deps, build_state):
     return [f for f, b in deps.items() if build_state.get(b) == "done"]
+
+
+def beat_line(freeze, family_per_hour):
+    return {"freeze": bool(freeze), "family_per_hour": dict(family_per_hour)}
+
+
+def may_dispatch(freeze):
+    return not freeze
