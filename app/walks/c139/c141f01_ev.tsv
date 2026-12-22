@@ -21,3 +21,19 @@ SELFCHECK-FAIL REQ-235	a,c fail: rc2 squash	no local pytest; needs serverless fa
 SELFCHECK-FAIL REQ-238	a,c fail: rc2 squash	no local pytest; needs serverless fail-first run
 SELFCHECK-FAIL REQ-242	a,c fail: test-only commit 59a27f48d	no local pytest; needs serverless fail-first run
 SELFCHECK-FAIL REQ-244	a,c fail: test-only commit 308b4abd0	no local pytest; needs serverless fail-first run
+D-1925	CODED	109d130788	app/backend/lib/inspireImplement.js:3335	one accessPlan derivation for card, Check, Grant, build, App Details
+REQ-019	CODED	38f2b13679	app/frontend/src/lib/implementControl.js:216	card links every built asset, URL built from host when only id saved
+REQ-020	CODED	3374f4adff	app/backend/server.js:4108	archive state moved from browser storage to server use case row
+REQ-022	CODED	3d618aee47	app/agent/agent/inspire_lib.py:5249	every Data filter table scoped with columns and predicate, never read whole
+REQ-024	CODED	8c64706dbc	app/frontend/src/components/ValueBadge.jsx:9	card shows at-stake from estimate and saved slot before MVP publishes
+REQ-101	CODED	6c3323b01d	app/frontend/src/pages/ImplementPage.jsx:1497	failed build offers Change source or scope; self-heal is older code
+REQ-126	CODED	046d00f38f	app/agent/agent/inspire_lib.py:37488	label step opens before gate, always closes with FIRED counts
+REQ-141	CODED	c0a9d1d2d6	app/frontend/src/components/MoneyRuleEditor.jsx:272	worked calculation per pick, editable status and column dropdowns
+SELFCHECK D-1925	a,b,c,d=yes	caller implementRoutes.js:2081,594,2009 sourceAccess.js:219; 4 of 5 fail on parent
+SELFCHECK REQ-019	a,b,c,d=yes	caller ResultsPage.jsx:1390; fails on parent
+SELFCHECK REQ-020	a,b,c,d=yes	caller ResultsPage.jsx:372; fails on parent
+SELFCHECK REQ-022	a,b,c,d=yes	caller inspire_lib.py:21328; 3 of 4 fail on parent; live walk not rerun
+SELFCHECK REQ-024	a,b,c,d=yes	caller UseCaseCard.jsx:153; 3 of 4 fail on parent
+SELFCHECK-FAIL REQ-101	d fails: self-heal retry predates commit (inspire_lib.py:19198)	caller ImplementPage.jsx:646; new test fails on parent
+SELFCHECK REQ-126	a,b,c,d=yes	caller inspire_lib.py:47342; 4 of 4 fail on parent
+SELFCHECK-FAIL REQ-141	d fails: default calc and currency picker predate commit; describe box removed by REQ-473	caller ImplementWizard.jsx:3043; 4 of 4 fail on parent
