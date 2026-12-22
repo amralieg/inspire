@@ -72,3 +72,9 @@ REQ-507	CODED	cb1ded67f41e12a9fb1df32fbc6e4143fa48fbd7	app/agent/agent/inspire_l
 REQ-506	BLOCKED-AMR	-	app/agent/agent/app_shell/web/src/Page.jsx:365	Amr must pick a design from the req506 wireframes before the overhaul
 REQ-604	CODED	8b24a2550983260e88e0bdf67098c632d6a29355	app/backend/lib/scopeDomains.js:132	later-chunk model failure keeps earlier domains and lists remaining tables
 REQ-603	BLOCKED-RUN	-	app/frontend/src/lib/startWizard.js:107	linksMounted starts Links after Classify, tests exist; needs a signed-in install walk
+REQ-176	BLOCKED-AMR	-	-	approval of local merges is an owner grant; no product code exists
+D-1945	BLOCKED-AMR	-	-	coordinator merge-order decision; owner confirms it, no product code
+D-2017	BLOCKED-AMR	-	-	coordinator suite-slot decision; owner confirms it, no product code
+D-2020	BLOCKED-AMR	-	-	coordinator load-guard decision; owner confirms it, no product code
+REQ-182	BLOCKED-RUN	-	app/frontend/src/lib/v130UseCase.js:128	four walk defects fixed in code; needs re-walk on an installed build
+D-WALK	BLOCKED-AMR	-	-	walk-scope decision by coordinator; owner confirms it, no product code
