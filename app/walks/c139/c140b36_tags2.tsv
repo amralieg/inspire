@@ -1,0 +1,66 @@
+REQ-594d	CODED	64f0d362b	app/backend/lib/marketplaceListings.js:14	accessOf decides Request Access vs installed for listings
+REQ-594e	OPEN	-	app/frontend/src/lib/implementWizard.js	no terms tick-box gate found in source; add the tick box that enables the next step
+REQ-595a	CODED	3cf2a58aa	app/frontend/src/lib/reviewFigures.js:252	compareNullsLast backs the value-sort of the review list
+REQ-595c	CODED	c66ba0250	app/frontend/src/lib/implementWizard.js:2864	stoppedChoices gives the single set of failed-build choices
+REQ-595d	OPEN	-	app/frontend/src/components/useBuildDiagnostics.jsx	Copy diagnostics string no longer in src but the Report dialog (shows what is sent, Copy + Open GitHub, copy on open) is not verified; confirm or add it here
+REQ-599	CODED	2e9804aca	app/frontend/src/lib/implementWizard.js:224	APP_ACCESS_DEFAULT is user (session identity)
+REQ-601	BLOCKED-AMR	-	-	row is SUPERSEDED in ledger; owner decides whether the Opt-In and classify-page asks are re-queued
+REQ-610	OPEN	-	app/frontend/src/pages/ResultsPage.jsx	avg score is computed at :996 but the sortable Overview table and Excel with every use-case column are not verified in source; finish or confirm there
+REQ-646	CODED	16b4a2db9	app/frontend/src/components/UcIcon.jsx:1	shared Unity Catalog icon component; use on every screen not walked
+REQ-653	OPEN	-	app/frontend/src/lib/implementWizard.js	value-wizard 14px body and 16px question sizes not found in source; set them in the value wizard styles
+REQ-751	CODED	bacc283be	app/frontend/src/lib/docgen/docxDoc.js:213	Technical architecture and data journey section in generated docs
+REQ-780	OPEN	-	app/frontend/src/pages/ResultsPage.jsx	ROI box removal not verified (ROI still referenced in docOptions.js and ResultsBusiness.jsx); remove it and settle REQ-552 app row with owner
+REQ-0829	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0830	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0850	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0857	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0865	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0866	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0867	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0875	CODED	2d28ddd25	app/backend/lib/scopeClassify.js:31	TABLE_AT_ONCE batch size from cls5k2; S09 and S12 latency still follow-ups
+REQ-0899	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0900	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0939	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0959	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0967	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-0983	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1003	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1006	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1007	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1012	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1014	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1016	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1018	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1019	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1021	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1025	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1034	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1035	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1043	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1044	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1057	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1058	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1063	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1065	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1125	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1126	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1130	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1133	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1134	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1136	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1137	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1138	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1139	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1150	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1153	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1154	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1155	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1158	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1160	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1161	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1162	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1163	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1165	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1166	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1167	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
+REQ-1169	BLOCKED-AMR	-	-	governor, coordinator or walk-report directive with no product code; owner or coordinator decides close
