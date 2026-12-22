@@ -19315,6 +19315,11 @@ def implement_default_restore_reason(unset) -> str:
     return "; ".join(f"the {w.get('name')} widget default is {str(held)[:60]}, and go/inspire could not write {str(planned)[:60]} "
                      "back into the notebook" for w, held, planned in unset)
 
+def implement_choice_retry(grouping, moved) -> str:
+    columns = ", ".join(str(c) for c in (grouping or {}).get("columns") or []) or "the records"
+    return (f"\n\ngo/inspire checked your last attempt: a repair changed the choices it keeps ({'; '.join(moved)[:300]}). "
+            f"Build again keeping the grouping by {columns}, the scope and the measure exactly as planned; change only what the failure needs.")
+
 def implement_choice_refusal(grouping, moved) -> str:
     columns = ", ".join(str(c) for c in (grouping or {}).get("columns") or []) or "the records"
     if not any(str(item).startswith("the grouping") for item in moved):
@@ -64124,6 +64129,12 @@ class JobLauncher:
                 if moved:
                     unset = implement_widget_default_fixes(fill, core_widgets, pinned)
                     moved = moved + [implement_default_restore_reason(unset)] if unset else moved
+                    if round_no < rounds:
+                        feedback = implement_choice_retry(spec_nb.get("grouping"), moved)
+                        self._implement_emit(uc_id, "Genie build", f"round {round_no} of up to {most}: {feedback.strip()}"[:1500], "started",
+                                             {"spec_version": key[2], "round": round_no, "rounds": most, "failure": feedback.strip()[:1500]},
+                                             step_id=step)
+                        continue
                     raise ImplementBlocked(implement_choice_refusal(spec_nb.get("grouping"), moved))
                 reply += validate_genie_fill_result(fill, widget_names[:-1])
                 problems = ([cut] if cut else
