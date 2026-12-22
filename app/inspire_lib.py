@@ -29705,9 +29705,13 @@ def inspire_value_basis(row):
         cases, source = from_data, "your data"
     else:
         return None
+    story = answers.get("story") if isinstance(answers, dict) and isinstance(answers.get("story"), dict) else {}
+    approved = ({"approved_by": str(story.get("approved_by") or ""), "approved_at": str(story.get("approved_at") or "")}
+                if story.get("approved") is True else None)
     return {"amount": amount, "currency": currency, "status": "calculated" if yearly.get("calculated") else "estimated",
             "case_noun": str(yearly.get("case_noun") or "record"), "cases_per_year": cases, "cases_from": source,
-            "version": int(row.get("version") or 0), "saved_at": str(row.get("saved_at") or "")}
+            "version": int(row.get("version") or 0), "saved_at": str(row.get("saved_at") or ""),
+            **({"story": approved} if approved else {})}
 
 def implement_app_alert_folder(base: str, app_name: str) -> str:
     return os.path.join(base, IMPLEMENT_APP_ALERTS_DIR, app_name)

@@ -128,3 +128,17 @@ def test_the_saved_one_million_reaches_the_app_the_build_makes(agent_ns):
     basis = built["value_basis"]["p1"]
     assert basis["amount"] == 1_000_000 and basis["currency"] == "USD" and basis["cases_per_year"] == 1000
     assert basis["disclaimer"]["short"], "the App carries the estimate disclaimer with the figure"
+
+
+def test_req507_an_approved_story_travels_into_the_app_settings(agent_ns):
+    row = _row()
+    row["answers"]["story"] = {"approved": True, "approved_by": "owner@example.com", "approved_at": "2026-11-20T10:00:00Z"}
+    got = agent_ns["inspire_value_basis"](row)
+    assert got["story"] == {"approved_by": "owner@example.com", "approved_at": "2026-11-20T10:00:00Z"}
+
+
+def test_req507_an_unapproved_story_is_not_carried(agent_ns):
+    row = _row()
+    row["answers"]["story"] = {"approved": False, "owners": {}}
+    assert "story" not in agent_ns["inspire_value_basis"](row)
+    assert "story" not in agent_ns["inspire_value_basis"](_row())
