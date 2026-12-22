@@ -14,7 +14,6 @@ REQ-1280	CODED	058202b96332366284914976609ae4498f719609	app/scripts/serverless_c
 REQ-1281	CODED	79462e19a686cfb29659674e98ae240f9d795d87	app/scripts/serverless_ci.py:354	Gate prints STATUS with cause
 REQ-793	CODED	bf0c5f7a1ea621a11835f30ab5901485a5465062	app/scripts/live_walk/fixture.mjs:61	Live walk builds thousands of scale tables
 REQ-797	CODED	0ba7631811021195d3998bc22d6bbf3b8b864ee1	app/frontend/src/lib/accessRequestText.js:93	Blocked new tab shows exact step
-REQ-798	CODED	eb77c73961ac0380b1a1347cf875bad6aba0e834	app/agent/agent/app_shell/server/shell_core.py:674	Request page URL ends with action
 REQ-799	CODED	9dd3962c62b2324ed8c0eaa662696d8dcfa4a475	app/frontend/src/lib/accessRequestText.js:97	Row Try again affects only that row
 REQ-0852	CODED	54469bb427d58dd38f449143b665b2148bb1cc58	app/agent/agent/inspire_lib.py:24919	App requirements.txt holds exact packages
 REQ-1042	CODED	cf16962111e4bb47936603149e0cd4b111ad0285	app/scripts/reports_catalog_guard.py:13	Guard script fails on reports catalog violation
@@ -89,22 +88,6 @@ SELFCHECK 1180 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk c
 SELFCHECK 1181 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
 SELFCHECK 1184 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
 SELFCHECK 1189 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
-REQ-1111	CODED	560eff7f93c8d94835247b2085b38e0324a03446	app/scripts/walk_runner_guard.py:7	Flags walk rows run off the serverless walk runner
-REQ-1128	CODED	a3ec4bf1aa87d418c0335a379f37d3d330e909b6	app/scripts/decision_default_guard.py:7	Flags decide-or-take-over asks without default
-REQ-1135	CODED	c728a2120511c9ad5a362ca464f3f8a8f8a0455a	app/scripts/walk_unresolved_guard.py:7	Flags walk rows left not yet PASS/FAIL
-REQ-1296	CODED	6676ad6e38823c0d8a5d2c16c61e9b7b69890210	app/scripts/cleanup_order_guard.py:12	Flags deletes logged before R01-R04 reads
-REQ-601	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:144	Select all and Deselect all already in Classify step
-REQ-654	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/valueCasePlan.js:385	Yearly value bound already enforced; no gap found
-REQ-668	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/lib/docgen/agentPdf.js:935	PDF domain separator and one-page cases already built
-REQ-798	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/accessRequest.js:229	activeTab=permissions URL and click instruction already shipped
-SELFCHECK REQ-1111 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
-SELFCHECK REQ-1128 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
-SELFCHECK REQ-1135 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
-SELFCHECK REQ-1296 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
-SELFCHECK REQ-601 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
-SELFCHECK REQ-654 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
-SELFCHECK REQ-668 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
-SELFCHECK REQ-798 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
 REQ-614	EXISTING-NO-NEW-COMMIT	-	app/agent/release/rc_release.py:158	Work folders hard-link assets to one cache
 REQ-617	EXISTING-NO-NEW-COMMIT	-	app/agent/agent/inspire_lib.py:2567	Launch values over 10000 chars restored from reference
 REQ-618	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/buildDiagnostics.js:179	Report issue collects redacted job and Genie errors
@@ -121,3 +104,13 @@ SELFCHECK REQ-621 a=no,b=yes,c=no (no new commit),d=yes (already implemented, no
 SELFCHECK REQ-626 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
 SELFCHECK REQ-627 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
 SELFCHECK REQ-628 a=no,b=yes,c=no (no new commit),d=yes (already implemented, not re-walked)
+REQ-1111	CODED	851db79e33aca070e044748521275d3ba7b1be22	app/scripts/live_walk/submit_walk.py:46	Walk blocked off runner resubmitted as next letter on serverless
+REQ-1128	CODED	6407db0577ded5c954f605cdcd129cca14db9da7	app/scripts/live_walk/rowwalk.mjs:63	Walker keeps waiting on running Discover itself, logs decision
+REQ-1135	CODED	fed45b6b601428cce5b18239c9ed9b63ed2067df	app/scripts/live_walk/fixture.mjs:51	Walk grants its principal BROWSE before discovery, or stops red
+REQ-1296	CODED	92bbffee9fab6fefe3ebf59d472c6e9b4f576075	app/scripts/live_walk/walk_teardown.py:118	Walk job reads R01-R04 before teardown deletes
+REQ-668	CODED	f3aa1a155044d6fb237ba3909946859e6ecc5cc6	app/frontend/src/lib/docgen/agentPdf.js:629	Long name, texts or lists keep a use case on one page
+SELFCHECK REQ-1111 a,b,c,d=yes (caller app/scripts/live_walk/submit_walk.py:79)
+SELFCHECK REQ-1128 a,b,c,d=yes (caller app/scripts/live_walk/rowwalk.mjs:76)
+SELFCHECK REQ-1135 a,b,c,d=yes (caller app/scripts/live_walk/lifecycle.mjs:51)
+SELFCHECK REQ-1296 a,b,c,d=yes (caller app/scripts/live_walk/walk_job.py:63)
+SELFCHECK REQ-668 a,b,c,d=yes (caller app/frontend/src/lib/docgen/agentPdf.js:829)
