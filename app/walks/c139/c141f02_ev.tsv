@@ -1,12 +1,12 @@
-REQ-1286	CODED	fabb7251c	app/scripts/walk_relay_gate.py:26	gate flags relayed FAIL rows with no ledger issue row
-REQ-1385	CODED	21a3145f8	app/scripts/wizard_walk_pass_gate.py:28	gate flags wizard PASS missing viewport or cleanup
-REQ-1392	CODED	fe391fe5e	app/scripts/waiting_walk_gate.py:30	gate flags WAITING walk reported PASS
-REQ-1395	CODED	9afe45a15	app/backend/server.js:2910	existing code: missing session table gives empty scope
-REQ-1397	CODED	dc3b604e5	app/scripts/sweep_report_gate.py:27	gate flags idle unclosed sessions and briefless dispatch
-REQ-223	CODED	87546a08c	app/agent/agent/app_shell/web/src/KindParts.jsx:519	existing code: confirm button repeats undo verb
-REQ-1477	CODED	c466edc32	app/agent/agent/inspire_lib.py:65014	existing code: unchanged red notebook never relaunched
-REQ-1228	CODED	1981d98eb	app/agent/agent/app_shell/server/shell_core.py:2561	failed saved-money read falls back, app answers 200
-REQ-1229	CODED	b4552de1f	app/agent/agent/app_shell/server/shell_core.py:3240	existing code: SQL-reading app falls back to listed sources
-REQ-1234	CODED	cfd6e555e	app/frontend/src/lib/apiClient.js:70	existing code: wizard reopens after reload
-REQ-1317	CODED	ffa60cb2b	app/scripts/done_relay_gate.py:25	gate flags DONE relay lacking recorded row or closed session
-REQ-1319	CODED	af7ff7811	app/scripts/fix_sha_relay_gate.py:27	gate flags record-close-fix relay naming no fix SHA
+REQ-0873	CODED	589286375	app/scripts/plan_walk_cap_gate.py:30	gate flags more than six walks or unposted burn
+REQ-0874	CODED	f1dfda14e	app/installer/inspire_setup.py:2433	existing code: schema mode grants read on picked catalogs
+REQ-0876	CODED	edf9ae442	app/scripts/session_close_gate.py:24	gate flags requested session close left open
+REQ-0878	CODED	94d0ddb44	app/scripts/opus_burn_gate.py:27	gate flags Opus hour over cap or unposted milestones
+REQ-0880	CODED	cab0d8776	app/scripts/cutoff_verdict_gate.py:30	gate flags late verdict or unrerun INTERNAL_ERROR
+REQ-0886	CODED	8e8183cef	app/scripts/haiku_share_gate.py:33	gate flags zero Haiku share, burn over cap, SHA-less closes
+REQ-0888	CODED	5bda1e0e3	app/scripts/burn_pause_gate.py:26	gate flags over-cap beat naming no paused builder
+REQ-0889	CODED	5e92d3c70	app/scripts/failure_triage_gate.py:30	gate flags failure without fix or defect, or blind rerun
+REQ-0890	CODED	b4ffd73d6	app/scripts/beat_cadence_gate.py:35	gate flags beat gaps over 30 minutes
+REQ-0954	CODED	58c4959a6	app/scripts/builder_busy_gate.py:30	gate flags fewer busy builders than target or late beat
+REQ-0961	CODED	cc1a340cc	app/scripts/missed_grant_issue_gate.py:32	gate flags grant recurrence lacking issue row or severity
+REQ-0966	CODED	0646806dc	app/installer/inspire_setup.py:2690	existing code: grant site calls data-catalog grants, test pinned
