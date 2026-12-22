@@ -104,3 +104,21 @@ REQ-1385	BLOCKED-AMR	0	-	Owner decision: mark OUT (builder walk report, no produ
 REQ-1392	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk status log, superseded by REQ-1407); amr-asks item 2
 REQ-223	BLOCKED-RUN	87546a08c	app/agent/agent/app_shell/kinds.json:3626	Unmerge undo exists in shell; superseded row, only a live Unmerge walk proves it
 REQ-1477	BLOCKED-RUN	c466edc32	app/agent/agent/inspire_lib.py:23330	unread-settings failure stops repeat resubmits in code; only a live preview run proves it
+
+for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
+
+for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
+
+for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
+
+for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
+
+for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
+
+for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
+REQ-1206	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
+REQ-1207	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
+REQ-1211	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
+REQ-1214	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
+REQ-1215	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
+REQ-1216	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
