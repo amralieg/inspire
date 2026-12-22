@@ -1,0 +1,14 @@
+REQ-041	CODED	84f772bb1	backend/lib/useCaseAlerts.js:303	plainScope/platformReasonOf make the refusal one plain sentence
+REQ-110	CODED	16e0d165e	agent/agent/app_shell/web/src/Page.jsx:389	feedback lives in the Settings footer, not the avatar menu
+REQ-111	CODED	ceb597813	agent/agent/app_shell/web/src/App.jsx:278	header .top-r wrapper centres the title between brand and Ask Genie
+REQ-121	CODED	5c51cd1ff	frontend/src/lib/strategyDoc.js:19	strategyDocNeeded decides when the strategy document is needed
+REQ-122	BLOCKED-AMR	-	-	owner decision: table-tree plus per-table column grid versus the later column-search list asks REQ-372/384/385 (frontend/src/components/DataFilters.jsx)
+REQ-130	BLOCKED-RUN	-	../inspire_installer.py:650	needs a live install and a Databricks run on a customer deployment (rc.10) with a signed-in walk to prove the installer path
+REQ-1418	CODED	5c8261d21	frontend/src/components/startWizard/CatalogGrid.jsx:196	Ask-for-SELECT line wraps inside the grid; guard test 98d0a527b
+D-RANGE	CODED	e80ada8d6	backend/lib/dataFilters.js:31	range filters listed with bounds; test 518dd680b
+D-COMPANION	CODED	4c02f88a1	agent/agent/inspire_lib.py:33282	implement_use_case_reads is the one allowed list; test 49b60c240
+REQ-371	CODED	556ba1f13	frontend/src/components/RelationshipsSection.jsx:116	Link button between the two table lists
+REQ-372	CODED	5023844ca	frontend/src/components/DataFilters.jsx:549	column search box over the picked tables
+REQ-376	CODED	556ba1f13	frontend/src/components/RelationshipsSection.jsx:116	one click on Link adds the pair
+REQ-510	OPEN	-	frontend/src/pages	the declutter pass on the existing pages (fewer words, one main action, extras behind More) is not written and comes after the REQ-508 Calm Console build
+REQ-512b	BLOCKED-AMR	-	-	owner decision: its remaining layout asks versus the approved A7 layout
