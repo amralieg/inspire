@@ -30,3 +30,5 @@ REQ-1440	CODED	347735a02	app/scripts/live_walk/walk616_noeffect.mjs:71	classifie
 REQ-1460	CODED	12a85019a	app/scripts/serverless_ci_runner.py:58	drop_unimportable probes the aborting import in a child and drops the files that use it instead of killing the shard
 REQ-1466	CODED	3fbcb85bb	app/backend/lib/showcase.js:256	unrecorded optional=1 folder probe answers an empty 200 so Open the demo logs no 404
 REQ-1467	CODED	03bf37838	app/agent/agent/app_shell/result_history.txt:4560	inspire_not_applicable_text accepts only the listed threshold widgets and writes their notes
+REQ-207	BLOCKED-AMR	-	app/docs/requirements/ledger.md:424	Owner decision: lift the Agentic App freeze (D-NOAGENT, parked by Amr 11-18)
+REQ-209	BLOCKED-AMR	-	app/docs/requirements/ledger.md:426	Owner decision: reopen Agentic App rename; tied to REQ-207, parked 11-18
