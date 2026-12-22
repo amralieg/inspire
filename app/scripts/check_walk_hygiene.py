@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Coordinator walk hygiene: flag every walk record that breaks a walk rule.
+
+  check_walk_hygiene.py --data <walk records json>
+
+Exit 0 when nothing is flagged, 1 when any rule flags a record (one line each).
+"""
+import argparse
+import json
+import sys
+
+
+def blocked_on_unmerged(data):
+    dev = set(data.get("dev_shas", []))
+    return [f"REQ-1378 walk {w['id']} is BLOCKED on {w['blocked_on']}, which is not on dev"
+            for w in data.get("walks", []) if w.get("state") == "BLOCKED" and w.get("blocked_on") and w["blocked_on"] not in dev]
+
+
+# RULES-END
+RULES = [blocked_on_unmerged]
+
+
+def flagged(data):
+    return [line for rule in RULES for line in rule(data)]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", required=True)
+    args = ap.parse_args(argv)
+    with open(args.data) as f:
+        found = flagged(json.load(f))
+    for line in found:
+        print(line)
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
