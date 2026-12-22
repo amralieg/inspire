@@ -1,0 +1,12 @@
+REQ-185	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:70296	audience of a user-authorization App is granted the App-owned views after the share (_implement_app_audience_after_share)
+REQ-190	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_agent.py:985	topic_by_rule decides RELATED from the scoped columns, so in-scope questions are not refused
+REQ-191	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_sql.py:1302	a Grouping column absent from the decision list or switched off is not added as a column filter
+REQ-192	CODED	1a6a6e12f1	app/agent/agent/app_shell/server/shell_core.py:4011	a flat zero chart is accepted when its rule finds no exception, so it no longer blocks the rebuild
+REQ-193	CODED	e80ada8d6d	app/frontend/src/lib/runScope.js:666	oneModelProblem refuses a column Grouping for a one-model kind in save, wizard and run
+REQ-197	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:70380	_implement_restore_live_views puts the live scope views back and regrants the audience after a failed rebuild
+REQ-202	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5270	candidate_scopes builds a rebuild under candidate names so the live App keeps its views until publish
+REQ-205	BLOCKED-RUN	e80ada8d6d	app/shared/bootGuard.js:12	frontend suite showcaseBundles.ui.test.mjs and the App shell web suite have to run on the current dev; commit 5b15645c30 only added a row-named test, no code change is needed
+REQ-213	BLOCKED-RUN	ad87c3ec5	app/agent/agent/inspire_lib.py:19474	the full python suite has to run on serverless on current dev; the only REQ-named code commit is ad87c3ec5 (v161), the ledger's fix commit 56e8356c1 is not in the repo
+REQ-215	CODED	8e4270b90c	app/agent/agent/app_shell/server/shell_agent.py:691	relative windows in an Ask question count from the page as-of date, including to-date forms
+REQ-216	CODED	4d9911d91d	app/agent/agent/inspire_lib.py:29102	the App Lakebase read grant entry is optional so a rebuild never gates on Permission Required
+REQ-219	CODED	4817472a9	app/agent/agent/app_shell/server/shell_agent.py:67	the agent prompt keeps every narrowing word and never widens the question sent to Genie
