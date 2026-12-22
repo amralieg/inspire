@@ -3484,3 +3484,10 @@ export function principalSearchUrl(query, text, kind) {
   const type = PRINCIPAL_KINDS.some((k) => k.id === kind) ? kind : 'group';
   return `/api/inspire/implement/principals?${query}&q=${encodeURIComponent(text)}&type=${type}`;
 }
+
+export const GENIE_NOTEBOOK_POINTER = 'Want the Genie Code notebook instead? Open Launch and choose Operation: Generate.';
+
+export function genieNotebookPointer(features) {
+  const verdict = features && features.genie_code;
+  return verdict && verdict.available === true ? GENIE_NOTEBOOK_POINTER : null;
+}
