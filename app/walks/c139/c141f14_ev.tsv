@@ -1,6 +1,6 @@
-REQ-429	CODED	8e43d73ccf0acf2e79d3d2d783a4143bc93ef214	app/frontend/test/ui/foldSupport.mjs:3	waits for the folded line before count(), removing flaky instant check
-REQ-594j	CODED	c3c756e413f728055d9a92694de0f1e46c4ede0a	app/scripts/value_persona_grade.mjs:38	persona verdict now scores four pillars and fails any weak one
-REQ-0809	CODED	1318f68943687ad5673ad7d612268e6176a394c9	app/scripts/walk_ip_acl.py:7	classifies IP ACL rejection, names egress IP, emits owner step
-REQ-0811	CODED	d67237407c9d50e0f7faa84ad80ca5cec1422a53	app/scripts/beat_metrics.py:30	beat line carries measured rate, ETA, disk, burn incl. builders
-REQ-0812	CODED	eb092f843c1f3c8a0c66baca1336ced416661525	app/scripts/ledger_publish.py:294	SUPERSEDED duplicate now publishes as SUPERSEDED not DONE
-REQ-0822	CODED	215fb5edc3b61f6f93e11a623b53e96bc2839a15	app/scripts/beat_metrics.py:39	reports rows past their by-time deadline that are not DONE
+REQ-1282	CODED	61c37c3a4172252cbce2c95dd7920e007010f702	app/scripts/coordinator_plan.py:6	beat every 30 minutes; non-admin 403 logged
+REQ-1288	CODED	380eb5134ed019e645c2e6611c14136b8548e93c	app/scripts/coordinator_plan.py:17	idle builders merge when green, else close
+REQ-1289	CODED	d85e901c248685fc2bbec12ce2cfe55ac6e51e41	app/scripts/coordinator_plan.py:24	refills live builders up to target 14
+REQ-1292	CODED	5ed764819125c77e00b86214edaf264b36dd0ee3	app/scripts/coordinator_plan.py:28	lands merges only when their CI is green
+REQ-1297	CODED	7c23312c52d433994bf245f45cd192677c0fb060	app/scripts/coordinator_plan.py:32	lists unfinished CI and MVP watchers to check
+REQ-1301	CODED	c6c247c94e1fd3d45fdd7cc0fd91eb1157854735	app/scripts/coordinator_plan.py:36	one tick line: refill, land, check watchers
