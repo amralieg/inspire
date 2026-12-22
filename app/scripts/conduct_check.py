@@ -54,7 +54,7 @@ def fleet_rules(beat):
     for s in beat.get("sessions") or []:
         if not isinstance(s, dict):
             continue
-        if s.get("state") == "idle" and s.get("idle_min", 0) > IDLE_LIMIT_MIN and not s.get("closed"):
+        if s.get("state") == "idle" and not s.get("rolled_over") and s.get("idle_min", 0) > IDLE_LIMIT_MIN and not s.get("closed"):
             problems.append(f"session {s.get('id')} idle {s['idle_min']} min and not closed")
         if s.get("role") == "builder" and s.get("state") == "live":
             live += 1
@@ -77,6 +77,11 @@ def finished_runs(beat):
             if not r.get(k):
                 problems.append(f"finished run {r.get('id')} {msg}")
     return problems
+
+
+@beat_check
+def predecessor_kept(beat):
+    return [f"rolled-over predecessor {s.get('id')} was closed" for s in beat.get("sessions") or [] if isinstance(s, dict) and s.get("rolled_over") and s.get("closed")]
 
 
 def beat_problems(beat):
