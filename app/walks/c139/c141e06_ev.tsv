@@ -46,3 +46,5 @@ REQ-023	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/lib/useC
 REQ-029	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/app_shell/server/shell_agent.py:2303	tool_propose_action builds a confirm card to mark records done, not an issue, snoozed, assigned or reopened, and changes nothing until the person confirms
 REQ-030	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/app_shell/server/shell_agent.py:2256	tool_change_view applies the agent's view changes (filters, window, list) to the page, undoable by the person; next-step chips use the same path
 REQ-031	BLOCKED-AMR	-	-	Ledger row 232 is OUT (Amr 2A 11-18): a standing process rule covered by CLAUDE.md, with no code to build; owner decision: confirm OUT is final or name a code deliverable
+REQ-363	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/DataFilters.jsx:601	Column search lists matching columns; same-named columns offer Apply to all
+REQ-364	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/pages/LaunchPage.jsx:1067	Run opens the save-as-business-profile dialog before starting
