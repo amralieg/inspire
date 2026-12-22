@@ -1,12 +1,12 @@
-REQ-1333	CODED	bb8a7ac20	app/installer/inspire_setup.py:1823	Refused BROWSE grant stops install, prints exact statement
-REQ-1364	CODED	dbdd6ef16	app/backend/lib/matchRoutes.js:81	Second accept answers 409 with run id, starts nothing
-REQ-1378	CODED	fed6cdf4f	app/scripts/ledger_conduct_check.py:52	Check flags DONE row whose lane says In Progress
-REQ-047	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:29657	Removed app sections switch off screens and nav
-REQ-050	CODED	e1778eafd	app/agent/agent/app_shell/web/src/Records.jsx:1075	List search input on records page
-REQ-072	CODED	5fa276fa9	app/scripts/walk_report_check.py:15	Check flags any mode lacking walk section and screenshot
-REQ-082	CODED	16e0d165e	app/frontend/src/components/AppReadAccess.jsx:26	One grant button offered when person can grant
-REQ-196	CODED	60df8e2f7	app/frontend/index.html:17	Failed module load reloads once then shows Reload message
-REQ-201	CODED	53349305e	app/agent/agent/app_shell/server/shell_agent.py:984	Genie answers stripped of SQL predicates and code spans
-REQ-206	CODED	556ba1f13	app/frontend/src/components/ModalDialog.jsx:30	Sticky Close button; Escape closes via useModal
-REQ-228	CODED	e80ada8d6	app/frontend/test/ui/wheelScroll.mjs:115	Wheel helper re-aims before every step
-D-SQUASH	CODED	28776804c	app/scripts/release_squash_check.py:8	Check: one commit, clean log, walked tree
+REQ-0845	CODED	9721f79d4	app/scripts/coordinator_check.py:14	Flags lane with CI new=0 not merged
+REQ-0846	CODED	de8395a0f	app/scripts/coordinator_check.py:6	Flags lane whose CI passed but is not merged
+REQ-0859	CODED	299c7e63a	app/agent/agent/inspire_lib.py:38592	Later Discover keeps docs_<session> folders other runs saved
+REQ-0860	CODED	1199d5755	app/backend/server.js:2434	Joined press answers with the run real session id
+REQ-0861	CODED	4a3cdf37b	app/installer/inspire_setup.py:2030	Schema install gives App CAN_MANAGE on its mvp folder
+REQ-0866	CODED	b30ea595d	app/scripts/coordinator_check.py:21	Flags more than six live walks across profiles
+REQ-0872	CODED	a2d27e78a	app/installer/inspire_setup.py:2346	Schema install shows CAN_READ on notebook folder; both widget names
+REQ-0875	CODED	2d28ddd25	app/backend/lib/scopeClassify.js:31	Classify calls run nine at a time, unlocking Next sooner
+REQ-0879	CODED	c95dd90ef	app/backend/lib/ucReads.js:282	Refusal says You cannot read N source tables, ask owner
+REQ-0887	CODED	c95dd90ef	app/backend/lib/ucReads.js:282	Refusal wording changed; personReads test expects it
+REQ-0896	CODED	25a85d8af	app/scripts/coordinator_check.py:29	Flags under three dev closes with id and SHA by 02:30
+REQ-0912	CODED	38b063d31	app/scripts/coordinator_check.py:38	Flags approved merge lacking decision row naming SHA
