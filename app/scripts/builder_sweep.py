@@ -138,3 +138,7 @@ def after_walk(results, app, finished):
 
 def rows_line(rows):
     return "; ".join(f"{r['id']} {str(r.get('result') or 'WAITING').upper()}" for r in rows)
+
+
+def blocked_on(builder, target):
+    return f"{builder.get('id')} WAITING on {target}" if status(builder, 0) == "WAITING" else None
