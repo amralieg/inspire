@@ -1791,7 +1791,7 @@ def _new_apps_access_check(ctx, sp):
 def _read_catalogs(ctx):
     """C69-INST-SCHEMA-SAMECAT: the picked data catalogs that get read grants. The install catalog is left out only when the App owns it (normal mode);
     in schema mode the App holds rights only on its schema, so a source catalog equal to the install catalog still needs its read grants."""
-    return [cat for cat in ctx.get("DATA_CATALOGS") or [] if ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"]]
+    return list(dict.fromkeys(cat for cat in ctx.get("DATA_CATALOGS") or [] if ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"]))
 
 
 def _grant_account_users(ctx):
