@@ -1,0 +1,6 @@
+REQ-0893	BLOCKED-AMR	-	-	Coordinator state-file stamping, outside repo; decide mark OUT
+REQ-0895	BLOCKED-AMR	-	-	One-off dev merge deadline passed; decide mark SUPERSEDED
+REQ-0897	BLOCKED-AMR	-	-	Coordinator spend cap on beat; decide mark OUT of product
+REQ-0902	BLOCKED-AMR	-	-	Coordinator merge policy, not product code; decide mark OUT
+REQ-0903	BLOCKED-AMR	-	-	Live install and walk scheduling; decide mark OUT of code
+REQ-0927	BLOCKED-AMR	-	-	Coordinator walk due-time directive; decide mark OUT
