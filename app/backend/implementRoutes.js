@@ -5,7 +5,7 @@ const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, stepsStatement } = r
 const I = require('./lib/inspireImplement');
 const RL = require('./lib/relationships');
 const { createGenieJobGuard } = require('./lib/genieJobGuard');
-const { invokeChatModel, invokeWithEffort, appChatModels } = require('./lib/modelAccess');
+const { invokeChatModel, invokeWithEffort, appChatModels, tryChatModels } = require('./lib/modelAccess');
 const { mapLimit } = require('./lib/mapLimit');
 const { within } = require('./lib/answerWithin');
 const { calculateValue } = require('../frontend/src/lib/valueFormula.js');
@@ -3016,18 +3016,14 @@ function registerImplementRoutes(app, deps) {
   async function askChatModelOnce(req, messages, maxTokens, low = false) {
     try {
       const token = await appTokenOf(req);
-      const { names, listed, reason, served = {} } = await chatModelListOf(req, token);
+      const { names, via, listed, reason, served = {} } = await chatModelListOf(req, token);
       if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
       // FX-46 (D13/D20): the first listed model may be one the App cannot query or that rejects the call; the next ready ones are tried
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
-      let firstFailure = '';
-      for (const name of names.slice(0, PLAN_MODEL_TRIES)) {
+      return await tryChatModels(chatCall(req, token), { names, via }, PLAN_MODEL_TRIES, (name) => {
         const body = { messages, max_tokens: maxTokens };
-        const tried = low ? await invokeWithEffort(chatCall(req, token), name, served[name] || name, body) : await invokeChatModel(chatCall(req, token), name, body);
-        if (tried.ok) return { endpoint: name, got: tried };
-        firstFailure = firstFailure || modelRefusal(name, tried);
-      }
-      return { reason: firstFailure };
+        return low ? invokeWithEffort(chatCall(req, token), name, served[name] || name, body) : invokeChatModel(chatCall(req, token), name, body);
+      }, modelRefusal);
     } catch (err) {
       return { reason: 'The model could not be reached.' };
     }

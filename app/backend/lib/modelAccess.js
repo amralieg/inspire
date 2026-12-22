@@ -120,6 +120,22 @@ async function appChatModels(call, spec, opts = {}) {
   return { names: [], via: '', listed, reason };
 }
 
+// REQ-475: the ready serving endpoints are tried first; when every one of them refuses, the Unity Gateway models are tried before the caller gives up.
+async function tryChatModels(call, listing, limit, attempt, refusalOf) {
+  let firstFailure = '';
+  let names = listing.names;
+  for (let round = 0; round < 2; round += 1) {
+    for (const name of names.slice(0, limit)) {
+      const tried = await attempt(name);
+      if (tried.ok) return { endpoint: name, got: tried };
+      firstFailure = firstFailure || refusalOf(name, tried);
+    }
+    if (listing.via !== 'endpoint' || round) break;
+    names = (await gatewayModels(call)).names;
+  }
+  return { reason: firstFailure };
+}
+
 // REQ-424: the admin steps a blocked setup prints, in plain words. The installer prints the steps the App records, the Start page shows
 // them as the notes of the Permission Required entry, and test/support/modelAccessWorlds.json holds the one expected text.
 const MODEL_STOP_STEPS = {
@@ -261,4 +277,4 @@ async function chatByRank(call, messages, maxTokens, tries, opts = {}) {
   return { reason: first };
 }
 
-module.exports = { chatByRank, invokeWithEffort, FAST_MODELS, REASONING_MODELS, modelCheck, gatewayModels, modelAccessPermission, planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, MODEL_STOP_STEPS, invokeChatModel, appChatModels, systemModelService, CANDIDATE_LIMIT, GATEWAY_CHAT };
+module.exports = { chatByRank, invokeWithEffort, FAST_MODELS, REASONING_MODELS, modelCheck, gatewayModels, modelAccessPermission, planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, MODEL_STOP_STEPS, invokeChatModel, appChatModels, tryChatModels, systemModelService, CANDIDATE_LIMIT, GATEWAY_CHAT };
