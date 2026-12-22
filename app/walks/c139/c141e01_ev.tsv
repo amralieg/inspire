@@ -50,3 +50,9 @@ REQ-1363	BLOCKED-RUN	-	-	needs a live walk of the generated App R02 after its bu
 REQ-1365	BLOCKED-RUN	-	app/backend/lib/wizPlanRoutes.js:217	needs CI on the fix head, merge, then refusal walk; code exists already
 REQ-1367	BLOCKED-RUN	-	-	needs live walk finishing R02 and R03 at both viewports; no code change
 REQ-1382	BLOCKED-RUN	-	-	needs the fix walk to finish on the scratch install; no code change
+D-GAP-1	BLOCKED-RUN	-	app/docs/requirements/ledger.md:717	coordinator triage record, no code can satisfy it; REQ-427 and REQ-428 are DONE rows
+REQ-496b	BLOCKED-RUN	077798509a	app/frontend/test/ui/fx102SaveNoScroll.ui.test.mjs:1	fit test exists; frontend deps absent here, 1280x800 measure needs a browser
+REQ-496b	BLOCKED-RUN	2a02c037e4	app/frontend/src/components/valueWizard/StepSave.jsx:55	tick-to-proceed hint in view; body overflow only provable by live measure
+REQ-557	CODED	ac54ebcac8	app/backend/test/c24NameTag.test.js:1	name tag decode test; pane split and glow tests also on branch
+REQ-594c	CODED	f652505120	app/backend/lib/valueDrivers.json:132	brand perception and external factor kinds; 5 tests pass
+REQ-594e	CODED	2a02c037e4	app/frontend/src/components/valueWizard/StepSave.jsx:55	accept tick below terms gates save; pinned by c47pin_REQ-594e
