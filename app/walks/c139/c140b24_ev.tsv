@@ -87,3 +87,4 @@ REQ-259	PRESENT	-	-	-	-	-	SELFCHECK REQ-259 a=no,b=unverified,c=yes,d=unverified
 REQ-299	PRESENT	-	-	-	-	-	SELFCHECK REQ-299 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-302	PRESENT	-	app/agent/agent/app_shell/web (record panel)	app/agent/agent/app_shell/web/test/c138g25_req302.test.mjs	fail-first proven by planted mutation in fdf214d428	node --test c138g25_req302 pass 3 fail 0	SELFCHECK REQ-302 a=yes(mutation, prior commit),b=unverified,c=yes,d=unverified(live walk pending)
 REQ-336	PRESENT	-	-	-	-	-	SELFCHECK REQ-336 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-420	PRESENT	-	-	-	-	-	SELFCHECK REQ-420 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
