@@ -4,3 +4,4 @@ export const FRAME = 'mx-auto w-full max-w-[1488px] px-6'; // working pages and 
 export const WIZARD = 'mx-auto w-full max-w-[1088px] px-6'; // Launch, Generate data, Setup forms: 1040 px
 export const LANDING = 'mx-auto w-full max-w-[1328px] px-6'; // Home: 1280 px
 export const RESULTS_FRAME = `${FRAME} py-4 sm:py-5`;
+export const START_COLUMN = 'max-w-3xl'; // REQ-303: the Start page content column, 768 px, narrower than the working pages

@@ -28,6 +28,7 @@ import { PlainMessage } from '../components/TechnicalDetails';
 import RunCountChips from '../components/RunCountChips';
 import { usePlanAdvance } from '../lib/wizPlanClient';
 import { START_NEW_DISCOVERY } from '../lib/startWizard';
+import { START_COLUMN } from '../lib/layout';
 
 // The wizard (and LaunchPage under it) loads when the person opens it, not with the main App file.
 const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
@@ -384,7 +385,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6 relative overflow-hidden">
         <div className="absolute top-[-15%] start-[-5%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] pointer-events-none" />
         <div className="absolute bottom-[-10%] end-[-5%] w-[35%] h-[35%] rounded-full bg-db-red/[0.02] blur-[100px] pointer-events-none" />
-        <div data-runs-loading="" className="relative z-10 mx-auto w-full max-w-[1440px] space-y-8">
+        <div data-runs-loading="" className={`relative z-10 mx-auto w-full ${START_COLUMN} space-y-8`}>
           <div className="space-y-3">
             <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." />
             {false}
@@ -408,7 +409,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     return (
       <>
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
-        <div className="mx-auto w-full max-w-[1440px] space-y-6">
+        <div className={`mx-auto w-full ${START_COLUMN} space-y-6`}>
           <PageHeader icon={Rocket} title="Get started with go/inspire" subtitle="Start your first discovery to see your use cases here." actions={startButton('secondary')} />
           <div className="w-full space-y-6">
             <p className="max-w-[75ch] text-sm text-text-secondary">
@@ -449,7 +450,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       <div className="absolute top-[-15%] start-[-5%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] end-[-5%] w-[35%] h-[35%] rounded-full bg-db-red/[0.02] blur-[100px] pointer-events-none" />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1440px] space-y-8">
+      <div className={`relative z-10 mx-auto w-full ${START_COLUMN} space-y-8`}>
 
         {/* ── Header ── */}
         <div className="space-y-3">
