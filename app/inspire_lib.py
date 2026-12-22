@@ -7927,6 +7927,8 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
         low = str(name).lower()
         if entity and low == entity.lower():
             return False
+        if implement_is_peer(technique, kind) and low not in asked and _is_key_like_column(name):
+            return False
         if personal(table_ref, name) or INSPIRE_TIME_NAME.search(low) or any(token in low for token in text_tokens or ()):
             return False
         family = info.get("type_family")
@@ -23371,11 +23373,17 @@ IMPLEMENT_PEER_TECHNIQUE = "peer benchmarking"
 IMPLEMENT_PEER_ENTITY_REFUSED = ("{column} is the entity key of this peer comparison, so each {column} would be its own group with no peers "
                                  "to compare it with; choose columns that group the entities with peers, or all")
 
+def implement_is_peer(technique, kind) -> bool:
+    return str(kind or "").strip() == IMPLEMENT_PEER_KIND or " ".join(str(technique or "").split()).lower() == IMPLEMENT_PEER_TECHNIQUE
 
 def implement_peer_entity(technique, kind, entity_key) -> str:
     """The entity key of a peer comparison, which no Grouping may name or recommend: each entity alone is its own group, with no peers."""
-    peer = str(kind or "").strip() == IMPLEMENT_PEER_KIND or " ".join(str(technique or "").split()).lower() == IMPLEMENT_PEER_TECHNIQUE
-    return str(entity_key or "").replace("`", "").split(".")[-1].strip() if peer else ""
+    return str(entity_key or "").replace("`", "").split(".")[-1].strip() if implement_is_peer(technique, kind) else ""
+
+def implement_peer_unkeyed(technique, kind, names) -> list:
+    """REQ-293: the columns a peer comparison may be grouped by on its own: an identifier-like column splits the entities into one-member
+    groups with no peers, whether or not the entity key was found, so it is never proposed. A Grouping a person types is not filtered."""
+    return [n for n in names or () if not (implement_is_peer(technique, kind) and _is_key_like_column(str(n).split(".")[-1]))]
 
 
 def implement_grouping_plan(technique, candidates, chosen, time_column="", recommended=(), recommended_by="Inspire", kind="", one_value=(),
@@ -23397,6 +23405,7 @@ def implement_grouping_plan(technique, candidates, chosen, time_column="", recom
     if entity:
         candidates = [c for c in candidates or () if str(c).lower() != entity.lower()]
         recommended = [c for c in recommended or () if str(c).lower() != entity.lower()]
+    candidates, recommended = implement_peer_unkeyed(technique, kind, candidates), implement_peer_unkeyed(technique, kind, recommended)
     single = {str(name).lower() for name in one_value or ()}
     held = [name for name in picked if name.lower() in single]
     if held and len(held) == len(picked):
