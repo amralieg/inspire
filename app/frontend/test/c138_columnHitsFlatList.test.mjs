@@ -55,3 +55,13 @@ test('REQ-384: columns that do not contain the search text are not listed', () =
   const hits = H384.hitRowsOf([{ table: 'c.s.t', column: 'segment' }, { table: 'c.s.t', column: 'order_id' }, { table: 'c.s.t', column: 'amount' }], 'segment');
   assert.deepEqual(hits.map((h) => h.column), ['segment']);
 });
+
+import * as H379 from '../src/lib/columnHits.js';
+test('REQ-379: segment* matches names starting with it, *segment names ending with it, *segment* names containing it', () => {
+  const rows = ['segment', 'segment_code', 'customer_segment', 'my_segment_id'].map((column) => ({ table: 'c.s.t', column }));
+  const names = (q) => H379.narrowByWildcard(H379.hitRowsOf(rows, q), q).map((h) => h.column).sort();
+  assert.deepEqual(names('segment*'), ['segment', 'segment_code']);
+  assert.deepEqual(names('*segment'), ['customer_segment', 'segment']);
+  assert.deepEqual(names('*segment*'), ['customer_segment', 'my_segment_id', 'segment', 'segment_code']);
+  assert.deepEqual(names('segment'), ['customer_segment', 'my_segment_id', 'segment', 'segment_code']);
+});

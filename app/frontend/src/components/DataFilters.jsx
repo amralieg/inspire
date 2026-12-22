@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf, nameParts } from '../lib/columnHits';
+import { termOf, hitRowsOf, narrowByWildcard, nameParts } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -490,7 +490,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     setNote(`Removed the saved filters on ${saved.map(shortName).join(', ')}: a metric view cannot be filtered.`);
   }, [columnsOf, scopes, onScopes, onMetricViews]);
 
-  const hits = hitRowsOf(answer.rows, answer.q || '');
+  const hits = narrowByWildcard(hitRowsOf(answer.rows, answer.q || ''), answer.q || '');
   const term = termOf(answer.q || '');
   // Every picked table that has a saved scope is listed, so a problem with it is shown where the person can fix it.
   const withFilters = tables.filter((t) => tableScopeOf(scopes, t));

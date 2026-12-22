@@ -3,7 +3,18 @@
 // `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
+export function matchesText(name, q) {
+  const text = q.trim();
+  const term = termOf(q);
+  const key = name.toLowerCase();
+  if (text.startsWith('*') && !text.endsWith('*')) return key.endsWith(term);
+  if (text.endsWith('*') && !text.startsWith('*')) return key.startsWith(term);
+  return key.includes(term);
+}
+
 const isColumnRow = (row) => typeof row?.column === 'string' && row.column !== '';
+
+export const narrowByWildcard = (hits, q) => hits.filter((h) => matchesText(h.column, q)).map((h, i, all) => ({ ...h, first: i === 0 || all[i - 1].key !== h.key }));
 
 export function hitRowsOf(allRows, q) {
   const rows = allRows.filter(isColumnRow);
