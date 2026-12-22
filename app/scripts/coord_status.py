@@ -166,3 +166,7 @@ def walk_report(rows):
 
 def walked_line(rows):
     return f"{sum(1 for r in rows if r.get('walked'))} of {len(rows)} rows walked"
+
+
+def unwalked(rows, walked):
+    return [r for r in rows if r not in walked]
