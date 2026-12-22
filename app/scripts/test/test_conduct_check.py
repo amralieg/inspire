@@ -191,3 +191,11 @@ class StaleCron(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["stale_cron"]({"old": "C90", "go_t": 5, "dispatches": [{"id": "d1", "by": "C90", "t": 3}, {"id": "d2", "by": "C91", "t": 9}]}), [])
+
+
+class AckTakeover(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["ack_takeover"]({"took_over": ["a"], "old_builders": ["a", "b"], "watchers": True, "heartbeat": True}), ["takeover-builders-differ", "takeover-missing-refill"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["ack_takeover"]({"took_over": ["a"], "old_builders": ["a"], "watchers": True, "heartbeat": True, "refill": True}), [])

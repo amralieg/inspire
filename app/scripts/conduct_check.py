@@ -168,6 +168,17 @@ def stale_cron(data):
             if d["by"] == data["old"] and d["t"] > data["go_t"]]
 
 
+@rule("ack_takeover")
+def ack_takeover(data):
+    out = []
+    if sorted(data["took_over"]) != sorted(data["old_builders"]):
+        out.append("takeover-builders-differ")
+    for k in ("watchers", "heartbeat", "refill"):
+        if not data.get(k):
+            out.append(f"takeover-missing-{k}")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
