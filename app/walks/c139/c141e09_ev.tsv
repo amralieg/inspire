@@ -1,2 +1,6 @@
-REQ-586	BLOCKED-RUN	-	app/backend/lib/inspireJobParams.js:457	Tags and two notebooks already built; needs live job-tag check
-REQ-588	BLOCKED-RUN	-	app/installer/inspire_setup.py:383	All five asks already built with tests; needs live walk
+REQ-1544	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPanel.jsx:29	Rename already built; needs live walk
+REQ-1545	BLOCKED-AMR	-	-	Ask sentence cut off; Amr must finish the use case ID instruction
+REQ-1546	BLOCKED-RUN	-	app/frontend/src/pages/MonitorPage.jsx:1	More menu already removed; needs live walk
+REQ-1547	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:42111	Strict dedupe built with tests; needs live run
+REQ-1548	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:43595	Strict scoring built with tests; needs live run
+REQ-1549	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:42033	Strict filters built with tests; needs live run
