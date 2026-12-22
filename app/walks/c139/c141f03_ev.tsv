@@ -38,3 +38,4 @@ REQ-0896	BLOCKED	4013880495	-	-	-	-	BLOCKED: coordinator target (3+ features clo
 REQ-0938	BLOCKED	643e2abb97	-	-	-	-	BLOCKED: post status messages to the Governor (REQ-608 result, REQ-800 status); coordinator communication, no product code; ledger already DONE
 REQ-0942	BLOCKED	b6493ad7a5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep 6 routine; no product code path; ledger already DONE
 REQ-0979	BLOCKED	59917b11c5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
+REQ-0987	BLOCKED	81b9fa67d8	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
