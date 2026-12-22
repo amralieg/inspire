@@ -44,5 +44,5 @@ def test_planted_unguarded_siblings_read_is_caught(tmp_path, monkeypatch):
         return self.run(ws, who, "SELECT 1", [], 1, 1, queued=True)["rows"]
 
     monkeypatch.setattr(type(s), "siblings", unguarded)
-    with pytest.raises((AssertionError, RuntimeError))  # the unguarded read escapes handle(): the server answers HTTP 500:
+    with pytest.raises((AssertionError, RuntimeError)):  # the unguarded read escapes handle(): the server answers HTTP 500
         _check_answers_200_with_fallback(s)
