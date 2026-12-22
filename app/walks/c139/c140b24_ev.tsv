@@ -110,3 +110,4 @@ REQ-636	PRESENT	-	-	-	-	-	SELFCHECK REQ-636 a=no,b=unverified,c=yes,d=unverified
 REQ-642	PRESENT	-	-	-	-	-	SELFCHECK REQ-642 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-770	PRESENT	-	app/backend/lib value case plan	app/backend/test/c138g18_value_relatable.test.js	planted mutations in 964429981e	node --test c138g18_value_relatable+valueCasePlan+c133_req770_valueStory run, see output	SELFCHECK REQ-770 a=yes(prior commit),b=unverified,c=yes,d=unverified(multi-clause verbatim ask not fully read)
 REQ-773	PRESENT	-	-	-	-	-	SELFCHECK REQ-773 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-776	PRESENT	-	-	-	-	-	SELFCHECK REQ-776 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
