@@ -23471,6 +23471,12 @@ def _implement_scope_nodes(scope):
             yield child
             pending.append(child)
 
+def _implement_is_exit_call(node) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    return (isinstance(func, ast.Name) and func.id in ("exit", "quit")) or (isinstance(func, ast.Attribute) and func.attr == "exit")
+
 def implement_group_by_rejection_problems(cells) -> list:
     """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
     group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
@@ -23485,7 +23491,8 @@ def implement_group_by_rejection_problems(cells) -> list:
         for name, scope in scopes:
             guards = []
             for part in _implement_scope_nodes(scope):
-                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body + part.orelse, []))):
+                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) or _implement_is_exit_call(stmt)
+                                                    for stmt in ast.walk(ast.Module(part.body + part.orelse, []))):
                     guards.append(part.test)
                 elif isinstance(part, ast.Assert):
                     guards.append(part.test)
