@@ -179,3 +179,7 @@ def bundled(merges):
 
 def past_due(done_at, due, now):
     return not done_at and str(now) > str(due)
+
+
+def due_line(req, due, now):
+    return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
