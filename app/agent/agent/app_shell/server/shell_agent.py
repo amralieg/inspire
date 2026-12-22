@@ -667,9 +667,10 @@ def genie_note(answer: str, result: dict) -> str:
     return f"Genie counted {kpi_shown({}, value)} for {sql_scope(result.get('sql'))}."
 
 
-WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirty|sixty|ninety"
+WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|sixty|ninety"
 RELATIVE_WINDOW = re.compile(rf"\b(?:last|past|previous|prior)\s+(?:{WINDOW_NUMBER})\s+(?:days?|weeks?|months?|quarters?|years?)\b"
-                             r"|\b(?:this|last|previous)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b", re.I)
+                             r"|\b(?:this|last|previous|past|this past)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b"
+                             r"|\b(?:year|month|quarter)[- ]to[- ]date\b|\b(?:ytd|mtd|qtd)\b", re.I)
 
 
 def window_phrase(question) -> str:
@@ -678,12 +679,18 @@ def window_phrase(question) -> str:
 
 
 WINDOW_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-                "twelve": 12, "thirty": 30, "sixty": 60, "ninety": 90}
+                "eleven": 11, "twelve": 12, "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "sixty": 60, "ninety": 90}
+# REQ-215: "so far" windows count from the start of the period to the as-of date, the same as "this month" and "this year".
+TO_DATE_WINDOWS = {"year to date": "this year", "ytd": "this year", "month to date": "this month", "mtd": "this month",
+                   "quarter to date": "this quarter", "qtd": "this quarter"}
 
 
 def window_span(phrase: str, as_of: datetime.date):
     """The inclusive (first, last) days of a relative window counted back from the as-of date. Months and quarters use the page's own
     preset rule (shell_sql.preset_start), so a Genie question and a page preset agree on every boundary."""
+    phrase = TO_DATE_WINDOWS.get(phrase.replace("-", " "), phrase)
+    # "past week" and "this past month" are the rolling window of one unit, like "last 1 week"; "last week" stays the calendar week before.
+    phrase = re.sub(r"^(?:this )?past (week|month|quarter|year)$", r"past 1 \1", phrase)
     if phrase in ("today", "yesterday"):
         day = as_of - datetime.timedelta(days=0 if phrase == "today" else 1)
         return day, day
@@ -721,15 +728,18 @@ def window_span(phrase: str, as_of: datetime.date):
 
 
 def explicit_question(question: str, as_of: datetime.date) -> str:
-    """The question with its first relative window rewritten into the explicit dates it covers."""
-    found = RELATIVE_WINDOW.search(question)
-    span = window_span(" ".join(found.group(0).lower().split()), as_of) if found else None
-    if span is None:
-        return question
-    first, last = span
-    text = f"on {last.isoformat()}" if first == last else f"between {first.isoformat()} and {last.isoformat()}"
-    lead = re.sub(r"\b(?:in|over|for|during|within|since)\s+(?:the\s+)?$", "", question[:found.start()], flags=re.I)
-    return lead + text + question[found.end():]
+    """The question with every relative window rewritten into the explicit dates it covers (REQ-215: a second window, as in this month
+    against last month, must not be left for Genie's own clock)."""
+    out, at = "", 0
+    for found in RELATIVE_WINDOW.finditer(question):
+        span = window_span(" ".join(found.group(0).lower().split()), as_of)
+        if span is None or found.start() < at:
+            continue
+        first, last = span
+        text = f"on {last.isoformat()}" if first == last else f"between {first.isoformat()} and {last.isoformat()}"
+        out += re.sub(r"\b(?:in|over|for|during|within|since)\s+(?:the\s+)?$", "", question[at:found.start()], flags=re.I) + text
+        at = found.end()
+    return out + question[at:] if at else question
 
 
 def genie_question(question, as_of, today) -> str:
