@@ -40,3 +40,46 @@ REQ-0942	BLOCKED	b6493ad7a5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep 6 routin
 REQ-0979	BLOCKED	59917b11c5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
 REQ-0987	BLOCKED	81b9fa67d8	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
 REQ-1025	BLOCKED	983070c522	-	-	-	-	BLOCKED: coordinator SELFWAKE scout sweep of live builders; no product code path
+REQ-1056	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1089	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator/governor directive (dispatch, spend, handshake), no product code path
+REQ-1090	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator/governor directive (dispatch, spend, handshake), no product code path
+REQ-1091	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator/governor directive (dispatch, spend, handshake), no product code path
+REQ-1127	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1130	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1132	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator/governor directive (dispatch, spend, handshake), no product code path
+REQ-1133	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1134	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1136	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator/governor directive (dispatch, spend, handshake), no product code path
+REQ-1173	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1221	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator/governor directive (dispatch, spend, handshake), no product code path
+REQ-1226	BLOCKED	aee6228615	-	-	-	-	BLOCKED: needs a live workspace (app delete denied / SP bearer 401); builders may not run walks or deploys
+REQ-1231	BLOCKED	aee6228615	-	-	-	-	BLOCKED: needs a live workspace (app delete denied / SP bearer 401); builders may not run walks or deploys
+REQ-1262	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1263	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1264	BLOCKED	aee6228615	-	-	-	-	BLOCKED: merge/CI/dispatch step for the coordinator; builder may not merge, push or run CI
+REQ-1265	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1266	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1268	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1300	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1301	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1302	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1303	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1304	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1305	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1330	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1331	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1334	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1335	BLOCKED	aee6228615	-	-	-	-	BLOCKED: merge/CI/dispatch step for the coordinator; builder may not merge, push or run CI
+REQ-1336	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1337	BLOCKED	aee6228615	-	-	-	-	BLOCKED: coordinator heartbeat/refill/SELFWAKE routine, no product code path
+REQ-1359	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1360	BLOCKED	aee6228615	-	-	-	-	BLOCKED: merge/CI/dispatch step for the coordinator; builder may not merge, push or run CI
+REQ-1361	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1362	BLOCKED	aee6228615	-	-	-	-	BLOCKED: merge/CI/dispatch step for the coordinator; builder may not merge, push or run CI
+REQ-1363	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1365	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1407	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1409	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1411	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1412	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
+REQ-1415	BLOCKED	aee6228615	-	-	-	-	BLOCKED: relay or status report of another builder/walk (live run or other branch); no product change owned by this row, needs live walk or coordinator action
