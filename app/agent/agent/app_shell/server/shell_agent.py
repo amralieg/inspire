@@ -674,7 +674,10 @@ def genie_note(answer: str, result: dict) -> str:
     return f"Genie counted {kpi_shown({}, value)} for {sql_scope(result.get('sql'))}."
 
 
-WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|sixty|ninety"
+WINDOW_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+                "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+WINDOW_NUMBER = r"\d+|" + "|".join(WINDOW_WORDS)
 RELATIVE_WINDOW = re.compile(rf"\b(?:last|past|previous|prior)\s+(?:{WINDOW_NUMBER})\s+(?:days?|weeks?|months?|quarters?|years?)\b"
                              r"|\b(?:this|last|previous|past|this past)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b"
                              r"|\b(?:year|month|quarter)[- ]to[- ]date\b|\b(?:ytd|mtd|qtd)\b", re.I)
@@ -685,8 +688,6 @@ def window_phrase(question) -> str:
     return " ".join(found.group(0).lower().split()) if found else ""
 
 
-WINDOW_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-                "eleven": 11, "twelve": 12, "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "sixty": 60, "ninety": 90}
 # REQ-215: "so far" windows count from the start of the period to the as-of date, the same as "this month" and "this year".
 TO_DATE_WINDOWS = {"year to date": "this year", "ytd": "this year", "month to date": "this month", "mtd": "this month",
                    "quarter to date": "this quarter", "qtd": "this quarter"}
