@@ -142,3 +142,9 @@ def route_walk_cmds(session, row, state, viewports=("desktop", "laptop")):
     if state != "Finished":
         return []
     return [f"node route_walk.mjs --session {session} {row} --viewport {v}" for v in viewports]
+
+
+def classify_not_found(row):
+    if row.get("status") != "NOT-FOUND":
+        return "pass" if row.get("status") == "PASS" else row.get("status", "").lower()
+    return "artefact" if row.get("wizard_open") else "defect"
