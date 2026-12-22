@@ -219,3 +219,4 @@ SELFCHECK REQ-1547 a,b,c,d=yes
 SELFCHECK REQ-197 a,b,c,d=yes
 SELFCHECK REQ-223 a,b,c,d=yes
 D-AGENT	BLOCKED	-	app/agent/agent/app_shell/web/test/req392AgentHidden.test.mjs	-	-	-	BLOCKED D-AGENT: superseded by later owner decision D-NOAGENT 11-16 and REQ-393 option A (Agent page fully off: no nav, landing or deep link); building it breaks decided tests req392AgentHidden and dNoagentAgentHidden; needs owner to lift D-NOAGENT
+D-NESTGROUP	BUILT	39d3fb082c	app/frontend/src/lib/runScope.js:405 (caller app/frontend/src/components/ScopeSettings.jsx:104; agent refusal already all-columns at app/agent/agent/inspire_lib.py:22623)	app/frontend/test/dNestgroupOneValue.test.mjs	FAIL-BEFORE on 39d3fb082c~1: x D-NESTGROUP a constant coarse column in a nested grouping is not refused (fail 1)	PASS-AFTER: pass 2 fail 0 (groupingOneValue.test.mjs 5/5 unchanged)	SELFCHECK D-NESTGROUP a,b,c,d=yes
