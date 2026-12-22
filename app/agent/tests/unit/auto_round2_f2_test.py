@@ -76,3 +76,9 @@ def test_the_builder_gets_select_and_read_metadata_on_every_object_the_build_cre
     statements = obj.spark.statements
     assert any(s.startswith("GRANT SELECT ON TABLE") and s.endswith(f"TO `{BUILDER}`") for s in statements), statements
     assert any(s.startswith("GRANT READ METADATA ON TABLE") and s.endswith(f"TO `{BUILDER}`") for s in statements), statements
+
+
+def test_req301_the_builder_is_granted_the_result_table_too_each_object_once(agent_ns):
+    got = agent_ns["implement_builder_objects"]([VIEW, VIEW], "c.s.reasons", "c.s.results")
+    assert got == [VIEW, "c.s.reasons", "c.s.results"]
+    assert agent_ns["implement_builder_objects"](None, "", "") == []

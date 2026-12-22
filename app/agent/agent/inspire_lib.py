@@ -32706,6 +32706,10 @@ def implement_app_audience(current) -> list:
             if item["type"] in ("user", "group") and rank.get(item["best"], -1) >= rank["CAN_USE"]
             and not (item["type"] == "group" and item["name"].lower() == "admins")]
 
+def implement_builder_objects(views, reasons_view: str, result_table: str) -> list:
+    return list(dict.fromkeys(str(o) for o in [*(views or []), reasons_view, result_table] if o))
+
+
 def implement_scope_grant_needs(view: str, principal: str) -> list:
     # Every grant a principal needs to read one App object (a Data Filters view, the reasons view, a source table): the one needs
     # list, IMPLEMENT_SOURCE_NEEDS, through implement_access_plan.
@@ -70712,7 +70716,7 @@ class JobLauncher:
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
                 audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "", permissions)
                 # AUTO-2: the person who started the build is granted the same read set on every object the build created.
-                builder_denied = self._implement_builder_object_grants(list(views) + [r for r in [context.get("reasons_view") or ""] if r], ran)
+                builder_denied = self._implement_builder_object_grants(implement_builder_objects(views, context.get("reasons_view") or "", context["result_table"]), ran)
                 implement_list_permission(permissions, self._implement_builder(), builder_denied,
                                           "The build created these objects and cannot give you read access to them yet.")
                 for person in audience:
