@@ -1475,13 +1475,13 @@ export default function ResultsPage({
 
   return (
     <div
-      className={
+      className={`${
         embedded
           ? 'px-4 py-4'
           : results
             ? 'w-full px-0 py-2 sm:py-3'
             : `${FRAME} py-8`
-      }
+      }${readerIndex >= 0 ? ' lg:pe-[min(40rem,94vw)]' : ''}`}
     >
       {/* Page header — tighter when results are shown so executive summary stays above the fold */}
       {!embedded && (
@@ -2365,7 +2365,7 @@ export default function ResultsPage({
 
               {/* Use case cards — only this region scrolls; sidebar + filter bar stay visible */}
               <div
-                className={`overflow-y-auto scroll-pt-10 pe-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong/70 [&::-webkit-scrollbar-track]:bg-transparent ${
+                className={`@container overflow-y-auto scroll-pt-10 pe-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong/70 [&::-webkit-scrollbar-track]:bg-transparent ${
                   embedded
                     ? 'h-[min(28rem,60vh)]'
                     : 'h-[min(calc(100dvh-12rem),56rem)]'
@@ -2375,7 +2375,7 @@ export default function ResultsPage({
               >
                 {filteredUseCases.length > 0 ? (
                   <div className="pb-2">
-                    <label className="md:hidden flex items-center gap-2 px-2.5 py-2 text-caption text-text-secondary">{/* REQ-595a: the header row is hidden below md, so a phone sorts here */}
+                    <label className="@3xl:hidden flex items-center gap-2 px-2.5 py-2 text-caption text-text-secondary">{/* REQ-595a: the header row is hidden below md, so a phone sorts here */}
                       Sort by
                       <select value={`${colSort?.key}:${colSort?.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(':'); setColSort({ key, dir }); }} className="flex-1 min-w-0 rounded border border-border bg-bg px-2 py-1 text-text-primary">
                         {[['value', 'Value a year'], ['score', 'Score'], ['name', 'Use case'], ['no', '#'], ['mvp', 'MVP'], ['docs', 'Docs']].flatMap(([k, l]) => [['desc', '▼'], ['asc', '▲']].map(([d, m]) => <option key={`${k}:${d}`} value={`${k}:${d}`}>{l} {m}</option>))}
@@ -2390,7 +2390,7 @@ export default function ResultsPage({
                         <button data-variant="secondary" type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
                       </div>
                     )}
-                    <div data-use-case-head="" className={`${ROW_GRID} max-md:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
+                    <div data-use-case-head="" className={`${ROW_GRID} @max-3xl:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
                       <div>
                         {bulkOn && (
                           <input type="checkbox" aria-label="Select all" checked={bulkIds.length > 0 && bulkIds.length === filteredUseCases.filter((uc) => trackingIdOf(uc)).length}

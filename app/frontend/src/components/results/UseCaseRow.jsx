@@ -18,7 +18,7 @@ import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
 // tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Strategy Docs (two header columns) | score box | value box | archive.
 // Clicking the row (outside its buttons) opens the reader.
-export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
+export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 @max-3xl:grid-cols-[repeat(12,minmax(0,1fr))] @max-3xl:gap-x-2 @max-3xl:gap-y-2';
 export const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
 export const ROW_STEP = 15; // rows that become full per task (about 5 ms each, 75 ms), so no task of a 600 row list passes 1 s even on a CPU six times slower (60 rows ran 1.4 s to 1.9 s there)
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Strategy Docs, and the score beside the value box.
@@ -73,23 +73,23 @@ function UseCaseRow({
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen?.(); } }}
       className={`${ROW_GRID} cursor-pointer rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm transition-smooth hover:border-db-red/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-db-red-fg scroll-mt-10 ${open ? 'border-db-red/60 bg-db-red-50' : 'border-border/70'}`}
     >
-      <div className="max-md:col-span-1 max-md:col-start-1 max-md:row-start-1">
+      <div className="@max-3xl:col-span-1 @max-3xl:col-start-1 @max-3xl:row-start-1">
         {selection && (
-          <input type="checkbox" data-use-case-select="" className="max-md:h-6 max-md:w-6" aria-label={`Select ${title}`} checked={Boolean(selection.checked)} onChange={(e) => selection.onChange(e.target.checked)} />
+          <input type="checkbox" data-use-case-select="" className="@max-3xl:h-6 @max-3xl:w-6" aria-label={`Select ${title}`} checked={Boolean(selection.checked)} onChange={(e) => selection.onChange(e.target.checked)} />
         )}
       </div>
-      <div className="text-[13px] font-bold tabular-nums text-text-tertiary max-md:col-start-3 max-md:row-start-1">{index + 1}</div>
-      <div className="max-md:col-start-2 max-md:row-start-1">
+      <div className="text-[13px] font-bold tabular-nums text-text-tertiary @max-3xl:col-start-3 @max-3xl:row-start-1">{index + 1}</div>
+      <div className="@max-3xl:col-start-2 @max-3xl:row-start-1">
         <button data-variant="secondary" type="button" onClick={(e) => { e.stopPropagation(); onToggleFavorite?.(); }} aria-pressed={isFavorite}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
           className={`inline-flex h-6 w-6 items-center justify-center transition-smooth ${isFavorite ? 'text-db-red-fg' : 'text-text-tertiary hover:text-db-red-fg'}`}>
           <Heart size={16} className={isFavorite ? 'fill-current' : ''} />
         </button>
       </div>
-      <div className="min-w-0 max-md:col-span-12">
+      <div className="min-w-0 @max-3xl:col-span-12">
         {rename.editing ? <UseCaseNameTitle text={title} rename={rename} /> : (
           <div className="flex min-w-0 items-start gap-1">
-            <h3 data-row-name="" dir="auto" title={title} onDoubleClick={(e) => { if (rename.canRename) { e.stopPropagation(); rename.start(e); } }} className={`${NAME_TEXT_CLASS} min-w-0 break-words max-md:flex-1`}>{title}</h3>
+            <h3 data-row-name="" dir="auto" title={title} onDoubleClick={(e) => { if (rename.canRename) { e.stopPropagation(); rename.start(e); } }} className={`${NAME_TEXT_CLASS} min-w-0 break-words @max-3xl:flex-1`}>{title}</h3>
             <UseCaseRenameButton text={title} rename={rename} />
           </div>
         )}
@@ -126,11 +126,11 @@ function UseCaseRow({
         )}
         </>
       </div>
-      <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
+      <div className="col-span-2 flex flex-col items-center gap-1.5 @max-3xl:col-span-12 @max-3xl:flex-row @max-3xl:items-start">
+        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] @max-3xl:max-w-none @max-3xl:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
-        <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
+        <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 @max-3xl:max-w-none @max-3xl:flex-1">
           {/* results#17: Strategy Docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
           <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
             <FileText size={14} aria-hidden />{docsLabel}
@@ -146,9 +146,9 @@ function UseCaseRow({
           {docsMade && <span data-docs-made="" className="inline-flex items-center justify-center gap-1 text-caption font-medium text-success-fg"><Check size={14} aria-hidden />Docs made</span>}
         </div>
       </div>
-      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={uc.inspire_match_score ?? inspireScoreFromUc(uc)} match={uc.inspire_match_score != null} /></div>
-      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} onRetry={valueRetry} /></div>
-      <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
+      <div className="flex self-start justify-center @max-3xl:col-span-6 @max-3xl:justify-start @max-3xl:pb-3"><InspireScoreBadge row score={uc.inspire_match_score ?? inspireScoreFromUc(uc)} match={uc.inspire_match_score != null} /></div>
+      <div className="flex self-start justify-center @max-3xl:col-span-6 @max-3xl:justify-end @max-3xl:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} onRetry={valueRetry} /></div>
+      <div className="flex justify-end @max-3xl:col-start-12 @max-3xl:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button data-variant="secondary" type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
             aria-label={isArchived ? 'Move this row back to Active' : 'Move this row to Archived'} title={isArchived ? 'Unarchive: move it back to Active' : 'Archive: hide it from the Active list'}
