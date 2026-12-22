@@ -11,7 +11,7 @@ import { VALUE_CAVEATS } from '../valueLabels.js';
 import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
 const LINK = { color: { argb: 'FF0B57D0' }, underline: true };
-const MONEY = '"$"#,##0';
+const moneyFmt = (cur) => (!cur || cur === 'USD' ? '"$"#,##0' : `"${cur} "#,##0`);
 // The score bands (0 to 10) of the wireframe: label, fill and text colour.
 const BANDS = [[9, 'Ultra high', 'D9F2E4', '14663D'], [8, 'Very high', 'E8F5D9', '3D6B14'], [7, 'High', 'FFF4D6', '8A6100'], [5, 'Medium', 'FDE7D3', '9A4A00'], [-Infinity, 'Low', 'FBE0E0', '9B1C1C']];
 const bandOf = (score) => (Number.isFinite(score) ? BANDS.find(([min]) => score >= min) : null);
@@ -88,7 +88,7 @@ function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, 
 // rawUseCases: the saved use cases in the model's order, the source of the strategy paths. model.nova ({ bytes }): the mark for the Summary (drawn in the browser when absent).
 export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null, levelNames = [], extra = [], format = 'xlsx', { chartPng } = {}) {
   const cols = (columnIds || []).filter((id) => CELL[id]);
-    const label = (id) => EXCEL_COLUMNS.find((c) => c.id === id)?.label || id;
+    const label = (id) => { const l = EXCEL_COLUMNS.find((c) => c.id === id)?.label || id; return id === 'value' ? l.replace('USD', model.total?.currency || 'USD') : l; };
   const aligned = (rawUseCases || []).length === model.useCases.length; // a column per strategy level and per row filter, always
   const strategy = aligned && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
   const depth = Math.max(0, ...strategy.map((l) => l.length));
@@ -122,10 +122,10 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const got = model.consultant; // REQ-631: the discovery cost saved, the same figure the other exports show, in green
   if (got) {
     Object.assign(sum.getCell('A10'), { value: 'Discovery cost saved', font: { bold: true } });
-    Object.assign(sum.getCell('B10'), { value: got.amount, numFmt: MONEY, font: { bold: true, color: { argb: `FF${tone('saved')}` } }, alignment: { horizontal: 'left' } });
+    Object.assign(sum.getCell('B10'), { value: got.amount, numFmt: moneyFmt(got.currency), font: { bold: true, color: { argb: `FF${tone('saved')}` } }, alignment: { horizontal: 'left' } });
   }
   sum.getCell('A11').value = 'Top 10 by score'; sum.getCell('A11').font = { bold: true, size: 12 };
-  ['ID', 'Use case', 'Domain', 'Score', 'Value (USD)'].forEach((h, i) => { const c = sum.getCell(12, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(i === 3 ? tone('score') : i === 4 ? tone('value') : headFill); });
+  ['ID', 'Use case', 'Domain', 'Score', `Value (${model.total?.currency || 'USD'})`].forEach((h, i) => { const c = sum.getCell(12, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(i === 3 ? tone('score') : i === 4 ? tone('value') : headFill); });
   top.forEach((u, i) => ['id', 'name', 'domain', 'inspire_score', 'value'].forEach((id, k) => put(sum.getCell(13 + i, k + 1), CELL[id](u, model))));
 
   // Use cases: every ticked column, then the strategy levels, then the extra columns.
@@ -145,7 +145,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
     return [{ value: d }, { value: list.length }, { value: scored.length ? scored.reduce((s, u) => s + u.score, 0) / scored.length : null, numFmt: '0.0', font: { color: { argb: `FF${tone('score')}` } } }, money(list.reduce((s, u) => s + (u.value?.amount || 0), 0)),
       link(caseLink(model.appUrl, model.sessionId, best.id), `${best.id} ${best.name}`)];
   });
-  sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', 'Total value (USD)', 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill, rtl: !!model.rtl, tones: [null, null, 'score', 'value'] });
+  sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', `Total value (${model.total?.currency || 'USD'})`, 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill, rtl: !!model.rtl, tones: [null, null, 'score', 'value'] });
 
   // Data used: one row per table, with the use cases that use it.
   const used = new Map();
