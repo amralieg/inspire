@@ -125,6 +125,15 @@ def undeclared_imports(d):
             out.extend("%s imports %s" % (path.name, n.split(".")[0]) for n in names if n.split(".")[0] not in allowed)
     return out
 
+@rule("stallcheck")
+def stallcheck(d):
+    out = ["%s INTERNAL_ERROR not resubmitted" % r["id"] for r in d["runs"]
+           if r["state"] == "INTERNAL_ERROR" and not r.get("resubmitted")]
+    out += ["%s stalled, not archived" % s["id"] for s in d["sessions"] if s.get("stalled") and not s.get("archived")]
+    if not d.get("watcher_live"):
+        out.append("watcher not live")
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
