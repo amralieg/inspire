@@ -35,4 +35,13 @@ const headersMatch = (headers, row) => headers.length === row.length;
 
 const repairKeepsGrouping = (chosen, repaired) => (chosen && repaired !== chosen ? chosen : repaired);
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping };
+
+const nameHits = (files, deny) => {
+  const out = [];
+  Object.entries(files).forEach(([file, text]) => deny.forEach((n) => {
+    if (String(text).toLowerCase().includes(n.toLowerCase())) out.push(file);
+  }));
+  return [...new Set(out)].sort();
+};
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits };
