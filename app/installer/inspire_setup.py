@@ -491,9 +491,10 @@ def app_model_check(ctx, app_url):
     if state != "checked":
         return [f"⚠️ App model check: not made ({record.get('reason') or state}). Models are NOT confirmed."]
     if record.get("blocked"):
-        listed = record.get("steps") or [NO_STEPS_ADMIN_STEP.format(principal=record.get("principal") or "the App's service principal")]
+        principal = record.get("principal") or "the App's service principal"
+        listed = record.get("steps") or [NO_STEPS_ADMIN_STEP.format(principal=principal)]
         steps = "\n".join(f"  {i}. {step}" for i, step in enumerate(listed, 1))
-        raise RuntimeError(f"The App checked itself as its service principal {record.get('principal')}: setup {record.get('setup')}. No chat model "
+        raise RuntimeError(f"The App checked itself as its service principal {principal}: setup {record.get('setup')}. No chat model "
                            f"answered, so the App cannot call one and every run would fail. Admin steps:\n{steps}\nThen run this installer again.")
     if record.get("setup") == "rate limit":
         named = ", ".join(record.get("limited") or []) or "the model list"

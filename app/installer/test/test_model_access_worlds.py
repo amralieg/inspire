@@ -59,6 +59,13 @@ class AppModelCheckTest(unittest.TestCase):
         self.assertIsNotNone(error)
         self.assertIn(f"Grant {SP} CAN_QUERY on a chat model endpoint", error)
 
+    def test_a_blocked_record_that_names_no_principal_never_prints_none(self):
+        world = next(w for w in FIXTURE["worlds"] if w["id"] == "none")
+        said, error = self.run_install([body(dict(record_for(world), steps=[], principal=None))])
+        self.assertIsNotNone(error)
+        self.assertNotIn("None", error)
+        self.assertIn("Grant the App's service principal CAN_QUERY on a chat model endpoint", error)
+
     def test_a_working_setup_passes_and_names_what_the_app_calls(self):
         for world in [w for w in FIXTURE["worlds"] if not w["expected"]["blocked"] and w["setup"] != "rate limit"]:
             with self.subTest(world=world["id"]):
