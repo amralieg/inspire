@@ -25,13 +25,13 @@ function indexedParts(bytes) {
 }
 
 // The file from its objects (each an array of strings or bytes): header, objects, cross-reference table, trailer. Object 1 is the catalog.
-function assemble(objs) {
+function assemble(objs, info = 0) {
   const out = [enc.encode('%PDF-1.4\n')]; const offs = []; let len = out[0].length;
   objs.forEach((parts, i) => {
     offs.push(len); const head = enc.encode(`${i + 1} 0 obj\n`); const tail = enc.encode('\nendobj\n');
     for (const p of [head, ...parts, tail]) { out.push(p); len += p.length; }
   });
-  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${len}\n%%EOF\n`;
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R${info ? ` /Info ${info} 0 R` : ''} >>\nstartxref\n${len}\n%%EOF\n`;
   out.push(enc.encode(xref));
   const all = new Uint8Array(out.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of out) { all.set(p, o); o += p.length; }
   return all;
@@ -108,7 +108,7 @@ async function directPdf(images, rtl = false) {
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
   });
-  return assemble(objs);
+  return assemble(objs, add(`<< /Title (${BRAND_NAME} use cases) /Author (${BRAND_NAME}) /Creator (${BRAND_NAME}) >>`));
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
