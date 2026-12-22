@@ -1,11 +1,12 @@
-REQ-483	CODED	47305df68	app/frontend/src/lib/implementWizard.js:3047	one-click grant with my permissions; no disabled Build on app_reads
-REQ-484	CODED	47305df68	app/agent/agent/app_shell/web/src/valueCounter.js:12	per-user value-saved counter; per-case cost not cited
-REQ-485	CODED	47305df68	app/frontend/src/components/QualityBarChip.jsx:30	below-bar reason shown in plain text
-REQ-486	CODED	47305df68	app/frontend/src/components/BuildStarting.jsx:6	starting-build text constant
-REQ-487	CODED	47305df68	app/frontend/src/components/ValueTotalsPanel.jsx:164	all-runs panel shows the number only, no per-run list
-REQ-489	CODED	47305df68	app/frontend/src/components/ValueDisclaimer.jsx:9	warning icon on value disclaimer
-REQ-492	CODED	47305df68	app/frontend/src/components/valueWizard/FormulaDiagram.jsx:4	formula diagram component
-REQ-493	CODED	47305df68	app/frontend/src/lib/valueWizard.js:64	economic trend offered as its own factor on revenue step
-REQ-494	CODED	47305df68	app/frontend/src/components/CalculateValueDialog.jsx:36	Market factors is its own step
-REQ-495	CODED	47305df68	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:4	confidence drawn as a three-step visual
-REQ-496	CODED	47305df68	app/frontend/src/components/CalculateValueDialog.jsx:434	Accept and save disabled until accepted
+REQ-260	CODED	47305df68	app/agent/agent/inspire_lib.py:20939	checklist reason passed through plain-copy helper, no GRANT or error code
+REQ-265	CODED	47305df68	app/frontend/src/pages/ImplementWizard.jsx:2764	apps list shown only when joined or empty; one decision per screen
+REQ-267	CODED	47305df68	app/backend/implementRoutes.js:1653	app-reads unknown audience answers plain 200, not 500
+REQ-270	CODED	47305df68	app/agent/agent/app_shell/web/src/Kpis.jsx:78	empty KPI shows its reason line, no unexplained zero
+REQ-272	CODED	47305df68	app/frontend/src/components/ScopeSettings.jsx:65	Load groups button on Data groups step
+REQ-273	CODED	47305df68	app/frontend/src/pages/ImplementPage.jsx:2003	Change choices and build again offered on unpublished card
+REQ-278	BLOCKED-RUN	47305df68	app/frontend/test/ui/implementBadges.ui.test.mjs:46	row is the frontend suite timing out; only a CI browser run proves it
+REQ-284	CODED	47305df68	app/frontend/src/lib/runOutcome.js:84	unfinished analysis steps read as what happened, not Not written
+REQ-286	CODED	47305df68	app/agent/agent/app_shell/web/src/Kpis.jsx:76	caption rendered as a note under each KPI
+REQ-287	CODED	47305df68	app/agent/agent/inspire_lib.py:29824	stored default range per App; under-3s load unmeasured here
+REQ-289	CODED	47305df68	app/agent/agent/app_shell/web/src/Records.jsx:1088	Clear my queue offered; Reopen, Unassign exist elsewhere
+REQ-295	CODED	47305df68	app/frontend/src/lib/implementControl.js:463	untrusted published App reads published, with results not trusted yet
