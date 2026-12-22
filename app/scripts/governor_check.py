@@ -170,3 +170,16 @@ def beat_gap_violations(beat_times, now, gap_min=30):
     marks = sorted(beat_times) + [now]
     return [f"no beat for {int((_t(b) - _t(a)).total_seconds() // 60)} min after {a}" for a, b in zip(marks, marks[1:])
             if (_t(b) - _t(a)).total_seconds() > gap_min * 60]
+
+
+def done_report_violations(reports, remote_shas):
+    out = []
+    for r in reports:
+        if r.get("state") != "DONE":
+            continue
+        sha = r.get("sha")
+        if not sha:
+            out.append(f"{r['id']}: DONE with no SHA")
+        elif not any(s.startswith(sha) or sha.startswith(s) for s in remote_shas):
+            out.append(f"{r['id']}: DONE SHA {sha} not on the remote")
+    return out
