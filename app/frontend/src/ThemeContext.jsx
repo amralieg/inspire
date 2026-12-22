@@ -7,19 +7,17 @@ const KEY = 'inspire_theme';
 const readSaved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const saveChoice = (value) => { try { localStorage.setItem(KEY, value); } catch { /* not saved: the next load follows the system scheme */ } };
 
+const paint = (theme) => document.documentElement.classList.toggle('dark', theme === 'dark');
+
 export function ThemeProvider({ children }) {
   // FX-38b (REQ-453, W16 D36): a saved choice wins; with none, the page starts in the system's colour scheme.
-  const [theme, setTheme] = useState(() => readSaved()
-    || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  const [theme, setTheme] = useState(() => {
+    const first = readSaved() || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    paint(first);
+    return first;
+  });
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [theme]);
+  useEffect(() => paint(theme), [theme]);
 
   // Only a click is a choice worth saving; the system default is read again on the next load.
   const toggle = () => {
