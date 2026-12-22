@@ -56,6 +56,9 @@ def violations(state):
     for c in state.get("coordinators", []):
         if c.get("rolled_over") and c.get("state") != "closed":
             out.append(f"REQ-0985 coordinator {c.get('name')} rolled over and is still open; close it")
+    for b in state.get("sweep_builders", []):
+        if b.get("state") in ("done", "blocked", "stalled") and not b.get("acted"):
+            out.append(f"REQ-0987 sweep saw builder {b.get('name')} {b.get('state')} and did not act")
     return out
 
 

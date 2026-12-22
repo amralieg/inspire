@@ -92,3 +92,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0985_rolled_over_coordinator_is_closed(self):
         self.assertTrue(any("REQ-0985" in v for v in violations({"coordinators": [{"name": "c", "rolled_over": True, "state": "live"}]})))
         self.assertEqual(violations({"coordinators": [{"name": "c", "rolled_over": True, "state": "closed"}, {"name": "d", "state": "live"}]}), [])
+
+    def test_req0987_sweep_acts_on_done_blocked_stalled(self):
+        self.assertTrue(any("REQ-0987" in v for v in violations({"sweep_builders": [{"name": "b", "state": "blocked"}]})))
+        self.assertEqual(violations({"sweep_builders": [{"name": "b", "state": "blocked", "acted": True}, {"name": "c", "state": "running"}]}), [])
