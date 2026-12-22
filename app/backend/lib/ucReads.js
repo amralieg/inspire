@@ -285,7 +285,7 @@ function readPermissions(req, names) {
   const person = req && req.dbTokenKind === P.PERSON_TOKEN ? String((RP.forwardedPerson(req.headers) || '')).trim() : '';
   const principal = person || String(process.env.DATABRICKS_CLIENT_ID || '').trim();
   const permission = PM.permissionRequired({ statements: PM.readStatementsFor(names, principal), principal,
-    why: `${person ? 'You' : 'The go/inspire App'} cannot read ${names.join(', ')} yet.` });
+    why: `${person ? 'You' : 'The Inspire App'} cannot read ${names.join(', ')} yet.` });
   return { request: person ? 'person' : 'inspire', permissions: permission ? [permission] : [] };
 }
 

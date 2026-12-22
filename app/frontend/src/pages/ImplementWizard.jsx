@@ -806,6 +806,7 @@ export default function ImplementWizard({
           setVisited(draft.visited);
           setDraftBack(true);
         }
+        if (focus?.add) setSpec((prev) => withOutput(prev, focus.add, true, data.assets));
         const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
         const chosenOf = (t) => ((next.data.removed_tables || []).some((r) => same(r, t)) ? ''
           : next.data.tables[Object.keys(next.data.tables).find((k) => same(k, t))] || t);
