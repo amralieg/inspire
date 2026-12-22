@@ -40,3 +40,9 @@ def walk_queue(installed_at, deadline, walks):
     if installed_at is None:
         return {"state": "WAIT_INSTALL", "run": []}
     return {"state": "LATE" if installed_at > deadline else "READY", "run": list(walks)}
+
+
+def due_status(due, now, state):
+    if state == "DONE":
+        return "DONE"
+    return "OVERDUE" if now > due else "DUE"
