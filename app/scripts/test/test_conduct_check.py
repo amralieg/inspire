@@ -311,3 +311,13 @@ class Land0960(unittest.TestCase):
     def test_landed_passes(self):
         self.assertEqual(cc.clean_unlanded([{"id": "upg8", "state": "clean", "landed": True}]), [])
 
+
+
+class Rewalk0967(unittest.TestCase):
+    # REQ-0967: after a merge the build is reinstalled and the rows rewalked.
+    def test_missing_rewalk_flagged(self):
+        self.assertEqual(cc.merge_unwalked([{"id": "m", "reinstalled": True}]), ["m"])
+
+    def test_both_done_passes(self):
+        self.assertEqual(cc.merge_unwalked([{"id": "m", "reinstalled": True, "rewalked": True}]), [])
+

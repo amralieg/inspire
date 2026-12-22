@@ -148,3 +148,7 @@ def overdue_rows(rows, now_min):
 def clean_unlanded(cis):
     return [c["id"] for c in cis if c["state"] == "clean" and not c.get("landed")]
 
+
+def merge_unwalked(merges):
+    return [m["id"] for m in merges if not (m.get("reinstalled") and m.get("rewalked"))]
+
