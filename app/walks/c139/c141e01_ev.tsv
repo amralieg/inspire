@@ -10,3 +10,15 @@ REQ-294	CODED	0f0ece39b95b27b0d3c922964a31ac5289732ad2	app/scripts/merge_noteboo
 REQ-312	CODED	182b4610956a169c568458a64f92c8b16a01d4ee	app/agent/release/build_assets.py:264	release bundle ships every pinned notebook asset derived from INSPIRE_NOTEBOOK_ASSETS and refuses a stale pin
 REQ-319	CODED	8e71393e0015bedc7e0510d5257d202ba766d440	app/agent/agent/app_shell/result_history.txt:1590	the one-value helper is defined in the inlined result_history source next to its caller
 REQ-334	CODED	aa50e260d7167c91f0e0e293eb194bfd623d7edb	app/installer/inspire_setup.py:624	installer requests only scopes the workspace accepts, no unity-catalog user scope
+D-180A	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/backend/lib/metricViews.js:3	metric views kept out of use case tables and Data Filters
+REQ-208	CODED	7a79a9eea8ea58df17e08a089b83ab715c45ecf6	app/backend/lib/valueTotals.js:7	Value at stake label verb fallback on the value totals
+REQ-138	CODED	bfe06e0bddb61fa7091a99d46734de5fd3925b93	app/backend/lib/implementNeeds.js:13	READ METADATA is satisfied at catalog, schema or table level so inherited grants raise no banner
+REQ-171	CODED	5b8940fd14fe36956eac413731a7bd8f9c61a8be	app/backend/lib/dataFilters.js:1	Data Filters a use case reads through, from the run's Table Scope
+REQ-137	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/frontend/src/components/DataFilters.jsx:369	DataFilters refusals call raisePermissions so the Permission Required dialog opens with the GRANT
+REQ-180	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/lib/pickProblem.js:19	permanent Data Filters pick problems get neutral notes and no Try again
+REQ-149	CODED	acc4381255397322a8be8a5bea40403120c589dd	app/agent/agent/inspire_lib.py:30262	Lakebase create precheck returns None when schema exists or builder may create
+REQ-141	CODED	b43f0b5f7475fd1666996cb473746bd5a2cf9822	app/frontend/src/components/CalculateValueDialog.jsx:27	Calculate dialog for the wizard Value at stake step wires the currency rates route
+REQ-175	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:5772	use case names are 2 to 6 words, plain business names
+D-147	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Dashboard.jsx:208	zero panel replaces only charts but no Monitor-versus-decision layout gate found in source; needs a live Monitor-layout run with nothing flagged
+REQ-151	BLOCKED-AMR	5023844ca	-	pre-release v1.5.4-rc.1 cut; main and latest move only on owner acceptance
+REQ-153	BLOCKED-RUN	-	-	grants were workspace actions with no repo code; rc proof waits on REQ-405 live walk
