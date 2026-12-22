@@ -27,6 +27,7 @@ const AGENT_GIVE_UP_MS = 300000;
 const HISTORY_SENT = 6;
 // REQ-044: the Genie-off sentence is plain words; a UUID, a file path or a traceback is dropped (the server log keeps it).
 export function plainOffNote(note) {
+  if (/Invalid export proto|serialized_space|must be sorted|data_sources\.|INVALID_PARAMETER_VALUE/i.test(String(note ?? ''))) return 'The Genie space for this use case could not be set up, so Genie answers are paused.';
   return String(note ?? '').split(/\n\s*Traceback[\s\S]*/)[0]
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
 }
