@@ -69,3 +69,14 @@ def manifest_mismatches(manifest, actual):
         elif actual[name] != digest:
             out.append(f"{name}: sha256 differs")
     return out
+
+
+def replace_on_budget(builders):
+    out = []
+    for b in builders:
+        if b.get("status") == "BLOCKER" and b.get("reason") == "time budget":
+            name = str(b["id"])
+            stem = name.rstrip("0123456789")
+            n = int(name[len(stem):] or 1) + 1
+            out.append({"close": name, "replace_with": f"{stem}{n}", "reuse": ["install", "seed"]})
+    return out
