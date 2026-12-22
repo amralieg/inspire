@@ -27,9 +27,10 @@ def test_req186_must_keep_every_v4_element_after_an_as_is_rebuild(agent_ns, tmp_
         _ids(V3["kpis"]), _ids(V3["charts"]), _ids(V3["filters"])), page
 
 
-def test_req186_must_fail_when_the_as_is_ask_is_not_read_as_keep(agent_ns, tmp_path):
+def test_req186_must_fail_when_the_as_is_ask_is_not_read_as_keep(agent_ns, tmp_path, monkeypatch):
     # planted mutation: the as-is normalisation is a no-op, so nothing is put back and the dropped elements stay dropped
-    agent_ns["implement_vibes_as_is_ask"] = lambda ask: ask
+    monkeypatch.setitem(agent_ns, "implement_vibes_as_is_ask", lambda ask: ask)
     page = _deployed_after_as_is_rebuild(agent_ns, tmp_path)
-    assert _ids(page["charts"]) != _ids(V3["charts"]) or _ids(page["kpis"]) != _ids(V3["kpis"]), \
+    assert (_ids(page["kpis"]), _ids(page["charts"]), _ids(page["filters"])) != (
+        _ids(V3["kpis"]), _ids(V3["charts"]), _ids(V3["filters"])), \
         "mutated code path still restored every element: the test cannot catch a dropped as-is restore"
