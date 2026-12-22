@@ -52,3 +52,7 @@ def heartbeat_line(live, target, closed):
 
 def relay_line(name, state, session):
     return " ".join(p for p in ("relay:", name, state, session) if p)
+
+
+def dispatch_needed(live, target=14):
+    return max(0, target - live)
