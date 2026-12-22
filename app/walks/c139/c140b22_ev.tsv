@@ -1,0 +1,12 @@
+REQ-0847	CODED	7d55c889a	app/scripts/leak_scan_ci.py:42	commit messages are read only for commits not on dev: a second scan against message_base; test req071_req0847_leak_gate_test.py
+REQ-0851	CODED	b47e9f603	app/installer/inspire_setup.py:433	install waits up to the compute limit for App compute ACTIVE then raises; test in app/installer/test/test_setup.py; live install passed per ledger
+REQ-0874	CODED	f1dfda14e	app/installer/inspire_setup.py:2055	schema mode calls _grant_data_catalogs so the App can read the picked data catalogs
+REQ-0961	CODED	22786084f	app/installer/test/test_req0966_grant_sites.py:15	process ask (log the missed-grant recurrence); recorded as issue REQ-0966 and the recurrence is guarded by this test; no product source
+REQ-0966	CODED	22786084f	app/installer/inspire_setup.py:2625	both sites that call _catalog_access_for_new_apps (2368, 2608) also call _grant_data_catalogs (2371, 2625); guard test test_req0966_grant_sites.py has a planted-bad-site case
+REQ-1052	CODED	5605a4c305	app/agent/tests/test_c66_agent_nameerr.py:1	test-only fix by nature: the unreadable-assets test no longer depends on the machine having the default assets folder; row test test_req1052_unreadable_assets_env.py; no product source changed
+REQ-1113	CODED	641e9a3d6	app/backend/lib/scopeClassify.js:149	byPick keeps a ticked table in scope against a model verdict; the walk-script fixes (09052c2f5..d6558496c) are test-only; the W05_links walk PASS is recorded in reports not re-run here
+REQ-1117	BLOCKED-RUN	-	app/backend/lib/grantScope.js:9	not a code bug: the walk App service principal lacked READ METADATA; needs a walk with the grant applied on a scratch workspace; duplicate of REQ-1116
+REQ-1124	CODED	6dbc404f1	app/agent/agent/app_shell/server/shell_db.py:10	shell reaches the workspace with urllib, not requests; test c132_req1124_test.py checks no shell module imports requests
+REQ-1129	BLOCKED-RUN	-	app/backend/server.js:2405	not a code bug: the walk persona lacked SELECT; needs a signed-in walk with the fixture grant; duplicate of REQ-1142
+REQ-1142	BLOCKED-RUN	-	app/backend/server.js:2405	not a backend defect: the walk persona lacked SELECT on the checked table; needs a signed-in walk with the fixture grant to prove /api/run/check
+REQ-1177	CODED	7641c6359	app/backend/server.js:2932	sessionHidden throws a failed scope read (503/500) instead of treating it as an empty scope; test sec02_at2_session_routes.test.js
