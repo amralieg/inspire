@@ -270,6 +270,8 @@ export function actionForm(current, person, choices = DEFAULT_CHOICES) {
 
 const sameAmount = (text, stored) => (text === '' ? stored == null || stored === '' : stored != null && stored !== '' && Number(text) === Number(stored));
 
+export const closesAfterSave = (current, form, saved) => !!saved && statusKind(form?.status) === 'done' && statusKind(current?.action_status) !== 'done';
+
 export function pickChoice(form, choices, id) {
   const choice = (choices || []).find((c) => c.id === id);
   return choice ? { ...form, choice: choice.id, status: choice.status } : form;
