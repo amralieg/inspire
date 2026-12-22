@@ -22,3 +22,15 @@ REQ-411	BLOCKED-AMR	-	-	Amr 11-19 21:14 said ignore (OUT) but the ledger row say
 D-SL-5A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:70781	_implement_delete_build_jobs deletes each build launcher job of every version and keeps other use cases; test c133_dsl5a_test.py
 D-COV-1A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:56426	_join_group_plan keeps transactional tables primary and carries joined masters as context within join_context_column_budget; test req413_dcov1a_election_coverage_test.py
 D-BETA-3A	CODED	cac19ed098	app/agent/agent/app_shell/server/shell_build.py:502	probe_ai_functions probes AI functions per workspace with an ai_query fallback (REQ-415 DONE); ledger row stays OPEN until the owner confirms the supersede
+REQ-635	CODED	8df4e33703	app/frontend/scripts/thirdPartyNotices.mjs:1	Generator writes THIRD_PARTY_NOTICES.txt from production dependencies; same commit drops fpdf2; test thirdPartyNotices.test.mjs
+REQ-636	CODED	e52bbc01ed	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:11	INDENT catalog/schema/table renders the Classify tree grouped under each catalog
+REQ-639	CODED	3c3b132fc2	app/frontend/src/components/startWizard/LinksStep.jsx:17	Links step reports done to the wizard once its automatic read ends; the read starts by itself in WizardJoins
+REQ-641	CODED	681db7bbc8	app/frontend/src/components/startWizard/StartWizard.jsx:243	Next stays disabled for tree and links until onReady is true (loading or error leaves it false)
+REQ-642	CODED	3c3b132fc2	app/frontend/src/pages/LaunchPage.jsx:1654	Filters step on the find path reads the tables Classify kept (REQ-642 comment marks the block)
+REQ-643	CODED	fc08131584	app/frontend/src/lib/startWizard.js:110	ROUTES table wires the find path end to end; tested by req643FindRoutes.test.mjs
+REQ-644	CODED	0fa2e5503f	app/frontend/src/components/startWizard/ScopeStep.jsx:24	Catalog count read once per wizard session and kept across Back and Next
+REQ-645	CODED	c9198e1b71	app/backend/lib/accessRequest.js:224	sendAccessRequest POSTs /api/3.0/rfa/requests with the App call; live send is not re-proven here
+REQ-649	CODED	8ca3bf98cb	app/frontend/src/lib/startWizard.js:102	stepsOf gives one shared step list for both data choices; only Data differs; test req649SameSteps.ui.test.mjs
+REQ-654	BLOCKED-AMR	-	app/backend/lib/valuePlausibility.js:5	Amr said no cap on value; code still caps one use case at 1e10 USD a year; owner must accept that ceiling as sound or drop it
+REQ-655	CODED	556ba1f130	app/frontend/src/components/CalculateValueDialog.jsx:418	Accept and save button sits in the dialog footer slot on the last step
+REQ-656	CODED	4ae94ac39a	app/frontend/src/lib/docgen/docOptions.js:64	DEFAULT_EXCEL_COLUMNS holds the 17 default columns
