@@ -195,6 +195,11 @@ export default function RelationshipsSection({ tables, relationships, onRelation
     return <p data-relationships-empty className="text-text-tertiary">Pick tables under Unity Catalog Metadata to see how they join.</p>;
   }
   const openLink = () => setDialog({ run: run + 1, source, target, status: 'loading', columns: {}, suggestions: [], pickSource: '', pickTarget: '' });
+  const openChange = (link) => {
+    setSource(link.from.table);
+    setTarget(link.to.table);
+    setDialog({ run: run + 1, source: link.from.table, target: link.to.table, status: 'loading', columns: {}, suggestions: [], pickSource: link.from.column, pickTarget: link.to.column, replacing: link });
+  };
   const closeDialog = () => setDialog(null);
   const pickSide = (side, column) => setDialog((prev) => ({ ...prev, [side === 'source' ? 'pickSource' : 'pickTarget']: column }));
   // Every link is written at once: a link already listed is not added twice, in either direction (REQ-394).
@@ -204,15 +209,19 @@ export default function RelationshipsSection({ tables, relationships, onRelation
   };
   const nameOf = nameOfIn(tables);
   const linkPicked = () => {
-    commitLinks([{ from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON }]);
-    setDialog((prev) => ({ ...prev, pickSource: '', pickTarget: '' }));
+    const made = { from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON };
+    if (dialog.replacing) {
+      const others = relationships.filter((l) => l !== dialog.replacing);
+      onRelationships(others.some((l) => sameLink(l, made)) ? others : [...others, made]);
+    } else commitLinks([made]);
+    setDialog((prev) => ({ ...prev, pickSource: '', pickTarget: '', replacing: null }));
   };
   const linkReason = !source || !target ? 'Pick one source table and one target table to link them.' : '';
   const betweenDialog = dialog ? relationships.filter((l) => [l.from.table, l.to.table].sort().join('|') === [dialog.source, dialog.target].sort().join('|')) : [];
   const suggestions = dialog ? (dialog.suggestions || []).filter((s) => !relationships.some((l) => sameLink(l, s))) : [];
   // REQ-394: the picked pair is already a link, or the reverse of one: Link stays disabled and this one plain line says why.
   const linked = dialog && dialog.pickSource && dialog.pickTarget
-    && relationships.some((l) => sameLink(l, { from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget } }))
+    && relationships.some((l) => l !== dialog.replacing && sameLink(l, { from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget } }))
     ? (dialog.pickSource === dialog.pickTarget ? `These tables are already linked on ${dialog.pickSource}.` : `These tables are already linked on ${dialog.pickSource} and ${dialog.pickTarget}.`)
     : '';
 
@@ -245,6 +254,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
               <li key={linkText(link, nameOf)} data-relationship={linkText(link, nameOf)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
                 <span className="min-w-0 truncate font-mono text-text-primary" title={linkText(link, nameOf)}>{linkText(link, nameOf)}</span>
                 <span data-link-source className="ms-auto text-text-secondary">{sourceText(link.source)}</span>
+                <button data-variant="secondary" type="button" className={BUTTON} aria-label={`Change relationship ${linkText(link, nameOf)}`} onClick={() => openChange(link)}>Change</button>
                 <button data-variant="secondary" type="button" aria-label={`Remove relationship ${linkText(link, nameOf)}`} onClick={() => onRelationships(relationships.filter((l) => l !== link))}
                   className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} /></button>
               </li>
