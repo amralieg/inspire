@@ -126,3 +126,14 @@ def test_merge_of_parked_branch_flagged_d1945():
         {"kind": "merge", "branch": "int-b"},
     ]
     assert cc.parked_merges(events) == ["int-a"]
+
+
+def test_second_suite_started_while_one_runs_flagged_d2017():
+    events = [
+        {"kind": "suite_start", "id": "z"},
+        {"kind": "suite_start", "id": "i"},
+        {"kind": "suite_end", "id": "z"},
+        {"kind": "suite_end", "id": "i"},
+        {"kind": "suite_start", "id": "n"},
+    ]
+    assert cc.overlapping_suites(events) == ["i"]
