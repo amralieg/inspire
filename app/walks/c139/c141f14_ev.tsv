@@ -52,3 +52,4 @@ REQ-1068	BLOCKED	9376d8986821b42f3e981e386fec8df94824e008	n/a	n/a	n/a	n/a	BLOCKE
 REQ-1069	BLOCKED	ac2b08382479d3105c88998c29a60086bdbba12c	n/a	n/a	n/a	n/a	BLOCKED REQ-1069: governor deadline (finish everything by 31 Dec); an umbrella with no single product change
 REQ-1070	BLOCKED	bb08f54184d2f94deaf046b85aeccd80492a5d00	n/a	n/a	n/a	n/a	BLOCKED REQ-1070: coordinator wake-up sweep; no product code
 REQ-1072	BLOCKED	18461f8d2c7a356e46d9cca9f0368c56ac59ce61	n/a	n/a	n/a	n/a	BLOCKED REQ-1072: coordinator wake-up sweep, already DONE in ledger; no product code
+REQ-1099	BLOCKED	08dbf7834d62b2cb8f404d04e9730038709629f2	n/a	n/a	n/a	n/a	BLOCKED REQ-1099: governor staffing and ETA directive; no product code
