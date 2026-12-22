@@ -127,8 +127,8 @@ export default function UseCaseDetailBody({
             Data Filters
           </h4>
           <ul className="space-y-0.5 text-sm text-text-secondary leading-relaxed">
-            {u.data_filters.map((f) => (
-              <li key={f.column} dir="auto"><span className="font-medium text-text-primary">{f.column}</span>: {f.text}</li>
+            {u.data_filters.map((f, fi) => (
+              <li key={`${f.column}|${fi}`} dir="auto"><span className="font-medium text-text-primary">{f.column}</span>: {f.text}</li>
             ))}
           </ul>
         </section>
