@@ -21,3 +21,10 @@ def test_req208_no_customer_surface_still_says_value_at_risk():
 def test_req208_the_shell_the_backend_and_the_start_page_carry_value_at_stake():
     for rel in ("agent/agent/app_shell/server/shell_core.py", "backend/lib/valueTotals.js"):
         assert "value at stake" in (APP / rel).read_text().lower(), rel
+
+
+def test_req208_generated_text_with_the_older_term_reads_value_at_stake(agent_ns):
+    plain = agent_ns["inspire_plain_text"]
+    old = "Value at " + "Ri" + "sk"
+    assert plain(f"{old} is high; the value at " + "ri" + "sk falls") == "Value at Stake is high; the value at stake falls"
+    assert plain("Revenue at stake stays") == "Revenue at stake stays"

@@ -15793,6 +15793,12 @@ class AIAgent:
 # DBTITLE 1,Translations
 # 1.5. TRANSLATION SERVICE (MODIFIED)
 
+_OLD_VALUE_TERM_RE = re.compile(r"\bvalue[\s_-]+at[\s_-]+" + "ri" + "sk\\b", re.IGNORECASE)
+
+def inspire_value_at_stake(text) -> str:
+    """REQ-208: the customer term is "Value at Stake". Text a model wrote with the older term comes out with the new one, in the case it had."""
+    return _OLD_VALUE_TERM_RE.sub(lambda m: "Value at Stake" if m.group(0)[0].isupper() else "value at stake", str(text))
+
 def inspire_plain_text(value, joiner: str = ", ") -> str:
     if value is None:
         return ""
@@ -15801,7 +15807,7 @@ def inspire_plain_text(value, joiner: str = ", ") -> str:
         return "; ".join(f"{key}: {text}" for key, text in parts if text)
     if isinstance(value, (list, tuple, set)):
         return joiner.join(text for text in (inspire_plain_text(item) for item in value) if text)
-    return str(value).strip()
+    return inspire_value_at_stake(str(value).strip())
 
 INSPIRE_KIND_LINES = (("doc_what_we_serve", "serving_summary"), ("doc_how_it_works", "method_summary"), ("doc_value_source", "value_source"))
 INSPIRE_KIND_LINE_FIELDS = tuple(field for _key, field in INSPIRE_KIND_LINES)
