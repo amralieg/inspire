@@ -34,3 +34,9 @@ def lane_merge_ok(lanes, ci_green):
     if not ci_green.get(lanes[0]):
         return False, "lane %s has no green CI" % lanes[0]
     return True, "ok"
+
+
+def walk_queue(installed_at, deadline, walks):
+    if installed_at is None:
+        return {"state": "WAIT_INSTALL", "run": []}
+    return {"state": "LATE" if installed_at > deadline else "READY", "run": list(walks)}
