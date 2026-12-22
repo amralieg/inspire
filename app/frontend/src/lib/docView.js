@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, fileExtension, sheetPreview } from './artifactFiles';
+import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, fileExtension, sheetPreview } from './artifactFiles.js';
 
 // C25 (REQ-559): what "View" shows for a file, read in the browser from the bytes the App already fetches.
 // PDF: a blob URL for an iframe. PPTX: one entry per slide (its text lines, and its picture when the slide carries one).
@@ -8,7 +8,7 @@ export const VIEWABLE = ['pdf', 'pptx', 'xlsx', 'docx'];
 export const isViewable = (file) => VIEWABLE.includes(fileExtension(file));
 
 const entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
-const unescapeXml = (s) => s.replace(/&(amp|lt|gt|quot|apos);/g, (m) => entities[m]).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+const unescapeXml = (s) => s.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-fA-F]+));/g, (m, name, dec, hex) => (name ? entities[`&${name};`] : String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16))));
 const textsOf = (xml) => [...xml.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((m) => unescapeXml(m[1]));
 const number = (path) => Number(path.match(/(\d+)\.xml$/)?.[1] ?? 0);
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml' };
