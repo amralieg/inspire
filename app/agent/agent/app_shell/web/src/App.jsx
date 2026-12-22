@@ -9,6 +9,7 @@ import Page, { readKey, readSorts } from './Page.jsx';
 import WaitingForAccess from './WaitingForAccess.jsx';
 import { isQueue, pageSections } from './Layouts.jsx';
 import { hasPlan, pageMode, performanceOn, sectionTitle } from './modes.js';
+import { genieLanding } from './landing.js';
 import ModeView from './ModeView.jsx';
 import { asideNotice } from './setAside.js';
 import SetAside from './SetAside.jsx';
@@ -100,7 +101,7 @@ function Shell({ app, onRefreshSiblings }) {
     const before = window.location.hash.replace(OLD_SECTION, '$1');
     if (unknownRoute(parseHash(before).route, known.current.pages)) missed.current = UNKNOWN_PAGE;
     const canon = (hash) => canonicalHash(hash, { pages: known.current.pages, last: known.current.last, sectionsOf: (p) => railOf(app, p), queueOf: (p) => pageMode(p).queue,
-      landingOf: (p) => (genieClosed() ? (pageMode(p).queue && railOf(app, p).includes('work') ? 'work' : '') : 'genie') });
+      landingOf: (p) => genieLanding(genieClosed(), pageMode(p).queue && railOf(app, p).includes('work')) });
     let next = canon(before);
     if (HOME_ROUTES.includes(parseHash(before).route) && next) next = canon(`#/${encodeURIComponent(parseHash(next).route)}`) || next;
     if (!next && before !== window.location.hash) next = before;
