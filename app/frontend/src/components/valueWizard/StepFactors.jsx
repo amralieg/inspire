@@ -1,4 +1,5 @@
 import { PlainMessage } from '../TechnicalDetails';
+import HeldRange from './HeldRange.jsx';
 import { factorsOf, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
 
 // FX-97 (REQ-493, REQ-494): market and customer factors. Each factor changes the revenue part of the value only. Every amount comes from the
@@ -44,8 +45,8 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
                 <span data-factor-pct="" className="tabular-nums">{signed(pct)}</span>
               </label>
               {f.why && <p className="text-sm text-text-secondary">{f.why}</p>}
-              <input type="range" aria-label={`${f.label} slider`} min={Number(f.min_pct)} max={Number(f.max_pct)} step={1} value={pct}
-                onChange={(e) => onFactor(f.id, { pct: Number(e.target.value) })} className="m-0 w-full accent-primary-solid" />
+              <HeldRange aria-label={`${f.label} slider`} min={Number(f.min_pct)} max={Number(f.max_pct)} step={1} value={pct}
+                onCommit={(v) => onFactor(f.id, { pct: Number(v) })} className="m-0 w-full accent-primary-solid" />
               <div className="flex justify-between text-sm text-text-secondary"><span>{signed(Number(f.min_pct))}</span><span>{signed(Number(f.max_pct))}</span></div>
               <EffectBar pct={pct} f={f} on={Boolean(mine.on)} />
               <p data-factor-amount="" className="text-sm tabular-nums text-text-secondary">
