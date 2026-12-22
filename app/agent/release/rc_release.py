@@ -170,6 +170,16 @@ def prune_dry(key):
             shutil.rmtree(W22 / name)
 
 
+KEEP_RELEASES = 5
+
+
+def prune_tags(releases, keep=KEEP_RELEASES):
+    if len(releases) <= keep:
+        return []
+    others = [r["tagName"] for r in releases if not r["isLatest"]]
+    return others[keep - (len(releases) - len(others)):]
+
+
 def build(args, work):
     if work.exists():
         shutil.rmtree(work)
@@ -326,6 +336,10 @@ def publish(args, work, sources):
     state = {r["tagName"]: r for r in json.loads(listed or "[]")}[args.tag]
     if not state["isPrerelease"] or state["isLatest"]:
         raise SystemExit(f"rc_release: {args.tag} is not a pre-release that is not latest after the upload")
+    if args.prune_old:
+        for tag in prune_tags(json.loads(listed or "[]")):
+            run(["gh", "release", "delete", tag, "--repo", REPO, "--cleanup-tag", "--yes"], env=env, network=True)
+            say(f"deleted the old release {tag}; more than {KEEP_RELEASES} releases existed")
     say(f"release {view['url']}: {len(remote)} files, each with the sha256 of the build; pre-release {state['isPrerelease']}, "
         f"latest {state['isLatest']}")
     return view["url"]
@@ -395,6 +409,7 @@ def main():
     parser.add_argument("--defer-from", default="", help="a release tag; files with a sha256 on it wait for a server-side fill")
     parser.add_argument("--notes-file", type=pathlib.Path, default=None,
                         help="the written release notes; required for a final tag, optional for a release candidate")
+    parser.add_argument("--prune-old", action="store_true", help="after publishing, delete the oldest non-latest releases while more than 5 exist")
     parser.add_argument("--target", default="", help="the full commit SHA the new tag points at; defaults to main")
     args = parser.parse_args()
     rc_settings.require_tools(S, files=("leak_scan",), commands=("net_wait",))
