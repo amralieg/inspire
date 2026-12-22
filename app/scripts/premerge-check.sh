@@ -17,3 +17,4 @@ if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC"
 python3 scripts/release_squash_check.py --self-test
 if [ -n "${RELEASE_SQUASH_BASE:-}" ]; then python3 scripts/release_squash_check.py "$RELEASE_SQUASH_BASE" HEAD "${RELEASE_WALKED_TREE:?}" "${RELEASE_PRIVATE_NAMES:?}"; fi
 [ -z "${REPORT_TSV:-}" ] || python3 scripts/blocked_tsv_check.py $REPORT_TSV
+[ -z "${RELAY_TEXT:-}" ] || python3 scripts/blocked_relay_check.py $RELAY_TEXT
