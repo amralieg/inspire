@@ -104,3 +104,7 @@ def ceiling_violations(live, ceiling, stopped, refilled):
     if refilled and live >= ceiling:
         bad.append("builder refilled at or above the ceiling")
     return bad
+
+
+def beat_late(last_beat, now, due):
+    return last_beat < due <= now

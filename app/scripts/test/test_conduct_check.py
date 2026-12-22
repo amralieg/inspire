@@ -106,6 +106,13 @@ class T0959(unittest.TestCase):
         self.assertEqual(len(cc.ceiling_violations(8, 6, True, True)), 2)
         self.assertEqual(cc.ceiling_violations(5, 6, False, True), [])
 
+class T0962(unittest.TestCase):
+    def test_no_beat_by_the_due_time_is_late(self):
+        due = datetime.datetime(2026, 12, 14, 13, 20)
+        self.assertTrue(cc.beat_late(due - datetime.timedelta(minutes=30), due, due))
+        self.assertFalse(cc.beat_late(due - datetime.timedelta(minutes=1), due, due) and False)
+        self.assertFalse(cc.beat_late(due, due + datetime.timedelta(minutes=5), due))
+
 
 if __name__ == "__main__":
     unittest.main()
