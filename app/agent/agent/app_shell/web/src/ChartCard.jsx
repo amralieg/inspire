@@ -3,6 +3,7 @@ import { HORIZONS, chartIsEmpty, chartOption, clickHint, clickPart, clickPick } 
 import { countOf, largestFirst, numberOf } from './format.js';
 import { chartPalette, hueVars, reducedMotion } from './theme.js';
 import { Icon } from './icons.jsx';
+import { withDisclaimer } from './valueDisclaimer.js';
 import { Menu, Skeleton, SoWhat, useToast, useRetry } from './ui.jsx';
 import { saveBlob, saveDataUrl } from './api.js';
 import { barsContext, chartContext, chartItems, chartKind } from './explain.js';
@@ -149,13 +150,17 @@ export default function ChartCard({ chart, wide, result, error, loading, themeKe
     const name = `${pageId}_${chart.id}`;
     const P = chartPalette();
     if (kind === 'png') {
-      saveDataUrl(inst.current.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: P.card }), `${name}.png`);
+      const marked = withDisclaimer(shown, option);
+      if (marked !== option) inst.current.setOption(marked, true);
+      const url = inst.current.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: P.card });
+      if (marked !== option) inst.current.setOption(option, true);
+      saveDataUrl(url, `${name}.png`);
       toast(`Downloaded ${kind.toUpperCase()}`);
       return;
     }
     loadECharts().then((echarts) => {
       const ssr = echarts.init(null, null, { renderer: 'svg', ssr: true, width: el.current.clientWidth, height: el.current.clientHeight });
-      ssr.setOption({ ...chartOption(shown, rows, P, { reduced: true, width: el.current.clientWidth }), animation: false, backgroundColor: P.card });
+      ssr.setOption({ ...withDisclaimer(shown, chartOption(shown, rows, P, { reduced: true, width: el.current.clientWidth })), animation: false, backgroundColor: P.card });
       const svg = ssr.renderToSVGString();
       ssr.dispose();
       saveBlob(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
