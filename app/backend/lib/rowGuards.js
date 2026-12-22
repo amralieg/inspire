@@ -32,4 +32,7 @@ const cleanGenieAnswer = (text) => {
 };
 const headersMatch = (headers, row) => headers.length === row.length;
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch };
+
+const repairKeepsGrouping = (chosen, repaired) => (chosen && repaired !== chosen ? chosen : repaired);
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping };
