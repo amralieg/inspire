@@ -1,2 +1,2 @@
-REQ-392	CODED	8a794e0eb	app/agent/agent/app_shell/web/src/Layouts.jsx:25	pageSections builds the left menu with no agent entry; guard test c139g28_req392 exists
-REQ-397	CODED	d453fb501	app/agent/agent/app_shell/web/src/Records.jsx:491	record panel row has one primary, quick close, snooze and a More menu; one note box
+D-SL-14	BLOCKED-AMR	-	-	Amr already chose the built App as the use-case page; owner must close the row, no code
+REQ-432	CODED	d8719c206	app/backend/lib/valueYearly.js:15	extrapolate scales the sampled amount to all eligible records per year for the card
