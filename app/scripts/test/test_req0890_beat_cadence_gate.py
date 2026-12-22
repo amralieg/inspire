@@ -15,8 +15,8 @@ def run(tmp_path, report, *extra):
 def test_a_gap_over_the_limit_and_a_stale_last_beat_are_flagged(tmp_path):
     out = run(tmp_path, {"beats": ["2026-12-14T00:00Z", "2026-12-14T00:20Z", "2026-12-14T01:00Z"]}, "--now", "2026-12-14T01:45Z")
     assert out.returncode == 1
-    assert "VIOLATION 2026-12-14T00:20Z " in out.stdout and "VIOLATION 2026-12-14T01:00Z " in out.stdout
-    assert "VIOLATION 2026-12-14T00:00Z " not in out.stdout
+    assert out.stdout.count("VIOLATION 2026-12-14T01:00Z ") == 2
+    assert "T00:00Z" not in out.stdout and "T00:20Z" not in out.stdout
 
 
 def test_beats_within_the_gap_pass(tmp_path):
