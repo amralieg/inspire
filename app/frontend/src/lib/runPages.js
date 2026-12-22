@@ -42,6 +42,7 @@ export const REVIEW_TAB = 'results';
 export const BUILD_TAB = 'implement';
 export const MONITOR_TAB = 'monitor';
 export const HOME_PAGE = HOME_TAB.id;
+export const showsBuildNext = (page) => page === BUILD_TAB;
 export const START_PAGE = 'choose';
 
 const PAGE_HASHES = { [HOME_PAGE]: 'home', [START_PAGE]: 'start', launch: 'launch', 'generate-data': 'generate-data', runs: 'runs' };

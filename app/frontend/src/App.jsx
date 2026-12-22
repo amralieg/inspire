@@ -7,7 +7,7 @@ import LandingPage from './pages/LandingPage';
 import SetupWizard from './pages/SetupWizard';
 import ChoosePage from './pages/ChoosePage';
 import {
-  BUILD_TAB, HOME_PAGE, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
+  BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
 } from './lib/runPages';
 import ScrollProgressRing from './components/ScrollProgressRing';
 import ParticleField from './components/ParticleField';
@@ -540,8 +540,8 @@ export default function App() {
   // REQ-553: once a build is live on the open run, the header nudges to the next best unbuilt use case.
   const [builtTick, setBuiltTick] = useState(0);
   const nudgeApi = useMemo(() => makeApiFetch({ token: apiToken, databricksHost: apiHost }), [apiToken, apiHost]);
-  const { rows: nudgeRows } = useBuildRows(nudgeApi, apiDb, apiWh, !inDemo && page === BUILD_TAB ? implementSessionId : '', false, null, builtTick);
-  const nudgePlan = useMemo(() => (nudgeRows && page === BUILD_TAB ? buildNextOf(nudgeRows) : null), [nudgeRows, page]);
+  const { rows: nudgeRows } = useBuildRows(nudgeApi, apiDb, apiWh, !inDemo && showsBuildNext(page) ? implementSessionId : '', false, null, builtTick);
+  const nudgePlan = useMemo(() => (nudgeRows && showsBuildNext(page) ? buildNextOf(nudgeRows) : null), [nudgeRows, page]);
   const nextBuild = nudgePlan?.live && nudgePlan.next[0] ? nudgePlan.next[0] : null;
   const headerRunId = page === REVIEW_TAB ? reviewSid || sessionId : page === BUILD_TAB ? implementSessionId : null;
   const runName = headerRunId ? runBusiness(runs.find((r) => String(r.session_id) === String(headerRunId))) : '';
