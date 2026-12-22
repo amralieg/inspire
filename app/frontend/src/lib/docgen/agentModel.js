@@ -438,7 +438,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const score = (uc) => inspireScoreFromUc(uc);
   const best = (items) => { const s = items.map(score).filter((x) => x !== null); return s.length ? Math.max(...s) : null; };
   const currency = docModel.total.currency;
-  const amountOf = (uc) => { const v = docOf.get(uc).value; return v && v.currency === currency ? v.amount : 0; };
+  const amountOf = (uc) => { const v = docOf.get(uc).value; return v && v.currency === currency ? v.counted : 0; };
   const domains = rankedGroups.map((g, i) => {
     const members = g.items;
     const subdomains = subdomainsOf(members);

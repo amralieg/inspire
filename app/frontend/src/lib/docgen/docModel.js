@@ -37,7 +37,7 @@ function valueOf(raw, language) {
   const amount = Number(raw.amount);
   const currency = raw.currency || 'USD';
   return {
-    amount, currency, status: raw.status || 'estimated', verb: clean(raw.verb), story: localMoneyIn(storyText(raw.story), currency, language), text: moneyText(currency, amount, language),
+    amount, counted: Number.isFinite(Number(raw.counted)) ? Number(raw.counted) : amount, currency, status: raw.status || 'estimated', verb: clean(raw.verb), story: localMoneyIn(storyText(raw.story), currency, language), text: moneyText(currency, amount, language),
     yearly: Array.isArray(raw.yearly) ? raw.yearly : [], factors: Array.isArray(raw.factors) ? raw.factors.map((f) => (f?.formula ? { ...f, formula: localMoneyIn(f.formula, currency, language) } : f)) : [],
   };
 }
@@ -83,7 +83,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
   const withValue = list.filter((u) => u.value);
   const currency = withValue[0]?.value.currency || 'USD';
   const same = withValue.filter((u) => u.value.currency === currency);
-  const amount = same.reduce((sum, u) => sum + u.value.amount, 0);
+  const amount = same.reduce((sum, u) => sum + u.value.counted, 0);
   return {
     businessName: clean(businessName), language, rtl: isRtl(language), blocks: [...(opts.blocks || [])], summary: summaryOf(summary), useCases: list, outside: outsideNames(runUseCases, list),
     consultant: runConsultantSaved(runUseCases || useCases || [], useCases || []),

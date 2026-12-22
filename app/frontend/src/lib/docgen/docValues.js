@@ -29,17 +29,20 @@ function fromLedger(entry) {
   return { amount, currency, status: y.calculated === true ? 'calculated' : 'estimated', verb: y.verb || '', story: entry.answers?.story || story, yearly: saved?.yearly || [], factors };
 }
 
+// REQ-454: what the run counts of this use case. One that shares a pool of money with another counted use case counts 0, so a document total never doubles it.
+const countedOf = (entry, amount) => (entry?.counted === false ? 0 : Math.min(amount, finite(entry?.counted_amount) ?? amount));
+
 function fromTotals(entry) {
   const amount = finite(entry?.amount);
   if (!entry || amount === null || entry.status === 'not_estimated' || entry.status === 'no_data') return null;
-  return { amount, currency: entry.currency || 'USD', status: 'estimated', verb: entry.verb || '', story: '', yearly: [], factors: [] };
+  return { amount, counted: countedOf(entry, amount), currency: entry.currency || 'USD', status: 'estimated', verb: entry.verb || '', story: '', yearly: [], factors: [] };
 }
 
 // byId: calculated.byId (wins). totals: valueTotals, whose use_cases hold the run's estimates.
 export function docValuesOf({ byId, totals } = {}) {
   const out = {};
   for (const [id, e] of Object.entries(totals?.use_cases || {})) { const v = fromTotals(e); if (v) out[id] = v; }
-  for (const [id, e] of Object.entries(byId || {})) { const v = fromLedger(e); if (v) out[id] = v; }
+  for (const [id, e] of Object.entries(byId || {})) { const v = fromLedger(e); if (v) out[id] = { ...v, counted: countedOf(totals?.use_cases?.[id], v.amount) }; }
   return out;
 }
 

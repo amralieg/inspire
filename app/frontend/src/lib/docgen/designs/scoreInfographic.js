@@ -253,7 +253,7 @@ export function posterInfographic(m, th, { W = 794 } = {}, { id, fonts }, views 
   // ---- chart 1: use cases by domain, every domain named, in its colour ----
   {
     const parts = names.map((n) => {
-      const mine = ucs.filter((u) => u.domain === n); const val = mine.reduce((a, u) => a + (u.value && u.value.currency === cur && u.value.amount > 0 ? u.value.amount : 0), 0);
+      const mine = ucs.filter((u) => u.domain === n); const val = mine.reduce((a, u) => a + (u.value && u.value.currency === cur && u.value.amount > 0 ? (u.value.counted ?? u.value.amount) : 0), 0);
       return { label: n, value: mine.length, text: val > 0 ? `${mine.length} | ${money(val, cur)}` : String(mine.length) };
     }).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
     const bars = hbars(parts, { x: PAD + 20, y: y + 54, w: CW - 40 }, { rowH: 30, barH: 14, labelW: 250, valueW: 96, track: P.track, fill: (i, r) => colorOf.get(r.label), ink: P.ink, muted: P.muted, bg: panelBg, rx: 7, size: 13, font: body });
