@@ -155,7 +155,7 @@ import ValueDisclaimer from '../components/ValueDisclaimer';
 import RunHeader from '../components/results/RunHeader';
 import { runRoi } from '../lib/valueModel';
 import { FRAME } from '../lib/layout';
-import { anyValued } from '../lib/valueFooter';
+import { anyValued, runValueIn } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
 
 export default function ResultsPage({
@@ -350,7 +350,7 @@ export default function ResultsPage({
   // FX-104 (REQ-487, REQ-488): the Change run list reads the same all-runs totals the Start page reads: a value box per run and the all-runs number.
   const allRunsUrl = inspireDb && warehouseId && !embedded ? `/api/inspire/value/totals?${valueQuery(inspireDb, warehouseId)}` : '';
   const allTotals = useValueRead(apiFetch, allRunsUrl, valueTick);
-  const runValueOf = (sid) => (allTotals?.runs || []).find((r) => String(r.session_id) === String(sid))?.run_value || null;
+  const runValueOf = (sid) => runValueIn(allTotals, sid);
 
   const resultsDiscoveryType = results?.discovery_type || '';
   const feedbackBusiness = useMemo(() => {
