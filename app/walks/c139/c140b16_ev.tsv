@@ -46,7 +46,6 @@ D-TRIAGE	BLOCKED-AMR	none	none	coordinator triage decision with no source; REQ-2
 REQ-276	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/lib/ucPermissionErrors.js:73	frontend never writes a GRANT itself, the statements come only from the Permission Required payload; pinned by app/backend/test/c47pin_req276.test.js:25
 D-WHERE	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/pages/ImplementWizard.jsx:2764	the Apps list renders only when joined or no open choices
 D-FIT	BLOCKED-RUN	e1778eafdd8e77393bd25caaed744ac289bfee19	app/frontend/src/pages/ImplementWizard.jsx:2766	needs a 1280x800 live walk of REQ-002 Where it lives; the overflow-y-auto panel at this line is the Apps list, the place list panel itself was not located
-REQ-1050	BLOCKED-AMR	none	none	coordinator SELFWAKE sweep (REQ-0894), a process action with no source in app/; grep finds no code for it; owner must accept that it needs no code evidence
 REQ-1056	BLOCKED-AMR	none	none	coordinator SELFWAKE sweep (REQ-0894), a process action with no source in app/; grep finds no code for it; owner must accept that it needs no code evidence
 REQ-1072	BLOCKED-AMR	none	none	coordinator SELFWAKE sweep (REQ-0894), a process action with no source in app/; grep finds no code for it; owner must accept that it needs no code evidence
 REQ-1074	BLOCKED-AMR	none	none	coordinator SELFWAKE sweep (REQ-0894), a process action with no source in app/; grep finds no code for it; owner must accept that it needs no code evidence
