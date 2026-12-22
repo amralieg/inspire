@@ -47,6 +47,19 @@ def devbase_violations(beats):
             for b in beats for c in b.get('compares', []) if c.get('devbase') != b.get('devbase_quoted')]
 
 
+def next_beat_violations(beats):
+    out = []
+    ordered = sorted(beats, key=lambda b: b['at'])
+    for a, b in zip(ordered, ordered[1:]):
+        if not a.get('next_beat'):
+            out.append(f"{a['at']} named no next beat")
+        elif b['at'] > a['next_beat']:
+            out.append(f"{a['at']} promised a beat by {a['next_beat']}, next came {b['at']}")
+    if ordered and not ordered[-1].get('next_beat'):
+        out.append(f"{ordered[-1]['at']} named no next beat")
+    return out
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -73,6 +86,8 @@ def main(argv=None):
         bad += [f'REQ-1046 {v}' for v in burn_violations(load_beats(args.beats))]
     if args.beats:
         bad += [f'REQ-1051 {v}' for v in devbase_violations(load_beats(args.beats))]
+    if args.beats:
+        bad += [f'REQ-1055 {v}' for v in next_beat_violations(load_beats(args.beats))]
     for line in bad:
         print(line)
     return 1 if bad else 0

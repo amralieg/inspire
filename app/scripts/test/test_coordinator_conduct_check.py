@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -59,3 +59,14 @@ class Devbase(unittest.TestCase):
 
     def test_every_compare_on_the_quoted_run_passes(self):
         self.assertEqual(devbase_violations([{'at': 't', 'devbase_quoted': 'r1', 'compares': [{'id': 'c1', 'devbase': 'r1'}]}]), [])
+
+
+class NextBeat(unittest.TestCase):
+    def test_a_late_beat_is_flagged(self):
+        self.assertEqual(len(next_beat_violations([{'at': '2026-12-14T19:00Z', 'next_beat': '2026-12-14T19:15Z'}, {'at': '2026-12-14T19:30Z', 'next_beat': '2026-12-14T19:45Z'}])), 1)
+
+    def test_a_missing_next_beat_is_flagged(self):
+        self.assertEqual(len(next_beat_violations([{'at': '2026-12-14T19:00Z'}])), 1)
+
+    def test_beats_on_time_pass(self):
+        self.assertEqual(next_beat_violations([{'at': '2026-12-14T19:00Z', 'next_beat': '2026-12-14T19:15Z'}, {'at': '2026-12-14T19:15Z', 'next_beat': '2026-12-14T19:30Z'}]), [])
