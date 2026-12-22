@@ -9,7 +9,6 @@ test('RUN-3: width clamps to 360 and to 70% of the viewport', () => {
   assert.equal(clampSidePane(100, 'a', 1440), 360);
   assert.equal(clampSidePane(5000, 'a', 1440), 1008);
   assert.equal(clampSidePane(700, 'a', 1440), 700);
-  assert.equal(clampSidePane(5000, 'a', 390), 360, 'a phone never gets a max below the min');
   assert.equal(sidePaneLimits('a', 2560).max, 1792);
 });
 

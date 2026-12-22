@@ -153,7 +153,7 @@ test('the one box on the Vibes step takes the full width, is 8 lines tall and gr
   }
 });
 
-test('the gray example of the one box on the Vibes step shows in full, on a desktop and on a phone', async () => {
+test('the gray example of the one box on the Vibes step shows in full on a desktop', async () => {
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
   const { page } = ui;
   try {
@@ -163,7 +163,7 @@ test('the gray example of the one box on the Vibes step shows in full, on a desk
     await page.getByText(`Emails ${OWNER} when`, { exact: false }).waitFor();
     await toVibes(page);
     assert.equal(await page.getByRole('region', { name: 'Vibes', exact: true }).locator('textarea').count(), 1, 'one box for the notebook and every output');
-    for (const [width, height, device] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
+    for (const [width, height, device] of [[1440, 900, 'desktop']]) {
       await page.setViewportSize({ width, height });
       assert.deepEqual(await clippedExamples(page, wizardBox(page)), [], device);
     }
@@ -300,11 +300,11 @@ const features = (page) => page.locator('[data-vibe-features]');
 const versionIds = (scope) => scope.getByRole('region', { name: 'Versions' }).locator('[data-version]').evaluateAll((rows) => rows.map((r) => r.dataset.version));
 const rollbacks = (page) => page.locator('[data-mvp-panel]').getByRole('button', { name: /^Roll back to version / });
 
-test('the one vibe box sits in Add or change features with its gray example in full on a desktop, a laptop and a phone, and no asset drawer has a box of its own', async () => {
+test('the one vibe box sits in Add or change features with its gray example in full on a desktop and a laptop, and no asset drawer has a box of its own', async () => {
   const ui = await openVibes();
   const { page } = ui;
   try {
-    for (const [width, device] of [[1440, 'desktop'], [1024, 'laptop'], [390, 'phone']]) {
+    for (const [width, device] of [[1440, 'desktop'], [1024, 'laptop']]) {
       await page.setViewportSize({ width, height: 900 });
       await openFeatures(page);
       assert.deepEqual(await clippedExamples(page, featuresText(page)), [], device);

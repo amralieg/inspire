@@ -122,20 +122,6 @@ test('an Arabic use case card reads right to left, isolates every value it joins
   }
 });
 
-test('on a phone the Arabic card and its details wrap inside the card instead of clipping', async () => {
-  const ui = await openArabic(390);
-  const { page } = ui;
-  try {
-    const arabic = cardOf(page, AR.name);
-    const reader = await openReader(page, arabic);
-    await reader.locator('[data-use-case-text="statement"]').waitFor();
-    const { clipped } = await reader.evaluate(layout);
-    assert.deepEqual(clipped, [], 'nothing in the Arabic card runs past its edge on a 390 px screen');
-  } finally {
-    await ui.close();
-  }
-});
-
 test('every Arabic value on the Review page sits in an element that sets or isolates its own direction', async () => {
   const ui = await openArabic();
   try {

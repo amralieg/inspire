@@ -257,3 +257,31 @@ export function withoutTableRow(scopes, table, index) {
     return [name, { ...scope, rows: scope.rows.filter((_, i) => i !== index) }];
   }));
 }
+
+// The scopes after one write: the tables in updates replaced, the others kept as they are in `current`. A table with no rows left and
+// every column read goes back to a plain read. `fallbackNames(table)` gives the known column names of a table not in `namesFor`.
+export function mergeScopeUpdates(current, updates, namesFor = {}, fallbackNames = () => []) {
+  const changed = (name) => updates.some((u) => scopeKeyOf(u.table) === scopeKeyOf(name));
+  const next = Object.fromEntries(Object.entries(current).filter(([name]) => !changed(name)));
+  for (const { table, rows, columns: wanted } of updates) {
+    const entry = tableScopeOf(current, table);
+    const names = namesFor[table] || fallbackNames(table);
+    const columns = wanted || (entry ? normalizeTableScope(entry).columns : names);
+    const whole = names.length ? names.every((n) => columns.includes(n)) : !entry;
+    if (!rows.length && whole) continue;
+    next[table] = { columns: names.length ? names.filter((n) => columns.includes(n)) : columns, rows };
+  }
+  return next;
+}
+
+// Read for one column of one table: the table's columns with the column added or left out, and the row filters on a column that
+// is no longer read are dropped (a column Inspire does not read cannot be filtered).
+export function readUpdateIn(current, table, name, read, names) {
+  const entry = tableScopeOf(current, table);
+  const known = entry ? normalizeTableScope(entry).columns : names;
+  const columns = read ? [...new Set([...known, name])] : known.filter((c) => c !== name);
+  const rows = normalizeTableScope(entry).rows;
+  const kept = rows.filter((f) => columns.includes(f.column));
+  const dropped = rows.filter((f) => !columns.includes(f.column)).map((f) => f.column);
+  return { table, columns, rows: kept, dropped };
+}
