@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
+import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles, useCasesWithDocs } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import OverviewTable from './OverviewTable';
 import { isViewable } from '../../lib/docView';
@@ -80,7 +80,7 @@ function OverviewDocuments({
   useEffect(() => { focusRef.current?.scrollIntoView?.({ block: 'center' }); }, [assetFocus, artifactsRootFiles, artifactTree]);
   const files = sessionOwnFiles(artifactTreeFiles(artifactsRootFiles, artifactTree), selectedSessionId);
   const formats = overallDocsByFormat(files, allUseCases.map(trackingIdOf));
-  const withDocs = allUseCases.filter((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)));
+  const withDocs = useCasesWithDocs(allUseCases, docsMadeIds, files, trackingIdOf);
   return (
     <section data-overview-documents="" aria-label="Documents" className="min-w-0">
       {strategyDoc?.state === 'building' && <p data-strategy-doc-building="" className="mb-2 text-caption text-text-secondary"><BusyNote inline text="Building the strategy document" /></p>}

@@ -249,6 +249,9 @@ export const useCaseDocFiles = (files, useCaseId) => {
   return filesNewestFirst((Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && mine.test(String(f.name || ''))));
 };
 
+export const useCasesWithDocs = (useCases, madeIds, files, idOf) => (Array.isArray(useCases) ? useCases : [])
+  .filter((uc) => uc.docs_generated_at || madeIds.has(idOf(uc)) || useCaseDocFiles(files, idOf(uc)).length > 0);
+
 export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
   const own = (name) => ANY_INFOGRAPH.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
