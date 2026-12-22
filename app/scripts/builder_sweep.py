@@ -22,7 +22,8 @@ def action(builder, now):
 
 def line(builder, now):
     ago = int(now - float(builder.get("last_push") or 0))
-    return f"{builder.get('id')}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
+    tag = f" [{builder['req']} {builder.get('kind') or 'feature'}]" if builder.get("req") else ""
+    return f"{builder.get('id')}{tag}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
 
 
 def sweep(builders, now):
@@ -49,9 +50,6 @@ def main(argv=None):
     print(summary(builders, now))
     return 1 if any(action(b, now) for b in builders) else 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())
 
 
 def finished(builders, now):
@@ -191,3 +189,7 @@ def below_floor(builders, now, floor=6):
 
 def beat_has_milestones(beat):
     return bool(beat.get("milestones")) and all(m.get("date") for m in beat["milestones"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
