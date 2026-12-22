@@ -134,3 +134,15 @@ REQ-587a	CODED	906c0372d	app/backend/lib/scopeDomains.js:61	domain one word, sub
 REQ-589	CODED	fc4cfea1a	app/backend/lib/runPlans.js:537	run plan store, launcher queue and routes for Runs page
 REQ-590	CODED	f99de2c25	app/backend/server.js:3872	first_use_case_at reported per run
 REQ-591	CODED	6f024b2b7	app/agent/agent/inspire_lib.py:58120	use cases streamed as each record closes in batch
+REQ-227	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:19237	plain-words change text drops internal names, keeps qualified names
+D-NAMES	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:19237	fully qualified names kept exactly in change text
+REQ-234	CODED	e80ada8d6	app/frontend/src/components/Header.jsx:54	header shows the release tag from INSPIRE_RELEASE_TAG
+REQ-237	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_facts.py:1233	page wording is its title, never internal id
+REQ-239	CODED	e80ada8d6	app/frontend/src/lib/permissionBus.js:106	optional grant keyed by identity, shown once
+D-PERUSER	CODED	a0702cbcb	app/agent/agent/inspire_lib.py:71298	per-user App gets read+modify on settings sibling, result MODIFY decisions-only
+D-LABEL	CODED	207090a9a	app/agent/agent/inspire_lib.py:5817	names short plain phrases, technique and scope to subtitle
+REQ-258	CODED	5f3921cb1	app/agent/agent/inspire_lib.py:29811	same-name use cases told apart by subdomain or ordinal
+REQ-266	CODED	e80ada8d6	app/backend/lib/groupingProfile.js:497	whole-data single group wording for one-model fit
+REQ-283	CODED	5023844ca	app/frontend/src/lib/catalogList.js:63	whole catalogs kept separate from table picks
+D-OPTREAD	CODED	b2b4a8fc5	app/backend/implementRoutes.js:340	optional column-tag read degrades with warning, never raises dialog
+REQ-323	CODED	e80ada8d6	app/frontend/src/pages/ImplementPage.jsx:139	submitted build shows as queued at once
