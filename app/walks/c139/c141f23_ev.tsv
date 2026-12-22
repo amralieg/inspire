@@ -24,3 +24,4 @@ REQ-1045	BLOCKED	-	-	-	-	-	no product defect: ask is a governor milestone ("at l
 REQ-1074	BLOCKED	-	-	-	-	-	no product defect: ask is a SELFWAKE conduct/sweep instruction (coordinator behaviour), no code clause; not in RC2 scope
 REQ-1115	BLOCKED	-	-	-	-	-	coordinator handover record, no product path
 REQ-1083	BLOCKED	-	-	-	-	-	no product defect: ask is a coordinator GO ACK (conduct/status), no code clause; row already DONE in ledger; not in RC2 scope
+REQ-1126	BLOCKED	-	-	-	-	-	no product defect on dev: ask is a heartbeat/status note (REQ-421 does not reproduce, 72 passed); the leak-scan reports/ extension targets scratch/c73_fix616 only and no reports/ directory or scan root exists on this branch (app/scripts/leak_scan_ci.py scans a diff via an external scanner)
