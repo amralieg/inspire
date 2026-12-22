@@ -6,6 +6,9 @@ Public file: process and engineering rules only, no secrets, workspace or custom
 
 Read `app/docs/requirements/ledger.md` before any work. Its hand-off section lists every open row by area. Every change names the REQ row it serves; every new ask becomes a REQ row before you start it.
 
+## No GitHub billing (HARD, Amr, 22 Dec 2026, D-G43-12)
+GitHub Actions is turned off on every repo and stays off. Never run, dispatch, rerun or re-enable a workflow (`gh workflow run`, `gh run rerun`, the Actions API, a new or edited `.github/workflows` file), and never use Codespaces, Packages, LFS, larger runners, Copilot seats or any other GitHub feature that bills. Every CI run, suite, test run and walk runs on Databricks serverless in a `my-*` profile. GitHub is used only for git push, branches and pull requests. A brief, script or doc that says "run on CI" means Databricks serverless.
+
 ## 0. What this repo is
 
 - Root: `inspire_installer.py`, `README.md`, `LICENSE`, git dot files only.
@@ -42,7 +45,7 @@ Read `app/docs/requirements/ledger.md` before any work. Its hand-off section lis
 
 ## 3. How we test
 
-Four local suites, each with a same-command CI job.
+Four local suites; each also runs as the same command on Databricks serverless.
 
 | Suite | Where | Command |
 |---|---|---|
@@ -53,7 +56,7 @@ Four local suites, each with a same-command CI job.
 
 Installer changes also run `app/installer/test` (pytest).
 
-- **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on CI.
+- **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on Databricks serverless in a `my-*` profile, never GitHub Actions.
 - **Fail-pre, pass-post.** Each guard test has a must-fail case (planted bad input caught) and a must-keep case (good input passes). Prefer a test that runs the code path over a grep for a string.
 
 ### Notebook and generated files (after every merge and agent change)
