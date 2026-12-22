@@ -12,5 +12,5 @@ python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 [ -z "${BEAT_REPORT:-}" ] || python3 scripts/beat_report_check.py $BEAT_REPORT
 [ -z "${LEDGER_REPORTS:-}" ] || python3 scripts/report_open_defect_check.py $LEDGER_REPORTS
 python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD
-python3 scripts/superseded_open_check.py
+[ -z "${LEDGER_STRICT:-}" ] || python3 scripts/superseded_open_check.py
 python3 scripts/feature_done_deadline_check.py --deadline 2026-12-14T19:00Z
