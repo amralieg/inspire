@@ -71,3 +71,8 @@ def stall_violations(sessions, slots, now, features_on_dev, merge_by=None, silen
 def lookup_violations(batches):
     return [f"{b['id']}: {b['size']} lookups not sent as one scout call on haiku" for b in batches
             if b["size"] >= 3 and not (b.get("via") == "scout" and b.get("model") == "haiku" and b.get("calls") == 1)]
+
+
+def opus_misuse(sessions):
+    return [f"{s['id']}: on opus for {s.get('task')!r}, only gate-failed-twice is allowed" for s in sessions
+            if s.get("model") == "opus" and not str(s.get("task", "")).startswith("OPUS: gate-failed-twice")]
