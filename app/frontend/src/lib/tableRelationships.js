@@ -133,3 +133,5 @@ export const linkLabel = (side) => `${String(side.table).split('.').pop()}.${sid
 
 // A scope of thousands of tables can propose tens of thousands of name matches; drawing them all freezes the page.
 export const MAX_LINK_ROWS = 200;
+
+export const offeredPick = (pick, tables) => (pick && Array.isArray(tables) && tables.includes(pick) ? pick : '');
