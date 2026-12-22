@@ -144,3 +144,15 @@ REQ-397	CODED	7b83345f6	app/agent/agent/app_shell/web/src/Records.jsx:483	record
 REQ-405	CODED	fb12e4f50	app/backend/lib/modelAccess.js:183	planModelAccess checks the App SP's model access before any run
 REQ-408	CODED	8d2a3e097	app/backend/lib/accessRequest.js:332	access request widens to schema when most tables are needed
 REQ-427-status	CODED	a4599b87a	app/backend/lib/useCaseAssets.js:17	asset yes/no flags stay; DBU half withdrawn under REQ-459
+REQ-777	CODED	556ba1f13	app/frontend/src/components/ValueEditPanel.jsx:75	Edit panel: shows number and formula; Keep, add manually, Recalculate; test c33ValueEditPanel
+REQ-779	CODED	f199b84c1	app/frontend/src/components/ValueBox.jsx:87	value box uses score-box size; test req779ValueScoreBox.test.mjs
+REQ-781	CODED	8ca3bf98c	app/frontend/src/components/startWizard/StartWizard.jsx:287	wizard currency saved to draft, reused everywhere; test c36CurrencyPick
+REQ-783	CODED	35ea7809e	app/frontend/src/components/CurrencySelect.jsx:16	searchable currency picker with major currencies; test currencySelect.test.mjs
+REQ-785	CODED	338df7a80	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:85	stopNow lets user interrupt Classify and accept; test c35Classify.ui
+REQ-786	CODED	db605e58f	app/backend/lib/scopeClassify.js:89	unsure nodes left out over 100 tables; test d2ScopeClassify
+REQ-787	CODED	8ca3bf98c	app/frontend/src/lib/startWizard.js:60	step 1 has no budget text; only live-walk spec, no unit test
+REQ-788	CODED	8ca3bf98c	app/frontend/src/lib/startWizard.js:60	Your business is the first step; only live-walk spec, no unit test
+REQ-789	CODED	8ca3bf98c	app/frontend/src/components/startWizard/StartWizard.jsx:287	run currency set in wizard, shown in value dialog; test c36CurrencyPick
+REQ-791	CODED	db605e58f	app/backend/lib/scopeClassify.js:22	classify request capped at 45s under proxy limit; test c38d02Links
+REQ-793	CODED	5763ef680	app/backend/lib/launchDeadline.js:3	launch check bounded at 50s; test backend/test/c37bRunCheck.test.js
+REQ-797	CODED	11efd99c6	app/frontend/src/components/RequestSteps.jsx:5	exact steps shown when request cannot be sent; test c36Links2
