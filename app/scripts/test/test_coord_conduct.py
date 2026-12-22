@@ -194,3 +194,11 @@ class Cli1310(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["unclosed_finished"], ['b2'])
         self.assertNotIn("unclosed_finished", run_cli({})[1])
+
+
+class Cli1314(unittest.TestCase):
+    def test_cli_flags_status_unchecked(self):
+        rc, out = run_cli({'ci_checked': True, 'mvp_checked': False})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["status_unchecked"], ['MVP'])
+        self.assertNotIn("status_unchecked", run_cli({})[1])
