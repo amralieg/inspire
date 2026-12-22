@@ -187,3 +187,7 @@ def due_line(req, due, now):
 
 def below_floor(builders, now, floor=6):
     return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+
+
+def beat_has_milestones(beat):
+    return bool(beat.get("milestones")) and all(m.get("date") for m in beat["milestones"])
