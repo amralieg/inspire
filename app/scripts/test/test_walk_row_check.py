@@ -77,5 +77,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)', state="DONE")))
 
 
+    def test_relay_id_without_public_row_flagged_and_kept(self):
+        self.assertIn("relay-id-without-public-row", self.names(ledger("REQ-1203", 'walkc47 WAITING; REQ-C47-004 has no public ledger row')))
+        self.assertNotIn("relay-id-without-public-row", self.names(ledger("REQ-1203", 'walkc47 REQ-C47-004 has a ledger row')))
+        self.assertNotIn("relay-id-without-public-row", self.names(ledger("REQ-1203", 'walkc47 WAITING; REQ-C47-004 has no public ledger row', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()
