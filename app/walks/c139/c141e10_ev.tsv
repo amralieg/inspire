@@ -1,8 +1,32 @@
-REQ-AUD-08	CODED	1d5a0c378	app/frontend/src/lib/implementControl.js:212	Card links live deployed App when newest build is not live
-REQ-AUD-13	CODED	ddf99411e	app/agent/agent/inspire_lib.py:74575	Run writes diagnostics zip beside notebook, prints run guide
-REQ-1127	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1454	Coordination log entry, no product behaviour; decide: mark OUT
-REQ-1130	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1457	Coordination log entry, no product behaviour; decide: mark OUT
-REQ-1132	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1459	Coordination log entry, no product behaviour; decide: mark OUT
-REQ-1133	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1460	Coordination log entry, no product behaviour; decide: mark OUT
-REQ-1134	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1461	Coordination log entry, no product behaviour; decide: mark OUT
-REQ-1136	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1463	Coordination log entry, no product behaviour; decide: mark OUT
+REQ-AUD-08	CODED	1d5a0c378	app/frontend/src/lib/implementControl.js:212	Card links live deployed App when newest build is live
+REQ-AUD-13	CODED	ddf99411e5809a09f73a0a95273b9d6b8cb4a993	app/agent/agent/inspire_lib.py:74581	Run writes diagnostics zip beside notebook
+REQ-1127	CODED	bcc7db9508f83aeb6ff0cd414df9a48b7c07addc	app/scripts/serverless_ci.py:328	Gate resubmits INTERNAL_ERROR runs
+REQ-1130	CODED	555c196d7b21a4e06bff923359ebe269b9a87952	app/scripts/live_walk/fixture.mjs:51	Walk fixture is a schema in existing catalog
+REQ-1132	CODED	bcc7db9508f83aeb6ff0cd414df9a48b7c07addc	app/scripts/serverless_ci.py:333	Gate cancels and relaunches stalled runs
+REQ-1133	CODED	0bcdf1c3d2c9544f351a5f15ded9b9178aff7801	app/scripts/serverless_ci.py:359	Full green gate prints MERGE-READY
+REQ-1134	CODED	ea09f73ad3900c1cadbdba3029b35d0f3f02a4e1	app/scripts/live_walk/rowwalk.mjs:56	Row walks wait for Discover run
+REQ-1136	CODED	4827044daaf734874bbd76ef965c21671a3f157f	app/scripts/serverless_ci.py:281	Gate refuses submit when spend guard trips
+REQ-1274	CODED	b201eb4a6cba1831e6b10e7edcdca2723f3b993b	app/scripts/serverless_ci.py:291	Gate refills runs up to max live
+REQ-1275	CODED	abd36826ab2b24510522d7040c607299671678fd	app/scripts/serverless_ci.py:317	Gate prints GO-ACK on start
+REQ-1276	CODED	2dfa9057a22472d607d93ea4ac179ad5e02ac3d9	app/scripts/serverless_ci.py:357	Partial gate prints FULL-CI-OWED
+REQ-1277	CODED	2eb466a5a62a2f1ae797b821177caec5b5c496a9	app/scripts/serverless_ci.py:344	Gate prints WAITING while queued
+REQ-1280	CODED	058202b96332366284914976609ae4498f719609	app/scripts/serverless_ci.py:341	Gate prints periodic HEARTBEAT
+REQ-1281	CODED	79462e19a686cfb29659674e98ae240f9d795d87	app/scripts/serverless_ci.py:354	Gate prints STATUS with cause
+REQ-793	CODED	bf0c5f7a1ea621a11835f30ab5901485a5465062	app/scripts/live_walk/fixture.mjs:61	Live walk builds thousands of scale tables
+REQ-797	CODED	0ba7631811021195d3998bc22d6bbf3b8b864ee1	app/frontend/src/lib/accessRequestText.js:93	Blocked new tab shows exact step
+REQ-798	CODED	eb77c73961ac0380b1a1347cf875bad6aba0e834	app/agent/agent/app_shell/server/shell_core.py:674	Request page URL ends with action
+REQ-799	CODED	9dd3962c62b2324ed8c0eaa662696d8dcfa4a475	app/frontend/src/lib/accessRequestText.js:97	Row Try again affects only that row
+REQ-0852	CODED	54469bb427d58dd38f449143b665b2148bb1cc58	app/agent/agent/inspire_lib.py:24919	App requirements.txt holds exact packages
+REQ-1042	CODED	cf16962111e4bb47936603149e0cd4b111ad0285	app/scripts/reports_catalog_guard.py:13	Guard script fails on reports catalog violation
+REQ-1478	CODED	dec03cff354046af36281a6d0f8068b3c38f679a	app/backend/lib/matchRoutes.js:43	Match launch refuses a run with no plan
+REQ-1479	CODED	af7070c0bfd1327f71d350ce6f5fa294f35522c0	app/scripts/live_walk/owned_cleanup.py:81	Failed scratch App delete no longer hides
+REQ-1481	CODED	6e393359ce32ebbfbede6a327b39ba953bf117ee	app/agent/agent/inspire_lib.py:64771	Formula problem checks run in implement review
+REQ-1482	CODED	8755ebb3b92d9e9c01c297b52dc67cec721644d4	app/agent/agent/inspire_lib.py:23495	Exit call counts as guard in implement checks
+REQ-1483	CODED	71da3a8078869c29a7fe9e88ad840756473dcd74	app/agent/agent/app_shell/result_history.txt:4656	Result history records the run outcome
+REQ-1484	CODED	f61204ab9a72ef5879b9919224b81f6413f62b61	app/frontend/src/lib/runPlanner.js:231	Plan domain name is schema-safe
+REQ-557	CODED	8b16fbea2a1a39d617a22d87e666808dd274932e	app/agent/agent/inspire_lib.py:56	Name tag decodes html entities before encoding
+REQ-594c	CODED	42bc48e033f47a0c314847c245566d720644874f	app/frontend/src/lib/valueAdjustments.js:17	Starter items for impact, brand, external factor
+REQ-594e	CODED	93dc53b4b599f51114abf58e3a844b62ce2d7b37	app/frontend/src/components/CalculateValueDialog.jsx:310	Terms tick gates Accept and save in code
+REQ-595d	CODED	70e855901d0c632ee909be67631e3aa377d16d4f	app/frontend/src/lib/issues.js:10	Issue link capped under URL limit
+REQ-0937	CODED	52701a73325bad1925e2ae7d4fe4d4e1acdb0d25	app/scripts/evidence_machine_guard.py:10	Guard flags counting evidence run off serverless
+REQ-0972	CODED	fd42a13375093abd95eba35a4d7dddb1c7564a21	app/scripts/amr_asks_guard.py:11	Guard flags grant asks lacking exact checks
