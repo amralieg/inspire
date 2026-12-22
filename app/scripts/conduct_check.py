@@ -119,3 +119,22 @@ def checkpoint_gaps(post, posted_min, deadline_min):
     gaps = [k for k in ("features_done_of_463", "rc_eta") if not post.get(k)]
     return gaps + (["late"] if posted_min > deadline_min else [])
 
+
+
+def main(argv=None):
+    data = json.load(open((argv or sys.argv[1:])[0]))
+    bad = []
+    if opus_over_cap(data.get("opus_per_h", 0)):
+        bad.append("opus spend over cap")
+    if notes_stale(data.get("last_beat_min", 0), data.get("now_min", 0)):
+        bad.append("notes beat stale")
+    if untriaged(data.get("failures", []), data.get("triage", {})):
+        bad.append("failure without fix or defect")
+    if haiku_gap(data.get("lookup_batches", []), set(data.get("scout_batches", []))):
+        bad.append("lookup batch not sent to scout")
+    print("\n".join(bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
