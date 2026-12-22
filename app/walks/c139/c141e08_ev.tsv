@@ -35,3 +35,7 @@ REQ-1129	BLOCKED-AMR	-	-	walk status relay, ledger names it a duplicate of REQ-1
 REQ-1131	BLOCKED-AMR	-	-	walk status relay, ledger marks it a duplicate of REQ-1162 and others, no repo code in the row itself; owner decides to mark the row OUT or SUPERSEDED as non-code
 REQ-1135	BLOCKED-AMR	-	-	walk status relay, ledger names the cause as walk setup (service principal lacked BROWSE on the scratch catalog) and a duplicate of REQ-1162, not product code; owner decides to mark the row OUT or SUPERSEDED as non-code
 REQ-1142	BLOCKED-AMR	-	-	ledger records the 403 as a walk fixture grant (persona lacked SELECT), not a code defect, so no source line implements it; owner decides to mark the row OUT or SUPERSEDED as non-code
+REQ-020	CODED	87546a08c8ec0923193966cea3d7f682dda17483	app/frontend/src/lib/useCaseArchive.js:24	toggledArchive flips a use case between Active and Archived and persists it, called from ResultsPage.jsx; storage is browser localStorage, not shared server state
+REQ-016	OPEN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	only a Take the tour menu item inside the avatar menu exists, not a tour icon beside the user name; not built because the session is past its time budget (hook 2049s of 1800s), input missing is time
+REQ-018	OPEN	-	-	tour text in business terms not located in source and not built; session past its time budget, input missing is time
+REQ-021	BLOCKED-AMR	-	-	ledger says SUPERSEDED by REQ-119 (Data Filters wizard); owner decides to mark the row SUPERSEDED
