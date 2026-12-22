@@ -1,0 +1,9 @@
+REQ-365	CODED	5023844ca	app/frontend/src/pages/LaunchPage.jsx:898	applyForm of the picked profile; fail-first checked by mutation; live installed-build walk still pending
+REQ-366	CODED	89804749b	app/frontend/src/pages/ChoosePage.jsx:667	Download profile action on each Start run; mutation-checked; live walk pending
+REQ-370	CODED	5023844ca	app/backend/lib/dataManagement.js:48	column search with no table cap; one metric-view line at DataManagement.jsx:16; only part 1 re-tested; live walk pending
+REQ-371	CODED	5023844ca	app/frontend/src/components/RelationshipsSection.jsx:197	Source/Target lists, Link opens column dialog; mutation-checked; live walk pending
+REQ-372	CODED	5023844ca	app/frontend/src/components/DataFilters.jsx:68	Row filter and Load groups per column row; mutation-checked; live walk pending
+REQ-376	CODED	5023844ca	app/frontend/src/components/RelationshipsSection.jsx:206	one Link click adds the pair, no Add link or Done; mutation-checked; live walk pending
+REQ-355	CODED	5023844ca	app/frontend/src/lib/implementWizard.js:3349	queued flag shows queued until the run starts; unit mutation-checked; live walk pending
+REQ-356	CODED	5023844ca	app/frontend/src/lib/mvpProgress.js:306	progress skips a superseded version; mutation-checked; live walk pending
+REQ-375	CODED	5023844ca	app/frontend/src/pages/ImplementPage.jsx:1167	drawer closes when a build is queued; covered by implementTower.ui.test.mjs:585 (mutation-checked); live walk pending
