@@ -85,7 +85,7 @@ const IMPLEMENT_PART_STATES = ['ready', 'ready_with_warnings', 'failed'];
 const IMPLEMENT_OUTPUT_OPTIONS = {
   dashboard: ['dashboard_name', 'dashboard_filters', 'dashboard_vibes', 'inspire_url'],
   genie_space: ['genie_space_name', 'genie_questions', 'genie_space_vibes'],
-  app: ['app_purpose', 'app_access', 'app_look', 'app_options', 'app_backend', 'app_vibes', 'app_owners', 'app_charts', 'app_pages',
+  app: ['app_purpose', 'app_access', 'app_look', 'app_options', 'app_landing', 'app_backend', 'app_vibes', 'app_owners', 'app_charts', 'app_pages',
     'app_warehouse_id', 'inspire_url'],
   alert: ['alert_name', 'alert_tiers', 'alert_operator', 'alert_threshold', 'alert_threshold_basis', 'alert_condition_text',
     'alert_recipients', 'alert_destinations', 'alert_vibes'],
@@ -601,6 +601,7 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
     app_access: app.access,
     app_look: app.look,
     app_options: app.options,
+    app_landing: app.landing,
     app_backend: app.backend,
     app_placement: app.placement,
     ...(app.charts ? { app_charts: app.charts } : {}),
@@ -1243,7 +1244,7 @@ function appSettings(outputs, on, shell, errors, legacyAccess = '', experience =
   if (placement === null || (placement && !IMPLEMENT_APP_PLACEMENTS.includes(placement))) {
     errors.push(`${IMPLEMENT_APP_PLACEMENT_CHOICE}, not ${shownValue(outputs.app_placement)}`);
   }
-  return { access: catalog.auths.includes(access) ? access : '', look, options, backend: catalog.backends.includes(backend) ? backend : fallback,
+  return { access: catalog.auths.includes(access) ? access : '', look, options, landing: appLandingOf(experience), backend: catalog.backends.includes(backend) ? backend : fallback,
     ...(charts ? { charts } : {}), ...(pages ? { pages } : {}), placement: IMPLEMENT_APP_PLACEMENTS.includes(placement) ? placement : '' };
 }
 
@@ -2144,6 +2145,9 @@ function runPagesView(pages, { who = '', stateOf = null } = {}) {
 function runPagesServed(pages) {
   return (pages || []).filter((p) => p.kind === IMPLEMENT_APP_INSIDE && !p.conflict);
 }
+
+// The page a built App opens on (REQ-393): the dashboard for every experience; the Agent page has no nav item, landing or deep link in a built App.
+const appLandingOf = () => 'dashboard';
 
 // The experience a live App already has: its stored choice, or the classic (ui) App when the build never saved one.
 function appExperienceOf(specJson) {
@@ -4259,6 +4263,7 @@ module.exports = {
   builtTextOf,
   latestBuiltRowsSql,
   appExperienceOf,
+  appLandingOf,
   IMPLEMENT_OUTPUTS,
   IMPLEMENT_OUTPUT_LABELS,
   implementNotebookOnlyRow,

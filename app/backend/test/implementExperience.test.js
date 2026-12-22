@@ -66,3 +66,11 @@ test('changing the experience of an App is an outputs change', () => {
   assert.ok(I.classifyImplementChange(app('ui'), app('agentic')).includes('outputs'));
   assert.ok(I.classifyImplementChange(app('ui'), app('both')).includes('outputs'));
 });
+
+test('REQ-393: a built App of every experience opens on the dashboard, never on the Agent page', () => {
+  for (const experience of ['agentic', 'ui', 'both']) {
+    const { spec } = I.validateImplementSpec({ ...BASE, outputs: { ...BASE.outputs, app_options: { experience } } });
+    assert.equal(spec.outputs.app_landing, 'dashboard', experience);
+    assert.equal(I.appLandingOf(experience), 'dashboard');
+  }
+});
