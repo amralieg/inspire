@@ -169,3 +169,8 @@ class CoordConductCheck(unittest.TestCase):
         found = violations({"handoff": {"required": True, "successor": "c87"}})
         self.assertEqual(sum("REQ-1323" in v for v in found), 2)
         self.assertEqual(violations({"handoff": {"required": True, "successor": "c87", "children_archived": True, "relays_forwarded": True}}), [])
+
+    def test_req1327_blocked_relay_names_cause_and_recipient(self):
+        self.assertTrue(any("REQ-1327" in v for v in violations({"reports": [dict(self.FULL, status="blocked", cause=None)]})))
+        self.assertTrue(any("REQ-1327" in v for v in violations({"reports": [dict(self.FULL, status="blocked", relayed_to=None)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="blocked")]}), [])
