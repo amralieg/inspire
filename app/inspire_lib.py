@@ -71702,7 +71702,9 @@ class JobLauncher:
                 self.spark.sql(scope_view_restore_sql(view, text))
             ran, permissions = [], context.setdefault("permissions", [])
             if implement_app_access_of(context["spec"]["outputs"], host) == "user":
-                self._implement_app_audience_grants(app_name, views, reasons, permissions, ran)
+                _audience, problems = self._implement_app_audience_grants(app_name, views, reasons, permissions, ran)
+                if problems:
+                    raise RuntimeError(problems[0])
             else:
                 client_id = str((self._implement_api("GET", f"/api/2.0/apps/{app_name}") or {}).get("service_principal_client_id") or "")
                 denied = self._implement_app_principal_grants(client_id, views, reasons, ran) if client_id else []
