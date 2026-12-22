@@ -56,3 +56,10 @@ if __name__ == "__main__":
 
 def finished(builders, now):
     return [b["id"] for b in builders if status(b, now) in ("DONE", "BLOCKED", "WAITING")]
+
+
+LIVE_TARGET = 14
+
+
+def open_slots(builders, now, target=LIVE_TARGET):
+    return max(0, target - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
