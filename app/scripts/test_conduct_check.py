@@ -159,3 +159,13 @@ def test_walk_grant_or_overlapping_discover_flagged_dwalk():
         {"kind": "walk_action", "id": "c", "action": "discover_schema", "discover_running": False},
     ]
     assert cc.walk_scope_violations(events) == ["a", "b"]
+
+
+def test_install_on_third_app_flagged_dtest14():
+    events = [
+        {"kind": "install", "id": "1", "app": "a"},
+        {"kind": "install", "id": "2", "app": "b"},
+        {"kind": "install", "id": "3", "app": "a"},
+        {"kind": "install", "id": "4", "app": "c"},
+    ]
+    assert cc.extra_scratch_apps(events) == ["4"]
