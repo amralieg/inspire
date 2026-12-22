@@ -676,7 +676,7 @@ function registerImplementRoutes(app, deps) {
       }
 
       const refused = await U.runReadRefusal(dbFetch, req, { tables: await useCasesTables(req, warehouse_id, catalog, schema, sidStr, safeIds) });
-      if (refused) return PM_ERROR.sendFailure(res, refused.status, refused.message, { unreadable: refused.unreadable });
+      if (refused) return PM_ERROR.sendFailure(res, refused.status, refused.message, { unreadable: refused.unreadable, request: refused.request, permissions: refused.permissions });
 
       // REQ-578: the Databricks AI notebook is the Implement output "notebook": one Implement version per use case, built by the Implement job.
       const person = await personOf(req);
@@ -1297,7 +1297,7 @@ function registerImplementRoutes(app, deps) {
       ? Object.assign(I.badRequest(sourced.app_unreadable.text, 409), { details: { missing_tables: sourced.missing, app_unreadable: sourced.app_unreadable } })
       : blocking.length
         ? Object.assign(I.badRequest(I.missingTablesMessage(blocking), 409), { details: { missing_tables: blocking, app_unreadable: null } })
-        : unreadableOf(spec, useCase, reads);
+        : unreadableOf(req, spec, useCase, reads);
     return { refusal, reads, app_unreadable: sourced.app_unreadable || null, sample_copies: sourced.sample_copies || [] };
   }
 
@@ -1311,12 +1311,12 @@ function registerImplementRoutes(app, deps) {
     return refills || ['genie_space', 'app', 'alert'].some((name) => spec?.outputs?.[name] === true) || !I.previousBuilt(history);
   }
 
-  function unreadableOf(spec, useCase, reads) {
-    if (reads.refusal) return unreadableRefusal(reads.refusal.message, reads.refusal.status, reads.refusal.unreadable);
+  function unreadableOf(req, spec, useCase, reads) {
+    if (reads.refusal) return unreadableRefusal(reads.refusal.message, reads.refusal.status, reads.refusal.unreadable, reads.refusal);
     const gone = new Set(reads.skipped.map((t) => t.toLowerCase()));
     const picks = I.sourcePicks(spec, I.useCaseTables(useCase)).filter((p) => gone.has(p.chosen.toLowerCase()));
     const main = picks.find((p) => p.original.toLowerCase() === I.primaryTableOf(useCase).toLowerCase());
-    return main ? unreadableRefusal(`${U.runUnreadableTablesText([main.chosen])}. It is the primary table, so Inspire cannot build without it.`, 403, [main.chosen]) : null;
+    return main ? unreadableRefusal(`${U.runUnreadableTablesText([main.chosen])}. It is the primary table, so Inspire cannot build without it.`, 403, [main.chosen], U.readPermissions(req, [main.chosen])) : null;
   }
 
   async function preflightOf(req, res) {
@@ -1838,9 +1838,9 @@ function registerImplementRoutes(app, deps) {
     return { spec: String(kept.vibes ?? '').trim() ? { ...kept, ...(previous ? { vibe_previous: previous } : {}) } : kept, warning };
   }
 
-  function unreadableRefusal(message, status, unreadable) {
+  function unreadableRefusal(message, status, unreadable, { request, permissions } = {}) {
     const err = I.badRequest(message, status);
-    err.details = { unreadable };
+    err.details = { unreadable, ...(request ? { request } : {}), ...(permissions ? { permissions } : {}) };
     return err;
   }
 
@@ -1859,7 +1859,7 @@ function registerImplementRoutes(app, deps) {
 
   async function refuseUnreadableSources(req, spec, useCase) {
     const refused = await U.runReadRefusal(dbFetch, req, { tables: I.sourceTables(spec, I.useCaseTables(useCase)) });
-    if (refused) throw unreadableRefusal(refused.message, refused.status, refused.unreadable);
+    if (refused) throw unreadableRefusal(refused.message, refused.status, refused.unreadable, refused);
   }
 
   async function dropUnreadableSources(req, spec, useCase, reads) {
