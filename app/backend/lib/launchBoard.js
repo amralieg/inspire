@@ -5,7 +5,7 @@
 const crypto = require('node:crypto');
 const RP = require('./routePolicy');
 
-const LAUNCH_ANSWER_MS = 8000;
+const LAUNCH_ANSWER_MS = 2500; // REQ-1217: under the 3000 ms answer bar
 const LAUNCH_KEEP_MS = 30 * 60 * 1000;
 const STARTING_TEXT = 'go/inspire is still starting your run: the workspace is slow to answer. This page keeps checking, and nothing needs to be pressed again.';
 
