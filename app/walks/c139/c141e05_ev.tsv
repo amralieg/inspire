@@ -132,3 +132,15 @@ REQ-456/458-status	CODED	a0702cbcb	app/installer/inspire_setup.py:1723	installer
 REQ-457/453-status	CODED	06fe82747	app/frontend/src/pages/ImplementPage.jsx:525	measure step opens the value wizard from Build wizard
 REQ-460-status	CODED	b89ceae12	app/frontend/src/pages/ImplementPage.jsx:2054	uninstall confirm names use cases sharing the App
 REQ-488	CODED	4512f59e1	app/frontend/src/pages/RunsPage.jsx:81	each run card shows red-themed run value box
+REQ-1541	BLOCKED-RUN	-	app/frontend/src/components/valueWizard/StepQuestion.jsx:5	wireframe gate REQ-1542 unmet; no frontend node_modules to run fail-first UI test
+REQ-1542	BLOCKED-RUN	-	app/frontend/src/components/valueWizard/StepQuestion.jsx:5	needs Amr to choose a wireframe before any build; no code can satisfy
+REQ-1545	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	ask sentence cut off; no clause to implement
+REQ-1554	BLOCKED-RUN	-	app/frontend/src/components/value/StepMacro.jsx:271	wireframe gate REQ-1542 unmet; no frontend toolchain for fail-first walk
+REQ-180	CODED	e80ada8d6	app/backend/lib/inspireImplement.js:2381	pickedTableError names the picked table, not the information_schema view
+REQ-303	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:452	REQ-512 later asks full width; narrow Start page contradicts it
+REQ-304	CODED	530cc2f82	app/frontend/src/pages/ChoosePage.jsx:514	demo on its own row, not beside No data/Generated data
+REQ-392	CODED	78804977a	app/agent/agent/app_shell/web/src/Layouts.jsx:25	section list has no agent entry in any experience
+REQ-397	CODED	7b83345f6	app/agent/agent/app_shell/web/src/Records.jsx:483	record panel simplified to one primary action plus More menu
+REQ-405	CODED	fb12e4f50	app/backend/lib/modelAccess.js:183	planModelAccess checks the App SP's model access before any run
+REQ-408	CODED	8d2a3e097	app/backend/lib/accessRequest.js:332	access request widens to schema when most tables are needed
+REQ-427-status	CODED	a4599b87a	app/backend/lib/useCaseAssets.js:17	asset yes/no flags stay; DBU half withdrawn under REQ-459
