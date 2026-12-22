@@ -2,7 +2,7 @@ REQ-1010	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1332	Owner decision: coor
 REQ-1011	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1333	Owner decision: merge-policy directive (quote the same red from a dev CI run); no code enforces it (premerge-check.sh does not); mark OUT or approve a merge gate
 REQ-1013	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1335	Owner decision: walk-brief and ledger-flip directive for coordinators; no tooling implements it; mark OUT or approve building it
 REQ-1015	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1337	Owner decision: coordinator SELFWAKE sweep directive, no product code implements it; mark OUT (process rule)
-REQ-1017	CODED	634c234e2	app/frontend/src/components/MvpValuePanel.jsx:35	Upgwalk fix 634c234e2 (with 3c26e58cc and 7fdcccf25) is on origin/dev; line 35 is the status rule that follows saved answers when totals say none
+REQ-1017	CODED	3737947c50afd87e92bfc5509f0a7a8c1ef8b219	app/scripts/conduct_check.py:304	SELFCHECK REQ-1017 a,b,c,d=yes; main loop runs CHECKS, flags unmet merge deadlines
 REQ-1020	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1342	Owner decision: coordinator staffing rule (no 7th builder), no code; mark OUT (process rule)
 REQ-1022	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1344	Owner decision: coordinator SELFWAKE sweep directive, no product code implements it; mark OUT (process rule)
 REQ-1023	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1345	Owner decision: coordinator SELFWAKE sweep directive, no product code implements it; mark OUT (process rule)
