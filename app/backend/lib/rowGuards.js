@@ -4,4 +4,16 @@ const lifecycleLeftovers = (before, after) => {
   return after.filter((r) => !keep.has(r) && r.running !== false).map((r) => r.id || r).sort();
 };
 
-module.exports = { lifecycleLeftovers };
+
+const moneyByCurrency = (rows) => rows.reduce((acc, r) => {
+  if (r.amount == null || !r.currency) return acc;
+  acc[r.currency] = (acc[r.currency] || 0) + Number(r.amount);
+  return acc;
+}, {});
+const moneyReconciles = (appRows, genieByCurrency) => {
+  const app = moneyByCurrency(appRows);
+  const keys = new Set([...Object.keys(app), ...Object.keys(genieByCurrency)]);
+  return [...keys].every((k) => Math.abs((app[k] || 0) - (genieByCurrency[k] || 0)) < 0.005);
+};
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles };
