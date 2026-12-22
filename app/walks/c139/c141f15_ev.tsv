@@ -1,12 +1,14 @@
-REQ-1219	CODED	7bfaa0cc836eb1e35c718294a6cfd10a080f6378	app/scripts/coord_status.py:176	hand-off flag at 5 compactions or $300
-REQ-1220	CODED	8636a00a9274ceedb19af55d342f8b9fb4ad7efb	app/scripts/coord_status.py:180	rollover beat names successor, RECEIVED, GO
-REQ-1221	CODED	887d1fb4ac098b5bcaab481d119f6ac91d5cd731	app/scripts/coord_status.py:189	takeover must cover builders, watcher, queue, merge
-REQ-1247	CODED	ff4ed913dee8f6d4cf4f04273c2eed0e697f5393	app/scripts/coord_status.py:193	flags governance messages lacking a GO ACK
-REQ-1248	CODED	9fc4359692e961eb18928f03644db3fafac70591	app/scripts/coord_status.py:197	keeps live sessions, closes ones that cannot prove alive
-REQ-1251	CODED	6c209753fb549105321139e67a8dd9f266e94c66	app/scripts/coord_status.py:201	flags missed refill, beat, re-plan, reply deadlines
-REQ-1263	CODED	96c11ea48d86007c97184335c1042a8adb1be50f	app/scripts/coord_status.py:214	refill dispatches queued walks to target unless load over
-REQ-1266	CODED	d49d841faa61eeefa1e5ca2106e5376d1286f513	app/scripts/coord_status.py:220	queues reviewed builds for merge, holds dispatch on load
-REQ-1268	CODED	3cc059849972e4bc7aec1d1f2adb8fea06c1b8b9	app/scripts/coord_status.py:224	unchanged beat is one hold-dispatch line
-REQ-1271	CODED	e7e94d2881903bd3baf94c6cdcc85d7265734d66	app/scripts/coord_status.py:230	received handoff yields send GO, delete old crons
-REQ-1272	CODED	f720c2b4db71a146312e466e53aee62cbce541cb	app/scripts/coord_status.py:236	handover complete only after ACK, crons gone, takeover
-REQ-1273	CODED	60b7acd035cb4c2f0be44ddacc7e91bc7a15fffc	app/scripts/coord_status.py:240	WAITING reports relayed to current coordinator
+SKIP REQ-1219 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1220 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1221 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1247 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1248 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1251 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1263 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1266 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1268 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1271 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1272 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1273 DONE (Very Low, deferred D-G46-7)
+REQ-541	CODED	010d343fc062a527b36d831c0ec6e7c07532c9ca	app/agent/agent/app_shell/web/src/viz/motion.js:55	count-up shows the value, not 0, when target is not numeric
+REQ-545	BLOCKED-RUN	none	app/frontend/src/pages/ImplementPage.jsx:100	no gap found; fail-first needs playwright UI test, unavailable here
