@@ -128,3 +128,11 @@ REQ-AUD-12	CODED	1f4566548	app/frontend/src/components/ValueTotalsPanel.jsx:283	
 REQ-0842	CODED	80416f620	app/scripts/conduct_check.py:238	flags strike lanes missing dev by deadline, unclosed coordinators
 D-aws-03	CODED	02a25bc90	app/backend/lib/inspireJobParams.js:390	job tag list joined with space, a valid tag character
 D-aws-05	CODED	36d80018b	app/backend/implementRoutes.js:3058	value review asks with 4000 token JSON budget
+REQ-1173	CODED	415a1b7fb	app/scripts/conduct_check.py:249	flags script-fault walk reports with no rebuild
+REQ-1176	CODED	63d46f59c	app/scripts/conduct_check.py:255	flags rows closed without ci, rebase, merge and walk
+REQ-1178	CODED	28e4ad366	app/scripts/conduct_check.py:268	flags closes lacking ui ci and two viewports
+REQ-1302	CODED	e908b736f	app/scripts/conduct_check.py:281	flags merge done without green ci
+REQ-1305	CODED	14089e610	app/scripts/conduct_check.py:286	flags fixed walks never rerun
+REQ-1308	CODED	742369ca8	app/scripts/conduct_check.py:292	flags waiting runs with no result
+REQ-1309	CODED	864c0846d	app/scripts/conduct_check.py:298	flags relays while install still pending
+REQ-129	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5755	FIRED line counts carried at generation before repair
