@@ -171,6 +171,7 @@ export async function wheelToEnd(page, region, last, name, over = null) {
   const shown = (s) => s.bottom <= s.floor + 2 && s.bottom > s.boxTop && s.hit;
   let seen = await look();
   for (let i = 0; i < 40 && !shown(seen); i += 1) {
+    await ensureAim(page, region, over);
     await page.mouse.wheel(0, 300);
     await frames(page);
     const next = await look();
