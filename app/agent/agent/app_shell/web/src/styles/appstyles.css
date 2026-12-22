@@ -18,3 +18,9 @@ html[data-theme="light"] .app[data-app-style="answer"] { --bg: #f7f8fb; }
 /* The rail's active item reads --hue-bg, which the rail sets inline, so dark styles set its colours on the item itself. */
 .app[data-app-style="cockpit"] .nav-i.is-on, .app[data-app-style="graph"] .nav-i.is-on, .app[data-app-style="agent"] .nav-i.is-on { background: var(--well); border-color: #4c7bb8; color: var(--ink); }
 .app[data-app-style="cockpit"] .nav-i.is-on b, .app[data-app-style="graph"] .nav-i.is-on b, .app[data-app-style="agent"] .nav-i.is-on b { color: var(--ink); }
+.ph[data-app-head="masthead"] { border-bottom: 3px double var(--line); padding-bottom: 10px; }
+.ph[data-app-head="masthead"] h1 { font-family: Georgia, 'Times New Roman', serif; letter-spacing: -.01em; }
+.ph[data-app-head="band"] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.ph[data-app-head="band"] .ph-kicker { color: var(--brand-ink); }
+.ph[data-app-head="compact"] { padding-block: 6px; }
+.ph[data-app-head="compact"] h1 { font-size: 1.15em; }

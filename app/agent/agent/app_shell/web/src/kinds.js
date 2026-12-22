@@ -38,6 +38,12 @@ export function styleOfPage(page) {
 
 export const kickerOfPage = (page) => styleOfPage(page)?.label || '';
 
+const HEAD_OF_THEME = { paper: 'masthead', dark: 'band', dense: 'compact', sheet: 'compact', board: 'compact', client: 'plain', lab: 'plain', map: 'plain', flow: 'plain', chat: 'plain' };
+export const headOfPage = (page) => {
+  const style = styleOfPage(page);
+  return style ? HEAD_OF_THEME[style.theme] || 'plain' : '';
+};
+
 // Moves the sections a style leads with to the top of the first screen, in the style's order. The rest keep the layout's order.
 export function leadSections(style, sections, holds = {}) {
   if (!style?.lead?.length) return sections;

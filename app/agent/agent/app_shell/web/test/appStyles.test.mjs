@@ -98,3 +98,14 @@ test('REQ-416: the page header kicker names the App style of the kind, and nothi
   }
   assert.equal(kickerOfPage({ kind: 'no_such_kind' }), '');
 });
+
+test('each style draws its own header: dark styles a band, paper a masthead, dense ones compact, the rest plain, and an unknown kind none', async () => {
+  const { headOfPage } = await import('../src/kinds.js');
+  const withCoordinates = { records: { detail: [{ column: 'lat' }, { column: 'lon' }] } };
+  const want = { news: 'masthead', cockpit: 'band', graph: 'band', league: 'compact', sheet: 'compact', kanban: 'compact', mail: 'plain', answer: 'plain', map: 'plain' };
+  for (const [style, head] of Object.entries(want)) {
+    const kindId = WHO[style] || 'agent_console';
+    if (WHO[style]) assert.equal(headOfPage({ kind: kindId, ...withCoordinates }), head, `${style} header`);
+  }
+  assert.equal(headOfPage({ kind: 'no_such_kind' }), '');
+});

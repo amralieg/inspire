@@ -32,7 +32,7 @@ import Dashboard, { NO_SLOTS, Overview, TableCard, chartSlots, hubChartsOnTop } 
 import { RetryProvider, Skeleton } from './ui.jsx';
 import ModeView from './ModeView.jsx';
 import { pageMode, sectionTitle } from './modes.js';
-import { contractOf, kickerOfPage, styleOfPage } from './kinds.js';
+import { contractOf, headOfPage, kickerOfPage, styleOfPage } from './kinds.js';
 import { tourFacts } from './tourStart.js';
 import { FOCUS_MODE, modeOf, stepsOf } from './focus.js';
 import { KPI_TARGET, moneyKindOf, MEASURES, kpiGap, kpiGapText, promisedView, valueLine } from './impact.js';
@@ -297,7 +297,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
     : fixCount != null ? { label: 'To fix', value: String(fixCount) } : null;
   const dotText = freshness.fresh ? bannerText(freshness.fresh, freshness.now, !!meta && !runDate?.high, app.built_at || '') : '';
   const head = (
-    <header className="ph" data-tour="decision">
+    <header className="ph" data-tour="decision" data-app-head={headOfPage(page) || undefined}>
       {kickerOfPage(page) && <p className="ph-kicker" data-app-kicker>{kickerOfPage(page)}</p>}
       <div className={freshness.busy ? 'pg-h is-refreshing' : 'pg-h'}>
         <h1>{page.title}</h1>
