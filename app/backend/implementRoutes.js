@@ -3127,6 +3127,19 @@ function registerImplementRoutes(app, deps) {
     }
   });
 
+  app.post('/api/inspire/value/marketplace/request', requireToken, async (req, res) => {
+    try {
+      const id = String(req.body?.listing_id || '').trim();
+      if (!id) throw I.badRequest('Name the Marketplace listing to request access to.');
+      const filed = await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/marketplace-consumer/listings/${encodeURIComponent(id)}/personalization-requests`,
+        { method: 'POST', body: JSON.stringify({ intended_use: 'Market data for a go/inspire value factor' }) }).catch((err) => ({ ok: false, data: { message: err?.message } }));
+      const url = ML.accessOf({ id }, [], req.dbHost).url;
+      return res.json(filed.ok ? { sent: true, url } : { sent: false, reason: String(filed.data?.message || filed.data?.error_code || 'Marketplace refused the request.'), url });
+    } catch (err) {
+      return sendError(res, err);
+    }
+  });
+
   app.post('/api/inspire/value/case-plan', requireToken, async (req, res) => {
     const table = String(req.body?.table || '').trim();
     try {

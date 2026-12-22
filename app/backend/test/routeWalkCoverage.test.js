@@ -40,6 +40,7 @@ const NOT_WALKED = {
   'POST /api/money/currency-rates': 'reads the currencies of a use case table and their rates with the person’s own sign-in and changes nothing; no non-owner harness row walks it yet, and the route samples prove the sign-in refusal',
   'POST /api/money/describe-value': 'turns a description into a value rule with a chat model the person can use, changes nothing; no non-owner harness row walks it yet, and the route samples prove the sign-in refusal',
   'GET /api/inspire/value/marketplace': 'reads the Marketplace listings and installations with the request token and changes nothing; r594_valueKinds.test.js proves the listing and access rules',
+  'POST /api/inspire/value/marketplace/request': 'files one Marketplace access request with the request token and changes nothing in the App; req795MarketplaceRequest.test.js proves the request and its refusal.',
   'GET /api/inspire/run-figures': 'reads the tracking tables with the App\u2019s service principal and changes nothing; the Results page reads it and resultsRoutes.test.js drives the same figures through the fake warehouse',
   'GET /api/inspire/value/yearly': 'reads the ledger, specs and source tables with the App\u2019s service principal and changes nothing; valueYearlyRoutes.test.js drives it through the fake warehouse',
   'POST /api/inspire/value/estimate': 'reads one sample of a use case table with the App\u2019s service principal and changes nothing; valueYearlyRoutes.test.js drives it, including the 400 and 422 refusals',

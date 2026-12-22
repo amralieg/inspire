@@ -186,6 +186,7 @@ const ROUTE_POLICY = {
   'GET /api/inspire/value/totals': tracked('read the value per year of every use case of a run, or of every run, including the values saved through Calculate'),
   'GET /api/inspire/value/yearly': tracked('read the measured value of each built use case, scaled to every eligible record and to a year'),
   'GET /api/inspire/value/marketplace': tracked('find the Marketplace listings that fit one value factor, installed or open to request'),
+  'POST /api/inspire/value/marketplace/request': tracked('ask Marketplace for access to one listing, with the App\'s own sign-in because Apps offer no Marketplace user scope'),
   'GET /api/inspire/run-figures': tracked('read the use case, high priority and asset figures of one run, the same ones the Start card lists'),
   'POST /api/inspire/value/estimate': personReads('estimate the value per year of one use case from a sample of its table and the Value at stake answers', ['sql'], { appDatabase: true }),
   'POST /api/inspire/value/case-plan': personReads('plan the value of one use case: its case, filter, groups and what each driver asks, with the counts per group', ['sql'], { appDatabase: true }),

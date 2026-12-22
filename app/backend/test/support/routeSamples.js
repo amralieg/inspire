@@ -97,6 +97,7 @@ const SAMPLES = [
   { key: 'POST /api/money/describe-value', rule: 'any', method: 'POST', path: '/api/money/describe-value', body: { ...UC, text: 'x', columns: ['a'] } },
   { key: 'POST /api/money/value-preview', rule: 'any', method: 'POST', path: '/api/money/value-preview', body: { ...UC, value: { method: 'fixed', amount: 120, currency: 'USD' } } },
   { key: 'POST /api/inspire/value/estimate', rule: 'any', method: 'POST', path: '/api/inspire/value/estimate', body: { ...UC, table: 'main.s.orders', answers: { money: { currency: 'per_currency', value: { method: 'fixed', amount: 1, currency: 'USD' } } } } },
+  { key: 'POST /api/inspire/value/marketplace/request', rule: 'any', method: 'POST', path: '/api/inspire/value/marketplace/request', body: { listing_id: 'l1' } },
   { key: 'POST /api/inspire/value/case-plan', rule: 'any', method: 'POST', path: '/api/inspire/value/case-plan', body: { ...UC, table: 'main.s.orders' } },
   { key: 'POST /api/inspire/value/scope', rule: 'any', method: 'POST', path: '/api/inspire/value/scope', body: { ...UC, table: 'main.s.orders' } },
   { key: 'POST /api/inspire/value/filter', rule: 'any', method: 'POST', path: '/api/inspire/value/filter', body: { ...UC, table: 'main.s.orders', description: 'orders from last year' } },

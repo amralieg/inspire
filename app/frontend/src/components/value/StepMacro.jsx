@@ -27,7 +27,14 @@ export function MarketplaceRead({ listing, onRead }) {
   );
 }
 
-function MarketplaceListings({ listings, onRead, waiting, setWaiting }) {
+function MarketplaceListings({ listings, onRead, waiting, setWaiting, post }) {
+  const [refused, setRefused] = useState({});
+  const request = async (l) => {
+    setRefused((r) => ({ ...r, [l.id]: null }));
+    const got = await Promise.resolve(post(`${MARKETPLACE_ROUTE}/request`, { listing_id: l.id })).catch(() => null);
+    if (got?.sent) setWaiting(l.id);
+    else setRefused((r) => ({ ...r, [l.id]: { reason: got?.reason || 'The request could not be sent.', url: got?.url || l.url } }));
+  };
   return (
     <ul data-marketplace-listings="" className="space-y-1 text-sm text-text-secondary">
       {listings.map((l) => (
@@ -36,9 +43,10 @@ function MarketplaceListings({ listings, onRead, waiting, setWaiting }) {
             <span><b className="text-text-primary">{l.name}</b>{l.provider ? ` by ${l.provider}` : ''}</span>
             {l.state === 'installed'
               ? <span>{`Installed as ${l.catalog}`}</span>
-              : <a className={btn} href={l.url} target="_blank" rel="noreferrer" onClick={() => setWaiting(l.id)}>Request Access</a>}
+              : <button data-variant="secondary" type="button" data-marketplace-request={l.id} className={btn} onClick={() => request(l)}>Request Access</button>}
             {waiting === l.id && <span>Access requested: re-check once it is approved</span>}
           </div>
+          {refused[l.id] && <p data-marketplace-refused={l.id} className="text-text-secondary">{refused[l.id].reason} <a className="underline" href={refused[l.id].url} target="_blank" rel="noreferrer">Open the listing page</a></p>}
           {l.state === 'installed' && onRead && <MarketplaceRead listing={l} onRead={onRead} />}
         </li>
       ))}
@@ -86,7 +94,7 @@ export function MarketplacePick({ listings, get, warehouseId, onPick }) {
 }
 
 // What Inspire loaded: each source with its licence, the series already stored in the Delta table, and the Marketplace listings.
-export function PublicDataSources({ sources = [], loaded = [], table, listings = [], onRead }) {
+export function PublicDataSources({ sources = [], loaded = [], table, listings = [], onRead, post }) {
   const [waiting, setWaiting] = useState('');
   return (
     <div data-macro-sources="" className="space-y-2">
@@ -109,7 +117,7 @@ export function PublicDataSources({ sources = [], loaded = [], table, listings =
                   {s.id === 'marketplace' && (
                     <div className="space-y-1">
                       <p className="text-text-secondary">Marketplace: go/inspire finds listings that fit (for example consumer spending by country), asks your admin for access, then reads the shared table in place.</p>
-                      {listings.length > 0 && <MarketplaceListings listings={listings} onRead={onRead} waiting={waiting} setWaiting={setWaiting} />}
+                      {listings.length > 0 && <MarketplaceListings listings={listings} onRead={onRead} waiting={waiting} setWaiting={setWaiting} post={post} />}
                     </div>
                   )}
                 </td>
@@ -182,7 +190,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   if (page === 'macro:sources') {
     return (
       <div data-wizard-page="macro:sources">
-        <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} />
+        <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} post={post} />
         {factors.length > 0 && (
           <div className="mt-2 flex gap-2">
             <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-primary-fg`} onClick={() => onPage('macro:series')}>Yes, use public data</button>
@@ -236,7 +244,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           <details data-macro-details="" open={source === 'marketplace'} className="rounded-lg border border-border px-3 py-1 text-sm">
             <summary className="cursor-pointer font-semibold text-text-primary">Details for your data team</summary>
             <div className="mt-1 space-y-2">
-              {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
+              {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} post={post} />}
               {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
             </div>
           </details>
