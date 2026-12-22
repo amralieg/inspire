@@ -2923,11 +2923,7 @@ async function visibleSessionsOf(req, sessions) {
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
   if (!parsed || !warehouseId) return [];
-  try {
-    return await visibleSessions(req, warehouseId, parsed, sessions);
-  } catch {
-    return [];
-  }
+  return visibleSessions(req, warehouseId, parsed, sessions);
 }
 
 // SEC-02 (F4): the newest sessions (the list the Start page shows) that this person may see. Cross-session reads start from this list.
