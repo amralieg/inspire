@@ -51,3 +51,14 @@ test('C90-ACCEPT-DOUBLE must-keep: a fresh accept after the first run ended star
   assert.notEqual(next.data.run_id, first.data.run_id);
   assert.equal(launches().length, 3);
 });
+
+test('C90-ACCEPT-DOUBLE: a second person pressing accept on the same session while its run runs starts no second run (must-fail on the base)', async () => {
+  resetFor('1105', { 501: 'RUNNING', 502: 'RUNNING' });
+  S.state.managers = ['m@example.com'];
+  const first = await accept('1105');
+  assert.equal(first.status, 200, first.text);
+  const other = await S.request('POST', '/api/inspire/match/accept', { person: 'm@example.com', body: acceptBody('1105') });
+  assert.equal(other.status, 409, other.text);
+  assert.equal(other.data.run_id, first.data.run_id);
+  assert.equal(launches().length, 1, 'one run');
+});

@@ -68,8 +68,8 @@ function registerMatchRoutes(app, deps) {
   // The marker is set before the first await, so two presses together reach the guard. A run that ended (or cannot be read) frees the key.
   const live = new Map();
   const ENDED = ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'];
-  const oneRun = (name, keyOf, handler) => LB.answered(name, async (req, res) => {
-    const key = `${LB.launcherKey(req)}|${keyOf(req)}`;
+  const oneRun = (name, keyOf, handler, perSession = false) => LB.answered(name, async (req, res) => {
+    const key = perSession ? keyOf(req) : `${LB.launcherKey(req)}|${keyOf(req)}`;
     const held = live.get(key);
     if (held) {
       let still = true;
@@ -229,7 +229,7 @@ function registerMatchRoutes(app, deps) {
     } catch (err) {
       return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not accept the match.');
     }
-  }));
+  }, true));
 }
 
 module.exports = { registerMatchRoutes };
