@@ -1,6 +1,6 @@
-REQ-1485	ALREADY-CODED	bde68a8c5	app/agent/agent/dbx_inspire_ai_agent.ipynb:23057	flags createDataFrame without schema; unparseable cells rejected; test unrun here
-REQ-1531	ALREADY-CODED	4f6b34bac1	app/agent/agent/inspire_lib.py:19584	owner lookup logic exists; test unrun here, line approximate
-REQ-1532	ALREADY-CODED	9797a566e	app/agent/agent/gen_notebooks.py:22	thin notebooks pin lib sha256; guard test unrun here
-REQ-1533	ALREADY-CODED	f0e77aa1f	app/backend/implementRoutes.js:207	case-plan checks picked table only; test unrun here
-REQ-1534	ALREADY-CODED	4f6b34bac1	app/scripts/serverless_ci.py:224	created registry cancels runs in finally; test unrun here
-REQ-1177	ALREADY-CODED	7641c6359	app/backend/lib/valueTotals.js:39	measured totals builder exists; test unrun here, line approximate
+REQ-0976	CODED	3128a4570b1f21f7c8279a447b8bcd465a7548b3	app/scripts/conduct_check.py:4	flags owner items missing from amr-asks
+REQ-0983	CODED	76f82ae703fa5e1e4e0b27c7fdd8b4fb63ce99e0	app/scripts/conduct_check.py:8	flags walk deadline without run ids or profile split
+REQ-0984	CODED	d579e11744634ed68af127e4c1698e7733d14626	app/scripts/conduct_check.py:14	flags walk waiting on SP table, not Discover session
+REQ-0986	CODED	4a5a3dd403f51b33feb8212c707369d6ebba77eb	app/scripts/conduct_check.py:18	flags wipes lacking log line or issue row
+REQ-0991	CODED	9b779c4c6d9e13f173253ba20f1493c7ece88ebb	app/scripts/conduct_check.py:22	flags late walk lacking reason or Opus builder
+REQ-1000	CODED	d0dc27438c9713e996fa337abba7fc1ff94f5011	app/scripts/conduct_check.py:35	flags missing Opus owner for REQ-800 and REQ-608 R03
