@@ -82,3 +82,4 @@ REQ-208	PRESENT	-	-	-	-	-	SELFCHECK REQ-208 a=no,b=unverified,c=yes,d=unverified
 REQ-247	PRESENT	-	-	-	-	-	SELFCHECK REQ-247 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-250	PRESENT	-	-	-	-	-	SELFCHECK REQ-250 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-251	PRESENT	-	-	-	-	-	SELFCHECK REQ-251 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-253	PRESENT	-	-	-	-	-	SELFCHECK REQ-253 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
