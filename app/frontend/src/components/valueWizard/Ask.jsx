@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { askControlOf } from '../../lib/askControl.js';
 import { amountText, figureText, isBad, sliderRange, unitOf } from '../../lib/valueWizard.js';
 
 // REQ-436: a slider and a number box of one width, synced both ways. A typed value above the range grows the slider.
@@ -42,18 +43,15 @@ export function Controls({ ask, value, onChange, range, currency, row = false })
 
 // One ask of a kind: its question and why on the left; a green figure from the data, or the slider and number box of an estimate.
 export default function Ask({ ask, value, onChange, dataValue, currency, compact = false }) {
-  const fromData = ask.source === 'data';
+  const { fromData, value: shown } = askControlOf(ask, value, dataValue);
   return (
     <div data-ask={ask.id} className={`grid items-center gap-x-3 gap-y-0.5 rounded-lg border border-border ${compact ? 'grid-cols-[1fr_auto] px-2.5 py-0.5' : 'grid-cols-[1fr_auto] px-3 py-2'}`}>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-text-primary">{ask.label}</p>
         <p className="text-sm text-text-secondary">{fromData ? `${ask.help ? `${ask.help} ` : ''}Read from your data.` : ask.why || ask.help}</p>
       </div>
-      {fromData ? (
-        <span data-from-data="" className="rounded-md border border-ok/30 bg-ok-bg px-2 py-1 text-sm font-semibold tabular-nums text-ok-fg">{figureText(ask.kind, dataValue, currency) || '...'}{ask.kind === 'money' ? '' : ` ${unitOf(ask, currency)}`}</span>
-      ) : (
-        <span data-estimate="" className="rounded-md"><Controls ask={ask} value={value} onChange={onChange} currency={currency} /></span>
-      )}
+      {fromData && <span data-from-data="" className="rounded-md border border-ok/30 bg-ok-bg px-2 py-1 text-sm font-semibold tabular-nums text-ok-fg">{figureText(ask.kind, dataValue, currency) || '...'}{ask.kind === 'money' ? '' : ` ${unitOf(ask, currency)}`}</span>}
+      <span data-estimate="" className={`rounded-md ${fromData ? 'col-span-2' : ''}`}><Controls ask={ask} value={shown} onChange={onChange} currency={currency} /></span>
     </div>
   );
 }
