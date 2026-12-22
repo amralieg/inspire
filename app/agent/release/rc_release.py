@@ -421,6 +421,8 @@ def main():
         say(f"{len(same)} of {len(local)} files equal {args.compare_to} by sha256; differ: {sorted(set(local) - set(same))}")
     if args.dry_run:
         say(f"dry run done in {work}; nothing published")
+        if work.name.endswith("-dry-b"):
+            prune_dry(work.name[:-2])
         return
     url = publish(args, work, sources)
     if url is None:
