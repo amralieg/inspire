@@ -87,3 +87,7 @@ def sweep_unacted_stalls(stalled, acted):
 
 def sweep_size_problem(summary, limit=1024):
     return [] if len(summary.encode()) <= limit else [f"sweep summary over {limit} bytes"]
+
+
+def unswept(live, swept):
+    return sorted(set(live) - set(swept))
