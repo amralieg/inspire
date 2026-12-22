@@ -60,3 +60,5 @@ REQ-410	BLOCKED-AMR	-	-	Amr ignored it 11-19 (OUT); confirm closing as OUT, one-
 REQ-411	BLOCKED-AMR	-	-	Amr ignored it 11-19 (OUT); confirm closing as OUT, zip and email draft, no repo code
 REQ-435	CODED	d8719c206a663327a9c13e75f6cc7ce7ef2343fd	app/frontend/src/components/ValueEditPanel.jsx:27	Edit value panel saves a user-typed number on an existing value
 REQ-437	BLOCKED-AMR	-	-	SUPERSEDED by REQ-544 per D-G17-6 option A; Amr confirms OUT, code belongs to REQ-544
+REQ-512f	CODED	2cddae5ff125b0521251236bbe648cfcd4f7e0d3	app/frontend/src/lib/reviewFigures.js:257	Docs column comparator sorts rows by docs_generated_at, docs made first
+REQ-516-note	BLOCKED-AMR	-	-	Red value, other-colour score superseded by REQ-608 neutral value and REQ-631 blue score; Amr confirms OUT
