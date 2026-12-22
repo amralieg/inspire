@@ -27,6 +27,8 @@ import { useUseCaseRename } from '../lib/useCaseRename';
 
 const s = (v) => (v == null ? '' : String(v));
 
+const estimateEntriesOf = (yearly) => (yearly?.total && Number.isFinite(Number(yearly.total.amount)) ? [{ kind: 'money', unit: yearly.total.unit || 'USD', amount: Number(yearly.total.amount) }] : null);
+
 export default function UseCaseCard(props) {
   if (!props.uc || typeof props.uc !== 'object') return null;
   return <UseCaseCardBody {...props} />;
@@ -147,8 +149,8 @@ function UseCaseCardBody({
                 <ValueHow yearly={yearly} onOpen={onEdit} />
                 {/* REQ-472 (c): the saved value's model review, the same line the dialog shows. */}
                 {yearly && reviewLineOf(valueReview, yearly.total) && <p role="note" dir="auto" data-value-review="" className="mt-1 text-[12px] text-text-secondary">{reviewLineOf(valueReview, yearly.total)}</p>}
-                {useCaseValue && (
-                  <ValueBadge atStake={useCaseValue.at_stake} saved={useCaseValue.saved} measured={useCaseValue.measured} className="mt-2" compact />
+                {(useCaseValue || yearly?.total) && (
+                  <ValueBadge atStake={useCaseValue?.at_stake} saved={useCaseValue?.saved} measured={Boolean(useCaseValue?.measured)} estimate={estimateEntriesOf(yearly)} className="mt-2" compact />
                 )}
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
