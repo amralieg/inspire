@@ -74,3 +74,9 @@ REQ-206	CODED	e80ada8d6d	app/frontend/src/components/ModalDialog.jsx:17	existing
 REQ-228	CODED	a2fe97d00c	app/frontend/test/ui/wheelScroll.mjs:28	existing wheel re-aim helper; no new commit built
 REQ-341	BLOCKED-RUN	-	app/docs/requirements/ledger.md:600	row set OUT with the Agent page removed; no card code found
 D-SQUASH	CODED	7d55c889a9	app/scripts/leak_scan_ci.py:34	existing leak verdict over commits and messages; no new commit built
+REQ-092	CODED	6df8c8cba8	app/agent/agent/app_shell/web/src/App.jsx:83	existing Genie-mode open on launch; no new commit built
+REQ-105	CODED	188d4b73f2	app/frontend/src/pages/ImplementPage.jsx:622	Build next only on Build page, not Start; no new commit built
+REQ-139	CODED	394021285e	app/backend/server.js:2960	existing first_run empty state for missing table; no new commit built
+REQ-165	CODED	0ffbc88f2f	app/frontend/src/components/results/RunOutcomeBar.jsx:48	existing shared quality-bar wording; no new commit built
+REQ-222	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:29076	weak cite, app.yaml endpoint check; no new commit built
+REQ-129	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5755	existing FIRED label count line; no new commit built
