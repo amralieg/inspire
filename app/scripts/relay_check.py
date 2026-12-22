@@ -65,6 +65,10 @@ RULES = {
         "needs": [("the fix sha", SHA), ("the CI run id", r"\bCI\b[^\n]*\b\d{5,}"), ("the review", r"\breview(?:ed)?\b"), ("the merge", r"\bmerged\b")],
         "ancestry": True,
     },
+    "req1444": {
+        "trigger": r"no activity since|\bhung\b|stalled",
+        "needs": [("the successor session", r"\b(?:created|successor)\s+\S+"), ("the archived session", r"\barchived\b"), ("the heartbeat cron live", r"heartbeat[^\n]*\blive\b")],
+    },
 }
 
 
