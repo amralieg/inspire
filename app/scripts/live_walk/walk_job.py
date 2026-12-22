@@ -52,11 +52,15 @@ def walk():
 
 
 # REQ-1560: every App, job, dashboard, Genie space and alert the walk made is deleted in a finally step, also when the walk throws.
-lines, rc = run_with_teardown(walk, api_for_sdk(w), walk_markers(os.path.basename(out.rstrip("/")), env["WALK_SESSION_FILE"]), log=lambda m: print(scrub(m)))
-os.makedirs(out, exist_ok=True)
-with open(os.path.join(out, "walk.log"), "w") as fh:
-    fh.write("".join(lines))
-print("".join(lines[-200:]))
+def read(result):
+    lines = result[0] if result else []
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "walk.log"), "w") as fh:
+        fh.write("".join(lines))
+    print("".join(lines[-200:]))
+
+
+lines, rc = run_with_teardown(walk, api_for_sdk(w), walk_markers(os.path.basename(out.rstrip("/")), env["WALK_SESSION_FILE"]), log=lambda m: print(scrub(m)), read=read)
 print(f"walk {script} rc={rc} in {time.time() - t0:.0f} s; results in {out}")
 if rc != 0:
     raise SystemExit(f"walk {script} red rc={rc}")

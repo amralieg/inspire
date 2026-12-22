@@ -104,12 +104,20 @@ def session_ids(path):
         return []
 
 
-def run_with_teardown(walk, api, markers, kinds=tuple(KINDS), log=print):
-    """Runs walk(); the teardown runs in a finally step, so a walk that raises after it created an App still deletes it."""
+def run_with_teardown(walk, api, markers, kinds=tuple(KINDS), log=print, read=None):
+    """Runs walk(); the teardown runs in a finally step, so a walk that raises after it created an App still deletes it.
+    REQ-1296: read(result) records the walk's R01-R04 rows before anything is deleted (result is None when the walk raised)."""
     before = snapshot(api, kinds)
+    result = None
     try:
-        return walk()
+        result = walk()
+        return result
     finally:
+        if read is not None:
+            try:
+                read(result)
+            except Exception as exc:  # noqa: BLE001
+                log(f"  teardown: could not read the walk results before deleting: {exc}")
         teardown(api, before, markers, log)
 
 
