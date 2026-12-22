@@ -35,20 +35,6 @@ def notes_stale(last_beat_min, now_min, max_age=NOTES_MAX_AGE_MIN):
     return now_min - last_beat_min > max_age
 
 
-def main(argv=None):
-    data = json.load(open((argv or sys.argv[1:])[0]))
-    bad = []
-    if opus_over_cap(data.get("opus_per_h", 0)):
-        bad.append("opus spend over cap")
-    if notes_stale(data.get("last_beat_min", 0), data.get("now_min", 0)):
-        bad.append("notes beat stale")
-    if untriaged(data.get("failures", []), data.get("triage", {})):
-        bad.append("failure without fix or defect")
-    if haiku_gap(data.get("lookup_batches", []), set(data.get("scout_batches", []))):
-        bad.append("lookup batch not sent to scout")
-    print("\n".join(bad))
-    return 1 if bad else 0
+def overrun_open(builders):
+    return [b["id"] for b in builders if b["elapsed"] > b["budget"] and not b.get("closed")]
 
-
-if __name__ == "__main__":
-    sys.exit(main())

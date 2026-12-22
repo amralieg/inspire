@@ -56,3 +56,13 @@ class Notes(unittest.TestCase):
 
     def test_fresh_beat_passes(self):
         self.assertFalse(cc.notes_stale(100, 130))
+
+
+class OverrunWgen(unittest.TestCase):
+    # REQ-0813: a builder past its time budget is closed and replaced.
+    def test_overrun_open_flagged(self):
+        self.assertEqual(cc.overrun_open([{"id": "w", "elapsed": 700, "budget": 600}]), ["w"])
+
+    def test_closed_or_in_budget_pass(self):
+        self.assertEqual(cc.overrun_open([{"id": "w", "elapsed": 700, "budget": 600, "closed": True}, {"id": "x", "elapsed": 5, "budget": 600}]), [])
+
