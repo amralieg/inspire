@@ -199,6 +199,6 @@ export const reviewLineOf = (review, shown) => {
 };
 // REQ-474: the AI's likely value of the use case, one line.
 export const likelyLineOf = (likely, share = 100) => {
-  if (!likely || !Number.isFinite(Number(likely.amount))) return '';
+  if (!likely || !Number.isFinite(Number(likely.amount)) || Number(likely.amount) <= 0) return '';
   return `Likely value (AI): ${moneyText(likely.currency, likely.amount)}${Number(share) > 0 && Number(share) < 100 ? `; this use case earns ${amountText(share)}% of it` : ''}`;
 };
