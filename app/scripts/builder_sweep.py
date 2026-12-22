@@ -124,3 +124,7 @@ def superseded(branch, resolved_by):
 
 def missing_rows(reqs, ledger_ids):
     return sorted(set(reqs) - set(ledger_ids))
+
+
+def unwalked(rows):
+    return [r["id"] for r in rows if str(r.get("result") or "").upper() not in ("PASS", "FAIL")]
