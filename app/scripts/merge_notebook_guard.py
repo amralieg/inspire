@@ -42,6 +42,11 @@ def dropped(repo, rev, paths, allowed=frozenset()):
     return found
 
 
+def rerere_on(repo):
+    r = subprocess.run(["git", "-C", repo, "config", "--type=bool", "--get", "rerere.enabled"], capture_output=True, text=True)
+    return r.returncode == 0 and r.stdout.strip() == "true"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=".")
@@ -50,6 +55,9 @@ def main(argv=None):
     ap.add_argument("paths", nargs="*")
     a = ap.parse_args(argv)
     allowed = frozenset(open(a.allow).read().splitlines()) if a.allow else frozenset()
+    if rerere_on(a.repo):
+        print("RERERE ON: git rerere replays old resolutions and hides notebook conflict hunks; run git config rerere.enabled false")
+        return 1
     found = dropped(a.repo, a.rev, a.paths or DEFAULT_PATHS, allowed)
     for path, parent, line in found:
         print(f"MERGE DROPPED {path} (added by parent {parent}): {line.strip()[:160]}")
