@@ -131,3 +131,13 @@ REQUIRED_POSTS["REQ-0880"] = ("m1_compare", "cls5k2_verdict")
 def rerun_violations(runs, workspace):
     reran = {r["of"] for r in runs if r.get("of") and r.get("workspace") == workspace}
     return [f"{r['id']}: INTERNAL_ERROR with no rerun on {workspace}" for r in runs if r.get("error") == "INTERNAL_ERROR" and r["id"] not in reran]
+
+
+def beat_cost_violations(beat, cap=16.0, builders=6):
+    out = []
+    if not beat.get("haiku_share", 0) > 0:
+        out.append("haiku share is not above 0")
+    if beat.get("builders") == builders and not beat.get("burn", cap + 1) <= cap:
+        out.append(f"burn {beat.get('burn')} is over ${cap}/h with {builders} builders")
+    out += [f"{c['id']}: closed with no SHA on dev" for c in beat.get("closed", []) if not c.get("sha")]
+    return out
