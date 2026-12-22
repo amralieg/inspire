@@ -58,7 +58,12 @@ def beat_1840(records):
     return beat_on_time(records, "18:40") + builders_halted(records)
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840}
+def merge_1930(records):
+    ok = [r for r in records if len(r) >= 3 and r[0] == "merge" and re.fullmatch(r"[0-9a-f]{40}", r[1]) and minutes(r[2]) <= minutes("19:30")]
+    return [] if ok else [("merge", "no_clean_merge_with_ls_remote_sha_by_19:30")]
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930}
 
 
 def main(argv):
