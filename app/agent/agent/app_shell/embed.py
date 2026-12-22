@@ -269,6 +269,14 @@ REGEN = ("cd app/agent && python agent/app_shell/embed.py write && python agent/
          " && python agent/gen_notebooks.py write && (cd .. && node scripts/bundle-agent-notebook.mjs)")
 
 
+def server_import_problems(server=SERVER, requirements=os.path.join(ROOT, "requirements.txt")):
+    sys.path.insert(0, os.path.join(os.path.dirname(ROOT), "scripts"))
+    import conduct_check
+    local = [name[:-3] for name in os.listdir(server) if name.endswith(".py")]
+    found = conduct_check.check("undeclared_imports", {"dir": server, "local": local, "requirements": requirements})
+    return [f"the App server {line}, which the App runtime does not install" for line in found]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="embed.py")
     parser.add_argument("action", choices=["write", "check"])
@@ -292,6 +300,7 @@ def main(argv=None) -> int:
     problems = differences(data, embedded())
     problems += [f"{name} is still embedded in the notebook" for name in legacy_lines(args.notebook)]
     problems += registry_differences(_source(args.notebook), kinds())
+    problems += server_import_problems()
     held = notebook_pins(args.notebook)
     problems += [f"the notebook pins {name} at another build than {spec['repo']}" for name, spec in pins().items() if held.get(name) != spec]
     sys.path.insert(0, os.path.join(ROOT, "agent"))
