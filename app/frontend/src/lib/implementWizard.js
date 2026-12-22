@@ -357,11 +357,12 @@ export const APP_OPTION_DEFAULTS = { modify: false, replace_edits: false, decisi
 export const APP_OPTION_KEYS = Object.keys(APP_OPTION_DEFAULTS);
 // The experience is a choice, not a switch. An App built before it existed is classic (ui) in the shell; a new build starts classic too (REQ-391).
 export const APP_EXPERIENCE_DEFAULT = 'ui';
+export const experienceTag = (id) => (id === APP_EXPERIENCE_DEFAULT ? ' (default)' : '');
 export const APP_EXPERIENCE_QUESTION = 'How people start in the App';
 export const APP_EXPERIENCE_CHOICES = [
-  { id: 'agentic', label: 'Agentic', blurb: 'The App opens on the Agent page: a briefing of the records that matter most, and a box to ask or act. Every task the classic pages allow can be done there.' },
-  { id: 'ui', label: 'Classic UI (default)', blurb: 'The App opens on the dashboard and the decision list, as before. The Agent page is not shown.' },
-  { id: 'both', label: 'Both', blurb: 'The App keeps its classic pages and does not open on the Agent page.' },
+  { id: 'agentic', label: `Agentic${experienceTag('agentic')}`, blurb: 'The App opens on the Agent page: a briefing of the records that matter most, and a box to ask or act. Every task the classic pages allow can be done there.' },
+  { id: 'ui', label: `Classic UI${experienceTag('ui')}`, blurb: 'The App opens on the dashboard and the decision list, as before. The Agent page is not shown.' },
+  { id: 'both', label: `Both${experienceTag('both')}`, blurb: 'The App keeps its classic pages and does not open on the Agent page.' },
 ];
 export const experienceOf = (value) => (APP_EXPERIENCE_CHOICES.some((c) => c.id === value) ? value : APP_EXPERIENCE_DEFAULT);
 // A rebuild of an App that never chose an experience keeps it classic; a new build starts classic too (same rule as the backend).
