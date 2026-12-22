@@ -2804,6 +2804,7 @@ export function buildAgainChanges(latest) {
 
 export function buildAgainHint(latest) {
   const version = versionOf(latest);
+  if (!Number.isFinite(version)) return 'Try again builds it again with the same choices, and go/inspire repairs what it can on the way.';
   return `Try again asks for v${version} again as v${version + 1}, with the same choices, and go/inspire repairs what it can on the way.`;
 }
 
