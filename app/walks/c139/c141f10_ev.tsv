@@ -56,3 +56,15 @@ REQ-512f	CODED	2cddae5ff	app/frontend/src/pages/ResultsPage.jsx:841	Docs column 
 REQ-516	CODED	6296ac6b4	app/frontend/src/components/results/UseCaseRow.jsx:179	compact old-style card row beside side panel
 REQ-518	CODED	66b938cde	app/backend/lib/inspireImplement.js:2731	refuses sources whose row filter or mask reads dropped columns
 REQ-520	CODED	24ab694dd	app/frontend/src/lib/layout.js:3	page width caps 1440, wizard forms 1040
+REQ-439	CODED	918384740	app/frontend/src/components/ValueTotalsPanel.jsx:15	run and all-runs totals; card How view in UseCaseCard:147
+REQ-440	CODED	f537cec45	app/frontend/src/components/ValueBox.jsx:38	measured MVP money wins; ImplementPage:525 opens value wizard
+REQ-443	CODED	51f8dd3c2	app/frontend/src/lib/calculatedValue.js:34	background run saves answers; bar and reopen via ValueBulkBar
+REQ-481	CODED	edb926ed9	app/frontend/src/pages/ResultsPage.jsx:1486	disclaimer on Review; Monitor:659 and RunHeader:38 also show it
+REQ-506	CODED	-	app/agent/agent/app_shell/web/src/Records.jsx:398	partial: three-action record row only; overhaul and wireframe pick open
+REQ-508	CODED	-	app/frontend/src/components/RunStepper.jsx:4	one run stepper from real phases, shared by Monitor and Review
+REQ-516-note	CODED	4ceb42a4f	app/frontend/src/components/ValueBox.jsx:21	value box filled, score box separate; score blue per REQ-631
+REQ-530	CODED	-	app/frontend/src/lib/runPhases.js:1	umbrella; lanes REQ-531..536 carry code; no own commit
+REQ-603	CODED	a0cce65ee	app/frontend/src/lib/startWizard.js:106	Links read auto-starts after Classify on both data choices
+REQ-751	CODED	bacc283be	app/frontend/src/lib/docgen/docxDoc.js:212	technical data-journey section; executive deck excluded
+REQ-762	CODED	-	app/frontend/src/components/match/MatchMonitorBoxes.jsx:12	time-boxed directive ended 4 Dec; Match route code exists
+REQ-766	CODED	24e351d04	app/frontend/src/components/match/MatchMonitorBoxes.jsx:12	tile board ranks green, blue, yellow, red on Monitor
