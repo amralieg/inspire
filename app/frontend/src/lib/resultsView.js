@@ -8,7 +8,7 @@ export const DEFAULT_RESULTS_VIEW = 'usecases';
 export const RESULTS_VIEW_QUERY = 'view';
 
 // Links made before C28 (REQ-568) say view=business or view=assets: both land on Overview.
-const RENAMED = { business: 'overview', assets: 'overview' };
+const RENAMED = { business: 'overview', assets: 'overview', 'value-map': 'valuemap', value_map: 'valuemap', valuemap: 'valuemap', map: 'valuemap' };
 
 export function viewOfSearch(search) {
   const asked = new URLSearchParams(search || '').get(RESULTS_VIEW_QUERY);
