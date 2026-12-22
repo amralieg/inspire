@@ -19,10 +19,10 @@ export function consultantSaved(counts = {}, overrides = {}) {
 
 // F18 (C47-CUJ-C-F18): the ONE figure the documents (docs model, strategy PDF/PPTX infographic, Excel Summary) show. rows: the run's use cases (live MVP and document flags); picked: the use cases the document lists.
 // Without any mvp_live flag the live MVPs are the picked use cases that carry a Discovery notebook. Null when switched off in Settings.
-export function runConsultantSaved(rows, picked, prefs = consultantPrefs()) {
+export function runConsultantSaved(rows, picked, prefs = consultantPrefs(), currency = '') {
   if (!prefs.enabled) return null;
   const mvpsLive = rows.some((u) => typeof u.mvp_live === 'boolean') ? rows.filter((u) => u.mvp_live).length : picked.filter((u) => String(u.notebook_path ?? '').trim() || hasShippedGenieCode(u)).length;
-  return consultantSaved(consultantCounts({ useCases: picked.length, mvpsLive, docs: Math.max(1, rows.filter((u) => u.docs_generated_at).length) }), prefs.overrides);
+  return consultantSaved(consultantCounts({ useCases: picked.length, mvpsLive, docs: Math.max(1, rows.filter((u) => u.docs_generated_at).length) }), currency ? { ...prefs.overrides, currency } : prefs.overrides);
 }
 
 // Settings (W6) and the Review card (REQ-609): the tick defaults to on; the rate and the hours each fall back to the typical figure when empty or not a positive number.

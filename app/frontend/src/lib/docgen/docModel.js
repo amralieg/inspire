@@ -86,7 +86,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
   const amount = same.reduce((sum, u) => sum + u.value.amount, 0);
   return {
     businessName: clean(businessName), language, rtl: isRtl(language), blocks: [...(opts.blocks || [])], summary: summaryOf(summary), useCases: list, outside: outsideNames(runUseCases, list),
-    consultant: runConsultantSaved(runUseCases || useCases || [], useCases || []),
+    consultant: runConsultantSaved(runUseCases || useCases || [], useCases || [], undefined, currency),
     total: { amount, currency, n: list.length, nWithValue: withValue.length, text: moneyText(currency, amount, language) },
   };
 }
