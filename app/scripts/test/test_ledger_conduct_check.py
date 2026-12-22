@@ -96,3 +96,47 @@ def test_suite_report_without_fix():
     assert c.suite_report_without_fix(red) == ["REQ-9"]
     assert c.suite_report_without_fix(red.replace("OPEN", "SUPERSEDED by REQ-70")) == []
     assert c.suite_report_without_fix(red.replace("| x |", "| DONE [dev 5a28e0cb7a; test SUCCESS] |")) == []
+
+
+def test_req1423_harness_fix_without_test():
+    ask = "| REQ-9 | d | walk measurement fault: selector fixed; needs a re-walk | LOCAL |"
+    assert c.harness_fix_without_test(ask) == ["REQ-9"]
+    assert c.harness_fix_without_test(ask.replace("needs", "fail-first test walkSel.test.js; needs")) == []
+
+
+def test_req1424_cherry_pick_without_sha():
+    ask = "| REQ-9 | d | harness-only pick, cherry-picked onto dev | LOCAL | fix/x |"
+    assert c.cherry_pick_without_sha(ask) == ["REQ-9"]
+    assert c.cherry_pick_without_sha(ask.replace("fix/x", "fix/x c30b49a0c")) == []
+
+
+def test_req1426_merge_report_without_review():
+    ask = "| REQ-9 | Merge to dev 22b3898d0: w05links3 (a904e1be8) | DEV |"
+    assert c.merge_report_without_review(ask) == ["REQ-9"]
+    assert c.merge_report_without_review(ask.replace("DEV", "Opus APPROVE | DEV")) == []
+
+
+def test_req1427_readiness_rerun_without_fix():
+    ask = "| REQ-9 | AI003 readiness was started 11 times in an hour. Stop re-running it | OPEN |"
+    assert c.readiness_rerun_without_fix(ask) == ["REQ-9"]
+    assert c.readiness_rerun_without_fix(ask.replace("OPEN", "fix builder fixr1 sent | OPEN")) == []
+    assert c.readiness_rerun_without_fix(ask.replace("11", "2")) == []
+
+
+def test_req1428_changes_review_without_followup():
+    ask = "| REQ-9 | Reviews: 885f036e3 CHANGES (matrix.mjs:93 loose regex) | OPEN |"
+    assert c.changes_review_without_followup(ask) == ["REQ-9"]
+    assert c.changes_review_without_followup(ask.replace("OPEN", "fixed in 1a2b3c4d5 | OPEN")) == []
+
+
+def test_req1429_done_report_without_sha_or_ci():
+    ask = "| REQ-9 | Builder reports: docsave2 DONE ae3b29e2ff (merge after CI); acceptguard2 DONE 4f387f095 (reds pre-existing, re-run CI) | BUILDING |"
+    assert c.done_report_without_sha_or_ci(ask) == []
+    assert c.done_report_without_sha_or_ci(ask.replace("ae3b29e2ff", "soon")) == ["REQ-9"]
+    assert c.done_report_without_sha_or_ci(ask.replace(", re-run CI", "")) == ["REQ-9"]
+
+
+def test_req1433_walk_pass_without_both_viewports():
+    ask = "| REQ-9 | walkw0509 DONE: dev 22b3898d0 installed, W03/W05 PASS 1440x900 | DONE |"
+    assert c.walk_pass_without_both_viewports(ask) == ["REQ-9"]
+    assert c.walk_pass_without_both_viewports(ask.replace("1440x900", "1440x900+1280x800")) == []
