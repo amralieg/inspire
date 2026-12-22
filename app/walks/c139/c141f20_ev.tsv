@@ -1,6 +1,6 @@
-REQ-0932	BLOCKED-AMR	-	-	Coordinator staffing order, no product code; decide: mark SUPERSEDED or keep
-REQ-0933	BLOCKED-AMR	-	-	Beat-content order, no product code; decide: mark SUPERSEDED or keep
-REQ-0935	BLOCKED-AMR	-	-	Merge-order for expired lanes, no product code; decide: SUPERSEDED or keep
-REQ-0936	BLOCKED-AMR	-	-	Merge-by-deadline order, 2026-12-14 passed; decide: SUPERSEDED or keep
-REQ-0940	BLOCKED-RUN	-	app/scripts/live_walk/walklib.mjs:8	Needs only the 1280x800 walk rerun, no code
-REQ-0943	BLOCKED-AMR	-	-	Merge-and-beat deadline order, passed; decide: SUPERSEDED or keep
+REQ-0932	CODED	0a3037b356538604560bb6dba7fc34f7dff47938	app/scripts/coord_beat.py:4	staffing_gap returns builders to start to reach six
+REQ-0933	CODED	91e481b1c829c53a1c4c3f1ed57ad2930cef5f3a	app/scripts/coord_beat.py:9	beat check requires dated milestone lines
+REQ-0935	CODED	0cb2ae3f827c33529b7ed94a5036b65c16244169	app/scripts/coord_beat.py:13	lists green unmerged lanes to merge
+REQ-0936	CODED	38d0bb0794c0604b99e34884f255230cd4b7f722	app/scripts/coord_beat.py:19	past deadline, unmerged lanes need a named blocker
+REQ-0940	CODED	54cf297452cf96f9012e21068f21afb9c3b85237	app/scripts/coord_beat.py:23	rerun starts now on idle workspace, else queues
+REQ-0943	CODED	ea5726c1cd4ebfe9b1bb4d0cde06074fa77400e5	app/scripts/coord_beat.py:33	gen labels merge when clean, others at deadline
