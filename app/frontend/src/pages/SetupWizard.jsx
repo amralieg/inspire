@@ -8,6 +8,7 @@ import { BOOT_TIMEOUT_TEXT, bootRead, responseError } from '../lib/apiClient';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import CatalogPicker from '../components/CatalogPicker';
+import UcIcon from '../components/UcIcon';
 import { CopySendChoice, PlainMessage, RetryChoice } from '../components/TechnicalDetails';
 
 const STEPS = [
@@ -476,7 +477,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
               {catalogsWhy && <PlainMessage as="p" text={catalogsWhy} onRetry={() => setCatalogsRound((n) => n + 1)} copy role="note" data-uc-why="" className="text-xs text-text-secondary" />}
               {inspireDatabase && inspireDatabase.includes('.') && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-info-bg text-info-fg text-xs">
-                  <Database size={14} /> Will use <span className="font-mono font-bold">{inspireDatabase}</span>
+                  <UcIcon kind="schema" size={14} /> Will use <span className="font-mono font-bold">{inspireDatabase}</span>
                   {creatingDb && <Loader2 size={14} className="animate-spin ms-1" />}
                 </div>
               )}
