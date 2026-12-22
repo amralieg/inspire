@@ -106,6 +106,15 @@ def stale_building(cells):
     return []
 
 
+def acceptance_of(cells):
+    return cells[6] or cells[2]
+
+
+@ledger_check
+def no_acceptance(cells):
+    return [] if cells[3] == "OUT" or acceptance_of(cells) else ["no acceptance and no ask to take its place"]
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
