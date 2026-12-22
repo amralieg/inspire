@@ -2,35 +2,14 @@
 // step rows (stage 'Match Use Cases', step 'Match <input_no>'). Renders nothing when match/result is state none (not a Match run).
 // Props: { settings, sessionId, runId, apiFetch, steps } (steps are the Monitor's own step rows).
 import { useEffect, useRef, useState } from 'react';
-import { MATCH_PROGRESS, MATCH_PROGRESS_TEXT, MATCH_STAGE, VERDICT_TEXT, matchStepName } from '../../lib/startWizard';
+import { MATCH_PROGRESS_TEXT, VERDICT_TEXT } from '../../lib/startWizard';
+import { sortTiles, tileOf } from '../../lib/matchTiles';
 import { readMatch } from '../../lib/matchClient';
 import { Piece } from './MatchResultsPanel';
 
 const POLL_MS = 15000;
 const TONE = { matched: 'border-success text-success-fg', 'partly matched': 'border-info text-info-fg', 'not matched': 'border-db-red text-db-red-fg',
   matching: 'border-warning text-warning-fg', waiting: 'border-warning text-warning-fg' };
-const RANK = { matched: 0, 'partly matched': 1, matching: 2, waiting: 2, 'not matched': 3 };
-const VERDICT_PROGRESS = { full: 'matched', partial: 'partly matched', none: 'not matched' };
-
-const resultOf = (row) => {
-  const raw = row && row.result_json;
-  // The status route sends result_json already read (exact ids); text here is not JSON the App can read, so it shows no result.
-  return raw && typeof raw === 'object' ? raw : {};
-};
-const atOf = (row, result) => { const t = Date.parse(result.event_at || row.last_updated || ''); return Number.isFinite(t) ? t : 0; };
-
-// The latest step row of this input decides; sub_step names back up a result_json without a status. RC7W-D2-02: the agent stores the
-// step as "Inspire is working on match <n>", so a row is this input's by the input_no in its result_json.
-function progressOf(steps, inputNo) {
-  const mine = (steps || []).filter((r) => r && r.stage_name === MATCH_STAGE).map((row) => ({ row, result: resultOf(row) }))
-    .filter(({ row, result }) => String(result.input_no ?? '') === String(inputNo) || row.step_name === matchStepName(inputNo));
-  if (!mine.length) return null;
-  const { row, result } = mine.reduce((a, b) => (atOf(b.row, b.result) >= atOf(a.row, a.result) ? b : a));
-  const sub = String(row.sub_step_name || '').toLowerCase();
-  let status = String(result.status || '').toLowerCase();
-  if (!MATCH_PROGRESS.includes(status)) status = sub === 'error' ? 'not matched' : (sub === 'complete' ? (VERDICT_PROGRESS[result.verdict] || 'matched') : 'matching');
-  return { status, confidence: result.confidence, error: result.error };
-}
 
 export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch, steps }) {
   const [match, setMatch] = useState(null);
@@ -59,14 +38,8 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
   }, [sessionId, runId, inspireDatabase, warehouseId]);
 
   if (!match || match.state === 'none' || !(match.inputs || []).length) return null;
-  const foundOf = (no) => {
-    const report = (match.reports || []).find((r) => r.input_no === no);
-    return progressOf(steps, no)
-      || (report && VERDICT_PROGRESS[report.verdict] ? { status: VERDICT_PROGRESS[report.verdict], confidence: report.confidence } : null)
-      || { status: 'waiting' };
-  };
-  const ready = new Map(match.inputs.map((u) => [u.input_no, foundOf(u.input_no)]));
-  const inputs = [...match.inputs].sort((a, b) => RANK[ready.get(a.input_no).status] - RANK[ready.get(b.input_no).status] || a.input_no - b.input_no);
+  const ready = new Map(match.inputs.map((u) => [u.input_no, tileOf(steps, (match.reports || []).find((r) => r.input_no === u.input_no), u.input_no)]));
+  const inputs = sortTiles(match.inputs, ready);
   return (
     <section aria-label="Use cases being matched" data-match-boxes="" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {inputs.map((u) => {
