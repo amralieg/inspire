@@ -37,8 +37,6 @@ REQ-020	CODED	87546a08c8ec0923193966cea3d7f682dda17483	app/frontend/src/lib/useC
 REQ-016	OPEN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	only a Take the tour menu item inside the avatar menu exists, not a tour icon beside the user name; not built because the session is past its time budget (hook 2049s of 1800s), input missing is time
 REQ-018	OPEN	-	-	tour text in business terms not located in source and not built; session past its time budget, input missing is time
 REQ-021	BLOCKED-AMR	-	-	ledger says SUPERSEDED by REQ-119 (Data Filters wizard); owner decides to mark the row SUPERSEDED
-REQ-361	CODED	63a72308011d03385b2656b01750971c2a376008	app/frontend/src/components/DataManagement.jsx:41	Data Management renders Relationships section first, then Data filter; pre-existing, no new diff
-REQ-362	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/frontend/src/components/RelationshipsSection.jsx:158	RelationshipsSection lists tables, pairs columns, add/remove links; pre-existing, no new diff
 D-INSTALL-2A	CODED	512886a4745029ae7885267a98fdcb9eeff86479	app/installer/inspire_setup.py:392	app_model_check polls the App's own live chat check, ends install red with admin steps; pre-existing, no new diff
 REQ-423	CODED	512886a4745029ae7885267a98fdcb9eeff86479	app/installer/test/test_model_access_worlds.py:46	model-access worlds matrix test fails the install on a blocked setup; pre-existing, no new diff
 REQ-508	BLOCKED-RUN	8f4f11d1dbb4491d7436f0e0291dfa7ee13ff3b3	app/frontend/src/components/RunStepper.jsx:25	Run stepper and Header steps exist; needs live walk. No new diff
@@ -111,3 +109,12 @@ REQ-569	CODED	77ff9abfdf01f0fbe73ab2d6ff65e7776636e34a	app/shared/useCaseId.mjs:
 REQ-570	CODED	ec0a7e63e061226b38cbf7bb20471d1e9ebee70a	app/frontend/src/lib/docgen/docOptions.js:10	kindsForLayout picks doc kinds per overall or each layout
 REQ-571	CODED	70a2fa28f2aafa1d59bc24fe90b438e2661508d5	app/frontend/src/components/GenerateDocsPages.jsx:154	infographic orientation radiogroup in docs dialog
 REQ-641	CODED	681db7bbc8dbf3080f3b960207a6760e707c6217	app/frontend/src/components/startWizard/StartWizard.jsx:244	domains step gates Next until names settle
+REQ-362	CODED	e4b7fa2d0c0d8a1403b27a7cf5ff3d1e43ce9c9b	app/frontend/src/components/RelationshipsSection.jsx:198	Change button reopens the link dialog and replaces the old pair
+REQ-360	PRESENT	-	app/frontend/src/pages/LaunchPage.jsx:1	Discover offers no I-do-not-have-data choice; nothing left to code, not coded
+REQ-361	PRESENT	-	app/frontend/src/components/DataManagement.jsx:48	two sections already shipped earlier; no gap found, not coded
+REQ-363	PRESENT	-	app/frontend/src/components/DataFilters.jsx:610	column search and Apply to all already shipped; no gap found, not coded
+REQ-364	PRESENT	-	app/frontend/src/pages/LaunchPage.jsx:2259	save-profile dialog on Run already shipped; no gap found, not coded
+REQ-365	PRESENT	-	app/frontend/src/pages/LaunchPage.jsx:1248	profile picker beside business name already shipped; not coded
+REQ-366	PRESENT	-	app/frontend/src/pages/ChoosePage.jsx:617	run profile name and Download already shipped; not coded
+REQ-368	PRESENT	-	app/frontend/src/pages/LaunchPage.jsx:909	row is a superseded decision record; who and when shown; not coded
+SELFCHECK REQ-362 a,b,c,d=yes
