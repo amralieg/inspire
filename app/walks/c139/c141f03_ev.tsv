@@ -1,6 +1,6 @@
-REQ-1380	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1710	coordinator handoff message; no product code exists; proved by handoff log
-REQ-1381	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1711	coordinator handoff acknowledgement; no product code; proved by rollover record
-REQ-1445	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1776	coordinator handshake reply; no product code; proved by handoff log
-REQ-1446	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1777	coordinator handoff acknowledgement; no product code; proved by heartbeat log
-REQ-1463	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1794	coordinator resume and cron recreation; no product code; proved by heartbeat
-REQ-1464	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1795	coordinator handoff acknowledgement; no product code; proved by beat log
+REQ-0943	CODED	abc111b87ad8e08370f4bd2335c978e0cffeac18	app/scripts/conduct_check.py:21	check flags a beat or hard-due item past its due time
+REQ-0944	CODED	4453c1790bfa8303f8096146913ab0cb5a1ed3fa	app/scripts/repo_root_check.py:8	flags reports folder or any stray repo-root entry
+REQ-0954	CODED	7b0a5c57c89b0aea556c18a520fd3f67939c8ed7	app/scripts/conduct_check.py:25	flags fewer than six live builders while work queued
+REQ-0958	CODED	4abde918b07ebf6a60645d16d61a72a47c955c0f	app/scripts/conduct_check.py:54	prints strike count of missed due items
+REQ-0960	CODED	1d80dc2d917bc29093109dbf8d003f3502809b1c	app/scripts/conduct_check.py:30	flags clean CI whose fix was never merged
+REQ-0967	CODED	c3af1fa52a07969de3dad4b751387acabbef11ba	app/scripts/conduct_check.py:36	flags merge lacking later reinstall and rewalk
