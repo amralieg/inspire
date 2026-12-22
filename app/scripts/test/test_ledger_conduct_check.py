@@ -36,3 +36,10 @@ def test_req1279_flags_done_row_with_bare_done_evidence():
     ok = "| REQ-9 | d | ask | DONE |  | State as recorded | Done on dev eed1aafeb6 | x |"
     assert c.done_without_evidence(bad) == ["REQ-9"]
     assert c.done_without_evidence(ok) == []
+
+
+def test_req1286_flags_relay_row_without_receiving_coordinator():
+    bad = "| REQ-9 | d | walkdevE report relayed to the team | DONE |"
+    ok = "| REQ-9 | d | walkdevE report relayed to C85 (REQ-473) | DONE |"
+    assert c.relay_without_coordinator(bad) == ["REQ-9"]
+    assert c.relay_without_coordinator(ok) == []

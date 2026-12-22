@@ -28,8 +28,16 @@ def done_without_evidence(text):
     return [r[0] for r in rows(text) if r[3] == "DONE" and not re.search(r"[0-9a-f]{7,40}|run \d+|walk\w+", " ".join(r[4:]))]
 
 
+def relay_without_coordinator(text):
+    return [r[0] for r in rows(text) if "relayed to" in r[2] and not re.search(r"relayed to C\d+", r[2])]
+
+
 def main(argv):
-    flags = live_sessions(int(argv[1])) if len(argv) > 1 else []
+    flags = live_sessions(int(argv[1])) if len(argv) > 1 and argv[1].isdigit() else []
+    if len(argv) > 1 and not argv[1].isdigit():
+        text = open(argv[1]).read()
+        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator):
+            flags += [f"{check.__name__}: {r}" for r in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
 
