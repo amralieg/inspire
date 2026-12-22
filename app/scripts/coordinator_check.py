@@ -155,7 +155,11 @@ def selfwake_REQ1008(records):
     return sweep_gaps(records, "16:09")
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008}
+def selfwake_REQ1009(records):
+    return sweep_gaps(records, "16:19")
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009}
 
 
 def main(argv):
