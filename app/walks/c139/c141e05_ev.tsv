@@ -36,3 +36,9 @@ REQ-478	CODED	c3347b55c	app/backend/lib/inspireImplement.js:4223	Build step show
 REQ-501	BLOCKED-RUN	-	app/installer/inspire_setup.py:1473	Live installer re-run on an enforced-gateway workspace must redeploy over the existing App
 REQ-AUD-14	BLOCKED-AMR	-	app/docs/requirements/ledger.md:987	Deck is a Drive file, not repo code; Amr to approve the updated deck
 REQ-AUD-15	BLOCKED-AMR	-	app/docs/requirements/ledger.md:988	Legal document edits, not product code; legal owner must approve the wording
+REQ-1550	CODED	2cddae5ff	app/frontend/src/pages/ResultsPage.jsx:1490	Run header receives the Use Cases and Overview tabs beside the run name
+REQ-1551	CODED	2cddae5ff	app/frontend/src/pages/ResultsPage.jsx:2498	Value Map tab panel renders the value map chart on its own
+REQ-1554	CODED	3150ac682	app/frontend/src/components/value/StepMacro.jsx:200	External factors offer: two plain questions, one-line what-this-does each, Skip
+REQ-047	CODED	ee52f8716	app/agent/agent/inspire_lib.py:29618	Remove-page vibe adds the nav item to removed ids, dropping it from the App
+REQ-049	CODED	d8719c206	app/agent/agent/app_shell/web/src/Feedback.jsx:116	Settings holds Feedback and Reported issues (superseded by REQ-110)
+REQ-050	CODED	d453fb501	app/agent/agent/app_shell/web/src/Records.jsx:1075	Work list shows a search box wired to the list query
