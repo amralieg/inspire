@@ -13,4 +13,5 @@ def test_undeclared_imports(tmp_path):
 def test_real_server_is_clean():
     server = pathlib.Path(__file__).resolve().parents[1] / "agent" / "app_shell" / "server"
     local = [p.stem for p in server.glob("*.py")]
-    assert C.check("undeclared_imports", {"dir": str(server), "local": local}) == []
+    req = pathlib.Path(__file__).resolve().parents[1] / "requirements.txt"
+    assert C.check("undeclared_imports", {"dir": str(server), "local": local, "requirements": str(req)}) == []

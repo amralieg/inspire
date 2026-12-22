@@ -117,13 +117,21 @@ def ttfuc_rerun(d):
 @rule("undeclared_imports")
 def undeclared_imports(d):
     import ast
-    allowed = set(sys.stdlib_module_names) | set(d.get("declared", [])) | set(d.get("local", []))
+    import re
+    aliases = {"databricks-sdk": "databricks"}
+    declared = set(d.get("declared", []))
+    if d.get("requirements"):
+        for line in pathlib.Path(d["requirements"]).read_text().splitlines():
+            name = re.split(r"[\[<>=!~;\s]", line.strip().lower(), maxsplit=1)[0]
+            if name and not name.startswith("#"):
+                declared.add(aliases.get(name, name.replace("-", "_")))
+    allowed = set(sys.stdlib_module_names) | declared | set(d.get("local", []))
     out = []
     for path in sorted(pathlib.Path(d["dir"]).glob("*.py")):
         for node in ast.walk(ast.parse(path.read_text())):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) and not node.level else []
             out.extend("%s imports %s" % (path.name, n.split(".")[0]) for n in names if n.split(".")[0] not in allowed)
-    return out
+    return sorted(set(out))
 
 @rule("stallcheck")
 def stallcheck(d):
