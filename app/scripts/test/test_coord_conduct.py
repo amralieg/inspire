@@ -122,3 +122,11 @@ class Cli1275(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["unacked_go"], ['g2'])
         self.assertNotIn("unacked_go", run_cli({})[1])
+
+
+class Cli1276(unittest.TestCase):
+    def test_cli_flags_ff_without_full_ci(self):
+        rc, out = run_cli({'ff_targets': ['dev'], 'full_ci_green': []})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["ff_without_full_ci"], ['dev'])
+        self.assertNotIn("ff_without_full_ci", run_cli({})[1])
