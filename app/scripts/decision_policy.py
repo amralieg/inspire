@@ -54,3 +54,7 @@ STYLES = ["sheet", "ledger", "board", "brief", "console", "atlas", "feed", "matr
 
 def app_style(kind):
     return STYLES[sum(ord(c) for c in str(kind)) % len(STYLES)]
+
+
+def per_user_offered(source):
+    return bool(source.get("row_filters") or source.get("column_masks"))
