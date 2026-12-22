@@ -49,7 +49,7 @@ def test_a_spec_that_already_names_its_grouping_keeps_it(agent_ns):
 
 def test_a_vibe_that_names_a_grouping_is_left_to_the_router_to_apply(agent_ns):
     spec = _spec({}, ["Grouping: paymentMethod."])
-    assert agent_ns["implement_keep_grouping"](_spec({"group_by": PLANNED}), spec) is spec, "the router applies the named Grouping"
+    assert agent_ns["implement_keep_grouping"](_spec({"group_by": PLANNED}), spec, ["paymentMethod"]) is spec, "the router applies the named Grouping"
 
 
 def test_a_first_build_with_no_previous_version_keeps_the_spec(agent_ns):

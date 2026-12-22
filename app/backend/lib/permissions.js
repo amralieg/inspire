@@ -3,16 +3,21 @@ const { IMPLEMENT_READ_NEEDS, IMPLEMENT_SOURCE_NEEDS } = require('./implementNee
 // AUTO-4: `steps` are the commands and Share steps an admin copies on their own (Copy steps); `instructions` are plain notes, shown once.
 // SEC-01 (W3): every dialog payload passes here and keeps its statements as given: read grants stay table-level, never widened to the schema
 // or catalog (this reverses REQ-408). `wholeCatalogs` and `exact` are kept as accepted, ignored options for existing callers.
-function permissionRequired({ statements, instructions, steps, principal = '', why = '', wholeCatalogs = [], exact = false } = {}) {
-  const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
-  const list = [...new Set(named)];
+const TO_GRANTEE = /\bTO\s+(`[^`]*`|\S+)\s*;?\s*$/i;
+const granteeOf = (statement) => String((TO_GRANTEE.exec(statement) || [])[1] || '').replace(/`/g, '').trim();
+
+function permissionRequired({ statements, instructions, steps, principal = '', grantee = '', name = '', why = '', wholeCatalogs = [], exact = false } = {}) {
+  const named = [...new Set((Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean))];
+  const only = String(grantee || '').trim().toLowerCase();
+  const who = String(principal || '').trim();
+  const list = named.filter((s) => !only || !granteeOf(s) || granteeOf(s).toLowerCase() === only);
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;
-  const who = String(principal || '');
   const app = String(process.env.DATABRICKS_APP_NAME || '').trim();
-  const appName = who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the Inspire App (${app})` } : {};
-  return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...appName };
+  const label = who && String(name || '').trim() ? { principal_name: String(name).trim() }
+    : who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the Inspire App (${app})` } : {};
+  return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...label };
 }
 
 function folderPermission(folder, principal) {
@@ -59,7 +64,9 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const names = offer.tables.map((t) => t.table || t).join(', ');
     const principal = offer.app.id || appId;
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
-    const permission = permissionRequired({ statements: offer.grants, principal: offer.app.name || principal,
+    // REQ-226: every read the App lacks is granted to the App's own identity, whatever principal the offer's statement named.
+    const own = (Array.isArray(offer.grants) ? offer.grants : []).map((g) => String(g || '').replace(TO_GRANTEE, `TO \`${principal}\``));
+    const permission = permissionRequired({ statements: own, principal: offer.app.name || principal, grantee: principal, name: offer.app.name,
       why: `Discover reads ${names} as the Inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load

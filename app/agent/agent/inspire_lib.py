@@ -13115,7 +13115,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "2c05930ff64cc52ecb9081278931b6dea0a1a1b45190ac03397baefec98ac46a", "size": 2042924}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "a9df75ca6988df04f1973c7a402c9d51bc3b6a77c8202742608665d7d4a967a3", "size": 298887}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "770b06a37d74c8677fb2d8d010c66083a6febd672c9553f36e436a28263a5f81", "size": 2043252}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "a9df75ca6988df04f1973c7a402c9d51bc3b6a77c8202742608665d7d4a967a3", "size": 298887}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -19824,12 +19824,14 @@ def implement_choice_text(value) -> str:
     return " ".join(str(value if value is not None else "").split()).lower()
 
 
-def implement_choice_pinned(core_widgets, first_run=None, thresholds=None) -> dict:
+def implement_choice_pinned(core_widgets, first_run=None, thresholds=None, grouping=None) -> dict:
     # The choices the spec pins, by widget name. A value the spec leaves empty is for Genie to fill, so it is not a choice.
     # REQ-396: the thresholds the person set (thresholds, from implement_user_thresholds) are pinned like the grouping. A family default
     # is not pinned: a repair that lowers it is named as a warning by implement_genie_change_notes instead.
     pinned = {str(w.get("name") or ""): w.get("default") for w in core_widgets or [] if isinstance(w, dict)}
     pinned.update({str(name): value for name, value in (thresholds or {}).items()})
+    if grouping and grouping.get("chosen_by") != "person":
+        pinned.pop(INSPIRE_GROUP_BY, None)  # C36-BLD-01: Inspire's recommended Grouping is a default, not a choice the person made
     chosen = (first_run or {}).get("chosen") or {}
     mode = chosen.get("scope")
     if mode:
@@ -19878,6 +19880,10 @@ def implement_default_restore_reason(unset) -> str:
 
 def implement_choice_refusal(grouping, moved) -> str:
     columns = ", ".join(str(c) for c in (grouping or {}).get("columns") or []) or "the records"
+    kept = next((kind for kind in ("scope", "measure") if any(str(item).startswith(f"the {kind} ") for item in moved)), "")
+    if kept and not any(str(item).startswith("the grouping") for item in moved):
+        return (f"could not keep the {kept} you chose: a repair tried to change it ({'; '.join(moved)[:300]}), and go/inspire keeps the "
+                f"grouping, scope and measure you chose; change the {kept} on the Run page, then build again")
     if not any(str(item).startswith("the grouping") for item in moved):
         return (f"could not keep the thresholds you set: a repair tried to change them ({'; '.join(moved)[:300]}), and Inspire keeps "
                 "every threshold the use case states; change the threshold on the Use case page, then build again")
@@ -25982,22 +25988,35 @@ def implement_undo_routes(removed: dict, impact=None, titles=None) -> dict:
             for asset, asks in (removed or {}).items() if asks}
 
 
-IMPLEMENT_VIBE_GLOBAL_GROUPING_RE = re.compile(r"(?i)\b(?:global\s+grouping|no\s+grouping|grouping\s*(?:is\s+|:\s*|=\s*)all)\b")
-IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?:is\s+|:\s*|=\s*|by\s+))"
-                                              r"([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)")
+IMPLEMENT_VIBE_GROUPING_SET_TO = r"(?:(?:set|change|switch|make)\s+(?:the\s+)?grouping\s+to|grouping\s+(?:is\s+)?set\s+to)\s+"
+IMPLEMENT_VIBE_GLOBAL_GROUPING_RE = re.compile(r"(?i)\b(?:global\s+grouping|no\s+grouping|grouping\s*(?:is\s+|:\s*|=\s*)(?:all|none)|"
+                                               + IMPLEMENT_VIBE_GROUPING_SET_TO + r"(?:all|none))\b")
+IMPLEMENT_VIBE_NAMED_GROUPING_RE = re.compile(r"(?i)(?:^\s*group(?:ed|ing)?\s+by\s+|\bgrouping\s*(?::\s*|=\s*|by\s+)|\b" + IMPLEMENT_VIBE_GROUPING_SET_TO
+                                              + r"|\bgrouping\s+is\s+)")
+IMPLEMENT_VIBE_GROUPING_NEXT_RE = re.compile(r"(?i)(?:\s*,\s*(?:and\s+)?|\s+and\s+)?([A-Za-z_]\w*)")
 
 
-def implement_vibe_grouping(asks) -> list:
+def implement_vibe_named_columns(text: str, columns) -> str:
+    """The columns of this run a Grouping phrase names, in the order named, or '' when the words after it are not this run's columns."""
+    known = {str(name).lower(): str(name) for name in columns or () if str(name or "").strip()}
+    for lead in IMPLEMENT_VIBE_NAMED_GROUPING_RE.finditer(text):
+        named, at = [], lead.end()
+        while (word := IMPLEMENT_VIBE_GROUPING_NEXT_RE.match(text, at)) and word.group(1).lower() in known:
+            if known[word.group(1).lower()] not in named:
+                named.append(known[word.group(1).lower()])
+            at = word.end()
+        if named:
+            return ", ".join(named)
+    return ""
+
+def implement_vibe_grouping(asks, columns=()) -> list:
     """The Groupings a vibe names, one per ask that names one: "Global grouping", "no grouping" and "grouping all" mean all, and "grouping
-    is X" or a leading "group by X" name columns. A chart's own "grouped by region" names no Grouping and is left alone."""
+    is X", "set the grouping to X and Y" or a leading "group by X" name X only when X is a column of this run. A chart's own "grouped by
+    region" names no Grouping and is left alone."""
     named = []
     for ask in asks or []:
         text = " ".join(str(ask or "").split())
-        if IMPLEMENT_VIBE_GLOBAL_GROUPING_RE.search(text):
-            value = INSPIRE_SETTING_ALL
-        else:
-            found = IMPLEMENT_VIBE_NAMED_GROUPING_RE.search(text)
-            value = ", ".join(part.strip() for part in found.group(1).split(",")) if found else ""
+        value = INSPIRE_SETTING_ALL if IMPLEMENT_VIBE_GLOBAL_GROUPING_RE.search(text) else implement_vibe_named_columns(text, columns)
         if value and value not in named:
             named.append(value)
     return named
@@ -26013,11 +26032,11 @@ def implement_grouping_of(spec) -> str:
     return str(((spec or {}).get("config") or {}).get("widgets", {}).get(INSPIRE_GROUP_BY) or "").strip()
 
 
-def implement_keep_grouping(previous_spec, spec) -> dict:
+def implement_keep_grouping(previous_spec, spec, columns=()) -> dict:
     """A rebuild whose spec names no Grouping keeps the one the built version planned, so a vibe about another measure never re-plans the
     groups. A Grouping the vibe names is left to the vibe router, which applies it."""
     held = implement_grouping_of(previous_spec)
-    if not held or implement_grouping_of(spec) or implement_vibe_grouping(implement_vibe_asks((spec or {}).get("vibes"))):
+    if not held or implement_grouping_of(spec) or implement_vibe_grouping(implement_vibe_asks((spec or {}).get("vibes")), columns):
         return spec
     return implement_apply_vibe_grouping(spec, held)
 
@@ -26030,10 +26049,10 @@ def implement_grouping_default_problem(named: str, widgets) -> str:
     return f"the Grouping is {held or 'not set'}, not {named}"
 
 
-def implement_grouping_check(asset_status: dict, spec: dict, widgets) -> str:
+def implement_grouping_check(asset_status: dict, spec: dict, widgets, columns=()) -> str:
     """Records a vibe Grouping the built notebook does not hold as a missed notebook ask, and returns the reason ('' when met)."""
-    asks = [ask for ask in implement_vibe_asks((spec or {}).get("vibes")) if implement_vibe_grouping([ask])]
-    named = implement_vibe_grouping(asks)
+    asks = [ask for ask in implement_vibe_asks((spec or {}).get("vibes")) if implement_vibe_grouping([ask], columns)]
+    named = implement_vibe_grouping(asks, columns)
     problem = implement_grouping_default_problem(named[0], widgets) if named else ""
     if not problem:
         return ""
@@ -33899,11 +33918,12 @@ def implement_app_mark_unread(files: dict, unread: dict) -> dict:
 def implement_app_audience(current) -> list:
     # The people and groups that may open an App (CAN_USE or higher). Its service principal is never one of them.
     # Unity Catalog holds no grant for the workspace-local groups: users is every account user, and admins is dropped (RC11K3-K13-01).
+    # A group that holds the App only through inheritance was never shared on it and is no grantee either (REQ-226).
     rank = {name: index for index, name in enumerate(IMPLEMENT_PERMISSION_RANK)}
     named = lambda item: IMPLEMENT_ALL_USERS if item["type"] == "group" and item["name"].lower() == "users" else item["name"]
     return [{"type": item["type"], "name": named(item)} for item in implement_acl_levels(current).values()
             if item["type"] in ("user", "group") and rank.get(item["best"], -1) >= rank["CAN_USE"]
-            and not (item["type"] == "group" and item["name"].lower() == "admins")]
+            and not (item["type"] == "group" and (item["name"].lower() == "admins" or not item["direct"]))]
 
 
 
@@ -63808,7 +63828,9 @@ class JobLauncher:
             self._implement_update(key, asset_status=asset_status, **carried)
             raise ImplementBlocked(f"spec v{key[2]} was edited from v{based_on}, but v{previous['spec_version']} has been built since; "
                              f"reopen Add or change features to see v{previous['spec_version']} and {IMPLEMENT_SUBMIT_AGAIN}")
-        spec = implement_keep_grouping(previous_spec, spec)
+        tables = inflight.setdefault("tables", {})
+        vibe_columns = self._implement_vibe_columns(key, spec, tables)
+        spec = implement_keep_grouping(previous_spec, spec, vibe_columns)
         vibed = implement_with_vibed_parts(asset_status, previous_spec, spec)
         if vibed is not spec:
             self.logger.info(f"[VIBED-PARTS-RETRY FIRED] {uc_id}: rebuilds "
@@ -63816,7 +63838,6 @@ class JobLauncher:
                              " with the vibes that changed since the built version")
             spec = vibed
         reuse = implement_notebook_reuse(previous, carried, asset_status)[2]
-        tables = inflight.setdefault("tables", {})
         table_change = self._implement_table_change(previous_spec, spec, carried.get("notebook_path"), target.get("_implement_repair") or {},
                                                     tables)[0]
         if previous and "settings" in classify_implement_change(previous_spec, spec, implement_built_settings(asset_status) if reuse else None,
@@ -63827,8 +63848,8 @@ class JobLauncher:
         vibe, changed = None, {}
         build_spec_in = spec
         if spec.get("vibes"):
-            spec = self._implement_vibe_grouping_owner(key, target, previous, previous_spec, spec, asset_status, carried)
-            spec, vibe, changed = self._implement_route_vibe(key, spec, asset_status, not previous)
+            spec = self._implement_vibe_grouping_owner(key, target, previous, previous_spec, spec, asset_status, carried, vibe_columns)
+            spec, vibe, changed = self._implement_route_vibe(key, spec, asset_status, not previous, vibe_columns)
         undo = implement_undo_routes(implement_removed_asks(previous_spec, spec), implement_notebook_impact(asset_status), implement_asset_titles(asset_status)) \
             if previous_spec else {}
         if undo:
@@ -64072,7 +64093,7 @@ class JobLauncher:
                 if fill:
                     self._implement_update(key, genie_widgets=fill.get("widgets"), data_profiles=fill.get("profiles"),
                                            suggested_schedule=fill.get("schedule"))
-                    implement_grouping_check(asset_status, spec, fill.get("widgets"))
+                    implement_grouping_check(asset_status, spec, fill.get("widgets"), vibe_columns)
                 if outcome.get("status") == "written":
                     asset_status["settings"] = self._implement_settings(result_table, uc_id, spec, spec_nb, use_case, fill,
                                                                         implement_alert_reads_setting(asset_status))
@@ -64471,6 +64492,12 @@ class JobLauncher:
     def _implement_uc_columns(self, table: str) -> list:
         return implement_uc_columns(getattr(self, "spark", None), table, self.logger)
 
+    def _implement_vibe_columns(self, key: tuple, spec: dict, cache: dict) -> list:
+        """REQ-199: the column names of the tables this build reads, the only words a vibe's Grouping can name."""
+        row = self._implement_use_case_row(key[0], key[1]) if spec.get("vibes") else None
+        tables = implement_source_tables(spec, self._genie_involved_tables(self._row_to_uc(row))) if row is not None else []
+        return [c.get("column_name") for found in self._implement_columns_of(tables, cache).values() for c in found if c.get("column_name")]
+
     def _implement_columns_of(self, tables, cache: dict) -> dict:
         known = cache.setdefault("columns", {})
         for table in tables:
@@ -64569,9 +64596,9 @@ class JobLauncher:
         raise ImplementStopped(refusal)
 
     def _implement_vibe_grouping_owner(self, key: tuple, target: dict, previous, previous_spec, spec: dict, asset_status: dict,
-                                       carried: dict) -> dict:
+                                       carried: dict, columns=()) -> dict:
         """A rebuild vibe that names a different Grouping changes a setting, so only the owners of the use case may send it."""
-        named = implement_vibe_grouping(implement_vibe_asks(spec.get("vibes")))
+        named = implement_vibe_grouping(implement_vibe_asks(spec.get("vibes")), columns)
         if not previous or not named or named[0] == implement_grouping_of(previous_spec):
             return spec
         grouped = implement_apply_vibe_grouping(spec, named[0])
@@ -65087,7 +65114,8 @@ class JobLauncher:
                 fills.append(fill)
                 core_widgets = self._genie_core_widgets(spec_nb)
                 pinned = implement_choice_pinned(core_widgets, spec_nb.get("first_run"),
-                                                 implement_user_thresholds(spec_nb.get("thresholds"), (spec.get("config") or {}).get("widgets")))
+                                                 implement_user_thresholds(spec_nb.get("thresholds"), (spec.get("config") or {}).get("widgets")),
+                                                 spec_nb.get("grouping"))
                 # REQ-349: Inspire's cells are put back first, then the planned choices (Grouping, scope, measure) are written back into
                 # the notebook, and only then the guard reads the fill: a default Genie wrote away from the plan is restored, not refused.
                 # The guard refuses only a pinned choice that could not be put back, and says why.
@@ -72703,14 +72731,14 @@ class JobLauncher:
                             "status": dict(status.get(name) or {}) if isinstance(status.get(name), dict) else {}})
         return holders
 
-    def _implement_route_vibe(self, key: tuple, spec: dict, asset_status: dict, first: bool) -> tuple:
+    def _implement_route_vibe(self, key: tuple, spec: dict, asset_status: dict, first: bool, columns=()) -> tuple:
         if first:
             spec = {name: value for name, value in spec.items() if name != "vibe_previous"}
         elif spec.get("vibe_previous") not in IMPLEMENT_VIBE_PREVIOUS:
             raise ImplementBlocked("vibe_previous must be keep or remove, because this use case has a built version: it says what "
                                    "happens to the version before this vibe")
         targets, asks, failures = implement_vibe_targets({} if first else asset_status, spec["outputs"]), implement_vibe_asks(spec["vibes"]), []
-        named = implement_vibe_grouping(asks)
+        named = implement_vibe_grouping(asks, columns)
         if len(named) > 1:
             raise ImplementBlocked(f"the vibe names two Groupings ({' and '.join(named)}), and a use case has one Grouping: keep one")
         step = self._implement_emit(key[1], "Vibe", "reading your vibe to send each ask to the part it changes", "started",
