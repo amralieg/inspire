@@ -53,3 +53,12 @@ def needs_action(builders):
 
 def is_stalled(last_output, now, limit_min=20):
     return (now - last_output) > datetime.timedelta(minutes=limit_min)
+
+
+def sweep_violations(sweep):
+    bad = []
+    if sweep.get("agent") != "scout" or sweep.get("model") != "haiku":
+        bad.append("sweep is not a Haiku scout")
+    if sweep.get("calls", 1) != 1:
+        bad.append("sweep is not one call")
+    return bad

@@ -59,6 +59,11 @@ class T0947(unittest.TestCase):
         self.assertFalse(cc.is_stalled(t, t + datetime.timedelta(minutes=20)))
         self.assertTrue(cc.is_stalled(t, t + datetime.timedelta(minutes=21)))
 
+class T0948(unittest.TestCase):
+    def test_sweep_is_one_haiku_scout_call(self):
+        self.assertEqual(cc.sweep_violations({"agent": "scout", "model": "haiku", "calls": 1}), [])
+        self.assertEqual(len(cc.sweep_violations({"agent": "builder", "model": "sonnet", "calls": 3})), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
