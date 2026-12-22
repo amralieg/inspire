@@ -277,3 +277,16 @@ def stallcheck_handover_gaps(live, handed_over, handover_pending):
     return ["%s not handed to the next coordinator" % b for b in sorted(live) if b not in handed_over]
 
 CHECKS["REQ-1143"] = stallcheck_handover_gaps
+
+def resume_post_gaps(post, target=14):
+    gaps = []
+    if post.get("live") != target:
+        gaps.append("live %s/%d" % (post.get("live"), target))
+    if post.get("dead_open"):
+        gaps.append("dead builders not closed: %s" % ",".join(post["dead_open"]))
+    for key in ("ls_remote", "features_done", "rc_eta"):
+        if not post.get(key):
+            gaps.append("post lacks %s" % key)
+    return gaps
+
+CHECKS["REQ-1144"] = resume_post_gaps

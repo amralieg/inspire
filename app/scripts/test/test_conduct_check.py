@@ -237,6 +237,12 @@ class T1143(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1143", ["fixrun403d"], set(), True), ["fixrun403d not handed to the next coordinator"])
         self.assertEqual(cc.run("REQ-1143", ["fixrun403d"], set(), False), [])
 
+class T1144(unittest.TestCase):
+    def test_resume_post_is_complete(self):
+        ok = {"live": 14, "dead_open": [], "ls_remote": "abc", "features_done": "447/463", "rc_eta": "16 Dec"}
+        self.assertEqual(cc.run("REQ-1144", ok), [])
+        self.assertEqual(cc.run("REQ-1144", dict(ok, live=9, dead_open=["x"], rc_eta="")), ["live 9/14", "dead builders not closed: x", "post lacks rc_eta"])
+
 
 if __name__ == "__main__":
     unittest.main()
