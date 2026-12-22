@@ -80,7 +80,8 @@ const TAGS = {
 
 // The status pill always sits inside the box (REQ-524): in the row (inset, REQ-511 A6) it is pinned at the bottom with the pencil inside; in the card box it
 // follows "Per year" in the flow, so it never rests on the border and overlaps no text.
-export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, onManual, onHistory, readOnly = false, inset = false, calculating = false, reason = '', onRetry = null }) {
+export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, onManual, onHistory, readOnly = false, inset = false, calculating = false, queued = false, reason = '', onRetry = null }) {
+  const phase = calculating ? 'Calculating…' : queued ? 'Waiting in line…' : '';
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const editable = !readOnly && onEdit && m.state !== 'measured';
@@ -106,7 +107,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${OUTLINE}`}>
         <span className="text-caption font-semibold">Not estimated</span>
-        <span className="text-caption font-semibold">Calculate again</span>
+        <span {...(phase ? { 'data-value-phase': '' } : {})} className="text-caption font-semibold">{phase || 'Calculate again'}</span>
       </button>
     );
   }
@@ -115,9 +116,11 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     const button = (
       <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${OUTLINE}`}>
-        <span className="text-[22px] leading-none">+</span>
-        <span className="text-caption font-semibold">Calculate value</span>
-        <span className="text-caption">at stake</span>
+        {phase ? <span data-value-phase="" className="text-caption font-semibold">{phase}</span> : (<>
+          <span className="text-[22px] leading-none">+</span>
+          <span className="text-caption font-semibold">Calculate value</span>
+          <span className="text-caption">at stake</span>
+        </>)}
       </button>
     );
     // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it. The wrapper is always there so the button is not remounted when the reason arrives.
@@ -149,7 +152,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       )}
       {panel && <ValueEditPanel yearly={yearly} text={text} onKeep={() => setPanel(false)} onRecalculate={() => { setPanel(false); onEdit(); }} onHistory={onHistory}
         onSave={onManual ? async (v) => { await onManual({ unit: m.unit, verb: m.verb, ...v }); setPanel(false); } : undefined} />}
-      <span data-value-tag="" className={`mt-1 rounded-full border py-px text-caption font-bold max-w-full ${inset ? 'px-1 tracking-tight' : 'px-2 tracking-wide'} ${yearly?.manual ? 'truncate' : ''} ${tagCls}`} title={yearly?.manual?.reason}>{yearly?.manual ? `Set by ${yearly.manual.by}` : tag}</span>
+      <span data-value-tag="" className={`mt-1 rounded-full border py-px text-caption font-bold max-w-full ${inset ? 'px-1 tracking-tight' : 'px-2 tracking-wide'} ${yearly?.manual ? 'truncate' : ''} ${tagCls}`} {...(phase ? { 'data-value-phase': '' } : {})} title={yearly?.manual?.reason}>{phase || (yearly?.manual ? `Set by ${yearly.manual.by}` : tag)}</span>
     </div>
   );
   // FX-38b (W16 D25), REQ-524: the pill is inside the box, so the note sits one gap under the box and never covers the pill or leaves the box.

@@ -66,6 +66,7 @@ function UseCaseCardBody({
   onCalculate = null,
   onEdit = null, onManual, onHistory,
   calculating = false,
+  queued = false,
   selection = null,
   ...detailProps
 }) {
@@ -153,7 +154,7 @@ function UseCaseCardBody({
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
                 <InspireScoreBadge score={u.inspire_match_score ?? inspireScoreNum} match={u.inspire_match_score != null} />
-                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate && !u['Deep Value']} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} calculating={calculating} />
+                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate && !u['Deep Value']} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} calculating={calculating} queued={queued} />
               </div>
               <DeepValue deep={u['Deep Value']} canCalculate={canCalculate} onCalculate={onCalculate} />
             </div>

@@ -728,6 +728,7 @@ export default function ResultsPage({
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const runDoneIds = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'done').map((r) => String(r.id))), [bulkHere]);
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
+  const bulkQueued = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'waiting').map((r) => r.id)), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
   const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
@@ -1362,6 +1363,7 @@ export default function ResultsPage({
       valueReview: calculated.byId[tid]?.answers?.plan?.review || null,
       canCalculate: Boolean(runValueUrl && tid && !showcase),
       calculating: Boolean(tid && bulkWorking.has(tid)),
+      queued: Boolean(tid && bulkQueued.has(tid)),
       valueWhy: (tid && bulkWhy[tid]) || '',
       valueRetry: tid && !bulkHere?.running && bulkHere?.rows.some((r) => r.id === tid && r.state === 'failed' && !r.final) ? () => startCalc([uc]) : null, // REQ-441: a failed row offers Retry
       onCalculate: () => openCalc(uc),
