@@ -54,3 +54,4 @@ REQ-1400	CODED	392f687f3fc05b623702796bf4478178c9fd7375	app/scripts/relay_check.
 REQ-1403	CODED	a2d86fcde405712501ea111e68e6d8a98a18b685	app/scripts/relay_check.py:111	relay_check rule req1403 flags the conduct report; fail-first test
 D-1945	BLOCKED	-	-	-	-	-	BLOCKED: coordinator merge-parking decision (rc2/int-a), ledger state DONE, no product code path or testable behaviour
 D-SL-8A	PRESENT	-	inspire_installer.py:21	app/installer/test/test_read_catalogs.py	not shown: grant predates this queue, no parent-fail possible	unittest test_read_catalogs Ran 35 tests OK (pytest not installed, no run-time installs)	SELFCHECK D-SL-8A a=no(feature already present; no parent-fail),b=yes,c=yes,d=yes
+D-2017	BLOCKED	-	-	-	-	-	BLOCKED: coordinator process decision (test-suite slot cut, pid kill refusal), ledger DONE, no product code
