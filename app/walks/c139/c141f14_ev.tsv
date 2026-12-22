@@ -1,6 +1,6 @@
 REQ-429	CODED	8e43d73ccf0acf2e79d3d2d783a4143bc93ef214	app/frontend/test/ui/foldSupport.mjs:3	waits for the folded line before count(), removing flaky instant check
 REQ-594j	CODED	c3c756e413f728055d9a92694de0f1e46c4ede0a	app/scripts/value_persona_grade.mjs:38	persona verdict now scores four pillars and fails any weak one
-REQ-0809	CODED		app/scripts/walk_ip_acl.py:7	classifies IP ACL rejection, names egress IP, emits owner step
+REQ-0809	CODED	1318f68943687ad5673ad7d612268e6176a394c9	app/scripts/walk_ip_acl.py:7	classifies IP ACL rejection, names egress IP, emits owner step
 REQ-0811	CODED	d67237407c9d50e0f7faa84ad80ca5cec1422a53	app/scripts/beat_metrics.py:30	beat line carries measured rate, ETA, disk, burn incl. builders
 REQ-0812	CODED	eb092f843c1f3c8a0c66baca1336ced416661525	app/scripts/ledger_publish.py:294	SUPERSEDED duplicate now publishes as SUPERSEDED not DONE
 REQ-0822	CODED	215fb5edc3b61f6f93e11a623b53e96bc2839a15	app/scripts/beat_metrics.py:39	reports rows past their by-time deadline that are not DONE
