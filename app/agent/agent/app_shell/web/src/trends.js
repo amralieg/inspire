@@ -14,7 +14,7 @@ export const hoursText = (hours) => {
 
 export const rateText = (rate) => (rate == null ? NOT_MEASURED : `${Math.round(rate * 100)}%`);
 
-export function trendTiles(trends, { impact, latest, onFix, onRuns, onFeedback } = {}) {
+export function trendTiles(trends, { impact, latest, moneyKind, onFix, onRuns, onFeedback } = {}) {
   const open = trends.open;
   const alarms = trends.false_alarms;
   const first = trends.first_action;
@@ -38,7 +38,7 @@ export function trendTiles(trends, { impact, latest, onFix, onRuns, onFeedback }
     { id: 'holdout', label: 'Holdout lift', value: lift?.diff != null ? `${lift.diff > 0 ? '+' : ''}${lift.diff} pts` : NOT_MEASURED,
       sub: lift ? lift.verdict : holdoutOffText(impact) || (trends.holds ? 'Reading the holdout' : 'Holdout is off for this use case'), tone: lift?.diff > 0 ? 'green' : '' },
     { id: 'run_health', label: 'Run health', value: run ? run.text : 'No run yet', tone: run?.tone === 'bad' ? 'red' : '',
-      sub: latestRunText(latest), action: onRuns ? { label: 'See the runs', run: onRuns } : null },
+      sub: latestRunText(latest, undefined, moneyKind), action: onRuns ? { label: 'See the runs', run: onRuns } : null },
   ];
 }
 
