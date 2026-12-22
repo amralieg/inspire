@@ -18,3 +18,7 @@ REQ-1117	CODED	00c676070	app/scripts/grant_walk_identity.py:25	--walk prints per
 REQ-1128	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:16	flags OPEN rows already Superseded or Done
 REQ-1129	CODED	4bacef53d	app/scripts/grant_walk_identity.py:26	--tables prints least-privilege table-level SELECT grants
 REQ-1131	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:18	flags WAITING walker rows left OPEN
+REQ-0854	CODED	4c40fd100	app/scripts/ci_new_failures.py:19	prints new=N, exits non-zero on new failures
+REQ-1124	CODED	9c9a87bf5	app/scripts/shell_import_check.py:26	flags module imports the Apps runtime lacks
+REQ-138	CODED	ce54715e6	app/backend/lib/grantScope.js:22	splits multi-privilege grants so they collapse
+REQ-141	CODED	a02ef0b32	app/frontend/src/components/MoneyRuleEditor.jsx:41	amount accepts separators, refuses non-finite
