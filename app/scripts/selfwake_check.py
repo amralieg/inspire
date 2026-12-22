@@ -49,3 +49,11 @@ def _never_paused(s):
 @check("REQ-0950")
 def _stalls_acted(s):
     return [f"{n} stalled and was not acted on" for n in C.sweep_unacted_stalls(s["stalled"], s.get("acted", []))] if "stalled" in s else []
+
+
+@check("REQ-0953")
+def _clean_branch_merged_or_handed(s):
+    if "branches" not in s or s["now"] < s["merge_deadline"]:
+        return []
+    handed = set(s.get("handed_to_builder", []))
+    return [f"{b['name']} is clean and neither merged nor handed to a builder with evidence by the deadline" for b in C.unmerged_clean(s["branches"], s.get("on_dev", []), s.get("evidence", [])) if b["name"] not in handed]
