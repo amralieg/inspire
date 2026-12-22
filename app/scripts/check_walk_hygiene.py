@@ -53,8 +53,13 @@ def viewport_gaps(data):
     return found
 
 
+def unwalked_rows(data):
+    return [f"REQ-1393 walk {w['id']} reports {w['state']} but did not walk {', '.join(sorted(set(w.get('rows_requested', [])) - set(w.get('rows_walked', []))))}"
+            for w in data.get("walks", []) if w.get("state") in FINISHED and set(w.get("rows_requested", [])) - set(w.get("rows_walked", []))]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps, unwalked_rows]
 
 
 def flagged(data):

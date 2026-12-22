@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -48,6 +48,15 @@ class WalkHygiene(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertIn("R02", out[0])
         self.assertIn("1280x800", out[0])
+
+    def test_finished_walk_walked_every_requested_row(self):
+        # REQ-1393: a walk that reports done has walked every row it was asked for.
+        data = {"walks": [{"id": "w1", "state": "PASS", "rows_requested": ["R01", "R03"], "rows_walked": ["R01"]},
+                          {"id": "w2", "state": "PASS", "rows_requested": ["R01"], "rows_walked": ["R01"]},
+                          {"id": "w3", "state": "WAITING", "rows_requested": ["R01"], "rows_walked": []}]}
+        out = unwalked_rows(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("R03", out[0])
 
 
 if __name__ == "__main__":
