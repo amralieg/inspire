@@ -1,0 +1,6 @@
+REQ-798	BLOCKED-RUN	-	app/frontend/src/lib/accessRequestText.js:29	Code exists with tests; needs live walk of link
+REQ-799	BLOCKED-RUN	-	app/frontend/src/components/startWizard/CatalogGrid.jsx:116	Row Try again exists; needs live walk
+REQ-0852	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:25232	Packages pinned with test; needs serverless run
+REQ-1042	BLOCKED-RUN	-	app/agent/tests/unit/req1042_reports_catalog_literal_test.py:36	Guard test exists; needs a run to prove
+REQ-1116	BLOCKED-RUN	-	app/backend/lib/implementNeeds.js:13	READ METADATA need coded; needs live wizard walk
+REQ-178	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:381	Views-only audience grant coded; needs live SHOW GRANTS
