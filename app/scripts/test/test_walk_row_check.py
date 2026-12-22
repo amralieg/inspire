@@ -65,5 +65,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("no-row-walked", self.names(ledger("REQ-1194", 'App running, no REQ-078 row walked', state="DONE")))
 
 
+    def test_discover_run_waiting_flagged_and_kept(self):
+        self.assertIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 55')))
+        self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi Discover run done')))
+        self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 55', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()

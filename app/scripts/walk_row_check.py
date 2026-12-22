@@ -76,6 +76,11 @@ def no_row_walked(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"no REQ-[\w-]+ row walked", row["text"]) is not None
 
 
+@rule("discover-run-waiting")
+def discover_run_waiting(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"WAITING Discover run", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):
