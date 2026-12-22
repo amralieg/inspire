@@ -37,3 +37,15 @@ def test_the_embed_check_also_fails_when_a_generated_notebook_is_stale(monkeypat
     monkeypatch.setattr(gen_notebooks, "main", lambda argv: 1)
     code, err = _check(monkeypatch, capsys)
     assert code == 1 and "generated notebook is stale" in err
+
+
+def test_the_embed_check_fails_when_a_notebook_is_within_100kb_of_the_size_cap(monkeypatch, capsys, tmp_path):
+    big = tmp_path / "big.ipynb"
+    big.write_bytes(b"x" * (embed.NOTEBOOK_BYTES_CAP - embed.NOTEBOOK_BUDGET_MARGIN))
+    small = tmp_path / "small.ipynb"
+    small.write_bytes(b"x" * 1000)
+    assert embed.budget_problems((str(small),)) == []
+    assert "lazy asset" in embed.budget_problems((str(big),))[0]
+    monkeypatch.setattr(embed, "BUNDLED_NOTEBOOKS", (str(big),))
+    code, err = _check(monkeypatch, capsys)
+    assert code == 1 and "big.ipynb" in err

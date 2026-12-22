@@ -261,6 +261,20 @@ def differences(expected: dict, actual: dict, static: bool = True) -> list:
     return out
 
 
+NOTEBOOK_BYTES_CAP = 6_000_000
+NOTEBOOK_BUDGET_MARGIN = 100_000
+BUNDLED_NOTEBOOKS = (os.path.join(ROOT, "agent", "dbx_inspire_ai_agent.ipynb"), os.path.join(os.path.dirname(ROOT), "dbx_inspire_ai_agent.ipynb"))
+
+
+def budget_problems(paths: tuple = None) -> list:
+    out = []
+    for path in BUNDLED_NOTEBOOKS if paths is None else paths:
+        size = os.path.getsize(path) if os.path.isfile(path) else 0
+        if size >= NOTEBOOK_BYTES_CAP - NOTEBOOK_BUDGET_MARGIN:
+            out.append(f"{os.path.relpath(path, ROOT)} is {size:,} bytes, within {NOTEBOOK_BUDGET_MARGIN:,} of the {NOTEBOOK_BYTES_CAP:,} cap; move text into a lazy asset")
+    return out
+
+
 def build(web: str = WEB) -> None:
     subprocess.run(["npm", "run", "-s", "build"], cwd=web, check=True)
 
@@ -292,6 +306,7 @@ def main(argv=None) -> int:
     problems = differences(data, embedded())
     problems += [f"{name} is still embedded in the notebook" for name in legacy_lines(args.notebook)]
     problems += registry_differences(_source(args.notebook), kinds())
+    problems += budget_problems()
     held = notebook_pins(args.notebook)
     problems += [f"the notebook pins {name} at another build than {spec['repo']}" for name, spec in pins().items() if held.get(name) != spec]
     sys.path.insert(0, os.path.join(ROOT, "agent"))
