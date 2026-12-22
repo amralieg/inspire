@@ -12699,7 +12699,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a31e9fa468ef5f24d21b28372e4b06b83857b78f3ca37c2530061f0c70a27e10", "size": 2055212}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "0ada38aa44547be46c63ea53f56668cfa4d67b22eb6694aee4a60ab0a14073e6", "size": 2055252}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -68555,7 +68555,7 @@ class JobLauncher:
             shell = core.Shell(root, env=env, sp_factory=workspace, user_factory=check_user, lakebase_factory=lakebase,
                                strict=bool(lakebase_env))
         except (ValueError, db.QueryError) as error:
-            return [inspire_redact_text(error, seen, known)]
+            return [inspire_redact_text(text, seen, known) for text in getattr(error, "problems", None) or [error]]
         self._implement_app_notes = []
         self._implement_app_ranges = {}
         self._implement_app_served = None
@@ -69600,8 +69600,9 @@ class JobLauncher:
         left (the page is then refused for its charts). When every KPI failed none is dropped and the page is refused for its KPIs."""
         failed = {}
         for text in own:
-            found = re.match(rf"page {re.escape(str(page['id']))}: (chart|kpi|table):(\S+) failed: (.*)$", text, re.S)
-            group = IMPLEMENT_PART_GROUPS.get(found.group(1)) if found else None
+            found = (re.match(rf"page {re.escape(str(page['id']))}: (chart|kpi|table):(\S+) failed: (.*)$", text, re.S)
+                     or re.match(rf"page {re.escape(str(page['id']))}: (chart|KPI|table) (\S+) (.*)$", text, re.S))
+            group = IMPLEMENT_PART_GROUPS.get(found.group(1).lower()) if found else None
             if group and any(isinstance(c, dict) and str(c.get("id")) == found.group(2) for c in page.get(group) or []):
                 failed.setdefault((group, found.group(2)), found.group(3))
         if page.get("kpis") and all(("kpis", str(i.get("id"))) in failed for i in page["kpis"] if isinstance(i, dict)):

@@ -846,6 +846,12 @@ def settings_problems(settings: dict, pages: list) -> list:
     return problems
 
 
+class NoPageLeft(ValueError):
+    def __init__(self, problems):
+        super().__init__("the App files do not hold together: no page is left to show; " + "; ".join(problems))
+        self.problems = list(problems)
+
+
 def page_problems_split(problems, pages, own_id=None) -> tuple:
     """(own, aside): the problems that refuse the App, and the (page, problems) pairs of the pages the other problems name.
 
@@ -879,7 +885,7 @@ def load_app(root: str) -> tuple:
         raise ValueError("the App files do not hold together: " + "; ".join(own))
     set_aside = {p.get("id") for p, _problems in aside}
     if aside and len(set_aside) == len(pages):
-        raise ValueError("the App files do not hold together: no page is left to show; " + "; ".join(t for _p, texts in aside for t in texts))
+        raise NoPageLeft([t for _p, texts in aside for t in texts])
     for page, problems in aside:
         for text in problems:
             print(f"[APP-SET-ASIDE] page={page.get('id')} {text}", file=sys.stderr, flush=True)
