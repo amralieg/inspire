@@ -52,6 +52,14 @@ def violations(state):
     for a in state.get("scheduled", []):
         if now > ts(a["due"]) and not a.get("done"):
             out.append(f"{a['row']}: scheduled action overdue ({a.get('action', '?')}, due {a['due']})")
+    releases = state.get("releases", [])
+    if len(releases) < int(state.get("releases_wanted", 0)):
+        out.append(f"{len(releases)} releases ready, {state['releases_wanted']} wanted")
+    for r in releases:
+        if not r.get("e2e_passed"):
+            out.append(f"release {r['name']} has no passing E2E run")
+        if not r.get("opened_in_browser"):
+            out.append(f"release {r['name']} not opened in a browser after the build")
     return out
 
 
