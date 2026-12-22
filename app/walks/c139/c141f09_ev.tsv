@@ -97,3 +97,19 @@ REQ-479	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:3875	up-front grants c
 REQ-478	BLOCKED-RUN	-	app/backend/implementRoutes.js:619	code and tests on branch; only live walk remains
 SELFCHECK REQ-460 a,b,c,d=no,yes,no,yes
 SELFCHECK REQ-465 a,b,c,d=no,yes,no,yes
+REQ-593d	CODED	d03c693e2	app/backend/server.js:3160	already on dev; no new commit, live walk only
+REQ-593f	CODED	765d2786a	app/frontend/src/lib/docgen/agentPptx.js:497	already on dev; disclaimer slide exists, no new commit
+REQ-593g	CODED	00b3edaa5	app/frontend/src/lib/docgen/agentPdf.js:827	already on dev; one page per use case, no new commit
+REQ-593g-2	CODED	7daea7484	app/frontend/src/lib/docgen/agentPptx.js:381	already on dev; projection chart on slide, no new commit
+REQ-593g-3	CODED	0119eba25	app/frontend/src/lib/docgen/agentPdf.js:695	already on dev; no new commit
+REQ-599	CODED	2e9804aca	app/frontend/src/lib/implementWizard.js:224	already on dev; default user, no new commit
+REQ-600	CODED	8c93a7013	app/frontend/src/components/startWizard/StartWizard.jsx:231	already on dev; shared steps, no new commit
+REQ-605	CODED	e1eb54c29	app/frontend/src/pages/ResultsPage.jsx:2378	already on dev; header grid test exists, no new commit
+SELFCHECK REQ-593d a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-593f a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-593g a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-593g-2 a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-593g-3 a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-599 a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-600 a,b,c,d=no,yes,no,yes
+SELFCHECK REQ-605 a,b,c,d=no,yes,no,yes
