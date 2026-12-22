@@ -16,4 +16,7 @@ const moneyReconciles = (appRows, genieByCurrency) => {
   return [...keys].every((k) => Math.abs((app[k] || 0) - (genieByCurrency[k] || 0)) < 0.005);
 };
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles };
+
+const resolveGrouping = (vibe, planned) => (vibe && vibe.grouping ? vibe.grouping : planned);
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping };
