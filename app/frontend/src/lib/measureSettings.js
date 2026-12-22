@@ -1,4 +1,5 @@
 import { HOLDOUT_SHARE_DEFAULT, impactPartSummary, withMoneyRule } from './implementWizard.js';
+import { plainBusiness } from './docgen/docText.js';
 import { moneyPartsOf } from './moneyParts.js';
 import { moneySummaryOf } from './moneyDefaults.js';
 import { kpiTargetOf, withKpiTarget } from './targetKpi.js';
@@ -44,7 +45,7 @@ export function specSeededFromSaved(spec, answers, defaultMoney) {
 export function measureRows(spec) {
   const parts = [...moneyPartsOf(), 'kpi', 'holdout'];
   const summaryOf = (id) => (id === 'kpi' || id === 'holdout' ? impactPartSummary(spec || {}, id) : moneySummaryOf(spec?.money, id));
-  return parts.map((id) => ({ id, label: MEASURE_LABELS[id], summary: String(summaryOf(id) ?? '') }));
+  return parts.map((id) => ({ id, label: MEASURE_LABELS[id], summary: plainBusiness(summaryOf(id)) }));
 }
 
 // The measure fields a saved answers object carries, so a Save from a place that does not edit them keeps them.
