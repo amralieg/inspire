@@ -182,8 +182,8 @@ const DATABRICKS_HOST = (process.env.DATABRICKS_HOST || '').trim();
 const DEFAULT_NOTEBOOK_PATH = process.env.NOTEBOOK_PATH || '';
 
 // Installer-injected defaults — pre-fill the Setup Wizard so users skip manual config.
-const DEFAULT_WAREHOUSE_ID = process.env.INSPIRE_WAREHOUSE_ID || '';
-const DEFAULT_INSPIRE_DB = process.env.INSPIRE_DATABASE || '';
+const DEFAULT_WAREHOUSE_ID = (process.env.INSPIRE_WAREHOUSE_ID || '').trim();
+const DEFAULT_INSPIRE_DB = (process.env.INSPIRE_DATABASE || '').trim();
 // The catalogs the installer picked for the App to read (REQ-359). Null means every catalog the person can see.
 const INSTALLER_DATA_CATALOGS = installerDataCatalogs(process.env.INSPIRE_DATA_CATALOGS);
 
@@ -194,8 +194,8 @@ let SERVICE_TOKEN = (process.env.DATABRICKS_TOKEN || '').trim();
 // when a service principal resource is declared in app.yaml.
 // Fallback: installer may also set these via SP_CLIENT_ID/SP_CLIENT_SECRET env vars.
 const LAUNCHER_UNKNOWN = 'unknown';
-const SP_CLIENT_ID = process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '';
-const SP_CLIENT_SECRET = process.env.DATABRICKS_CLIENT_SECRET || process.env.SP_CLIENT_SECRET || '';
+const SP_CLIENT_ID = (process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '').trim();
+const SP_CLIENT_SECRET = (process.env.DATABRICKS_CLIENT_SECRET || process.env.SP_CLIENT_SECRET || '').trim();
 let spTokenCache = '';    // cached OAuth token
 let spTokenExpiry = 0;    // epoch ms when cached token expires
 /** In-flight OIDC fetch — concurrent callers await the same promise (singleflight). */
