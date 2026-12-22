@@ -1,6 +1,12 @@
-REQ-1011	CODED	0976b105a2201a12515a47d9e388325ac0650a08	app/scripts/merge_evidence_check.py:13	Flags merges on judged-not-caused without run id, and moved 3000 ms bar
-REQ-1126	BLOCKED-RUN	-	app/scripts/leak_scan_ci.py:29	Leak scan rules live in an external secret scanner; no repo code can extend them
-REQ-1141	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1468	Fix already on dev c9f1706a9; report says no code change needed
-REQ-1163	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1490	Already on dev c7841cd1b; only the live walk is owed
-REQ-1169	BLOCKED-RUN	-	app/scripts/live_walk/walkpick.mjs:33	Stale title is in a walk report, not source; walk already PASS
-REQ-1227	CODED	f88b401c92eb3f0c5c17e87fd102d003a3b2cf82	app/scripts/serverless_ci_runner.py:324	Node shards now get 300 s per-test timeout, up from 120 s
+REQ-478	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:3875	Schema rights code exists; AMBER raw identity needs live Build walk
+REQ-487	BLOCKED-RUN	-	app/frontend/src/components/ValueTotalsPanel.jsx:164	Panel already shows total only, no per-run table; needs live walk
+REQ-493	BLOCKED-RUN	-	app/frontend/src/components/valueWizard/StepFactors.jsx:4	Factors step exists for revenue only; needs live walk
+REQ-494	BLOCKED-RUN	-	app/frontend/src/components/valueWizard/StepFactors.jsx:4	Factor count fix on dev with test; needs live walk
+REQ-486	BLOCKED-RUN	-	app/frontend/src/lib/implementControl.js:294	Starting cover holds until Build page loads; walked, no gap
+REQ-499	BLOCKED-RUN	-	app/docs/requirements/ledger.md:831	Release tag and push are git actions, not source code
+REQ-500	BLOCKED-RUN	-	app/docs/requirements/ledger.md:832	Release notes body is a release artifact; no repo source
+REQ-501	BLOCKED-RUN	-	app/docs/requirements/ledger.md:833	Asks whether v1.6.0 installs; only a live install proves it
+REQ-502	BLOCKED-RUN	-	app/installer/inspire_setup.py:2711	Installer already grants users CAN_USE; needs live install
+REQ-503	BLOCKED-RUN	-	app/frontend/src/lib/valueWizard.js:163	Generate docs wizard exists; walked at both viewports
+REQ-504	BLOCKED-RUN	-	app/scripts/live_walk/walkc104w38.mjs:13	Results tabs exist; walked at both viewports
+REQ-505	BLOCKED-RUN	-	app/scripts/live_walk/walk505.mjs:5	Run value red boxes exist; walked at both viewports
