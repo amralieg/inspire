@@ -3482,6 +3482,17 @@ function sampleCopyTarget(resultTable, sample) {
   return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
 }
 
+// D-COPYNAME: two different samples that would copy to the same name inside one request are refused, naming both; '' when every copy name is its own.
+function sampleCopyClash(resultTable, samples) {
+  const seen = new Map();
+  for (const sample of new Set(samples || [])) {
+    const copy = sampleCopyTarget(resultTable, sample).toLowerCase();
+    if (seen.has(copy)) return `${seen.get(copy)} and ${sample} would both be copied to the same copy name ${copy.split('.').pop()}, so go/inspire cannot copy them together. Pick only one of them, or copy one yourself under another name`;
+    seen.set(copy, sample);
+  }
+  return '';
+}
+
 function builtInSampleMessage(tables) {
   const one = tables.length === 1;
   const subject = one ? tables[0] : `${tables.length} source tables`;
@@ -4348,6 +4359,7 @@ module.exports = {
   builtInSampleTable,
   builtInSampleMessage,
   sampleCopyTarget,
+  sampleCopyClash,
   abacUnreadableSentence,
   ownerLabel,
   IMPLEMENT_TRAVERSE_PRIVILEGES,
