@@ -1,6 +1,6 @@
-REQ-0983	CODED	24cfe6b8b0cdb3fc616d7adaba3795f5e1586f2a	app/scripts/walk_split.py:4	Round-robin split of walks across my-* profiles.
-REQ-0984	BLOCKED-RUN	-	app/scripts/live_walk/submit_walk.py:57	Only a live Discover session with an unvalued row proves it; no code change satisfies.
-REQ-0986	CODED	2aa11c518f42557f1776fe10d8d11b30ed89bbfc	app/scripts/home_wipe_log.py:5	One logged line naming cause and actor of a home wipe.
-REQ-0991	CODED	ff911c0f1d44c8b4ded9a3f8a3a8eed5a5c93789	app/scripts/walk_escalation.py:2	Past deadline, failed walks route to Opus builder with evidence.
-REQ-1000	CODED	a73bec2000b06b58c9181f61d5732fc8635677df	app/scripts/walk_escalation.py:13	Runs end first, then close and hand rows to Opus builder.
-REQ-1001	CODED	eeee2e1cff496850869c006c359ff138300aed9a	app/scripts/builder_cap.py:2	Start blocked once six builders are live.
+REQ-1456	CODED	178a7494cc0ff18c3199ac17dc0be0033fdd79b2	app/scripts/ci_job_floor.py:5	Flags profiles below four active CI jobs.
+REQ-1459	CODED	534886515be6ca0b1e5691d651e1f3f923d83261	app/scripts/builder_roster.py:8	Flags open rows lacking a builder named in the beat.
+REQ-1480	CODED	60de21c97d7446781913433d6f6eeecd19da627f	app/scripts/runtime_install_check.py:12	Flags run-time package installs in notebook code cells.
+REQ-1555	CODED	6ce1883fda81b1f521bf52a922dd6d82b8416c54	app/frontend/src/lib/stageDurations.js:18	Busy-time stage durations, now unit-tested; logic predates this commit.
+REQ-344	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/pages/ImplementWizard.jsx:2530	Already implemented earlier; no new commit; existing UI test covers.
+REQ-1334	CODED	5d7d46e5610589319b3a4d677d624c05ad3bca09	app/scripts/relay_check.py:8	Flags a relayed SHA not on any remote branch.
