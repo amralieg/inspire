@@ -34,6 +34,12 @@ def open_after_relay_done(r):
     return 'relay' in r['title'].lower() and r['state'] == 'OPEN' and 'Done' in r['rest']
 
 
+@rule("REQ-1335")
+def governor_relay_open(r):
+    """a governor relay row in progress is not OPEN"""
+    return r['title'].startswith('Governor') and r['state'] == 'OPEN' and 'In Progress' in r['rest']
+
+
 # RULES-END
 
 
