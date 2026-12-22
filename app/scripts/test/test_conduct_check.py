@@ -107,3 +107,13 @@ class Rollover(unittest.TestCase):
     def test_keeps_successor_or_no_signal(self):
         d = {"coordinators": [{"id": "C70", "hand_off_now": True, "successor": "C71"}, {"id": "C72"}]}
         self.assertEqual(cc.RULES["rollover"](d), [])
+
+
+class Handover(unittest.TestCase):
+    def test_flags_missing_go_and_live_cron(self):
+        d = {"handovers": [{"old": "C70", "new": "C71"}]}
+        self.assertEqual(cc.RULES["handover"](d), ["handover-no-go C70", "handover-old-cron-live C70"])
+
+    def test_keeps_complete(self):
+        d = {"handovers": [{"old": "C70", "go_sent": True, "old_cron_deleted": True}]}
+        self.assertEqual(cc.RULES["handover"](d), [])

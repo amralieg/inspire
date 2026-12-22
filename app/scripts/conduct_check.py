@@ -94,6 +94,17 @@ def forced_rollover(data):
             if c.get("hand_off_now") and not c.get("successor")]
 
 
+@rule("handover")
+def handover_received(data):
+    out = []
+    for h in data["handovers"]:
+        if not h.get("go_sent"):
+            out.append(f"handover-no-go {h['old']}")
+        if not h.get("old_cron_deleted"):
+            out.append(f"handover-old-cron-live {h['old']}")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
