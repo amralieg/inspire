@@ -34,3 +34,15 @@ REQ-781	CODED	35ea7809e9	app/frontend/src/components/CurrencySelect.jsx:4	curren
 REQ-783	CODED	35ea7809e9	app/frontend/src/components/CurrencySelect.jsx:4	searchable top-50 currency list
 REQ-784	CODED	fd386302c2	app/frontend/src/components/ValueBulkBar.jsx:2	Calculate value for ticked use cases restored
 REQ-785	CODED	db605e58fb	app/frontend/src/lib/classifyTree.js:137	Stop and let me choose settles unsorted nodes so Next unlocks
+REQ-496b-r	CODED	745acc435	app/frontend/src/components/valueWizard/StepSave.jsx:21	Save step renders one compact charts block (wide, no share row) inside a flex-1 page with space-y-1.5 so the step fits the dialog body at 1440x900 and 1280x800 without a scroll
+REQ-536	CODED	03bf37838	app/agent/agent/app_shell/result_history.txt:285	INSPIRE_AI_TEXTS adds headline, what, why, do and INSPIRE_AI_HEADLINE_WORDS caps the headline at 12 words; the full-list Act now cap max(3,20%) is at :757; ledger still BUILDING: live walk of dev a415b6374 not done
+REQ-594a	CODED	745acc435	app/frontend/src/components/valueWizard/FormulaBar.jsx:49	FormulaBar recomputes its boxes from plan, answers and yearly on every render and the dialog mounts it below the body on every step (CalculateValueDialog.jsx:418), so it updates as inputs change
+REQ-594b	CODED	0705a2480	app/backend/lib/valueCasePlan.js:235	make() sets records_per_year from the data rows scaled by days of data (volume touched per year read from data); risk kind is the risk_avoided driver at :21 with its own wizard page
+REQ-594f	CODED	e679c4fde	app/frontend/src/components/value/ProjectionChart.jsx:26	ProjectionChart draws Y1 to Y3 bars and a CAPEX/OPEX strip with CAPEX and OPEX amounts per year from projectionRows
+REQ-594g	CODED	c7c54e435	app/frontend/src/components/valueWizard/ValueCharts.jsx:71	ValueCharts takes the RAG of the total (ragOf) and renders the per-kind chart set with icons and RAG dots; curves animate via the 300 ms path transition at :10
+REQ-AUD-12	CODED	f9f42c6cf	app/frontend/src/lib/consultantSaved.js:16	consultantSaved turns use cases, MVPs and documents into hours times rate, the consultant cost saved per run, shown by RunMetrics.jsx:30 and written to the run tags by runValueTags.js:12
+REQ-0807	BLOCKED-AMR	-	-	coordinator heartbeat directive (beat with sessions, ETA recomputed from the measured rate); no repo code implements it, earlier docs commits call the sibling REQ-0811 a process row with no app site; owner decides OUT or SUPERSEDED
+REQ-0809	BLOCKED-AMR	-	-	workspace IP ACL rejecting the Arclet egress IP is a security setting outside the repo; the allow-list change is an optional owner choice offered in amr-asks.sh
+REQ-0812	BLOCKED-AMR	-	-	ledger already records SUPERSEDED by REQ-0817 (builder ci4fix report, no code of its own); owner decides whether the row stays DONE or becomes SUPERSEDED
+REQ-0813	BLOCKED-AMR	-	-	builder wgen2 time-budget blocker closed and replaced by wgen3 (session handling, no repo code); owner decides OUT or SUPERSEDED
+REQ-0814	BLOCKED-AMR	-	-	builder waws2 time-budget blocker closed and replaced by waws3 (session handling, no repo code); owner decides OUT or SUPERSEDED
