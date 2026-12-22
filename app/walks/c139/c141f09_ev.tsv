@@ -14,5 +14,5 @@ REQ-007	PROCESS	-	app/docs/requirements/ledger.md:208	release fallback decision,
 REQ-014	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:1074	tour coded with fail-first test; only live MVP walk remains
 REQ-016	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	tour entry always present, tested; only live MVP walk remains
 REQ-018	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:1074	business-word tour coded and tested; only live MVP walk remains
-REQ-021	BLOCKED-RUN	-	app/docs/requirements/ledger.md:222	superseded by REQ-119 (DONE); code belongs to that row
+REQ-021	BLOCKED-RUN	-	app/frontend/src/lib/tableScope.js:131	scope per table coded under REQ-119; only live walk of 45-of-46 remains
 REQ-031	PROCESS	-	app/docs/requirements/ledger.md:232	standing process rule on live testing; no product behaviour
