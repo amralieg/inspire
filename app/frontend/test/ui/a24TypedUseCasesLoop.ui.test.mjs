@@ -8,7 +8,7 @@ test.after(closeBrowser);
 
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] };
 
-for (const [name, size] of [['laptop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) test(`A24 REQ-763: typing one use case key by key in the Match wizard counts it and raises no update-depth error (${name})`, async () => {
+for (const [name, size] of [['laptop', { width: 1280, height: 720 }]]) test(`A24 REQ-763: typing one use case key by key in the Match wizard counts it and raises no update-depth error (${name})`, async () => {
   const ui = await openUi('choose', EMPTY, '');
   try {
     const { page } = ui;

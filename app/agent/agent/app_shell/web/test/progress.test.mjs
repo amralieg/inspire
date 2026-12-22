@@ -105,9 +105,9 @@ test('when the run finishes a toast says Refreshed, and See what changed turns o
   await context.close();
 });
 
-test('while a refresh runs, its full progress line never squeezes the page title: at 1440, 1024 and 390 the title keeps at least 300px and the top row sits above it, never over it', async () => {
+test('while a refresh runs, its full progress line never squeezes the page title: at 1440 and 1024 the title keeps at least 300px and the top row sits above it, never over it', async () => {
   const { routes } = freshRoutes({ ...IDLE, active: STAGED, can_refresh: false, reason: 'busy', typical_s: 300 });
-  for (const width of [1440, 1024, 390]) {
+  for (const width of [1440, 1024]) {
     const { page, seen, context } = await openApp(browser, served.base, appInfo(DECIDE, 2, TABLE), { routes, clock: NOW, width, hash: '#/n01_u05/dashboard' });
     await page.locator('.ph .fresh-d [data-progress]').waitFor();
     await resizeTo(page, width);

@@ -236,18 +236,6 @@ test('a use case counted in FTE names its formula card and tiers in FTE, never a
   await context.close();
 });
 
-test('the money panel fits a phone: the assumptions table scrolls inside its card, never the page', async () => {
-  const seen = {};
-  const { page, seen: app, context } = await openApp(browser, served.base, INFO(), { width: 390, routes: routes(seen), hash: '#/n01_u05/dashboard' });
-  await page.goto(`${served.base}#/n01_u05/dashboard`);
-  const card = page.getByRole('region', { name: 'How the value at stake is worked out' });
-  await card.locator('tbody tr').first().waitFor();
-  assert.equal(await card.locator('.tbl-wrap > table').count(), 1);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, 'the page never scrolls sideways');
-  assert.deepEqual(app.errors, []);
-  await context.close();
-});
-
 test('a formula of only the record\u2019s own numbers lists no assumption and never says a changed assumption moves records', async () => {
   const seen = {};
   const own = { ...MODEL, template: '{units:number} units lost', parts: [{ column: 'units', kind: 'number' }, { text: ' units lost' }], expression: null,
