@@ -149,6 +149,12 @@ def stale_beat_done_unproven(r):
     return ('beat' in r['title'] and 'stale' in r['title']) and unproven(r)
 
 
+@rule("REQ-1074")
+def selfwake4_done_unproven(r):
+    """a closed sweep row carries the commit that acted on it"""
+    return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
