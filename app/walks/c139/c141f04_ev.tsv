@@ -1,5 +1,5 @@
-REQ-787	BLOCKED-RUN	-	app/scripts/live_walk/walkWizardFirst.mjs:12	code present; needs live wizard walk
-REQ-788	BLOCKED-RUN	-	app/scripts/live_walk/walkWizardFirst.mjs:25	code present; needs live wizard walk
+REQ-787	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1225	no code satisfies more: grep of frontend/src finds no budget field in wizard steps; walkWizardFirst.mjs:12 proves it live
+REQ-788	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1225	no code satisfies more: Business Name (1225) precedes currency (1237) and profile (1248); walkWizardFirst.mjs:25 proves order live
 REQ-789	CODED	a5d625e84	app/frontend/src/lib/docgen/docModel.js:89	document consultant saving uses run currency
 REQ-791	CODED	f126c4eec	app/backend/implementRoutes.js:1036	single-table link read ends at budget as partial
 REQ-793	CODED	8fc60f4f2	app/frontend/src/components/DataFilters.jsx:298	column reads limited to six concurrent
