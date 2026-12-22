@@ -34,3 +34,13 @@ REQ-628	CODED	d8719c206	app/frontend/src/components/BuildChoice.jsx:8	Visible te
 REQ-630	CODED	b7da2b091	app/frontend/src/lib/metricStyle.js:4	The three headline figures share one colour and icon in every App screen
 REQ-632	CODED	f84dff0a1	app/frontend/src/components/results/RunDownloadMenu.jsx:6	One Download menu per run for Catalog and Strategy on each Runs row and the run header
 REQ-633	CODED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:37	Run status (deferred, cancelled, failed) shows beside the badge with run stats
+D-COV-1A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:56350	_plan_join_groups plans each join group as its primary tables plus the master tables that join them as context within the column budget
+D-EXEC-5A	CODED	de113fe36	app/backend/lib/grantScope.js:21	coarseGrants coarsens only the admin-facing SQL statements, so Inspire's own grants stay exact
+D-LEAK-1	CODED	16a55b910	app/scripts/ledger_publish.py:288	Publisher stops with an error when the private names file is missing
+D-SL-5A	CODED	7830651e6	app/backend/lib/inspireImplement.js:4089	settleUninstallRunJob deletes the build launcher job once the Uninstall all run is terminated
+REQ-014	BLOCKED-RUN	06404ac98	app/agent/agent/app_shell/web/src/Tour.jsx:22	Needs a signed-in live walk of the tour on a published MVP App (rc.8 walk NOT-RUN) to prove it explains every box
+REQ-015	CODED	06404ac98	app/agent/agent/app_shell/web/src/SectionHelp.jsx:7	SectionHelp renders the small help button on a section header that starts that section's tour
+REQ-018	BLOCKED-RUN	06404ac98	app/agent/agent/app_shell/web/src/Tour.jsx:22	Needs a signed-in live walk on a published MVP App to read the tour stops in business words (rc.8 walk NOT-RUN)
+REQ-019	CODED	40bda4f6f	app/frontend/src/components/ImplementCardActions.jsx:18	Use case card Open MVP button; the per-asset links are not separately cited
+REQ-022	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:32648	implement_app_read_scopes_for_pages gives the App a read view that keeps the selected columns and row filters
+REQ-027	CODED	a0702cbcb	app/frontend/src/components/PortfolioCards.jsx:35	Start page Across all runs section holds the overall totals
