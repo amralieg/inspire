@@ -10,3 +10,15 @@ REQ-1482	CODED	a06feaa7ca	app/agent/agent/inspire_lib.py:23299	implement_group_b
 REQ-1483	CODED	a06feaa7ca	app/agent/agent/app_shell/result_history.txt:4612	inspire_record_denominator takes None as unknown (records nothing, no float(None) TypeError) and raises a clear ValueError for a non-number
 REQ-1484	CODED	69a66e7d81	app/agent/agent/inspire_lib.py:34867	inspire_run_plan_problems accepts a Match run domain of any words and no core_tables, as the backend validator allows, so the run plan is no longer rejected
 REQ-1485	CODED	bde68a8c5	app/agent/agent/inspire_lib.py:64391	a notebook with a cell that does not parse is never submitted (syntax stop); createDataFrame without a schema is sent back by implement_dataframe_schema_problems at line 22647 of the same commit
+REQ-1387	BLOCKED-RUN	96217a458b	app/scripts/live_walk/journey.mjs:157	walk-only: REQ-608 R03 reads watchValue's PUT value/* status; needs the signed-in walk on the hybrid build with the served asset hash read
+REQ-1402	BLOCKED-RUN	641e9a3d6c	app/scripts/live_walk/journey.mjs:85	walk-only: R9 wizard walk (path step then Next) needs a signed-in walk on the RC install with the asset hash compared and PNGs viewed
+REQ-1407	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walkaud03.mjs:5	walk-only: AUD-03 four access cells need a signed-in walk on an installed build; the fixture user needs BROWSE
+REQ-1412	BLOCKED-RUN	652b7fff40	app/agent/agent/app_shell/server/shell_agent.py:1814	walk-only: REQ-C47-004 chips are never refused (suggested_question); needs the chip walk on an installed build with asset hash compared
+REQ-1415	CODED	8f28ff9d6	app/scripts/live_walk/walkgenapp_r02.mjs:18	walk script switches the generated App from Genie to Screen before the record-card check
+REQ-1418	CODED	5c8261d219	app/frontend/src/components/startWizard/CatalogGrid.jsx:196	ask cell wraps (whitespace-normal break-words) so a long catalog name no longer clips Request Access; 1280x800 cases in r593DataGrid.ui.test.mjs
+REQ-1422	CODED	47d2ee91b	app/scripts/live_walk/tablesGuard.mjs:3	readableTables subtracts --unreadable and tablesProblem counts readable tables only
+REQ-1423	CODED	3d6052e4a	app/scripts/live_walk/journey.mjs:147	W09 time-to-first-use-case counts the Monitoring board [data-live-use-case], not Results rows
+REQ-1424	CODED	c30b49a0c	app/scripts/live_walk/walkpick.mjs:5	tablesToTick ticks only readable tables (--unreadable listed, never ticked)
+REQ-1426	CODED	22b3898d0b	app/scripts/live_walk/tablesGuard.mjs:4	one --unreadable rule: guard reuses walkpick.tablesToTick
+REQ-1427	CODED	974c21edc5	app/agent/agent/inspire_lib.py:23500	missing or unusable VALUE_AT_STAKE_FORMULA named before any run (decimal cast rule GENIE_DECIMAL_RULE at 4c02f88a1 inspire_lib.py:11562)
+REQ-1433	BLOCKED-RUN	d2d69d9d23	app/scripts/live_walk/journey.mjs:149	walk-only: first-use-case time (W09) needs the live installed-build walk; code is the Monitoring-board card count
