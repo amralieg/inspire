@@ -22,3 +22,15 @@ REQ-311	CODED	c9198e1b7	app/backend/lib/accessRequest.js:116	checkAccessRequest 
 REQ-313	BLOCKED-AMR	11efd99c6	app/frontend/src/components/PermissionRequired.jsx:133	Request-access button covers Inspire and build; the Agentic App clause is parked by D-NOAGENT, Amr must say if it stays out of scope
 REQ-339	CODED	be2bfcce1	app/installer/inspire_setup.py:283	assets_build_id gives each build its own assets folder
 REQ-340	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:51	inspire_usecase_name_tag builds the use-case name tag
+REQ-613	CODED	f96eac6a0	app/agent/agent/inspire_lib.py:39573	The user's Generation Instructions go to the AI verbatim under one header, never parsed
+REQ-614	CODED	68a9e67c7	app/agent/release/rc_release.py:164	prune_dry removes dry-run folders so release work stops storing assets locally
+REQ-617	CODED	abe5df628	app/backend/lib/demoDataPipeline.js:216	Demo generate task keeps its job parameter under the 10,000-char limit
+REQ-618	CODED	d08c21c0d	app/backend/lib/buildDiagnostics.js:178	Report issue collects every error by source from job logs for the dialog
+REQ-620	CODED	7bec11f13	app/frontend/src/components/GenerateDocsPages.jsx:58	pickSelectionInfographic offers the infographic and catalog for a selection of all use cases
+REQ-621	CODED	f77320796	app/backend/implementRoutes.js:3775	A run's documents go into their own docs_<session id> folder with separate infographic and catalog names
+REQ-626	CODED	d391b4b56	app/frontend/src/components/DomainIcon.jsx:5	DomainIcon puts an icon on each domain across the App
+REQ-627	CODED	aa2f30f1b	app/frontend/src/components/DatabricksLogo.jsx:5	DatabricksLogo renders the one go/inspire favicon mark used app-wide
+REQ-628	CODED	d8719c206	app/frontend/src/components/BuildChoice.jsx:8	Visible text says go/inspire
+REQ-630	CODED	b7da2b091	app/frontend/src/lib/metricStyle.js:4	The three headline figures share one colour and icon in every App screen
+REQ-632	CODED	f84dff0a1	app/frontend/src/components/results/RunDownloadMenu.jsx:6	One Download menu per run for Catalog and Strategy on each Runs row and the run header
+REQ-633	CODED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:37	Run status (deferred, cancelled, failed) shows beside the badge with run stats
