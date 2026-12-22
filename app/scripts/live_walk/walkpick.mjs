@@ -36,7 +36,7 @@ export async function tickTables(page, tables, unreadable = '') {
     await cb.waitFor({ state: 'attached', timeout: PICK_MS() }).catch(() => {});
     if (!(await cb.count())) throw new Error(await whyNoCheckbox(page, t));
     await cb.scrollIntoViewIfNeeded().catch(() => {});
-    await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
+    await cb.check({ timeout: 5000 }).catch(async () => { if (!(await cb.isChecked())) await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
     if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
   }
   for (const t of tables.filter((x) => !tablesToTick([x], unreadable).length)) {
