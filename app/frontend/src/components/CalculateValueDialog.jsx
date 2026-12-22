@@ -442,8 +442,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       )}>
       {/* REQ-608 F1: the frame is fixed; header, steps and footer stay in view and only this body scrolls. */}
       <div className="flex min-h-full flex-col gap-4 lg:flex-row">
-      <div className={`min-w-0 flex-1 space-y-2${page === 'data' || last || page.startsWith('driver:') ? ' flex min-h-full flex-col' : ''}`}>
-        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last || page.startsWith('driver:') ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
+      <div className={`min-w-0 flex-1 space-y-2${page === 'data' || last || page === 'economics' || page.startsWith('driver:') ? ' flex min-h-full flex-col' : ''}`}>
+        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last || page === 'economics' || page.startsWith('driver:') ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
       <aside data-value-side-box="" aria-label="Value so far" className="h-fit shrink-0 rounded-lg border border-border bg-surface px-4 py-3 text-center lg:sticky lg:top-0 lg:w-48">

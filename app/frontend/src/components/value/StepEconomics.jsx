@@ -33,7 +33,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
   };
   if (page === 'ramp') {
     return (
-      <div data-wizard-page="economics:ramp" className="space-y-3">
+      <div data-wizard-page="economics:ramp" className="flex flex-1 flex-col gap-3">
         <p className="text-sm text-text-secondary">Share of the value you win each year.</p>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
           {ramp.map((r, i) => (
@@ -44,7 +44,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
             </label>
           ))}
         </div>
-        <ProjectionChart projection={projection} economics={economics} currency={currency} showPayback={false} />
+        <ProjectionChart projection={projection} economics={economics} currency={currency} showPayback={false} fill />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
           <p className="text-sm font-semibold text-text-primary">{SHARE.label}</p>
           <Controls row ask={SHARE} value={answers.attribution_pct ?? SHARE.default} onChange={onCredit} currency={currency} />
