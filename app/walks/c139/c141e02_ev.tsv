@@ -30,3 +30,4 @@ SELFCHECK REQ-071 a,b,c,d=yes
 SELFCHECK REQ-1333 a,b,c,d=yes
 SELFCHECK REQ-1434 a,b,c,d=yes
 SELFCHECK REQ-1540 a,b,c,d=yes
+REQ-020	BUILT	a5cbcc0370	app/frontend/src/pages/ResultsPage.jsx:1392 (Archive button calls archiveUseCase, POST /api/inspire/usecase-archive at app/backend/server.js:4072; list returns archived at server.js:3979)	app/backend/test/req020UseCaseArchive.test.js; app/frontend/test/ui/req020ServerArchive.ui.test.mjs	FAIL-BEFORE: backend pass 0 fail 2; ui pass 0 fail 2 (product files reverted to parent)	PASS-AFTER: backend pass 2 fail 0; ui pass 2 fail 0; routePolicy 167/167; frontend build ok	SELFCHECK REQ-020 a,b,c,d=yes (clauses: archive hides from Active, Archived view lists, Unarchive restores, saved on server not browser localStorage)
