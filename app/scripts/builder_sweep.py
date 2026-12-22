@@ -146,3 +146,7 @@ def blocked_on(builder, target):
 
 def continuation(steps, done):
     return [s for s in steps if s not in done]
+
+
+def cleanup_after_rerun(app, folder, rerun_state):
+    return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []
