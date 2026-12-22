@@ -206,7 +206,18 @@ def builder_cap(records):
     return hits
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed, "builder_cap": builder_cap}
+def walk800c_report(records):
+    for r in records:
+        if len(r) >= 3 and r[0] == "walk800c" and minutes(r[2]) <= minutes("17:45"):
+            if r[1] == "DONE":
+                return []
+            if r[1] == "BLOCKED":
+                has = len(r) >= 6 and r[3].isdigit() and int(r[3]) > 0 and r[4] and re.fullmatch(r"\d\d:\d\d", r[5])
+                return [] if has else [("walk800c", "blocked_without_rows_left_cause_or_new_due")]
+    return [("walk800c", "no_done_or_blocked_report_by_17:45")]
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed, "builder_cap": builder_cap, "walk800c_report": walk800c_report}
 
 
 def main(argv):
