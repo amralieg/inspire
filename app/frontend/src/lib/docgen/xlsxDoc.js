@@ -1,4 +1,5 @@
 // FX-113 (REQ-503), REQ-622, REQ-623: the Excel: Summary, Use cases, By domain and Data used. The universal entry works in Node (tests) and in the browser (Vite).
+import { filterColumnNames, filterRows } from '../dataFilterRows.js';
 import JSZip from 'jszip';
 import { EXCEL_COLUMNS, DEFAULT_EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
@@ -92,8 +93,8 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const aligned = (rawUseCases || []).length === model.useCases.length; // a column per strategy level and per row filter, always
   const strategy = aligned && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
   const depth = Math.max(0, ...strategy.map((l) => l.length));
-  const filterOf = (i) => (aligned && Array.isArray(rawUseCases[i]?.data_filters) ? rawUseCases[i].data_filters : []);
-  const filterCols = [...new Set(model.useCases.flatMap((_, i) => filterOf(i).map((f) => String(f.column))))];
+  const filterOf = (i) => (aligned ? filterRows(rawUseCases[i]) : []);
+  const filterCols = aligned ? filterColumnNames(rawUseCases) : [];
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();

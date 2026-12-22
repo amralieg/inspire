@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { filterRows } from '../lib/dataFilterRows';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { BestOfBestDetail, FeedbackControls, UseCaseStrategyDetail } from './UseCaseStrategyDetail';
 import { workspaceNotebookUrl } from '../lib/workspaceLinks';
@@ -121,13 +122,13 @@ export default function UseCaseDetailBody({
         </div>
       </div>
 
-      {Array.isArray(u.data_filters) && u.data_filters.length > 0 && (
+      {filterRows(u).length > 0 && (
         <section data-use-case-data-filters="">
           <h4 className="text-caption font-bold text-text-primary uppercase tracking-[0.18em] mb-1">
             Data Filters
           </h4>
           <ul className="space-y-0.5 text-sm text-text-secondary leading-relaxed">
-            {u.data_filters.map((f) => (
+            {filterRows(u).map((f) => (
               <li key={f.column} dir="auto"><span className="font-medium text-text-primary">{f.column}</span>: {f.text}</li>
             ))}
           </ul>
