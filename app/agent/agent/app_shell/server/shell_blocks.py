@@ -82,10 +82,15 @@ def choices(raw, cap: int, problems: list, what: str) -> list:
     items = raw.get("options")
     if not isinstance(items, list):
         return out
+    seen = set()
     for item in items[:cap]:
         if not isinstance(item, dict) or not ident(item.get("id")):
             problems.append(f"a {what} option has no id, so it is left out")
             continue
+        if ident(item.get("id")) in seen:
+            problems.append(f"a {what} option repeats the id {ident(item.get('id'))}, so the repeat is left out")
+            continue
+        seen.add(ident(item.get("id")))
         out.append({"id": ident(item.get("id")), "label": plain(item.get("label"), LABEL_CHARS) or ident(item.get("id")),
                     "detail": plain(item.get("detail"), WHY_CHARS), "ask": plain(item.get("ask"), ASK_CHARS)})
     if len(items) > cap:
