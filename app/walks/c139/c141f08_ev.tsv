@@ -1,6 +1,6 @@
-REQ-1098	CODED	10f4ded4c1587d30d4fd291502f3ad87f734a3bb	app/scripts/coord_ops.py:2	Names live sessions silent past limit
-REQ-1099	CODED	00007f8895f62b7141b5a7ea95a83232f9b72987	app/scripts/coord_ops.py:6	Counts slots to fill, flags missed deadline
-REQ-1101	CODED	1c56dbbe01a3bb83e2204b7b12d05f00bfbcadbe	app/scripts/coord_ops.py:10	Maps builder DONE reports to SHAs
-REQ-1104	CODED	421c4088b4b759a6ecbffc3e6527e156259a6cde	app/scripts/coord_ops.py:21	Summarises live, stalled and idle sessions
-REQ-1115	CODED	cec084deb717ced2e37a946728d72ded4d42461c	app/scripts/coord_ops.py:26	Checks handover ack, counts, old crons
-REQ-1118	CODED	a71a4974c47c25df1bb77f07ed9e15d30f6b9a2c	app/scripts/coord_ops.py:37	Lists sessions unchanged between stall checks
+REQ-475	CODED	9db7504ae2433bd7dce764181d46b733ed81df17	app/backend/implementRoutes.js:3023	Tries Gateway models when every serving endpoint refuses
+REQ-786	BLOCKED-RUN	-	app/backend/lib/scopeClassify.js:89	unsureOf(big) already excludes over 100; locked test c35Classify.test.js:48 proves it live
+REQ-787	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1224	No budget text shown anywhere; locked note tests pin backend text, so no change satisfies
+REQ-788	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1224	nameField already first field; nothing left to change
+REQ-789	CODED	97f7d70053056168a990e055d4b8d3b25cc5ec68	app/frontend/src/components/results/ValueMap.jsx:102	Value map axis uses run currency not USD
+REQ-791	CODED	5ba9fb562301b9aac30d8d01842c79c5e6967da6	app/backend/implementRoutes.js:988	Caps client budget at proxy limit
