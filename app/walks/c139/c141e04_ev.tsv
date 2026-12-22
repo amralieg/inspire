@@ -194,3 +194,15 @@ REQ-296	ALREADY-IMPLEMENTED	705b4350a	app/backend/lib/inspireImplement.js:4184	o
 REQ-322	ALREADY-IMPLEMENTED	none	app/frontend/src/pages/implementWizard.js:524	Genie Agent pre-tick reason shown; no new gap found
 REQ-390	ALREADY-IMPLEMENTED	1985350c7	app/frontend/src/pages/LaunchPage.jsx:1254	restored profile name shown in picker; no new gap
 REQ-401	ALREADY-IMPLEMENTED	2315b58b0	app/agent/agent/app_shell/web/test/data.test.mjs:832	markdown table renders as table; behaviour test exists
+REQ-611	CODED	599f63bee	app/backend/lib/valueTotals.js:216	Run value now carries Expected ROI with exclusions and a no-cost line
+REQ-559	ALREADY-IMPLEMENTED	none	app/frontend/src/lib/generateDocs.js:148	agent PDF plus value, PPTX, view in place exist; no gap found
+REQ-568	ALREADY-IMPLEMENTED	none	app/frontend/src/lib/resultsView.js:4	Overview tab exists; no gap found
+REQ-597	ALREADY-IMPLEMENTED	none	app/backend/lib/capabilityCheck.js:81	run-scope probes exist; no gap found
+REQ-598	ALREADY-IMPLEMENTED	none	app/installer/inspire_setup.py:2716	installer grants users group CAN_USE; MVP share targets exist
+REQ-602	ALREADY-IMPLEMENTED	none	app/frontend/src/components/startWizard/WizardJoins.jsx:95	progress bars on Classify, Links, Domains exist; no gap found
+REQ-604	ALREADY-IMPLEMENTED	none	app/frontend/src/components/startWizard/DomainsStep.jsx:17	chunked domains with progress exist; no gap found
+REQ-588	SUPERSEDED	none	app/docs/requirements/ledger.md:940	ledger state SUPERSEDED; no code owed
+REQ-593	SUPERSEDED	none	app/docs/requirements/ledger.md:945	ledger state SUPERSEDED; sub-rows tracked separately
+REQ-560	UNVERIFIED	none	none	not checked this batch; demo refresh not examined
+REQ-606	UNVERIFIED	none	none	not checked this batch; six-step wizard not examined
+REQ-608	UNVERIFIED	none	none	not checked this batch; 150 findings not examined
