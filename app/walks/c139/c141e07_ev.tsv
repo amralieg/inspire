@@ -80,3 +80,9 @@ REQ-1418	CODED	5c8261d2197e06af609b5d4894e56b6b4b9000b9	app/frontend/src/compone
 REQ-1422	CODED	02521850ddd230cd25e6d0fda690e5a94192e782	app/scripts/live_walk/tablesGuard.mjs:5	Classify guard counts readable tables only, skipping --unreadable ones
 REQ-1423	CODED	d2d69d9d23529f953edab4fb9a07fe2c36dcb37c	app/scripts/live_walk/journey.mjs:149	W09 counts Monitoring board cards, not Results rows
 REQ-1420	BLOCKED-RUN	-	-	No code can satisfy it: governor pacing directive (cost, worker count, merge order); no amr-asks item
+REQ-0994	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
+REQ-0996	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
+REQ-0997	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
+REQ-0998	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
+REQ-0999	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
+REQ-1003	BLOCKED-RUN	-	-	No code can satisfy it: coordinator order, no repo code site; no file:line, no amr-asks item
