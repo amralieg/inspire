@@ -2536,6 +2536,12 @@ export default function ImplementWizard({
                 {BUILD_NOW_LABEL}
               </button>
             )}
+            {mode === 'mvp' && !standard && stepIndex > 1 && !lastStep && !genieOff && (
+              <button type="button" data-notebook-only="" onClick={() => { setMode('notebook'); setStep('notebook'); }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-text-primary border border-border">
+                Generate the Genie Code notebook only
+              </button>
+            )}
             {stepId !== 'notebook' && !lastStep ? (
               <Button
                 type="button"
