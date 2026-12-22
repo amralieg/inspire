@@ -303,3 +303,8 @@ def sweep_chain_violations(sweeps):
     return [f"{s['at']}: sweep ends with no next wake scheduled (a pause)" for i, s in enumerate(marks)
             if i < len(marks) - 1 and not s.get("next_wake")] + (
         [f"{marks[-1]['at']}: last sweep has no next wake scheduled"] if marks and not marks[-1].get("next_wake") else [])
+
+
+def sweep_coverage_violations(live_builders, swept):
+    seen = set(swept)
+    return [f"{b}: live builder missing from the sweep" for b in live_builders if b not in seen]
