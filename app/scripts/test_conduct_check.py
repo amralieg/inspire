@@ -169,3 +169,12 @@ def test_install_on_third_app_flagged_dtest14():
         {"kind": "install", "id": "4", "app": "c"},
     ]
     assert cc.extra_scratch_apps(events) == ["4"]
+
+
+def test_empty_acceptance_not_taking_ask_flagged_dtriage():
+    events = [
+        {"kind": "row", "id": "a", "acceptance": "", "ask": "x", "acceptance_used": ""},
+        {"kind": "row", "id": "b", "acceptance": "", "ask": "x", "acceptance_used": "x"},
+        {"kind": "row", "id": "c", "acceptance": "y", "ask": "x", "acceptance_used": "y"},
+    ]
+    assert cc.unmatched_acceptance(events) == ["a"]
