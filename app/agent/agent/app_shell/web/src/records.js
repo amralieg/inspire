@@ -32,6 +32,8 @@ export function choiceOf(choices, status, id) {
   // REQ-285: a status change never reads as a custom choice (Merge), so only a default choice stands in for its status.
   return same.find((c) => c.id === id) || (same.length === 1 && isDefaultChoice(same[0]) ? same[0] : null);
 }
+// REQ-285: the choice a dialog opens on is never a custom one (Merge) a person did not pick; with no default choice they pick.
+export const firstChoice = (choices, status, id) => choiceOf(choices, status, id) || (choices || []).find(isDefaultChoice) || null;
 export const rowChoice = (choices, row) => choiceOf(choices, row?._inspire_status || row?.action_status, row?._inspire_choice ?? row?.[CHOICE_COLUMN]);
 /** REQ-285: the custom choice a row stores (null for a status-only change), the id that names an undo word. */
 export const rowChoiceId = (row) => row?._inspire_choice ?? row?.[CHOICE_COLUMN] ?? null;

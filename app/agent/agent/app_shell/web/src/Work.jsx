@@ -10,7 +10,7 @@ import { Popover, SaidNote, useDialog, useToast, PlainNote, toastFailure } from 
 import { SaveButton, missingWhy, runWrite, useWrite } from './saving.jsx';
 import { localDay, nextDay } from './prefs.js';
 import {
-  DRAFT_LABEL, DRAFT_RECORDS, NOTE_CHARS, NO_AS_OF, NO_SIMILAR, REASON_CHARS, actError, listAsOf, matchOf, SIMILAR_KEYS, SIMILAR_PAGE, SIMILAR_SUMMARY, UNDO_MS, CHOICE_COLUMN, DEFAULT_CHOICES, DISMISSED, DONE, IN_PROGRESS, choiceOf, choiceValues, statusKind, actOutcome, actedText, actionProblem, asOfText, batchText, byWords, conflictText,
+  DRAFT_LABEL, DRAFT_RECORDS, NOTE_CHARS, NO_AS_OF, NO_SIMILAR, REASON_CHARS, actError, listAsOf, matchOf, SIMILAR_KEYS, SIMILAR_PAGE, SIMILAR_SUMMARY, UNDO_MS, CHOICE_COLUMN, DEFAULT_CHOICES, DISMISSED, DONE, IN_PROGRESS, choiceOf, firstChoice, choiceValues, statusKind, actOutcome, actedText, actionProblem, asOfText, batchText, byWords, conflictText,
   recordDetails, recordLine, recordRef, recordView, recordsText, reviewedText, statusLabel, undoText, UNDO_THEIRS,
 } from './records.js';
 
@@ -127,7 +127,6 @@ export function ChoiceSelect({ name, choices, value, status, onChange }) {
 }
 
 const choiceForm = (choices, choice, reason) => choiceValues(choice, statusKind(choice.status) === 'dismissed' ? reason.trim() : '', choices);
-const firstChoice = (choices, status, id) => choiceOf(choices, status, id) || (choices || [])[0] || null;
 
 export function ConflictNote({ conflicts, labelOf, onClose }) {
   if (!conflicts?.conflicts) return null;

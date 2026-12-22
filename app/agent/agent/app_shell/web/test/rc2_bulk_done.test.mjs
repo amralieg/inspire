@@ -32,3 +32,12 @@ test('the undo word names Unmerge only for a row that carries the Merge choice',
   assert.equal(undoWordOf(rowChoiceId({ _inspire_choice: 'merge' }) ? RECORDS : {}, true), 'Unmerge');
   assert.equal(undoWordOf(rowChoiceId({ _inspire_choice: null }) ? RECORDS : {}, true), 'Reopen');
 });
+
+test('a bulk or similar dialog opens on no choice, never on Merge, when the page has no default choice', async () => {
+  const { firstChoice } = await import('../src/records.js');
+  assert.equal(firstChoice(ENTITY, 'In progress'), null);
+  assert.equal(firstChoice(ENTITY, 'Done'), null);
+  assert.equal(firstChoice(ENTITY, 'Done', 'merge').id, 'merge');
+  const plain = [{ id: 'new', label: 'New', status: 'New' }, { id: 'done', label: 'Done', status: 'Done' }];
+  assert.equal(firstChoice(plain, 'Done').id, 'done');
+});
