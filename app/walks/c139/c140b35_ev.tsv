@@ -59,3 +59,5 @@ REQ-1434	CODED	987405cd1	app/scripts/live_walk/submit_walk.py:8	the walk job tas
 REQ-1437	CODED	9afe45a15	app/backend/server.js:2934	sessionHidden rethrows only when the failure is not a missing-table error, so a fresh database with no __inspire_session table answers 200 with an empty scope instead of 500; guarded by c92MissingTable500.test.js
 D-180A	BLOCKED-RUN	4c02f88a10e7	app/agent/agent/inspire_lib.py:53963	code and tests exist (rc2_metric_view_tables_test.py); only the live walk is left
 D-147	CODED	194dc7f97	app/agent/agent/app_shell/server/shell_core.py:4792	zero_state returns None on monitor_triage, so every record stays listed
+REQ-416	BLOCKED-RUN	ea4b0a3a1	app/agent/agent/app_shell/web/src/App.jsx:315	12 styles drawn per kind in code; only a signed-in dark-header walk is left
+REQ-420	BLOCKED-RUN	ab8a514e7	app/installer/inspire_setup.py:1786	revoke and Start-page drop exist; only a reinstall with fewer catalogs walk is left
