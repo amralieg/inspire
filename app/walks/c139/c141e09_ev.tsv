@@ -1,6 +1,12 @@
-REQ-1136	CODED	0a2246763ee425e58fb2800037bfdb220f42b163	app/scripts/spend_guard_check.py:15	Flags builders created while projected spend exceeds cap
-REQ-1139	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Row is walker's WAITING report; TTFUC number needs a Launch walk
-REQ-1152	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Walker WAITING report; needs run result and both-viewport walk
-REQ-1153	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Walker WAITING report; needs Discovery run then Build wizard walk
-REQ-1155	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Walker WAITING report; needs MVP App up, rows walked
-REQ-1158	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Only 1280x800 laptop viewport walk is owed; no code
+REQ-1252	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
+REQ-1255	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
+REQ-1256	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
+REQ-1258	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:14	Flags unarchived finished builders, unmerged green, short briefs and refill
+REQ-1259	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:23	Flags live builders under 14 with briefs ready and load fine
+REQ-1261	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:23	Flags live builders under 14 with briefs ready and load fine
+REQ-1263	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:20	Flags ready briefs under target at each beat
+REQ-1266	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:17	Flags green branches left unmerged; load hold respected
+REQ-1268	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:23	Load-over-limit hold allowed; refill gap otherwise flagged
+REQ-1270	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:30	Flags handover RECEIVED without GO sent
+REQ-1271	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:27	Flags old coordinator crons left after handover
+REQ-1272	CODED	4218f2fd7d4f4a11d9082e60ecf2d326fc0e2203	app/scripts/heartbeat_check.py:30	Flags incomplete handover; GO must be sent
