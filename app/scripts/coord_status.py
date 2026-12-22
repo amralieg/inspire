@@ -114,3 +114,15 @@ def closable_rows(rows):
 
 def eta_line(eta, open_features, total, critical, high, basis):
     return f"RC ETA: {eta or 'unknown'} / features open {open_features}/{total} / Critical {critical} / High {high} / basis: {basis}"
+
+
+def selfwake_actions(builders, stall_s=600):
+    out = []
+    for b in builders:
+        if b.get("status") == "DONE":
+            out.append((b["id"], "close"))
+        elif b.get("status") == "BLOCKED":
+            out.append((b["id"], "unblock"))
+        elif b.get("idle_s", 0) > stall_s:
+            out.append((b["id"], "nudge"))
+    return out
