@@ -11,3 +11,4 @@ REQ-1352	CODED	fe1111de7e590ba467058c8fe2a4ff607b410190	app/scripts/governor_che
 REQ-1353	CODED	379416973d8f1d092ef4a9419354eb2986e50097	app/scripts/governor_check.py:499	check function heartbeat_refill_live_violations with fail-first test	AUDIT a=yes b=no c=yes d=no
 REQ-1354	CODED	41fd26e92fb33444cb8663f602d9c4ace97613db	app/scripts/governor_check.py:508	check function status_file_fresh_violations with fail-first test	AUDIT a=yes b=no c=yes d=no
 RUNNER	CODED	0bc16d89344b4728f76a7ddb729b0139401ff558	app/scripts/governor_check.py:530	main() calls every check from a state file; fail-first test	AUDIT a=yes b=no c=no d=no
+D-aws-03	PRESENT	02a25bc900	app/backend/lib/inspireJobParams.js:478 (TAG_LIST_SEP at :390)	app/backend/test/fx109JobTagListSeparator.test.js	parent 02a25bc900^: node --test pass 0 fail 1	HEAD: node --test pass 2 fail 0	SELFCHECK D-aws-03 a,b,c,d=yes
