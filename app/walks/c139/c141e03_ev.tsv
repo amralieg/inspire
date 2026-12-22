@@ -1,0 +1,12 @@
+REQ-124	CODED	f3c5926f5	app/backend/lib/inspireJobParams.js:158	validateTableScopeParams takes the run picks as a parameter so an MVP Build checks its scope against the picks it is given; a table outside them is still refused
+REQ-126	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:46472	emits the Data Filter Label step as Complete with the FIRED count line so the App run steps carry it
+REQ-133	CODED	44e1a77bc8	app/agent/agent/app_shell/server/shell_sql.py:754	fit_text_limits shortens any page text over its TEXT_LIMITS at a word boundary instead of refusing the publish
+REQ-146	CODED	ee22739d61	app/agent/agent/inspire_lib.py:45687	Best-of-Best reason counts the whole catalog (catalog_size) the Review and CSV hold
+REQ-147	CODED	1a6a6e12f1	app/agent/agent/app_shell/server/shell_core.py:4012	a chart flat at zero is accepted when rule_finds_nothing, so a zero-exception App publishes
+REQ-148	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5511	Genie export data_sources.tables sorted by identifier before it is sent
+REQ-150	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:70414	_implement_app_principal_grants grants the App service principal USE CATALOG, USE SCHEMA and SELECT on each scope view; refusals list as Permission Required; App title follows the use case name via REQ-063 code
+REQ-160	BLOCKED-AMR	-	-	ledger state DONE contradicts its own recorded state OUT (Monday 05:00 GMT deadline passed; customer install is a schedule with no code); owner must decide whether the row is OUT or stays an open install acceptance
+REQ-164	CODED	c0dd96ecf6	app/backend/lib/answerWithin.js:15	fetchWithin bounds every Databricks call so a launch ends with a reason instead of a silent spinner; callers in server.js
+D-GATES	CODED	ffcf3990bf	app/scripts/serverless_ci.py:32	full py gate budget 5400 s exceeds the measured 72 min; pinned by test_full_python_suite_budget_exceeds_the_measured_72_minutes
+REQ-181	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:28261	implement_settle_drivers clears a Drivers mark on a chart not reading the output table so a zero-exception App publishes in one round
+REQ-183	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21403	IMPLEMENT_RESTORABLE_CHOICES restores the planned Grouping default instead of the Genie-written all
