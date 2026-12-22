@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder } from './fixture.mjs';
@@ -107,6 +107,18 @@ const handlers = {
     if (h.status !== 200) f.push(`health ${h.status}`);
     f.push(...appServedVerdict(st.body, ctx.version));
     return { failures: f, asserted: ['health', 'featureServed', 'uiOpens'], detail: `app_status version ${(st.body.app_status || {}).spec_version}` };
+  },
+  async 'L06a-genie'() {
+    const r = await submit(specOf({ dashboard: false, genie_space: true }, 'Add a Genie space for this use case'));
+    if (!r.ok) return fail(`genie submit ${r.status} ${r.text}`);
+    const s = await waitBuilt('genie build', ctx.version + 1); ctx.version = s.ver;
+    const j = await jobsOk();
+    const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
+    return { failures: [...(j.bad ? ['a job run failed'] : []), ...genieVerdict(u.json, ctx.uc)], asserted: ['genieBuilt', 'jobsSucceeded'], detail: `version ${s.ver}` };
+  },
+  async 'L06b-value'() {
+    const r = await api('POST', `/api/inspire/value/estimate?${dbq()}`, { table: ctx.tables[0] || '' });
+    return { failures: [...(r.ok ? [] : [`estimate ${r.status}`]), ...valueVerdict(r.json)], asserted: ['valueGenerated'], detail: `estimate ${r.status}` };
   },
   async 'L07-uninstall'() {
     const r = await submit({ ...specOf(), uninstall: true });
