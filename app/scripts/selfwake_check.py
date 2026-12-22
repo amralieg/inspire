@@ -34,3 +34,8 @@ def _unacted_reports(s):
 @check("REQ-0947")
 def _sweep_calls(s):
     return C.sweep_call_problem(s["scout_calls"]) if "scout_calls" in s else []
+
+
+@check("REQ-0948")
+def _sweep_model(s):
+    return C.sweep_model_problem(s["sweep_model"]) if "sweep_model" in s else []
