@@ -62,3 +62,8 @@ def _clean_branch_merged_or_handed(s):
 @check("REQ-0955")
 def _summary_size(s):
     return C.sweep_size_problem(s["summary"]) if "summary" in s else []
+
+
+@check("REQ-0956")
+def _all_live_swept(s):
+    return [f"{n} is live and was not swept" for n in C.unswept(s["live"], s.get("swept", []))] if "live" in s else []
