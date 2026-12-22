@@ -29,3 +29,8 @@ def main(argv):
 @check("REQ-0946")
 def _unacted_reports(s):
     return [f"{n} reported done or blocked and was not acted on" for n in C.unacted_reports(s["reports"], s["acted"])] if "reports" in s else []
+
+
+@check("REQ-0947")
+def _sweep_calls(s):
+    return C.sweep_call_problem(s["scout_calls"]) if "scout_calls" in s else []
