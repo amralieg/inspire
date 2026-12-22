@@ -22,3 +22,7 @@ REQ-1380	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or
 REQ-1381	BLOCKED-AMR	-	-	coordinator-operations row (refill, heartbeat, adopt or close of sessions); no implementing source exists; owner decides OUT or closed
 REQ-1369	CODED	d8719c206a	app/backend/lib/inspireImplement.js:3495	abacUnreadableSentence returns the READ METADATA verdict wording for an unreadable source access policy (the Medium issue the row names), locked by preflightParity.test.js:58
 REQ-1372	CODED	1e0f6cac12	app/frontend/src/components/results/ValueMap.jsx:84	value map wave chart draws the dashed superellipse tier curves and tier names (REQ-812); live walk of both viewports is in reports/c86/walk812n_result.md
+REQ-254	BLOCKED-AMR	-	-	full-suite failure sweep, superseded by REQ-070 in the ledger and has no implementing source; owner decides SUPERSEDED or closed
+REQ-259	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:66019	the stored Genie space puts candidate view names back to base tables (scope_publish_rename with scope_held_pairs), so a replay no longer reads a missing _implement_scope view
+REQ-262	BLOCKED-AMR	-	-	mixed App shell and frontend suite fixes (counts, record panel, rebuild button, samples copy, forecast warning), superseded by REQ-070 in the ledger; owner decides which items stay as rows or SUPERSEDED
+REQ-263	CODED	b596794b31	app/agent/agent/inspire_lib.py:21881	a widget default holding the redacted placeholder a data value is refilled with a real value before the run, so it never reaches group_by as a parameter
