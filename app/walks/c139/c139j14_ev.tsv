@@ -22,3 +22,15 @@ REQ-751	CODED	a1dfceb8a	app/agent/agent/inspire_lib.py:55954	Use case docs carry
 REQ-AUD-05	CODED	e80ada8d6	app/backend/lib/accessRequest.js:164	In-app Request for Access sends through the RfA API (/api/3.0/rfa/requests); copy-paste links are the fallback
 REQ-1144	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (refill to 14/14, governor post)
 REQ-1145	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (duplicate of REQ-1144)
+REQ-472	CODED	5b9a4e944	app/backend/implementRoutes.js:2562	reviewOf is the LLM review of the anchored value; anchorOf and capOf (lib/valueReview.js) bound it
+REQ-473	CODED	7d155e008	app/frontend/src/lib/moneyParts.js:5	moneyPartsOf returns only currency, window, off so no By-group, movement or sign question is asked
+REQ-474	CODED	5b9a4e944	app/backend/lib/valueReview.js:45	trendFrom turns the AI answer into the economic-trend options
+REQ-475	CODED	72dbe6b75	app/backend/lib/modelAccess.js:66	model names with the gateway prefix fall back to the Unity gateway chat endpoint
+REQ-786	CODED	db605e58f	app/backend/lib/scopeClassify.js:69	unsureOf(big) leaves an unsure node out when the scope is over 100 tables
+REQ-787	CODED	1508b05d1	app/agent/agent/inspire_lib.py:40453	Discover measuring loop extends batch by batch with no time-budget stop
+REQ-788	CODED	8ca3bf98c	app/frontend/src/components/startWizard/StartWizard.jsx:286	start step returns the named business step first on page 1
+REQ-789	CODED	3723990335	app/frontend/src/lib/runCurrency.js:7	rememberRunCurrency stores the run currency; runCurrencyOf reads it so values use the run currency not USD
+REQ-791	CODED	178e4152c	app/backend/lib/relationships.js:216	partnerIndex builds the scope index once so each table looks up candidate partners instead of scanning all tables
+REQ-793	CODED	1056ab196	app/backend/lib/runCheckJobs.js:33	run check races a fixed timer so it answers within a bound at any scope size
+REQ-797	CODED	226627faf	app/frontend/src/lib/accessRequestText.js:85	requestStepLines gives the exact steps shown by RequestSteps when the page must be opened
+REQ-798	CODED	11efd99c6	app/backend/lib/accessRequest.js:189	link built with ?activeTab=permissions; steps tell the user to click Request Permission
