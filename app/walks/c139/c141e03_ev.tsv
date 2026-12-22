@@ -1,5 +1,5 @@
-REQ-AUD-04	CODED	81d382f25f65a037e83cbe4141dcebe336d787ec	app/frontend/src/App.jsx:534	load-time scan raises missing grants before any flow
-REQ-AUD-07	CODED	6aa206eda1ed965facd2d9e33f20c0a901949564	app/frontend/src/components/results/RunHeader.jsx:74	tabs centred in grid column, right of run name
+REQ-AUD-04	CODED	81d382f25f65a037e83cbe4141dcebe336d787ec	app/frontend/src/App.jsx:534	load-time scan raises missing grants before any flow	SELFCHECK a,b,c,d=yes
+REQ-AUD-07	CODED	6aa206eda1ed965facd2d9e33f20c0a901949564	app/frontend/src/components/results/RunHeader.jsx:74	tabs centred in grid column, right of run name	SELFCHECK a,b,c,d=yes
 REQ-1047	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1369	No code can satisfy a governor deadline or triage reply; proves ledger row state
 REQ-1053	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1375	No code can satisfy a governor deadline or triage reply; proves ledger row state
 REQ-1054	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1376	No code can satisfy a governor deadline or triage reply; proves ledger row state
@@ -12,16 +12,16 @@ REQ-1240	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1567	Coordinator staffing
 REQ-1243	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1570	Coordinator staffing chore, no product code exists; proved by live builder count
 REQ-1246	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1573	Coordinator staffing chore, no product code exists; proved by live builder count
 REQ-1246	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1574	Coordinator staffing chore, no product code exists; proved by live builder count
-REQ-1109	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:20	flags ETA claimed on OPEN row; fail-first pytest
-REQ-1113	CODED	dc115355c	app/scripts/live_walk/walkpick.mjs:39	fallback click skipped when check() already ticked the box
-REQ-1117	CODED	00c676070	app/scripts/grant_walk_identity.py:25	--walk prints persona and App grants in one plan
-REQ-1128	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:16	flags OPEN rows already Superseded or Done
-REQ-1129	CODED	4bacef53d	app/scripts/grant_walk_identity.py:26	--tables prints least-privilege table-level SELECT grants
-REQ-1131	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:18	flags WAITING walker rows left OPEN
-REQ-0854	CODED	4c40fd100	app/scripts/ci_new_failures.py:19	prints new=N, exits non-zero on new failures
-REQ-1124	CODED	9c9a87bf5	app/scripts/shell_import_check.py:26	flags module imports the Apps runtime lacks
-REQ-138	CODED	ce54715e6	app/backend/lib/grantScope.js:22	splits multi-privilege grants so they collapse
-REQ-141	CODED	a02ef0b32	app/frontend/src/components/MoneyRuleEditor.jsx:41	amount accepts separators, refuses non-finite
-REQ-1018	CODED	11169beef	app/scripts/ledger_conduct_check.py:34	flags OPEN rows past their stated deadline
-REQ-1236	CODED	abb288059	app/scripts/refill_check.py:10	flags finished, idle sessions and fleet below target
-REQ-635	CODED	8df4e3370	app/frontend/scripts/thirdPartyNotices.mjs:40	generator writes notices; fpdf2 dropped; test passes, absent on parent
+REQ-1109	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:20	flags ETA claimed on OPEN row; fail-first pytest	SELFCHECK NOT-YES c: bundled commit f809769df names 3 rows; b: CLI only, no caller; d: governor GO/ETA ask is not met by a ledger check
+REQ-1113	CODED	dc115355c	app/scripts/live_walk/walkpick.mjs:39	fallback click skipped when check() already ticked the box	SELFCHECK a,b,c,d=yes
+REQ-1117	CODED	00c676070	app/scripts/grant_walk_identity.py:25	--walk prints persona and App grants in one plan	SELFCHECK NOT-YES b: CLI only, README mention is not a caller
+REQ-1128	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:16	flags OPEN rows already Superseded or Done	SELFCHECK NOT-YES c: bundled commit; b: no caller; d: row is SUPERSEDED walker wait state, not a code ask
+REQ-1129	CODED	4bacef53d	app/scripts/grant_walk_identity.py:26	--tables prints least-privilege table-level SELECT grants	SELFCHECK NOT-YES b: CLI only; d: ask is POST /api/run/check 403 (dup REQ-1142), not a table-grant plan
+REQ-1131	CODED	f809769dfa2e03b27c213e356c106b0a1094fc04	app/scripts/ledger_conduct_check.py:18	flags WAITING walker rows left OPEN	SELFCHECK NOT-YES c: bundled commit; b: no caller; d: row is SUPERSEDED walker state, not a code ask
+REQ-0854	CODED	4c40fd100	app/scripts/ci_new_failures.py:19	prints new=N, exits non-zero on new failures	SELFCHECK NOT-YES b: CLI only, nothing runs it before a merge
+REQ-1124	CODED	5d612fe2bbb4681d53f47980d8b1f17b7743e4c1	app/scripts/premerge-check.sh:8	flags module imports the Apps runtime lacks	SELFCHECK a,b,c,d=yes
+REQ-138	CODED	ce54715e6	app/backend/lib/grantScope.js:22	splits multi-privilege grants so they collapse	SELFCHECK NOT-YES b: grantScope.js has no product caller, coarsening removed on purpose by SEC-01 64d31b7a6e; needs owner decision
+REQ-141	CODED	a02ef0b32	app/frontend/src/components/MoneyRuleEditor.jsx:41	amount accepts separators, refuses non-finite	SELFCHECK NOT-YES d: commit covers only thousands separators, other clauses of the row not re-verified here
+REQ-1018	CODED	11169beef	app/scripts/ledger_conduct_check.py:34	flags OPEN rows past their stated deadline	SELFCHECK NOT-YES b: no caller; d: governor deadline ask not met by a check
+REQ-1236	CODED	abb288059	app/scripts/refill_check.py:10	flags finished, idle sessions and fleet below target	SELFCHECK NOT-YES b: no caller; d: staffing chore, not met by a check
+REQ-635	CODED	8df4e3370	app/frontend/scripts/thirdPartyNotices.mjs:40	generator writes notices; fpdf2 dropped; test passes, absent on parent	SELFCHECK NOT-YES c: subject names no REQ row; bundles 8000 generated lines
