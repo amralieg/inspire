@@ -156,3 +156,11 @@ REQ-789	CODED	8ca3bf98c	app/frontend/src/components/startWizard/StartWizard.jsx:
 REQ-791	CODED	db605e58f	app/backend/lib/scopeClassify.js:22	classify request capped at 45s under proxy limit; test c38d02Links
 REQ-793	CODED	5763ef680	app/backend/lib/launchDeadline.js:3	launch check bounded at 50s; test backend/test/c37bRunCheck.test.js
 REQ-797	CODED	11efd99c6	app/frontend/src/components/RequestSteps.jsx:5	exact steps shown when request cannot be sent; test c36Links2
+REQ-526	CODED	a0c380a974	app/frontend/src/lib/docgen/designs/infographic.js:20	picked style paints its own design; picker UI test clicks each SELFCHECK REQ-526 a,b,c,d=yes
+REQ-550	CODED	9de15b7363	app/frontend/src/components/CalculateValueDialog.jsx:445	ramp and cost chart grows to fill body, no void SELFCHECK REQ-550 a,b,c,d=yes
+REQ-572	CODED	6251aaa116	app/backend/lib/docTranslate.js:51	vibe text marked winning in LLM prompt; docx logo embedded SELFCHECK REQ-572 a,b,c,d=yes
+REQ-582	CODED	af53dc1cb7	app/agent/agent/inspire_lib.py:73183	rules-first table filter, unclear tables on fast endpoint SELFCHECK REQ-582 a,b,c,d=yes
+REQ-596	CODED	fbe551ea81	app/backend/lib/capabilityCheck.js:50	job and App create rights probed when wizard opens SELFCHECK REQ-596 a,b,c,d=yes
+REQ-630	CODED	f3aa62467e	app/frontend/src/components/RunMetrics.jsx:56	run boxes and overall band carry the asked names SELFCHECK REQ-630 a,b,c,d=yes
+REQ-639	CODED	c9c67189a8	app/frontend/src/components/startWizard/WizardJoins.jsx:37	Links step shows progress from first paint, then lists SELFCHECK REQ-639 a,b,c,d=yes
+REQ-AUD-03	CODED	61f75476c6	app/agent/agent/inspire_lib.py:1618	fail-closed guard refuses customer-table DDL/DML before run SELFCHECK REQ-AUD-03 a,b,c,d=yes
