@@ -230,3 +230,15 @@ def failing_walk_violations(results):
         elif fix.get("model") == "opus" and not str(fix.get("tag", "")).startswith("OPUS:"):
             out.append(f"{r['id']}: Opus fix builder without an OPUS tag")
     return out
+
+
+def waiting_builder_violations(builders):
+    out = []
+    for b in builders:
+        if b.get("state") != "waiting":
+            continue
+        if not b.get("waits_on"):
+            out.append(f"{b['id']}: waiting on no run id")
+        if not b.get("follow_up"):
+            out.append(f"{b['id']}: waiting with no follow-up when the run ends")
+    return out
