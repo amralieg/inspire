@@ -48,9 +48,12 @@ def main(argv=None):
     import json
     import time
     args = argv if argv is not None else sys.argv[1:]
-    builders = json.load(open(args[0])) if args else json.load(sys.stdin)
+    data = json.load(open(args[0])) if args else json.load(sys.stdin)
+    builders = data.get("builders", []) if isinstance(data, dict) else data
     now = time.time()
     print(summary(builders, now))
+    for text in report(data, now):
+        print(text)
     return 1 if any(action(b, now) for b in builders) else 0
 
 
@@ -192,6 +195,22 @@ def below_floor(builders, now, floor=6):
 
 def beat_has_milestones(beat):
     return bool(beat.get("milestones")) and all(m.get("date") for m in beat["milestones"])
+
+
+def handover_next(h):
+    if not h.get("rolled"):
+        return "rollover" if handoff_now(h.get("compactions")) else None
+    return "wait for RECEIVED"
+
+
+def report(data, now):
+    out = []
+    if not isinstance(data, dict):
+        return out
+    step = handover_next(data["handover"]) if "handover" in data else None
+    if step:
+        out.append(f"handover: {step}")
+    return out
 
 
 if __name__ == "__main__":
