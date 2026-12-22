@@ -1381,6 +1381,10 @@ def step_schema_and_notebooks(ctx):
 
 DEPLOY_WAIT_MINUTES = 20
 COMPUTE_WAIT_MINUTES = 30
+
+
+def compute_active_now(get, app_name):
+    return get(f"/api/2.0/apps/{app_name}").get("compute_status", {}).get("state") == "ACTIVE"
 WAIT_POLL_SECONDS = 10
 WAIT_PROGRESS_SECONDS = 120
 
@@ -1515,6 +1519,7 @@ def step_create_app_and_find_sp(ctx):
         _wait_progress("the App compute", poll, state)
         time.sleep(WAIT_POLL_SECONDS)
 
+    compute_ready = compute_ready or compute_active_now(api_get, app_name)
     if not compute_ready:
         raise RuntimeError(
             f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
