@@ -1,12 +1,12 @@
-REQ-0906	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-0915	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-0916	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-0917	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-0939	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-1003	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-1016	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-1025	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-1057	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
-REQ-0914	BLOCKED-RUN	-	app/scripts/builder_cap_check.py:6	One-time relay to refill builders; no code can satisfy it
-REQ-0959	CODED	25de1b9a4	app/scripts/builder_cap_check.py:6	Flags builders over ceiling and refills at ceiling
-REQ-1014	CODED	25de1b9a4	app/scripts/builder_cap_check.py:6	Flags burn at 16 per hour and refills at ceiling
+D-C74-1	CODED	9f5215874	app/scripts/amr_asks_check.py:8	Flags amr-asks steps lacking quoted denial or destructive tag
+D-FIRSTREAD	CODED	e80ada8d6	app/agent/tests/unit/p85_first_load_test.py:34	Existing commit and behaviour test; fail-on-parent not re-run
+D-KEEP	CODED	b2739c54a	app/frontend/src/lib/implementWizard.js:567	Existing keep-previous side App; fail-on-parent not re-run
+D-KEYLIKE	CODED	cd75b43c2	app/agent/agent/dbx_inspire_ai_agent.ipynb:8025	Existing key-like peer exclusion; fail-on-parent not re-run
+D-NBFREEZE	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:3544	Time-boxed freeze; S1 landed, prompts lazy at this line
+D-NESTGROUP	CODED	e80ada8d6	app/agent/tests/unit/p84_group_column_test.py:40	Existing one-value grouping test; fail-on-parent not re-run
+D-ONE-RC	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Merge timeline decision already past; no code can satisfy it
+D-OWNSCHEMA	CODED	e80ada8d6	app/frontend/src/pages/ImplementWizard.jsx:1858	Existing own-schema grant on pick; fail-on-parent not re-run
+D-PARITY	CODED	bf5b2c818	app/shared/first_run_count_cases.json:1	Fixture moved to app/shared; both suites read it
+D-REDACT	CODED	a0702cbcb	app/agent/agent/dbx_inspire_ai_agent.ipynb:2061	Existing one redaction owner; AST test guards outside use
+D-SIZE	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:3544	Lazy prompt asset exists; 100 KB guard not coded
+D-TEST14	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Past test-build schedule; no code can satisfy it
