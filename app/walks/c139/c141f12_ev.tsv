@@ -14,3 +14,9 @@ D-NESTGROUP	CODED	f286d533366f3aaed3c93c9aa61ed55afe96e999	app/frontend/src/lib/
 REQ-263	CODED	37f2836a321679067542877a552bf06c2b544a85	app/backend/lib/groupingRule.js:70	placeholder never becomes a grouping column; runs as all
 SELFCHECK D-NESTGROUP a,b,c,d=yes (caller app/frontend/src/components/ScopeSettings.jsx:104)
 SELFCHECK REQ-263 a,b,c,d=yes (caller app/backend/implementRoutes.js:3599)
+REQ-399	CODED	af038bbf5540f7f20ca71454e68492d6b6255d50	app/agent/agent/app_shell/web/src/genieAsk.js:69	record Explain answers in place; Genie panel opens only otherwise
+D-FIRSTREAD	CODED	f201405c84d0e4cea5c5e4a2a64027bdbf25da47	app/agent/agent/app_shell/server/shell_core.py:349	stored range used first; bad or missing range falls back; refresh replaces
+REQ-424	CODED	c31e8e9e6d9b62b94ce93ed3b18b5e85e71ea567	app/installer/inspire_setup.py:495	blocked model check stops install with principal-named admin step
+SELFCHECK REQ-399 a,b,c,d=yes (caller app/agent/agent/app_shell/web/src/App.jsx:257, app/agent/agent/app_shell/web/src/Records.jsx:369)
+SELFCHECK D-FIRSTREAD a,b,c,d=yes (caller app/agent/agent/app_shell/server/shell_core.py:3516)
+SELFCHECK REQ-424 a,b,c,d=yes (caller app/installer/inspire_setup.py:1635)
