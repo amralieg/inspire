@@ -568,7 +568,7 @@ function registerImplementRoutes(app, deps) {
     // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
-      loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
+      options.useCase || loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
       elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
       loadBuilderPrincipal(req),
@@ -1384,7 +1384,9 @@ function registerImplementRoutes(app, deps) {
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
       // REQ-1260: reads that need nothing from another stage start now and overlap the identity, features and warehouse reads and the output check.
-      const useCaseStage = probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const useCaseRow = loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+      useCaseRow.catch(() => {});
+      const useCaseStage = probe('use_case', () => useCaseRow);
       const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
       const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
       const capabilitiesStage = q(req, 'capabilities') === '1'
@@ -1408,7 +1410,7 @@ function registerImplementRoutes(app, deps) {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
           const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse }, resultTable);
+            { principals, warehouseName, viewed, appWarehouse, useCase: useCaseRow }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
         } catch (err) {
           return { output: null, outputError: err.message || String(err), moved: null };
