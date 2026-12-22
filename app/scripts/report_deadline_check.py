@@ -9,7 +9,7 @@ def minutes(h, m):
     return int(h) * 60 + int(m)
 
 
-def violations(text, match, by, need=None):
+def violations(text, match, by, need=None, forbid=None):
     by_min = minutes(*by.rstrip("Z").split(":"))
     hits = []
     for line in text.splitlines():
@@ -21,6 +21,10 @@ def violations(text, match, by, need=None):
         return [f"no line matching {match} by {by}"]
     if need and not any(re.search(need, h[1], re.IGNORECASE) for h in on_time):
         return [f"line by {by} lacks {need}"]
+    if forbid:
+        for line in text.splitlines():
+            if re.search(forbid, line, re.IGNORECASE):
+                return [f"forbidden line: {line.strip()}"]
     return []
 
 
@@ -30,9 +34,10 @@ def main(argv):
     ap.add_argument("--match", required=True)
     ap.add_argument("--by", required=True)
     ap.add_argument("--need")
+    ap.add_argument("--forbid")
     a = ap.parse_args(argv)
     with open(a.file) as fh:
-        found = violations(fh.read(), a.match, a.by, a.need)
+        found = violations(fh.read(), a.match, a.by, a.need, a.forbid)
     for v in found:
         print(f"{a.file}: {v}")
     return 1 if found else 0

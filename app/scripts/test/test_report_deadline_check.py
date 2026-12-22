@@ -30,6 +30,16 @@ class Deadline(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("lacks cause", r.stdout)
 
+    def test_walk_done_or_blocked_no_extension(self):
+        args = ("--match", "^walk800c", "--by", "18:15Z", "--need", r"\b(DONE|BLOCKED)\b", "--forbid", "extension")
+        r = run("18:12Z walk800c DONE\n", *args)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        r = run("18:12Z walk800c BLOCKED\n18:14Z extension granted to 19:00Z\n", *args)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("forbidden line", r.stdout)
+        r = run("18:12Z walk800c running\n", *args)
+        self.assertEqual(r.returncode, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,7 @@ python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 [ -z "${BEAT_REPORT:-}" ] || python3 scripts/beat_report_check.py $BEAT_REPORT
 [ -z "${BEAT_FILE:-}" ] || python3 scripts/report_deadline_check.py $BEAT_FILE --match "^beat" --by "${BEAT_BY:-18:10Z}" --need cause
+[ -z "${WALK_REPORT:-}" ] || python3 scripts/report_deadline_check.py $WALK_REPORT --match "^walk800c" --by "${WALK_BY:-18:15Z}" --need "\\b(DONE|BLOCKED)\\b" --forbid extension
 [ -z "${LEDGER_REPORTS:-}" ] || python3 scripts/report_open_defect_check.py $LEDGER_REPORTS
 python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD
 [ -z "${LEDGER_STRICT:-}" ] || python3 scripts/superseded_open_check.py
