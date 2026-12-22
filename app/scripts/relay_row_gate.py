@@ -70,6 +70,12 @@ def ci_without_baseline(r):
     return 'full CI' in r['title'] and 'baseline' not in r['rest']
 
 
+@rule("REQ-1363")
+def walk_without_successor(r):
+    """a walk report row names the walk dispatched next"""
+    return 'walk' in r['title'] and 'dispatched' not in r['rest']
+
+
 # RULES-END
 
 
