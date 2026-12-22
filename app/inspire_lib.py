@@ -12564,9 +12564,19 @@ GENIE_NOT_APPLICABLE_RULE = ("A criterion that is undefined when its denominator
                               "MASE, no rows for an error rate) is not applicable. Compute each rate with `inspire_ratio(numerator, "
                               "denominator)`, which returns None when the denominator is 0, and build the verdict with `accepted, missed = "
                               "inspire_accepted({widget: measured})`, passing None as the measured value of every such criterion, then pass "
-                              "`not_applicable=[those widget names]` to inspire_write_result. Never write 0 or NaN for a criterion that does "
+                              "`not_applicable=[those widget names]` to inspire_write_result, which takes only these threshold widgets: "
+                              "max_ai_error_rate, max_mase, min_auc, min_auc_gain, min_bootstrap_ari, min_c_index, min_pr_auc_lift, "
+                              "min_precision_lift, min_segment_share, min_silhouette, min_topk_stability; any other widget, such as a "
+                              "significance level like fdr_alpha, is a setting of the test and never goes in not_applicable. Never write 0 or NaN for a criterion that does "
                               "not apply: inspire_accepted excludes None from acceptance, and a run whose applicable criteria pass is "
-                              "reliable and publishes.")
+                              "reliable and publishes. inspire_write_result accepts not_applicable= for a criterion only when the run "
+                              "recorded its denominator, so before the write call `inspire_record_denominator(key, count)` with the "
+                              "count the criterion divides by: `positives` for min_auc, min_auc_gain and min_pr_auc_lift, "
+                              "`comparable_pairs` for min_c_index, `popular_hits` for min_precision_lift, `segments` for "
+                              "min_silhouette, min_bootstrap_ari and min_segment_share, `naive_error` for max_mase, `ai_rows` for "
+                              "max_ai_error_rate and `candidate_alerts` for min_topk_stability; a criterion whose count meets its "
+                              "minimum applies and is measured, never listed. Pass the two values `inspire_accepted` returned "
+                              "unchanged as `accepted=` and `missed=`, never `missed=[]` or `missed=` with accepted=True.")
 GENIE_PREDICTED_ACCEPTED_RULE = ("This use case acts on a prediction, so no record is actionable until a model passes acceptance: pass "
                                  "`accepted` to inspire_write_result, True when the model whose rows the run writes passed the "
                                  "acceptance rule and False when none did, and with False write every row 'Monitor' and pass "
@@ -12588,7 +12598,10 @@ GENIE_VALUE_AT_STAKE_RULE = ("`value_at_stake` is {stake}: one "
                              "prints with their values before the write and the summary states, such as 'margin lost = (last "
                              "year's margin rate - this period's margin rate) x this period's sales'. {basis} It is never negative: "
                              "a record with nothing at stake has 0, and a record the formula cannot {measure}, such as one without a "
-                             "sales amount, has NULL and that reason in its data_quality_flag. Define `VALUE_AT_STAKE_FORMULA` at "
+                             "sales amount, has NULL and that reason in its data_quality_flag. `VALUE_AT_STAKE_FORMULA` never names "
+                             "`value_at_stake` itself, because inspire_write_result adds that result: it names only the amounts "
+                             "value_at_stake is worked out from, and where the user's explicit input gives a formula that names it, "
+                             "keep the user's amounts and drop that name. Define `VALUE_AT_STAKE_FORMULA` at "
                              "top level, after the Parameters cell: that formula in plain words for the people who act on the "
                              "records, each amount a {{name}} that names a numeric column of the rows or one of the named "
                              "assumption constants, followed by :money, :number or :percent (a share from 0 to 1), such as "
@@ -13128,7 +13141,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c4d0f930b24c43f314610c95d88d5cb920872db8b6beea63a474c746d337c01b", "size": 2043300}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "a9df75ca6988df04f1973c7a402c9d51bc3b6a77c8202742608665d7d4a967a3", "size": 298887}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c4d0f930b24c43f314610c95d88d5cb920872db8b6beea63a474c746d337c01b", "size": 2043300}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "91acbfd728f895247ef489c21e0207a127435c9fb549c133ec5e6114695c07dd", "size": 299555}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
