@@ -52,3 +52,7 @@ def build_label(results):
 
 def missing_permissions(perms):
     return [p for p in ("create_job", "run_job", "create_app", "run_app") if not perms.get(p)]
+
+
+def uc_pages(ucs):
+    return [{"title": f"{u['id']} {u['name']}", "uc": u["id"]} for u in ucs]
