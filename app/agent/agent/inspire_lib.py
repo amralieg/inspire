@@ -5748,6 +5748,10 @@ def inspire_customer_line(text) -> str:
     return re.sub(r"^\[[A-Z0-9_ -]+ FIRED\]\s*", "", str(text or ""))
 
 def data_filter_label_line(stats, label) -> str:
+    return _data_filter_label_text(stats, label) + f"; first pass carried {round(100 * stats['carried'] / max(1, stats['affected']))}% of {stats['affected']}"
+
+
+def _data_filter_label_text(stats, label) -> str:
     """The FIRED line. The log keeps the tag; the App step message gets the same sentence without it (inspire_customer_line).
     It reports the names that carried the label as generated, and after the fix. Once the name-length gate has run, the parts are
     the names as they stand: carried already, asked again, set directly and renamed by the length check. They add up to the after
