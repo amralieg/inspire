@@ -68,6 +68,18 @@ def happy_path(d):
         out.append("App carries no tags")
     return out
 
+@rule("stall_check")
+def stall_check(d):
+    out = []
+    for w in d["walkers"]:
+        if d["now"] - w["last_output"] > d.get("silent_max", 10) and not w.get("relaunched"):
+            out.append("%s silent %d min, terminate and relaunch" % (w["id"], d["now"] - w["last_output"]))
+    if d.get("idle_slots", 0) > 0:
+        out.append("%d idle slots, refill" % d["idle_slots"])
+    if d["now"] >= d["merge_deadline"] and not d.get("verified_merged"):
+        out.append("no verified feature merged by the deadline")
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
