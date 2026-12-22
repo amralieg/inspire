@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+import json
+import pathlib
+import sys
+
+RULES = {}
+
+
+def rule(name):
+    def wrap(fn):
+        RULES[name] = fn
+        return fn
+    return wrap
+
+
+def check(name, data):
+    return RULES[name](data)
+
+
+def main(argv):
+    name, path = argv[1], argv[2]
+    found = check(name, json.loads(pathlib.Path(path).read_text()))
+    for line in found:
+        print("VIOLATION " + line)
+    print("RESULT: " + ("FAIL" if found else "PASS"))
+    return 1 if found else 0
+
+@rule("builders")
+def builders(d):
+    out = []
+    live = [b for b in d["builders"] if b.get("live", True)]
+    if len(live) < d.get("need", 12):
+        out.append("only %d live builders, need %d" % (len(live), d.get("need", 12)))
+    for b in live:
+        if b.get("kind") != "feature" and b.get("severity") not in ("Critical", "High"):
+            out.append("%s on a row that is neither a feature nor Critical/High" % b["id"])
+        if b.get("model") != "sonnet":
+            out.append("%s is not Sonnet" % b["id"])
+    return out
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
