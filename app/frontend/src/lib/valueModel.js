@@ -11,8 +11,12 @@ const num = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Numbe
 export function totalFormulaOf({ plan, answers, yearly }) {
   const currency = yearly?.currency || answers?.currency;
   const groups = plan?.groups || [];
-  const volume = groups.reduce((s, g) => s + (num(g.records_per_year) || 0), 0);
-  const terms = [{ id: 'volume', label: `${countText(volume)} ${plan?.case_noun || 'record'}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}`, value: volume, source: groups.length ? 'data' : 'assumption' }];
+  const noun = plan?.case_noun || 'record';
+  const scoped = groups.length ? null : num(answers?.scope?.rows_after);
+  const volume = scoped ?? (groups.length ? groups.reduce((s, g) => s + (num(g.records_per_year) || 0), 0) : null);
+  const unit = groups.length ? `${noun}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}` : `${noun}s in scope`;
+  const label = volume === null ? 'Not set' : `${countText(volume)} ${unit}`;
+  const terms = [{ id: 'volume', label, unit, value: volume, source: groups.length || scoped !== null ? 'data' : 'assumption' }];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const amount = num((yearly?.parts || []).find((p) => p.id === d.id)?.amount);
     terms.push({ id: d.id, label: d.label, value: amount, source: answers.drivers[d.id].source || 'input', text: amount === null ? d.label : `${d.label} ${moneyText(currency, amount)}` });
