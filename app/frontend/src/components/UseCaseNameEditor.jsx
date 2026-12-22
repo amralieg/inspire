@@ -40,7 +40,7 @@ export function UseCaseNameTitle({ text, rename }) {
 
 // overlap (FX-87): the title keeps 3.5rem of end padding and the pencil sits in it (negative start margin), so it can never wrap onto a line of its own.
 // REQ-770 / T-651-01: the one Edit face (pencil + the word Edit, 4.5:1); the name Edit and the value box Edit share this class string and EDIT_ICON, no per-site overrides.
-export const EDIT_BTN = 'inline-flex shrink-0 items-center align-middle rounded-md p-[5px] bg-surface !text-text-primary text-xs font-semibold leading-[14px] hover:bg-bg-subtle transition-smooth';
+export const EDIT_BTN = 'inline-flex shrink-0 items-center align-middle rounded-md border border-border-strong px-2 py-1 bg-surface !text-text-primary text-sm font-semibold hover:bg-bg-subtle transition-smooth';
 export const EDIT_ICON = 'me-1 bg-surface !text-text-primary';
 
 export function UseCaseRenameButton({ text, rename, overlap = false }) {
