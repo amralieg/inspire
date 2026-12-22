@@ -1,0 +1,6 @@
+REQ-0932	BLOCKED-AMR	-	-	Coordinator staffing order, no product code; decide: mark SUPERSEDED or keep
+REQ-0933	BLOCKED-AMR	-	-	Beat-content order, no product code; decide: mark SUPERSEDED or keep
+REQ-0935	BLOCKED-AMR	-	-	Merge-order for expired lanes, no product code; decide: SUPERSEDED or keep
+REQ-0936	BLOCKED-AMR	-	-	Merge-by-deadline order, 2026-12-14 passed; decide: SUPERSEDED or keep
+REQ-0940	BLOCKED-RUN	-	app/scripts/live_walk/walklib.mjs:8	Needs only the 1280x800 walk rerun, no code
+REQ-0943	BLOCKED-AMR	-	-	Merge-and-beat deadline order, passed; decide: SUPERSEDED or keep
