@@ -1,6 +1,6 @@
-REQ-100	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1	No new code found missing; filters live in DataFilters, needs live walk
-REQ-113	BLOCKED-RUN	-	app/docs/requirements/ledger.md:315	Ledger shows DONE with install evidence; no code gap found
-REQ-140	BLOCKED-RUN	-	app/frontend/src/lib/tableScope.js:165	pickedTableNames already reads only the picked table; needs live walk
-REQ-182	BLOCKED-RUN	-	app/frontend/src/lib/useCaseFields.js:408	Name and money-rule copy already single-sourced; needs live walk
-REQ-184	BLOCKED-RUN	-	app/backend/server.js:2469	Raw JSON stripped and job named already; needs live run again
-REQ-188	BLOCKED-RUN	-	app/frontend/src/pages/MonitorPage.jsx:322	Bounded wait then refusal already exists; needs live launch
+REQ-1011	CODED	0976b105a2201a12515a47d9e388325ac0650a08	app/scripts/merge_evidence_check.py:13	Flags merges on judged-not-caused without run id, and moved 3000 ms bar
+REQ-1126	BLOCKED-RUN	-	app/scripts/leak_scan_ci.py:29	Leak scan rules live in an external secret scanner; no repo code can extend them
+REQ-1141	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1468	Fix already on dev c9f1706a9; report says no code change needed
+REQ-1163	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1490	Already on dev c7841cd1b; only the live walk is owed
+REQ-1169	BLOCKED-RUN	-	app/scripts/live_walk/walkpick.mjs:33	Stale title is in a walk report, not source; walk already PASS
+REQ-1227	CODED	f88b401c92eb3f0c5c17e87fd102d003a3b2cf82	app/scripts/serverless_ci_runner.py:324	Node shards now get 300 s per-test timeout, up from 120 s
