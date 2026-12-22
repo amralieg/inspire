@@ -101,3 +101,7 @@ def release_walks(needs, ended):
 
 def rebase_missing(done):
     return [s for s in ("ci", "review", "merge", "walk") if s not in done]
+
+
+def silent_sessions(last_activity, now, max_idle):
+    return sorted(s for s, t in last_activity.items() if now - t > max_idle)
