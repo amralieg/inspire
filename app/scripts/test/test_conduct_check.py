@@ -198,6 +198,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T10:16Z", "kind": "shot", "id": "R37", "viewport": "1280x800", "caveat_above_fold": True}]
         self.assertEqual(C.violations(events, caveat_below_fold=True), [])
 
+    def test_must_fail_REQ_1165(self):
+        events = [{"t": "2026-12-15T10:26Z", "kind": "install_waiting", "id": "walk634n"}]
+        self.assertEqual(C.violations(events, install_wait_undispatched=10), ["walk634n: installer waiting at 2026-12-15T10:26Z, no continuation within 10 min"])
+
+    def test_must_keep_REQ_1165(self):
+        events = [{"t": "2026-12-15T10:26Z", "kind": "install_waiting", "id": "walk634n"}, {"t": "2026-12-15T10:30Z", "kind": "dispatch", "id": "walk634n"}]
+        self.assertEqual(C.violations(events, install_wait_undispatched=10), [])
+
 
 if __name__ == "__main__":
     unittest.main()

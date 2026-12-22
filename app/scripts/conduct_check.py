@@ -225,6 +225,13 @@ def caveat_below_fold(events, _):
 CHECKS["caveat_below_fold"] = caveat_below_fold
 
 
+def install_wait_undispatched(events, minutes):
+    return [f"{e['id']}: installer waiting at {e['t']}, no continuation within {minutes} min" for e in events if e.get("kind") == "install_waiting"
+            and not any(d.get("kind") == "dispatch" and d.get("id") == e["id"] and when(e["t"]) <= when(d["t"]) <= when(e["t"]) + timedelta(minutes=minutes) for d in events)]
+
+CHECKS["install_wait_undispatched"] = install_wait_undispatched
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
