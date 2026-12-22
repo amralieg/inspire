@@ -1,6 +1,6 @@
 REQ-262	CODED	5917359a5f691891ee626915a34510bdb36f9db7	app/scripts/coord_beat.py:62	reds_to_reopen counts red suites only on final head
-REQ-0847	CODED	e80ada8d6d	app/scripts/ledger_publish.py:159	pre-existing find_leaks gate flags the handle; no new commit
+REQ-0847	CODED	eebe7a20010c703dde17a36445bc3ababf466457	app/scripts/ledger_publish.py:172	leak_lines names each leaking line for the gate
 REQ-0850	CODED	b369a3fcaa246c717d82238da2492498eaca1c1a	app/scripts/coord_beat.py:66	next_high_issue picks first open unowned High row
 REQ-0851	CODED	726d6ea6835e27e70fac1ed7d9eca2192355d57c	app/scripts/coord_beat.py:73	walk_block_reason blocks walks on failed build or install
-REQ-0874	CODED	f1dfda14e2	app/installer/inspire_setup.py:2373	pre-existing schema-mode grant of data catalogs; no new commit
+REQ-0874	CODED	4c511f90277896cbf5343182edb19371a097c3e0	app/installer/inspire_setup.py:1794	picked data catalogs deduped, one read grant each
 REQ-0961	CODED	b29a2ee598edd8028d538f289f8e95ceff3ea10c	app/scripts/coord_beat.py:77	issues_missing_severity flags logged issues lacking severity
