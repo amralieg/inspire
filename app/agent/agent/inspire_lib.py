@@ -7100,10 +7100,9 @@ def joined_dataset_plan(joins):
         for table in sorted(tables - joined):
             conds = []
             for a, ac, b, bc in edges:
-                if a == table and b in joined:
-                    conds.append((b, bc, ac))
-                elif b == table and a in joined:
-                    conds.append((a, ac, bc))
+                cond = (b, bc, ac) if a == table and b in joined else (a, ac, bc) if b == table and a in joined else None
+                if cond and cond not in conds:
+                    conds.append(cond)
             if conds:
                 steps.append((table, conds))
                 joined.add(table)
