@@ -344,3 +344,17 @@ def verified_on_dev_violations(features, slots, cap, deadline, now):
     if slots < cap:
         out.append(f"{slots} of {cap} slots filled")
     return out
+
+
+def gate_wait_violations(builders, now, refill_min=5):
+    out = []
+    for b in builders:
+        if not (b.get("pushed") and b.get("waiting_on_gate")):
+            continue
+        if not (b.get("ack_sha") and b.get("gate_run")):
+            out.append(f"{b['id']}: waiting on a gate without a DONE ack carrying the SHA and gate run id")
+        elif not b.get("closed"):
+            out.append(f"{b['id']}: acked but still holding its slot while the gate runs")
+        elif not b.get("refilled_at") and (_t(now) - _t(b["closed_at"])).total_seconds() > refill_min * 60:
+            out.append(f"{b['id']}: slot not refilled within {refill_min} min")
+    return out
