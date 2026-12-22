@@ -25,7 +25,11 @@ def relay_unowned(rows):
     return [(r["id"], "relay_unowned") for r in rows if r["state"] in OPEN_STATES and not r["lane"] and re.search(r"relay|refill|heartbeat|waiting", r["ask"], re.I)]
 
 
-CHECKS = [open_but_done, relay_unowned]
+def ci_without_run(rows):
+    return [(r["id"], "ci_without_run") for r in rows if r["state"] in OPEN_STATES and re.search(r"\bCI\b", r["ask"]) and not re.search(r"\d{6,}", " ".join((r["evidence"], r["check"])))]
+
+
+CHECKS = [open_but_done, relay_unowned, ci_without_run]
 
 
 def main(argv):
