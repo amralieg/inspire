@@ -22,3 +22,15 @@ REQ-175	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_l
 D-147	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Dashboard.jsx:208	zero panel replaces only charts but no Monitor-versus-decision layout gate found in source; needs a live Monitor-layout run with nothing flagged
 REQ-151	BLOCKED-AMR	5023844ca	-	pre-release v1.5.4-rc.1 cut; main and latest move only on owner acceptance
 REQ-153	BLOCKED-RUN	-	-	grants were workspace actions with no repo code; rc proof waits on REQ-405 live walk
+REQ-603	CODED	a0cce65eea2889e0b1d6bcf978e09294d9958cba	app/frontend/src/lib/startWizard.js:106	Links read starts by itself once Classify finishes
+REQ-608	CODED	9f1ff7cd6bec4f0989ba6458fc76539cf84e69f2	app/frontend/src/components/OptionCards.jsx:4	a choice of 2 to 6 options is shown as icon cards
+REQ-606	CODED	a9097ec953c32dd7a7852249aaed3ae13aa520bb	app/frontend/src/components/startWizard/DataStep.jsx:1	the one Data step of the six-step Start wizard
+REQ-604	CODED	906c0372d1742b6e56bfa52cfc352909b9cdbc49	app/backend/lib/scopeDomains.js:21	domain detection runs per chunk so a large catalog keeps partial results
+REQ-602	CODED	594ecb50e2e1e001cf9c073fa11568aed1fee978	app/frontend/src/components/BusyNote.jsx:5	waits show a done of total progress bar and never a duration
+REQ-597	CODED	b8924ab407efbec0d1f235196441ff9d0e891075	app/backend/lib/capabilityCheck.js:9	capability check probes the run scope when Start run is pressed
+REQ-AUD-05	CODED	747df273eae3d76f5305f95e6e8ade3e5ad91082	app/frontend/src/components/RequestAccessBar.jsx:1	Request Access button and per-object result line calling the App request route
+REQ-612	CODED	7dd9125a76e5b4565c1dfaeb7876d9bc88e735a2	app/backend/lib/dataFocus.js:1	describe what to keep becomes filters on the picked tables
+REQ-598	CODED	a981dc6f25572c98aa6b03689d090c66ac0aab19	app/agent/agent/inspire_lib.py:34435	every built asset is shared with the workspace users group
+REQ-AUD-07	BLOCKED-RUN	-	app/frontend/src/components/TabStrip.jsx:3	top-middle placement of the Business, Use Cases and Assets tabs is visual; needs a signed-in walk at 1440x900 and 1280x800
+REQ-AUD-13	BLOCKED-AMR	-	-	diagnostics-zip notebook ask is OUT since Amr said ignore on 19 Nov; Amr must reopen it
+REQ-611	OPEN	-	app/backend/lib/valueProjection.js:60	rename to Discovery effort saved is in RunMetrics.jsx:56, but roi_3y is computed in valueProjection.js and no Expected ROI is shown in the UI; not built within the time budget
