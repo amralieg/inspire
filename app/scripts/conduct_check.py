@@ -43,7 +43,11 @@ def queued_while_idle(beat):
     return [f"REQ-0940 {r['name']} is queued while {idle} host(s) are idle; start it now" for r in beat.get("reruns", []) if r.get("state") == "queued" and idle > 0]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle]
+def unacted_done(beat):
+    return [f"REQ-1022 builder {b.get('name', '?')} is DONE and the sweep did not act on it" for b in beat.get("builders", []) if b.get("state") == "done" and b.get("acted") is False]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done]
 
 
 def check(beat):

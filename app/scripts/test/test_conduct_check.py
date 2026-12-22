@@ -66,3 +66,11 @@ class ConductCheck(unittest.TestCase):
     def test_req0940_a_running_rerun_or_no_idle_host_passes(self):
         self.assertEqual(check({"now": NOW, "idle_hosts": 1, "reruns": [{"name": "w", "state": "running"}]}), [])
         self.assertEqual(check({"now": NOW, "idle_hosts": 0, "reruns": [{"name": "w", "state": "queued"}]}), [])
+
+    def test_req1022_unacted_done_is_flagged(self):
+        beat = {"now": NOW, "builders": [{"name": "w1", "state": "done", "acted": False}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("w1", " ".join(check(beat)))
+
+    def test_req1022_unacted_done_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "builders": [{"name": "w1", "state": "done", "acted": True}, {"name": "w2", "state": "live"}]}), [])
