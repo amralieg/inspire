@@ -71,3 +71,7 @@ def refill_plan(builders, now):
 
 def checks_line(ci, mvp):
     return f"CI {ci.get('id', 'unknown')}: {ci.get('state', 'unknown')}; MVP {mvp.get('id', 'unknown')}: {mvp.get('state', 'unknown')}"
+
+
+def fast_forward_command(branch, target="dev"):
+    return ["git", "merge", "--ff-only", branch] if branch and target == "dev" else []
