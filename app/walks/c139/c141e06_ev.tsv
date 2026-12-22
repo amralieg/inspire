@@ -102,3 +102,15 @@ D-C1	CODED	9465b480b17f53a2436ebb2ba65795095d3a9c7a	app/scripts/conduct_check.py
 D-NBFREEZE	CODED	2ab4746d621e1de14ce0837397e2fc1b4d4e43f6	app/scripts/conduct_check.py:202	Flags notebook-touching merges inside the freeze window
 D-ONE-RC	CODED	43c7f14d51c2d20446607718fa18b5f7dc2eeebc	app/scripts/conduct_check.py:216	Flags early or repeated pre-release publication
 D-C74-1	CODED	5e72d4e8bd732bd92ae28c039aa65198bff9306c	app/scripts/conduct_check.py:230	Flags owner asks lacking a denial quote or destructive step
+REQ-108	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:20606	demo passed live; tags proven here, needs customer run
+REQ-115	CODED	a0702cbc	inspire_installer.py:158	installer raises on any release other than its own
+REQ-117	CODED	a0702cbc	inspire_installer.py:155	online download base built from installer own release tag
+REQ-119	CODED	21db30d4f	app/frontend/src/lib/tableScope.js:134	use-case label saved independent of filters; filters in DataFilters
+REQ-125	CODED	556ba1f13	app/frontend/src/components/DataFilters.jsx:232	Load groups button per categorical column, groups as tick boxes
+REQ-130	BLOCKED-RUN	556ba1f13	app/frontend/src/components/DataFilters.jsx:232	superseded; customer end-to-end filtered run is live, no code satisfies
+REQ-131	CODED	96bfb6e8c	app/backend/implementRoutes.js:1285	group search reads Groups only; grants open Permission Required dialog
+REQ-132	CODED	44e1a77bc	app/installer/inspire_setup.py:197	catalog multiselect defaults to all; grants run per chosen catalog
+REQ-142	CODED	1a6a6e12f	app/frontend/src/lib/implementWizard.js:89	wizard capped at ten folding steps, storage merged, schedule in first run
+REQ-143	CODED	16e0d165e	app/frontend/src/pages/ImplementPage.jsx:656	progress dock is fixed so it overlays the page
+REQ-145	CODED	1a6a6e12f	app/frontend/src/pages/ImplementPage.jsx:1973	title clamps to two lines, version no-wrap, buttons fit
+REQ-152	CODED	624c308e6	app/agent/agent/app_shell/web/src/AskGenie.jsx:22	Ask reads page agent mode so no-space pages can ask
