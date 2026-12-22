@@ -485,3 +485,12 @@ def dev_green_refill_violations(live, want, builders, now, deadline, reply):
     if reply.get("live") and reply["live"] != f"{live}/{want}":
         out.append(f"reply says {reply['live']}, actual {live}/{want}")
     return out
+
+
+def run_check_violations(live_runs, checked_runs, heartbeat_at, refill_at):
+    out = [f"run {r} not checked" for r in live_runs if r not in set(checked_runs)]
+    if not heartbeat_at:
+        out.append("no heartbeat")
+    if not refill_at:
+        out.append("no refill")
+    return out
