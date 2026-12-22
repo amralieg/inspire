@@ -426,3 +426,14 @@ def handover_complete_violations(handover):
         out.append("no GO ACK after the GO")
     out += [f"handover step not done: {s}" for s in ("state_file_moved", "predecessor_closed", "crons_recreated") if not handover.get(s)]
     return out
+
+
+def sweep_due_violations(due_ticks, sweeps, slack_min=5):
+    out = []
+    for tick in due_ticks:
+        hit = [s for s in sweeps if abs((_t(s["at"]) - _t(tick)).total_seconds()) <= slack_min * 60]
+        if not hit:
+            out.append(f"{tick}: no sweep within {slack_min} min")
+        elif not any(s.get("heartbeat") and s.get("refill") for s in hit):
+            out.append(f"{tick}: sweep lacks the heartbeat or the refill")
+    return out
