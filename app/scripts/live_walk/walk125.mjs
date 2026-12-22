@@ -3,7 +3,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
+import { tablesProblem, pickTitle, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { UC_SELECT, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
@@ -86,7 +86,7 @@ async function wizard(ctx, launchRun) {
     if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next('W02_path'); } // newer build: Path is its own step
     await visible(page.locator('[data-wiz-step=data]'));
   });
-  await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
+  await row(ctx, 'W03_data', pickTitle(TABLES), async () => {
     if (phase === 'start' && tablesProblem(TABLES)) throw new Error(tablesProblem(TABLES));
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)

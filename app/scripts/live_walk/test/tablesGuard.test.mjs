@@ -48,3 +48,9 @@ test('--tables with short names (a.b.c,orders,events) is refused by name, not a 
   assert.match(tablesProblem(['c.s.customers', 'orders', 'events']), /full catalog\.schema\.table names; not full: orders, events/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
 });
+test('REQ-1169: the W03 row title counts the tables the walk really picks, never a fixed four', async () => {
+  const { pickTitle } = await import('../tablesGuard.mjs');
+  assert.equal(pickTitle(['c.s.a', 'c.s.b'], ''), 'Wizard: Data step, Let me choose, pick 2 tables');
+  assert.equal(pickTitle(['c.s.a', 'c.s.b', 'c.s.c', 'c.s.d', 'c.s.e', 'c.s.f'], ''), 'Wizard: Data step, Let me choose, pick 6 tables');
+  assert.equal(pickTitle(['c.s.a', 'c.s.b', 'x.s.b'], 'x.s.b'), 'Wizard: Data step, Let me choose, pick 2 tables');
+});
