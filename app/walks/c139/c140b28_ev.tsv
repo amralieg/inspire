@@ -10,3 +10,15 @@ REQ-1413	CODED	2b39ae85e	app/backend/lib/modelJson.js:6	one shared JSON-object r
 REQ-1414	CODED	f72623785	app/agent/agent/inspire_lib.py:32739	result table companions skip scope views; req1414_result_companions_no_scope_view_test
 REQ-1417	CODED	07445c892	app/backend/server.js:2910	sessionHidden treats a missing table as no scope; 4 fail-first cases in sec02_at2_session_routes.test.js
 REQ-1425	CODED	cfd6e555e	app/frontend/src/pages/ChoosePage.jsx:182	wizard reopens after sign-in reload via wizardOpenAfterReload; signInReloadWizard.ui.test.mjs
+REQ-476	CODED	ab1f37acf	app/backend/lib/valueDriversCalc.js:12	time_saved priced from one hours_saved answer, legacy before/after still prices; valueDriversCount, valueDriversHelp and valueFormulaLine tests
+REQ-480	CODED	95e51a716	app/backend/lib/valueReview.js:144	one AI review of the whole run scales each use case; the 20+M display cap was removed on purpose by REQ-594i 21fca53fa and the panel test asserts no cap
+REQ-484	CODED	23a62e014	app/agent/agent/app_shell/server/shell_core.py:4497	App prices resolved cases from the saved value and shows a per-user value-saved counter (valueCounter.js:12); fx84_value_basis_test
+REQ-485	CODED	19faf5906	app/frontend/src/components/UseCaseCard.jsx:84	one value call to action on the card, Set a money rule line dropped; column-count wording at useCaseFields.js:188
+REQ-486	CODED	c1918935b	app/frontend/src/components/BuildStarting.jsx:6	Starting your build cover stays until the Build page loads (implementControl.js:294)
+REQ-489	CODED	805c32ad5	app/frontend/src/components/ValueDisclaimer.jsx:4	warning icon sits before the disclaimer text; run total named in ValueTotalsPanel.jsx:30
+REQ-492	CODED	e8437fca8	app/frontend/src/components/valueWizard/FormulaDiagram.jsx:4	formula drawn as boxes joined by signs, used by FormulaLine in Steps.jsx:103; fx96ValueVisuals.ui.test.mjs
+REQ-493	CODED	2c08a3b4b	app/frontend/src/components/valueWizard/StepFactors.jsx:4	economic trend and market factors in their own step; fx97FactorsStep.ui.test.mjs and fx97MarketFactors.test.js
+REQ-494	CODED	2c08a3b4b	app/backend/lib/valueCasePlan.js:248	plan carries several factors (factorsOfPlan); at least 4 enforced by e1b38a163, duae03bFactorCount.test.js
+REQ-496	CODED	a691437c5	app/frontend/src/components/valueWizard/StepSave.jsx:46	accept checkbox gates the save; CalculateValueDialog.jsx:434 disables Accept and save until ticked; req496TickToProceed and fx95ValueAcceptGate tests
+REQ-499	CODED	a329323ca	app/agent/release/rc_release.py:259	no product source; evidence is tag v1.6.0 at a329323ca on origin (git ls-remote), cited line is the final-release path
+REQ-500	CODED	c5e3e29e8	app/agent/release/rc_release.py:260	final tag refuses to publish without --notes-file; final_notes_problems checks title, Changes, Known issues, Install
