@@ -455,6 +455,7 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--conduct", action="store_true", help="with --check, also run the conduct checks (scripts/conduct_check.py) on the published ledger")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
 
@@ -474,6 +475,10 @@ def main(argv=None):
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
+        if args.conduct:
+            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+            import conduct_check
+            bad += [f"app/docs/requirements/ledger.md:{n}: {m}" for n, m in conduct_check.ledger_problems(published.splitlines())]
         for line in bad:
             print(line)
         return 1 if bad else 0
