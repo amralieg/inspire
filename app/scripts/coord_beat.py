@@ -40,3 +40,7 @@ def reset_asks(asks):
 def refill_plan(builders, target=14):
     close = [b["id"] for b in builders if b.get("state") in ("DONE", "BLOCKED", "WAITING")]
     return close, max(0, target - (len(builders) - len(close)))
+
+
+def unresolved_checks(checks):
+    return [k for k, v in checks.items() if not v or v.startswith("<")]
