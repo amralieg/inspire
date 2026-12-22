@@ -82,3 +82,9 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0980_rollover_needs_go(self):
         self.assertTrue(any("REQ-0980" in v for v in violations({"rollover": {"received": True}})))
         self.assertEqual(violations({"rollover": {"received": True, "go_sent": True}}), [])
+
+    def test_req0982_rollover_recreates_both_crons(self):
+        bad = {"rollover": {"go_sent": True, "crons": ["HEARTBEAT"]}}
+        good = {"rollover": {"go_sent": True, "crons": ["HEARTBEAT", "SELFWAKE"]}}
+        self.assertEqual(sum("REQ-0982" in v for v in violations(bad)), 1)
+        self.assertEqual(violations(good), [])

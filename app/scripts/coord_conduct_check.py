@@ -48,6 +48,11 @@ def violations(state):
     r = state.get("rollover")
     if r and r.get("received") and not r.get("go_sent"):
         out.append("REQ-0980 rollover received from the successor but no GO was sent")
+    r = state.get("rollover") or {}
+    if r.get("go_sent"):
+        for need in ("HEARTBEAT", "SELFWAKE"):
+            if need not in r.get("crons", []):
+                out.append(f"REQ-0982 rollover did not recreate the {need} cron")
     return out
 
 
