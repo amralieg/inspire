@@ -68,3 +68,8 @@ def test_req1165_waiting_without_acceptance():
 def test_req1166_already_done_without_walk():
     assert c.already_done_without_walk("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | e | a | x |") == ["REQ-9"]
     assert c.already_done_without_walk("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | e | REQ-4 walked at both viewports | x |") == []
+
+
+def test_req1167_already_done_without_commit():
+    assert c.already_done_without_commit("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | no sha | a | x |") == ["REQ-9"]
+    assert c.already_done_without_commit("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | 0c3d51bab | a | x |") == []
