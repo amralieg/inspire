@@ -60,3 +60,7 @@ def dispatch_needed(live, target=14):
 
 def reds_to_reopen(runs, final_head):
     return [r["suite"] for r in runs if r["head"] == final_head and not r["ok"]]
+
+
+def next_high_issue(rows):
+    return next((r for r in rows if r.get("severity") == "High" and r.get("state") == "OPEN" and not r.get("owner")), None)
