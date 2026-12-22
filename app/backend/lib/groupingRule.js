@@ -67,7 +67,7 @@ function groupByParts(text) {
   const picked = [];
   for (const part of str(text).split(',')) {
     const name = part.trim();
-    if (name && !picked.some((seen) => seen.toLowerCase() === name.toLowerCase())) picked.push(name);
+    if (name && name.toLowerCase() !== 'a data value' && !picked.some((seen) => seen.toLowerCase() === name.toLowerCase())) picked.push(name);
   }
   return picked;
 }
