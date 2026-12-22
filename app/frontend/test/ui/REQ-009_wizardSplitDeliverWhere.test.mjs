@@ -20,3 +20,12 @@ test('REQ-009: must-fail case, a joined App still shows Where it lives apart fro
   const steps = wizardSteps('mvp', { outputs: { app: true, merge: { app: 'x' } } }, { grouping: false, firstRun: true });
   assert.notEqual(steps.find((s) => s.label === 'What to deliver')?.id, steps.find((s) => s.label === 'Where it lives')?.id);
 });
+
+test('REQ-009: Standard build keeps What before Look, placement only on Look', async () => {
+  const { BUILD_STANDARD } = await import('../../src/lib/implementWizard.js');
+  const steps = wizardSteps('mvp', spec, { ...NO_SCOPE_STEPS, build: BUILD_STANDARD });
+  const d = steps.findIndex((s) => s.sections.includes('use_it'));
+  const w = steps.findIndex((s) => s.sections.includes('app_place'));
+  assert.ok(d >= 0 && w > d);
+  assert.equal(steps.filter((s) => s.sections.includes('app_place')).length, 1);
+});
