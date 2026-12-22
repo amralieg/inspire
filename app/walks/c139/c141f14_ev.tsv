@@ -49,3 +49,4 @@ REQ-1002	BLOCKED	a895e4becdb4e41e65d7001aff93706494b81e9f	n/a	n/a	n/a	n/a	BLOCKE
 REQ-1003	BLOCKED	fc6b332a62b09789a7c33eb47fd1088fb377241d	n/a	n/a	n/a	n/a	BLOCKED REQ-1003: coordinator wake-up sweep; no product code
 REQ-106	BLOCKED	2c13e5ca454c7cb662483dea34c4365310fad457	n/a	n/a	n/a	n/a	BLOCKED REQ-106: standing process rule, marked OUT by Amr in the ledger; no product code
 REQ-1068	BLOCKED	9376d8986821b42f3e981e386fec8df94824e008	n/a	n/a	n/a	n/a	BLOCKED REQ-1068: governor staffing directive (12 builders); no product code
+REQ-1069	BLOCKED	ac2b08382479d3105c88998c29a60086bdbba12c	n/a	n/a	n/a	n/a	BLOCKED REQ-1069: governor deadline (finish everything by 31 Dec); an umbrella with no single product change
