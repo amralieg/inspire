@@ -334,3 +334,13 @@ def beat_add_violations(beats, added, rows, due):
     out += [f"{a['id']}: added builder {a['model']} on {a['row']} is not a Sonnet builder on a feature row" for a in added
             if a.get("model") != "sonnet" or kinds.get(a["row"]) != "feature"]
     return out
+
+
+def verified_on_dev_violations(features, slots, cap, deadline, now):
+    if _t(now) < _t(deadline):
+        return []
+    out = [f"{f['id']}: verified but not on dev by {deadline}" for f in features if f.get("verified") and not f.get("on_dev")]
+    out += [f"{f['id']}: DONE and not closed" for f in features if f.get("state") == "DONE" and not f.get("closed")]
+    if slots < cap:
+        out.append(f"{slots} of {cap} slots filled")
+    return out
