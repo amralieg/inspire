@@ -96,3 +96,4 @@ REQ-500	PRESENT	-	-	-	-	-	SELFCHECK REQ-500 a=no,b=unverified,c=yes,d=unverified
 REQ-529	PRESENT	-	-	-	-	-	SELFCHECK REQ-529 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-539	PRESENT	-	-	-	-	-	SELFCHECK REQ-539 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-540	PRESENT	-	-	-	-	-	SELFCHECK REQ-540 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-542	PRESENT	-	app/agent/agent/app_shell/web (Focus.jsx)	app/agent/agent/app_shell/web/test/req542WizardDecision.test.mjs	planted mutation in 0a2af24722	node --test req542WizardDecision run	SELFCHECK REQ-542 a=yes(prior commit),b=yes,c=yes,d=unverified(compare/Ask Genie in place not walked)
