@@ -156,3 +156,12 @@ def ci_compare_gaps(done_sha, ci, baselines):
     if not baselines:
         gaps.append("no baseline to compare")
     return gaps
+
+
+def ci_submit_gaps(branch, submitted, baseline_run):
+    gaps = []
+    if branch not in submitted:
+        gaps.append("branch CI not submitted")
+    if not baseline_run:
+        gaps.append("dev baseline missing")
+    return gaps

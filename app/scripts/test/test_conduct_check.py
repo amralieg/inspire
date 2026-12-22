@@ -156,6 +156,11 @@ class T1360(unittest.TestCase):
         self.assertEqual(cc.ci_compare_gaps("s", {"s": "r"}, ["b"]), [])
         self.assertEqual(len(cc.ci_compare_gaps("s", {}, [])), 2)
 
+class T1362(unittest.TestCase):
+    def test_branch_ci_and_dev_baseline_both_required(self):
+        self.assertEqual(cc.ci_submit_gaps("b", {"b"}, "r"), [])
+        self.assertEqual(len(cc.ci_submit_gaps("b", set(), None)), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
