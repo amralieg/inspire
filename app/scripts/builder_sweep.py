@@ -109,3 +109,10 @@ def close_if_resolved(review):
 
 def waiting_line(builder):
     return f"{builder.get('id')} WAITING: {builder.get('run') or 'unknown run'}, rows not walked: {', '.join(builder.get('rows') or []) or 'none'}"
+
+
+CLEANUP_RULE = "delete what you created before you report DONE"
+
+
+def with_cleanup_rule(brief):
+    return brief if CLEANUP_RULE in brief else brief.rstrip("\n") + "\n" + CLEANUP_RULE + "\n"
