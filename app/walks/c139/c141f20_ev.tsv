@@ -1,12 +1,12 @@
-REQ-043	BLOCKED-RUN	-	app/inspire_lib.py:12313	sqlglot pin set; only a live Genie build proves it; Ask Genie off rejected at :28922
-REQ-046	CODED	bfc02665b	app/inspire_lib.py:63414	existing: publishes met parts, warns listing each unmet ask; no new commit
-REQ-048	CODED	bfc02665b	app/inspire_lib.py:13894	existing: over-budget run stops with reason; no new commit
-REQ-062	CODED	bfc02665b	app/inspire_lib.py:70172	existing: rebuild redeploys the held decision-list pages; no new commit
-REQ-071	CODED	dbd775ff5	.github/workflows/ci.yml:231	existing: leak step errors when LEAK_SCAN_PY secret missing; no new commit
-REQ-080	BLOCKED-RUN	-	app/inspire_lib.py:13894	fix on dev; proof needs a live 10M-row fixture build, no code gap found
-REQ-097	CODED	a1a1cc10f	app/backend/lib/inspireJobParams.js:216	existing: App principal passed so strategy document always saves; no new commit
-REQ-109	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:152	D-c23-01 measures samples directly, no copy route; live Discover proves it
-REQ-118	CODED	bfc02665b	app/inspire_lib.py:40594	existing: zero-row key measure swapped to measurable value; no new commit
-REQ-186	BLOCKED-RUN	-	app/inspire_lib.py:63414	needs live rebuild-as-is walk to show zero unmet asks
-REQ-204	CODED	bfc02665b	app/inspire_lib.py:70172	existing: as-is rebuild redeploys held pages without Genie; no new commit
-REQ-205	BLOCKED-RUN	-	app/frontend/test/ui/req205DemoReplays.ui.test.mjs:2	needs frontend suite run on current head; no code gap found
+REQ-1311	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
+REQ-1312	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
+REQ-1313	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past governor GO event; no product behaviour a code change could satisfy
+REQ-132	CODED	f1dfda14e	app/installer/inspire_setup.py:2241	existing: installer grants App read on picked catalogs; no new commit
+REQ-1323	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay and handoff event record, no product behaviour
+REQ-1327	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
+REQ-1328	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
+REQ-1329	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
+REQ-1330	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past relay event record, no product behaviour; relay_line is not wired
+REQ-1333	CODED	d8719c206	app/installer/inspire_setup.py:2263	existing: refused grant stops install, prints exact statement; no new commit
+REQ-1334	BLOCKED-RUN	-	app/scripts/coord_beat.py:53	past partial-fix relay event record, no product behaviour
+REQ-1364	CODED	e9ec039a7	app/backend/lib/launchBoard.js:31	existing: second start joins running launch; no new commit
