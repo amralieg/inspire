@@ -71,3 +71,7 @@ def walk_block_reason(state):
         if state.get(step) != "SUCCESS":
             return "%s %s" % (step, state.get(step))
     return None
+
+
+def issues_missing_severity(rows):
+    return [r["id"] for r in rows if r.get("severity") not in ("Critical", "High", "Medium", "Low", "Very Low")]
