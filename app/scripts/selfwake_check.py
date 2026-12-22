@@ -39,3 +39,8 @@ def _sweep_calls(s):
 @check("REQ-0948")
 def _sweep_model(s):
     return C.sweep_model_problem(s["sweep_model"]) if "sweep_model" in s else []
+
+
+@check("REQ-0949")
+def _never_paused(s):
+    return C.pause_problem(s["state_text"]) if "state_text" in s else []
