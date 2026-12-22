@@ -104,3 +104,15 @@ REQ-1052	CODED	c3d626046	app/scripts/evidence_lines_check.py:15	Flags builder re
 REQ-1105	CODED	0aebbf96f	app/installer/inspire_setup.py:1499	Install waits 30 minutes for App compute, not 5, fixing the walk506b failure
 D-29	BLOCKED-RUN	0aebbf96f	app/installer/inspire_setup.py:1499	Needs a live fresh dev install plus Discover and Build MVP; no code change can supply a build hash
 REQ-1103	BLOCKED-RUN	b15001e25	app/scripts/walk_persona_sps.py:14	Needs live walks on a scratch schema; no code change can run them
+REQ-0964	CODED	61cc8a8ad	app/scripts/conduct_check.py:17	Flags DONE, BLOCKED or stalled builders unacted after ten minutes
+REQ-0965	CODED	61cc8a8ad	app/scripts/conduct_check.py:17	Flags DONE, BLOCKED or stalled builders unacted after ten minutes
+REQ-0970	CODED	61cc8a8ad	app/scripts/conduct_check.py:17	Flags DONE, BLOCKED or stalled builders unacted after ten minutes
+REQ-0971	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
+REQ-0973	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
+REQ-0977	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
+REQ-0978	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
+REQ-0979	CODED	61cc8a8ad	app/scripts/conduct_check.py:20	Flags a sweep that paused instead of acting
+REQ-0968	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a status due time passed with no status given
+REQ-0969	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a beat due time passed with no answer given
+REQ-0974	CODED	61cc8a8ad	app/scripts/conduct_check.py:26	Flags a walk due time passed with no owner update
+REQ-0975	CODED	61cc8a8ad	app/scripts/conduct_check.py:32	Flags a clean-CI branch left unmerged past ten minutes
