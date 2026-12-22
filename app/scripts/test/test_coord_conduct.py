@@ -65,3 +65,9 @@ class Deadline(unittest.TestCase):
     def test_deadline_needs_close_refill_beat_and_eta(self):
         self.assertEqual(coord_conduct.deadline_misses(["s1"], 12, 14, False, False), ["idle sessions still open", "below the live target", "no first beat", "ETA not answered"])
         self.assertEqual(coord_conduct.deadline_misses([], 14, 14, True, True), [])
+
+
+class RefillGaps(unittest.TestCase):
+    def test_refill_reports_shortfall_and_unwatched_runs(self):
+        self.assertEqual(coord_conduct.refill_gaps(12, 14, ["ci1", "mvp1"], ["ci1"]), {"short": 2, "unwatched": ["mvp1"]})
+        self.assertEqual(coord_conduct.refill_gaps(14, 14, [], []), {"short": 0, "unwatched": []})
