@@ -202,3 +202,8 @@ export const likelyLineOf = (likely, share = 100) => {
   if (!likely || !Number.isFinite(Number(likely.amount))) return '';
   return `Likely value (AI): ${moneyText(likely.currency, likely.amount)}${Number(share) > 0 && Number(share) < 100 ? `; this use case earns ${amountText(share)}% of it` : ''}`;
 };
+
+export function termsGate({ accepted = false, busy = false, saved = false } = {}) {
+  const approved = Boolean(saved || accepted);
+  return { approved, saveEnabled: approved && !saved && !busy, hint: approved || saved ? '' : 'Tick accept to proceed' };
+}

@@ -2,6 +2,7 @@ import StepQuestion from './StepQuestion.jsx';
 import ValueCharts, { DataShare } from './ValueCharts.jsx';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TermsHeading from '../value/TermsHeading';
+import { termsGate } from '../../lib/valueWizard.js';
 import { driversOn, figureText, kindLabel, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
 import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 
@@ -52,7 +53,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
                 <input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} className="h-4 w-4" />
                 Include this story in generated docs
               </label>
-              {!accepted && <p id="story-tick-hint" className="ms-auto text-sm text-text-secondary">Tick accept to proceed</p>}
+              {termsGate({ accepted }).hint && <p id="story-tick-hint" className="ms-auto text-sm text-text-secondary">{termsGate({ accepted }).hint}</p>}
             </>
           )}
         </div>
