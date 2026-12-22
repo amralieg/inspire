@@ -99,3 +99,5 @@ REQ-368	BLOCKED-AMR	-	app/docs/requirements/ledger.md:630	decision record, no co
 REQ-384	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/backend/lib/dataManagement.js:77	existing code: SQL returns only matching columns; columnHits.js lists them flat; no new commit.
 REQ-428	BLOCKED-AMR	-	app/docs/requirements/ledger.md:716	release housekeeping, no source; owner confirms the latest mark and any prune past five.
 D-REL-1	BLOCKED-AMR	-	app/docs/requirements/ledger.md:718	decision record, no code owed; owner closes it as DECIDED.
+REQ-513	BLOCKED-AMR	-	app/docs/requirements/ledger.md:853	current Start page kept by owner decision; no build owed; close as DECIDED.
+REQ-514	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:41	Server-side App enforcement breaks decided dashboard-only fixtures; owner retires them.
