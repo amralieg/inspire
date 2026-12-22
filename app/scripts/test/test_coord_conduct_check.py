@@ -78,3 +78,7 @@ class CoordConductCheck(unittest.TestCase):
         good = {"merges": [{"name": "m", "ci": "green", "opus_review": True}]}
         self.assertTrue(any("REQ-1250" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req0980_rollover_needs_go(self):
+        self.assertTrue(any("REQ-0980" in v for v in violations({"rollover": {"received": True}})))
+        self.assertEqual(violations({"rollover": {"received": True, "go_sent": True}}), [])

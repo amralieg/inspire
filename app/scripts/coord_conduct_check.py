@@ -45,6 +45,9 @@ def violations(state):
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
+    r = state.get("rollover")
+    if r and r.get("received") and not r.get("go_sent"):
+        out.append("REQ-0980 rollover received from the successor but no GO was sent")
     return out
 
 
