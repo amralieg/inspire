@@ -46,6 +46,12 @@ def ci_row_open(r):
     return bool(re.search(r'\bCI\b', r['title'])) and r['state'] == 'OPEN' and 'In Progress' in r['rest']
 
 
+@rule("REQ-1345")
+def redispatch_open(r):
+    """a re-dispatch watch row in progress is not OPEN"""
+    return 're-dispatch' in r['title'] and r['state'] == 'OPEN' and 'In Progress' in r['rest']
+
+
 # RULES-END
 
 
