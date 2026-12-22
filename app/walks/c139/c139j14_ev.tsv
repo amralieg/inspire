@@ -82,3 +82,15 @@ REQ-1386	CODED	18cc541352fab675757607c3abe17d7bfc4b47fe	app/scripts/walk_row_che
 REQ-1390	CODED	2d44e47e4321dd5a7dc81a569288f071e2723841	app/scripts/walk_row_check.py:46	check flags stuck runs not yet cancelled
 REQ-1391	CODED	4578413ce7d222bb1d96b2bf3ffed29763259ee1	app/scripts/walk_row_check.py:51	check flags walks with teardown still ahead
 REQ-1393	CODED	765f6539a4625476e05e92581ce23fa03c995054	app/scripts/walk_row_check.py:56	check flags walk rows with unwalked steps
+REQ-025	CODED	d3fffb8e78739d2ca79b540a3cece4b08d8074cd	app/frontend/src/lib/runValueTotal.js:9	run total picks the currency holding most value
+REQ-026	CODED	f87c958bcd8333556e7c866d650e7e5882a1adb6	app/frontend/src/pages/ChoosePage.jsx:535	building chip shows whenever MVPs are building
+REQ-028	CODED	1f0f619745bcd39fb957abde7ff5c83004d4a294	app/agent/agent/app_shell/server/shell_agent.py:848	escaped pipe stays inside one table cell
+REQ-029	CODED	e3eaffa97b65f54ba1682aa4503c7bdb90550c33	app/agent/agent/app_shell/server/shell_agent.py:2407	bare record key still offers option buttons
+REQ-030	CODED	69bfc8f216cde9b1dde068f9f11180a46df9b463	app/agent/agent/app_shell/server/shell_agent.py:2263	duplicate page changes applied once
+REQ-077	CODED	a92b1520a0c7c5db1da43bd0d019e3eaf92a33a8	app/agent/agent/inspire_lib.py:42683	blank json path is not a documents-only run
+REQ-078	CODED	b6fe8ac08f927e7281a5ceaee57f3f822e046deb	app/frontend/src/lib/buildNext.js:96	non-finite value never shown as NaN
+REQ-079	CODED	c4d6d913f687084c8f2bca5e6f1385c8c1fc79e8	app/backend/lib/runValueTags.js:8	value tag never Infinity
+REQ-101	CODED	c96c42e0dd5796751eaaea7c6c8fcf718a1aece2	app/frontend/src/lib/implementWizard.js:2807	Try again hint never names vNaN
+REQ-102	CODED	13d395ef29a78ba2e21d6beb0b7c3ef44820e35b	app/frontend/src/components/MoneyRuleEditor.jsx:41	infinite fixed amount refused in Measure step
+REQ-103	CODED	1061157e97cb6838718b41017a3b27f49170b4fe	app/backend/lib/fxRates.js:25	lower-case base currency converts like upper-case
+REQ-104	CODED	bf91d9f96f62b65e744f8824fd46fb01a2c9eea9	app/frontend/src/components/BuildNext.jsx:236	Build custom disabled while building
