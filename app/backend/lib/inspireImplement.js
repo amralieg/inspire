@@ -3239,7 +3239,7 @@ function schemaAccess(rows, t, options = {}) {
   const owner = (level) => list.some((r) => r.level === level && privilegeOf(r.privilege) === 'OWNER');
   const mine = list.filter((r) => r.mine === true || str(r.mine).toLowerCase() === 'true');
   const holds = (levels, privilege) => mine.some((r) => levels.includes(r.level)
-    && ['OWNER', 'ALL PRIVILEGES', privilege].includes(privilegeOf(r.privilege)));
+    && [...(IMPLEMENT_NOT_IN_ALL_PRIVILEGES.includes(privilege) ? [] : ['OWNER', 'ALL PRIVILEGES']), privilege].includes(privilegeOf(r.privilege)));
   // REQ-418: the identity a build checks is the App's service principal, named by the caller; otherwise the rows' own identity.
   const access = { list, owner, mine, holds, identity: str(options.identity || (list[0] || {}).me), needs: [], creates: '' };
   if (!owner('catalog')) return { ...access, missing: `catalog ${t.catalog} does not exist or you have no access to it` };
@@ -4349,6 +4349,7 @@ module.exports = {
   builtInSampleMessage,
   sampleCopyTarget,
   abacUnreadableSentence,
+  schemaAccess,
   ownerLabel,
   IMPLEMENT_TRAVERSE_PRIVILEGES,
   IMPLEMENT_NOTEBOOK_TASK_KEY,
