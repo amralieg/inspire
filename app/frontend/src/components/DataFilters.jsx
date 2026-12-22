@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { METRIC_VIEW_REFUSAL } from '../lib/pickProblem';
+import { METRIC_VIEW_REFUSAL, pickMessageShape } from '../lib/pickProblem';
 import { leftOutLine } from '../lib/tableUsability';
 import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
@@ -241,6 +241,17 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
       )}
       {!categorical && <p className="w-full text-text-tertiary">Row groups are for text columns. Use a row filter for numbers and dates.</p>}
     </li>
+  );
+}
+
+function PickMessage({ text, onRetry, hooks = {}, more = null }) {
+  const shape = pickMessageShape(text);
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-pick-message={shape.tone} {...hooks}>
+      <PlainMessage role={shape.tone === 'note' ? 'status' : 'alert'} className={shape.tone === 'note' ? 'text-text-secondary' : 'text-error-fg'} text={text} />
+      {more}
+      {shape.retry && <button data-variant="secondary" type="button" className={BUTTON} onClick={onRetry}>Try again</button>}
+    </div>
   );
 }
 
@@ -555,10 +566,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             <p data-search-syntax className="text-text-tertiary">Use * at the start or end, for example brand* or *_id.</p>
             {answer.status === 'loading' && <BusyNote data-search-loading="" className="text-text-tertiary" text="Searching the columns you picked" />}
             {answer.status === 'error' && (
-              <div className="flex flex-wrap items-center gap-2">
-                <PlainMessage role="alert" className="text-error-fg" text={answer.error} />
-                <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
-              </div>
+              <PickMessage text={answer.error} onRetry={() => setAttempt((n) => n + 1)} />
             )}
             {tables.length === 0 && (
               <p data-search-empty className="text-text-secondary">
@@ -580,11 +588,8 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
               </p>
             )}
             {listing.listErrors.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2" data-list-errors>
-                <PlainMessage role="alert" className="text-error-fg" text={listing.listErrors[0]} />
-                {listing.listErrors.length > 1 && <span className="text-text-secondary">and {listing.listErrors.length - 1} more</span>}
-                <button data-variant="secondary" type="button" className={BUTTON} onClick={listing.retry}>Try again</button>
-              </div>
+              <PickMessage text={listing.listErrors[0]} onRetry={listing.retry} hooks={{ 'data-list-errors': '' }}
+                more={listing.listErrors.length > 1 ? <span className="text-text-secondary">and {listing.listErrors.length - 1} more</span> : null} />
             )}
             {listing.leftOut.map((l) => <p key={`${l.schema}-${l.count}`} data-left-out="" className="text-text-secondary">{leftOutLine(l)}</p>)}
             {hits.length > 0 && (

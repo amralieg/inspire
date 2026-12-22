@@ -23,3 +23,9 @@ export function permanentPickProblem(text) {
   if (UNREADABLE_PICK.test(raw)) return 'missing';
   return failureCauseOf(raw)?.kind === 'not_found' ? 'missing' : '';
 }
+
+export function pickMessageShape(text) {
+  const kind = permanentPickProblem(text);
+  if (kind === 'metric_view' || kind === 'unknown_type') return { tone: 'note', retry: false };
+  return { tone: 'error', retry: kind === '' };
+}
