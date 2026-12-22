@@ -1,6 +1,6 @@
-REQ-0824	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1152	Walk-result note, no product code; owner: close as OUT?
-REQ-0828	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1156	Dispatch note, no product code; owner: close as OUT?
-REQ-0829	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1157	Spec-build status note, no product code; owner: close as OUT?
-REQ-0830	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1158	Freeze beat lives in out-of-repo hook; owner: OUT or other repo?
-REQ-0848	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1173	Governor dispatch deadline, process only; owner: close as OUT?
-REQ-0849	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1174	Session-close instruction, process only; owner: close as OUT?
+REQ-0824	CODED	cee64b23487364cfc4d93b346830481002096f98	app/scripts/coord_status.py:1	Splits walk results into done and send-back lists
+REQ-0828	CODED	08f9eeb6705d7dd64086204a57b286bcd8e62085	app/scripts/coord_status.py:8	Failed rows redispatched; Opus after two failures
+REQ-0829	CODED	7d5befe84b5830c09417043fa18e6221567bc09d	app/scripts/coord_status.py:12	Follow-up starts only when its build is done
+REQ-0830	CODED	6098ccf02bfd3b3c0e6b52e4fd35848d8dbc0f67	app/scripts/coord_status.py:16	Beat line carries freeze flag and family cost per hour
+REQ-0848	CODED	4a5e14ccb3abc50e388cb610b0d9317755c9571c	app/scripts/coord_status.py:24	No commits at deadline yields dispatch list with deadlines
+REQ-0849	CODED	4e757dd597390baaadb663e3bbfc81257584e6d4	app/scripts/coord_status.py:30	Idle session closed, re-dispatched when no result
