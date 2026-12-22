@@ -879,7 +879,7 @@ def load_app(root: str) -> tuple:
         raise ValueError("the App files do not hold together: " + "; ".join(own))
     set_aside = {p.get("id") for p, _problems in aside}
     if aside and len(set_aside) == len(pages):
-        raise ValueError("the App files do not hold together: no page is left to show; " + "; ".join(t for _p, texts in aside for t in texts))
+        raise ValueError("the App files do not hold together: " + "; ".join(t for _p, texts in aside for t in texts) + " (no page is left to show)")
     for page, problems in aside:
         for text in problems:
             print(f"[APP-SET-ASIDE] page={page.get('id')} {text}", file=sys.stderr, flush=True)
