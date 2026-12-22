@@ -37,6 +37,11 @@ def selfwake_violations(beats):
     return out
 
 
+def burn_violations(beats):
+    return [f"{b.get('at')} spawned {b.get('spawned')} builder(s) at burn {b.get('burn_per_hour')}/h, ceiling {b.get('ceiling')}/h"
+            for b in beats if b.get('spawned', 0) > 0 and b.get('burn_per_hour', 0) >= b.get('ceiling', float('inf'))]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -59,6 +64,8 @@ def main(argv=None):
             bad += [f'REQ-151 {r} is in scope {args.scope} and not closed at the RC cut' for r in rc_cut_blockers(f.read(), args.scope)]
     if args.beats:
         bad += [f'SELFWAKE {v}' for v in selfwake_violations(load_beats(args.beats))]
+    if args.beats:
+        bad += [f'REQ-1046 {v}' for v in burn_violations(load_beats(args.beats))]
     for line in bad:
         print(line)
     return 1 if bad else 0
