@@ -47,3 +47,10 @@ def probe_workspace(workspace, call, cache):
         except Exception:
             cache[workspace] = False
     return cache[workspace]
+
+
+STYLES = ["sheet", "ledger", "board", "brief", "console", "atlas", "feed", "matrix", "timeline", "canvas", "deck", "digest"]
+
+
+def app_style(kind):
+    return STYLES[sum(ord(c) for c in str(kind)) % len(STYLES)]
