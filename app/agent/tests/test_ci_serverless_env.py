@@ -46,6 +46,17 @@ def test_nonzero_rc_makes_the_runner_raise():
     assert "rc=0" in suite_lib.finish(0, "3 passed in 1s\n")
 
 
+def test_the_raised_line_names_every_failed_and_error_id():
+    out = ("FAILED a.py::t1 - boom\nERROR b.py::t2 - setup\n\x1b[31mFAILED\x1b[0m c.py::\x1b[1mt3\x1b[0m\n"
+           "2 failed, 1 error, 3 passed in 1s\n")
+    with pytest.raises(RuntimeError) as e:
+        suite_lib.finish(1, out)
+    assert "FAILED a.py::t1" in str(e.value)
+    assert "ERROR b.py::t2" in str(e.value)
+    assert "FAILED c.py::t3" in str(e.value)
+    assert "boom" not in str(e.value)
+
+
 def test_not_run_is_reported_apart_from_passed_and_skipped():
     out = "1 failed, 5 passed, 2 skipped, 4 deselected in 1s\n"
     c = suite_lib.counts(out)
