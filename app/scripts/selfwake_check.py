@@ -15,7 +15,8 @@ def parse(text):
 
 def violations(text):
     found = []
-    for n, at, f in parse(text):
+    sweeps = parse(text)
+    for n, at, f in sweeps:
         if f.get("scouts") != "1":
             found.append((n, f"sweep uses {f.get('scouts', 'no')} scouts, needs exactly one"))
         acted = set(filter(None, f.get("acted", "").split(",")))
@@ -30,6 +31,9 @@ def violations(text):
                 found.append((n, f"stalled builder {b} not acted on"))
         if f.get("paused") != "no":
             found.append((n, "sweep paused or stopped work"))
+    for (_, a, _), (n, b, _) in zip(sweeps, sweeps[1:]):
+        if b - a > 10:
+            found.append((n, f"{b - a} min since the previous sweep, limit 10"))
     return found
 
 
