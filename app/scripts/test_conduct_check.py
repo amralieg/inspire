@@ -137,3 +137,16 @@ def test_second_suite_started_while_one_runs_flagged_d2017():
         {"kind": "suite_start", "id": "n"},
     ]
     assert cc.overlapping_suites(events) == ["i"]
+
+
+def test_dispatch_after_crash_guard_flagged_d2020():
+    events = [
+        {"kind": "dispatch", "id": "a"},
+        {"kind": "load", "value": 92},
+        {"kind": "dispatch", "id": "b"},
+        {"kind": "load", "value": 45},
+        {"kind": "dispatch", "id": "c"},
+        {"kind": "load", "value": 30},
+        {"kind": "dispatch", "id": "d"},
+    ]
+    assert cc.dispatch_under_load(events) == ["b", "c"]
