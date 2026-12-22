@@ -101,3 +101,7 @@ def relay_all(builders, now, to):
 
 def restart_needed(app_state, walk_state):
     return app_state == "STARTING" and walk_state == "WAITING"
+
+
+def close_if_resolved(review):
+    return bool(review.get("resolved_on")) and not review.get("product_change")
