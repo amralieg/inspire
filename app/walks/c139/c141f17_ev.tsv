@@ -1,12 +1,12 @@
-REQ-0867	CODED	9ae59f742	app/scripts/governor_check.py:71	flags 3+ lookups not sent as one haiku scout call
-REQ-0868	CODED	4abb4b6be	app/scripts/governor_check.py:76	flags Opus on any task but gate-failed-twice
-REQ-0869	CODED	bf5a4f93d	app/scripts/governor_check.py:85	flags new-failure count not posted by deadline
-REQ-0870	CODED	d227f34d5	app/scripts/governor_check.py:92	flags ended queued walk unread or builder restart
-REQ-0873	CODED	99ec31fc5	app/scripts/governor_check.py:105	flags over six walks, bad spread, missing burn post
-REQ-0876	CODED	f5cefd769	app/scripts/governor_check.py:113	flags session due to close still live
-REQ-0878	CODED	0e4ad8e98	app/scripts/governor_check.py:121	answers M3 feasibility; flags missing opus spend, M1 posts
-REQ-0880	CODED	b87e3ce64	app/scripts/governor_check.py:131	flags INTERNAL_ERROR with no scratch rerun, missing M1 posts
-REQ-0886	CODED	3fbb81f90	app/scripts/governor_check.py:136	flags no haiku share, burn over cap, close without SHA
-REQ-0888	CODED	5c100ed3f	app/scripts/governor_check.py:146	flags burn over cap with no builder paused
-REQ-0889	CODED	255a4331c	app/scripts/governor_check.py:155	flags failure without fix or defect, rerun without fix
-REQ-0890	CODED	bab560d71	app/scripts/governor_check.py:169	flags over 30 minutes between beats
+REQ-0817	CODED	f02dfe446	app/scripts/governor_check.py:175	a DONE report needs a SHA on the remote
+REQ-0819	CODED	5ff41767e	app/scripts/governor_check.py:188	owner per row, green rows closed, slots filled
+REQ-082	CODED	e80ada8d6	app/frontend/src/pages/ImplementPage.jsx:1636	already on dev: one action grants when person can; no new diff
+REQ-0822	CODED	ad475ba3a	app/scripts/governor_check.py:201	commitment past time needs run id or closure
+REQ-0824	CODED	6f3398b62	app/scripts/governor_check.py:211	walk result closed or sent back to builder
+REQ-0828	CODED	66af0edaf	app/scripts/governor_check.py:222	failing walk needs fix builder, Opus tagged
+REQ-0829	CODED	f3b0cb4b3	app/scripts/governor_check.py:235	waiting builder needs run id and follow-up
+REQ-0830	CODED	74888ff35	app/scripts/governor_check.py:247	no builders in freeze; beat carries freeze and rate
+REQ-0847	CODED	b55bf9c7b	app/scripts/governor_check.py:281	independent open work needs a running builder
+REQ-0848	CODED	b8ab73888	app/scripts/governor_check.py:258	no dev commit needs dispatch list with deadlines
+REQ-0849	CODED	0767568f4	app/scripts/governor_check.py:266	idle session read, closed, work re-dispatched
+REQ-0850	CODED	2340bd836	app/scripts/governor_check.py:275	free slot needs next High assigned
