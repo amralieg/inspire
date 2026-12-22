@@ -42,3 +42,26 @@ REQ-0858	CODED	c4b989781bb418fad6f16039172cf351f0817320	app/scripts/issue_class_
 REQ-0863	CODED	0a427f4716a8a9b928e13b8704a20eb18e629755	app/scripts/ci_compare_guard.py:6	Guard flags CI comparison missing commits or failure count
 REQ-0864	CODED	58d454a3e1a4e9ee7748f48bc88d78ec6466a89a	app/scripts/scout_guard.py:6	Guard flags three lookups outside the scout
 REQ-0865	CODED	dc53c35366d5906f6abfbf28fbf9fbe8cf598230	app/scripts/cost_red_guard.py:6	Guard flags new builders during cost red
+REQ-346	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:19321	Structured guard already implemented; only live MVP build walk owed, forbidden here
+REQ-348	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:18534	Label single source already in place; full-suite CI proof owed, forbidden
+REQ-352	BLOCKED-RUN	-	app/frontend/src/lib/implementControl.js:361	Superseded by REQ-070; implemented, only live walk owed
+REQ-353	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:1758	Implemented already; only live wizard walk owed, forbidden here
+REQ-357	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:13470	First-run scope line implemented; only live build walk owed
+REQ-374	CODED	1b4918d585a19b896b23364abd8a0e773747feb0	app/agent/agent/inspire_lib.py:59573	Genie spec prints the one-value data fact before row scope
+REQ-389	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:2439	Filter chips and whole-data choice implemented; live walk owed
+REQ-402	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:64682	One-value reader implemented; only live Discover walk owed
+REQ-403	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:22600	Joined grouping implemented; only live Discover walk owed
+REQ-417	BLOCKED-RUN	-	app/backend/lib/implementNeeds.js:13	READ METADATA need implemented; only live Discover walk owed
+REQ-421	BLOCKED-RUN	-	app/agent/tests/unit/v120_metadata_only_guard_test.py:1	Test-only row; file ran 72 passed, no reds
+REQ-426	BLOCKED-RUN	-	app/agent/agent/app_shell/web/test/sections.test.mjs:1	Suite needs playwright browsers, absent here; modes test passes
+REQ-780	CODED	d203b81af3a6eee6305c2eb157731a767600386d	app/agent/agent/app_shell/web/src/KindParts.jsx:481	Effect card no longer renders an ROI row
+REQ-AUD-14	BLOCKED-RUN	-	app/docs/requirements/ledger.md:987	Slide deck on Drive, not product code; no repo change possible
+REQ-AUD-15	BLOCKED-RUN	-	app/docs/requirements/ledger.md:988	Legal document edits, not product code; no repo change possible
+REQ-1530	BLOCKED-RUN	-	.github/workflows/ci.yml:1	Proof needs GitHub CI runs; billing rule forbids running or editing workflows
+D-29	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1418	Superseded by REQ-506; needs live dev install walk, forbidden here
+D-C140-3	BLOCKED-RUN	-	app/scripts/ledger_publish.py:42	Needs the missing private-names file; no code can supply it
+REQ-1103	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1430	Superseded walk status note; walks forbidden, no code to change
+REQ-1106	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1433	Superseded walk status note; walks forbidden, no code to change
+REQ-1147	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1474	Superseded walk report; duplicate of REQ-1153, no code to change
+REQ-1159	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1486	Superseded walk report; duplicate of REQ-634, no code to change
+REQ-1171	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1498	Superseded walk report; duplicate of REQ-1128, no code to change
