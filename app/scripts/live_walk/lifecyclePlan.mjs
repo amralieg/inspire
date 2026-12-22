@@ -4,11 +4,13 @@ export const STEPS = [
   { id: 'L01-install', title: 'Installed build serves: health 200, setup wizard skipped, served asset hash equals the build', asserts: ['health', 'wizardSkipped', 'assetHash'] },
   { id: 'L02-discovery', title: 'One discovery run launches and finishes SUCCESS', asserts: ['runLaunched', 'runSuccess'] },
   { id: 'L03-goals', title: 'The discovery run met its goals: the session finished with use cases', asserts: ['sessionFinished', 'useCasesFound'] },
+  { id: 'L03a-docs', title: 'Documents: a file saves into the run\'s Documents folder', asserts: ['docsSaved'] },
   { id: 'L04-build', title: 'Implement one use case: the build version is built and its jobs succeed', asserts: ['buildBuilt', 'jobsSucceeded'] },
   { id: 'L05-vibe', title: 'A vibe change adds a feature and a UI element: a new version builds and its jobs succeed', asserts: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'] },
   { id: 'L06-app-works', title: 'After the vibe change the App still works: health 200, the new feature is served, the UI opens with no console error', asserts: ['health', 'featureServed', 'uiOpens'] },
   { id: 'L06a-genie', title: 'Genie in the App: the Genie space is built for the use case and the App links to it', asserts: ['genieBuilt', 'jobsSucceeded'] },
   { id: 'L06b-value', title: 'Value generated: the value estimate of the use case comes back with a positive yearly amount', asserts: ['valueGenerated'] },
+  { id: 'L06c-chain', title: 'Dashboard and alert: the use case is rebuilt with both and its jobs succeed', asserts: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'] },
   { id: 'L07-uninstall', title: 'Uninstall leaves nothing: no App, job, dashboard, Genie space or notebook of the use case', asserts: ['assetsGone'] },
 ];
 export const REQUIRED = STEPS.map((s) => s.id);
@@ -163,4 +165,24 @@ export function genieVerdict(assets, ucId) {
 export function valueVerdict(body) {
   const amount = Number(body?.yearly?.total?.amount);
   return Number.isFinite(amount) && amount > 0 ? [] : [`no yearly value came back (${body?.yearly?.total?.amount ?? 'none'})`];
+}
+
+export function docsVerdict(res) {
+  return res && res.ok ? [] : [`documents save ${res ? res.status : 'unreachable'}`];
+}
+
+export function dashboardVerdict(assets, ucId) {
+  const flags = assets?.use_cases?.[ucId];
+  return flags?.dashboard === true ? [] : [`no dashboard on the built use case ${ucId}`];
+}
+
+const CHAIN = [
+  ['discover', ['L02-discovery', 'L03-goals']], ['docs', ['L03a-docs']], ['build MVP', ['L04-build']], ['run MVP', ['L04-build', 'L05-vibe']],
+  ['value', ['L06b-value']], ['App', ['L06-app-works']], ['Genie', ['L06a-genie']], ['dashboard and alert', ['L06c-chain']],
+];
+
+/** REQ-E2E-01: the whole chain Discover, value, docs, Build MVP, run MVP, App, Genie, dashboard, alert is green only when every stage's steps passed. */
+export function chainVerdict(rows) {
+  const rag = Object.fromEntries((rows || []).map((r) => [r.id, r.rag]));
+  return CHAIN.filter(([, ids]) => ids.some((id) => rag[id] !== 'PASS')).map(([name]) => name);
 }
