@@ -56,7 +56,7 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
               {COLUMNS.map((c) => (
                 <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="border-b border-border px-2 py-1.5 text-start font-semibold">
                   <button data-variant="secondary" type="button" data-sort={c.key} onClick={() => flip(c.key)} className="inline-flex items-center gap-1">
-                    {c.label}{sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
+                    {c.label}{sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />)}
                   </button>
                 </th>
               ))}
