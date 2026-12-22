@@ -29,3 +29,4 @@ REQ-1205	BLOCKED	-	-	-	-	-	superseded duplicate of REQ-102, REQ-189, REQ-473 (le
 REQ-1209	BLOCKED	-	-	-	-	-	walk relay report; ledger DONE as duplicate of REQ-1217 (851deea5c); no separate product code, timing check is a live walk
 REQ-121	BLOCKED	-	-	-	-	-	conflicts with later owner-approved REQ-503 FX-116 (commit 0797cde73b): Launch has no document options and runs carry no 09 key, documents come from the Strategy Docs wizard; owner must decide before REQ-121 can be built (needs D- row)
 REQ-1213	BLOCKED	-	-	-	-	-	superseded duplicate of REQ-004 and REQ-022 (ledger); needs a finished Discover session and a live walk
+REQ-1218	PRESENT	7641c63597	app/backend/server.js:2900	app/backend/test/sec02_at2_session_routes.test.js	see REQ-1177 line: parent server.js fails the C75-VALUETOTALS-403 cases	41 pass, 0 fail on HEAD	SELFCHECK REQ-1218 a=yes(shared with REQ-1177),b=yes,c=n/a(same commit as REQ-1177, no new code),d=yes
