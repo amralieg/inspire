@@ -97,3 +97,7 @@ def relay(builder, now, to):
 
 def relay_all(builders, now, to):
     return [m for m in (relay(b, now, to) for b in builders) if m]
+
+
+def restart_needed(app_state, walk_state):
+    return app_state == "STARTING" and walk_state == "WAITING"
