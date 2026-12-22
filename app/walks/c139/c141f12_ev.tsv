@@ -1,6 +1,12 @@
-REQ-1359	CODED	1f87ed7b02d0bd5956fae04893647a4edd06a5c0	app/scripts/relay_rows_check.py:21	flags open relay row lacking concrete run id
-REQ-1360	CODED	1f87ed7b02d0bd5956fae04893647a4edd06a5c0	app/scripts/relay_rows_check.py:21	flags open relay row lacking concrete run id
-REQ-1362	CODED	1f87ed7b02d0bd5956fae04893647a4edd06a5c0	app/scripts/relay_rows_check.py:21	flags open relay row lacking concrete run id
-REQ-1363	CODED	1f87ed7b02d0bd5956fae04893647a4edd06a5c0	app/scripts/relay_rows_check.py:21	flags open relay row lacking concrete run id
-REQ-1365	CODED	1f87ed7b02d0bd5956fae04893647a4edd06a5c0	app/scripts/relay_rows_check.py:21	flags open relay row lacking concrete run id
-REQ-1367	CODED	1f87ed7b02d0bd5956fae04893647a4edd06a5c0	app/scripts/relay_rows_check.py:21	flags open relay row lacking concrete run id
+REQ-1133	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1158	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1160	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1161	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1162	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1165	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1173	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1176	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
+REQ-1166	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags already-done claim lacking live-walk evidence
+REQ-1167	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags already-done claim lacking live-walk evidence
+REQ-1178	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags already-done claim lacking live-walk evidence
+REQ-1136	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags expired spend hold left open
