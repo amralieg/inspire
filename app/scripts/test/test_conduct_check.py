@@ -270,6 +270,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-194', "state": 'OUT', "reason": 'not a defect'}]
         self.assertEqual(C.violations(events, triage_out_no_reason=True), [])
 
+    def test_must_fail_REQ_195(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-195', "state": 'OUT', "reason": 'not a defect'}]
+        self.assertEqual(C.violations(events, triage_out_no_decision=True), ["REQ-195: moved OUT without a decision id"])
+
+    def test_must_keep_REQ_195(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-195', "state": 'OUT', "reason": 'not a defect', "decision": 'D-TRIAGE'}]
+        self.assertEqual(C.violations(events, triage_out_no_decision=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
