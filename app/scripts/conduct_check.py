@@ -78,6 +78,17 @@ def refill_gaps(events, minutes):
 CHECKS["refill_gaps"] = refill_gaps
 
 
+def live_in_states(events, states, why):
+    return [f"refill at {e['t']}: builder {b['id']} is {b['state']} and still live ({why})" for e in events if e.get("kind") == "refill" for b in e.get("builders", []) if b.get("state") in states]
+
+
+def finished_live(events, _):
+    return live_in_states(events, {"DONE"}, "close finished builders")
+
+
+CHECKS["finished_live"] = finished_live
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
