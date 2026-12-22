@@ -50,3 +50,7 @@ def chips_answered(chips):
 
 def clean_walk(w):
     return walk_pass(w.get("results", {})) and w.get("console_errors", 1) == 0 and w.get("http_errors", 1) == 0
+
+
+def clips(container_w, content_w):
+    return content_w > container_w
