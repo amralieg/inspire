@@ -30846,6 +30846,17 @@ def implement_app_source(files: dict, settings_file: str, pages_dir: str, settin
         out[f"{pages_dir}/{page['id']}.json"] = json.dumps(page, indent=2, ensure_ascii=False) + "\n"
     return out
 
+def implement_app_space_ids(files: dict, space_id: str = "") -> list:
+    """Every Genie space the App's files point at (its settings and each page), plus `space_id`: the App's own service principal needs
+    CAN RUN on each of them, or Ask Genie, readiness and preview fail with 'Unable to get space'."""
+    found = [str(space_id or "")]
+    for name, text in (files or {}).items():
+        if name == IMPLEMENT_APP_SETTINGS_FILE or (name.startswith(IMPLEMENT_APP_PAGES_DIR + "/") and name.endswith(".json")):
+            try:
+                found.append(str(((json.loads(text) or {}).get("genie") or {}).get("space_id") or ""))
+            except (ValueError, AttributeError, TypeError):
+                continue
+    return [i for i in dict.fromkeys(found) if i and i != IMPLEMENT_GENIE_PENDING]
 
 IMPLEMENT_DEFAULT_RANGE = "default_range"
 
@@ -71616,14 +71627,14 @@ class JobLauncher:
                                                                     IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
                     warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
-                if space_id:
+                for held_space in implement_app_space_ids(files, space_id):
                     try:
-                        spaces += [{"space_id": space_id, "level": r["level"], "before": r["before"]} for r in
-                                   self._implement_grant("genie", space_id, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
+                        spaces += [{"space_id": held_space, "level": r["level"], "before": r["before"]} for r in
+                                   self._implement_grant("genie", held_space, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
                                    or []]
                     except Exception as error:
                         warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
-                                        f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
+                                        f"Genie Agent {held_space}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
                 denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
                 if denied_scope:

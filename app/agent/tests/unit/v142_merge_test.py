@@ -532,6 +532,22 @@ def test_a_merged_app_deploys_into_the_hosts_folder_without_retagging_it_and_gra
     assert inst.genie_grants == [("genie", "gA", [{"type": "service_principal", "name": "sp-7"}], "CAN_RUN")]
 
 
+def test_a_merged_app_grants_its_service_principal_can_run_on_every_pages_genie_space_REQ_1469(agent_ns, sdk_stub):
+    # Walk 360008879991461: a page of another use case names its own Genie space; only the redeployed use case's space got the grant, so
+    # readiness, preview and validation failed with 'Unable to get space [...]: App SP ... has no read permission'.
+    answers = [dict(HOST_APP), {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://sales-desk.example/"}]
+    inst, context, calls, imported = _deploy_inspire(agent_ns, answers)
+    context["app_host"] = dict(agent_ns["implement_app_host"]("sales-desk"), merged=True, source=SOURCE)
+    files = {"inspire_app.json": json.dumps({"genie": {"space_id": "gHost"}}),
+             "pages/n01_u01_s5150.json": json.dumps({"genie": {"space_id": "gA"}}),
+             "pages/n02_u02_s5151.json": json.dumps({"genie": {"space_id": "gOther"}}),
+             "pages/n03_u03_s5152.json": json.dumps({"genie": None}), "pages/n04.json": "not json"}
+    inst._implement_deploy_app(context, "sales-desk", files, ["main.inspire.churn_out"], "gA", poll_s=0)
+    sp = [{"type": "service_principal", "name": "sp-7"}]
+    assert inst.genie_grants == [("genie", g, sp, "CAN_RUN") for g in ("gA", "gHost", "gOther")]
+    assert agent_ns["implement_app_space_ids"]({"inspire_app.json": json.dumps({"genie": {"space_id": "pending"}})}) == []
+
+
 @pytest.mark.parametrize("answer,needle", [
     (RuntimeError("RESOURCE_DOES_NOT_EXIST: app sales-desk"), "the App sales-desk this use case is added to was deleted while Inspire "
                                                               "built its page"),
