@@ -150,6 +150,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-06T00:45Z", "kind": "idle", "id": "walkmvp3", "idle_min": 18}, {"t": "2026-12-06T00:46Z", "kind": "close", "id": "walkmvp3"}]
         self.assertEqual(C.violations(events, idle_open=15), [])
 
+    def test_must_fail_REQ_1133(self):
+        events = [{"t": "2026-12-15T05:00Z", "kind": "report", "id": "fix574c", "state": "DONE", "head": "0056e5c94"}]
+        self.assertEqual(C.violations(events, report_unmerged=True), ["fix574c: DONE at 0056e5c94 and not merged"])
+
+    def test_must_keep_REQ_1133(self):
+        events = [{"t": "2026-12-15T05:00Z", "kind": "report", "id": "fix574c", "state": "DONE", "head": "0056e5c94"}, {"t": "2026-12-15T05:10Z", "kind": "merge", "id": "fix574c"}]
+        self.assertEqual(C.violations(events, report_unmerged=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

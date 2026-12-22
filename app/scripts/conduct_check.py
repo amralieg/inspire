@@ -178,6 +178,14 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+def report_unmerged(events, _):
+    merged = {e.get("id") for e in events if e.get("kind") == "merge"}
+    return [f"{e['id']}: DONE at {e.get('head', '?')} and not merged" for e in events
+            if e.get("kind") == "report" and e.get("state") == "DONE" and e.get("id") not in merged]
+
+CHECKS["report_unmerged"] = report_unmerged
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
