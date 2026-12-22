@@ -66,3 +66,8 @@ def stall_violations(sessions, slots, now, features_on_dev, merge_by=None, silen
     if merge_by and _t(now) >= _t(merge_by) and not features_on_dev:
         out.append(f"no verified feature on dev by {merge_by}")
     return out
+
+
+def lookup_violations(batches):
+    return [f"{b['id']}: {b['size']} lookups not sent as one scout call on haiku" for b in batches
+            if b["size"] >= 3 and not (b.get("via") == "scout" and b.get("model") == "haiku" and b.get("calls") == 1)]
