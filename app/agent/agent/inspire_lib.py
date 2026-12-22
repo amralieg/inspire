@@ -19323,6 +19323,8 @@ def implement_choice_refusal(grouping, moved) -> str:
     return (f"could not group by {columns}: a repair tried to change it ({'; '.join(moved)[:300]}), and go/inspire keeps the grouping, "
             "scope and measure you chose; change the grouping on the Run page")
 
+_IMPLEMENT_CODE_LEVEL_RE = re.compile(r"(?i)\b(pandas|numpy|ndarray|dataframe|series|dtype|spark\.sql|pyspark|\w+\(\)|np\.\w+|pd\.\w+)")
+
 def implement_genie_change_notes(fill, shortfall=None, fills=None) -> list:
     short, notes, shortfall_noted = implement_current_shortfall(shortfall, fills or [fill]), [], False
     if short.get("observed"):
@@ -19335,6 +19337,8 @@ def implement_genie_change_notes(fill, shortfall=None, fills=None) -> list:
         cause = str(change.get("cause") or "").strip().lower()
         why = "" if re.search(r"(?i)\b(customer|user|you|your|explicit\w*|requested?|asked)\b", c["why"]) else (f": {c['why']}" if c["why"] else "")
         if c["method_now"] and c["method_now"].lower() != c["method_was"].lower():
+            if cause != "data_shortfall" and _IMPLEMENT_CODE_LEVEL_RE.search(f"{c['method_now']} {c['method_was']}"):
+                continue
             if short.get("observed") and c["method_was"] and cause == "data_shortfall":
                 if not shortfall_noted:
                     notes.append(f"{found}, {fewer} the first method needs, so it used {c['method_now']} instead. Results will be less "

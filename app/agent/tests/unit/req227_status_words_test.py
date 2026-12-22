@@ -104,3 +104,10 @@ def test_a_bare_internal_token_is_still_rewritten_to_plain_words(agent_ns):
     assert agent_ns["implement_plain_change_text"]("Skip __constraints") == "Skip constraints"
     assert agent_ns["implement_plain_change_text"]("read main.inspire.demand_out__series and __constraints") == (
         "read main.inspire.demand_out__series and constraints")
+
+
+def test_req195_a_code_level_substitution_never_reaches_the_status(agent_ns):
+    code = {"method_was": "NumPy array", "method_now": "Indexed pandas Series", "why": "Statsmodels prediction requires an indexed input", "cause": "other"}
+    plain = {"method_was": "a monthly average", "method_now": "a weekly average", "why": "weekly rows are present", "cause": "other"}
+    assert agent_ns["implement_genie_change_notes"](_fill(code)) == []
+    assert agent_ns["implement_genie_change_notes"](_fill(code, plain)) == ["Genie used a weekly average instead of a monthly average: weekly rows are present."]
