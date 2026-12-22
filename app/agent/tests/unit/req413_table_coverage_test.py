@@ -467,3 +467,33 @@ def test_a_scope_with_one_prefixed_table_keeps_its_full_name_form(agent_ns):
     shared = dict(alone, sales_customers=["customerid", "name"])
     _graph, links = _inferred_graph(agent_ns, "scope", shared)
     assert links == ["samples.scope.media_reviews.franchiseid -> samples.scope.sales_franchises.franchiseid"]
+
+
+def _signal_retry_prompts(agent_ns, text):
+    details = _bakehouse()
+    tables = BAKE_TX | BAKE_MASTERS
+    categories = {_fqtn("bakehouse", t): ("TRANSACTIONAL" if t in BAKE_TX else "MASTER") for t in tables}
+    obj = _gate_obj(agent_ns, categories, {f: 1.0 for f in categories}, [])
+    prompts = []
+    obj._process_batch_with_retry = lambda cols, bid, **kw: prompts.append(kw.get("previous_use_cases_feedback") or "") or []
+    obj._retry_missing_table_coverage([_uc([_fqtn("bakehouse", t) for t in tables], text=text)], details, include_business_catchall=True)
+    return obj, prompts
+
+
+def test_REQ_413_R6_the_signal_retry_prompt_names_each_table_and_the_signal_columns_no_use_case_uses(agent_ns):
+    obj, prompts = _signal_retry_prompts(agent_ns, "Rank the franchises by totalPrice and dateTime.")
+    supplier = _fqtn("bakehouse", "sales_suppliers")
+    gaps = obj.signal_column_gaps[supplier]
+    assert gaps
+    prompt = "\n".join(prompts)
+    line = next((l for l in prompt.splitlines() if supplier in l and "signal" in l.lower()), "")
+    assert line, prompt
+    for column in gaps:
+        assert column in line, (column, line)
+
+
+def test_REQ_413_R6_a_batch_with_no_signal_gap_gets_no_signal_instruction(agent_ns):
+    obj, prompts = _signal_retry_prompts(agent_ns, "Rank the franchises by totalPrice and dateTime.")
+    named = " ".join(c for cols in obj.signal_column_gaps.values() for c in cols)
+    obj2, prompts2 = _signal_retry_prompts(agent_ns, "Rank the franchises by totalPrice and dateTime using " + named + ".")
+    assert not obj2.signal_column_gaps or all("SIGNAL COLUMNS" not in p for p in prompts2), prompts2
