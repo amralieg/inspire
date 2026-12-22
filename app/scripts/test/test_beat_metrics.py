@@ -21,6 +21,13 @@ class Beat(unittest.TestCase):
         for part in ("rate 1/h", "ETA 3.0h", "disk", "burn $12.0/h incl. builders"):
             self.assertIn(part, line)
 
+    # REQ-0822: a row with a "by HH:MMZ" deadline that is not DONE past that time is reported late.
+    def test_deadline_misses(self):
+        rows = [("REQ-A", "2026-12-13T03:40Z", "close it by 04:22Z", "BUILDING"),
+                ("REQ-B", "2026-12-13T03:40Z", "close it by 04:22Z", "DONE"),
+                ("REQ-C", "2026-12-13T03:40Z", "close it by 05:00Z", "BUILDING")]
+        self.assertEqual(b.deadline_misses(rows, NOW), ["REQ-A"])
+
 
 if __name__ == "__main__":
     unittest.main()

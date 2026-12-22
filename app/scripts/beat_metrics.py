@@ -1,5 +1,8 @@
 import datetime
+import re
 import shutil
+
+BY_TIME = re.compile(r"\bby (\d{2}):(\d{2})Z")
 
 
 def closed_rate(closed_at, now, window_hours=1.0):
@@ -31,3 +34,16 @@ def beat_line(closed_at, open_count, now, path, family_spend, builder_spend, win
     eta_text = f"{eta['hours']}h" if "hours" in eta else f"unknown ({eta['unknown']})"
     return (f"rate {rate:g}/h | ETA {eta_text} | disk {d['used_pct']}% used, {d['free_gb']} GB free"
             f" | burn ${burn_per_hour(family_spend, builder_spend, window_hours)}/h incl. builders")
+
+
+def deadline_misses(rows, now):
+    late = []
+    for req, asked, ask, state in rows:
+        m = BY_TIME.search(ask)
+        if not m or state == "DONE":
+            continue
+        day = datetime.datetime.strptime(asked[:10], "%Y-%m-%d")
+        due = day.replace(hour=int(m.group(1)), minute=int(m.group(2)), tzinfo=now.tzinfo)
+        if now > due:
+            late.append(req)
+    return late
