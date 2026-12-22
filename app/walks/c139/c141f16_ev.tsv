@@ -1,13 +1,12 @@
-REQ-751	CODED	b1d9fefc70640f5e8d70c6c3104f79421cc7d34f	app/frontend/src/lib/docgen/docxDoc.js:214	architecture flow line added above journey table; fail-first test
-REQ-769	CITED	92102f4c2	app/frontend/src/lib/valueBulkRun.jsx:113	running total box beside progress bar already live
-REQ-771	CITED	a02d8046b	app/frontend/src/components/ValueEditPanel.jsx:17	edit panel: keep, add manually with by and reason, recalculate
-REQ-772	CITED	6496e2b93	app/frontend/src/components/CalculateValueDialog.jsx:418	formula boxes fixed across every wizard step
-REQ-773	CITED	6496e2b93	app/frontend/src/components/CalculateValueDialog.jsx:418	formula bar under title on all steps and story
-REQ-774	CITED	1ee5948e6	app/backend/lib/macroSources.js:87	public sources fetched; marketplace read in StepMacro.jsx:21
-REQ-776	CITED	556ba1f13	app/frontend/src/components/valueWizard/FormulaBar.jsx:61	each box Edit jumps to its step; sliders visible
-REQ-777	CITED	a02d8046b	app/frontend/src/components/ValueEditPanel.jsx:17	edit panel shows formula, keep, recalculate, enter manually
-REQ-779	CITED	26d643f69	app/frontend/src/components/InspireScoreBadge.jsx:18	score box uses same BOX size constant as value box
-REQ-780	CODED	c9de3bd03f7077e4c74013870649510559b85984	app/agent/agent/app_shell/web/src/KindParts.jsx:481	ROI row removed from effect cards; fail-first test
-REQ-780 note	CODED	c9de3bd03f7077e4c74013870649510559b85984	app/agent/agent/app_shell/web/src/KindParts.jsx:481	app ROI removal, same commit
-REQ-781	CITED	35ea7809e	app/frontend/src/components/CurrencySelect.jsx:34	one currency picker used by wizard and manual value
-REQ-783	CITED	1a6a6e12f	app/frontend/src/lib/moneyDefaults.js:5	50 major currencies first, searchable via CurrencySelect.jsx:16
+REQ-625	CODED	20966684a5cfc3ad3a6e44117bc468e221d61234	app/frontend/src/lib/docgen/designs/infog/useCase.js:78	story data step names the use case's own tables
+REQ-626	CITED	aa2f30f1b	app/frontend/src/components/startWizard/AdvancedStep.jsx:51	icons on wizard tabs and choices; walked hz17r2
+REQ-627	CITED	aa2f30f1b	app/frontend/src/components/DatabricksLogo.jsx:5	one go/inspire icon used app-wide
+REQ-628	CITED	aa2f30f1b	app/frontend/src/components/DatabricksLogo.jsx:5	visible text go/inspire; grep finds no leftover Inspire label
+REQ-629	CITED	7156950ad	app/backend/lib/runValueTags.js:29	both value tags rewritten when a run's numbers change
+REQ-630	CITED	b7da2b091	app/frontend/src/lib/metricStyle.js:21	three boxes share one icon and colour set
+REQ-631	CITED	e6622adeb	app/frontend/src/lib/docgen/agentPdf.js:543	red value, green saved, blue score in app and exports
+REQ-632	CITED	f84dff0a1	app/frontend/src/components/results/RunDownloadMenu.jsx:6	download menu on every run row and header
+REQ-633	CITED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:37	run status and counts shown on run rows
+REQ-637	CITED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:142	Included and Excluded lists with select all and deselect all
+REQ-638	CITED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:133	each excluded item shows its reason; empty state explains why
+REQ-640	CODED	35f573c2420b28b6336ce7f7137396e529c76c2e	app/frontend/src/lib/domainsAsk.js:96	failed domain chunk retried once before skipped
