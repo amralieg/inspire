@@ -36,7 +36,7 @@ REQ-472	CODED	2cddae5ff125b0521251236bbe648cfcd4f7e0d3	app/frontend/src/pages/Re
 REQ-473	CODED	7d155e008ce7c28578182bb33f44df06522d4fe9	app/frontend/src/lib/moneyParts.js:1	pre-existing, no new commit: money parts drop method, movement, by-group
 REQ-474	CODED	bf5b10a7fc4b4cacb6d76ed70cb52a8f07e88aa3	app/frontend/src/lib/valueWizard.js:52	pre-existing, no new commit: trend factor starts unticked, AI likely option
 REQ-475	CODED	bee4c40cd92eac933b8d12102ac66b0e206a4e2c	app/frontend/src/lib/valueFormula.js:54	pre-existing, no new commit: formula line per driver from its inputs
-REQ-513	CODED	b03c5f3efcf191478dceeb61cf78eddcc0ce0757	app/frontend/test/req513KeepCurrentStart.test.mjs:11	pre-existing, no new commit: owner chose current Start; test pins no picker
+REQ-513	CODED	a14ec01bad5bc86e64f0c60f2f8bd6b66a915c29	app/frontend/test/ui/req513StartRendered.ui.test.mjs:7	test-only: rendered Start page has no picker; product already correct
 REQ-514	CODED	289a5b2af61ec1af0e026be81811fec4d6f47231	app/frontend/src/lib/implementWizard.js:40	pre-existing, no new commit: App fixed, Dashboard and Alert only options
 REQ-519	CODED	a7b03a029cc29a0cbcda0cda674fadbc69a472ff	app/scripts/live_walk/walkc104w38.mjs:55	pre-existing, no new commit: surface owned by another product, none in Inspire
 REQ-547	CODED	289a5b2af61ec1af0e026be81811fec4d6f47231	app/frontend/src/lib/implementWizard.js:3101	pre-existing, no new commit: build copies sample tables itself
