@@ -123,3 +123,11 @@ def m3_feasible(open_rows, builders, rows_per_builder_hour, now, deadline):
         return False
     hours = (_t(deadline) - _t(now)).total_seconds() / 3600
     return open_rows <= builders * rows_per_builder_hour * hours
+
+
+REQUIRED_POSTS["REQ-0880"] = ("m1_compare", "cls5k2_verdict")
+
+
+def rerun_violations(runs, workspace):
+    reran = {r["of"] for r in runs if r.get("of") and r.get("workspace") == workspace}
+    return [f"{r['id']}: INTERNAL_ERROR with no rerun on {workspace}" for r in runs if r.get("error") == "INTERNAL_ERROR" and r["id"] not in reran]
