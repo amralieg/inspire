@@ -26486,7 +26486,7 @@ def _implement_vibes_served_filter(value: str, page: dict, label: str, served: d
     listed = [(fid, entry) for fid, entry in shown.items() if word.search(f"{fid} {entry.get('label') or ''}")]
     if not listed:
         return "missing", f"the served {label} has no filter on {value}; its served filters are " + (", ".join(shown) or "none")
-    fid, entry = listed[0]
+    fid, entry = next((item for item in listed if not item[1].get("problem")), listed[0])
     if entry.get("problem"):
         return "missing", f"the served {label} has the filter {fid} on {value}, but {entry['problem']}"
     return "done", f"filter {fid} on {value}: the served {label} lists it with its options"

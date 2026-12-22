@@ -347,3 +347,10 @@ def test_the_served_rows_come_from_the_decision_list_of_a_page_with_records_only
     assert agent_ns["implement_served_rows"](shell, {}, {"id": PAGE_ID, "records": {"id": "records"}}) == [{"rank": 1}]
     assert agent_ns["implement_served_rows"](shell, {}, {"id": PAGE_ID}) == []
     assert shell.calls == [{"page": PAGE_ID}]
+
+
+def test_a_working_served_filter_on_the_value_is_done_even_when_an_earlier_one_on_it_has_an_error(agent_ns):
+    served = {PAGE_ID: {"filters": {"franchise_old": {"label": "Franchise", "problem": "it is served with an error: TABLE_OR_VIEW_NOT_FOUND"},
+                                    "franchise": {"label": "Franchise", "problem": ""}}, "columns": {}}}
+    status, evidence = _fact(agent_ns, {"kind": "filter", "value": "franchise"}, PAGE, served)
+    assert status == "done" and "filter franchise on franchise" in evidence
