@@ -32,3 +32,4 @@ REQ-1169	BUILT	3295b736c7	app/scripts/live_walk/tablesGuard.mjs:3 pickTablesTitl
 REQ-1224	BLOCKED	5cbae69b20	-	-	-	-	ledger bookkeeping: the ask is a missing row text for REQ-C65-005 in the working ledger; the public ledger is produced only by ledger_publish.py from the coordinator's private working copy, never hand-edited, so it is not buildable here; coordinator to add the row text; SELFCHECK REQ-1224 a,b,c,d=no
 REQ-1227	BLOCKED	c7b3ae7fcd	-	-	-	-	CI timeout on loaded serverless shards; the cause is shard load, provable only by CI runs which this brief forbids, and no product code is at fault; SELFCHECK REQ-1227 a,b,c,d=no
 REQ-1463	BLOCKED	58fb540fc9	-	-	-	-	coordinator handoff relay (resume as coordinator, recreate cron), no product code or test to build; SELFCHECK REQ-1463 a,b,c,d=no
+REQ-1464	BLOCKED	0879b28ba6	-	-	-	-	coordinator GO ACK and heartbeat row, no product code or test to build, ledger state DONE; SELFCHECK REQ-1464 a,b,c,d=no
