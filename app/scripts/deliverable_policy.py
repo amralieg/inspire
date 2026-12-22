@@ -20,3 +20,7 @@ def infographic_plan(include_in_pdf=None):
 
 def grant_plan(tables, user_can_grant):
     return {t: ("grant" if user_can_grant.get(t) else "request_access") for t in tables}
+
+
+def profile_tables(selected, all_tables):
+    return [t for t in all_tables if t in set(selected)]
