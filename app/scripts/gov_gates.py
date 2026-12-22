@@ -62,3 +62,7 @@ def go_reply(messages):
 
 def handover_complete(acks, pending):
     return "GO ACK" in acks and not pending
+
+
+def slots_and_report(live, cap, reported, required):
+    return {"start": max(0, cap - live), "missing": [r for r in required if r not in reported]}
