@@ -506,6 +506,7 @@ function inspireJobEnvironmentChange(settings) {
   const environments = current.map((environment) => {
     const spec = { ...(environment && environment.spec), environment_version: INSPIRE_ENVIRONMENT_VERSION };
     delete spec.client;
+    delete spec.dependencies;
     return { ...environment, spec };
   });
   if (JSON.stringify(environments) === JSON.stringify(current)) return null;
