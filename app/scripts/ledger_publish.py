@@ -13,6 +13,7 @@ The leak patterns below are the single source for both the publisher and the lea
 (app/agent/tests/unit/ledger_leak_gate_test.py), so a pattern cannot drift between them.
 """
 import argparse
+import json
 import os
 import pathlib
 import re
@@ -456,6 +457,7 @@ def main(argv=None):
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     ap.add_argument("--conduct", action="store_true", help="with --check, also run the conduct checks (scripts/conduct_check.py) on the published ledger")
+    ap.add_argument("--beats", help="with --check --conduct, also run the beat checks on this heartbeat jsonl")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
 
@@ -479,6 +481,10 @@ def main(argv=None):
             sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
             import conduct_check
             bad += [f"app/docs/requirements/ledger.md:{n}: {m}" for n, m in conduct_check.ledger_problems(published.splitlines())]
+            if args.beats:
+                for number, line in enumerate(pathlib.Path(args.beats).read_text(encoding="utf-8").splitlines(), 1):
+                    if line.strip():
+                        bad += [f"{args.beats}:{number}: {m}" for m in conduct_check.beat_problems(json.loads(line))]
         for line in bad:
             print(line)
         return 1 if bad else 0
