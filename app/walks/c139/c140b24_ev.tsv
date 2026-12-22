@@ -72,3 +72,4 @@ REQ-0850	BLOCKED	-	-	-	-	-	SELFCHECK REQ-0850 a=no,b=unverified,c=yes,d=unverifi
 REQ-1018	BLOCKED	-	-	-	-	-	BLOCKED: directive to another session (opus800 push evidence by 17:30Z 14 Dec), no product code
 REQ-1109	BLOCKED	-	-	-	-	-	BLOCKED: governor operations directive (relaunch runs, close sessions, ETA checkpoint), no product code
 REQ-1284	PRESENT	-	-	-	-	-	SELFCHECK REQ-1284 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-1364	PRESENT	-	-	-	-	-	SELFCHECK REQ-1364 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
