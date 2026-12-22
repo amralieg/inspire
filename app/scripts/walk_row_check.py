@@ -56,6 +56,11 @@ def rows_not_walked(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"not (walked|run)\b", row["text"], re.I) is not None
 
 
+@rule("issue-close-recommended-open")
+def issue_close_recommended_open(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"recommend closing", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):

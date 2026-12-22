@@ -41,5 +41,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("walk-rows-not-walked", self.names(ledger("REQ-1393", "R03 walked")))
 
 
+    def test_issue_close_recommended_open_flagged_and_kept(self):
+        self.assertIn("issue-close-recommended-open", self.names(ledger("REQ-1187", 'rev074 DONE: recommend closing the issue')))
+        self.assertNotIn("issue-close-recommended-open", self.names(ledger("REQ-1187", 'rev074 DONE: issue closed')))
+        self.assertNotIn("issue-close-recommended-open", self.names(ledger("REQ-1187", 'rev074 DONE: recommend closing the issue', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()
