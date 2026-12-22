@@ -56,6 +56,10 @@ RULES = {
         "trigger": r"\b(?:REAL|FLAKE)\b",
         "needs": [("the fix builder dispatched or the flake filed", r"dispatched|\bfiled\s+\S+"), ("the commit triaged", SHA)],
     },
+    "req1439": {
+        "trigger": r"chip answer|\bB01b\b",
+        "needs": [("the MVP build run ids", r"\bbuilds?\s*[:#]?\s*\d{5,}"), ("the walk to run after", r"\bafter\b[^\n]*\bend"), ("the D-33 cleanup", r"D-33")],
+    },
 }
 
 
