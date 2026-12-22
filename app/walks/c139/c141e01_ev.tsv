@@ -36,3 +36,5 @@ REQ-412	BLOCKED-AMR	-	-	research deliverable with no code by design; owner confi
 D-BETA-3A	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:1261	existing: per-workspace probe (shell_build.py:515) then ai_query fallback sentence; no new commit
 REQ-457a	CODED	e9a4b72858	app/frontend/src/lib/implementWizard.js:130	existing, no new commit: standard build is What, Look, Build steps behind the first question
 REQ-459	CODED	a4599b87a5	app/backend/lib/useCaseAssets.js:17	existing, no new commit: per-use-case asset yes/no flags only, no DBU or billing read
+REQ-519	BLOCKED-AMR	-	-	screenshot is the Semunity canvas, not Inspire; owner decides OUT of Inspire or closed
+REQ-530	BLOCKED-AMR	-	-	umbrella over REQ-531..536 with no code of its own; owner decides close once lanes close
