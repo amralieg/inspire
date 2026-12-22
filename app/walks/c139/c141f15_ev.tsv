@@ -1,11 +1,11 @@
-REQ-0813	CODED	353319342	app/scripts/coord_status.py:74	replaces builder blocked on time budget, reusing install and seed
-REQ-0814	CODED	2566865e5	app/scripts/coord_status.py:85	replacement inherits passed rows, runs only the remainder
-REQ-0816	CODED	f8d8cd585	app/scripts/coord_status.py:94	placement limited to allowed workers while one is over cap
-REQ-0817	CODED	34a0c191f	app/scripts/coord_status.py:101	DONE builder yields merge-to-dev and CI-queue actions
-REQ-0819	CODED	f61175641	app/scripts/coord_status.py:107	fills workers to floor and lists rows closable without a walk
-REQ-0857	CODED	ab6a79164	app/scripts/coord_status.py:115	builds the RC ETA line in the required form
-REQ-0989	CODED	dff72ddba	app/scripts/coord_status.py:119	sweep acts on done, blocked, stalled builders; never pauses
-REQ-165	CODED	446423ab6	app/frontend/src/lib/qualityBarWording.js:3	one bar name shared by count text and Review filter title
-REQ-139	CODED	373b70988	app/backend/lib/inspireFeedback.js:24	missing catalog also answers the first-run empty list
-REQ-129	CODED	791a7983f	app/agent/agent/inspire_lib.py:5751	FIRED line states first-pass rate beside after-repair counts
-REQ-222	CODED	df990def7	app/scripts/no_network.py:10	every unit test refuses remote DNS lookup or connect
+REQ-1086	CODED	e5879c373	app/scripts/coord_status.py:131	walk targets exclude workspaces with mostly failed runs
+REQ-1092	CODED	21038d318	app/scripts/coord_status.py:135	runs saved walk command only when the run succeeded
+REQ-1093	CODED	5a3a9c711	app/scripts/coord_status.py:141	route walk at desktop and laptop once session finished
+D-31	CODED	0707e07d5	app/scripts/fixture_guard.py:6	flags any assertion edit in a fixtures-only change
+REQ-1100	CODED	dab6c1b4b	app/scripts/coord_status.py:147	NOT-FOUND with wizard left open classed as walk artefact
+REQ-1108	CODED	0be3dd5eb	app/installer/inspire_setup.py:1522	re-reads compute state once more before failing the install
+REQ-1110	CODED	8b049be4d	app/scripts/coord_status.py:153	issue passes only when green at both viewports
+REQ-1114	CODED	e8573ae84	app/scripts/fixture_guard.py:12	names what a test stub lacks versus the real library
+REQ-1119	CODED	6e97b02a9	app/scripts/coord_status.py:157	splits PASS from BLOCKED, rejects BLOCKED without a cause
+REQ-1137	CODED	07764f2c4	app/scripts/coord_status.py:167	reports rows walked as N of M
+REQ-1150	CODED	d438fd625	app/scripts/coord_status.py:171	lists rows not yet walked
