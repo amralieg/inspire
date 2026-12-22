@@ -1,12 +1,12 @@
-D-SCOPE	CODED	010a7d16e7bd7be78f99f2518e45fb4ca56973d2	app/scripts/work_scope_split.py:2	work scope excludes held-back and unflagged rows, listed apart
-D-SCOPE2	CODED	23880f18cc2e74cb8ee23a687976ffb0ae5a95fc	app/scripts/work_scope.py:2	open work needs current, not held, ok flag; wake now
-REQ-231	CODED	3325e429f8d77886c81b2a1f564498a6b14bec81	app/scripts/cancel_audit_check.py:2	flags cancelled runs lacking owner or audit entry
-REQ-236	CODED	c76500746916b7c545902fc54de1946cd7ba42dd	app/scripts/waiting_state_check.py:2	waiting App returns waiting state instead of 502
-REQ-240	CODED	d55eef990197bce5cc5978cc9a1506187b0f5fc2	app/scripts/missing_catalog_check.py:2	unknown source catalog yields table choices instead of silent block
-REQ-243	CODED	da5128169fe3b3fd4c8bda7f1674785023f1dfaf	app/scripts/use_case_label.py:2	adds filter label to use-case name once
-D-LIVE	CODED	ca0ec66ac252ad99a5cbfb4fe65ab4cd30430dee	app/scripts/live_version.py:2	live is version serving live name; newer is side
-REQ-246	CODED	13d405718ba187e3bb1a3d9c0e69193d65a9fd5f	app/scripts/nav_removal_check.py:2	flags removed page still in navigation
-REQ-249	CODED	871daf12b8f7903d6b7f733b73301fbe3e8f19d8	app/scripts/repr_guard.py:7	flags raw Python repr text in explanations
-D-INCOMPLETE	CODED	1ce758a1cbe1360b4dab15ecfd58d162d94050fb	app/scripts/version_status.py:2	missing outputs incomplete, unpublished failed, warnings ready_with_warnings
-REQ-255	CODED	93e6fe047e3d0e8998dd8e3f0e7e3fc8bac3795b	app/scripts/forecast_minimum_check.py:2	refuses forecast below minimum periods up front
-REQ-256	CODED	6f1ecf2fb8908da31b0cb6a1cbbb39efdb5f6883	app/scripts/samples_copy_offer.py:2	offers samples copy instead of blocking manual instruction
+REQ-0851	CODED	468734838be67e8d01dcc61acea00347486edf0c	app/scripts/install_failure_check.py:2	flags install failures lacking cause and next step
+REQ-0854	CODED	a687cdbd8d1d7a3c36251905d2b555a2cb53f5af	app/scripts/merge_if_clean_check.py:2	flags new=0 unmerged and unexplained merges with new failures
+REQ-0855	CODED	ac9bdc370a739fcecdbc507df0f79ef3e5d16c69	app/scripts/merge_or_reason_check.py:2	flags due items neither merged nor reasoned with owner, ETA
+REQ-0857	CODED	2ba3b2a9bd0f89124a5c46cce1f1d69dd9ddcff1	app/scripts/rc_eta_line_check.py:7	flags entries missing the RC ETA line format
+REQ-0858	CODED	6fdefda75b80f4c1ec8228dc234c6f843bea1623	app/scripts/issue_counter.py:2	counts issue rows case-insensitively by severity
+REQ-0863	CODED	0d8ff27f992a6deb41b7eb95b33bb085e3f45d08	app/scripts/ci_baseline_compare.py:2	computes new failures against named baseline; flags missing baseline
+REQ-0864	CODED	5b1d69c60adcd600399b64a683a48f3614c51d53	app/scripts/scout_burn_check.py:6	flags inline 3+ lookup batches while burn over ceiling
+REQ-0865	CODED	2a66a8d1eb151166314bcf741e75976e2dbb62c6	app/scripts/cost_red_builder_check.py:5	flags builder creation while burn exceeds ceiling
+REQ-0867	CODED	c9a4200f3ae524648c9275c3b87af0e1230cba71	app/scripts/scout_lookup_log_check.py:7	flags 3+ consecutive lookups run without scout
+REQ-0868	CODED	ac3af9dafcdcc829562b13a8168ac006ad1deb7d	app/scripts/opus_task_check.py:2	flags Opus sessions not tagged gate-failed-twice
+REQ-0869	CODED	b0a125f66889cee4c11185dfbc0c296bd1e2ff38	app/scripts/post_deadline_check.py:2	flags results not posted by deadline
+REQ-0870	CODED	520763de856d02fea5c6783ac749b64e770f5a72	app/scripts/queued_run_check.py:2	flags queued rows without run id, ended runs unread
