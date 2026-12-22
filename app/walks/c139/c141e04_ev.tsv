@@ -170,3 +170,15 @@ REQ-1560	CODED	90d9b38ddf	scripts/ci_status.py:63	Agent reads GitHub CI job verd
 REQ-1561	BLOCKED-RUN	-	scripts/ci_status.py:63	Row needs a green dev CI run; CI runs are barred this task
 REQ-038	CODED	c4982acaaa	frontend/src/components/startWizard/StartWizard.jsx:361	Sample pick shows CREATE TABLE AS SELECT copy sentence, no grant button
 REQ-040	CODED	e80ada8d6d	agent/agent/app_shell/web/src/WaitingForAccess.jsx:28	Dedicated waiting-for-access page with reason; existing, no new commit
+REQ-1232	CODED	fbd9facd0	backend/implementRoutes.js:453	Denied read of use cases table now answers plain 403 naming grant
+REQ-1556	CODED	714c6b914	frontend/src/lib/runPhases.js:45	stageLabel maps both generation names to one; applied in monitor lists
+D-UNDO	CODED	e80ada8d6	agent/agent/app_shell/web/src/records.js:625	One undoWordOf label source: Reopen or trigger verb, no Undo it
+D-UPDATED	CODED	e80ada8d6	agent/agent/app_shell/web/src/freshness.js:54	bannerText shows Data refreshed and App published as separate phrases
+REQ-395	CODED	5023844ca	frontend/src/lib/implementControl.js:257	Queued build start read from click, so timer never moves back
+D-c20-03	CODED	b2740e1d8	agent/agent/app_shell/web/src/tour.js:11	capStops caps tour at TOUR_MAX_STOPS of 5
+REQ-0856	CODED	39ad16dc3	app/scripts/coord_conduct_check.py:129	Check flags builders ordered up but fewer live with backlog
+REQ-0928	CODED	39ad16dc3	app/scripts/coord_conduct_check.py:132	Check flags done report whose fix SHA is not on dev
+REQ-0951	CODED	39ad16dc3	app/scripts/coord_conduct_check.py:135	Check flags missed-deadline run with no parallel walk launched
+REQ-1017	CODED	39ad16dc3	app/scripts/coord_conduct_check.py:138	Check flags merge past deadline unmerged, or merged without ls-remote
+D-1925	CODED	bfe06e0bd	backend/lib/permissions.js:57	One readStatements derivation shared; mode only changes principal
+D-1935	CODED	bfe06e0bd	backend/lib/implementNeeds.js:18	One IMPLEMENT_SOURCE_NEEDS shared; compare test auto_round2_f2_test.py
