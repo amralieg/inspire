@@ -80,7 +80,19 @@ def red_decision(records):
     return out
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision}
+def failed_runs_classified(records):
+    out = []
+    for r in records:
+        if len(r) < 3 or r[1] != "FAILED":
+            continue
+        if r[2] not in ("test", "infra"):
+            out.append((r[0], "failure_not_classified"))
+        elif r[2] == "infra" and not (len(r) > 3 and r[3] == "moved"):
+            out.append((r[0], "infra_failure_compares_not_moved"))
+    return out
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified}
 
 
 def main(argv):
