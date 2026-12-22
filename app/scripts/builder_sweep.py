@@ -67,3 +67,7 @@ def open_slots(builders, now, target=LIVE_TARGET):
 
 def refill_plan(builders, now):
     return {"close": finished(builders, now), "open": open_slots(builders, now), "target": LIVE_TARGET}
+
+
+def checks_line(ci, mvp):
+    return f"CI {ci.get('id', 'unknown')}: {ci.get('state', 'unknown')}; MVP {mvp.get('id', 'unknown')}: {mvp.get('state', 'unknown')}"
