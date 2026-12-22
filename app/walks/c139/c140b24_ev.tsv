@@ -120,3 +120,4 @@ REQ-0814	PRESENT	-	-	-	-	-	SELFCHECK REQ-0814 a=no,b=unverified,c=yes,d=unverifi
 REQ-0859	BLOCKED	-	-	-	-	-	BLOCKED: closes only on a live 2-Discover trigger run; walks and deploys barred by this brief; no code defect reproduced
 REQ-0863	BLOCKED	-	-	-	-	-	BLOCKED: governor CI-run directive; CI barred by this brief, no product code
 REQ-0864	BLOCKED	-	-	-	-	-	BLOCKED: governor cost-routing directive (use Haiku scout), process only, no product code
+REQ-0865	BLOCKED	-	-	-	-	-	BLOCKED: governor cost-red directive (no new builders), process only, no product code
