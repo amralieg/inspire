@@ -16,11 +16,13 @@ export const UNREADABLE_PICK = /has no columns go\/inspire can read\. It was dro
 
 // A pick that stays wrong until the person changes it, so Try again cannot change it: 'metric_view' and 'unknown_type' (neutral notes),
 // or 'missing' (a table, schema or catalog that is gone, or unreadable: an error that names the table). Anything else is '' and may be retried.
+export const GONE_CATALOG_PICK = /^The catalog \S+ does not exist or go\/inspire cannot see it, so .+ cannot be searched\./;
+
 export function permanentPickProblem(text) {
   const raw = String(text ?? '');
   if (METRIC_VIEW_REFUSAL.test(raw)) return 'metric_view';
   if (UNUSABLE_TYPE_REFUSAL.test(raw)) return 'unknown_type';
-  if (UNREADABLE_PICK.test(raw)) return 'missing';
+  if (UNREADABLE_PICK.test(raw) || GONE_CATALOG_PICK.test(raw)) return 'missing';
   return failureCauseOf(raw)?.kind === 'not_found' ? 'missing' : '';
 }
 

@@ -2,6 +2,7 @@
 // columns whose name contains the search text. Metric views are left out (they cannot be filtered), and the answer is capped, so a
 // whole-catalog pick never reads every table one at a time.
 const I = require('./inspireImplement');
+const { isMissingObjectError } = require('./inspireFeedback');
 const { notInspireOwnSql } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const COLUMN_SEARCH_LIMIT = 300;
@@ -70,6 +71,7 @@ function columnSearchStatements(scope, q) {
     const scopeSql = p.whole ? 'TRUE' : clauses.join(' OR ');
     return {
       catalog,
+      picks: p.whole ? [catalog] : [...p.schemas.map((schema) => `${catalog}.${schema}`), ...p.tables.map(([schema, table]) => `${catalog}.${schema}.${table}`)],
       statement: {
         sql: 'SELECT c.table_schema, c.table_name, c.column_name, c.data_type, COUNT(*) OVER () AS total '
           + `FROM \`${catalog}\`.information_schema.columns c `
@@ -80,6 +82,16 @@ function columnSearchStatements(scope, q) {
       },
     };
   });
+}
+
+function catalogGone(err) {
+  const msg = String((err && err.message) || err || '');
+  return isMissingObjectError(msg) && (/information_schema/i.test(msg) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(msg));
+}
+
+function goneCatalogLine(catalog, picks) {
+  const named = picks.join(', ');
+  return `The catalog ${catalog} does not exist or go/inspire cannot see it, so ${named} cannot be searched. Swap ${picks.length > 1 ? 'them' : 'it'} in Edit > Data step for the table you mean.`;
 }
 
 /** Merge the per-catalog rows into one answer: the first COLUMN_SEARCH_LIMIT hits in name order, and the total of every match. */
@@ -101,4 +113,4 @@ function queryOf(value) {
   return q;
 }
 
-module.exports = { COLUMN_SEARCH_LIMIT, QUERY_MAX, columnSearchStatements, likePatternOf, mergeColumnHits, queryOf };
+module.exports = { COLUMN_SEARCH_LIMIT, QUERY_MAX, catalogGone, columnSearchStatements, goneCatalogLine, likePatternOf, mergeColumnHits, queryOf };
