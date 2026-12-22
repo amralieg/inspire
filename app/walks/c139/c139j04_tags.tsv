@@ -1,0 +1,27 @@
+REQ-346	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:19301	implement_choice_changes compares only widget values
+REQ-417	CODED	bfe06e0bd	app/backend/lib/implementNeeds.js:18	IMPLEMENT_SOURCE_NEEDS includes READ METADATA
+REQ-389	CODED	5023844ca	app/frontend/src/lib/tableScope.js:246	wholeTableScopes lets a whole-data choice carry no row scope
+REQ-426	CODED	34e38db4c	app/agent/agent/app_shell/web/src/Records.jsx:198	reject reason box dir=auto
+REQ-532	CODED	ed5aa5527	app/agent/agent/app_shell/web/src/impact.js:169	moneyLabel follows kind and sign
+REQ-338	BLOCKED-AMR	-	-	row lists reds from a stale snapshot; owner must restate or close it, the browser suites need installed packages
+REQ-762	BLOCKED-AMR	-	-	12-hour priority directive that ended 4 Dec; owner must close or restate it
+REQ-766	OPEN	-	app/frontend/src/components/match/MatchMonitorBoxes.jsx:11	iterative table-narrowing match and the one-by-one App bug not verified in source; change under app/frontend/src/components/match and the match backend
+REQ-768	CODED	5c53184e6	app/backend/lib/valueCasePlan.js:320	value basis names the record count or column read
+REQ-770	CODED	17c99c875	app/frontend/src/lib/valueBulk.js:46	runProgress running total
+REQ-780	OPEN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:482	ROI row still printed for a data column; remove it in KindParts.jsx
+REQ-782	CODED	c109e4eec	app/frontend/src/lib/valueStory.js:12	adjustment rows
+REQ-249	CODED	8e71393e0	app/agent/agent/app_shell/result_history.txt:4737	inspire_require_no_python_repr guard
+REQ-255	CODED	e80ada8d6	app/backend/lib/inspireImplement.js:2565	distinct-period count for the forecast minimum
+REQ-256	CODED	2a17eb55f	app/backend/lib/sourceAccess.js:233	copySamples
+REQ-260	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:19644	read the App-read Details panel text in an installed App after a signed-in walk
+REQ-265	CODED	ca25d932f	app/frontend/src/lib/implementWizard.js:76	signedRule: no Gains sign question
+REQ-267	BLOCKED-RUN	-	app/backend/implementRoutes.js:1620	POST app-reads for a published forecast MVP on an installed App must return 200 and show 0 console errors
+REQ-1103	BLOCKED-AMR	-	-	walk status log, no product ask; owner must close or restate the row
+REQ-1105	BLOCKED-AMR	-	-	walk log of a failed installer run, no product ask; owner must close or restate the row
+REQ-1106	BLOCKED-AMR	-	-	walk status log needing a live walk script; owner must close or restate the row
+REQ-1397	BLOCKED-AMR	-	-	coordinator sweep log, no product ask; owner must close or restate the row
+REQ-1399	BLOCKED-AMR	-	-	walk harness log, no product ask; owner must close or restate the row
+REQ-1253	CODED	c1918935b	app/frontend/src/pages/ImplementWizard.jsx:1396	submitted latch blocks a second Build press
+REQ-408	BLOCKED-AMR	8d2a3e097	app/backend/lib/accessRequest.js:175	Request-for-access half is coded; owner must decide whether the Permission Required dialog stays table-level (REQ-518) or goes to schema level
+REQ-506	BLOCKED-AMR	-	-	Amr must pick a design from wireframes/req506_*.html
+REQ-619	BLOCKED-AMR	ef180a6ff	app/frontend/src/pages/ResultsPage.jsx:1432	Amr's 500+ use case screenshots are pending; chunked list is coded
