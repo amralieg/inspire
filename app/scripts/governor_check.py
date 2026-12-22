@@ -76,3 +76,14 @@ def lookup_violations(batches):
 def opus_misuse(sessions):
     return [f"{s['id']}: on opus for {s.get('task')!r}, only gate-failed-twice is allowed" for s in sessions
             if s.get("model") == "opus" and not str(s.get("task", "")).startswith("OPUS: gate-failed-twice")]
+
+
+REQUIRED_POSTS = {}
+REQUIRED_POSTS["REQ-0869"] = ("new_failure_count",)
+
+
+def missing_posts(row, posts, now, by):
+    if _t(now) < _t(by):
+        return []
+    posted = {p["kind"] for p in posts if p["at"] <= by}
+    return [f"{kind} not posted by {by}" for kind in REQUIRED_POSTS[row] if kind not in posted]
