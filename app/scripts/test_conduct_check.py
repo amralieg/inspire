@@ -84,3 +84,12 @@ def test_selfwake_pausing_work_flagged_req0916():
         {"kind": "selfwake", "at": "04:39", "agent": "scout", "action": "stop"},
     ]
     assert cc.selfwake_halts_work(events) == ["04:29", "04:39"]
+
+
+def test_selfwake_gap_over_ten_minutes_flagged_req0917():
+    events = [
+        {"kind": "selfwake", "minute": 249},
+        {"kind": "selfwake", "minute": 259},
+        {"kind": "selfwake", "minute": 280},
+    ]
+    assert cc.selfwake_gaps(events) == [280]
