@@ -402,7 +402,7 @@ export function groupingOneValueColumns(picked, profile) {
 
 export function groupingOneValueText(picked, profile) {
   const held = groupingOneValueColumns(picked, profile);
-  if (!held.length) return '';
+  if (!held.length || held.length < (picked?.columns || []).length) return '';
   return `${held.map((name) => `${name} has one value in this data, so it makes one group`).join('. ')}. Pick ${GROUPING_GLOBAL_LABEL} or another column.`;
 }
 
