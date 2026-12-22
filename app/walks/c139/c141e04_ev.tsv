@@ -70,3 +70,7 @@ REQ-1263	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbea
 REQ-1266	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
 REQ-1268	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
 REQ-1271	BLOCKED-AMR	-	-	coordinator or governor process step (handoff, heartbeat, refill, ack), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0874	CODED	0646806dce	app/installer/inspire_setup.py:2371	schema mode now calls _grant_data_catalogs so the App SP gets read on every picked data catalog
+REQ-0966	BLOCKED-RUN	-	app/installer/inspire_setup.py:2232	grant-site fix and its test are on dev; the serverless installer run and live install walk on a scratch workspace are not evidenced by a checkable SHA, not verified here
+REQ-0961	BLOCKED-AMR	-	-	issue-logging order, no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1018	BLOCKED-AMR	-	-	governor order to push per-row evidence and report, ledger state is OPEN, no product source; owner decision needed on OUT
