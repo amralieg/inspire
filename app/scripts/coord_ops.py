@@ -4,3 +4,13 @@ def stalled_sessions(sessions, now, silent_limit=1500):
 
 def slot_shortfall(live, target, now, deadline):
     return {"to_start": max(target - live, 0), "overdue": now > deadline and live < target}
+
+
+def builder_reports(lines):
+    import re
+    found = {}
+    for line in lines:
+        m = re.match(r"\s*(\S+)\s+DONE\s+([0-9a-f]{7,40})\b", line)
+        if m:
+            found[m.group(1)] = m.group(2)
+    return found
