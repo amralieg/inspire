@@ -54,3 +54,5 @@ REQ-1338	BLOCKED-AMR	-	-	SUPERSEDED duplicate of REQ-1182 and REQ-1365; the row 
 REQ-1373	BLOCKED-AMR	-	-	SUPERSEDED duplicate of REQ-1387, REQ-1383 and REQ-1404; the row is a walk relay with no code site, Amr decides OUT
 REQ-1374	CODED	299c7e63a27bc24380cc1204de423932f9f0a92f	app/agent/agent/inspire_lib.py:40265	_discover_kept_app_docs lists docs_<session id> folders so a later Discover keeps them and the docs export no longer 404s
 REQ-1375	CODED	21716b479d55e26d19b44883fa3642bb8fd0ebe1	app/frontend/src/components/startWizard/CatalogGrid.jsx:92	data grid reads a schema table list again after a failed read; the walk-SP SELECT grant is a run-time step
+REQ-127	BLOCKED-AMR	-	-	Amr decides OUT: ledger shows keep-SP-grants rejection then run-as-person replacement
+REQ-134	BLOCKED-AMR	-	-	Amr decides OUT: release-cut ask rc.10/rc.11, process only, no code site
