@@ -35,3 +35,10 @@ class CoordConductCheck(unittest.TestCase):
         self.assertEqual(sum("REQ-0830" in v for v in found), 2)
         self.assertEqual(violations(good), [])
         self.assertEqual(violations({"builders": [{"name": "n", "state": "closed", "spawned_after_freeze": True}]}), [])
+
+    def test_req0848_stalled_dev_needs_a_dispatch_list_with_deadlines(self):
+        bad = {"dev_new_commits": 0, "deadline_passed": True, "dispatch_list": [{"item": "a"}]}
+        good = {"dev_new_commits": 0, "deadline_passed": True, "dispatch_list": [{"item": "a", "deadline": "15:00Z"}]}
+        self.assertTrue(any("REQ-0848" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
+        self.assertEqual(violations({"dev_new_commits": 3, "deadline_passed": True}), [])

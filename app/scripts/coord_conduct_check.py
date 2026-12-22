@@ -21,6 +21,10 @@ def violations(state):
         for b in state.get("builders", []):
             if b.get("spawned_after_freeze"):
                 out.append(f"REQ-0830 builder {b.get('name')} was started during the budget freeze")
+    if state.get("dev_new_commits") == 0 and state.get("deadline_passed"):
+        plan = state.get("dispatch_list") or []
+        if not plan or any(not d.get("deadline") for d in plan):
+            out.append("REQ-0848 dev has no new commits at the deadline and no dispatch list with a deadline per item")
     return out
 
 
