@@ -1,12 +1,12 @@
-REQ-216	CODED	71d541ee42bc42bfe7216bcff583d394c6c35097	app/frontend/src/lib/permissionBus.js:128	optional-only grant list never opens a dialog over a rebuild
-REQ-219	CODED	fdcfe794de857abd95a4dcb2d594b54aa7c981b4	app/agent/agent/app_shell/server/shell_agent.py:2208	named split restored in the question asked of Genie
-REQ-220	CODED	4cff8f88a8befa338e2197a446da9e81d7878c17	app/frontend/src/lib/permissionBus.js:138	grants raised before mount merge into one dialog
-REQ-276	CODED	c356af7ca67a1c4f28bf6d6c39d5b4976d8e3014	app/backend/lib/capabilityCheck.js:93	schema check sentence no longer names a GRANT
-REQ-296	CODED	29323b0c368864e3514e0e0b1ca29000f2509532	app/backend/lib/inspireImplement.js:4187	no principal reads as people opening the App
-REQ-314	CODED	903c448269114c8a5131a4a5652fc3f21c2ba1fe	app/backend/lib/scopeClassify.js:286	permission refusal answers 403 not a retry 502
-REQ-322	CODED	905d263e0d7969bd38771d482209331666636ee3	app/frontend/src/lib/implementWizard.js:42	ticked Genie Agent states why it is ticked
-REQ-369	CODED	5a84ba49dc81c3f29885f6cc4541ead23c9b7a3e	app/backend/lib/relationships.js:105	metric views left out of the relationship scope
-REQ-373	CODED	fa138ff418a8acf9c7fe05e1bd7cbff6d8dc5a4c	app/agent/agent/inspire_lib.py:7104	a join drawn twice is one condition
-REQ-390	CODED	b7f4e4456ea8e70c2dbc3fa51e460476211589a8	app/frontend/src/pages/LaunchPage.jsx:260	profile picker label and restored profile
-REQ-391	CODED	dcc503c91669c7d7acf3be5217c134cefd807e1c	app/frontend/src/lib/implementWizard.js:360	Classic UI is tagged default, Agentic is not
-REQ-400	CODED	380a8af349d57531acf62deda7db0cff1b47458d	app/agent/agent/app_shell/server/shell_core.py:1331	q value found in any column case
+REQ-370	CODED	29426fda6	app/frontend/src/lib/implementWizard.js:9	Joined notices and refusals read as whole sentences.
+REQ-371	CODED	d4feefde7	app/frontend/src/components/RelationshipsSection.jsx:162	Dropped catalog tables leave Source and Target picks.
+REQ-399	CODED	f7eea9720	app/agent/agent/app_shell/web/src/explain.js:167	Failed Explain ends as a failed line, not busy.
+REQ-413	CODED	a6ea87771	app/frontend/src/components/ResultsInsights.jsx:122	Results page states why each unused table was unused.
+REQ-414	CODED	130c945ad	app/agent/agent/inspire_lib.py:49110	Use case name loses its with-tail instead of flagged.
+REQ-415	CODED	59f8917e4	app/frontend/src/components/ResultsInsights.jsx:138	Missing Beta AI result falls back to ai_query result.
+REQ-416	CODED	87a10c5d3	app/agent/agent/app_shell/web/src/Page.jsx:301	Page header shows kicker with the App style label.
+REQ-418	CODED	6743e4ed5	app/frontend/src/lib/implementWizard.js:351	First build without policies runs as service principal.
+REQ-420	CODED	1668808f1	app/installer/inspire_setup.py:350	Dropped catalogs are revoked by default unless kept.
+REQ-423	CODED	8b6e791f8	app/backend/lib/modelAccess.js:130	Blocked setup always records admin steps; mixed world added.
+REQ-424	CODED	29426fda6	app/installer/inspire_setup.py:494	Blocked record without steps still prints admin step.
+REQ-427	CODED	87a10c5d3	app/backend/lib/useCaseAssets.js:19	Each use case row also shows Alert Yes/No.
