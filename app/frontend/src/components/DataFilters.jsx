@@ -153,7 +153,7 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
           <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Change groups'}</button>
         )}
       </div>
-      {loaded?.status === 'error' && <PlainMessage role="alert" className="text-error-fg" text={loaded.error} />}
+      {loaded?.status === 'error' && loaded.error && <PlainMessage role="alert" className="text-error-fg" text={loaded.error} />}
       {listing && (
         <>
           {values.length > 20 && (
@@ -338,7 +338,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
         .catch((e) => {
           if (cancelled) return;
           const permissions = Array.isArray(e.body?.permissions) ? e.body.permissions : [];
-          setSearch({ status: 'error', rows: [], total: 0, error: e.message || 'The columns could not be searched. Try again.' });
+          setSearch({ status: 'error', rows: [], total: 0, error: e.dialog ? '' : e.message || 'The columns could not be searched. Try again.' });
           raisePermissions(permissions, { retry: () => setAttempt((n) => n + 1) });
         });
     }, SEARCH_DEBOUNCE_MS);
@@ -395,7 +395,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
       })))
       .catch((e) => {
         const permissions = Array.isArray(e.body?.permissions) ? e.body.permissions : [];
-        setGroupsOf((prev) => ({ ...prev, [key]: { status: 'error', error: e.message || `The groups of ${name} could not be listed.`, permissions } }));
+        setGroupsOf((prev) => ({ ...prev, [key]: { status: 'error', error: e.dialog ? '' : e.message || `The groups of ${name} could not be listed.`, permissions } }));
         raisePermissions(permissions, { retry: () => loadGroups(table, name) });
       });
   };
@@ -556,7 +556,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             {answer.status === 'loading' && <BusyNote data-search-loading="" className="text-text-tertiary" text="Searching the columns you picked" />}
             {answer.status === 'error' && (
               <div className="flex flex-wrap items-center gap-2">
-                <PlainMessage role="alert" className="text-error-fg" text={answer.error} />
+                {answer.error && <PlainMessage role="alert" className="text-error-fg" text={answer.error} />}
                 <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
               </div>
             )}

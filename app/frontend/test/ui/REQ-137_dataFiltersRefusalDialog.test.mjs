@@ -49,3 +49,10 @@ test('REQ-137: both Data Filters read paths (columns, Load groups) raise the ref
   assert.match(src, /import \{ raisePermissions \} from '..\/lib\/permissionBus'/);
   assert.equal((src.match(/raisePermissions\(permissions, \{ retry:/g) || []).length, 2);
 });
+
+test('REQ-137: a refusal that opened the dialog leaves no second inline message in Data Filters (Load groups, column search)', () => {
+  const src = fs.readFileSync(fileURLToPath(new URL('../../src/components/DataFilters.jsx', import.meta.url)), 'utf8');
+  assert.equal((src.match(/error: e\.dialog \? ''/g) || []).length, 2);
+  assert.match(src, /loaded\?\.status === 'error' && loaded\.error && <PlainMessage/);
+  assert.match(src, /\{answer\.error && <PlainMessage/);
+});
