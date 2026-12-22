@@ -116,3 +116,14 @@ def sweep_line(report):
 
 def unrelayed_waiting(reports, relays):
     return sorted(r["id"] for r in reports if r["state"] == "WAITING" and r["id"] not in relays)
+
+
+def beat_fill_gaps(beat, live, target=14):
+    gaps = []
+    if live < target:
+        gaps.append(f"fill {target - live} more builders")
+    if not beat.get("features"):
+        gaps.append("beat lacks features")
+    if not beat.get("rc_eta"):
+        gaps.append("beat lacks RC ETA")
+    return gaps

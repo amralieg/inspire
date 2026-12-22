@@ -122,6 +122,11 @@ class T1331(unittest.TestCase):
         rs = [{"id": "a", "state": "WAITING"}, {"id": "b", "state": "WAITING"}, {"id": "c", "state": "DONE"}]
         self.assertEqual(cc.unrelayed_waiting(rs, {"a"}), ["b"])
 
+class T1335(unittest.TestCase):
+    def test_beat_needs_features_eta_and_fill(self):
+        self.assertEqual(cc.beat_fill_gaps({"features": 3, "rc_eta": "14:00"}, 14), [])
+        self.assertEqual(len(cc.beat_fill_gaps({}, 12)), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
