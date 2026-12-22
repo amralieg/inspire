@@ -1731,8 +1731,8 @@ def _catalog_access_for_new_apps(ctx, sp):
     return f"{need}, which account users do not hold{only}. {owners}"
 
 
-def _effective_privileges(ctx, catalog, principal):
-    data = ctx["api_get"](f"/api/2.1/unity-catalog/effective-permissions/catalog/{urllib.parse.quote(catalog)}?principal={urllib.parse.quote(principal)}")
+def _effective_privileges(ctx, catalog, principal, kind="catalog"):
+    data = ctx["api_get"](f"/api/2.1/unity-catalog/effective-permissions/{kind}/{urllib.parse.quote(catalog)}?principal={urllib.parse.quote(principal)}")
     return {str(p.get("privilege") or "").upper() for a in data.get("privilege_assignments") or [] for p in a.get("privileges") or []}
 
 
@@ -1820,6 +1820,39 @@ def _stop_on_refused_account_grants(failed, ctx=None):
     if failed:
         raise RuntimeError(f"New Apps cannot read Build results until account users hold: {'; '.join(failed)}"
                            f" (first reason: {str(next(iter(failed.values())))}). "
+                           "A catalog owner can run them. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                           "Then run this installer again.")
+
+
+def _unheld_grants(ctx, principal, checks):
+    """REQ-456, REQ-458: reads back what Unity Catalog says the principal holds and returns the exact GRANT for each privilege it does not.
+    checks is (kind, full name, privilege). A read that fails is skipped: the probe and the grant refusals already report it."""
+    missing = []
+    for kind, name, privilege in checks:
+        try:
+            held = _effective_privileges(ctx, name, principal, kind)
+        except Exception:
+            continue
+        if not held & {privilege.replace(" ", "_"), "ALL_PRIVILEGES"}:
+            quoted = ".".join(f"`{part}`" for part in name.split("."))
+            missing.append(f"GRANT {privilege} ON {kind.upper()} {quoted} TO `{principal}`")
+    return missing
+
+
+def _account_users_use_checks(ctx):
+    catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
+    return ([("schema", f"{catalog}.{schema}", "USE SCHEMA")]
+            + [("catalog", cat, "USE CATALOG") for cat in _read_catalogs(ctx)])
+
+
+def _stop_on_unread_account_use(ctx):
+    """REQ-458: after the grants ran, account users must hold USE CATALOG and USE SCHEMA on the Inspire and data catalogs and schemas;
+    when Unity Catalog does not show it, the install stops with the exact GRANTs."""
+    if not ctx.get("api_get") or ctx.get("NEW_APPS_CATALOG_ACCESS") == "off":
+        return
+    missing = _unheld_grants(ctx, NEW_APPS_ACCOUNT_USERS, _account_users_use_checks(ctx))
+    if missing:
+        raise RuntimeError(f"New Apps cannot read Build results until account users hold: {'; '.join(missing)}. "
                            "A catalog owner can run them. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
 
@@ -2384,6 +2417,7 @@ def _schema_mode_access(ctx):
     if sp:
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
+        _stop_on_unread_account_use(ctx)
 
 
 # REQ-405: the App's service principal runs Discover, so it must be able to query the chat model the agent would pick. The installer
@@ -2641,6 +2675,7 @@ def step_grant_permissions(ctx):
                                "Then run this installer again.")
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
+        _stop_on_unread_account_use(ctx)
     elif not new_sp_app_id:
         print("⚠️ Skipped: SP not found. Grant manually after checking /api/health.")
     elif not warehouse_id:
