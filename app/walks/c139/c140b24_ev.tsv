@@ -116,3 +116,4 @@ REQ-049	PRESENT	-	-	-	-	-	SELFCHECK REQ-049 a=no,b=unverified,c=yes,d=unverified
 REQ-050	PRESENT	-	-	-	-	-	SELFCHECK REQ-050 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-051	PRESENT	-	app/agent/agent/app_shell/web	test/entityMatching.test.mjs	-	node --test entityMatching run	SELFCHECK REQ-051 a=unverified,b=unverified,c=yes,d=unverified; LIVE-PASS 78d3d2361 per ledger
 REQ-0811	BLOCKED	-	-	-	-	-	BLOCKED: governor ops directive (close walk rows, report ETA and burn), no product code
+REQ-0814	PRESENT	-	-	-	-	-	SELFCHECK REQ-0814 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
