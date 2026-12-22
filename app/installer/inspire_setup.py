@@ -1870,6 +1870,20 @@ def _stop_on_unread_app_rights(ctx, sp):
                            "Then run this installer again.")
 
 
+APP_SOURCE_PRIVILEGES = ("USE CATALOG", "USE SCHEMA", "SELECT", "READ METADATA")
+
+
+def _warn_unread_app_source_rights(ctx, sp):
+    """REQ-1116: the Build wizard's source check needs the App principal to hold USE CATALOG, USE SCHEMA, SELECT and READ METADATA on every data
+    catalog; SELECT and USE SCHEMA alone leave it on "The App cannot read its sources yet". The install prints the exact GRANT for each one Unity
+    Catalog does not show (a read refusal never stops the install, REQ-132)."""
+    if not ctx.get("api_get") or ctx.get("NEW_APPS_CATALOG_ACCESS") == "off":
+        return []
+    missing = _unheld_grants(ctx, sp, [("catalog", cat, p) for cat in _read_catalogs(ctx) for p in APP_SOURCE_PRIVILEGES])
+    for sql in missing:
+        print(f"  ⚠️ The App cannot read its sources until a catalog owner runs: {sql}")
+    return missing
+
 LAKEBASE_DELTA = "until then the Apps that Implement builds read Delta tables"
 LAKEBASE_POLLS = 90
 LAKEBASE_POLL_S = 10
@@ -2432,6 +2446,7 @@ def _schema_mode_access(ctx):
         _stop_on_refused_account_grants(account_failed, ctx)
         _stop_on_unread_account_use(ctx)
         _stop_on_unread_app_rights(ctx, sp)
+        _warn_unread_app_source_rights(ctx, sp)
 
 
 # REQ-405: the App's service principal runs Discover, so it must be able to query the chat model the agent would pick. The installer
@@ -2691,6 +2706,7 @@ def step_grant_permissions(ctx):
         _stop_on_refused_account_grants(account_failed, ctx)
         _stop_on_unread_account_use(ctx)
         _stop_on_unread_app_rights(ctx, sp)
+        _warn_unread_app_source_rights(ctx, sp)
     elif not new_sp_app_id:
         print("⚠️ Skipped: SP not found. Grant manually after checking /api/health.")
     elif not warehouse_id:
