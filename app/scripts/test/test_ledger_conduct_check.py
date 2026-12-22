@@ -63,3 +63,8 @@ def test_req1162_done_report_left_open():
 def test_req1165_waiting_without_acceptance():
     assert c.waiting_without_acceptance("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e |  | x |") == ["REQ-9"]
     assert c.waiting_without_acceptance("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e | both viewports | x |") == []
+
+
+def test_req1166_already_done_without_walk():
+    assert c.already_done_without_walk("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | e | a | x |") == ["REQ-9"]
+    assert c.already_done_without_walk("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | e | REQ-4 walked at both viewports | x |") == []

@@ -48,11 +48,15 @@ def waiting_without_acceptance(text):
     return [r[0] for r in rows(text) if "WAITING" in r[2] and len(r) > 6 and not r[6]]
 
 
+def already_done_without_walk(text):
+    return [r[0] for r in rows(text) if "ALREADY-DONE" in r[2] and "walked" not in r[6]]
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 and argv[1].isdigit() else []
     if len(argv) > 1 and not argv[1].isdigit():
         text = open(argv[1]).read()
-        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance):
+        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk):
             flags += [f"{check.__name__}: {r}" for r in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
