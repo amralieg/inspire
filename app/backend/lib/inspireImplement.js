@@ -3518,7 +3518,7 @@ function builtInSampleTable(name) {
 function sampleCopyTarget(resultTable, sample) {
   const out = tableParts(resultTable);
   const from = tableParts(sample);
-  return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
+  return `${out.catalog}.${out.schema}.${from.schema}__${from.table}`;
 }
 
 function sampleCopyCollision(resultTable, samples) {
