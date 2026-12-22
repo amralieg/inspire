@@ -150,3 +150,18 @@ def test_without_person_joins_tables_involved_keeps_its_names_as_before(agent_ns
     inst._phaseQ1_validate_grounding([uc], schema)
     assert uc["Tables Involved"] == "main.sales.orders, main.sales.orders, main.sales.orders", "unchanged without person joins"
     assert "Joined Dataset" not in uc
+
+
+def test_the_joined_dataset_a_use_case_names_is_saved_in_its_tracking_row(agent_ns):
+    ns = agent_ns
+    cls = ns["DatabricksInspire"]
+    inst = cls.__new__(cls)
+    inst.logger = CapturingLogger()
+    inst._honesty_state = {}
+    inst.processing_honesty = {}
+    inst.data_loader = _loader(ns, [_join(CHILD, "customer_id", PARENT, "customer_id")])
+    schema = [("main", "sales", "orders", "customer_id", "BIGINT", ""), ("main", "sales", "customers", "customer_id", "BIGINT", "")]
+    uc = {"No": "1", "Name": "Orders by customer", "Tables Involved": "orders, customers"}
+    inst._phaseQ1_validate_grounding([uc], schema)
+    assert cls._v130_payload_fields(uc)["joined_dataset"] == "main.sales.customers + main.sales.orders"
+    assert "joined_dataset" in [f.name for f in cls._get_tracking_full_schema().fields]
