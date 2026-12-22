@@ -16,10 +16,8 @@ const Admin = lazy(() => import('./Admin.jsx'));
 import { ADMIN_ROUTE } from './admin.js';
 import GeniePanel, { useGenie } from './Genie.jsx';
 import Welcome from './Welcome.jsx';
-import AvatarMenu from './AvatarMenu.jsx';
-import { ValueChip } from './ValueCounter.jsx';
+import AppHeader from './AppHeader.jsx';
 import { GenieScope, GenieState } from './AskGenie.jsx';
-import Switcher from './Switcher.jsx';
 import { LINK_STALE, UNKNOWN_PAGE, canonicalHash, parseHash, sectionHash, staleSection, unknownRoute, withRecord, workRecordHash } from './links.js';
 import { MyViewProvider, useMyView } from './MyView.jsx';
 import { windowParams } from './prefs.js';
@@ -269,22 +267,9 @@ function Shell({ app, onRefreshSiblings }) {
     <HelpContext.Provider value={startHelp}>
     <div className="stage">
       <div className="app" data-ready="" data-layout={app.layout} data-density={prefs.density} data-app-style={styleOfPage(page)?.id}>
-        <header className="top">
-          <div className="mark" title={app.title}>
-            <span className="mark-tile logo"><img src={logo} alt="" width="22" height="22" /></span>
-            <span className="mark-t"><b>{app.title}</b></span>
-          </div>
-          <Switcher pages={shown} page={page} hub={hub} summaries={summaries} onPick={go} onOpen={() => { loadHub(); onRefreshSiblings?.(); }} siblings={app.siblings || []} />
-          <span className="sp" />
-          {page && !admin && (
-            <div className="mode-switch" role="group" aria-label="How to work" data-mode-switch>
-              <button type="button" className="mode-b" data-mode="screen" aria-pressed={!genieFull} onClick={showScreen}>Screen</button>
-              <button type="button" className="mode-b" data-mode="genie" data-tour="genie" aria-pressed={genieFull} onClick={showGenie}>Genie</button>
-            </div>
-          )}
-          <span className="top-value" data-top-value>{page && !admin && <ValueChip page={page} />}</span>
-          <AvatarMenu user={app.user} chrome={chrome} page={page} app={app} sections={sectionsHere} section={section} onSection={goSection} counts={railCounts.page === page?.id ? railCounts : {}} onTour={takeTour} canTour={!!page?.tour && !admin} />
-        </header>
+        <AppHeader app={app} logo={logo} shown={shown} page={page} hub={hub} summaries={summaries} admin={admin} genieFull={genieFull} go={go}
+          onOpen={() => { loadHub(); onRefreshSiblings?.(); }} onScreen={showScreen} onGenie={showGenie} chrome={chrome} sections={sectionsHere} section={section}
+          onSection={goSection} counts={railCounts.page === page?.id ? railCounts : {}} onTour={takeTour} canTour={!!page?.tour && !admin} />
         <div className="body">
           <main className="main" tabIndex={-1}>
             <NoAccessScope key={page ? `page:${page.id}` : admin ? 'admin' : 'home'} app={app}>
