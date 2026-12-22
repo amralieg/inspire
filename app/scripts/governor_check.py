@@ -454,3 +454,12 @@ def waiting_relay_violations(relays, watched_runs):
         elif r["run_id"] not in set(watched_runs):
             out.append(f"{r['builder']}: run {r['run_id']} not in the watcher")
     return out
+
+
+def close_then_dispatch_violations(builders, dispatched, want=14):
+    done = [b["id"] for b in builders if b.get("state") in ("DONE", "BLOCKED") and not b.get("closed")]
+    live = sum(1 for b in builders if b.get("state") not in ("DONE", "BLOCKED") and not b.get("closed"))
+    out = [f"{i}: finished builder not closed" for i in done]
+    if live + dispatched < want:
+        out.append(f"{live} live + {dispatched} dispatched, want {want}")
+    return out
