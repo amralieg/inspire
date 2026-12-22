@@ -6,3 +6,5 @@ cd "$(dirname "$0")/.."
 node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
+# D-SIZE: the notebook may not grow more than 100 KB in one merge.
+python3 scripts/notebook_budget_check.py --repo .. --base HEAD^1 --rev HEAD
