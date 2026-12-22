@@ -1,12 +1,12 @@
-REQ-609	CODED	8db9856e3	app/frontend/src/components/ValueTotalsPanel.jsx:256	cost counts run's own use cases, not value.n
-REQ-610	CODED	081cfe74f	app/frontend/src/components/results/OverviewTable.jsx:38	Overview search matches shown score and value too
-REQ-613	CODED	64604e32f	app/agent/agent/inspire_lib.py:39618	saved prompt section regains the user-instructions header
-REQ-614	CODED	86dfd0ba8	app/agent/release/rc_release.py:425	dry-b run now prunes its own folder
-REQ-617	CODED	39d78f75c	app/backend/implementRoutes.js:3973	launch over 10,000 characters refused with reason
-REQ-618	CODED	e78a19679	app/backend/lib/redact.js:117	Report issue strips IPv6, Windows paths, dbfs URIs
-REQ-619	CODED	026058ef2	app/backend/lib/buildDiagnostics.js:189	error list capped at 50 entries
-REQ-620	CODED	122caaf50	app/frontend/src/lib/pdfPages.js:4	PDF view shows more pages on request
-REQ-621	CODED	32236b127	app/frontend/src/lib/docgen/infographicFile.js:21	infographic file named _infograph.svg
-REQ-622	CODED	92703b87a	app/frontend/src/lib/docgen/xlsxDoc.js:83	every sheet gets frozen header and filter
-REQ-623	CODED	fb6031927	app/frontend/src/lib/docgen/infographicFile.js:20	infographic links each use case to its review page
-REQ-624	CODED	6b5c19517	app/frontend/src/lib/docgen/xlsxDoc.js:100	files carry go/inspire author metadata
+D-TRI-1	CODED	0f532a924	app/scripts/conduct_check.py:105	BUILDING row with no live lane now fails ledger check
+D-TRIAGE	CODED	2beb9b703	app/scripts/conduct_check.py:115	empty acceptance takes the ask; neither fails the check
+D-WALK	CODED	7f9270840	app/scripts/conduct_check.py:123	walk grant or second whole-schema Discover now fails
+D-WHERE	CODED	94a545340	app/backend/lib/moneyRule.js:134	Gains only without a sign refused at build, plain reason
+D-aws-04	CODED	0f8bea445	app/frontend/src/pages/ImplementWizard.jsx:2540	wizard button opens Genie Code notebook route when Genie Code on
+REQ-0807	CODED	e6297db2d	app/scripts/conduct_check.py:41	beat without sessions or ETA cause now fails
+REQ-0818	CODED	211646129	app/scripts/conduct_check.py:47	DONE report missing SHA, merge or walk now fails
+REQ-0853	CODED	f77937a57	app/scripts/conduct_check.py:56	merge with new failures, or unsent failures, now fails
+REQ-0862	CODED	33f094674	app/scripts/conduct_check.py:73	idle sessions, short builders, unposted plans now fail
+REQ-0883	CODED	a7ba8f503	app/scripts/conduct_check.py:93	finished run left open, unarchived or unrecorded fails
+REQ-0884	CODED	bd7c51159	app/scripts/conduct_check.py:99	closing a rolled-over predecessor now fails
+REQ-0898	CODED	510d3a606	app/scripts/conduct_check.py:30	beat with a null count now fails
