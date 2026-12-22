@@ -50,12 +50,8 @@ const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
 const RVT = require('./lib/runValueTags');
 const FX = require('./lib/fxRates');
-// REQ-103: a run value with the rates its unified total uses; the base is the largest currency, the default the page shows.
-const withRates = async (value, specRows = []) => {
-  if (value.totals.length < 2) return value;
-  const base = [...value.totals].sort((a, b) => b.amount - a.amount)[0].currency;
-  return VT.withFx(value, await FX.currencyRates({ base, codes: value.totals.map((t) => t.currency) }), VE.typedRatesOf(specRows, base));
-};
+// REQ-103: a run value with the rates its unified total uses; the base is the currency the user chose, else the largest.
+const withRates = (value, specRows = []) => VT.withRates(value, specRows, FX.currencyRates);
 const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');

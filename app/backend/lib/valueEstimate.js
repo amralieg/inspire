@@ -145,4 +145,15 @@ function typedRatesOf(specRows, base) {
   return Object.fromEntries(Object.entries(got).map(([code, v]) => [code, v.rate]));
 }
 
-module.exports = { typedRatesOf, estimateOf, totalsOf, useCasesSql, latestSpecsSql, baselineSql, parseSpec, discoveredMeasured, estimatesFor, sessionsSql, mergeTotals };
+function chosenBaseOf(specRows) {
+  let pick = null;
+  for (const row of specRows || []) {
+    const m = (parseSpec(row.spec) || {}).money;
+    if (!m || m.currency !== 'convert' || !/^[A-Z]{3}$/.test(String(m.base || ''))) continue;
+    const at = String(row.updated_at || '');
+    if (!pick || at >= pick.at) pick = { base: m.base, at };
+  }
+  return pick ? pick.base : null;
+}
+
+module.exports = { chosenBaseOf, typedRatesOf, estimateOf, totalsOf, useCasesSql, latestSpecsSql, baselineSql, parseSpec, discoveredMeasured, estimatesFor, sessionsSql, mergeTotals };

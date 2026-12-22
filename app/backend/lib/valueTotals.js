@@ -1,6 +1,8 @@
 // REQ-439 (C6): run and all-runs value totals that include the values saved through Calculate. Per use case: the latest saved answers
 // (shape 2 calculated or estimated, an older shape estimated), else the rule estimate, else none. Amounts add only inside one currency.
 const VA = require('./valueAnswers');
+const VE = require('./valueEstimate');
+const FX = require('./fxRates');
 const { idList, totalOf } = require('./inspireValue');
 const VP = require('./valuePlausibility');
 const OV = require('./valueOverlap');
@@ -242,9 +244,17 @@ function runValueOf(useCases, review = null) {
 // REQ-103: the rates the unified total uses, from fxRates.currencyRates (today's, else the saved averages); rates the user typed win.
 // rates[code] = units of `currency` per 1 code; no entry for a code no source knows, so its per-currency sum stays.
 function withFx(value, fx, typed = {}) {
-  if (!fx || (value.totals || []).length < 2) return value;
+  if (!fx || (value.totals || []).every((t) => t.currency === fx.base)) return value;
   const used = (value.totals || []).map((t) => t.currency).filter((c) => typed[c] !== undefined);
   return { ...value, currency: fx.base, rates: { ...fx.rates, ...typed }, rates_source: used.length ? 'typed' : fx.offline ? 'average' : 'today' };
+}
+
+async function withRates(value, specRows = [], rates = FX.currencyRates) {
+  const codes = (value.totals || []).map((t) => t.currency);
+  const chosen = VE.chosenBaseOf(specRows);
+  if (!codes.length || (!chosen && codes.length < 2)) return value;
+  const base = chosen || [...value.totals].sort((a, b) => b.amount - a.amount)[0].currency;
+  return withFx(value, await rates({ base, codes }), VE.typedRatesOf(specRows, base));
 }
 
 // The run value of several runs as one: the same pool of money in two runs counts once.
@@ -254,4 +264,4 @@ function mergedRunValueOf(useCasesByRun) {
   return runValueOf(all);
 }
 
-module.exports = { answersSql, sessionsSql, tablesSql, readTables, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, mergedRunValueOf, NOT_ESTIMATED_REASON };
+module.exports = { answersSql, sessionsSql, tablesSql, readTables, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, withRates, mergedRunValueOf, NOT_ESTIMATED_REASON };
