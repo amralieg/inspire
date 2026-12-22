@@ -1,12 +1,11 @@
-REQ-1224	CODED	afb05413c	app/scripts/ledger_refs_check.py:8	Check flags cited ids with no ledger row; REQ-C65-005 flagged
-REQ-1226	BLOCKED-RUN	afb05413c	app/scripts/scratch_sweep.py:38	Delete denied by safety check; sweep deletes once permitted
-REQ-1242	BLOCKED-RUN	afb05413c	app/scripts/serverless_ci.py:1	Branch holds only a result file; needs CI then walk189genie
-REQ-1244	BLOCKED-RUN	afb05413c	app/frontend/src/components/startWizard/WizardJoins.jsx:102	Walk or builder relay awaiting a live run; no code change can satisfy it
-REQ-1245	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Flags idle, short refill; merge fix and naming Criticals uncovered
-REQ-1250	BLOCKED-RUN	afb05413c	app/scripts/serverless_ci.py:1	Review, CI and Discover run assignment; no code change satisfies it
-REQ-1264	CODED	7b6bf17c0	app/scripts/fleet_check.py:18	Flags overdue beat; merge-or-name-blocking-CI clause uncovered
-REQ-1265	BLOCKED-RUN	afb05413c	app/frontend/src/lib/uninstallMany.js:24	Walk or builder relay awaiting a live run; no code change can satisfy it
-REQ-1278	BLOCKED-RUN	afb05413c	app/scripts/scope_walk.py:1	Relay of a finished walk report; R03 needs a live walk
-REQ-1290	BLOCKED-RUN	afb05413c	app/scripts/scratch_sweep.py:38	MVP run and App walk pending; D-33 deletes via sweep once permitted
-REQ-1295	BLOCKED-RUN	afb05413c	app/scripts/scratch_sweep.py:38	Cleanup deletes denied again; sweep deletes once permitted
-REQ-1298	BLOCKED-RUN	afb05413c	app/frontend/src/components/CalculateValueDialog.jsx:115	Walk or builder relay awaiting a live run; no code change can satisfy it
+REQ-483	CODED	47305df68	app/frontend/src/lib/implementWizard.js:3047	one-click grant with my permissions; no disabled Build on app_reads
+REQ-484	CODED	47305df68	app/agent/agent/app_shell/web/src/valueCounter.js:12	per-user value-saved counter; per-case cost not cited
+REQ-485	CODED	47305df68	app/frontend/src/components/QualityBarChip.jsx:30	below-bar reason shown in plain text
+REQ-486	CODED	47305df68	app/frontend/src/components/BuildStarting.jsx:6	starting-build text constant
+REQ-487	CODED	47305df68	app/frontend/src/components/ValueTotalsPanel.jsx:164	all-runs panel shows the number only, no per-run list
+REQ-489	CODED	47305df68	app/frontend/src/components/ValueDisclaimer.jsx:9	warning icon on value disclaimer
+REQ-492	CODED	47305df68	app/frontend/src/components/valueWizard/FormulaDiagram.jsx:4	formula diagram component
+REQ-493	CODED	47305df68	app/frontend/src/lib/valueWizard.js:64	economic trend offered as its own factor on revenue step
+REQ-494	CODED	47305df68	app/frontend/src/components/CalculateValueDialog.jsx:36	Market factors is its own step
+REQ-495	CODED	47305df68	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:4	confidence drawn as a three-step visual
+REQ-496	CODED	47305df68	app/frontend/src/components/CalculateValueDialog.jsx:434	Accept and save disabled until accepted
