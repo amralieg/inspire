@@ -14,6 +14,16 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T11:45Z", "kind": "beat"}, {"t": "2026-12-14T12:20Z", "kind": "status", "id": "REQ-800"}]
         self.assertEqual(C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")]), [])
 
+    # REQ-0958: three due items at two times; the strike line says how many were missed of how many were due.
+    def test_must_fail_the_strike_line_counts_missed_due_items(self):
+        events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
+        dues = [("status", "REQ-425", "2026-12-14T13:30Z"), ("status", "REQ-800", "2026-12-14T13:30Z"), ("status", "REQ-608", "2026-12-14T13:15Z")]
+        self.assertEqual(C.strike_line(events, dues), "strike: 2 of 3 due items missed")
+
+    def test_must_keep_no_strike_line_when_all_are_met(self):
+        events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
+        self.assertEqual(C.strike_line(events, [("status", "REQ-425", "2026-12-14T13:30Z")]), "")
+
 
 if __name__ == "__main__":
     unittest.main()
