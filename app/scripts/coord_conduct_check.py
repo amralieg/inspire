@@ -72,6 +72,8 @@ def violations(state):
         live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
         if len(live) > state["max_builders"]:
             out.append(f"REQ-0992 {len(live)} builders live, above the cap of {state['max_builders']}")
+    if "sweeps_this_tick" in state and state["sweeps_this_tick"] != 1:
+        out.append(f"REQ-0993 {state['sweeps_this_tick']} sweeps ran this tick; exactly one is allowed")
     return out
 
 

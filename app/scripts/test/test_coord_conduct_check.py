@@ -113,3 +113,7 @@ class CoordConductCheck(unittest.TestCase):
         two = [{"name": "a", "state": "running", "run_id": "r"}, {"name": "b", "state": "running", "run_id": "r"}]
         self.assertTrue(any("REQ-0992" in v for v in violations({"max_builders": 1, "builders": two})))
         self.assertEqual(violations({"max_builders": 2, "builders": two}), [])
+
+    def test_req0993_exactly_one_sweep_per_tick(self):
+        self.assertTrue(any("REQ-0993" in v for v in violations({"sweeps_this_tick": 2})))
+        self.assertEqual(violations({"sweeps_this_tick": 1}), [])
