@@ -108,7 +108,11 @@ def walk_REQ1134(records):
     return walk_gaps(records, [("REQ-038", BOTH), ("wizard_rows", BOTH)])
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134}
+def walk_REQ1152(records):
+    return walk_gaps(records, [("unreadable_tables_named", ("any",)), ("walk593a", BOTH)])
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152}
 
 
 def main(argv):
