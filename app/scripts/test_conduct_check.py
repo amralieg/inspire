@@ -208,3 +208,12 @@ def test_second_or_early_prerelease_flagged_done_rc():
     ]
     assert cc.rc_violations(events) == ["early", "second"]
     assert cc.rc_violations([{"kind": "agentic_merged"}, {"kind": "prerelease", "id": "only"}]) == []
+
+
+def test_amr_ask_without_denial_or_destructive_flagged_dc74():
+    events = [
+        {"kind": "amr_ask", "id": "1", "denial_quote": "", "destructive": False},
+        {"kind": "amr_ask", "id": "2", "denial_quote": "permission denied", "destructive": False},
+        {"kind": "amr_ask", "id": "3", "denial_quote": "", "destructive": True},
+    ]
+    assert cc.unjustified_asks(events) == ["1"]
