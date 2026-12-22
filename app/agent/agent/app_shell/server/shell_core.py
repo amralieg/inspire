@@ -1328,14 +1328,19 @@ Q_VALUE_COLUMNS = ("q_value", "qvalue", "adjusted_p_value", "adj_p_value", "p_va
 
 def q_value_text(row: dict) -> str:
     """REQ-400: a significance value the run wrote for this record, named as the run named it. Never invented."""
+    by_name = {str(k).strip().lower(): v for k, v in row.items()}
     for name in Q_VALUE_COLUMNS:
-        value = row.get(name)
+        value = by_name.get(name)
         if value is None or value == "":
             continue
         try:
-            shown = shell_sql.shown_number(float(value))
+            number = float(value)
         except (TypeError, ValueError):
             shown = explain_cell(value)
+        else:
+            if number != number:
+                continue
+            shown = shell_sql.shown_number(number)
         return f"{name.replace('_', ' ')} {shown}"
     return ""
 
