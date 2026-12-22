@@ -1,6 +1,6 @@
-REQ-0855	CODED	adbd60430	app/scripts/merge_verdict.py:5	Verdict is MERGE or CANNOT MERGE with reason
-REQ-0858	CODED	ad8316eeb	app/scripts/ledger_counts.py:11	Class matched case-insensitively so no issue row skipped
-REQ-0863	CODED	b8e2abd58	app/scripts/ci_new_failures.py:6	Diffs CI failures against baseline list
-REQ-0864	CODED	9b617118c	app/scripts/model_route.py:5	Lookup batches of three or more route to scout
-REQ-0865	CODED	48583253e	app/scripts/spawn_gate.py:5	Denies new builders at or above sixteen dollars per hour
-REQ-0867	CODED	c7d9a3691	app/scripts/lookup_model.py:5	Lookup kinds map to the Haiku model
+REQ-0969	CODED	33dead62f	app/scripts/schema_ask.py:2	Withdraw schema ask when fix creates schema
+REQ-0970	CODED	5cbb1e306	app/scripts/selfwake_sweep.py:5	Sweep acts on DONE and BLOCKED builders
+REQ-0971	CODED	947be5ce8	app/scripts/selfwake_sweep.py:10	Sweep drops any pause action
+REQ-0973	CODED	10244efb4	app/scripts/selfwake_sweep.py:14	Flags builders idle past the limit
+REQ-0974	CODED	9962507a4	app/scripts/walk_due.py:4	Walk needs owner; overdue flagged
+REQ-0975	CODED	537474689	app/scripts/merge_ready.py:2	Merges only branches whose CI is clean
