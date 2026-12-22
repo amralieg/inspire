@@ -43,3 +43,6 @@ def closure_problem(closed, now, deadline, state_text, need=2):
     if now < deadline or closed >= need or "why:" in state_text:
         return []
     return [f"{closed} of {need} features closed by deadline, no reason in state"]
+
+def gate_problem(required, ran):
+    return [f"gate {g} not run" for g in required if g not in ran]
