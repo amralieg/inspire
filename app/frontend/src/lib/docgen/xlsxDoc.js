@@ -72,7 +72,7 @@ const put = (cell, c) => {
 };
 // One sheet from a header (strings) and rows (arrays of cell objects), with the header's fill, its widths, and optionally the frozen header row and ID column plus a filter on every column.
 function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, tones = [], rtl = false } = {}) {
-  const ws = wb.addWorksheet(name, frozen || rtl ? { views: [{ ...(frozen ? { state: 'frozen', xSplit: 1, ySplit: 1 } : {}), ...(rtl ? { rightToLeft: true } : {}) }] } : {});
+  const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1, ...(frozen ? { xSplit: 1 } : {}), ...(rtl ? { rightToLeft: true } : {}) }] });
   ws.columns = header.map((_, i) => ({ width: widths[i] || 16 }));
   const head = ws.addRow(header);
   head.eachCell((c, k) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(tones[k - 1] ? tone(tones[k - 1]) : headFill); c.alignment = { vertical: 'middle', wrapText: true }; });
@@ -80,7 +80,7 @@ function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, 
     const row = ws.addRow([]);
     r.forEach((c, k) => { put(row.getCell(k + 1), c); if (i % 2 && !c.fill) row.getCell(k + 1).fill = fill('F6F4F0'); }); // banded rows
   });
-  if (frozen && header.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: header.length } };
+  if (header.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: header.length } };
   return ws;
 }
 
