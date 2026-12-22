@@ -1,6 +1,12 @@
-REQ-1191	CODED	6e83a2683	app/scripts/brief_cleanup_check.py:4	Check flags briefs lacking the delete-before-DONE line; fail-first test
-REQ-1193	BLOCKED-RUN	-	app/backend/test/inspireSetup.test.js:59	Status relay; fix on dev, closes only on green CI run
-REQ-1194	BLOCKED-RUN	-	app/backend/lib/routePolicy.js:186	Walk status relay; no code gap, walk proves value totals
-REQ-1195	BLOCKED-RUN	-	app/backend/lib/routePolicy.js:191	Walk status relay; no code gap, walk proves case-plan route
-REQ-1196	BLOCKED-RUN	-	app/backend/implementRoutes.js:3208	Walk status relay; no code gap, walk proves no-data plan
-REQ-1203	BLOCKED-RUN	-	app/backend/lib/preflightProbe.js:1	Walk status relay; REQ-800 fix on dev, walk proves budget
+REQ-AUD-01	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:1	Discover latency and quality need live Databricks runs; forbidden here
+REQ-AUD-02	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:231	Runs plan already coded; only live walk remains, forbidden here
+REQ-AUD-03	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:3651	Access scenarios coded; proof needs live workspace walk, forbidden here
+REQ-AUD-04	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:142	Permission check already runs on each step; walk owed
+REQ-AUD-06	BLOCKED-RUN	-	app/backend/test/req_aud06_three_person_cuj.test.js:34	Test exists and runs in backend glob; live walk needs three identities
+REQ-AUD-10	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:3651	Runtime retry coded at this line; AI repair needs live run
+REQ-593g-3	BLOCKED-RUN	-	app/frontend/test/c33PdfFit.test.mjs:236	Layout built earlier; tidy-top proof is a live visual walk
+REQ-599	BLOCKED-RUN	-	app/frontend/src/lib/implementWizard.js:224	Default already user; no diff possible, live walk owed
+REQ-600	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:231	Both paths already share steps; live walk owed
+REQ-601	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Ledger marks SUPERSEDED by REQ-600; nothing left to code
+REQ-605	BLOCKED-RUN	-	app/frontend/test/ui/results.ui.test.mjs:411	Alignment test exists; proof is a live viewport walk
+REQ-607	BLOCKED-RUN	-	app/frontend/src/components/MvpProgress.jsx:194	Follow-job button already coded; live walk owed
