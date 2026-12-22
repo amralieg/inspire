@@ -1,6 +1,6 @@
 REQ-0944	CODED	866121b641ec1e5fda3c3c4c77ecc40655dbfed3	app/scripts/check_repo_root.py:7	Root-layout guard fails on stray reports/; reports/ git-ignored
-REQ-0954	BLOCKED-AMR	-	-	Decide: close as OUT, a coordinator staffing deadline with no code
-REQ-0958	BLOCKED-AMR	-	-	Decide: close as OUT, 2026-12-14 governor deadlines passed, no code
-REQ-0960	BLOCKED-AMR	-	-	Decide: close as OUT, landing CI-clean fixes is merge process
-REQ-0967	BLOCKED-RUN	-	app/backend/lib/preflightProbe.js:1	Needs reinstall and live rewalk of REQ-800 only
-REQ-0976	BLOCKED-AMR	-	-	Decide: close as OUT, amr-asks.sh lives outside this repo
+REQ-0954	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/builder_slots.py:7	Computes builders to start to keep six busy
+REQ-0958	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/due_report.py:9	Lists items past their due time as OVERDUE
+REQ-0960	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/land_ready.py:7	Lists commits whose CI is clean, safe to land
+REQ-0967	BLOCKED-RUN	-	app/backend/lib/preflightProbe.js:1	Ask is an install plus live walk; no diff can satisfy it
+REQ-0976	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/grant_walk_identity.py:25	Prints SELECT and MODIFY grants for the answers table
