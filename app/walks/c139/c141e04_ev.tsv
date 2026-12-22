@@ -92,3 +92,9 @@ REQ-056	CODED	715f7d987	app/agent/agent/app_shell/web/src/records.js:705	Sentenc
 REQ-068	CODED	06404ac98	app/agent/agent/app_shell/web/src/impact.js:109	plainColumns turns column ids into plain words in measurement text
 REQ-072	BLOCKED-RUN	-	-	Needs live walk of every mode on a published MVP App
 REQ-074	BLOCKED-AMR	-	-	Coordinator heartbeat process directive; Amr to mark OUT
+REQ-1384	BLOCKED-AMR	-	-	Coordinator relay order (builders, crons); Amr to mark OUT as process
+REQ-1386	BLOCKED-RUN	-	-	Accept walk and workspace cleanup need live run, no product code
+REQ-1387	BLOCKED-RUN	-	-	Walk-result row; asset hash re-read needs live walk, no code
+REQ-1390	BLOCKED-AMR	-	-	Agent cancel refused; Amr must cancel stuck runs (amr-asks Ask 6)
+REQ-1391	BLOCKED-RUN	-	-	Infographic rows walk at both viewports needs live App, no code
+REQ-1393	BLOCKED-RUN	-	-	Generated App, dashboard, Genie walk needs live run, no code
