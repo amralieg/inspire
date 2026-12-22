@@ -23,3 +23,12 @@ test('REQ-427: a deleted dashboard is no longer held', () => {
   const gone = row('N01-U01', { dashboard_id: 'd1', asset_status: { dashboard: { state: 'deleted' } } });
   assert.equal(assetFlagsOf([gone]).dashboard, false);
 });
+
+test('REQ-427-status must-fail: a built use case holding only an App reports no for Dashboard, Lakebase and Genie, and a use case with a Dashboard only reports no App', () => {
+  const appOnly = row('N01-U04', { app_name: 'a', app_url: 'https://a.example.com' });
+  assert.deepEqual(assetFlagsOf([appOnly]), { app: true, dashboard: false, lakebase: false, genie: false });
+  const lakebaseOnly = row('N01-U05', { lakebase_project_id: 'lb5' });
+  assert.deepEqual(assetFlagsOf([lakebaseOnly]), { app: false, dashboard: false, lakebase: true, genie: false });
+  const genieOnly = row('N01-U06', { genie_space_id: 'g6' });
+  assert.deepEqual(assetFlagsOf([genieOnly]), { app: false, dashboard: false, lakebase: false, genie: true });
+});
