@@ -54,3 +54,9 @@ REQ-1439	CODED	8e4270b90	app/agent/agent/app_shell/server/shell_agent.py:1875	Ap
 REQ-1443	CODED	5c8261d21	app/frontend/src/components/startWizard/CatalogGrid.jsx:196	Unreadable table row shows Ask owner for SELECT, wrapped, never ticked
 REQ-1444	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1775	Session remedy (archive hung C92, start C93) is coordinator action; no code applies
 REQ-1456	BLOCKED-RUN	12a85019a	app/scripts/serverless_ci.py:222	Launching 4 CI runs per profile is an operation; submit code already exists
+REQ-1025	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1347	Coordinator scout sweep of live sessions; no product behaviour, nothing in repo to code
+REQ-1026	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1348	Governor-ordered status report by a coordinator; no product behaviour to code
+REQ-1027	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1349	Builder slot allocation by the coordinator; no product behaviour to code
+REQ-1028	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1350	ETA-cause explanation in a coordinator beat; no product behaviour to code
+REQ-1029	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1351	Coordinator scout sweep of live sessions; no product behaviour, nothing in repo to code
+REQ-1030	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1352	Coordinator scout sweep of live sessions; no product behaviour, nothing in repo to code
