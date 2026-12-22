@@ -52,6 +52,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
+import { useValueAllPanel } from '../lib/useValueAllPanel';
 import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
@@ -375,6 +376,7 @@ export default function ResultsPage({
   // FX-104 (REQ-487, REQ-488): the Change run list reads the same all-runs totals the Start page reads: a value box per run and the all-runs number.
   const allRunsUrl = inspireDb && warehouseId && !embedded ? `/api/inspire/value/totals?${valueQuery(inspireDb, warehouseId)}` : '';
   const allTotals = useValueRead(apiFetch, allRunsUrl, valueTick);
+  const { showValue, valueBtnRef, closeValue, toggleValue } = useValueAllPanel(true);
   const runValueOf = (sid) => runValueIn(allTotals, sid);
 
   const resultsDiscoveryType = results?.discovery_type || '';
@@ -1573,7 +1575,8 @@ export default function ResultsPage({
             {/* Session list (button-style) */}
             {sessions.length > 0 && (
               <>
-              {allTotals?.all && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
+              {allTotals?.all && <div className="flex justify-end"><Button ref={valueBtnRef} variant="secondary" size="sm" aria-expanded={showValue} onClick={toggleValue}>Value across all runs</Button></div>}
+              {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} onClose={closeValue} />}
               <div className="space-y-2" role="group" aria-label="Runs">
                 <h2 className="text-xs font-semibold text-text-secondary uppercase tracking-[0.18em]">
                   Runs ({sessions.length})

@@ -16,6 +16,7 @@ import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue, runValueIn } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
+import { useValueAllPanel } from '../lib/useValueAllPanel';
 import { makeApiFetch, requestHeaders, responseError, markWizardOpen, wizardOpenAfterReload } from '../lib/apiClient';
 import { parseApiErrorMessage } from '../lib/ucPermissionErrors';
 import { saveBlob } from '../lib/download';
@@ -190,22 +191,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const [showAll, setShowAll] = useState(false);
   const [runFilter, setRunFilter] = useState('');
   const [query, setQuery] = useState('');
-  const [showValue, setShowValue] = useState(false);
-  const valueBtnRef = useRef(null);
-  const closeValue = useCallback(() => { setShowValue(false); valueBtnRef.current?.focus(); }, []);
-  // REQ-616: the panel closes by Escape and by a click outside it (the toggle and the X close it too); focus returns to the toggle.
-  // REQ-095: it closes on the click, not the mousedown: closing on mousedown shifts the page before mouseup and the clicked control (the stats toggle) never fires.
-  useEffect(() => {
-    if (!showValue) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') closeValue(); };
-    const onDown = (e) => {
-      if (e.target.closest?.('[data-value-all-panel]') || valueBtnRef.current?.contains(e.target)) return;
-      setShowValue(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('click', onDown);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDown); };
-  }, [showValue, closeValue]);
+  const { showValue, valueBtnRef, closeValue, toggleValue } = useValueAllPanel();
   const [sort, setSort] = useState(() => { try { return globalThis.localStorage?.getItem(SORT_KEY) === 'value' ? 'value' : 'recent'; } catch { return 'recent'; } });
   const pickSort = (key) => { setSort(key); try { globalThis.localStorage?.setItem(SORT_KEY, key); } catch { /* no storage */ } };
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
@@ -456,7 +442,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one."
             actions={<div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => onViewResults(null)}>View all runs</Button>
-              {allTotals?.all && <Button ref={valueBtnRef} variant="secondary" size="sm" aria-expanded={showValue} onClick={() => setShowValue((on) => !on)}>Value across all runs</Button>}
+              {allTotals?.all && <Button ref={valueBtnRef} variant="secondary" size="sm" aria-expanded={showValue} onClick={toggleValue}>Value across all runs</Button>}
             </div>} />
           {!error && <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-bg-subtle border border-border rounded-full">
             <BarChart3 size={14} className="text-db-red-fg" />
