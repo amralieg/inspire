@@ -28,6 +28,16 @@ class T0986(unittest.TestCase):
         self.assertEqual(cc.unexplained_wipes(wipes, "w10-home wiped by sweep", {"w10-home"}), ["w11-home"])
         self.assertEqual(cc.unexplained_wipes(wipes, "w10-home w11-home", {"w10-home", "w11-home"}), [])
 
+class T0991(unittest.TestCase):
+    def test_late_walk_needs_reason_and_opus_builder_with_both_evidences(self):
+        d = datetime.datetime(2026, 12, 14, 15, 45)
+        late = d + datetime.timedelta(minutes=1)
+        self.assertEqual(cc.escalation_gaps(True, late, d, "", {}), [])
+        self.assertEqual(cc.escalation_gaps(False, d, d, "", {}), [])
+        self.assertEqual(len(cc.escalation_gaps(False, late, d, "", {})), 3)
+        ok = {"model": "opus", "tag": "gate-failed-twice", "evidence": ["a", "b"]}
+        self.assertEqual(cc.escalation_gaps(False, late, d, "why: both walks failed", ok), [])
+
 
 if __name__ == "__main__":
     unittest.main()
