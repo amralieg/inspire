@@ -57,3 +57,8 @@ def _clean_branch_merged_or_handed(s):
         return []
     handed = set(s.get("handed_to_builder", []))
     return [f"{b['name']} is clean and neither merged nor handed to a builder with evidence by the deadline" for b in C.unmerged_clean(s["branches"], s.get("on_dev", []), s.get("evidence", [])) if b["name"] not in handed]
+
+
+@check("REQ-0955")
+def _summary_size(s):
+    return C.sweep_size_problem(s["summary"]) if "summary" in s else []
