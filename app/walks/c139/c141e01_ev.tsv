@@ -26,7 +26,6 @@ REQ-254	BLOCKED-AMR	-	-	full-suite failure sweep, superseded by REQ-070 in the l
 REQ-259	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:66019	the stored Genie space puts candidate view names back to base tables (scope_publish_rename with scope_held_pairs), so a replay no longer reads a missing _implement_scope view
 REQ-262	BLOCKED-AMR	-	-	mixed App shell and frontend suite fixes (counts, record panel, rebuild button, samples copy, forecast warning), superseded by REQ-070 in the ledger; owner decides which items stay as rows or SUPERSEDED
 REQ-263	CODED	b596794b31	app/agent/agent/inspire_lib.py:21881	a widget default holding the redacted placeholder a data value is refilled with a real value before the run, so it never reaches group_by as a parameter
-REQ-1376	OPEN	-	-	no table-level owner filter found: appOfOtherInstall (inspireImplement.js:1557) guards App merge targets only, not tables of another install on a generated page; needs a builder with the B04 failing page to name the table source
 REQ-1383	CODED	2b75958d08	app/backend/lib/scopeDomains.js:43	askJson retries the model call once on an empty or unparsable reply before answering, so domains/propose no longer returns 502 on the first bad reply; proved by req1383ProposeNo502.test.js
 REQ-1385	OPEN	-	-	no source change found for the W05 wizard links fix (6ccc75a3d only adds a cleanup list report); needs a builder with the failing W05 link from reports/c86/fixw05links4_result.md
 REQ-1392	BLOCKED-AMR	-	-	ledger records it SUPERSEDED as a duplicate of REQ-1407; owner confirms SUPERSEDED, no code belongs to this row
@@ -149,3 +148,11 @@ REQ-175	OPEN	-	-	req175_names_test 38 pass at HEAD; no new commit built
 REQ-208	OPEN	-	-	req208 test 2 pass at HEAD; ask text sanitized, no new commit
 REQ-313	OPEN	-	-	dialog code present; frontend tests cannot run, no node_modules
 REQ-407	OPEN	-	-	copy button present; frontend tests cannot run, no node_modules
+REQ-1285	CODED	920882faf3	backend/lib/ucReads.js:300	403 refusal carries permissions; refused check re-asked after grant; existing, no new commit
+REQ-1293	CODED	25f2ef65e	backend/lib/reviewFigures.js:155	missing session table answers 200 empty; existing fix, c92MissingTable500 passes
+REQ-1299	CODED	5af21fb631	backend/lib/ucReads.js:308	run check 403 lists permissions; existing, test-only commit
+REQ-1376	CODED	8901c9dc8	agent/agent/inspire_lib.py:31000	foreign-owned page tables refused up front; caller inspire_lib.py:70002; existing
+REQ-1306	BLOCKED-RUN	-	docs/requirements/ledger.md:1635	relay note of builder block; installer volume route not a testable ask
+REQ-1332	BLOCKED-RUN	-	docs/requirements/ledger.md:1661	relay of R9 FAIL to C87; no behaviour to code
+REQ-1338	BLOCKED-RUN	-	docs/requirements/ledger.md:1667	SUPERSEDED duplicate of REQ-1182, REQ-1365; coded there
+REQ-1373	BLOCKED-RUN	-	docs/requirements/ledger.md:1703	SUPERSEDED duplicate of REQ-1387, REQ-1383, REQ-1404; coded there
