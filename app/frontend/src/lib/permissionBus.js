@@ -125,6 +125,7 @@ function mergePending(waiting, permissions, extra) {
 
 export function raisePermissions(permissions, extra = {}, { explicit = false } = {}) {
   if (!Array.isArray(permissions) || !permissions.length) return;
+  if (!explicit && permissions.every((p) => p?.optional)) return;
   const keys = grantKeys(permissions);
   const seen = keys.length > 0 && keys.every(isShown);
   markShown(keys);
