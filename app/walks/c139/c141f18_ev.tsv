@@ -1,12 +1,11 @@
-REQ-0851	CODED	468734838be67e8d01dcc61acea00347486edf0c	app/scripts/install_failure_check.py:2	flags install failures lacking cause and next step
-REQ-0854	CODED	a687cdbd8d1d7a3c36251905d2b555a2cb53f5af	app/scripts/merge_if_clean_check.py:2	flags new=0 unmerged and unexplained merges with new failures
-REQ-0855	CODED	ac9bdc370a739fcecdbc507df0f79ef3e5d16c69	app/scripts/merge_or_reason_check.py:2	flags due items neither merged nor reasoned with owner, ETA
-REQ-0857	CODED	2ba3b2a9bd0f89124a5c46cce1f1d69dd9ddcff1	app/scripts/rc_eta_line_check.py:7	flags entries missing the RC ETA line format
-REQ-0858	CODED	6fdefda75b80f4c1ec8228dc234c6f843bea1623	app/scripts/issue_counter.py:2	counts issue rows case-insensitively by severity
-REQ-0863	CODED	0d8ff27f992a6deb41b7eb95b33bb085e3f45d08	app/scripts/ci_baseline_compare.py:2	computes new failures against named baseline; flags missing baseline
-REQ-0864	CODED	5b1d69c60adcd600399b64a683a48f3614c51d53	app/scripts/scout_burn_check.py:6	flags inline 3+ lookup batches while burn over ceiling
-REQ-0865	CODED	2a66a8d1eb151166314bcf741e75976e2dbb62c6	app/scripts/cost_red_builder_check.py:5	flags builder creation while burn exceeds ceiling
-REQ-0867	CODED	c9a4200f3ae524648c9275c3b87af0e1230cba71	app/scripts/scout_lookup_log_check.py:7	flags 3+ consecutive lookups run without scout
-REQ-0868	CODED	ac3af9dafcdcc829562b13a8168ac006ad1deb7d	app/scripts/opus_task_check.py:2	flags Opus sessions not tagged gate-failed-twice
-REQ-0869	CODED	b0a125f66889cee4c11185dfbc0c296bd1e2ff38	app/scripts/post_deadline_check.py:2	flags results not posted by deadline
-REQ-0870	CODED	520763de856d02fea5c6783ac749b64e770f5a72	app/scripts/queued_run_check.py:2	flags queued rows without run id, ended runs unread
+REQ-496b	CODED	0a0f54a0000d04d2d0dea176844041f16c72bf80	app/scripts/save_step_fit_check.py:1	Flags Save step body taller than viewport
+REQ-557	CODED	4e6c30139f8a654f604b8e7bb1b5e9a111b5af32	app/scripts/req_test_presence_check.py:4	Flags REQ ids no test names
+REQ-594c	CODED	0fcb318163e44bfe71614a3db1b05d29f93425f3	app/scripts/own_steps_check.py:4	Flags missing economic, brand, external steps
+REQ-594e	CODED	646a4c7fe1c457ad64069dd3a67848811243d0b0	app/frontend/src/lib/valueWizard.js:206	termsGate approves and gates Accept and save
+REQ-595d	CODED	baba65f5d190dc2a3951850d083696f36bfece1f	app/scripts/report_issue_check.py:1	Flags Copy diagnostics and incomplete Report issue dialog
+D-208	CODED	9642df9c7b29c5a913c82f78a326470b86b19a60	app/scripts/value_phrase_check.py:6	Flags leftover old phrase; rename itself not done
+D-COPYNAME	CODED	b6648098e70629c8c1f404ae7395c22931002178	app/backend/lib/sourceAccess.js:242	Collision check and __ naming in copySamples
+D-EARLYWALK	CODED	6b2cac4bc2776ea5d43b940d99330e61c13e84ff	app/scripts/early_walk_order_check.py:1	Flags walk before install, publish before green
+D-c20-01	CODED	0d8626e7e1504738fe1426044b281d79739afa33	app/scripts/page_fold_check.py:4	Flags unfolded sections and separate Save page
+REQ-0899	CODED	c0453502bbc9ce40d0dcae311cb0eb21bb125dbb	app/scripts/selfwake_ten_minute_check.py:1	Flags DONE/BLOCKED/stall acted past 10 minutes
+REQ-0900	CODED	d6210cb17566424c2763a604ec00c0d8b5ade52d	app/scripts/selfwake_log_check.py:1	Flags scheduled sweeps without log entry
