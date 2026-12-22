@@ -29,7 +29,23 @@ def ci_without_run(rows):
     return [(r["id"], "ci_without_run") for r in rows if r["state"] in OPEN_STATES and re.search(r"\bCI\b", r["ask"]) and not re.search(r"\d{6,}", " ".join((r["evidence"], r["check"])))]
 
 
-CHECKS = [open_but_done, relay_unowned, ci_without_run]
+def stale_relays(rows, now=None, hours=24):
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for r in rows:
+        if r["state"] not in OPEN_STATES or not re.search(r"relay|waiting", r["ask"], re.I):
+            continue
+        stamp = r["asked"].rstrip("Z")
+        try:
+            asked = datetime.fromisoformat(stamp if "T" in stamp else stamp + "T00:00").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if (now - asked).total_seconds() > hours * 3600:
+            out.append((r["id"], "stale_relay"))
+    return out
+
+
+CHECKS = [open_but_done, relay_unowned, ci_without_run, stale_relays]
 
 
 def main(argv):
