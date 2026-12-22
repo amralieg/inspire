@@ -42,6 +42,10 @@ class Selfwake(unittest.TestCase):
         self.ok(sweep(blocked="c", acted="c"))
         self.bad(sweep(blocked="c", acted=""), "BLOCKED builder c not acted on")
 
+    def test_act_on_stall(self):
+        self.ok(sweep(stalled="d", acted="d"))
+        self.bad(sweep(stalled="d", acted="a"), "stalled builder d not acted on")
+
 
 if __name__ == "__main__":
     unittest.main()
