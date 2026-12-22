@@ -6,6 +6,9 @@ def violations(state):
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
             out.append(f"REQ-0822 builder {b.get('name')} is {b.get('state')} with no live run id; show one or close it")
+    for w in state.get("walk_results", []):
+        if w.get("result") != "pass" and not w.get("sent_back_to"):
+            out.append(f"REQ-0824 walk {w.get('row')} is {w.get('result')} with no builder it was sent back to")
     return out
 
 

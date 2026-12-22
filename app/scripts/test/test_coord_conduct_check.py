@@ -9,3 +9,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"builders": [{"name": "w1", "state": "running", "run_id": "r1"}, {"name": "w2", "state": "closed"}]}
         self.assertTrue(any("REQ-0822" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req0824_unpassed_walk_needs_a_sent_back_builder(self):
+        bad = {"walk_results": [{"row": "X", "result": "partial"}]}
+        good = {"walk_results": [{"row": "X", "result": "partial", "sent_back_to": "w3"}, {"row": "Y", "result": "pass"}]}
+        self.assertTrue(any("REQ-0824" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
