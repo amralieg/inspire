@@ -44,3 +44,7 @@ def refill_plan(builders, target=14):
 
 def unresolved_checks(checks):
     return [k for k, v in checks.items() if not v or v.startswith("<")]
+
+
+def heartbeat_line(live, target, closed):
+    return "HEARTBEAT live %d/%d, closed %d, dispatch %d" % (live, target, closed, max(0, target - live))
