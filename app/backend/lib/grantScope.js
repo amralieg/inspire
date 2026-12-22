@@ -17,12 +17,26 @@ function namePartsOf(text, level) {
 
 const quoted = (parts) => parts.map((p) => `\`${p}\``).join('.');
 
+// REQ-138: one statement naming several privileges ("GRANT SELECT, READ METADATA ON TABLE ...") is split into one statement per privilege,
+// so each read privilege is coarsened and de-duplicated like a single one instead of passing through as raw table-level text.
+function splitPrivileges(statements) {
+  const out = [];
+  for (const raw of Array.isArray(statements) ? statements : []) {
+    const statement = String(raw || '').trim();
+    const hit = GRANT_RE.exec(statement);
+    const privileges = hit ? hit[1].split(',').map((p) => p.trim()).filter(Boolean) : [];
+    if (privileges.length < 2) { out.push(statement); continue; }
+    for (const privilege of privileges) out.push(`GRANT ${privilege} ON ${hit[2]} ${hit[3]} TO ${hit[4]}`);
+  }
+  return out;
+}
+
 // Returns the statements with read grants coarsened. `wholeCatalogs` lists the catalogs the person picked whole (case-insensitive).
 function coarseGrants(statements, { wholeCatalogs = [] } = {}) {
   const whole = new Set((wholeCatalogs || []).map((c) => String(c || '').replace(/`/g, '').trim().toLowerCase()).filter(Boolean));
   const out = new Map();
   const put = (key, text) => { if (!out.has(key)) out.set(key, text); };
-  for (const raw of Array.isArray(statements) ? statements : []) {
+  for (const raw of splitPrivileges(statements)) {
     const statement = String(raw || '').trim();
     if (!statement) continue;
     const hit = GRANT_RE.exec(statement);
