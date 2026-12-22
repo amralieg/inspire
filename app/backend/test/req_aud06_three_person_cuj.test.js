@@ -54,3 +54,18 @@ test('REQ-AUD-06: A builds, B runs then builds, C runs: each step is 200 and no 
     await srv.close();
   }
 });
+
+test('REQ-AUD-06 must-fail: the detector sees a run made with another person\'s token (B acts, A\'s token is on the wire)', async () => {
+  const made = makeApp({ history: HISTORY, forwardedToken: undefined, useCase: { id: 'N01-U01', use_case: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders' } });
+  const srv = await listen(made.app);
+  try {
+    made.state.dbToken = TOKEN.A; // the call that "B" makes carries A's token
+    const from = { sql: made.sqlCalls.length, fetch: made.fetches.length };
+    assert.equal((await run(srv.url)).status, 200);
+    const used = tokensOf(made, from);
+    assert.ok(!used.includes(TOKEN.B), 'B\'s own token is absent');
+    assert.ok(used.filter((t) => [TOKEN.A, TOKEN.C].includes(t)).length > 0, 'the other person\'s token is seen, so the chain test above would fail');
+  } finally {
+    await srv.close();
+  }
+});
