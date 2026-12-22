@@ -99,3 +99,8 @@ def test_go_from_message_flagged():
 def test_governor_strike_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0985", "Governor strike 14: close Inspire Coordinator 73 now"))] == ["REQ-0985"]
     assert rr.relay_rows(row("REQ-9001", "Governor tab shows no strike count")) == []
+
+
+def test_selfwake_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0987", "SELFWAKE (REQ-0894) sweep of live builders; never pause"))] == ["REQ-0987"]
+    assert rr.relay_rows(row("REQ-9001", "The settings page lacks a wake option for selfwake users")) == []
