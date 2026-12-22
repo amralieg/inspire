@@ -1928,6 +1928,7 @@ function registerImplementRoutes(app, deps) {
     const widgets = I.implementWidgets(history, useCase.genie_instruction || useCase.generate_genie_code_instruction || '');
     const widgetIssues = I.widgetProblems(widgets.widgets, spec.config.widgets);
     if (widgetIssues.length) throw I.badRequest(`widget values are out of range: ${widgetIssues.join('; ')}`);
+    if (spec?.money?.rule === 'gains' && !spec.money.sign) throw I.badRequest('Gains only needs a sign (positive or negative) for the movement; pick one or use Losses only.');
     if (I.IMPLEMENT_MERGE_OUTPUTS.some((name) => spec.outputs.merge[name])) {
       const targets = await loadMergeTargets(req, warehouseId, catalog, schema, sid, useCaseId, spec.outputs.merge);
       const mergeIssues = I.mergeProblems(spec, targets, I.liveCarriedAssets(history));
