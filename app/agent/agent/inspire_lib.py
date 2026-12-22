@@ -71143,8 +71143,8 @@ class JobLauncher:
                 self._implement_grant("jobs", int(job_id), everyone, "CAN_VIEW")
             except Exception as error:
                 warnings.append(f"Sharing the job: {redact_error(error)[:300]}")
-        if principals or warnings or told:
-            done = f"shared with {inspire_plural(len(principals), 'principal')}" if principals else "shared with no one"
+        if everyone or warnings or told:
+            done = "shared with all workspace users" + (f" and {inspire_plural(len(principals), 'principal')}" if principals else "")
             self._implement_emit(uc_id, "Sharing", implement_compose(warnings) if warnings else "; ".join([done] + told),
                                  "ended_warning" if warnings else "ended_success", {"principals": principals})
         return warnings
