@@ -148,3 +148,7 @@ def classify_not_found(row):
     if row.get("status") != "NOT-FOUND":
         return "pass" if row.get("status") == "PASS" else row.get("status", "").lower()
     return "artefact" if row.get("wizard_open") else "defect"
+
+
+def passing_issues(results, viewports=("1440x900", "1280x800")):
+    return [i for i, seen in results.items() if all(seen.get(v) == "PASS" for v in viewports)]
