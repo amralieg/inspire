@@ -34,6 +34,7 @@ GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
 GATE_PY_SHARDS = 4
 GATE_RESUBMITS = 1
 GATE_STALL_S = 1500
+GATE_MAX_RUNS_ENV = "INSPIRE_CI_MAX_RUNS"
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
@@ -276,13 +277,22 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, n
         return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle, **kw)
 
 
+def spend_guard(job_count, env=os.environ):
+    cap = str(env.get(GATE_MAX_RUNS_ENV, "")).strip()
+    return "spend guard: %d runs exceed %s=%s" % (job_count, GATE_MAX_RUNS_ENV, cap) if cap.isdigit() and job_count > int(cap) else ""
+
+
 def _resubmit(r, apis, created):
     r["retries"] += 1
     r["run_id"], r["seen"] = submit(r["args"], apis[r["profile"]], created=created), None
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False, clock=time.monotonic):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False, clock=time.monotonic, env=os.environ):
     jobs, runs = gate_jobs(suites), []
+    refused = spend_guard(len(jobs), env)
+    if refused:
+        out(refused)
+        return 1
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-bundle"] if node_bundle else []))
