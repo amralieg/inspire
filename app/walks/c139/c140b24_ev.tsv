@@ -122,3 +122,15 @@ REQ-1211	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no pro
 REQ-1214	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
 REQ-1215	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
 REQ-1216	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
+REQ-401	CODED	e5c210f77	app/frontend/src/lib/feedMarkdown.js:5	Genie feed now renders markdown tables via remark-gfm; test req401FeedTable
+REQ-405	BLOCKED-RUN	733253049	app/installer/inspire_setup.py:2483	Installer lacks MANAGE on model service; refusal logs exact GRANT SQL for admin
+REQ-406	CODED	11efd99c6	app/frontend/src/components/PermissionRequired.jsx:133	Request access button shows on the Permission Required dialog
+REQ-407	CODED	1a6a6e12f	app/frontend/src/components/PermissionRequired.jsx:110	GRANT SQL copy to clipboard stays in the dialog
+REQ-409	BLOCKED-RUN	-	app/backend/server.js:510	Superseded: run-as-me token path replaced; nothing left to code, proven by walk
+REQ-436	CODED	918384740	app/frontend/src/components/ValueBox.jsx:36	Value box states (amount, estimated, per year) built; wizard in valueWizard/Steps.jsx
+REQ-438	CODED	918384740	app/frontend/src/components/ValueBox.jsx:36	Value box beside score box; How we got this number in ValueHow.jsx:34
+REQ-439	CODED	6744a3559	app/frontend/src/components/ValueTotalsPanel.jsx:169	Run and all-runs totals panel; per-card How view ValueHow.jsx:34 (dc2bebebf)
+REQ-440	CODED	ea62464fd	app/frontend/src/components/MvpValuePanel.jsx:24	Value wizard reused in MVP Measure step; mounted ImplementWizard.jsx:2297
+REQ-441	CODED	0dd4b29d8	app/frontend/src/components/ValueBulkBar.jsx:1	Bulk value toolbar for ticked cards; runner lib/valueBulk.js
+REQ-443	CODED	000e8f08c	app/frontend/src/lib/valueBulkRun.jsx:116	Background bulk value bar with progress and Open reopening the dialog
+REQ-444	CODED	0d14b50f5	app/frontend/src/lib/resultsView.js:16	Results opens on use cases view by default
