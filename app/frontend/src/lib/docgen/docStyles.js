@@ -2,7 +2,12 @@ import { DESIGNS, DESIGN_STYLES } from './designs/model.js';
 
 // FX-113 (REQ-503): the 8 document styles and 4 colour palettes from the approved wireframe (frame 2b).
 // `shape` and `deco` steer how docSvg draws each style (not only its colours).
-const HEX = /^#[0-9a-f]{6}$/i;
+export const brandHex = (text) => {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(text ?? '').trim());
+  if (!m) return '';
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1];
+  return `#${h}`.toLowerCase();
+};
 
 // REQ-525: the Light / Dark theme choice. Light is the style as designed. Dark keeps the style's shapes, font and accents on a dark page.
 export const DOC_THEMES = [{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }];
@@ -72,7 +77,7 @@ function resolveDesign(entry, paletteId, customHex, mode) {
   const d = DESIGN_STYLES.find((x) => x.id === entry.id); const design = DESIGNS[d.id];
   const palette = DOC_PALETTES.find((p) => p.id === paletteId) || DOC_PALETTES[0];
   const tokens = { ...design.themes[mode === 'dark' ? 'dark' : 'light'] };
-  const brand = typeof customHex === 'string' && HEX.test(customHex.trim()) ? customHex.trim() : (paletteId && palette.id !== 'databricks' ? palette.colors[0] : '');
+  const brand = brandHex(customHex) || (paletteId && palette.id !== 'databricks' ? palette.colors[0] : '');
   if (brand) {
     const old = { ...tokens };
     for (const { token, on } of d.primary) tokens[token] = fit(brand, on.map((k) => tokens[k]));
@@ -94,7 +99,7 @@ export function resolveTheme(styleId, paletteId, customHex, mode = 'light') {
   if (style.design) return resolveDesign(style, paletteId, customHex, mode);
   const palette = DOC_PALETTES.find((p) => p.id === paletteId) || DOC_PALETTES[0];
   let accents = paletteId && palette.id !== 'databricks' ? [...palette.colors] : [...style.accents];
-  if (typeof customHex === 'string' && HEX.test(customHex.trim())) accents = [customHex.trim(), ...accents.slice(0, 2)];
+  if (brandHex(customHex)) accents = [brandHex(customHex), ...accents.slice(0, 2)];
   if (mode !== 'dark') return { ...style, paletteId: palette.id, accents, mode: 'light' };
   const base = isDarkStyle(style) ? { bg: style.bg, surface: style.surface, ink: style.ink, muted: style.muted } : DARK_BASE;
   const behind = [base.bg, base.surface];
