@@ -80,3 +80,12 @@ def replace_on_budget(builders):
             n = int(name[len(stem):] or 1) + 1
             out.append({"close": name, "replace_with": f"{stem}{n}", "reuse": ["install", "seed"]})
     return out
+
+
+def carry_over(builders):
+    out = {}
+    for plan in replace_on_budget(builders):
+        b = next(x for x in builders if x["id"] == plan["close"])
+        done = list(b.get("passed", []))
+        out[plan["replace_with"]] = {"skip": done, "todo": [r for r in b.get("all", []) if r not in done]}
+    return out
