@@ -161,6 +161,12 @@ def selfwake5_done_unproven(r):
     return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
 
 
+@rule("REQ-1077")
+def heartbeat3_done_unproven(r):
+    """a closed heartbeat row carries the commit of its beat"""
+    return (r['title'].strip(' "()').upper().endswith('HEARTBEAT') or 'HEARTBEAT' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
