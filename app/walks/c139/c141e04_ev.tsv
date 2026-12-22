@@ -134,3 +134,15 @@ REQ-0993	CODED	776cca884	app/scripts/coord_conduct_check.py:76	Check flags ticks
 REQ-0994	CODED	f8d3986e4	app/scripts/coord_conduct_check.py:79	Check flags granted asks not marked done
 REQ-0996	CODED	eb097e95d	app/scripts/coord_conduct_check.py:82	Check flags done asks still in amr-asks script
 REQ-0997	CODED	8d8bd90e4	app/scripts/coord_conduct_check.py:85	Check flags brief steps parked for Amr to run
+REQ-1302	CODED	5b3c52aeb	app/scripts/coord_conduct_check.py:88	Check flags done reports with commit but no CI result
+REQ-1305	CODED	f709fb46e	app/scripts/coord_conduct_check.py:91	Check flags reports naming an unfixed script fault
+REQ-1308	CODED	8eb5777e0	app/scripts/coord_conduct_check.py:94	Check flags waiting reports lacking a run id
+REQ-1309	CODED	0c1fdfbd8	app/scripts/coord_conduct_check.py:97	Check flags waiting relays lacking build or install id
+REQ-1311	CODED	3e793c3d6	app/scripts/coord_conduct_check.py:100	Check flags defects without rows and unlisted cleanup
+REQ-1312	CODED	edaad4751	app/scripts/coord_conduct_check.py:104	Check flags free slots and backlog with no refill
+REQ-1313	CODED	5185619b9	app/scripts/coord_conduct_check.py:107	Check flags unclosed ordered coordinators and unreported merge CI
+REQ-1323	CODED	156350eaf	app/scripts/coord_conduct_check.py:115	Check flags hand off missing successor, archives or relays
+REQ-1327	CODED	f288f1303	app/scripts/coord_conduct_check.py:118	Check flags blocked relays lacking cause or recipient
+REQ-1328	CODED	f288f1303	app/scripts/coord_conduct_check.py:121	Check flags waiting relays not sent to a coordinator
+REQ-1329	CODED	dc34f17f7	app/scripts/coord_conduct_check.py:124	Check flags waiting relays lacking a timestamp
+REQ-1330	CODED	52fe4b86d	app/scripts/coord_conduct_check.py:127	Check flags relayed fixes lacking a CI result
