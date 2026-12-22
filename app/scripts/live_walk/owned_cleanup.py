@@ -73,7 +73,12 @@ def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=pr
     finally:
         if not existed and exists(name) and (failed or not keep_on_success):
             record(ledger, name)
-            run([name], owned_names(ledger), delete, True, log)
+            try:
+                run([name], owned_names(ledger), delete, True, log)
+            except Exception as err:
+                if not failed:
+                    raise
+                log(f"  cleanup of {name} failed, the walk failure stands: {err}")
 
 
 def main(argv=None):
