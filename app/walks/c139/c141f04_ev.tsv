@@ -24,3 +24,4 @@ REQ-083	PRESENT	e437b48f1	app/agent/agent/inspire_lib.py:71755 (_implement_princ
 REQ-0934	BLOCKED	-	-	-	no product code: the ask is a coordinator heartbeat beat (REQ-800 run id, REQ-608 status, SHA, builders), recorded DONE by C73	-	SELFCHECK REQ-0934 blocked: process ask, no code path
 REQ-0941	BLOCKED	-	-	-	no product code: a coordinator SELFWAKE sweep record, DONE by C73	-	SELFCHECK REQ-0941 blocked: process row, no code path
 REQ-0976	BLOCKED	-	-	-	no product code: fold a grant step into the coordinator amr-asks script, recorded DONE	-	SELFCHECK REQ-0976 blocked: process ask, no code path
+REQ-0985	BLOCKED	-	-	-	no product code: close a coordinator session after rollover, recorded DONE	-	SELFCHECK REQ-0985 blocked: process ask, no code path
