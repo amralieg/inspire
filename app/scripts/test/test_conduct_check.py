@@ -46,3 +46,14 @@ class ConductCheck(unittest.TestCase):
 
     def test_req0935_a_merged_green_lane_passes(self):
         self.assertEqual(check({"now": NOW, "lanes": [{"name": "fixgen", "ci": "green", "merged": True}]}), [])
+
+    def test_req0936_a_lane_past_its_deadline_unmerged_without_a_blocker_is_flagged(self):
+        beat = {"now": "2026-12-14T11:30:00Z", "lanes": [{"name": "infographic", "ci": "red", "merged": False, "due": "2026-12-14T11:30:00Z"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("infographic", check(beat)[0])
+
+    def test_req0936_merged_blocked_or_early_lanes_pass(self):
+        lanes = [{"name": "a", "merged": True, "due": "2026-12-14T11:00:00Z"},
+                 {"name": "b", "merged": False, "blocker": "CI queue", "due": "2026-12-14T11:00:00Z"},
+                 {"name": "c", "merged": False, "due": "2026-12-14T12:00:00Z"}]
+        self.assertEqual(check({"now": "2026-12-14T11:30:00Z", "lanes": lanes}), [])

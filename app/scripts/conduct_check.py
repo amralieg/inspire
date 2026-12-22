@@ -32,7 +32,13 @@ def green_not_merged(beat):
     return [f"REQ-0935 lane {l['name']} is green and not merged" for l in beat.get("lanes", []) if l.get("ci") == "green" and not l.get("merged")]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged]
+def lane_past_deadline(beat):
+    now = when(beat["now"])
+    return [f"REQ-0936 lane {l['name']} is past {l['due']}, not merged, no blocker named"
+            for l in beat.get("lanes", []) if l.get("due") and when(l["due"]) <= now and not l.get("merged") and not str(l.get("blocker", "")).strip()]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline]
 
 
 def check(beat):
