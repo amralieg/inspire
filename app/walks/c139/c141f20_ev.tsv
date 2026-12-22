@@ -1,2 +1,2 @@
-REQ-444	BLOCKED-RUN	-	app/frontend/src/lib/resultsView.js:2	later owner asks REQ-568, REQ-1550 replaced Assets page with Overview tabs; restoring reverses them
-REQ-780	BLOCKED-RUN	-	app/backend/test/req507ValueProjection.test.js:37	ROI card already removed by 641956d3c; roi_3y field pinned by decided REQ-507 test
+REQ-444	BLOCKED-RUN	-	app/frontend/src/lib/resultsView.js:2	later owner asks REQ-568, REQ-1550 replaced Assets page with Overview tabs; restoring reverses them; D-G46-8 audit: no commit, checks a-d not met, no SELFCHECK
+REQ-780	BLOCKED-RUN	-	app/backend/test/req507ValueProjection.test.js:37	ROI card already removed by 641956d3c; roi_3y field pinned by decided REQ-507 test; D-G46-8 audit: no commit, checks a-d not met, no SELFCHECK
