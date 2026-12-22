@@ -30,3 +30,4 @@ REQ-123	PRESENT	fee3f9fd09	app/backend/lib/sourceAccess.js:233-251 (caller app/b
 REQ-1321	BLOCKED	-	-	-	-	-	no product defect: ask is a coordinator REFILL/CI-state conduct instruction (keep 14 live), no code clause; row DONE in ledger; not in RC2 scope
 REQ-1326	BLOCKED	-	-	-	-	-	no product defect: ask is a governor refill/report instruction (merge8 CI, fixmerge6), conduct with no code clause; not in RC2 scope
 REQ-1351	BLOCKED	-	-	-	-	-	no product defect: ask is a governor conduct instruction (refill to 14, explain readiness failures, close session, reply ETA), no code clause; row DONE; not in RC2 scope
+REQ-1355	BLOCKED	-	-	-	-	-	no product defect: ask is a governor session-hygiene instruction (adopt/close idle walks, send ETA), no code clause; row DONE; not in RC2 scope
