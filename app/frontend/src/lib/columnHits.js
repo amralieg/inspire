@@ -26,3 +26,7 @@ export const COLLAPSED_HEAD = '<..>';
 export function nameParts(table, column, collapsed) {
   return { head: collapsed ? COLLAPSED_HEAD : prefixOf(table), table: table.split('.').pop(), column };
 }
+export const dottedName = (table, column, collapsed) => {
+  const { head, table: leaf } = nameParts(table, column, collapsed);
+  return [prefixOf(table) && head, leaf, column].filter(Boolean).join('.');
+};

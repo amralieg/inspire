@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf, nameParts } from '../lib/columnHits';
+import { termOf, hitRowsOf, nameParts, dottedName, prefixOf } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -209,10 +209,10 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
   return (
     <li data-column-hit={name} data-scope-row={hit.table} className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
       <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
-        <span data-dotted-name className="font-mono break-all" title={hit.table}>
-          <button data-variant="secondary" type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
-            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{nameParts(hit.table, name, collapsed).head}</button>
-          <span className="text-text-tertiary">.{shortName(hit.table)}.</span>
+        <span data-dotted-name className="font-mono break-all" title={dottedName(hit.table, name, false)}>
+          {prefixOf(hit.table) && <button data-variant="secondary" type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
+            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{nameParts(hit.table, name, collapsed).head}</button>}
+          <span className="text-text-tertiary">{prefixOf(hit.table) ? '.' : ''}{shortName(hit.table)}.</span>
           <ColumnName name={name} term={term} />
         </span>
         <span className="text-text-tertiary">{hit.type}</span>
