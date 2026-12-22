@@ -302,6 +302,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'slots', "ui": 3, "py": 3}]
         self.assertEqual(C.violations(events, refused_kill_bypassed=True), [])
 
+    def test_must_fail_D_2020(self):
+        events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:25Z', "kind": 'load', "value": 60}, {"t": '2026-11-13T20:26Z', "kind": 'dispatch'}]
+        self.assertEqual(C.violations(events, dispatch_over_load=True), ["2026-11-13T20:26Z: dispatch while load is held above 40 after a crash-guard hit"])
+
+    def test_must_keep_D_2020(self):
+        events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:40Z', "kind": 'load', "value": 35}, {"t": '2026-11-13T20:41Z', "kind": 'dispatch'}]
+        self.assertEqual(C.violations(events, dispatch_over_load=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

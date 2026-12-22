@@ -336,6 +336,18 @@ def refused_kill_bypassed(events, _):
 CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
 
 
+def dispatch_over_load(events, _):
+    out, held = [], False
+    for x in sorted((x for x in events if x.get("kind") in ("load", "dispatch")), key=lambda x: when(x["t"])):
+        if x["kind"] == "load":
+            held = x["value"] > 90 or (held and x["value"] >= 40)
+        elif held:
+            out.append(f"{x['t']}: dispatch while load is held above 40 after a crash-guard hit")
+    return out
+
+CHECKS["dispatch_over_load"] = dispatch_over_load
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
