@@ -379,8 +379,43 @@ def kinds_totals(rows, kinds):
             f"open issues by severity: {open_by}, unlabelled {unlabelled}.\n")
 
 
-def build(ledger_text, rc2, handoff, kinds=None):
-    """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns."""
+PRE_TRACKING = "pre-tracking"
+TIME_COLS = ("Started (UTC)", "Coded (UTC)")
+
+
+def read_times(path):
+    """D-G44-2: read the times sidecar, lines "<id>\t<started_utc>\t<coded_utc>", into {id: (started, coded)}."""
+    times = {}
+    for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+        cells = line.split("\t")
+        if len(cells) >= 3 and cells[0].strip():
+            times[cells[0].strip()] = (cells[1].strip(), cells[2].strip())
+    return times
+
+
+def time_cells(req, times):
+    started, coded = times.get(req, (PRE_TRACKING, "-"))
+    return [started or PRE_TRACKING, coded or "-"]
+
+
+def time_failures(ledger_text):
+    """D-G44-2: when the table declares the Started and Coded columns, one message per row whose cell in either is empty."""
+    header = next((l for l in ledger_text.splitlines() if l.startswith("| REQ |")), "")
+    names = [c.strip() for c in header.strip("| ").split(" | ")]
+    if not all(c in names for c in TIME_COLS):
+        return []
+    idx = [names.index(c) for c in TIME_COLS]
+    bad = []
+    for line in ledger_text.splitlines():
+        if re.match(r"^\| (REQ|D)-", line):
+            cells = line[2:-2].split(" | ")
+            if len(cells) != len(names) or any(not cells[i].strip() for i in idx):
+                bad.append(f"{cells[0]}: missing started_utc or coded_utc")
+    return bad
+
+
+def build(ledger_text, rc2, handoff, kinds=None, times=None):
+    """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns; with times (read_times), Started and Coded columns."""
     counts, rows = {}, []
     for line in ledger_text.splitlines():
         if not re.match(r"^\| (REQ|D)-", line):
@@ -438,11 +473,12 @@ def build(ledger_text, rc2, handoff, kinds=None):
     out.append("## Ledger\n")
     out.append("Rows from the working copy, in the order they were recorded. The second block is the coordinator's later section, "
                "which records builder and tester findings. In that block the Asked column holds the source and time that were recorded.\n")
-    cols = ["REQ", "Asked (UTC)", "Ask", "State", "Lane / branch", "Evidence", "Live acceptance check", "Release", "Walk"] + (["Kind", "Severity"] if kinds is not None else [])
+    cols = ["REQ", "Asked (UTC)", "Ask", "State", "Lane / branch", "Evidence", "Live acceptance check", "Release", "Walk"] + (["Kind", "Severity"] if kinds is not None else []) + (list(TIME_COLS) if times is not None else [])
     header = "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols)
     out.append(header)
     for req, c, release in rows:
         extra = "".join(f" {x} |" for x in kind_cells(req, kinds, counts)) if kinds is not None else ""
+        extra += "".join(f" {x} |" for x in time_cells(req, times)) if times is not None else ""
         out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} | {(walk_of(c[5]) or ('',))[0]} |{extra}")
     out.append("")
     return "\n".join(out), counts
@@ -453,6 +489,7 @@ def main(argv=None):
     ap.add_argument("--ledger", help="path to the coordinator's working copy of the ledger")
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
+    ap.add_argument("--times", help="optional times sidecar (tsv: id, started_utc, coded_utc): adds Started (UTC) and Coded (UTC) columns; unknown start reads pre-tracking, unknown coded reads -")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
@@ -474,6 +511,7 @@ def main(argv=None):
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in time_failures(published)]
         for line in bad:
             print(line)
         return 1 if bad else 0
@@ -485,7 +523,7 @@ def main(argv=None):
         ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before publishing")
     rc2, handoff = read_scope(args.scope)
     text = pathlib.Path(args.ledger).read_text(encoding="utf-8")
-    markdown, counts = build(text, rc2, handoff, read_kinds(args.kinds) if args.kinds else None)
+    markdown, counts = build(text, rc2, handoff, read_kinds(args.kinds) if args.kinds else None, read_times(args.times) if args.times else None)
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(markdown, encoding="utf-8")

@@ -53,3 +53,25 @@ def test_kinds_drive_the_token():
     kinds = {"REQ-1": ("issue", "High", "closed"), "REQ-2": ("issue", "Low", "closed"), "REQ-3": ("feature", "-", "open"),
              "REQ-4": ("issue", "High", "open"), "REQ-5": ("issue", "Low", "closed"), "REQ-6": ("issue", "High", "open")}
     assert [state_of(r) for r in build_rows(rows, kinds)] == ["DONE", "OUT", "OPEN", "BLOCKED", "SUPERSEDED", "OPEN"]
+
+
+TIMES_HEAD = "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check | Release | Walk | Started (UTC) | Coded (UTC) |\n|---|---|---|---|---|---|---|---|---|---|---|\n"
+
+
+def test_missing_started_or_coded_fails_check(tmp_path, monkeypatch):  # D-G44-2 must-fail
+    out = tmp_path / "ledger.md"
+    out.write_text(TIMES_HEAD + "| REQ-1 | 11-10 | ask | OPEN |  | ev | check | RC2 |  |  | - |\n", encoding="utf-8")
+    monkeypatch.setattr(lp, "OUT", out)
+    assert len(lp.time_failures(out.read_text(encoding="utf-8"))) == 1
+    assert lp.main(["--check", "--out", str(out)]) == 1
+
+
+def test_times_columns_published_and_pass_check(tmp_path, monkeypatch):  # D-G44-2 must-keep
+    md, _ = lp.build(HEAD + "| REQ-1 | 11-10 | ask | OPEN |  | ev | check |\n| REQ-2 | 11-10 | ask | OPEN |  | ev | check |\n", set(), set(), None, {"REQ-1": ("2026-12-22T01:00:00Z", "2026-12-22T02:00:00Z")})
+    rows = [l[2:-2].split(" | ") for l in md.splitlines() if l.startswith("| REQ-")]
+    assert [r[-2:] for r in rows] == [["2026-12-22T01:00:00Z", "2026-12-22T02:00:00Z"], ["pre-tracking", "-"]]
+    out = tmp_path / "ledger.md"
+    out.write_text(md, encoding="utf-8")
+    monkeypatch.setattr(lp, "OUT", out)
+    assert lp.time_failures(md) == []
+    assert lp.main(["--check", "--out", str(out)]) == 0
