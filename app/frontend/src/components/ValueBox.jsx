@@ -112,7 +112,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     );
   }
   if (m.state === 'none') {
-    if (!canCalculate || readOnly) return null;
+    if (!canCalculate || readOnly) return <div data-value-box="" data-value-box-state="none" className={`${SZ} border-border bg-bg-subtle text-text-secondary`}><span className="px-2 text-caption">No value yet</span></div>;
     const button = (
       <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${OUTLINE}`}>
