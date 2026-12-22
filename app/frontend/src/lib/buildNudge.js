@@ -1,0 +1,1 @@
+export const buildNudge = (appCount, useCaseCount, target = 3) => (appCount >= target && useCaseCount >= target ? null : { text: appCount < target ? 'Build another app from your use cases' : 'Add more use cases', remaining: Math.max(target - appCount, target - useCaseCount) });
