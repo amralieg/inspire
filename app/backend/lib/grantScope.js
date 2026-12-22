@@ -22,7 +22,14 @@ function coarseGrants(statements, { wholeCatalogs = [] } = {}) {
   const whole = new Set((wholeCatalogs || []).map((c) => String(c || '').replace(/`/g, '').trim().toLowerCase()).filter(Boolean));
   const out = new Map();
   const put = (key, text) => { if (!out.has(key)) out.set(key, text); };
-  for (const raw of Array.isArray(statements) ? statements : []) {
+  const single = (statement) => {
+    const hit = GRANT_RE.exec(statement);
+    if (!hit || !hit[1].includes(',')) return [statement];
+    const list = hit[1].split(',').map((p) => p.trim()).filter(Boolean);
+    if (!list.every((p) => READ.has(p.toUpperCase().replace(/\s+/g, '_')))) return [statement];
+    return list.map((p) => `GRANT ${p} ON ${hit[2]} ${hit[3]} TO ${hit[4]}`);
+  };
+  for (const raw of (Array.isArray(statements) ? statements : []).flatMap((r) => single(String(r || '').trim()))) {
     const statement = String(raw || '').trim();
     if (!statement) continue;
     const hit = GRANT_RE.exec(statement);
