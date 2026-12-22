@@ -126,6 +126,7 @@ import {
   storageChecking,
   appBackendOf,
   appStorageText,
+  appStorageNote,
   sentSpec,
   editedWidgets,
   withFirstRunSaved,
@@ -1606,6 +1607,7 @@ export default function ImplementWizard({
     settings: settingsList.length ? counted(settingsList.length, 'setting') : '',
     dropped: dropped.filter((d) => !spec.outputs[d.id]),
     storage: appStorageText(spec, lakebase),
+    storageNote: appStorageNote(spec, lakebase),
   });
   const hiddenRow = (row) => !steps.some((x) => x.id === row.step);
   // A row of a step Standard does not show: its blocking errors, named on the row, from the same step in Advanced.
@@ -2319,6 +2321,7 @@ export default function ImplementWizard({
                       : (row.step !== SUMMARY_STEP.id || row.part) && <button data-variant="secondary" type="button" data-picked-change={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label}`} onClick={() => changeStep(row.step, row.part)}>Change</button>}
                     </dd>
+                    {row.note && <dd data-picked-note="" className="sm:col-start-2 sm:col-span-2 -mt-1 text-text-tertiary break-words">{row.note}</dd>}
                   </div>
                 ))}
               </dl>

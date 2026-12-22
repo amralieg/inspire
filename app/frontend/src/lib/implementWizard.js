@@ -277,6 +277,13 @@ export function appStorageText(spec, offer) {
   return backend === 'lakebase' ? 'Fast pages (Lakebase)' : `Delta, because ${why}`;
 }
 
+export const FAST_PAGES_WHY = 'Recommended and the default: go/inspire keeps a fast copy of the tables in Lakebase, so pages open at once; Delta, read through the SQL warehouse, is used only when Lakebase cannot be';
+
+export function appStorageNote(spec, offer) {
+  const { backend, checking } = appStorageOf(spec, offer);
+  return backend === 'lakebase' && !checking ? FAST_PAGES_WHY : '';
+}
+
 // REQ-528b: true while the Lakebase check has not answered and the App could still use it. Build waits; no spec carries a backend decided by a pending check.
 export function storageChecking(spec, offer) {
   return appStorageOf(spec, offer).checking === true;
@@ -2767,7 +2774,7 @@ export function pickedSummary(spec, sourceTables = [], more = {}) {
     ...(principals.length ? [row('sharing', 'delivery', 'Shared with', principals.join(', '))] : []),
     ...(app ? [row('app', 'where', OUTPUT_LABELS.app, joined ? `Joins ${outputs.merge.app}`
       : [placement?.label, outputs.app_name].filter(Boolean).join(': ') || 'not placed yet')] : []),
-    ...(app && more.storage ? [row('app_storage', SUMMARY_STEP.id, 'App storage', more.storage)] : []),
+    ...(app && more.storage ? [{ ...row('app_storage', SUMMARY_STEP.id, 'App storage', more.storage), ...(more.storageNote ? { note: more.storageNote } : {}) }] : []),
     ...(app && !joined ? [
       row('app_access', 'where', 'App access', APP_ACCESS_CHOICES.find((c) => c.id === outputs.app_access)?.label || 'not picked yet'),
       row('app_features', 'features', 'App features', APP_OPTIONS.filter((o) => outputs.app_options?.[o.id] && appOptionShown(spec, o.id)).map((o) => o.label).join(', ') || 'none'),
