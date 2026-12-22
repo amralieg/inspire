@@ -1278,7 +1278,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     : `You changed the profile ${loadedProfile.name}. Start run asks whether to save these settings.`}
                 </p>
               )}
-              {profilesError && <PlainMessage text={profilesError} role="alert" data-launch-profile-error="" className="mt-2 text-xs text-error-fg" />}
+              {profilesError && <PlainMessage text={profilesError} role="status" data-launch-profile-error="" className="mt-2 text-xs text-text-secondary" />}
             </Field>
   );
   const ucField = (
