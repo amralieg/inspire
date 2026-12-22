@@ -5673,13 +5673,17 @@ def data_filter_cell(filters, column, limit=DATA_FILTER_VALUE_LIMIT, words=None)
         if name.casefold() != column.casefold():
             continue
         if op in DATA_FILTER_RANGES:
-            parts.append((table, data_filter_range_text(op, values)))
+            bound = data_filter_range_text(op, values)
+            if parts and parts[-1][0] == table and parts[-1][2]:
+                parts[-1] = (table, f"{parts[-1][1]} and {bound}", True)
+            else:
+                parts.append((table, bound, True))
             continue
         more = words["more"].replace("{count}", str(len(values) - limit)) if len(values) > limit else ""
         shown = ", ".join(values[:limit]) + (f" {more}" if more else "")
-        parts.append((table, words["except"].replace("{values}", shown) if op in DATA_FILTER_EXCEPTS else shown))
+        parts.append((table, words["except"].replace("{values}", shown) if op in DATA_FILTER_EXCEPTS else shown, False))
     if len(parts) > 1:
-        return "; ".join(f"{table.split('.')[-1]}: {text}" for table, text in parts)
+        return "; ".join(f"{table.split('.')[-1]}: {text}" for table, text, _bound in parts)
     return parts[0][1] if parts else ""
 
 def data_filter_line(filters, words=None) -> str:
