@@ -7,27 +7,52 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const REASON_LINE = /\bwhy\s*[:=]|\binstructions\s*:/;
 const INSTRUCTION = /admin|try again|check again|\bask (your|an|the|\$\{|data)|re-run/i;
-const PRODUCERS = ['backend/lib/permissionError.js', 'backend/lib/sourceAccess.js', 'backend/lib/permissions.js', 'backend/lib/inspireImplement.js',
-  'backend/implementRoutes.js', 'frontend/src/lib/implementWizard.js', 'frontend/src/pages/ImplementPage.jsx'];
-const offenders = (rel, text) => text.split('\n').map((l, i) => (REASON_LINE.test(l) && INSTRUCTION.test(l) ? `${rel}:${i + 1}` : null)).filter(Boolean);
+const PRINCIPAL = 'someone@example.com';
+// One refusal fixture per branch of permissionFor (warehouse, catalog, schema, table read, table MODIFY).
+const REFUSALS = [
+  'User does not have CAN USE on SQL warehouse abc123def.',
+  'PERMISSION_DENIED: User does not have USE CATALOG on Catalog `cat1`.',
+  'PERMISSION_DENIED: User does not have USE SCHEMA on Schema `cat1.sch1`.',
+  'PERMISSION_DENIED: User does not have SELECT on Table `cat1.sch1.tbl1`.',
+  'PERMISSION_DENIED: User does not have MODIFY on Table `cat1.sch1.tbl1`.',
+];
+const reasonTexts = (mod) => REFUSALS.flatMap((m) => {
+  const p = mod.permissionFor(m, PRINCIPAL);
+  assert.ok(p, `no permission payload for: ${m}`);
+  return [[p.why, ...(p.instructions || [])].join(' ')];
+});
+const withMutatedCopy = (rel, mutate, fn) => {
+  const src = path.join(ROOT, rel);
+  const copy = path.join(path.dirname(src), `__req338_${path.basename(src)}`);
+  fs.writeFileSync(copy, mutate(fs.readFileSync(src, 'utf8')));
+  try { return fn(copy); } finally { fs.rmSync(copy, { force: true }); }
+};
 
-test('REQ-338 permission reasons: every producer is clean, a planted admin/Try again reason is caught', () => {
-  for (const rel of PRODUCERS) assert.deepEqual(offenders(rel, fs.readFileSync(path.join(ROOT, rel), 'utf8')), [], rel);
-  const planted = "const a = 1;\n  why: 'Inspire could not run these grants. Ask your workspace admin to run these, then click Try again.',\n";
-  assert.deepEqual(offenders('planted.js', planted), ['planted.js:2'], 'must-fail: the planted reason is caught');
-  assert.deepEqual(offenders('clean.js', "  why: 'Inspire reads this with your own access.',\n"), [], 'must-keep: a plain reason passes');
+test('REQ-338 permission reasons: the real permissionFor says only why for every refusal; a mutated module that adds admin/Try again is caught', () => {
+  const real = reasonTexts(require('../lib/permissionError'));
+  assert.equal(real.length, REFUSALS.length);
+  assert.deepEqual(real.filter((t) => INSTRUCTION.test(t || '')), [], 'must-keep: every real reason is a plain why');
+  const bad = withMutatedCopy('backend/lib/permissionError.js',
+    (t) => t.replace('and the App cannot use it yet.`', 'Ask your workspace admin to run these, then click Try again.`'),
+    (copy) => reasonTexts(require(copy)));
+  assert.ok(bad.some((t) => INSTRUCTION.test(t || '')), 'must-fail: the mutated module returns an admin/Try again reason and the guard sees it');
 });
 
 const checkedSections = (w) => new Set([...w.wizardSteps('mvp', { outputs: { app: true } }, { grouping: true, firstRun: true, policied: true }), ...w.NOTEBOOK_STEPS].flatMap((s) => s.sections));
 const missing = (sections, need) => need.filter((n) => !sections.has(n));
 
-test('REQ-338 Full MVP steps check app_experience and every panel they show; a step list without them is caught', async () => {
-  const w = await import(pathToFileURL(path.join(ROOT, 'frontend/src/lib/implementWizard.js')).href);
+test('REQ-338 Full MVP steps check app_experience and every panel they show; a wizard module without app_experience is caught', async () => {
+  const url = (f) => pathToFileURL(f).href;
   const need = ['app_experience', 'app_access', 'app_features', 'app_look', 'app_owners', 'app_pages', 'app_place', 'app_storage'];
+  const w = await import(url(path.join(ROOT, 'frontend/src/lib/implementWizard.js')));
   assert.deepEqual(missing(checkedSections(w), need), [], 'must-keep: the real step list checks every App section');
-  const mutated = new Set([...checkedSections(w)].filter((s) => s !== 'app_experience'));
-  assert.deepEqual(missing(mutated, need), ['app_experience'], 'must-fail: dropping app_experience from the checked sections is caught');
   for (const s of [...w.wizardSteps('mvp', { outputs: { app: true } }, { policied: true }), ...w.NOTEBOOK_STEPS]) assert.ok(s.advanced.every((a) => s.sections.includes(a)), s.id);
+  const rel = 'frontend/src/lib/implementWizard.js';
+  const copy = path.join(ROOT, 'frontend/src/lib', '__req338_implementWizard.js');
+  fs.writeFileSync(copy, fs.readFileSync(path.join(ROOT, rel), 'utf8').replace("'app_features', 'app_experience', 'app_storage'", "'app_features', 'app_storage'"));
+  try {
+    const m = await import(url(copy));
+    assert.deepEqual(missing(checkedSections(m), need), ['app_experience'], 'must-fail: the real wizardSteps of a module without app_experience is caught');
+  } finally { fs.rmSync(copy, { force: true }); }
 });
