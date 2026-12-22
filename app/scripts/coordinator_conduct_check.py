@@ -162,6 +162,13 @@ def briefs_held_while_short(state):
     return []
 
 
+def waiting_not_relayed_to_successor(state):
+    successor = state.get('successor')
+    if not successor:
+        return []
+    return [f"{r.get('id')} WAITING report not relayed to {successor}" for r in state.get('waiting_reports', []) if r.get('relayed_to') != successor]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -225,6 +232,8 @@ def main(argv=None):
         bad += [f'REQ-1270 {v}' for v in rollover_unreceived(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1274 {v}' for v in briefs_held_while_short(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1274 {v}' for v in waiting_not_relayed_to_successor(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

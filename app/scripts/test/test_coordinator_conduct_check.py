@@ -239,3 +239,14 @@ class Held1274(unittest.TestCase):
 
     def test_full_roster_with_held_briefs_passes(self):
         self.assertEqual(cli({'live_builders': 14, 'briefs_held_on_runs': 6})[0], 0)
+
+
+class Successor1274(unittest.TestCase):
+    def test_waiting_report_not_relayed_to_the_successor_is_flagged(self):
+        code, out = cli({'successor': 'C85', 'waiting_reports': [{'id': 'fix800e', 'kind': 'fix', 'relayed_to': 'C84'}, {'id': 'fix801', 'kind': 'fix', 'relayed_to': 'C85'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1274 fix800e WAITING report not relayed to C85', out)
+        self.assertNotIn('fix801', out)
+
+    def test_relayed_to_the_successor_passes(self):
+        self.assertEqual(cli({'successor': 'C85', 'waiting_reports': [{'id': 'fix800e', 'kind': 'fix', 'relayed_to': 'C85'}]})[0], 0)
