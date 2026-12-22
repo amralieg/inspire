@@ -7,3 +7,7 @@ def explain_target(action):
 
 def request_access_plan(api_allows):
     return {"shown": True, "mode": "send" if api_allows else "open_form_new_tab", "copy_sql": "advanced"}
+
+
+def run_identity(install_mode, installer, starter):
+    return {"run_as": installer if install_mode == "schema" else starter, "any_app_user_may_start": install_mode == "schema"}
