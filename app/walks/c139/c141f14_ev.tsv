@@ -1,12 +1,12 @@
-REQ-1079	CODED	987b8bbed9b3be5118967c9fee7590d52b1fcb48	app/scripts/conduct_check.py:215	selfwake_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1082	CODED	c8e72ec0b973a0215b40e05c4bfeb14e94cf420b	app/scripts/conduct_check.py:227	handshake_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1083	CODED	814ce70d7444fcb6b78fe20fc624b014b08eaf13	app/scripts/conduct_check.py:237	go_ack_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1104	CODED	66dc06d412098d34e04d2d4ca41796f7bb9e92c1	app/scripts/conduct_check.py:242	stall_message_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1115	CODED	8add8200405b2f26ac5359bd0f5eeed4682d748c	app/scripts/conduct_check.py:252	handover_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1118	CODED	ee854f47c789c4c0f3c8e0d7ba77b8a46828561b	app/scripts/conduct_check.py:261	stallcheck_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1140	CODED	3330a7b85514178551fc519b16c56edd8b2a8cfc	app/scripts/conduct_check.py:272	refill_reply_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1143	CODED	d46f151d118fbce734a021231b3ec6de91398d07	app/scripts/conduct_check.py:279	stallcheck_handover_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1144	CODED	6cdb12c41b4f68954cceba62160c913e9340ea52	app/scripts/conduct_check.py:292	resume_post_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1145	CODED	d2e979a5147277f5b85251acdbe0f748571f1a14	app/scripts/conduct_check.py:302	refill_first_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1185	CODED	49159cc0b999fbe135684ed2d1d93b10370f1b3b	app/scripts/conduct_check.py:307	go_orders_gaps enforcement, fail-first unittest, library-only no CLI
-REQ-1186	CODED	21222b197997a2b26591d8aae0bb66c6ab890744	app/scripts/conduct_check.py:320	checkpoint_post_gaps enforcement, fail-first unittest, library-only no CLI
+SKIP REQ-1079 Very Low deferred D-G46-7
+SKIP REQ-1082 Very Low deferred D-G46-7
+SKIP REQ-1083 Very Low deferred D-G46-7
+SKIP REQ-1104 Very Low deferred D-G46-7
+SKIP REQ-1115 Very Low deferred D-G46-7
+SKIP REQ-1118 Very Low deferred D-G46-7
+SKIP REQ-1140 Very Low deferred D-G46-7
+SKIP REQ-1143 Very Low deferred D-G46-7
+SKIP REQ-1144 Very Low deferred D-G46-7
+SKIP REQ-1145 Very Low deferred D-G46-7
+SKIP REQ-1185 Very Low deferred D-G46-7
+SKIP REQ-1186 Very Low deferred D-G46-7
