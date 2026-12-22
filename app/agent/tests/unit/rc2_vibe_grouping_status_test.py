@@ -11,6 +11,7 @@ from v152_mvp_vibe_test import _llm, _vibe
 
 GLOBAL = "Use Global grouping: fit one model for all groups, not one per group."
 PLANNED = "paymentMethod"
+COLUMNS = ["paymentMethod", "product", "region"]
 MISSED = [{"n": 1, "requirement": GLOBAL, "status": "not_met", "part": "", "where": "", "evidence": "the grouping control defaults to paymentMethod",
            "rounds": 3}]
 
@@ -29,7 +30,7 @@ def _grouped(previous, text, grouping=PLANNED):
     ("Grouping by paymentMethod.", ["paymentMethod"]),
 ], ids=["global", "no_grouping", "grouping_all", "grouping_colon", "group_by_leading", "grouping_by"])
 def test_a_vibe_that_names_the_grouping_gives_it(agent_ns, text, expected):
-    assert agent_ns["implement_vibe_grouping"]([text]) == expected
+    assert agent_ns["implement_vibe_grouping"]([text], COLUMNS) == expected
 
 
 @pytest.mark.parametrize("text", [
@@ -38,11 +39,11 @@ def test_a_vibe_that_names_the_grouping_gives_it(agent_ns, text, expected):
     "Put the riskiest customers first.",
 ], ids=["chart_grouped_by", "chart_by", "unrelated"])
 def test_a_vibe_that_does_not_name_the_grouping_names_none_must_exclude(agent_ns, text):
-    assert agent_ns["implement_vibe_grouping"]([text]) == [], "a chart's own grouping and unrelated asks keep the planned Grouping (REQ-183)"
+    assert agent_ns["implement_vibe_grouping"]([text], COLUMNS) == [], "a chart's own grouping and unrelated asks keep the planned Grouping (REQ-183)"
 
 
 def test_two_different_groupings_in_one_vibe_are_both_reported_so_the_router_can_refuse_them(agent_ns):
-    assert agent_ns["implement_vibe_grouping"]([GLOBAL, "Grouping: paymentMethod."]) == ["all", "paymentMethod"]
+    assert agent_ns["implement_vibe_grouping"]([GLOBAL, "Grouping: paymentMethod."], COLUMNS) == ["all", "paymentMethod"]
 
 
 def test_the_planned_grouping_is_set_on_the_spec_and_the_rest_of_the_spec_is_untouched(agent_ns):
@@ -76,7 +77,7 @@ def test_conflicting_groupings_in_one_vibe_are_refused_before_the_router_is_call
     inst._implement_vibes_llm = lambda *args: calls.append(args) or {}
     spec = agent_ns["validate_implement_spec"](_grouped(previous, f"{GLOBAL} Grouping: paymentMethod."))[0]
     with pytest.raises(agent_ns["ImplementBlocked"], match="names two Groupings"):
-        inst._implement_route_vibe((5150, "N06-U02", 3), spec, {"checklist": []}, False)
+        inst._implement_route_vibe((5150, "N06-U02", 3), spec, {"checklist": []}, False, COLUMNS)
     assert calls == []
 
 
@@ -131,7 +132,7 @@ def test_a_vibe_that_keeps_the_same_grouping_needs_no_owner_check_must_exclude(a
     previous_spec = dict(agent_ns["validate_implement_spec"](previous)[0], config={"widgets": {"group_by": PLANNED}})
     spec = dict(_grouped(previous_spec, "Grouping: paymentMethod."))
     got = inst._implement_vibe_grouping_owner((5150, "N06-U02", 3), {"created_by": "stranger@example.com"}, _owned(previous_spec),
-                                              previous_spec, spec, {}, {})
+                                              previous_spec, spec, {}, {}, COLUMNS)
     assert got is spec
 
 
