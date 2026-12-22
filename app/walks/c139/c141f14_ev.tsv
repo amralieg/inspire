@@ -1,12 +1,12 @@
-REQ-0946	CODED	7bc4ca9812a79367b7ce308be55044c443a82b53	app/scripts/conduct_check.py:50	sweep lists DONE, BLOCKED, stalled builders
-REQ-0947	CODED	a2b5721139f2e7ac6a8c12d36a46d5ed090d6116	app/scripts/conduct_check.py:54	no output past 20 minutes counts as stall
-REQ-0948	CODED	5c335b2b936a984ac03a823c40119529bc1f93a5	app/scripts/conduct_check.py:58	sweep must be one Haiku scout call
-REQ-0949	CODED	c277bf67067b7b4c137d6eb932d8184d55f37be9	app/scripts/conduct_check.py:67	sweep due every ten minutes
-REQ-0950	CODED	80186ce883cbbf7c46ccc4124b1c5fd6b80dd19f	app/scripts/conduct_check.py:71	findings without an action are flagged
-REQ-0953	CODED	c2a3415a1237d5f680f4b8267d62b75a395e410a	app/scripts/conduct_check.py:75	unmerged past deadline needs Sonnet handoff with evidence
-REQ-0955	CODED	2c76ac62da879945176cb32803c0a523fb442bb1	app/scripts/conduct_check.py:86	paused or stopped builders flagged
-REQ-0956	CODED	0b761de6e31ab1b2a8ece0d3c04f904bcbb91980	app/scripts/conduct_check.py:90	gap over 1.5 intervals is missed tick
-REQ-0957	CODED	6ad88ed64c7e0e00cedfd3957c8dabb396970dcf	app/scripts/conduct_check.py:95	report joins action, stall and pause
-REQ-0959	CODED	01f92f84990a99692099b1e87cc8017a4b13c3e6	app/scripts/conduct_check.py:100	ceiling: no stops, no refill at or above
-REQ-0962	CODED	581d90ecdf7632994cfb73c6da69a1590479fb34	app/scripts/conduct_check.py:109	no beat by due time is late
-REQ-0963	CODED	b7234a8a371c736cf7f82702c7324915e9827742	app/scripts/conduct_check.py:113	one-line sweep result names actions and stalls
+REQ-1331	CODED	93fba6c3ad06c4b87d8c9a1f576d1a715a85c2ed	app/scripts/conduct_check.py:117	relay of a WAITING report reaches its owner
+REQ-1335	CODED	2911517c6b8c790b7a28123fc21f5c651addc853	app/scripts/conduct_check.py:121	beat names features and RC ETA, fill to 14
+REQ-1343	CODED	98477e2a774d38823a307a00cdfa91f3c0cacb93	app/scripts/conduct_check.py:132	DONE branch gets a serverless CI run
+REQ-1345	CODED	b4a06483a0479b1f19ccdde19668a603b5d09646	app/scripts/conduct_check.py:136	ended rerun is re-dispatched
+REQ-1347	CODED	04166db0afe938c563e6ffe7176eab2a42e56fda	app/scripts/conduct_check.py:140	each DONE, BLOCKED, WAITING report is relayed
+D-44	CODED	6376b34c4104501fc88024c79a7662d37dcaa2f1	app/scripts/conduct_check.py:144	decided tests are never edited
+REQ-1359	CODED	2e3ca3954f6b50f8c2b22eb678d6e165d9070a43	app/scripts/conduct_check.py:148	partial walk report is continued
+REQ-1360	CODED	98f5fe744df252b7fef48fb14f384f5a4b699c3c	app/scripts/conduct_check.py:152	full CI on the done SHA is compared with baseline
+REQ-1362	CODED	b8cae1c40cc4225033110c18a9ae9704e645a9f5	app/scripts/conduct_check.py:161	full CI plus dev baseline is submitted
+REQ-1363	CODED	344a57457b439c28f469545fcc28e4b810f22b9c	app/scripts/conduct_check.py:170	WAITING walk is redispatched with build run and app
+REQ-1365	CODED	f49e7c473330fc6ab4336f87c63f0ebb2833f085	app/scripts/conduct_check.py:174	PASS walk is followed by CI then merge
+REQ-1367	CODED	1786c534a78756ffe79d26127286e2e5696d1ddf	app/scripts/conduct_check.py:178	next walk is gated on prior start and reviews both viewports
