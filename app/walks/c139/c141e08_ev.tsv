@@ -45,3 +45,5 @@ D-INSTALL-2A	CODED	512886a4745029ae7885267a98fdcb9eeff86479	app/installer/inspir
 REQ-423	CODED	512886a4745029ae7885267a98fdcb9eeff86479	app/installer/test/test_model_access_worlds.py:46	model-access worlds matrix test fails the install on a blocked setup; pre-existing, no new diff
 REQ-508	BLOCKED-RUN	8f4f11d1dbb4491d7436f0e0291dfa7ee13ff3b3	app/frontend/src/components/RunStepper.jsx:25	Run stepper and Header steps exist; needs live walk. No new diff
 REQ-510	BLOCKED-RUN	ac701a53eea28fc7af41824d7fa559bce5f120f9	app/frontend/src/components/ui/MoreMenu.jsx:7	Shared More menu declutter exists; needs live walk. No new diff
+REQ-606	BLOCKED-RUN	a9097ec953c32dd7a7852249aaed3ae13aa520bb	app/frontend/src/components/startWizard/CatalogGrid.jsx:113	Tri-state grid and 6-step wizard exist; needs live walk. No new diff
+REQ-608	BLOCKED-RUN	9f1ff7cd6bec4f0989ba6458fc76539cf84e69f2	app/frontend/src/components/OptionCards.jsx:8	Icon option cards and UI-flow fixes exist; needs live walk. No new diff
