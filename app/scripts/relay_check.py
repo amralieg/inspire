@@ -87,6 +87,10 @@ RULES = {
         "trigger": r'cold load|\\d+(?:\\.\\d+)?\\s*s\\b[^\\n]*FAIL|FAIL[^\\n]*\\bms\\b',
         "needs": [('the slow endpoints', r'\\b(?:GET|POST)\\s+\\S+'),('the profiling or fix builder dispatched', r'dispatched|\\bfix/\\w+')],
     },
+    "req1392": {
+        "trigger": r'WAITING[^\\n]*install',
+        "needs": [('the install run id', r'\\brun\\s*[:#]?\\s*\\d{5,}'),('the D-33 cleanup', r'D-33'),('the next step', r'\\bnext\\b')],
+    },
 }
 
 
