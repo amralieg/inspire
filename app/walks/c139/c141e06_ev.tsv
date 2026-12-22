@@ -126,3 +126,5 @@ REQ-595c	CODED	40bda4f6f	app/frontend/src/components/useBuildDiagnostics.jsx:32	
 REQ-595e	CODED	b323bea24	app/backend/lib/buildDiagnostics.js:173	report carries error class, steps, messages; scrubbed
 REQ-AUD-12	CODED	1f4566548	app/frontend/src/components/ValueTotalsPanel.jsx:283	consultant cost saved box shown per run
 REQ-0842	CODED	80416f620	app/scripts/conduct_check.py:238	flags strike lanes missing dev by deadline, unclosed coordinators
+D-aws-03	CODED	02a25bc90	app/backend/lib/inspireJobParams.js:390	job tag list joined with space, a valid tag character
+D-aws-05	CODED	36d80018b	app/backend/implementRoutes.js:3058	value review asks with 4000 token JSON budget
