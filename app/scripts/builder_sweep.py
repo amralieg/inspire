@@ -79,3 +79,10 @@ def fast_forward_command(branch, target="dev"):
 
 def close_plan(session, ci):
     return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}
+
+
+HANDOFF_COMPACTIONS = 5
+
+
+def handoff_now(compactions):
+    return int(compactions or 0) >= HANDOFF_COMPACTIONS
