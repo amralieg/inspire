@@ -10,3 +10,14 @@ REQ-238	CODED	-	app/agent/agent/inspire_lib.py:5421	fix in rc2 squash; 23 tests 
 REQ-242	CODED	-	app/agent/agent/inspire_lib.py:5631	test-only commit 59a27f48d; fix earlier; no parent-fail proof
 REQ-244	CODED	-	app/agent/agent/inspire_lib.py:5634	test-only commit 308b4abd0; fix earlier; no parent-fail proof
 SKIP REQ-254	SUPERSEDED	-	-	ledger: superseded by REQ-070
+SELFCHECK REQ-216	a,b,c,d=yes(d: rebuild gate honors optional via permissionBus.js:43; live walk not rerun)	fix 4d9911d91 alone; test fails on parent (helper absent); caller inspire_lib.py:70575
+SELFCHECK-FAIL REQ-183	c fails: fix in squash e80ada8d6, bundled	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-185	a,c fail: test-only commit 1ef949246, fix not isolated	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-191	a,c fail: fix in squash era, bundled	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-193	a,c fail: fix in squash e80ada8d6	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-219	a,d fail: FakeLLM prompt-rule test only, Genie trace unproven	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-229	a,c,d fail: v166/v197 not located, no isolated fix	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-235	a,c fail: rc2 squash	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-238	a,c fail: rc2 squash	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-242	a,c fail: test-only commit 59a27f48d	no local pytest; needs serverless fail-first run
+SELFCHECK-FAIL REQ-244	a,c fail: test-only commit 308b4abd0	no local pytest; needs serverless fail-first run
