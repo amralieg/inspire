@@ -3098,7 +3098,10 @@ export function protectionChoices(stop) {
 export const APP_READ_ACTION = 'Let go/inspire read these tables';
 
 // REQ-669: samples.* cannot be granted on, and the person can read it, so the build copies the tables itself; the wizard only says so.
-export const samplesCopyNotice = (copies) => (copies?.tables?.length && copies.schema ? `go/inspire copies the sample tables into ${copies.schema} for this build` : '');
+export const samplesCopyNotice = (copies) => {
+  const n = copies?.tables?.length || 0;
+  return n && copies.schema ? `The sample tables cannot be shared with a build, even though you can read them. go/inspire copies the ${n === 1 ? '1 sample table' : `${n} sample tables`} into ${copies.schema} for this build.` : '';
+};
 
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 
