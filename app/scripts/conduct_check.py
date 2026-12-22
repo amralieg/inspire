@@ -135,3 +135,7 @@ def done_without_ci(done_branches, ci_runs):
 
 def ended_not_redispatched(runs):
     return sorted(r["id"] for r in runs if r["ended"] and not r.get("redispatched"))
+
+
+def unrelayed_reports(reports, relays):
+    return sorted(r["id"] for r in reports if r["state"] in ("DONE", "BLOCKED", "WAITING") and r["id"] not in relays)

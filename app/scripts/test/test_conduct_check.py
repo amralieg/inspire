@@ -136,6 +136,11 @@ class T1345(unittest.TestCase):
         rs = [{"id": "a", "ended": True}, {"id": "b", "ended": True, "redispatched": True}, {"id": "c", "ended": False}]
         self.assertEqual(cc.ended_not_redispatched(rs), ["a"])
 
+class T1347(unittest.TestCase):
+    def test_every_terminal_or_waiting_report_is_relayed(self):
+        rs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "BLOCKED"}, {"id": "c", "state": "WAITING"}, {"id": "d", "state": "RUNNING"}]
+        self.assertEqual(cc.unrelayed_reports(rs, {"a"}), ["b", "c"])
+
 
 if __name__ == "__main__":
     unittest.main()
