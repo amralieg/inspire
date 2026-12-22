@@ -1,4 +1,6 @@
-import { genieMessage } from './api.js';
+import { genieMessage, waitingOf } from './api.js';
+
+export const resultFailure = (answer, error) => ({ ...answer, result_error: error.message, result_waiting: waitingOf(error) });
 
 export const GENIE_ASK = 'inspire:genie-ask';
 const POLL_MS = 1500;

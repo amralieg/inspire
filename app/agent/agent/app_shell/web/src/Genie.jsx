@@ -13,7 +13,7 @@ import Markdown from './Markdown.jsx';
 import Blocks from './AgentBlocks.jsx';
 import { BUSY_TITLE, explainBody } from './explain.js';
 import { GENIE_DEFAULT, GENIE_MIN, clampGenie, genieMax, keyWidth, rememberGenieWidth, storedGenieWidth } from './genieWidth.js';
-import { GENIE_ASK, agentIntro, genieAnswer, genieKey, genieOf, genieOn, paceText } from './genieAsk.js';
+import { GENIE_ASK, agentIntro, genieAnswer, genieKey, genieOf, genieOn, paceText, resultFailure } from './genieAsk.js';
 import { AGENT_CHANGED, agentSuggestions } from './agentView.js';
 import { AGENT_ACTION_IDS } from './agentBlocks.js';
 import { AgentExtras, AgentSteps, RecordOffers, StepsDetails, confirmWrite } from './AgentParts.jsx';
@@ -280,7 +280,7 @@ export function useGenie(app, current, onOpen, view = null) {
   const reload = useCallback(async (k, n) => {
     const m = find(k, n);
     if (!m?.ids?.message_id) return;
-    const msg = await genieAnswer(k, m.ids, { alive: () => alive.current }).catch((error) => ({ ...m.answer, result_error: error.message }));
+    const msg = await genieAnswer(k, m.ids, { alive: () => alive.current }).catch((error) => resultFailure(m.answer, error));
     if (msg) update(k, n, { answer: msg, shown: Infinity });
   }, []);
   const busy = thread.some((m) => m.state === 'running');
@@ -449,7 +449,8 @@ export function Answer({ message, url, onTick, genie, page = null, rating = true
         </div>
       )}
       {done && (a.truncated || a.rows.length > ANSWER_ROWS) && <p className="g-foot" style={{ padding: '6px 0 0' }}>Showing the first {integer(Math.min(a.rows.length, ANSWER_ROWS))} rows of the answer.</p>}
-      {done && a.result_error && (
+      {done && a.result_error && a.result_waiting && <WaitingForAccess waiting={a.result_waiting} compact />}
+      {done && a.result_error && !a.result_waiting && (
         <PlainNote text={a.result_error} prefix="The answer's table could not load: " className="g-foot g-err" style={{ padding: '6px 0 0' }} data-result-error=""
           onRetry={genie?.reload && !message.agent && message.ids?.message_id ? () => genie.reload(genie.key, message.n) : null} />
       )}
