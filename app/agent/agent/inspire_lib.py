@@ -12218,7 +12218,7 @@ def genie_value_at_stake_rule(basis: str, impact=None) -> str:
                                                 choices=": `currency` is the currency of the source amounts" + texts[1]
                                                 + " Amounts in different currencies are never added together: each currency has "
                                                 "its own total and the answer names it, and no total is given across currencies "
-                                                "unless every row shares one currency. Answer within the page's default window, the closed periods of the last 12 months, say which window you used, and give all-time totals only when the question asks for them, saying so. When an answer gives a money total, say the one line the App gives under the total: how many rows without a date and from the running month were left out, and how many have no rate.")
+                                                "unless every row shares one currency. Answer within the page's default window, the closed periods of the last 12 months, say which window you used, and give all-time totals only when the question asks for them, saying so. When the page's money rule counts only its last N closed periods, N replaces 12 and the answer names it, so the figure equals the App's. When an answer gives a money total, say the one line the App gives under the total: how many rows without a date and from the running month were left out, and how many have no rate.")
     unit, kpi = inspire_stake_noun(impact), impact.get("kpi") or ""
     texts = GENIE_IMPACT_STAKE_BASIS[basis]
     stake = f"the {unit} each record puts at stake on this use case's target KPI" + (f", {kpi}," if kpi else "") + " never money"
