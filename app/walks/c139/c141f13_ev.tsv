@@ -1,6 +1,6 @@
-REQ-214	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:27447	scoreboard code and 31 tests exist; only a vibe run proves it
-REQ-252	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32297	unpublished-App guard exists with tests; only a live build proves it
-REQ-269	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_agent.py:945	sample-scope line exists with tests; only a live Genie ask proves it
-REQ-285	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/records.js:32	status-only bulk done code and tests exist; walk proves merges
-REQ-288	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:239	batch undo code and tests exist; only a live walk proves it
-REQ-294	CODED	3f746ad8d	app/scripts/merge_notebook_guard.py:45	guard fails any clone with git rerere enabled
+REQ-1045	CODED	e7c64e6503fe0b40af0d83fa23e4f85be3ce256c	app/scripts/governor_checks.py:15	feature rows turned DONE since deadline listed, named rows counted
+REQ-1047	CODED	539b7f6a3aea83365dc299796d3bb97df1babb70	app/scripts/governor_checks.py:38	beat flags builders that were live and then stopped
+REQ-1053	CODED	dd6818c5cef6193fcfaf739d774f8802d152d6e1	app/scripts/governor_checks.py:29	clean merge counts only with its SHA on remote
+REQ-1054	CODED	85361cbddfd9a058ff6c8f5598fdbc11dfcd99d2	app/scripts/governor_checks.py:24	deadline check fails below one feature DONE
+REQ-1060	CODED	c749773d9832d3e930859ae7506dae6415937634	app/scripts/governor_checks.py:43	merge only if red also on dev, else quote failure
+REQ-1061	CODED	81dfd9ac5c69f627546af913074abc57faaf3e8f	app/scripts/governor_checks.py:51	failed runs classified test red or infra, infra moves compares
