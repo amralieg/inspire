@@ -196,3 +196,38 @@ def test_an_owner_group_is_read_from_the_app_permission_list_never_by_name(agent
         {"user_name": "maker@example.com", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True}]}]}
     names = [p["name"] for p in agent_ns["implement_app_audience"](acl)]
     assert names == ["analysts", "leads", "maker@example.com"], names
+
+
+# REQ-185: a hold-mode build (a versioned publish) publishes its Genie space and dashboard in a second pass, after the build's first
+# regrant point. The publish rewrites the live scope views and drops the audience's SELECT, and no later step granted it again, so the
+# published user-authorization App said it was waiting for access to its data.
+def test_regrant_after_publish_grants_the_audience_again_once_a_genie_space_or_dashboard_published_views(agent_ns):
+    spark = FakeSpark()
+    obj = _build(agent_ns, spark)
+    obj._implement_api = lambda method, path, query=None, **kw: APP_ACL
+    status = {"app": {"access_mode": "user", "views": [VIEW], "reasons_view": REASONS}}
+    for output in ("genie_space", "dashboard"):
+        spark.statements.clear()
+        context = {"published_views": {output: [VIEW]}}
+        assert obj._implement_regrant_after_publish(context, status, {"app": "riverside-assets"}) == []
+        assert f"GRANT SELECT ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`orders_scope_view` TO `{ANA}`" in spark.statements
+
+
+def test_regrant_after_publish_keeps_quiet_when_no_genie_space_or_dashboard_published(agent_ns):
+    spark = FakeSpark()
+    obj = _build(agent_ns, spark)
+    obj._implement_api = lambda method, path, query=None, **kw: APP_ACL
+    status = {"app": {"access_mode": "user", "views": [VIEW], "reasons_view": REASONS}}
+    assert obj._implement_regrant_after_publish({"published_views": {"app": [VIEW]}}, status, {"app": "riverside-assets"}) == []
+    assert obj._implement_regrant_after_publish({}, status, {"app": "riverside-assets"}) == []
+    assert spark.statements == []
+
+
+def test_a_hold_mode_build_regrants_after_its_second_publish_pass(agent_ns):
+    lib = open(os.path.join(os.path.dirname(__file__), "..", "..", "agent", "inspire_lib.py"), encoding="utf-8").read()
+    start = lib.index("    def _implement_one_locked(")
+    source = lib[start:lib.index("\n    def ", start + 10)]
+    second_pass = source.index('context["hold_mode"] = False')
+    calls = [i for i in range(len(source)) if source.startswith("self._implement_regrant_after_publish(", i)]
+    assert any(i < second_pass for i in calls), "a build that is not in hold mode regrants after its first pass"
+    assert any(i > second_pass for i in calls), "a hold-mode build regrants after the second pass that publishes its Genie space and dashboard"

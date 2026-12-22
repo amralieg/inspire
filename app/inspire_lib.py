@@ -64481,8 +64481,8 @@ class JobLauncher:
                                 f"its outputs build, and the Sharing step tries again: {implement_compose(early)[:600]}")
         for name in touched:
             build_output(name)
-        if set(context.get("published_views") or ()) & {"genie_space", "dashboard"}:
-            warnings += self._implement_regrant_app_readers(context, asset_status, assets.get("app") or "")
+        if not hold_mode:
+            warnings += self._implement_regrant_after_publish(context, asset_status, assets)
         self._implement_vibe_checklist(context)
         if hold_mode:
             unmet = implement_build_unmet(implement_unmet_asks(asset_status), dict(spec, vibes=build_spec_in.get("vibes")), previous_spec, asset_status, key[2])
@@ -64502,6 +64502,8 @@ class JobLauncher:
                 self._implement_vibe_checklist(context)
             if unmet:
                 warnings.append(implement_unmet_published_text(unmet, key[2], not implement_unpublished(asked, asset_status, held_outputs, key[2]), implement_asset_titles(asset_status)))
+            # REQ-185: a hold-mode build publishes its Genie space and dashboard in this second pass, after the first regrant point.
+            warnings += self._implement_regrant_after_publish(context, asset_status, assets)
         app_entry = asset_status.get("app") if isinstance(asset_status.get("app"), dict) else None
         if untrusted_app and app_entry and app_entry.get("state") == "ready" and app_entry.get("spec_version") == key[2]:
             app_entry[IMPLEMENT_UNTRUSTED_APP] = True
@@ -72593,6 +72595,13 @@ class JobLauncher:
         if asset_status is not None:
             implement_set_grants(asset_status, "app_audience", app_name, {"sql": ran})
         return problems
+
+    def _implement_regrant_after_publish(self, context: dict, asset_status: dict, assets: dict) -> list:
+        # Runs once the Genie space and dashboard have published their views (a hold-mode build publishes them late), so the App's readers
+        # hold their grants on the views as rewritten.
+        if set(context.get("published_views") or ()) & {"genie_space", "dashboard"}:
+            return self._implement_regrant_app_readers(context, asset_status, assets.get("app") or "")
+        return []
 
     def _implement_regrant_app_readers(self, context: dict, asset_status: dict, app_name: str) -> list:
         # A Genie space or a dashboard publish rewrites the live Table Scope views the App reads (CREATE OR REPLACE VIEW), and a rewrite
