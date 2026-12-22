@@ -213,3 +213,8 @@ REQ-1179	BLOCKED-RUN	24f95472f	app/frontend/src/lib/artifactFiles.js:249	own-fil
 REQ-1200	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:32495	READ METADATA need swapped: 9 gate tests fail; as is 18 pass
 REQ-1201	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:32495	READ METADATA need swapped: both tests fail; as is pass
 REQ-1209	BLOCKED-RUN	e9ec039a7	app/backend/lib/launchBoard.js:88	202 answer changed: 10 launch tests fail; as is 21 pass
+REQ-346	CODED	f677f63dc	app/agent/agent/inspire_lib.py:19301	guard compares only pinned choices; implemented earlier, caller :64123, 9 tests pass
+REQ-277	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
+REQ-279	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
+REQ-333	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
+REQ-348	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
