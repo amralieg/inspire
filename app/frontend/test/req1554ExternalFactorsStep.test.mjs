@@ -25,3 +25,9 @@ test('REQ-1554 must-fail guard: the data team pickers are inside a closed detail
   const block = s.slice(at, s.indexOf('</details>', at));
   assert.ok(block.includes('Details for your data team') && block.includes('<MarketplacePick'));
 });
+test('REQ-1554 the data-set page opens with a one-line what-this-does so the options are not left unexplained', () => {
+  const series = s.slice(s.indexOf('data-wizard-page="macro:series"'), s.indexOf('data-macro-details'));
+  const m = series.match(/data-what-this-does="series"[^>]*><b>What this does:<\/b>([^<]*)</);
+  assert.ok(m, 'the series page carries a what-this-does line');
+  assert.ok(m[1].trim().split(/\s+/).length <= 25, m[1]);
+});

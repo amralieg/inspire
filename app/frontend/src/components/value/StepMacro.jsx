@@ -219,6 +219,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     return (
       <div data-wizard-page="macro:series" className="space-y-2">
         <h3 className="text-base font-bold text-text-primary">{`Which data should we use${target ? ` for ${target.label}` : ''}?`}</h3>
+        <p data-what-this-does="series" className="text-sm text-text-secondary"><b>What this does:</b> picks one data set and shows its yearly figures next to your factor. Nothing is saved until you say so.</p>
         <div className="grid grid-cols-2 gap-2">
           {sources.map((s) => (
             <button key={s.id} type="button" data-macro-source={s.id} aria-pressed={source === s.id} onClick={() => setSource(s.id)}
