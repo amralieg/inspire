@@ -134,6 +134,18 @@ def unsent_go(events, _):
 CHECKS["unsent_go"] = unsent_go
 
 
+def unfinished_handover(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "handover_go"):
+        for step in ("go_ack", "handover_complete"):
+            if not any(x.get("kind") == step and x.get("id") == g["id"] and when(x["t"]) >= when(g["t"]) for x in events):
+                out.append(f"{g['id']}: GO at {g['t']} has no {step}")
+    return out
+
+
+CHECKS["unfinished_handover"] = unfinished_handover
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

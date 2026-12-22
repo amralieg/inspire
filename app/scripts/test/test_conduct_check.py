@@ -119,6 +119,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T20:35Z", "kind": "received", "id": "C87"}, {"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}]
         self.assertEqual(C.violations(events, unsent_go=True), [])
 
+    def test_must_fail_REQ_1325(self):
+        events = [{"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}, {"t": "2026-12-15T20:36Z", "kind": "go_ack", "id": "C87"}]
+        self.assertEqual(C.violations(events, unfinished_handover=True), ["C87: GO at 2026-12-15T20:35Z has no handover_complete"])
+
+    def test_must_keep_REQ_1325(self):
+        events = [{"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}, {"t": "2026-12-15T20:36Z", "kind": "go_ack", "id": "C87"}, {"t": "2026-12-15T20:37Z", "kind": "handover_complete", "id": "C87"}]
+        self.assertEqual(C.violations(events, unfinished_handover=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
