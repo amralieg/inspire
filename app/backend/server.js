@@ -2906,9 +2906,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
       try {
         scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
         failure = null;
+        noSession = false;
         break;
       } catch (err) {
-        if (isMissingTableError(err)) { failure = null; noSession = isApp; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
+        if (isMissingTableError(err)) { failure = null; if (isApp) { noSession = true; continue; } break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
         failure = err;
       }
     }
