@@ -1,0 +1,21 @@
+REQ-305	CODED	c806de3af	app/frontend/src/lib/tableScope.js:165	pickedTableNames lists only the picked tables
+REQ-350	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/links.js:23	SECTIONS has no agent entry; deep link falls back to dashboard
+D-NOAGENT	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/links.js:23	Agent link hidden; stopping the Agentic App is a decision with no further code
+REQ-303	BLOCKED-AMR	-	app/frontend/src/pages/ChoosePage.jsx:411	owner decision: narrow Start column conflicts with DONE row REQ-512 full-width pages
+REQ-304	BLOCKED-AMR	-	app/frontend/src/pages/ChoosePage.jsx:420	owner decision: Demo on its own row conflicts with DONE row REQ-577 Demo first in Previous runs
+D-NO30M	BLOCKED-AMR	-	-	owner decision: scope of the 30M copy (REQ-048) out of RC scope; no behaviour to code
+REQ-0880	OPEN	-	-	no product code change applies: M1 compare result and merge-or-HOLD verdict need a Databricks run and a coordinator verdict; no file to change
+REQ-0886	OPEN	-	-	no product code change applies: coordinator routing and reporting duty; no file to change
+REQ-0888	OPEN	-	-	no product code change applies: coordinator burn figure and builder pause; no file to change
+REQ-0889	OPEN	-	-	no product code change applies: triage of 4 failed runs needs run logs from Databricks; no file to change
+REQ-0890	OPEN	-	-	no product code change applies: coordinator notes beat every 30 min; no file to change
+REQ-0891	OPEN	-	-	no product code change applies: coordinator merge of docsinfo to dev after a named green CI id; no file to change
+D-RFA-2A	CODED	4550bee26	app/frontend/src/lib/accessRequestText.js:92	accessControls keeps Request access after a refusal and puts Copy SQL under Advanced; used in RequestAccessBar.jsx
+D-RUNAS-4B	CODED	3d41a1359	app/backend/server.js:547	tokenFor returns the App principal token for any caller in a Databricks App
+D-31	CODED	dc3e8a4bb	app/frontend/test/ui/reqAud01dDiscoverReview.ui.test.mjs:16	red fixtures fixed (SESSION carries mayEdit), no product source defect
+REQ-800	CODED	5d86e23fb	app/scripts/live_walk/lifecyclePlan.mjs:10	lifecycle lane L01-L07 exists with live handlers in lifecycle.mjs; a live install-to-uninstall run is still owed
+REQ-1092	OPEN	-	app/scripts/live_walk/walk634.mjs:2	add the walk634_gen.mjs generator with --alert and R01-R05 to app/scripts/live_walk; it is not in the repo, walk634.mjs has only --dash and --warehouse; then it needs a run
+REQ-1093	OPEN	-	-	add route_walk.mjs with --session under app/scripts/live_walk; it is not in the repo (only backend/test/routeWalkCoverage.test.js exists); then it needs a run
+REQ-323	CODED	e80ada8d6	app/frontend/src/lib/implementControl.js:380	withPendingBuilds shows the queued build at once
+REQ-324	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:3112	accessCheckingText names the checks and seconds
+D-GENIE322	CODED	a0702cbcb	app/frontend/src/lib/implementWizard.js:1374	genie_space defaults on with the App; card blurb at line 39 says why
