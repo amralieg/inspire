@@ -64,7 +64,6 @@ REQ-1103	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1430	Superseded walk stat
 REQ-1106	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1433	Superseded walk status note; walks forbidden, no code to change
 REQ-1147	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1474	Superseded walk report; duplicate of REQ-1153, no code to change
 REQ-1159	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1486	Superseded walk report; duplicate of REQ-634, no code to change
-REQ-1171	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1498	Superseded walk report; duplicate of REQ-1128, no code to change
 REQ-AUD-05	BLOCKED-RUN	-	app/frontend/src/lib/accessRequest.js:25	dialog needs browser walk; playwright absent; code present, unproven
 REQ-AUD-07	BLOCKED-RUN	-	app/frontend/src/components/ui/Tabs.jsx:1	tab centring is viewport geometry; needs browser walk, none available
 REQ-UPG-01	BLOCKED-RUN	-	inspire_installer.py:1	upgrade over a prior install needs a workspace run, none allowed
@@ -74,3 +73,19 @@ REQ-178	CODED	ed848b97664d	app/backend/lib/routePolicy.js:162	non-owner grant re
 REQ-198	CODED	5879e71e7	app/agent/agent/inspire_lib.py:28165	symtable test on inlined guard passes; code already present
 REQ-200	CODED	7a5e91ea8	app/agent/agent/inspire_lib.py:21018	unmet-ask text via real build test passes; code present
 REQ-214	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_core.py:934	scoreboard filter check; 31 tests pass
+REQ-1164	CODED	e35e3861a25b031333d46636efe3648f5192a68b	app/scripts/walk_revoke_order_guard.py:12	Flags walk revoke logged after run start
+REQ-1168	CODED	e2cafb9015e26c6d53b6fca15935f292d8ac0f96	app/scripts/decision_per_test_guard.py:17	Flags DECISION-NEEDED tests lacking decision id
+REQ-1170	CODED	146749b26c49c7c443ef420962684bdd17701ca0	app/scripts/layout_viewport_guard.py:5	Flags layout PASS missing either viewport
+REQ-1171	CODED	b2fab635131c928bc9e2493dd49e19d4d113fc03	app/scripts/waiting_job_guard.py:7	Flags WAITING row lacking run id and waitfor
+REQ-1180	CODED	6b881ebd932464d1a1dce4d862c02ffca08567fc	app/scripts/signed_in_walk_guard.py:7	Flags R03/R04 BLOCKED for no signed-in browser
+REQ-1181	CODED	e6c3423748da8a18b2494808fc91947dc81879e2	app/scripts/wizard_viewport_guard.py:5	Flags wizard PASS missing either viewport
+REQ-1184	CODED	988da468139562f01c6b399aac8fe3107c80e3c8	app/scripts/app_token_route_issues.js:21	Prints unaudited App-token routes as High issue rows
+REQ-1189	CODED	fa64d789d0162224a65a977e99015e2b4227d35a	app/scripts/walk_screenshot_guard.py:5	Flags R03/R04 PASS lacking viewports or screenshot
+SELFCHECK 1164 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1168 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1170 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1171 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1180 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1181 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1184 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK 1189 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
