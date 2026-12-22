@@ -4,3 +4,7 @@ def sweep_actions(builders):
         if state in ("DONE", "BLOCKED"):
             out[name] = "act-" + state.lower()
     return out
+
+
+def never_pause(actions):
+    return {k: v for k, v in actions.items() if v != "pause"}
