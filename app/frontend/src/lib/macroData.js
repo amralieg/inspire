@@ -32,7 +32,10 @@ export function chartPoints(series) {
   const pts = (series?.points || []).filter((p) => typeof p.value === 'number' && Number.isFinite(p.value));
   const toXY = (p) => ({ x: String(p.period), y: p.value });
   const byPeriod = (a, b) => (a.x < b.x ? -1 : a.x > b.x ? 1 : 0);
-  return { history: pts.filter((p) => !p.forecast).map(toXY).sort(byPeriod), forecast: pts.filter((p) => p.forecast).map(toXY).sort(byPeriod) };
+  const once = (list) => [...new Map(list.map((p) => [p.x, p])).values()].sort(byPeriod);
+  const history = once(pts.filter((p) => !p.forecast).map(toXY));
+  const seen = new Set(history.map((p) => p.x));
+  return { history, forecast: once(pts.filter((p) => p.forecast).map(toXY)).filter((p) => !seen.has(p.x)) };
 }
 
 export function citationLine(series) {
