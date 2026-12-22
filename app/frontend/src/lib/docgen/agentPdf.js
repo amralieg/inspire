@@ -412,7 +412,7 @@ const W = 794;
 const H = 1123;
 const ROOM = 979; // A4 less the 19 mm top and bottom margins, in CSS px
 const CW = 680; // A4 less the 15 mm side margins
-const DIAGRAM_H = 520; // REQ-1538: 46% of the 1123 px page
+const DIAGRAM_H = 860; // REQ-1537: 77% of the 1123 px page, the page of its own
 // C26 (REQ-563): the PDF's own type scale in CSS px, set for an executive reading a laptop at 100%: nothing under 11 px.
 const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 14, small: 13.4, label: 12, micro: 12 };
 
