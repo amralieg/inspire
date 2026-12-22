@@ -25,4 +25,11 @@ const grantTargetLabel = (app) => (app && app.servicePrincipal ? 'the App identi
 
 const groupingForBuild = (asked, computed) => (asked && asked !== 'all' ? asked : computed);
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild };
+
+const cleanGenieAnswer = (text) => {
+  const noPrefix = String(text).replace(/^\s*Asked Genie:[^\n]*\n?/i, '');
+  return noPrefix.split('\n').filter((l) => !/\S\t\S/.test(l)).join('\n').trim();
+};
+const headersMatch = (headers, row) => headers.length === row.length;
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch };
