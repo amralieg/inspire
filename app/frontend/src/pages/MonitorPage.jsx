@@ -56,6 +56,7 @@ import { followLaunch } from '../lib/launchPoll';
 import { aiWording } from '../lib/aiWording';
 import { promptCacheText, sessionRead } from '../lib/runPlanClient';
 import { pollEvery } from '../lib/visiblePoll';
+import { monitorHeading, runTitle } from '../lib/runTitle';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -71,7 +72,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // Run-level state
   const [runInfo, setRunInfo] = useState(null);
   useEffect(() => {
-    const name = String(runInfo?.run_name || '').trim();
+    const name = runTitle(runInfo);
     if (!name) return undefined;
     const before = document.title;
     document.title = name;
@@ -479,7 +480,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} title={String(runInfo?.run_name || '').trim() || 'Monitor'} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
+      <MonitorHero state={heroState} title={monitorHeading(runInfo)} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What go/inspire changed to start this run" data-testid="launch-notes"
