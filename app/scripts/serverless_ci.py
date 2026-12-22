@@ -338,6 +338,9 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
         if any(r["res"] is None for r in runs):
             out("HEARTBEAT live=%d queued=%d done=%d" % (sum(1 for r in runs if r["res"] is None and not r["queued"]), sum(1 for r in runs if r["queued"]), sum(1 for r in runs if r["res"] is not None)))
+            for r in runs:
+                if r["res"] is None and not r["queued"]:
+                    out("WAITING %s %s@%s" % (r["suite"], r["run_id"], r["profile"]))
             time.sleep(poll)
     rc = 0
     for suite in suites:
