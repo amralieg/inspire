@@ -110,3 +110,7 @@ def fill_to_floor(loads, floor=1.0):
 
 def closable_rows(rows):
     return [r["id"] for r in rows if r.get("on_dev") and r.get("walked")]
+
+
+def eta_line(eta, open_features, total, critical, high, basis):
+    return f"RC ETA: {eta or 'unknown'} / features open {open_features}/{total} / Critical {critical} / High {high} / basis: {basis}"
