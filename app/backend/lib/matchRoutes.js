@@ -34,6 +34,16 @@ const positiveInt = (v) => { const n = typeof v === 'number' ? v : (/^\d+$/.test
 const newSessionId = () => `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 const atOf = (row) => { const t = Date.parse(str(row.event_at)); return Number.isFinite(t) ? t : 0; };
 
+const matchLaunchParams = (params, db, sessionId, phase, business) => {
+  const out = {
+    ...(params && typeof params === 'object' && !Array.isArray(params) ? params : {}),
+    ...(business ? { '00_business_name': business } : {}),
+    '02_inspire_database': db, '14_session_id': sessionId, '15_operation': MATCH_OPERATION, '19_match_phase': phase,
+  };
+  if (!str(out['00_business_name'])) throw Object.assign(new Error('This session has no business name, so no run starts; enter the business name and start again.'), { statusCode: 400 });
+  return out;
+};
+
 const INPUT_DDL = (t) => `CREATE TABLE IF NOT EXISTS ${t} (session_id BIGINT, input_no INT, name STRING, description STRING, event_at TIMESTAMP)`;
 const DECISION_DDL = (t) => `CREATE TABLE IF NOT EXISTS ${t} (session_id BIGINT, input_no INT, piece_no INT, decision STRING, event_at TIMESTAMP)`;
 
@@ -95,11 +105,7 @@ function registerMatchRoutes(app, deps) {
     const { run_id: runId, warnings } = out.body;
     return res.json({ session_id: sessionId, run_id: runId, ...(warnings && warnings.length ? { warnings } : {}) });
   };
-  const launchParams = (params, db, sessionId, phase, business) => ({
-    ...(params && typeof params === 'object' && !Array.isArray(params) ? params : {}),
-    ...(business ? { '00_business_name': business } : {}),
-    '02_inspire_database': db, '14_session_id': sessionId, '15_operation': MATCH_OPERATION, '19_match_phase': phase,
-  });
+  const launchParams = matchLaunchParams;
 
   app.post('/api/inspire/match/start', requireToken, oneRun('match-start', LB.bodyKey('match-start'), async (req, res) => {
     try {
@@ -232,4 +238,4 @@ function registerMatchRoutes(app, deps) {
   }));
 }
 
-module.exports = { registerMatchRoutes };
+module.exports = { registerMatchRoutes, matchLaunchParams };
