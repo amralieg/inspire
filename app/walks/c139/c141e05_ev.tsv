@@ -22,3 +22,15 @@ REQ-512c	CODED	9715b58926	app/frontend/src/components/results/UseCaseRow.jsx:92	
 REQ-512e	CODED	4ceb42a4fe	app/frontend/src/components/results/UseCaseRow.jsx:20	ROW_GRID has no Domain or MVP column; Build MVP over Strategy Docs columns in their place
 REQ-513	CODED	a0702cbcb0	app/frontend/src/App.jsx:454	Amr chose keep current Start page: one LaunchPage mount, no variant; pinned by app/frontend/test/req513KeepCurrentStart.test.mjs; wireframe files are not tracked in this repo
 REQ-514	CODED	a08829e93c	app/frontend/src/lib/implementWizard.js:38	MVP is the App with Genie always built; only Dashboard and Alert are options
+REQ-1543	CODED	714c6b914d	app/frontend/src/pages/MonitorPage.jsx:475	Monitor hero title is runInfo.run_name, shown at the top of the page
+REQ-1544	CODED	fd386302c2	app/frontend/src/components/GenerateDocsDialog.jsx:75	docs dialog title is Strategy Docs; same title in GenerateDocsPanel.jsx:29 and the resultsView Value Map tab commit
+REQ-1546	CODED	2158aecae7	app/frontend/src/components/monitor/MonitorHero.jsx:20	every More menu item rendered as its own secondary Button
+REQ-1547	CODED	3ac03e2c08	app/agent/agent/inspire_lib.py:41974	above strict_use_case_threshold dedupe merges every near-duplicate pair and removes nothing else; threshold at inspire_lib.py:106; tests test_req1547_strict_dedupe*.py
+REQ-1548	CODED	3ac03e2c08	app/agent/agent/inspire_lib.py:43457	above strict_use_case_threshold scoring keeps only the top strict share; tests test_req1548_strict_scoring*.py
+REQ-1549	CODED	3ac03e2c08	app/agent/agent/inspire_lib.py:39509	STRICT FILTER prompt section applied to every filter step above the threshold; tests test_req1549_strict_filters*.py
+REQ-1550	CODED	fd386302c2	app/frontend/src/pages/ResultsPage.jsx:1484	RunHeader receives ResultsTabs so Use cases and Overview sit next to the run name
+REQ-1551	CODED	fd386302c2	app/frontend/src/lib/resultsView.js:5	Value Map is its own results tab; ResultsBusiness.jsx no longer holds the graph
+REQ-042	BLOCKED-RUN	9725fd2eb2	app/backend/implementRoutes.js:1369	needs a live walk: a source refusal, then a grant, then Check again showing the fresh verdict with no Build button beside a refusal; this is the Check route that re-reads live state; rc.9 walk could not reach it; unit tests accessSentences.test.js and wizardSourceRefusal.test.js
+REQ-049	CODED	2305159767	app/agent/agent/app_shell/web/src/Feedback.jsx:96	row superseded by REQ-110: Report an issue and Reported issues now live in Settings via this Feedback surface; the original nav-placement ask is not implemented as written
+REQ-055	CODED	7c7a72e2d1	app/agent/agent/app_shell/web/src/App.jsx:272	header.top bar; one-line at 1280px pinned by app/agent/agent/app_shell/web/test/c47pin_req055.test.mjs
+REQ-056	CODED	87546a08c8	app/agent/agent/app_shell/web/src/records.js:610	recordSentenceName falls back to This record so a raw id never shows; pinned by test/c47pin_req056.test.mjs
