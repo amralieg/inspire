@@ -179,6 +179,12 @@ def ack_takeover(data):
     return out
 
 
+@rule("received_reply")
+def received_reply(data):
+    return [f"received-without-go {h['new']}" for h in data["handshakes"]
+            if h.get("received") and not h.get("go_sent")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

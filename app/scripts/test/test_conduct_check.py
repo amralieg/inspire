@@ -199,3 +199,11 @@ class AckTakeover(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["ack_takeover"]({"took_over": ["a"], "old_builders": ["a"], "watchers": True, "heartbeat": True, "refill": True}), [])
+
+
+class ReceivedReply(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["received_reply"]({"handshakes": [{"new": "C93", "received": True}]}), ["received-without-go C93"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["received_reply"]({"handshakes": [{"new": "C93", "received": True, "go_sent": True}]}), [])
