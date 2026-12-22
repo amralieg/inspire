@@ -70,6 +70,14 @@ def refill_short(events, want):
 CHECKS["refill_short"] = refill_short
 
 
+def refill_gaps(events, minutes):
+    fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
+    return [f"refill cron missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
+
+
+CHECKS["refill_gaps"] = refill_gaps
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

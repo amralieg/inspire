@@ -66,6 +66,14 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1303(self):
         self.assertEqual(C.violations([{"t": "2026-12-15T19:42Z", "kind": "refill", "live": 14}], refill_short=14), [])
 
+    def test_must_fail_REQ_1307(self):
+        events = [{"t": "2026-12-15T19:42Z", "kind": "refill"}, {"t": "2026-12-15T19:57Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, refill_gaps=7), ["refill cron missed: 15 min between 19:42Z and 19:57Z"])
+
+    def test_must_keep_REQ_1307(self):
+        events = [{"t": "2026-12-15T19:42Z", "kind": "refill"}, {"t": "2026-12-15T19:47Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, refill_gaps=7), [])
+
 
 if __name__ == "__main__":
     unittest.main()
