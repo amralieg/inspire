@@ -1,0 +1,26 @@
+REQ-232	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:71284	settings-table SELECT+MODIFY grant path
+REQ-241	CODED	e80ada8d6d	app/frontend/src/lib/implementWizard.js:581	liveAppVersion
+D-LIVE	CODED	e80ada8d6d	app/frontend/src/lib/implementWizard.js:581	liveAppVersion shared with REQ-241
+REQ-248	CODED	e80ada8d6d	app/frontend/src/lib/permissionBus.js:8	permission statements bus; live walk still owed
+REQ-257	CODED	87546a08c8	app/agent/agent/app_shell/examples/entity_matching.json:202	in-place Unmerge action
+REQ-261	CODED	cea7b1e3ff	app/backend/lib/buildDiagnostics.js:43	harvestNames build diagnostics
+REQ-754-c27	CODED	def29ed193	app/agent/agent/inspire_lib.py:49718	_deep_value_shortlist
+REQ-755-c27	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:34676	candidate table writer; live run unproven
+REQ-757-c27	CODED	440755d600	app/docs/inspire_usage_report.sql:192	usage report statement 6
+REQ-BIG-01	CODED	8242c10101	app/backend/lib/sqlStatements.js:156	inline byte limit handling
+REQ-231	CODED	e80ada8d6d	app/backend/implementRoutes.js:1755	REQ-231 route code
+REQ-236	CODED	87546a08c8	app/agent/agent/app_shell/server/shell_core.py:170	waiting_for_access
+REQ-240	CODED	e80ada8d6d	app/frontend/src/lib/implementWizard.js:3198	missingSourcePick
+REQ-246	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:29631	implement_removed_section_uses
+REQ-186	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:26236	implement_vibes_rest_kept
+REQ-328	CODED	e9d5779f17	app/frontend/src/lib/implementWizard.js:32	WHERE_LABEL
+REQ-070	OPEN	-	app/agent/agent/inspire_lib.py	fix output-refresh path so v143_vibes_test test_each_output_refresh_updates_its_existing_asset... passes (3 more py failures uncaptured)
+REQ-228	OPEN	-	app/frontend/test/ui/wheelScroll.mjs	only a test helper exists; product wheel-to-top code not located, needs frontend change
+REQ-756	BLOCKED-AMR	-	-	owner decision on the measured-run answer owed
+REQ-1530	BLOCKED-AMR	-	-	owner decision: ask is CI-only and GitHub Actions is forbidden
+REQ-E2E-01	OPEN	-	-	no implementing source located; needs an end-to-end change, file not identified
+REQ-1109	OPEN	-	-	no implementing source located; file not identified
+REQ-1111	OPEN	-	-	no implementing source located; file not identified
+REQ-1338	OPEN	-	-	no implementing source located; file not identified
+REQ-1403	OPEN	-	-	no implementing source located; file not identified
+REQ-1400	OPEN	-	-	no implementing source located; file not identified
