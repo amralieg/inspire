@@ -179,3 +179,14 @@ REQ-1406	BLOCKED-RUN	f99de2c25	app/backend/lib/runSummary.js:30	first use case t
 REQ-1425	BLOCKED-RUN	cfd6e555e	app/frontend/src/pages/ChoosePage.jsx:182	wizard reopens after sign-in reload; already on dev
 REQ-1416	BLOCKED-RUN	d8719c206	app/backend/lib/capabilityCheck.js:10	superseded duplicate; warehouse Can manage gap already reported by probe
 REQ-1403	BLOCKED-RUN	f64fde072	app/backend/lib/capabilityCheck.js:24	superseded duplicate; walk harness grant, probe reports missing grants
+REQ-751	CODED	690b8ae1a	app/frontend/src/lib/docgen/docxDoc.js:217	Word use case now draws architecture flow plus journey table
+REQ-542	BLOCKED-RUN	f7aaf17c2	app/agent/agent/app_shell/web/src/Focus.jsx:173	wizard, compare toggle, summary exist with tests; open part is live walk
+REQ-780	CODED	f9b694a78	app/agent/agent/app_shell/web/src/KindParts.jsx:481	ROI row removed from effect card, test renders card
+REQ-540	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:21480	focus designer and tests already exist; no code change would alter result
+REQ-AUD-05	BLOCKED-RUN	e80ada8d6	app/frontend/src/components/PermissionRequired.jsx:60	in-app request-access call exists; walk already recorded
+REQ-1129	BLOCKED-RUN	30350b18d	app/backend/server.js:2406	duplicate of REQ-1142; fix lives on the run check route
+REQ-185	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:71558	audience view grant check exists with test; nothing left to code
+REQ-649	BLOCKED-RUN	cf3b926bb	app/frontend/src/components/startWizard/StartWizard.jsx:355	both paths share steps already; test req600DiscoverSameSteps covers it
+REQ-298	BLOCKED-RUN	7a82e0546	app/agent/tests/unit/a06_thin_notebooks_test.py:47	size cap is a build-time property; guard test exists, no feature code
+REQ-785	BLOCKED-RUN	d7a12b9ba	app/frontend/src/lib/classifyTree.js:150	Stop and accept already unlocks Next; ui test c35Classify covers it
+REQ-293	BLOCKED-RUN	e80ada8d6	app/frontend/src/lib/runScope.js:431	peer-entity line implemented and tested; open part is live walk
