@@ -14,7 +14,7 @@ import { storyFrom, storyTexts } from './docgen/storyParts.js';
 import { trackingIdOf } from './useCaseFields.js';
 import { localizeMoneyIn, moneyText } from './valueWizard.js';
 import { summaryOf } from './docgen/docModel.js';
-import { layoutOf, orderedColumns } from './docgen/docOptions.js';
+import { excelColumnsOf, layoutOf } from './docgen/docOptions.js';
 import { labelTexts, labelsFrom } from './docgen/docLabels.js';
 
 const toBytes = async (v) => (v instanceof Blob ? new Uint8Array(await v.arrayBuffer()) : v instanceof ArrayBuffer ? new Uint8Array(v) : v);
@@ -151,7 +151,7 @@ async function makeFile(file, m, theme, options, agent, net = {}) {
   if (file.kind === 'docx') { const { buildDocx } = await import('./docgen/docxDoc.js'); const am = buildAgentModel(agent); return buildDocx(m, theme, { chartPng: async (svg) => (await svgToPng(svg, DOCX_RASTER_SCALE)).bytes, views: am.ranked, consultant: am.value.consultant }); }
   if (file.kind === 'pptx') { const { buildAgentPptx } = await import('./docgen/agentPptx.js'); return buildAgentPptx(agent); } // C25 (REQ-559): the agent's deck plus value
   const { buildXlsx } = await import('./docgen/xlsxDoc.js');
-  return toBytes(await buildXlsx(m, orderedColumns(options.columns), theme, agent.useCases, agent.levelNames, [], 'xlsx', { chartPng: async (svg) => (await svgToPng(svg, 2)).bytes }));
+  return toBytes(await buildXlsx(m, excelColumnsOf(options), theme, agent.useCases, agent.levelNames, [], 'xlsx', { chartPng: async (svg) => (await svgToPng(svg, 2)).bytes }));
 }
 
 // onFile(name, state, message, bytes): bytes is the made file (REQ-664/665: the wizard downloads it from memory, not through the workspace); state is working, done, failed or stopped. Returns the saved paths.

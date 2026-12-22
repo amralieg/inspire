@@ -69,6 +69,7 @@ export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'insp
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
 // The ticked columns in the sheet order (an unknown id is dropped).
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
+export const excelColumnsOf = (options) => { const ticked = orderedColumns(options?.columns); return ticked.length ? ticked : orderedColumns(DEFAULT_EXCEL_COLUMNS); };
 
 // REQ-593 (D9, D10): a document type with its own layout step, and the layout that suits it best (preselected, badged Recommended).
 export const LAYOUT_CHOICES = [{ id: 'infographic', label: 'Infographic layout', hint: 'Big numbers, icons and pictures; little text' }, { id: 'standard', label: 'Standard pages', hint: 'Headings and text, page by page' }];
