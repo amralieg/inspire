@@ -96,6 +96,15 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1316(self):
         self.assertEqual(C.violations([{"t": "2026-12-15T20:10Z", "kind": "refill", "builders": [{"id": "b3", "state": "RUNNING"}]}], stuck_live=True), [])
 
+    def test_must_fail_REQ_1318(self):
+        events = [{"t": "2026-12-15T20:15Z", "kind": "go", "live": 12, "slots": 2, "land": "fixmerge6"}]
+        self.assertEqual(C.violations(events, go_unmet=True), ["go at 2026-12-15T20:15Z: 2 open slots not refilled", "go at 2026-12-15T20:15Z: fixmerge6 not landed", "go at 2026-12-15T20:15Z: dev not fast-forwarded"])
+
+    def test_must_keep_REQ_1318(self):
+        events = [{"t": "2026-12-15T20:15Z", "kind": "go", "live": 12, "slots": 2, "land": "fixmerge6"}, {"t": "2026-12-15T20:20Z", "kind": "refill", "live": 14},
+                  {"t": "2026-12-15T20:25Z", "kind": "land", "id": "fixmerge6"}, {"t": "2026-12-15T20:26Z", "kind": "ff", "id": "dev"}]
+        self.assertEqual(C.violations(events, go_unmet=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

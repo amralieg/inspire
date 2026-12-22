@@ -104,6 +104,22 @@ def stuck_live(events, _):
 CHECKS["stuck_live"] = stuck_live
 
 
+def go_unmet(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go"):
+        after = [e for e in events if when(e["t"]) > when(g["t"])]
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g.get("slots", 0) for e in after):
+            out.append(f"go at {g['t']}: {g.get('slots', 0)} open slots not refilled")
+        if g.get("land") and not any(e.get("kind") == "land" and e.get("id") == g["land"] for e in after):
+            out.append(f"go at {g['t']}: {g['land']} not landed")
+        if g.get("land") and not any(e.get("kind") == "ff" and e.get("id") == "dev" for e in after):
+            out.append(f"go at {g['t']}: dev not fast-forwarded")
+    return out
+
+
+CHECKS["go_unmet"] = go_unmet
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
