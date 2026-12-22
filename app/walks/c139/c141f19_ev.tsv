@@ -1,12 +1,12 @@
-REQ-1068	CODED	f4199428fff6d380f947cb612aa37eb79ae3b920	app/scripts/conduct_check.py:29	flags builder count violations from supplied roster
-REQ-1069	CODED	5a3d62dcee2743761563a5f6a56fdb00352cdd8c	app/scripts/conduct_check.py:42	flags work past its finish-by time
-REQ-1076	CODED	ad50f1beaf23371ac2678d1420061eb570b615fc	app/scripts/conduct_check.py:52	flags missed heartbeat beats
-REQ-108	CODED	9ff445b8218e3461ccb2fb0bc2e60bfc461c8764	app/scripts/conduct_check.py:64	flags runs missing a happy-path pass
-REQ-1089	CODED	acc7557986269c604e7f23603db01f9662f35757	app/scripts/conduct_check.py:72	flags stalled sessions
-REQ-1105	CODED	44d8e8b42afbed6b99b9344ff4f14a7b0274c4d0	app/scripts/conduct_check.py:84	flags walk findings with no follow-up
-REQ-1109	CODED	b43827412af3ab9ad99e7208cbb7bd167a30c0c6	app/scripts/conduct_check.py:90	flags GO orders over five minutes, unfilled slots, unearned ETA
-REQ-1113	CODED	5f1572217bb66f646462a6e46b4c8e0277f2305c	app/scripts/conduct_check.py:100	flags walk steps not passed in both viewports
-REQ-1120	CODED	ea31bd21cb36dfb3786833b9dcfb2b9e1fff0f09	app/scripts/conduct_check.py:109	flags failed TTFUC run without rerun, run over baseline
-REQ-1124	CODED	c2ee26b57d7c403f240c5276ba0ffc465cd80550	app/scripts/conduct_check.py:118	flags server imports missing from requirements.txt
-REQ-1127	CODED	498e7c812f1877859c0d402b8351dcaa772eb12e	app/scripts/conduct_check.py:129	flags INTERNAL_ERROR runs unresubmitted, stalled sessions unarchived
-REQ-1112	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:40201	parallel profiling shares budget/cache state; no TTFUC run here to prove safety
+SKIP REQ-1068 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-1069 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-1076 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-1089 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-1112 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-1120 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-1127 OPEN (Medium, deferred D-G46-7)
+SKIP REQ-108 DONE (history marks it OUT, superseded by v1.5.4-rc.1; no severity)
+REQ-1105	CODED	479f2c615cbdbf7d25c92ada0cd3ac2aae3dc971	app/scripts/live_walk/submit_walk.py:55	follow-up owed per finished run state: diagnose or read
+REQ-1109	BLOCKED-RUN	-	app/scripts/conduct_check.py:90	GO-order timing lives in coordinator sessions; no repo path to gate
+REQ-1113	CODED	21abc6fe321ff648c6e79248c3869f2676555360	app/scripts/live_walk/walklib.mjs:96	results.json lists steps not passed in both viewports
+REQ-1124	CODED	be82b30a83dc40dddf74db4b1aeea6b3631df31a	app/agent/agent/app_shell/embed.py:303	embed check fails on undeclared App server imports
