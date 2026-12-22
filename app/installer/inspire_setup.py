@@ -2253,11 +2253,12 @@ def _grant_data_catalogs(ctx, sp):
     _revoke_dropped_catalogs(ctx, sp, targets)
     _revoke_stale_writes(ctx, sp, targets)
     if failed:
-        print(f"  Refused on {_plural(len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))}")
+        print(f"  Refused on {_plural(len({sql.split('ON CATALOG `', 1)[1].split('`')[0] for sql in failed if 'ON CATALOG `' in sql}) or len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to grant this permission:")
         for sql in ctx["READ_REFUSED"]:
             print(sql)
-        raise RuntimeError(f"Inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
+        refused_catalogs = {sql.split("ON CATALOG `", 1)[1].split("`")[0] for sql in ctx["READ_REFUSED"] if "ON CATALOG `" in sql}
+        raise RuntimeError(f"Inspire's App cannot read {_plural(len(refused_catalogs) or len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
                            f"A catalog owner runs {'; '.join(ctx['READ_REFUSED'])}, "
                            "or you pick other catalogs in the data-catalog setting. "
                            "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "

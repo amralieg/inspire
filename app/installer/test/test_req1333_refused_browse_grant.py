@@ -27,5 +27,13 @@ class RefusedBrowseGrantTest(unittest.TestCase):
         self.assertEqual([g for g in grants if "BROWSE" in g and "READ VOLUME" in g and "`ops`" not in g], [READ.format("finance"), READ.format("sales")])
 
 
+    def test_one_catalog_refused_on_both_its_read_and_its_create_schema_grant_counts_as_one_catalog(self):
+        with self.assertRaises(RuntimeError) as raised:
+            rc.ConsentAndGrantTest.grant_read(self, ["ops", "sales"], listed=("ops", "sales"), schema_mode=True, fail={"CATALOG `ops`": REFUSED})
+        message = str(raised.exception)
+        self.assertIn("cannot read 1 data catalog you picked", message)
+        self.assertNotIn("2 data catalogs", message)
+
+
 if __name__ == "__main__":
     unittest.main()
