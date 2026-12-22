@@ -129,9 +129,12 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   top.forEach((u, i) => ['id', 'name', 'domain', 'inspire_score', 'value'].forEach((id, k) => put(sum.getCell(13 + i, k + 1), CELL[id](u, model))));
 
   // Use cases: every ticked column, then the strategy levels, then the extra columns.
-  const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...filterCols.map((c) => `Filter: ${c}`), ...extra.map((x) => x.key)];
-  const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...filterCols.map((c) => ({ value: filterOf(i).filter((f) => String(f.column).toLowerCase() === c.toLowerCase()).map((f) => f.text).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
-  const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth + filterCols.length }, () => 30), ...extra.map(() => 24)];
+  const fold = cols.length + depth + filterCols.length + extra.length > 20 && filterCols.length > 0; // REQ-656: the sheet stays within 20 columns, the row filters fold into one
+  const fcols = fold ? ['Filters'] : filterCols.map((c) => `Filter: ${c}`);
+  const fcell = (i) => (fold ? [{ value: filterOf(i).map((f) => `${f.column}: ${f.text}`).join('; ') }] : filterCols.map((c) => ({ value: filterOf(i).filter((f) => String(f.column).toLowerCase() === c.toLowerCase()).map((f) => f.text).join('; ') })));
+  const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...fcols, ...extra.map((x) => x.key)];
+  const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...fcell(i), ...extra.map((x) => ({ value: x.cells[i] }))]);
+  const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth + fcols.length }, () => 30), ...extra.map(() => 24)];
   sheet(wb, 'Use cases', head, rows, { widths, headFill, rtl: !!model.rtl, frozen: true, tones: cols.map((id) => TONE[id]) });
 
   if (format === 'csv') return new Blob([await wb.csv.writeBuffer({ sheetName: 'Use cases' })], { type: 'text/csv' }); // the Use cases sheet as CSV: the same rows
