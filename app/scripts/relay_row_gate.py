@@ -88,6 +88,12 @@ def walk_not_gated(r):
     return 'finish' in r['title'] and 'gated on' not in r['rest']
 
 
+@rule("REQ-1382")
+def cleanup_without_sha(r):
+    """a fix-walk row that waits on cleanup carries the fix commit"""
+    return 'cleanup waits' in r['title'] and not re.search(r'\b[0-9a-f]{7,40}\b', r['rest'])
+
+
 # RULES-END
 
 
