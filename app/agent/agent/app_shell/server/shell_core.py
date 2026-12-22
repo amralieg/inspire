@@ -3210,8 +3210,6 @@ class Shell:
         listed = [str(t) for t in self.settings.get("sources") or [] if str(t).strip()]
         sources = [t for t in listed if self.app_uses(t)]
         if not sources and listed and self.app_reads_sql():
-            # C82-MVPAPP-403: a Build MVP page reads the result table, so no page names the listed source. The App reads data, so the viewer
-            # must read every table it lists; an App whose pages read nothing, or that lists nothing, still fails closed.
             sources = listed
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
