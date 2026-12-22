@@ -23,3 +23,5 @@ export function searchWithView(search, view) {
   const text = query.toString();
   return text ? `?${text}` : '';
 }
+
+export const tabsInHeader = (embedded, results) => !embedded && !!results;

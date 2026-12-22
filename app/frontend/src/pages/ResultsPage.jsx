@@ -141,7 +141,7 @@ import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, response
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
 import ResultsNav, { ResultsTabs, resultsPanel } from '../components/results/ResultsNav';
-import { DEFAULT_RESULTS_VIEW, searchWithView, viewOfSearch } from '../lib/resultsView';
+import { DEFAULT_RESULTS_VIEW, searchWithView, tabsInHeader, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
 import ResultsOverview from '../components/results/ResultsOverview';
 import ValueMap from '../components/results/ValueMap';
@@ -1716,7 +1716,7 @@ export default function ResultsPage({
           {/* ═══ Two-Column: sticky sidebar rail; use-case list scrolls independently in the right column ═══ */}
           <div data-browse={view === 'usecases' ? '' : undefined} className={`grid grid-cols-1 gap-5 min-h-0 ${view === 'usecases' ? 'md:grid-cols-[14rem_minmax(0,1fr)]' : ''}`}>
             {/* ── Left Sidebar: stays fixed in viewport while the card list scrolls (sticky + max height) ── */}
-            <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active} tabsInHeader={!embedded && !!results}
+            <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active} tabsInHeader={tabsInHeader(embedded, results)}
               stickyClass={embedded ? 'top-4 md:max-h-[min(32rem,72vh)]' : 'top-20 md:max-h-[calc(100dvh-5rem)]'}>
               <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
                 <button data-variant="secondary"
