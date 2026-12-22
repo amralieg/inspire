@@ -1,0 +1,12 @@
+REQ-1388	CODED	ba99b87ea	app/frontend/src/pages/ChoosePage.jsx:655	fix was only on origin/fix/c90_walk616i 5584d807a, not on dev; carried here with c29RunCard2 REQ-616 test (4/4 pass); ba99b87ea is local until relayed
+REQ-1392	BLOCKED-AMR	-	-	ledger state SUPERSEDED, duplicate of REQ-1407; only the owner decides supersession
+REQ-1394	CODED	4394efb29	app/agent/agent/inspire_lib.py:32281	status cut keeps the page problem; c133h02_req1408_test and r48_set_aside_test 8 pass; cited eed1aafeb6 is an unrelated merge
+REQ-1396	CODED	e70730c48	app/dbx_generate_demo_data.py:1270	list-shaped chat content accepted; cited e098fb28f is a walk-script commit
+REQ-1404	CODED	2b39ae85e	app/backend/lib/modelJson.js:35	shared reader replaces first-to-last brace slice in scopeDomains and wizPlanRoutes
+REQ-1406	CODED	036e5257f	app/frontend/src/lib/liveUseCases.js:20	liveUseCasesOf streams use cases mid-run; backend/test/liveUseCases.test.js; cited a46e94bc4 is a docs commit
+REQ-1408	CODED	4394efb29	app/agent/agent/inspire_lib.py:32281	no-page-left reason keeps the page problem; c133h02_req1408_test; cited 5a28e0cb7a is a test-only commit
+REQ-1410	CODED	07445c892	app/backend/server.js:2910	missing __inspire_session table is no scope; req1410_fresh_install_no_500 and sec02_at2_session_routes tests
+REQ-1413	CODED	2b39ae85e	app/backend/lib/modelJson.js:6	one shared JSON-object reader for docTranslate, scopeDomains, wizPlanRoutes
+REQ-1414	CODED	f72623785	app/agent/agent/inspire_lib.py:32739	result table companions skip scope views; req1414_result_companions_no_scope_view_test
+REQ-1417	CODED	07445c892	app/backend/server.js:2910	sessionHidden treats a missing table as no scope; 4 fail-first cases in sec02_at2_session_routes.test.js
+REQ-1425	CODED	cfd6e555e	app/frontend/src/pages/ChoosePage.jsx:182	wizard reopens after sign-in reload via wizardOpenAfterReload; signInReloadWizard.ui.test.mjs
