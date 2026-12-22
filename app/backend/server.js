@@ -2484,7 +2484,14 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
+    let old;
+    try {
+      old = parseExactJson(await response.text());
+    } catch (parseErr) {
+      console.error(`run again: the read of run ${req.params.runId} was not JSON: ${String(parseErr.message).slice(0, 300)}`);
+      return PM_ERROR.sendFailure(res, 502, `go/inspire could not read run ${req.params.runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+    }
+    const again = LC.runAgainOf(old, req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     return launchAnswered(req, res, `again:${req.params.runId}`, again, { joinDone: false, tag: sessionId }); // C69-DOUBLE-LAUNCH: not keyed by the session id the page makes per press
   } catch (err) {

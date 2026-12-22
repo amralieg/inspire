@@ -145,3 +145,14 @@ test('the refusal carries the platform reason: its message, redacted and capped,
   const denied = apiRefusalText('read that file', 403, JSON.stringify({ message: 'User does not have READ on the folder.' }));
   assert.equal(denied, 'go/inspire could not read that file: User does not have READ on the folder. Your sign-in or the App lacks a permission it needs. Ask an App manager to check the grants, then try again.');
 });
+
+test('a read of the old run that is not JSON (a gateway page) says so in plain words, with no fragment of the page (REQ-184)', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.respond = (u) => (u.pathname === '/api/2.1/jobs/runs/get' ? { status: 200, raw: '<html><body>Bad gateway page</body></html>' } : null);
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  S.state.respond = null;
+  assert.equal(again.status, 502, again.text.slice(0, 300));
+  assert.equal(again.data.error, `go/inspire could not read run ${runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+  assert.doesNotMatch(again.text, /html|Unexpected token|JSON/);
+  assert.equal(creates().length, before);
+});

@@ -321,7 +321,7 @@ async function stubFetch(url, opts = {}) {
   if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
-  if (shaped) return json(shaped.data, shaped.status || 200);
+  if (shaped) return shaped.raw === undefined ? json(shaped.data, shaped.status || 200) : { ...json(null, shaped.status || 200), text: async () => shaped.raw };
   // REQ-420: the App's own listing of the catalogs it can read; state.spCatalogs overrides the default.
   if ((token === APP_TOKEN || token === PERSON_TOKEN) && u.pathname === '/api/2.1/unity-catalog/catalogs') {
     return json({ catalogs: (state.spCatalogs || ['main', 'samples', 'inspire_kinds_rc7']).map((name) => ({ name })) });
