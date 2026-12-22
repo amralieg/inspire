@@ -119,3 +119,8 @@ def test_grant_done_flagged():
 def test_empty_amr_asks_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0996", "Empty amr-asks.sh now"))] == ["REQ-0996"]
     assert rr.relay_rows(row("REQ-9001", "Empty state of the asks tab is blank")) == []
+
+
+def test_sweep_queue_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0997", "Sweep the queue and the builders' briefs for parked steps"))] == ["REQ-0997"]
+    assert rr.relay_rows(row("REQ-9001", "Sweep animation stutters on the queue page")) == []
