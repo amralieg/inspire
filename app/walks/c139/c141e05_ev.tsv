@@ -34,3 +34,5 @@ REQ-207	BLOCKED-AMR	-	app/docs/requirements/ledger.md:424	Owner decision: lift t
 REQ-209	BLOCKED-AMR	-	app/docs/requirements/ledger.md:426	Owner decision: reopen Agentic App rename; tied to REQ-207, parked 11-18
 REQ-478	CODED	c3347b55c	app/backend/lib/inspireImplement.js:4223	Build step shows the App name, never raw app-hex identity
 REQ-501	BLOCKED-RUN	-	app/installer/inspire_setup.py:1473	Live installer re-run on an enforced-gateway workspace must redeploy over the existing App
+REQ-AUD-14	BLOCKED-AMR	-	app/docs/requirements/ledger.md:987	Deck is a Drive file, not repo code; Amr to approve the updated deck
+REQ-AUD-15	BLOCKED-AMR	-	app/docs/requirements/ledger.md:988	Legal document edits, not product code; legal owner must approve the wording
