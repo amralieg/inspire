@@ -188,3 +188,8 @@ def test_source_without_git_gets_an_index_so_git_ls_files_works(tmp_path):
     listed = subprocess.run(["git", "-C", str(tmp_path), "ls-files"], capture_output=True, text=True, check=True).stdout.split()
     assert listed == ["a.py"]
     suite_lib.with_git_index(tmp_path)
+
+
+def test_a_source_without_git_on_the_path_still_runs(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path / "nobin"))
+    assert suite_lib.with_git_index(tmp_path) == tmp_path

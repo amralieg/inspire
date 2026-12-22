@@ -96,8 +96,11 @@ def tier_ids(have, path=TIER_PATH):
 def with_git_index(root):
     root = Path(root)
     if not (root / ".git").exists():
-        for step in (["init", "-q"], ["add", "-A"]):
-            subprocess.run(["git", "-C", str(root)] + step, check=True, capture_output=True)
+        try:
+            for step in (["init", "-q"], ["add", "-A"]):
+                subprocess.run(["git", "-C", str(root)] + step, check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            print("git index unavailable: %s" % e)
     return root
 
 
