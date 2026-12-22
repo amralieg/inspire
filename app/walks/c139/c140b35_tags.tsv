@@ -1,0 +1,17 @@
+REQ-593f	CODED	6c26fb224	app/frontend/src/lib/docgen/agentModel.js:200	labels Problem/Opportunity, Solution, Benefits feed both PDF and PPTX; test req593fgDocParity.ui.test.mjs
+REQ-593g	CODED	2cd3f1bd7	app/frontend/src/lib/docgen/agentPdf.js:692	one card page per use case in the PDF, one slide per use case in agentPptx.js:310
+REQ-593g-2	CODED	5ca0f6de2	app/frontend/src/lib/docgen/agentPdf.js:694	Low/Likely/High projection table on the PDF page (agentPptx.js:376 chart); built only when the use case has a value
+REQ-AUD-01	BLOCKED-RUN	45548a676	app/frontend/src/lib/valueShortlist.js:4	needs a Databricks run: APP job x n with tags plus the latency benchmark against the old agent; the shortlist of at most 20 it would prove is coded
+REQ-AUD-04	OPEN		app/frontend/src/components/startWizard/StartWizard.jsx:142	the ask is a permission scan at App load; today it runs only on entering the Data step. Add a load-time scan in StartWizard.jsx (reusing DataStep.jsx:46 notice); a wireframe comes first (CLAUDE.md 11.2)
+REQ-AUD-06	BLOCKED-RUN	2e2943027	app/backend/test/req_aud06_three_person_cuj.test.js:1	needs a live walk with three signed-in identities (A installs and runs, B runs, C views); only one identity exists; the test runs in the backend suite
+REQ-1092	BLOCKED-RUN	e9ef235e3	app/scripts/live_walk/walk634.mjs:1	needs a successful Databricks session run, then walk634 run live against the generated App
+REQ-1093	BLOCKED-RUN		app/scripts/live_walk/walk1253r04.mjs:1	needs a finished Databricks session, then the R04g route walk at desktop and laptop viewports on an installed build
+D-30	BLOCKED-AMR			owner choice: option A reverses decided test c28Dialog (a)/(a2) and changes assertions; option B keeps REQ-570
+D-31	CODED	dc3e8a4bb	app/frontend/test/ui/reqAud01dDiscoverReview.ui.test.mjs:16	fixture-only by decision: mayEdit added to the session fixture; installer test_starter.py fix not run here (pytest missing)
+D-32	BLOCKED-AMR			the deck URL is missing and an in-place edit of a shared Drive file is outward-facing; Amr must give the URL or approve the edit
+REQ-1334	CODED	e97eae5bc	app/frontend/src/pages/ResultsPage.jsx:109	lazy GenerateDocsDialog, GenerateDocsPanel, DocsRunProgress with Suspense; test req1334LazyDocs.test.mjs; dist not rebuilt
+REQ-0876	BLOCKED-AMR			no code: closing sessions cls5k2, featwalkA, featwalkB, schemawalk is for their creator coordinator to do (REQ-0057)
+REQ-0878	BLOCKED-AMR			no code: the Opus spend cap and M1/M3 relay is a coordinator and governor order; the cap lives in the global rules repo
+REQ-0849	BLOCKED-AMR			no code: devwalk1 already archived; the re-dispatched dev walk needs an installed build and a Databricks run, set up by the coordinator
+REQ-0863	BLOCKED-AMR			no code: the dev CI run compared with 0cf32b90e is a coordinator CI order; this session may not run CI
+REQ-0864	BLOCKED-AMR			no code: Haiku scout routing is a session rule in the global CLAUDE.md, not a source in this repo
