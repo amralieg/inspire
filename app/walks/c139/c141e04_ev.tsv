@@ -22,3 +22,15 @@ REQ-472	CODED	5b9a4e9440	app/backend/lib/valueReview.js:1	LLM anchor and review 
 REQ-473	CODED	ca25d932fa	app/frontend/src/lib/valueWizard.js:61	value is over all records; no By group and no movement options
 REQ-474	CODED	7d155e008c	app/frontend/src/lib/valueWizard.js:47	AI likely value and economic trend option, trend starts unticked
 REQ-475	CODED	72dbe6b750	app/backend/lib/modelAccess.js:62	system.ai model names fall back to the Unity Gateway; formula line per driver in valueFormula.js
+REQ-786	CODED	db605e58fb	app/backend/lib/scopeClassify.js:18	over 100 tables an unsure table is Excluded with the label unsure, left out (over 100 tables)
+REQ-787	CODED	db605e58fb	app/backend/lib/scopeClassify.js:8	classify has no time budget label; the request cap is not called a budget
+REQ-788	CODED	8ca3bf98cb	app/frontend/src/lib/startWizard.js:60	first wizard step is Start with heading Your business
+REQ-789	CODED	3723990335	app/frontend/src/lib/runCurrency.js:3	currency picked once on step 1 of the start wizard and kept per run session for all calculations
+REQ-791	CODED	178e4152cf	app/backend/lib/relationships.js:209	scope indexed once so links do not scan every other table; labels read counted before the bar reads N of N
+REQ-793	CODED	1056ab196f	app/backend/lib/runCheckJobs.js:1	wizard run check runs in the background and answers within a fixed bound whatever the scope size
+REQ-797	CODED	11efd99c6e	app/frontend/src/components/RequestSteps.jsx:1	when Databricks will not take the request the exact steps to do it on the Permissions page are shown
+REQ-798	CODED	11efd99c6e	app/backend/lib/accessRequest.js:189	access request link is the Explorer page with activeTab=permissions appended
+REQ-799	CODED	2481819e0b	app/frontend/src/components/startWizard/CatalogGrid.jsx:81	Try again is at the row level and re-checks the read, turning a readable row Accessible in place
+REQ-0852	CODED	23defab18b	app/agent/agent/inspire_lib.py:25850	built App runtime packages are exactly fastapi and uvicorn
+REQ-1042	CODED	c855955ea	app/agent/tests/unit/req1042_reports_catalog_literal_test.py:1	the ask is a guard test that fails when a catalog literal appears under reports; this test is the deliverable
+REQ-1116	CODED	01e7b72f0a	app/backend/lib/inspireImplement.js:3063	App source check grant set includes READ METADATA with USE CATALOG, USE SCHEMA and SELECT
