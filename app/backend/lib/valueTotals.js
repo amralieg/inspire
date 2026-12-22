@@ -3,6 +3,7 @@
 const VA = require('./valueAnswers');
 const { idList, totalOf } = require('./inspireValue');
 const VP = require('./valuePlausibility');
+const VPJ = require('./valueProjection');
 const OV = require('./valueOverlap');
 const { PLAN_BASIS, MAX_YEARLY_USD } = require('./valueCasePlan');
 const { sameUseCaseId, pickStoredId } = require('../../shared/useCaseId.mjs');
@@ -21,9 +22,10 @@ const answersSql = (table, sessionId) => VA.latestSql(table, sessionId);
 const sessionsSql = (sessionTable, cap) => `SELECT CAST(session_id AS STRING) AS session_id, business_name, CAST(create_at AS STRING) AS create_at FROM ${sessionTable} ORDER BY create_at DESC LIMIT ${Number(cap) + 1}`;
 
 // sid is one run id, or a list of run ids (rows then carry session_id). W3-05: merged cards are not listed on Review, so the run's count leaves them out (same rule as the Start card).
+const eliteSql = (has = () => true) => (has('elite_status') ? ', elite_status' : '');
 const tablesSql = (usecasesTable, sid, has) => (Array.isArray(sid)
-  ? `SELECT CAST(session_id AS STRING) AS session_id, id, primary_table FROM ${usecasesTable} WHERE session_id IN (${idList(sid)})${unmergedSql(has)}`
-  : `SELECT id, primary_table FROM ${usecasesTable} WHERE session_id = ${sid}${unmergedSql(has)}`);
+  ? `SELECT CAST(session_id AS STRING) AS session_id, id, primary_table${eliteSql(has)} FROM ${usecasesTable} WHERE session_id IN (${idList(sid)})${unmergedSql(has)}`
+  : `SELECT id, primary_table${eliteSql(has)} FROM ${usecasesTable} WHERE session_id = ${sid}${unmergedSql(has)}`);
 // A table from before the merge column (v1.6.0) has no merged_into: read its columns once and ask again without it (REQ-UPG-01).
 async function readTables(run, usecasesTable, sid) {
   try {
@@ -93,6 +95,8 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
     if (yearly.too_large || Number(amount) > MAX_YEARLY_USD * (VP.AVERAGE_PER_USD[cur] || 1)) return { status: 'not_estimated', stale: true, reason: TOO_LARGE_REASON, verb: '', amount: null, currency: '' };
     const verb = String(yearly.verb || (yearly.parts && yearly.parts[0] && yearly.parts[0].verb) || FALLBACK_VERB);
     const entry = { status: calculated ? 'calculated' : 'estimated', verb, amount: Number(amount), currency };
+    const eco = saved.answers && saved.answers.economics;
+    if (eco && typeof eco === 'object') entry.economics = eco;
     const check = yearly.check && yearly.check.outside ? yearly.check : VP.checkOf({ currency, total: { unit: currency, amount: Number(amount) }, parts: yearly.parts || [] });
     if (check.outside) entry.check = check;
     // Shape 2 is keyed by its plan's table and parts; an older shape by its table and the money rule it saved. Neither known: counted whole.
@@ -170,6 +174,19 @@ function mvpValueOf(entries) {
   return { saved: totalOf(parts('saved')), kinds: totalOf(parts('kinds')), n_mvps: mvps.length };
 }
 
+const NO_COST_NOTE = 'No cost entered: expected ROI cannot be computed.';
+function expectedRoiOf(useCases) {
+  const entries = Object.entries(useCases || {}).filter(([, e]) => COUNTED.includes(e.status) && e.counted !== false);
+  const excluded = entries.filter(([, e]) => e.below_bar).map(([id]) => ({ id, reason: 'below_bar' }));
+  const noCost = entries.filter(([, e]) => !e.below_bar && !(e.economics && VPJ.projectionOf({ gross: { likely: e.amount }, ...e.economics }).cost_3y > 0)).map(([id]) => id);
+  const priced = entries.filter(([, e]) => !e.below_bar && e.economics);
+  let gross = 0; let cost = 0;
+  for (const [, e] of priced) { const p = VPJ.projectionOf({ gross: { likely: e.amount }, ...e.economics }); if (p.cost_3y > 0) { gross += p.gross_3y; cost += p.cost_3y; } }
+  const out = { years: 3, n_included: entries.length - excluded.length - noCost.length, excluded, no_cost: noCost };
+  if (cost <= 0) return { ...out, roi_3y: null, note: NO_COST_NOTE };
+  return { ...out, gross_3y: round2(gross), cost_3y: round2(cost), roi_3y: round2((gross - cost) / cost) };
+}
+
 function summarize(useCases, review = null) {
   const entries = Object.values(useCases);
   const count = (status) => entries.filter((e) => e.status === status).length;
@@ -184,7 +201,7 @@ function summarize(useCases, review = null) {
   return {
     totals: totalsOf(counted), n: entries.length, n_calculated: count('calculated'), n_estimated: count('estimated'),
     n_measured: count('measured'), n_none: entries.length - count('calculated') - count('estimated') - count('measured'), by_verb: [...verbs.values()],
-    n_shared: shared, excluded, ...mvpValueOf(entries), ...(review ? { review: { ai_checked: review.ai_checked, reason: review.reason } } : {}),
+    n_shared: shared, excluded, expected_roi: expectedRoiOf(useCases), ...mvpValueOf(entries), ...(review ? { review: { ai_checked: review.ai_checked, reason: review.reason } } : {}),
   };
 }
 
@@ -213,7 +230,7 @@ function mergeRuns(runs, useCasesByRun = null) {
 // without a primary table.
 // ledger: {id: {at_stake, saved, measured}} (inspireValue.valueOfSession); a use case whose MVP measured carries its saved and non-money kinds.
 // builds: {id: latest build status} (the implement table); a build that is built or being built is an MVP of the run even before it measured a value.
-function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, builds = {}, review = null }) {
+function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, builds = {}, review = null, belowBar = new Set() }) {
   const useCases = {};
   // The saved rows may hold the id in the other form (old Nx-Ux / display AIx-UCx): find them under either.
   const at = (obj, id) => obj[pickStoredId(id, Object.keys(obj))];
@@ -223,6 +240,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
   for (const id of ids) {
     const own = saved.get(pickStoredId(id, savedKeys)) || null;
     useCases[id] = useCaseOf({ id, saved: own, sharedPlan: Boolean(own && own.answers && own.answers.plan && idless.get(JSON.stringify(own.answers.plan)) > 1), estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
+    if (belowBar.has(String(id)) && COUNTED.includes(useCases[id].status)) useCases[id].below_bar = true;
     const mvp = at(ledger, id);
     if (mvp && mvp.measured) Object.assign(useCases[id], { mvp: true, saved: mvp.saved || [], kinds: (mvp.at_stake || []).filter((p) => p.kind !== 'money') });
     else if ([...IMPLEMENT_DONE_STATUSES, ...IMPLEMENT_ACTIVE_STATUSES].includes(at(builds, id))) useCases[id].mvp = true;
@@ -235,7 +253,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
 // Business panel) renders it, so no two of them can disagree. useCases: one run's use_cases (runOf).
 function runValueOf(useCases, review = null) {
   const s = summarize(useCases || {}, review);
-  return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared, excluded: s.excluded,
+  return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared, excluded: s.excluded, expected_roi: s.expected_roi,
     saved: s.saved, kinds: s.kinds, n_mvps: s.n_mvps, ...(s.review ? { review: s.review } : {}) };
 }
 

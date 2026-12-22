@@ -49,6 +49,17 @@ function ValueCard({ value, why, setWhy }) {
   );
 }
 
+function ExpectedRoiCard({ roi }) {
+  const n = roi.excluded.length + roi.no_cost.length;
+  return (
+    <div data-expected-roi="" className={CARD}>
+      <div className={CAP}>Expected ROI (3 years)</div>
+      <div className="mt-1 text-[22px] font-bold tabular-nums text-text-primary">{roi.roi_3y === null ? 'n/a' : `${Math.round(roi.roi_3y * 100)}%`}</div>
+      <div className="mt-1 text-sm text-text-secondary">{roi.roi_3y === null ? roi.note : `Over ${roi.n_included} use cases that meet the bar.`}{n > 0 && ` ${roi.excluded.length} below the bar and ${roi.no_cost.length} without a cost are left out.`}</div>
+    </div>
+  );
+}
+
 function ConsultantCard({ counts }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => consultantPrefs().overrides);
@@ -100,6 +111,7 @@ export default function RunHeader({ tabs, title, business, dateText, badge, onCh
         <ValueCard value={value} why={why} setWhy={setWhy} />
         {showConsultant && <ConsultantCard counts={counts} />}
       </div>
+      {value && value.expected_roi && <div className="mt-4"><ExpectedRoiCard roi={value.expected_roi} /></div>}
     </section>
   );
 }
