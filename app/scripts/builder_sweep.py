@@ -116,3 +116,7 @@ CLEANUP_RULE = "delete what you created before you report DONE"
 
 def with_cleanup_rule(brief):
     return brief if CLEANUP_RULE in brief else brief.rstrip("\n") + "\n" + CLEANUP_RULE + "\n"
+
+
+def superseded(branch, resolved_by):
+    return f"{branch}: superseded by {resolved_by}" if resolved_by else f"{branch}: live"
