@@ -84,3 +84,9 @@ REQ-0869	CODED	36cb9dffb3d483f90de32ec5582aa947d14a3dec	app/scripts/conduct_chec
 REQ-0870	CODED	58863e162a53ccaa43d7044df370d882edd7dd8a	app/scripts/conduct_check.py:40	Flags queued live walks with no recorded result
 REQ-0873	CODED	5b687dc3847c5a18abae2016b0fdb8e6a9f10d06	app/scripts/conduct_check.py:49	Flags walk plans over six or not spread across workspaces
 REQ-0876	CODED	82daf27bbb473aa3a55ef9219e2cdda24244023d	app/scripts/conduct_check.py:60	Flags done or close-requested sessions never closed
+REQ-0914	CODED	64a95c91e19c3d6656ed13d1576ad0df4bf59c81	app/scripts/conduct_check.py:73	Flags builder counts under six or under four on features
+REQ-0915	CODED	257a354563b7bde27815e7b7d1b2a9a51f63886d	app/scripts/conduct_check.py:82	Flags selfwake sweeps not run by a scout
+REQ-0916	CODED	ff319da6b4a8f2a23365bbb6375a0b320611a44f	app/scripts/conduct_check.py:86	Flags selfwake ticks that pause or stop work
+REQ-0917	CODED	24c77c6f6e7638a3f1298bec2585545d5b89a287	app/scripts/conduct_check.py:93	Flags selfwake sweeps more than ten minutes apart
+REQ-0926	CODED	ee681e38aeeff172030ccec71235b60c0fd139d5	app/scripts/conduct_check.py:98	Flags run posts missing id, state or in-limit due
+REQ-0929	CODED	614bfcfbe4f8024b9995cb5b0b921585113c5f04	app/scripts/conduct_check.py:107	Flags reports showing fewer builders than target
