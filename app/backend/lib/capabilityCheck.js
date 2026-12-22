@@ -90,7 +90,7 @@ async function runProbe({ get, getPerson, warehouseId, database }) {
   return [
     { kind: 'create_job', ...answer(jobs.ok ? true : jobs.status === 403 ? false : null, "The go/inspire App cannot create jobs: an admin turns on Workspace access for it, then Check again.") },
     { kind: 'warehouse_use', ...answer(acl.ok && (acl.data.access_control_list || []).length ? holdsLevel(acl.data, [person.data.userName], (person.data.groups || []).map((g) => g && g.display), USE) : null, 'You cannot use the SQL warehouse go/inspire runs on: ask its manager for Can use.') },
-    { kind: 'output_schema', ...answer(grants.ok && (grants.data.privilege_assignments || []).length ? held : null, `The SP cannot write to ${catalog}.${schema}: its owner runs the GRANT.`) },
+    { kind: 'output_schema', ...answer(grants.ok && (grants.data.privilege_assignments || []).length ? held : null, `The SP cannot write to ${catalog}.${schema}: its owner grants it access.`) },
   ];
 }
 
