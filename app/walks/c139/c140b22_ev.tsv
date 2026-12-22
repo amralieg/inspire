@@ -12,3 +12,4 @@ SELFCHECK D-NBFREEZE a,b,c,d=yes
 SELFCHECK REQ-443 status a,b,c,d=yes
 SELFCHECK REQ-078 a,b,c,d=yes
 SELFCHECK REQ-451-status a,b,c,d=yes
+D-147	BUILT	51b640a57f	app/agent/agent/app_shell/server/shell_core.py:4790	app/agent/tests/unit/rc13_zero_state_test.py	FAIL-BEFORE test_d147_a_monitor_layout_with_nothing_flagged_keeps_its_charts_and_sets_no_zero_state: zero_state was set	PASS-AFTER 21 passed (rc13_zero_state_test, rc2_zero_money_test)	SELFCHECK D-147 a,b,c,d=yes
