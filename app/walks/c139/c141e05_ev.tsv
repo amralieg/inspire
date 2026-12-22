@@ -48,3 +48,9 @@ REQ-1345	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1674	Coordinator relay, n
 REQ-1347	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1676	Coordinator relay, no product code; the three named sessions must finish
 D-44	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1679	Owner ruling: decided tests win over merge9 on the REQ-406 launch half
 REQ-1359	BLOCKED-RUN	-	app/agent/agent/app_shell/web/test/appStylesRender.test.mjs:32	Live walk070 R04 laptop run and cleanup must complete
+REQ-1436	CODED	f19d084d5	app/scripts/live_walk/mvp.mjs:47	mvp walk reads an already-built use case via --no-start
+REQ-1438	BLOCKED-RUN	a380705f6	app/agent/agent/app_shell/embed.py:158	Embed drift is cleared only by running embed write after a web build; no source change fixes it
+REQ-1439	CODED	8e4270b90	app/agent/agent/app_shell/server/shell_agent.py:1875	App accepts its own suggested chip questions
+REQ-1443	CODED	5c8261d21	app/frontend/src/components/startWizard/CatalogGrid.jsx:196	Unreadable table row shows Ask owner for SELECT, wrapped, never ticked
+REQ-1444	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1775	Session remedy (archive hung C92, start C93) is coordinator action; no code applies
+REQ-1456	BLOCKED-RUN	12a85019a	app/scripts/serverless_ci.py:222	Launching 4 CI runs per profile is an operation; submit code already exists
