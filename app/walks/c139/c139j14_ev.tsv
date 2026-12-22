@@ -10,3 +10,15 @@ REQ-1140	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner dec
 REQ-1141	CODED	c9f1706a9	inspire_installer.py:668	Install entry point fails the job when run() returns None for an incomplete install (C74-INSTSETUP-DECIDED); run() returns None at app/installer/inspire_setup.py:2887
 REQ-1143	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (stall check, handed to C80)
 REQ-1124	CODED	6dbc404f1	app/agent/agent/app_shell/server/shell_db.py:191	Generated App shell calls the workspace with a standard-library HTTP client (UrlSession) so /api/app no longer 500s on a missing requests module
+REQ-641	CODED	3c3b132fc	app/frontend/src/components/startWizard/LinksStep.jsx:17	Links step reports ready only once its read settles (Classify and Domains steps already gate Next the same way via onReady)
+REQ-642	CODED	3c3b132fc	app/frontend/src/components/startWizard/StartWizard.jsx:306	Filters step added after Links and rendered (data filters and label); step list at app/frontend/src/lib/startWizard.js:101
+REQ-643	BLOCKED-RUN	d0ae8ae33	app/backend/lib/scopeClassify.js:176	Live end-to-end walk of Let Inspire find suitable data on an installed build at 1440x900 and 1280x800; line is the find-path classify route (route-table guard ae81b54f6)
+REQ-644	CODED	0fa2e5503	app/frontend/src/components/startWizard/ScopeStep.jsx:27	Scope counts read once per wizard and kept across Back and Next (per-apiFetch cache); catalog list read skip at LaunchPage.jsx
+REQ-645	CODED	e80ada8d6	app/backend/lib/accessRequest.js:164	Request access POSTs a real Unity Catalog Request for Access (/api/3.0/rfa/requests) after the destination check
+REQ-649	CODED	3c3b132fc	app/frontend/src/lib/startWizard.js:101	One shared step list for both data choices; the choice only changes the Data step (guard 600fef800)
+REQ-655	CODED	556ba1f13	app/frontend/src/components/CalculateValueDialog.jsx:418	Accept and save sits in the same wizard footer row as Back, Calculate now and Next
+REQ-656	CODED	4ae94ac39	app/frontend/src/lib/docgen/docOptions.js:64	Default Excel export holds 17 columns (DEFAULT_EXCEL_COLUMNS)
+REQ-751	CODED	a1dfceb8a	app/agent/agent/inspire_lib.py:55954	Use case docs carry the data journey (own tables only) and a flowchart of it; ledger still says OPEN and needs the flip
+REQ-AUD-05	CODED	e80ada8d6	app/backend/lib/accessRequest.js:164	In-app Request for Access sends through the RfA API (/api/3.0/rfa/requests); copy-paste links are the fallback
+REQ-1144	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (refill to 14/14, governor post)
+REQ-1145	BLOCKED-AMR	-	-	Coordination event with no implementing code; owner decision: accept ledger text as the evidence or mark OUT (duplicate of REQ-1144)
