@@ -1,12 +1,12 @@
-REQ-0845	CODED	9721f79d4	app/scripts/coordinator_check.py:14	Flags lane with CI new=0 not merged
-REQ-0846	CODED	de8395a0f	app/scripts/coordinator_check.py:6	Flags lane whose CI passed but is not merged
-REQ-0859	CODED	299c7e63a	app/agent/agent/inspire_lib.py:38592	Later Discover keeps docs_<session> folders other runs saved
-REQ-0860	CODED	1199d5755	app/backend/server.js:2434	Joined press answers with the run real session id
-REQ-0861	CODED	4a3cdf37b	app/installer/inspire_setup.py:2030	Schema install gives App CAN_MANAGE on its mvp folder
-REQ-0866	CODED	b30ea595d	app/scripts/coordinator_check.py:21	Flags more than six live walks across profiles
-REQ-0872	CODED	a2d27e78a	app/installer/inspire_setup.py:2346	Schema install shows CAN_READ on notebook folder; both widget names
-REQ-0875	CODED	2d28ddd25	app/backend/lib/scopeClassify.js:31	Classify calls run nine at a time, unlocking Next sooner
-REQ-0879	CODED	c95dd90ef	app/backend/lib/ucReads.js:282	Refusal says You cannot read N source tables, ask owner
-REQ-0887	CODED	c95dd90ef	app/backend/lib/ucReads.js:282	Refusal wording changed; personReads test expects it
-REQ-0896	CODED	25a85d8af	app/scripts/coordinator_check.py:29	Flags under three dev closes with id and SHA by 02:30
-REQ-0912	CODED	38b063d31	app/scripts/coordinator_check.py:38	Flags approved merge lacking decision row naming SHA
+REQ-1047	CODED	5dd715fcf	app/scripts/coordinator_check.py:57	beat_1840 flags a missed 18:40 beat or paused builder
+REQ-1053	CODED	c497eaccf	app/scripts/coordinator_check.py:61	merge_1930 flags no clean merge with ls-remote SHA by 19:30
+REQ-1054	CODED	a673d8d6c	app/scripts/coordinator_check.py:66	feature_1930 flags no feature DONE by 19:30
+REQ-1060	CODED	39a5abb78	app/scripts/coordinator_check.py:71	red_decision flags unmerged dev red or unquoted failure
+REQ-1061	CODED	1006e00b5	app/scripts/coordinator_check.py:83	failed_runs_classified flags unclassified failures and unmoved infra compares
+REQ-1130	CODED	7cebaea57	app/scripts/coordinator_check.py:103	walk_REQ1130 flags REQ-024/065/048 not PASS at both viewports
+REQ-1134	CODED	62500484b	app/scripts/coordinator_check.py:107	walk_REQ1134 flags REQ-038 or wizard rows not PASS both viewports
+REQ-1139	CODED	cced845b9	app/scripts/coordinator_check.py:130	walk_REQ1139 flags R01, Launch walk, or TTFUC over 345
+REQ-1152	CODED	ede984622	app/scripts/coordinator_check.py:111	walk_REQ1152 flags unnamed tables or walk593a not walked both viewports
+REQ-1153	CODED	daf48ae69	app/scripts/coordinator_check.py:115	walk_REQ1153 flags wizard not walked both viewports or no MVP
+REQ-1155	CODED	da58a4cf9	app/scripts/coordinator_check.py:119	walk_REQ1155 flags five rows not PASS at both viewports
+REQ-1183	CODED	6ef2fbda2	app/scripts/coordinator_check.py:123	walk_REQ1183 flags missing 1440 screens, defaults endpoint, asset hash
