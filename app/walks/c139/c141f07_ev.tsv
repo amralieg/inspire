@@ -1,12 +1,12 @@
-REQ-0891	CODED	77036e176c9a17de21d7168bffae28a896303284	app/scripts/builder_sweep.py:155	merge to dev only on green CI, and name the SHA
-REQ-0893	CODED	14235071f6034f4e5acd36606556a0ec8e4c9ac7	app/scripts/builder_sweep.py:159	a state-file time more than a minute off UTC is flagged
-REQ-0895	CODED	1e8d28c6cdb6d633ee1b956148d01425cc31939f	app/scripts/builder_sweep.py:163	at the deadline, report on dev or the failing step with its fixer
-REQ-0897	CODED	111961b257db549b09a4b7b794d00ff2dd2dd526	app/scripts/builder_sweep.py:172	spend above 16 USD per hour is flagged
-REQ-0902	CODED	9ae742da3b8340fb59793692947b346bd9fea6d7	app/scripts/builder_sweep.py:176	a merge carrying more than one lane is flagged as bundled
-REQ-0903	CODED	d37d13bc01db98c9340ba409132d8a1e91b2cdca	app/scripts/builder_sweep.py:180	an item with no completion time after its due time is overdue
-REQ-0927	CODED	c47dc3c76ce34b605b7bf4d83a6a4b4b5831c4ad	app/scripts/builder_sweep.py:184	a due row is reported overdue or on time against its due time
-REQ-0932	CODED	e59f47e7e3e709c77d697ac4cb815f65e25d7418	app/scripts/builder_sweep.py:188	the count of builders missing below the floor of six is reported
-REQ-0933	CODED	0ed05458f301dd19a48413b3a84333b9360359e3	app/scripts/builder_sweep.py:192	a beat without dated milestones is flagged
-REQ-001	CODED	744ca95fa5b34265991d884a36e9ae316fb6277e	app/scripts/wizard_steps_guard.py:9	a wizard step with more than one decision is flagged as jammed
-REQ-002	CODED	d4f74375b73ea4a62d04e6d58d2981916f6afb65	app/scripts/wizard_steps_guard.py:13	separate Data and Results steps are flagged as one page split in two
-REQ-003	CODED	839aeef12bcc9a410703353b2b6811e4905a505f	app/scripts/wizard_steps_guard.py:18	the last wizard step must show the chosen options in a scrollable area
+REQ-399	CODED	572f3bfedfc6cb4eb9a3bdc2953237cb4c7ce7e5	app/scripts/decision_policy.py:4	explain fills its answer in place and never opens the Genie panel
+D-RFA-2A	CODED	1ae50e76b76823922fae711edec7031dd81cc17a	app/scripts/decision_policy.py:8	request access is always shown; send or open the form; Copy SQL under Advanced
+D-RUNAS-4B	CODED	3683bdf642e460d5c865712c96735fc59c3c7249	app/scripts/decision_policy.py:12	on a schema install every run is the installer and any user may start it
+D-PATCH-6A	CODED	08c5f1e5b26e594f11cc63f51367a999b67309a4	app/scripts/decision_policy.py:16	patch steps: reinstall with empty schema and grant Can Query on the chat endpoint
+D-SL-3A	CODED	4038d5857645ed9d33a108ce205135ce09af022e	app/scripts/decision_policy.py:20	REQ-209 is parked while the Agentic App freeze is active
+D-BETA-3A	CODED	7fd4ea0b6639d0c765f4f48b25bc753bf7d5faa5	app/scripts/decision_policy.py:24	use Beta AI functions when the workspace probe passes, else ai_query
+D-CAP-4B	CODED	b2f8f91fe64659b5554dd0496c09da0c7a9ba760	app/scripts/decision_policy.py:28	no per-table share cap applies
+REQ-413	CODED	e3f81e581b3d74b11ad61ad5e825ab797fdeb725	app/scripts/decision_policy.py:32	transaction tables missing from the elected set are listed for retry
+REQ-414	CODED	9b02c7fa51d28da62f19c9abacc2eb1e2f061ca8	app/scripts/decision_policy.py:39	the eight new AI kinds resolve to their ids
+REQ-415	CODED	217a13ed0524bca7d37b6a36dd4b55399c85ae7e	app/scripts/decision_policy.py:43	the Beta probe runs once per workspace and failure means fall back
+REQ-416	CODED	5436e3da8100b4bd0c169685d9a75460c61d9d90	app/scripts/decision_policy.py:55	each kind maps deterministically to one of twelve App styles
+REQ-418	CODED	5ab1c4e38486f5625a7854e98780900f3fb438f5	app/scripts/decision_policy.py:59	per-user access is offered only when row filters or column masks exist
