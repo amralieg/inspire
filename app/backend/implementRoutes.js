@@ -1,5 +1,6 @@
 const { isMissingTableError } = require('./lib/inspireFeedback');
 const LB = require('./lib/launchBoard');
+const { scopePicksOfSession } = require('./lib/inspireSessionParams');
 const VALUE_DISCLAIMER = require('./lib/valueDisclaimer.json');
 const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, stepsStatement } = require('./lib/sqlInputs');
 const I = require('./lib/inspireImplement');
@@ -2139,7 +2140,7 @@ function registerImplementRoutes(app, deps) {
     try {
       out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
         params,
-        scopePicks: sessionParams['01_uc_metadata'],
+        scopePicks: scopePicksOfSession(session) || sessionParams['01_uc_metadata'],
         notebook_path: req.body?.notebook_path,
         cluster_id: req.body?.cluster_id,
         jobType: 'implement',

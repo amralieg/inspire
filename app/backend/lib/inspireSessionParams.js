@@ -5,6 +5,10 @@ const { canonicalDiscoveryType } = require('../../frontend/src/lib/discoveryType
 function buildUcMetadataFromSessionRow(session) {
   const jf = String(session.json_file_path || '').trim();
   if (jf.startsWith('/')) return jf;
+  return scopePicksOfSession(session);
+}
+
+function scopePicksOfSession(session) {
   const parts = [];
   const pushSplit = (raw) => {
     for (const x of String(raw || '').split(',')) {
@@ -56,6 +60,7 @@ function notebookParamsFromSessionForGenerateRun(session, targetSessionIdStr) {
 
 module.exports = {
   buildUcMetadataFromSessionRow,
+  scopePicksOfSession,
   mapSessionQualityToWidget,
   notebookParamsFromSessionForGenerateRun,
 };
