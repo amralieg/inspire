@@ -89,3 +89,8 @@ def test_product_asks_with_walk_or_log_words_pass():
     for ask in ("Log the failed grants in the install summary", "Walk the user through the wizard on first open",
                 "The important filter hides rows", "Urgent tab shows no count"):
         assert rr.relay_rows(row("REQ-1600", ask)) == [], ask
+
+
+def test_go_from_message_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0982", "GO from Inspire Coordinator 73: GO ACK, recreate crons"))] == ["REQ-0982"]
+    assert rr.relay_rows(row("REQ-9001", "GO button on the login page stays disabled")) == []
