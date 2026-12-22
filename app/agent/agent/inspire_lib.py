@@ -24113,6 +24113,50 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
                         f"of {IMPLEMENT_OUTCOME_SHAPE}")
     return problems
 
+IMPLEMENT_FORMULA_CHECK = "value formula"
+IMPLEMENT_OUTCOME_MISSING_MARK = "InspireOutcomeMissing"
+
+def _implement_writes_stake(tree) -> bool:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and (
+                INSPIRE_VALUE_AT_STAKE in node.value.lower() or node.value.strip().lower() == "currency"):
+            return True
+        if isinstance(node, (ast.Name, ast.keyword)) and (getattr(node, "id", None) or getattr(node, "arg", None)) == INSPIRE_VALUE_AT_STAKE:
+            return True
+    return False
+
+def implement_value_formula_problems(cells) -> list:
+    """REQ-1470: a notebook whose rows carry value_at_stake (or a currency) defines VALUE_AT_STAKE_FORMULA at top level, or its run stops
+    with InspireOutcomeMissing; this is the check of that, before any run, so a notebook without it goes back to Genie."""
+    parsed = [(label, tree) for label, tree in ((label, _implement_cell_tree(source)) for label, source in cells) if tree is not None]
+    if not any(_implement_writes_stake(tree) for _label, tree in parsed):
+        return []
+    found = None
+    for label, tree in parsed:
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+            if any(isinstance(t, ast.Name) and t.id == INSPIRE_VALUE_FORMULA_NAME for t in targets):
+                found = (label, node.value)
+    rule = (f"define {INSPIRE_VALUE_FORMULA_NAME} at top level, after the Parameters cell, as the {INSPIRE_VALUE_AT_STAKE} formula in plain "
+            "words, each amount a {name} that names a numeric column of the rows or a named assumption constant, followed by :money, "
+            f":number or :percent, such as {INSPIRE_VALUE_FORMULA_EXAMPLE!r}")
+    if found is None:
+        return [f"{IMPLEMENT_FORMULA_CHECK}: no cell defines {INSPIRE_VALUE_FORMULA_NAME} at its top level, so the run stops with "
+                f"InspireOutcomeMissing when it writes {INSPIRE_VALUE_AT_STAKE}: {rule}"]
+    label, value = found
+    if isinstance(value, ast.Constant) and not (isinstance(value.value, str) and re.search(r"\{[^{}]+\}", value.value)):
+        return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} is "
+                f"{ast.unparse(value)[:60]}, not a text with a {{name:format}} amount, so the run stops with InspireOutcomeMissing: {rule}"]
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        constants = {part.id for _l, tree in parsed for node in tree.body
+                     if isinstance(node, (ast.Assign, ast.AnnAssign)) for part in ast.walk(node)
+                     if isinstance(part, ast.Name) and isinstance(part.ctx, ast.Store)}
+        names = [match.group(1).strip() for match in re.finditer(r"\{([^{}:]*)(?::[^{}]*)?\}", value.value)]
+        if names and all(name in constants for name in names):
+            return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names no column of the rows "
+                    f"({', '.join(names)} are all constants), so every record would show the same numbers and the run stops with "
+                    f"InspireOutcomeMissing: {rule}"]
+    return []
 
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
@@ -65255,6 +65299,12 @@ class JobLauncher:
                     self._implement_emit(uc_id, "Genie build", fill.get("summary") or "built", "ended_success",
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
+            unrunnable = [p for p in problems if p.startswith(IMPLEMENT_FORMULA_CHECK)] if refill else []
+            unrunnable = unrunnable or self._implement_formula_problems(notebook_path)
+            if unrunnable:
+                error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
+                self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
+                return ended(({"status": "failed", "launched": False, "error": error}, job_id, fill))
             self._implement_update(key, status="previewing")
             outcome, job_id, run_id = self._implement_preview(uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names)
             self._implement_update(key, job_id=job_id, last_preview_run_id=run_id,
@@ -65648,6 +65698,9 @@ class JobLauncher:
                                 f"Inspire {'; '.join(told)}")
         return told
 
+    def _implement_formula_problems(self, path: str) -> list:
+        return implement_value_formula_problems(self._implement_genie_cells(path, "to check its value formula before the preview run") or [])
+
     def _implement_genie_cells(self, path: str, purpose: str):
         try:
             notebook = json.loads(self._implement_export_text(path))
@@ -65791,6 +65844,7 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
+                + implement_value_formula_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
@@ -65946,7 +66000,23 @@ class JobLauncher:
     def _implement_run_known(self, use_case: dict, spec) -> str:
         return f"{(use_case or {}).get('result_table') or ''}\n{json.dumps(spec, ensure_ascii=False, default=str)}"
 
+    def _implement_notebook_digest(self, path: str) -> str:
+        try:
+            return hashlib.sha256(self._implement_export_text(path).encode("utf-8")).hexdigest()
+        except Exception:
+            return ""
+
     def _implement_preview(self, uc_id, key, use_case, spec, spec_nb, notebook_path, widget_names, overrides=None) -> tuple:
+        # REQ-1470: a notebook whose run stopped with InspireOutcomeMissing is never launched again unchanged: the same check fails the same way.
+        missing = self.__dict__.setdefault("_implement_outcome_missing", {})
+        digest = self._implement_notebook_digest(notebook_path) if (uc_id, notebook_path) in {k[:2] for k in missing} else ""
+        if digest and (uc_id, notebook_path, digest) in missing:
+            said, job_id, run_id = missing[(uc_id, notebook_path, digest)]
+            error = (f"go/inspire did not run this notebook again: run {run_id} stopped with {IMPLEMENT_OUTCOME_MISSING_MARK} and the "
+                     f"notebook has not changed since, so it would stop the same way. The failing check: {said}")
+            self.logger.warning(f"[OUTCOME-MISSING REPEAT STOP] {uc_id}: {error[:600]}")
+            self._implement_emit(uc_id, "Preview run", error[:1500], "ended_error", {"spec_version": key[2]})
+            return {"status": "failed", "launched": False, "repeat_blocked": True, "error": error}, job_id, run_id
         launcher_cls = getattr(self, "_job_launcher_cls", None) or JobLauncher
         tags = self._implement_tags(spec_nb, key, notebook_path)
         scheduled = implement_job_parameters(widget_names, spec, "full", key[0])
@@ -65979,6 +66049,10 @@ class JobLauncher:
                                                       record=lambda text: self._implement_update(key, status="failed", status_message=text[:4000]))
         else:
             outcome = {"status": "failed", "error": waited.get("error") or waited.get("status")}
+            if IMPLEMENT_OUTCOME_MISSING_MARK in str(outcome["error"]):
+                digest = self._implement_notebook_digest(notebook_path)
+                if digest:
+                    missing[(uc_id, notebook_path, digest)] = (" ".join(str(outcome["error"]).split())[:900], result["job_id"], result["run_id"])
         known = self._implement_run_known(use_case, spec)
         outcome.update({name: inspire_redact_text(outcome[name], set(), known)
                         for name in ("error", "stop_reason", "text") if outcome.get(name)})
