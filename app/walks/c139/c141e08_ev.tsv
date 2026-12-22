@@ -118,3 +118,12 @@ REQ-365	PRESENT	-	app/frontend/src/pages/LaunchPage.jsx:1248	profile picker besi
 REQ-366	PRESENT	-	app/frontend/src/pages/ChoosePage.jsx:617	run profile name and Download already shipped; not coded
 REQ-368	PRESENT	-	app/frontend/src/pages/LaunchPage.jsx:909	row is a superseded decision record; who and when shown; not coded
 SELFCHECK REQ-362 a,b,c,d=yes
+REQ-489	CODED	15c95a6ff700c0ffe1e1a284894bff9455f34bf4	app/agent/agent/app_shell/web/src/ValueInfo.jsx:25	warning icon now precedes counter note, footer and wizard disclaimer
+REQ-492	PRESENT	-	-	no unimplemented clause found; no code change made
+REQ-510	PRESENT	-	-	no unimplemented clause found; no code change made
+REQ-519	PRESENT	-	-	no unimplemented clause found; no code change made
+REQ-527	PRESENT	-	-	no unimplemented clause found; no code change made
+REQ-537	PRESENT	-	-	no unimplemented clause found; no code change made
+REQ-538	PRESENT	-	-	no unimplemented clause found; no code change made
+REQ-541	PRESENT	-	-	no unimplemented clause found; no code change made
+SELFCHECK REQ-489 a,b,c,d=yes
