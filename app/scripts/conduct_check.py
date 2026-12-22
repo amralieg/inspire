@@ -156,3 +156,7 @@ def merge_unwalked(merges):
 def grants_not_in_asks(grants, asks_text):
     return [g for g in grants if g not in asks_text]
 
+
+def walk_deadline_gap(run_ids, profiles, past_deadline):
+    return past_deadline and not run_ids and len(set(profiles)) < 2
+

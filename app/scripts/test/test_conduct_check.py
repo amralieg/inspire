@@ -331,3 +331,15 @@ class Asks0976(unittest.TestCase):
     def test_present_passes(self):
         self.assertEqual(cc.grants_not_in_asks(["GRANT SELECT ON answers"], "x GRANT SELECT ON answers y"), [])
 
+
+
+class Split0983(unittest.TestCase):
+    # REQ-0983: by the deadline the walk has run ids or is split across two profiles.
+    def test_no_ids_one_profile_flagged(self):
+        self.assertTrue(cc.walk_deadline_gap([], ["my-uae"], True))
+
+    def test_ids_or_split_or_early_pass(self):
+        self.assertFalse(cc.walk_deadline_gap(["1"], ["my-uae"], True))
+        self.assertFalse(cc.walk_deadline_gap([], ["my-uae", "my-aws"], True))
+        self.assertFalse(cc.walk_deadline_gap([], ["my-uae"], False))
+
