@@ -130,3 +130,9 @@ def selfwake_actions(builders, stall_s=600):
 
 def walk_workspaces(stats, max_fail=0.5):
     return [w for w, (bad, runs) in stats.items() if not runs or bad / runs <= max_fail]
+
+
+def continuation(waiting, state):
+    if state != "SUCCESS":
+        return None
+    return f"{waiting['cmd'].format(**waiting['args'])} {waiting['rows']}"
