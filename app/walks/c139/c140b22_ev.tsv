@@ -1,6 +1,6 @@
-REQ-349	CODED	d8719c206	app/agent/agent/inspire_lib.py:19937	Refusal names real grouping reason and keeps grouping; pre-existing, no new commit
-REQ-429	BLOCKED-RUN	614c0abe5	app/frontend/test/ui/uiSupport.mjs:516	Needs 3 live runs; ledger says no repro on dev; openFolded unchanged
-REQ-594j	BLOCKED-AMR	614c0abe5	app/scripts/value_persona_grade.mjs:1	Persona approver and run undecided; amr-asks item 4
-REQ-0809	BLOCKED-AMR	614c0abe5	app/scripts/walk_persona_sps.py:1	IP ACL change is owner security choice; amr-asks item 5
-REQ-0811	CODED	c04c82c0e	app/scripts/beat_check.py:11	New check flags beats missing ETA, disk or burn; fail-first test added
-REQ-0812	BLOCKED-RUN	614c0abe5	app/scripts/ci_status.py:1	Superseded duplicate of REQ-0817; builder relay, no code asked
+REQ-1120	BLOCKED-RUN	473d2428c	app/backend/lib/scopeClassify.js:22	Timing needs live Discover run versus 345s baseline; no code gap named
+REQ-1127	CODED	a79226bc6	app/scripts/stall_check.py:8	New stall check flags idle, silent, unclosed builders; fail-first test
+REQ-1130	BLOCKED-RUN	473d2428c	app/frontend/src/components/startWizard/FindDataStep.jsx:30	Walk or run relay awaiting a live run; no code change can satisfy it
+REQ-1132	CODED	a79226bc6	app/scripts/stall_check.py:8	Stall check flags idle over 15 min, silent over 20, unclosed done
+REQ-1133	BLOCKED-RUN	0056e5c94	app/scripts/serverless_ci.py:1	Builder branch holds only a result file; awaits CI and review
+REQ-1134	BLOCKED-RUN	473d2428c	app/frontend/src/components/startWizard/WizardJoins.jsx:102	Walk or run relay awaiting a live run; no code change can satisfy it
