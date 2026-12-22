@@ -144,7 +144,7 @@ function loadShowcases(dir = SHOWCASE_DIR) {
 // folder, the export of a generated document, an MVP App with data, and the build stamp it was recorded with.
 const DOCUMENT_EXPORT_RE = /^GET \/api\/workspace\/export\?(?:.*&)?path=[^&]*\.(?:pdf|pptx|docx|xlsx)(?:&|$)/i;
 
-function showcaseStale(bundle) {
+function showcaseStale(bundle, currentBuild = '') {
   const ok = (answers) => Object.entries(isObject(answers) ? answers : {}).filter(([, a]) => isObject(a) && a.status === 200).map(([k]) => k);
   const keys = ok(bundle.inspire);
   const stale = [];
@@ -155,6 +155,7 @@ function showcaseStale(bundle) {
   const apps = Object.values(isObject(bundle.mvps) ? bundle.mvps : {});
   if (!apps.some((m) => isObject(m) && ok(m.api).length >= 2 && ok(m.api).includes('GET /api/app'))) stale.push('no MVP App');
   if (typeof bundle.build !== 'string' || !bundle.build.trim()) stale.push('no build stamp');
+  else if (currentBuild && bundle.build.trim() !== String(currentBuild).trim()) stale.push('recorded by an older build');
   return stale;
 }
 

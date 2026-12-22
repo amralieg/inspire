@@ -158,7 +158,7 @@ try {
   const pdfPage = await browser.newPage();
   await addShowcasePdfs(bundle, pageRasterize(pdfPage), { layout: await pageLayout(await browser.newPage()), banned: [...Object.keys(replace), sessionId, new URL(inspireUrl).hostname], log });
   await pdfPage.close();
-  const stale = showcaseStale(bundle);
+  const stale = showcaseStale(bundle, require('../backend/lib/inspireJobParams.js').INSPIRE_AGENT_VERSION);
   if (stale.length) throw new Error(`the recording is stale, so nothing was written: ${stale.join(', ')}`);
   const leaks = showcaseLeaks(bundle, [...Object.keys(replace), sessionId, new URL(inspireUrl).hostname]);
   const tooBig = showcaseSizeProblem(bundle);
