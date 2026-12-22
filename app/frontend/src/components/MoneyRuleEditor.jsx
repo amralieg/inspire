@@ -3,7 +3,7 @@ import { draftOf, ruleOf, ruleSentence } from '../../../agent/agent/app_shell/we
 import '../../../agent/agent/app_shell/web/src/styles/moneyRule.css';
 import { compileExpression } from '../../../agent/agent/app_shell/web/src/moneyValue.js';
 import { moneyPartsOf } from '../lib/moneyParts.js';
-import { ALL_PERIODS, DEFAULT_CURRENCY, MONEY_CURRENCY_CHOICES, WINDOW_CHOICES } from '../lib/moneyDefaults.js';
+import { ALL_PERIODS, DEFAULT_CURRENCY, MONEY_CURRENCY_CHOICES, STATUS_EXAMPLE, WINDOW_CHOICES } from '../lib/moneyDefaults.js';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
 import { PlainMessage } from './TechnicalDetails.jsx';
 import { joinSentences } from '../lib/sentences';
@@ -227,7 +227,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
           </label>
           <datalist id="money-window-choices">{WINDOW_CHOICES.map((n) => <option key={n} value={n} />)}</datalist>
           <label className="block">Statuses that count, comma-separated (empty for every status)
-            <input dir="auto" className="block mt-1 w-full" placeholder="for example closed, paid" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
+            <input dir="auto" className="block mt-1 w-full" placeholder={STATUS_EXAMPLE} value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
           </label>
           {draft.statuses.trim() && (
             <label className="block">Status column (type or pick)
