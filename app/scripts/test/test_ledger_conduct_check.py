@@ -48,3 +48,8 @@ def test_req1286_flags_relay_row_without_receiving_coordinator():
 def test_req1160_waiting_report_left_open():
     assert c.waiting_report_left_open("| REQ-9 | d | WAITING 1 | OPEN | c80 w (next) | e | a |") == ["REQ-9"]
     assert c.waiting_report_left_open("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e | a |") == []
+
+
+def test_req1161_waiting_without_next_lane():
+    assert c.waiting_without_next_lane("| REQ-9 | d | WAITING 1 | BUILDING | c80 | e | a |") == ["REQ-9"]
+    assert c.waiting_without_next_lane("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e | a |") == []
