@@ -1,0 +1,18 @@
+REQ-AUD-08	BLOCKED-AMR	-	-	Amr wants to run a deployed use-case App; no App exists to show until a Databricks run builds one, and showing it is his step
+REQ-AUD-09	BLOCKED-AMR	-	-	owner decision: the row duplicates REQ-515 and the supersede or merge is Amr's call
+REQ-AUD-11	BLOCKED-AMR	-	-	Amr reviews the executive PDFs before they ship
+REQ-AUD-14	BLOCKED-AMR	-	-	Drive slide deck, not product code; Amr approves the deck and the in-place Drive update
+REQ-AUD-15	BLOCKED-AMR	-	-	legal document edits; the owner of the document decides
+REQ-593g-3	CODED	0119eba25	app/frontend/src/lib/docgen/agentPdf.js:331	small equal score boxes on the use case page; test req593g3UcPageTidy.test.mjs fails when planted; live walk still owed
+REQ-184	CODED	e80ada8d6	app/backend/server.js:2464	refuseRunAgain answers in plain words without the API body; runAgain.test.js fails when planted
+REQ-187	CODED	8e71393e0	app/agent/agent/app_shell/result_history.txt:4569	zero denominator gives None so a no-alert run is not scored 0; rc2_zero_alert_acceptance_test.py fails when planted
+REQ-188	CODED	e80ada8d6	app/frontend/src/pages/MonitorPage.jsx:185	an unrecorded just-launched run shows Starting; monitorAfterLaunch.ui.test.mjs fails when planted
+REQ-196	CODED	e80ada8d6	app/shared/bootGuard.js:24	one automatic reload then message and Reload; bootGuard.ui.test.mjs fails when planted
+REQ-201	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_agent.py:583	scope note is plain words, never SQL; v223_genie_number_scope_test.py fails when planted
+REQ-206	CODED	e80ada8d6	app/frontend/src/components/useModal.js:40	Escape closes the modal; modalClose.ui.test.mjs fails when planted
+REQ-0984	OPEN	-	-	the walk on a Discover session with an unvalued row needs a Databricks run, and I found no source line for unvalued-row handling, so the code path to prove is not identified
+REQ-1244	BLOCKED-AMR	-	-	builder status report; the coordinator closes it, its walk needs a Databricks run and names no code
+REQ-1245	BLOCKED-AMR	-	-	governor directive on sessions and merges; the coordinator decides closure
+REQ-1250	BLOCKED-AMR	-	-	coordinator dispatch; the code it names is REQ-1237 (ledger DONE, SHA not verified here); the coordinator decides closure
+REQ-1264	BLOCKED-AMR	-	-	governor directive to post a beat and merge; the coordinator decides closure
+REQ-1265	BLOCKED-AMR	-	-	builder status reports with walks waiting on runs; the coordinator decides closure
