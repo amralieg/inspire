@@ -47,3 +47,12 @@ class Triage(unittest.TestCase):
 
     def test_all_triaged_pass(self):
         self.assertEqual(cc.untriaged(["mvp"], {"mvp": {"defect": "REQ-1"}}), [])
+
+
+class Notes(unittest.TestCase):
+    # REQ-0890: the coordinator notes get a beat every 30 minutes.
+    def test_528_minutes_stale_flagged(self):
+        self.assertTrue(cc.notes_stale(0, 528))
+
+    def test_fresh_beat_passes(self):
+        self.assertFalse(cc.notes_stale(100, 130))
