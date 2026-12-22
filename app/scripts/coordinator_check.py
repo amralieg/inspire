@@ -92,7 +92,19 @@ def failed_runs_classified(records):
     return out
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified}
+BOTH = ("1440x900", "1280x800")
+
+
+def walk_gaps(records, required):
+    passed = {(r[0], r[1]) for r in records if len(r) >= 3 and r[2] == "PASS"}
+    return [(item, f"not_walked_{view}") for item, views in required for view in views if (item, view) not in passed]
+
+
+def walk_REQ1130(records):
+    return walk_gaps(records, [(item, BOTH) for item in ("REQ-024", "REQ-065", "REQ-048")])
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130}
 
 
 def main(argv):
