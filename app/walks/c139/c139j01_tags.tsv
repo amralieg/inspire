@@ -1,0 +1,9 @@
+REQ-067	CODED	f151ab47f	app/agent/agent/app_shell/server/shell_sql.py:3115	genie_money_query reads the same windowed money source as the KPI; call site inspire_lib.py:28004; live walk owed
+REQ-199	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:25308	implement_vibe_grouping makes a vibe-named Grouping win; line blames to a bulk commit; live rebuild walk owed
+REQ-226	CODED	3205f8083	app/agent/agent/inspire_lib.py:32707	implement_app_audience drops the admins group; copy at :29148; live walk owed
+REQ-329	CODED	84bc0c25b	app/agent/agent/inspire_lib.py:22445	group_by variable may only hold the widget value; live forecast walk owed
+REQ-330	CODED	e885ca4e7	app/agent/agent/app_shell/server/shell_agent.py:873	drop_tab_blocks and drop_tables give one aligned Genie table; live App walk owed
+REQ-331	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:19301	implement_choice_changes refuses a repair that moves the pinned grouping; line blames to a bulk commit; live walk owed
+REQ-1159	CODED	a0702cbcb	app/agent/agent/app_shell/server/shell_db.py:229	Workspace uses urllib so no requests import 500s the App; blame shows the boundary commit; R04 needs a live run with --value-sql
+D-29	BLOCKED-AMR	-	-	walk-method decision (fresh dev install plus Discover and Build MVP over an older App); the ledger says supersede needs an owner decision
+REQ-1199	BLOCKED-AMR	-	-	owner decides to supersede it as a duplicate of REQ-1231 (walk harness cannot open the dashboard UI with the SP bearer); no code change
