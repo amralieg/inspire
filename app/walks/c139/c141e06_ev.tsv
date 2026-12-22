@@ -54,3 +54,9 @@ REQ-511	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/componen
 REQ-512	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/ValueBulkBar.jsx:12	Selecting rows shows bulk Build MVP, Calculate value, docs actions; row actions elsewhere
 REQ-611	CODED	d3d3fa55ea2263a3e2b8d116f1bd965705cad943	app/backend/lib/valueTotals.js:204	3-year expected ROI, meets-bar only, exclusions named, no-cost note
 REQ-612	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/lib/tableScope.js:134	Use-case label saved independent of filters; existing code, no gap found
+REQ-1161	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_lib.py:8870	Walk status only; live run proves unreadable-tables evidence
+REQ-1162	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/frontend/src/lib/docgen/agentModel.js:212	Walk status only; both-viewport walk proves value caveat shown
+REQ-1165	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/backend/server.js:4766	Install walk status only; live install proves wizard skipped
+REQ-1166	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/frontend/src/components/CalculateValueDialog.jsx:379	Walk status only; live walk proves value-calculation page
+REQ-1167	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/frontend/src/components/RunMetrics.jsx:40	Walk status only; live walk proves Not-calculated card state
+REQ-1173	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/backend/server.js:4766	Install walk status only; live run proves MVP and wizard skipped
