@@ -57,6 +57,12 @@ def classify_runs(runs):
     return {"kinds": kinds, "verdict": "infra" if infra_n else "test", "move_compares": infra_n > 0}
 
 
+def report_closes(report):
+    if not re.search(r"\bDONE\b", report):
+        return []
+    return sorted({m.group(1) for m in re.finditer(r"(REQ-[\w-]+)[^()]*\bPASS\b", report)})
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
