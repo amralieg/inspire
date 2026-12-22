@@ -71,3 +71,8 @@ class RefillGaps(unittest.TestCase):
     def test_refill_reports_shortfall_and_unwatched_runs(self):
         self.assertEqual(coord_conduct.refill_gaps(12, 14, ["ci1", "mvp1"], ["ci1"]), {"short": 2, "unwatched": ["mvp1"]})
         self.assertEqual(coord_conduct.refill_gaps(14, 14, [], []), {"short": 0, "unwatched": []})
+
+
+class Unchecked(unittest.TestCase):
+    def test_merge_ci_and_mvp_run_must_be_checked(self):
+        self.assertEqual(coord_conduct.unchecked_runs(["merge6-ci", "mvp"], ["mvp"]), ["merge6-ci"])

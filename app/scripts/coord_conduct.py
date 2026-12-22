@@ -56,3 +56,7 @@ def deadline_misses(idle_open, live, target, beat_posted, eta_answered):
 
 def refill_gaps(live, target, running_runs, watchers):
     return {"short": max(0, target - live), "unwatched": sorted(set(running_runs) - set(watchers))}
+
+
+def unchecked_runs(required, checked):
+    return sorted(set(required) - set(checked))
