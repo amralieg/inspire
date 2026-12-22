@@ -1,6 +1,7 @@
 import json
 import os
 import pytest
+import re
 import sys
 from pathlib import Path
 
@@ -91,3 +92,48 @@ def test_runner_wires_auth_provide_tier_and_finish():
     for needle in ("with_credentials", "provide(env)", "tier_ids(have)", "suite_lib.finish(p.returncode"):
         assert needle in src
     assert "rc=%d" not in src
+
+
+def test_loopback_needs_127_0_0_1_not_the_own_address(monkeypatch):
+    monkeypatch.setattr(suite_lib, "working_node", lambda p: None)
+    monkeypatch.setattr(suite_lib, "python313", lambda e: None)
+    monkeypatch.setattr(suite_lib, "_own_address", lambda: "10.1.2.3")
+
+    def fake(candidates=None):
+        hosts = candidates if candidates is not None else (*suite_lib.HOST_CANDIDATES, "10.1.2.3")
+        return "10.1.2.3" if "10.1.2.3" in hosts else None
+
+    monkeypatch.setattr(suite_lib, "reachable_host", fake)
+    env, have = suite_lib.provide({"PATH": ""})
+    assert have["loopback"] is False and env["INSPIRE_TEST_HOST"] == "10.1.2.3"
+    monkeypatch.setattr(suite_lib, "reachable_host", lambda c=None: "127.0.0.1")
+    assert suite_lib.provide({"PATH": ""})[1]["loopback"] is True
+
+
+def _unresolved(rows, root):
+    bad = []
+    for _, tid in rows:
+        file, _, rest = tid.partition("::")
+        name = rest.split("[")[0]
+        path = root / file
+        if not path.is_file() or not re.search(r"^(async )?def %s\(" % re.escape(name), path.read_text(), re.M):
+            bad.append(tid)
+    return bad
+
+
+def _tier_rows():
+    return [l.split("\t") for l in (CI / "tier_env.txt").read_text().splitlines()]
+
+
+def test_every_tier_id_resolves_to_a_real_test():
+    root = Path(__file__).resolve().parents[3]
+    assert _unresolved(_tier_rows(), root) == []
+
+
+def test_the_existence_check_catches_a_renamed_test_and_keeps_good_ids():
+    root = Path(__file__).resolve().parents[3]
+    good = _tier_rows()[0]
+    file = good[1].partition("::")[0]
+    bogus = [("node", file + "::test_no_such_test_exists"), ("node", "app/agent/tests/unit/no_such_file.py::test_x")]
+    assert _unresolved(bogus, root) == [b[1] for b in bogus]
+    assert _unresolved([good], root) == []

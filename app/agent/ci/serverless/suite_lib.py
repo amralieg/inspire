@@ -77,10 +77,10 @@ def provide(env):
     if py:
         env["INSPIRE_PRE_314_PYTHON"] = py
         have["py313"] = True
+    have["loopback"] = reachable_host(HOST_CANDIDATES) is not None
     host = reachable_host()
     if host:
         env["INSPIRE_TEST_HOST"] = host
-        have["loopback"] = True
     return env, have
 
 
