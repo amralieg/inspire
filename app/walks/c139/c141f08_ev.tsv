@@ -1,0 +1,6 @@
+REQ-1477	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23331	Repeat-stop guard already coded; needs live preview run to prove
+REQ-1478	BLOCKED-RUN	-	app/backend/lib/inspireJobParams.js:311	Blank-name refusal already coded; needs live run proof
+REQ-1479	BLOCKED-RUN	-	app/scripts/live_walk/owned_cleanup.py:64	Created-app guard already coded; needs live walk proof
+REQ-1481	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23435	Categories/formula refusal already coded; needs live build proof
+REQ-1482	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23474	Group-by rejection check already coded; needs live run proof
+REQ-1483	BLOCKED-RUN	-	app/agent/agent/app_shell/result_history.txt:4649	None count recorded unknown already coded; needs live run proof
