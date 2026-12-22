@@ -81,6 +81,16 @@ def waiting_on_run(report):
     return {"run": run.group(1) if run else "", "branch": br.group(1) if br else "", "sha": br.group(2) if br else "", "complete": bool(run and br)}
 
 
+def relay_chores(reports):
+    out = []
+    for r in reports:
+        if "DONE" in r:
+            out += ["record", "archive"]
+        elif "WAITING" in r:
+            out += ["record"]
+    return out + (["refill"] if out else [])
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
