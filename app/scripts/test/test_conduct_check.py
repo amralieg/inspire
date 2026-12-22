@@ -81,3 +81,22 @@ def test_sessions_cli_exits_one_on_any_violation(tmp_path):
     f.write_text('[{"id": "w", "live": true, "idle_min": 5}]')
     assert C.main(["sessions", str(f), "--target", "1"]) == 0
     assert C.main(["sessions", str(f), "--target", "2"]) == 1
+
+
+def test_refill_flags_a_short_live_count_a_finished_builder_a_stale_status_file_and_a_bad_reply():
+    now = datetime(2026, 12, 15, 23, 50, tzinfo=timezone.utc)
+    live = [{"id": f"b{i}", "live": True, "idle_min": 1} for i in range(14)]
+    fresh = [("ci.json", now)]
+    assert C.refill(live, fresh, now, "LIVE 14/14, dev merge ETA 00:30Z", require_eta=True) == []
+    assert C.refill(live[:13], fresh, now) == ["13 live of 14"]
+    assert C.refill(live + [{"id": "w", "live": False, "state": "WAITING"}], fresh, now) == ["w"]
+    assert C.refill(live, [("ci.json", None), ("mvp.json", datetime(2026, 12, 15, 20, 0, tzinfo=timezone.utc))], now) == ["ci.json missing", "mvp.json stale"]
+    assert C.refill(live, fresh, now, "all good") == ["reply lacks LIVE n/14"]
+    assert C.refill(live, fresh, now, "LIVE 14/14", require_eta=True) == ["reply lacks ETA"]
+
+
+def test_refill_cli_exits_one_when_below_fourteen(tmp_path):
+    f = tmp_path / "s.json"
+    f.write_text('[{"id": "w", "live": true, "idle_min": 5}]')
+    assert C.main(["refill", str(f)]) == 1
+    assert C.main(["refill", str(f), "--target", "1"]) == 0

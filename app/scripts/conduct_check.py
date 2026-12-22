@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -33,10 +34,12 @@ def deadline_missed(deadline, done, now):
     return (done is None and now > stop) or (done is not None and parse_stamp(done) > stop)
 
 
-TERMINAL = {"DONE", "BLOCKED", "FAILED", "STALLED", "CLOSED"}
+TERMINAL = {"DONE", "BLOCKED", "FAILED", "STALLED", "CLOSED", "WAITING"}
 SWEEP_MINUTES = 10
 IDLE_MINUTES = 30
 LIVE_BUILDERS = 6
+REFILL_TARGET = 14
+STATUS_FRESH_MINUTES = 30
 
 
 def null_beats(lines):
@@ -68,6 +71,20 @@ def idle_builders(sessions, minutes=IDLE_MINUTES):
 def live_short(sessions, target=LIVE_BUILDERS):
     live = sum(1 for s in sessions if s.get("live"))
     return [f"{live} live of {target}"] if live < target else []
+
+
+def stale_status(files, now, minutes=STATUS_FRESH_MINUTES):
+    return [f"{f} {'missing' if m is None else 'stale'}" for f, m in files if m is None or now - m > timedelta(minutes=minutes)]
+
+
+def reply_missing(text, target, require_eta=False):
+    bad = [] if re.search(rf"\bLIVE\s+\d+/{target}\b", text) else [f"reply lacks LIVE n/{target}"]
+    return bad + ([] if not require_eta or re.search(r"\bETA\b", text) else ["reply lacks ETA"])
+
+
+def refill(sessions, files, now, reply=None, target=REFILL_TARGET, require_eta=False):
+    bad = live_short(sessions, target) + finished_open(sessions) + idle_builders(sessions) + stale_status(files, now)
+    return bad + (reply_missing(reply, target, require_eta) if reply is not None else [])
 
 
 def finished_open(sessions):
@@ -118,6 +135,12 @@ def main(argv=None):
     ss = sub.add_parser("sessions")
     ss.add_argument("file")
     ss.add_argument("--target", type=int, default=LIVE_BUILDERS)
+    rf = sub.add_parser("refill")
+    rf.add_argument("file")
+    rf.add_argument("--status", action="append", default=[])
+    rf.add_argument("--reply")
+    rf.add_argument("--target", type=int, default=REFILL_TARGET)
+    rf.add_argument("--require-eta", action="store_true")
     a = ap.parse_args(argv)
     now = datetime.now(timezone.utc)
     if a.cmd == "state-times":
@@ -133,6 +156,9 @@ def main(argv=None):
     elif a.cmd == "sessions":
         rows = json.load(open(a.file))
         bad = idle_builders(rows) + live_short(rows, a.target) + finished_open(rows) + closed_predecessors(rows)
+    elif a.cmd == "refill":
+        stamps = [(f, datetime.fromtimestamp(os.path.getmtime(f), timezone.utc) if os.path.exists(f) else None) for f in a.status]
+        bad = refill(json.load(open(a.file)), stamps, now, a.reply, a.target, a.require_eta)
     elif a.cmd == "deadline":
         bad = [a.deadline] if deadline_missed(a.deadline, a.done, now) else []
     else:
