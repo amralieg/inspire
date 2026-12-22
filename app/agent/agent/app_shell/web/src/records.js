@@ -335,17 +335,17 @@ export function evidenceOf(raw) {
   }
 }
 
-const ESTIMATE_PHRASE = /\s*(?:\[\s*estimate\b[^\]]*\]|\(\s*estimate\b[^)]*\))/gi;
-const ESTIMATE_BASIS = /(?:\[\s*estimate\s*:\s*depends on\s+([^\]]+)\]|\(\s*estimate\s*:\s*depends on\s+([^)]+)\))/i;
+const ESTIMATE_PHRASE = /\s*(?:\[\s*estimat(?:e|ed)\b[^\]]*\]|\(\s*estimat(?:e|ed)\b[^)]*\)|\bestimat(?:e|ed)\s*:\s*depends on\s+\S+)/gi;
+const ESTIMATE_BASIS = /(?:\[\s*estimat(?:e|ed)\s*[:,]?\s*depends on\s+([^\]]+)\]|\(\s*estimat(?:e|ed)\s*[:,]?\s*depends on\s+([^)]+)\)|\bestimat(?:e|ed)\s*:\s*depends on\s+(\S+))/i;
 const DOTTED_PATH = /\w+\.[\w.`]+/;
 
 /** REQ-306: an estimate tag, bracket or plain "(estimate: ...)" form, leaves the figure and becomes a short note. The basis names no table: a column reads in plain words. */
 export function splitEstimate(text) {
   const raw = String(text ?? '');
-  if (!/[[(]\s*estimate\b/i.test(raw)) return { text: raw, note: '' };
+  if (!/[[(]\s*estimat(?:e|ed)\b|\bestimat(?:e|ed)\s*:\s*depends on/i.test(raw)) return { text: raw, note: '' };
   const found = ESTIMATE_BASIS.exec(raw);
-  const basis = (found?.[1] || found?.[2])?.replace(/[`"']/g, '').trim() || '';
-  const from = !basis || DOTTED_PATH.test(basis) ? 'the data behind this record' : basis.replace(/_+/g, ' ').replace(/[,;]/g, '').trim();
+  const basis = (found?.[1] || found?.[2] || found?.[3])?.replace(/[`"']/g, '').trim() || '';
+  const from = !basis || DOTTED_PATH.test(basis) ? 'the data behind this record' : basis.replace(/_+/g, ' ').split(/\s*[,;]\s*/).filter(Boolean).join(' and ');
   return { text: raw.replace(ESTIMATE_PHRASE, '').replace(/\s+/g, ' ').trim(), note: `Estimate, based on ${from}.` };
 }
 

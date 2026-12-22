@@ -13,3 +13,10 @@ test('splitEstimate still reads the old bracket form', () => {
   assert.deepEqual(splitEstimate('Margin at risk [ESTIMATE: depends on `order_quantity`]'), { text: 'Margin at risk', note: 'Estimate, based on order quantity.' });
   assert.deepEqual(splitEstimate('Plain text'), { text: 'Plain text', note: '' });
 });
+
+test('REQ-306: a bare "Estimate: depends on <table path>" and the "estimated" wording leave no table name in the value', () => {
+  assert.deepEqual(splitEstimate('Saving Estimate: depends on c.s.orders'), { text: 'Saving', note: 'Estimate, based on the data behind this record.' });
+  assert.deepEqual(splitEstimate('Saving (estimated, depends on c.s.orders)'), { text: 'Saving', note: 'Estimate, based on the data behind this record.' });
+  assert.deepEqual(splitEstimate('Saving [estimate: depends on price, quantity]'), { text: 'Saving', note: 'Estimate, based on price and quantity.' });
+  assert.deepEqual(splitEstimate('An estimate of the total'), { text: 'An estimate of the total', note: '' });
+});
