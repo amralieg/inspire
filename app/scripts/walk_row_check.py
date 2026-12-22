@@ -120,10 +120,18 @@ def check(text, today, max_age=1):
     return found
 
 
+DELETE_LINE = re.compile(r"delete what you created before you report DONE", re.I)
+
+
+def briefs_missing_delete_line(briefs):
+    return [name for name, text in briefs if not DELETE_LINE.search(text)]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--ledger", required=True)
     ap.add_argument("--today", default=None)
+    ap.add_argument("--brief", action="append", default=[])
     ap.add_argument("--max-age-days", type=int, default=1)
     a = ap.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
@@ -131,7 +139,13 @@ def main(argv=None):
         found = check(fh.read(), today, a.max_age_days)
     for rid, name in found:
         print(f"{rid}\t{name}")
-    return 1 if found else 0
+    missing = []
+    for path in a.brief:
+        with open(path, encoding="utf-8") as fh:
+            missing += briefs_missing_delete_line([(path, fh.read())])
+    for path in missing:
+        print(f"{path}\tbrief-missing-delete-line")
+    return 1 if found or missing else 0
 
 
 if __name__ == "__main__":

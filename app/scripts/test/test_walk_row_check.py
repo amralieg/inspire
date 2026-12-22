@@ -108,5 +108,17 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("relay-id-missing-from-ledger", self.names(ledger("REQ-1211", "relay: REQ-C65-005 has no row", state="DONE")))
 
 
+    def test_brief_without_the_delete_line_is_flagged_through_the_command(self):
+        import tempfile
+        from walk_row_check import main
+        with tempfile.TemporaryDirectory() as d:
+            good, bad, led = (os.path.join(d, n) for n in ("good.md", "bad.md", "ledger.md"))
+            open(good, "w").write("Rule: delete what you created before you report DONE.\n")
+            open(bad, "w").write("Goal: build it.\n")
+            open(led, "w").write("")
+            self.assertEqual(main(["--ledger", led, "--brief", good]), 0)
+            self.assertEqual(main(["--ledger", led, "--brief", good, "--brief", bad]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
