@@ -1,11 +1,12 @@
-REQ-1086	CODED	e5879c373	app/scripts/coord_status.py:131	walk targets exclude workspaces with mostly failed runs
-REQ-1092	CODED	21038d318	app/scripts/coord_status.py:135	runs saved walk command only when the run succeeded
-REQ-1093	CODED	5a3a9c711	app/scripts/coord_status.py:141	route walk at desktop and laptop once session finished
-D-31	CODED	0707e07d5	app/scripts/fixture_guard.py:6	flags any assertion edit in a fixtures-only change
-REQ-1100	CODED	dab6c1b4b	app/scripts/coord_status.py:147	NOT-FOUND with wizard left open classed as walk artefact
-REQ-1108	CODED	0be3dd5eb	app/installer/inspire_setup.py:1522	re-reads compute state once more before failing the install
-REQ-1110	CODED	8b049be4d	app/scripts/coord_status.py:153	issue passes only when green at both viewports
-REQ-1114	CODED	e8573ae84	app/scripts/fixture_guard.py:12	names what a test stub lacks versus the real library
-REQ-1119	CODED	6e97b02a9	app/scripts/coord_status.py:157	splits PASS from BLOCKED, rejects BLOCKED without a cause
-REQ-1137	CODED	07764f2c4	app/scripts/coord_status.py:167	reports rows walked as N of M
-REQ-1150	CODED	d438fd625	app/scripts/coord_status.py:171	lists rows not yet walked
+REQ-190	CODED	fec2caf7125d3541f55991bd5568954527978689	app/agent/agent/app_shell/server/shell_agent.py:2086	scoped answer that says unrelated is re-asked once with scope note
+REQ-197	CODED	a1660a4791f0f0d489fc67da2de7fc3b8f7722a8	app/agent/agent/inspire_lib.py:71724	each saved live view restored individually, failures reported
+REQ-202	CODED	f03c3d3d1edaacca6778653708d6aa1ad7994e53	app/agent/agent/inspire_lib.py:71716	unpublished build view dropped so live Apps never read candidate
+REQ-215	CODED	3494b83428218e8eab5aefd5416b4739e90f649e	app/agent/agent/app_shell/server/shell_agent.py:689	spelled-out window numbers parsed like digits
+REQ-317	CODED	1541d3a40412136e8c3cbb09705fe55d677198a5	app/scripts/serverless_ci_runner.py:339	runner names uninstalled imports before suite runs
+REQ-321	CODED	a413b9d3c85d9fbd3073dbe6abb539be9fc8a690	app/scripts/serverless_ci.py:334	partial gate prints PARTIAL and exits non-zero
+REQ-326	CODED	a0c8fbda659f864cb840d21fa6635760bb3d7688	app/agent/agent/inspire_lib.py:6177	busy-right-now text classed as throttle error
+REQ-327	CODED	3dcb7c1c020acccc30325c59606eed00c0b5842a	app/agent/agent/app_shell/server/shell_core.py:4812	unreadable scope returns CHECK_FAILED, not a crash
+REQ-541	BLOCKED-RUN	none	app/agent/agent/app_shell/web/src/viz/Bridge.jsx:8	14 blocks and 10 motions already wired; only live walk missing
+REQ-543	CODED	2e882bbd8b6da04a4e2aec346ea10ffcbe210f6e	app/agent/agent/app_shell/web/src/Focus.jsx:70	help choice now trims Focus step text not only tour
+REQ-544	CODED	4250f40555496fe67972e29d55694bed13bec504	app/frontend/src/components/value/StepScope.jsx:53	All data card shows its data count
+REQ-545	BLOCKED-RUN	none	app/frontend/src/pages/ImplementPage.jsx:100	header actions row already left-aligned; only live walk missing
