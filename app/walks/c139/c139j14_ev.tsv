@@ -64,3 +64,9 @@ REQ-0862	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; d
 REQ-0883	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
 REQ-0884	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
 REQ-0857	BLOCKED-AMR	-	-	heartbeat ETA line lives in coordinator state not repo; decision: close as process; amr-asks item number not assigned
+REQ-1083	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-1087	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-1088	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-1090	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-1091	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-1097	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
