@@ -1,6 +1,8 @@
 import re
 import sys
 
+from ledger_conduct_check import parse_ledger
+
 GREEN_SIGNALS = {"new=0", "ci=pass"}
 
 
@@ -33,10 +35,21 @@ def deadline_check(records):
     return closes_by_deadline(records, "02:30")
 
 
+def approval_unrecorded(rows, approval_id, sha):
+    got = [r for r in rows if r["id"] == approval_id and r["state"] not in ("OPEN", "BUILDING") and sha in " ".join(r.values())]
+    return [] if got else [(approval_id, "approval_not_recorded")]
+
+
 CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check}
 
 
 def main(argv):
+    if argv[1] == "approval":
+        with open(argv[2], encoding="utf-8") as f:
+            hits = approval_unrecorded(parse_ledger(f.read()), argv[3], argv[4])
+        for key, kind in hits:
+            print(f"{key}\t{kind}")
+        return 1 if hits else 0
     hits = CHECKS[argv[1]](read_records(argv[2]))
     for key, kind in hits:
         print(f"{key}\t{kind}")
