@@ -170,3 +170,13 @@ class Active1138(unittest.TestCase):
     def test_recent_passes(self):
         self.assertEqual(cc.false_active([{"id": "a", "claimed_active": True, "last_tool_min": 8}], 10), [])
 
+
+
+class Refill1140(unittest.TestCase):
+    # REQ-1140: refills take only feature, Critical or High work.
+    def test_medium_refill_flagged(self):
+        self.assertEqual(cc.refill_off_scope([{"id": "r", "severity": "Medium"}]), ["r"])
+
+    def test_feature_or_high_pass(self):
+        self.assertEqual(cc.refill_off_scope([{"id": "a", "feature": True}, {"id": "b", "severity": "High"}]), [])
+

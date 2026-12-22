@@ -86,3 +86,7 @@ def idle_unclosed(builders, idle_limit=8):
 def false_active(builders, now_min, window=6):
     return [b["id"] for b in builders if b.get("claimed_active") and now_min - b["last_tool_min"] > window]
 
+
+def refill_off_scope(rows):
+    return [r["id"] for r in rows if not (r.get("feature") or r.get("severity") in ("Critical", "High"))]
+
