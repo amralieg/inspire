@@ -100,6 +100,12 @@ class T0957(unittest.TestCase):
         r = cc.selfwake_report(bs, now, {"b": now - datetime.timedelta(minutes=30)})
         self.assertEqual(r, {"act": ["a"], "stalled": ["b"], "paused": ["c"]})
 
+class T0959(unittest.TestCase):
+    def test_ceiling_6_never_stops_anyone_and_never_refills_above(self):
+        self.assertEqual(cc.ceiling_violations(8, 6, False, False), [])
+        self.assertEqual(len(cc.ceiling_violations(8, 6, True, True)), 2)
+        self.assertEqual(cc.ceiling_violations(5, 6, False, True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

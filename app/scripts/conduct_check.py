@@ -95,3 +95,12 @@ def missed_ticks(times, every_min=10):
 def selfwake_report(builders, now, last_output):
     stalled = [b["id"] for b in builders if b["id"] in last_output and is_stalled(last_output[b["id"]], now)]
     return {"act": needs_action(builders), "stalled": stalled, "paused": paused_work(builders)}
+
+
+def ceiling_violations(live, ceiling, stopped, refilled):
+    bad = []
+    if stopped:
+        bad.append("a builder was stopped to meet the ceiling")
+    if refilled and live >= ceiling:
+        bad.append("builder refilled at or above the ceiling")
+    return bad
