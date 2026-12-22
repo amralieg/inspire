@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -32,6 +32,14 @@ class WalkHygiene(unittest.TestCase):
         out = cleanup_owed(data)
         self.assertEqual(len(out), 1)
         self.assertIn("w1", out[0])
+
+    def test_stuck_run_is_flagged(self):
+        # REQ-1390: a walk run that outlives its limit must be cancelled.
+        data = {"max_run_hours": 4, "runs": [{"id": "r1", "state": "RUNNING", "hours": 9}, {"id": "r2", "state": "RUNNING", "hours": 1},
+                                             {"id": "r3", "state": "RUNNING", "hours": 9, "cancelled": True}]}
+        out = stuck_runs(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("r1", out[0])
 
 
 if __name__ == "__main__":

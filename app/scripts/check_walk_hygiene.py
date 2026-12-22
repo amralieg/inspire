@@ -34,8 +34,14 @@ def cleanup_owed(data):
             for w in data.get("walks", []) if w.get("state") in FINISHED and w.get("cleanup") != "done"]
 
 
+def stuck_runs(data):
+    limit = data.get("max_run_hours", 4)
+    return [f"REQ-1390 run {r['id']} has been RUNNING {r['hours']}h (limit {limit}h) and is not cancelled"
+            for r in data.get("runs", []) if r.get("state") == "RUNNING" and r.get("hours", 0) > limit and not r.get("cancelled")]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs]
 
 
 def flagged(data):
