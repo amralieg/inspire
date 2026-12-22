@@ -24,6 +24,10 @@ RULES = {
         "needs": [("the fix sha", SHA), ("the passing test count", r"\b\d+\s+passed")],
         "ancestry": True,
     },
+    "req1444": {
+        "trigger": r"no activity since|\bhung\b|\bcoordinator\s+\S+\s+(?:is\s+)?stalled\b",
+        "needs": [("the successor session", r"\b(?:created|successor)\s+\S+"), ("the archived session", r"\barchived\b"), ("the heartbeat cron live", r"heartbeat[^\n]*\blive\b")],
+    },
 }
 
 
