@@ -70,3 +70,5 @@ REQ-422	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:1222	code and callers exist
 D-MATRIX-1A	BLOCKED-RUN	-	app/backend/lib/modelAccess.js:183	one fixture, six setups, three consumers exist; needs a serverless re-run on dev
 REQ-507	CODED	cb1ded67f41e12a9fb1df32fbc6e4143fa48fbd7	app/agent/agent/inspire_lib.py:29714	approved value story with approver and time now reaches the generated App settings
 REQ-506	BLOCKED-AMR	-	app/agent/agent/app_shell/web/src/Page.jsx:365	Amr must pick a design from the req506 wireframes before the overhaul
+REQ-604	CODED	8b24a2550983260e88e0bdf67098c632d6a29355	app/backend/lib/scopeDomains.js:132	later-chunk model failure keeps earlier domains and lists remaining tables
+REQ-603	BLOCKED-RUN	-	app/frontend/src/lib/startWizard.js:107	linksMounted starts Links after Classify, tests exist; needs a signed-in install walk
