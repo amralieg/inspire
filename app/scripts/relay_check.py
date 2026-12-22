@@ -91,6 +91,10 @@ RULES = {
         "trigger": r'WAITING[^\\n]*install',
         "needs": [('the install run id', r'\\brun\\s*[:#]?\\s*\\d{5,}'),('the D-33 cleanup', r'D-33'),('the next step', r'\\bnext\\b')],
     },
+    "req1395": {
+        "trigger": r'cleanup\\s+(?:NOT\\s+)?done|\\bR02\\b',
+        "needs": [('the branch and sha', r'\\S+\\s*@\\s*[0-9a-f]{7,40}|\\bon\\s+\\S+\\s+[0-9a-f]{7,40}')],
+    },
 }
 
 
