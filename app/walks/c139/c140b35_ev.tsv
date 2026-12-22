@@ -71,3 +71,21 @@ REQ-1540	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:35	s
 REQ-1541	BLOCKED-RUN	-	app/frontend/src/components/ValueBigNumber.jsx:6	plain value page and half-words test exist; live walk left
 REQ-1542	BLOCKED-RUN	-	app/frontend/src/components/DrawerShell.jsx:106	wireframe option A chosen (D-C123-1) and built; live walk left
 REQ-1543	BLOCKED-RUN	-	app/frontend/src/components/monitor/MonitorHero.jsx:12	run name is the monitor page title; already walked on dev
+
+for r in 1323 1327 1328 1329 1330 1331
+
+for r in 1323 1327 1328 1329 1330 1331
+
+for r in 1323 1327 1328 1329 1330 1331
+
+for r in 1323 1327 1328 1329 1330 1331
+
+for r in 1323 1327 1328 1329 1330 1331
+
+for r in 1323 1327 1328 1329 1330 1331
+REQ-1323	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
+REQ-1327	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
+REQ-1328	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
+REQ-1329	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
+REQ-1330	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
+REQ-1331	BLOCKED-AMR	-	-	coordination relay note, not a product ask; owner decides: close as process
