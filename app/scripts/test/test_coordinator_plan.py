@@ -30,6 +30,10 @@ class T1292(unittest.TestCase):
     def test_land_merge_only_when_its_ci_is_green(self):
         self.assertEqual(cp.land_ready(["merge6", "merge7"], {"merge6": "green", "merge7": "running"}), ["merge6"])
 
+class T1297(unittest.TestCase):
+    def test_unfinished_ci_and_mvp_watchers_are_checked(self):
+        self.assertEqual(cp.watchers_to_check({"ci1": "green", "ci2": "running"}, {"mvp1": "done", "mvp2": "failed"}), ["ci2", "mvp2"])
+
 
 if __name__ == "__main__":
     unittest.main()

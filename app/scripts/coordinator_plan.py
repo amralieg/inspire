@@ -27,3 +27,7 @@ def refill_count(live, target=TARGET_LIVE):
 
 def land_ready(merges, ci_state):
     return [m for m in merges if ci_state.get(m) == "green"]
+
+
+def watchers_to_check(ci_runs, mvp_runs):
+    return sorted(r for r, s in {**ci_runs, **mvp_runs}.items() if s not in ("green", "done"))
