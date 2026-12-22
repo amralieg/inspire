@@ -5206,7 +5206,7 @@ class Shell:
             raise genie_refusal(QueryError(out["error"]))
         if out.get("state") == "done" and out.get("text"):
             rows = out.get("rows") or []
-            scope = self.genie_scope(ws, who, page)
+            scope = dict(self.genie_scope(ws, who, page), work=bool(page.get("records")))
             out = dict(out, text=shell_agent.finish_text(out["text"], genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
                                                                              "columns": out.get("columns") or []}],
                                                          rows=len(rows)))
