@@ -97,6 +97,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
+  wb.creator = BRAND_NAME; wb.company = BRAND_NAME; wb.title = `${BRAND_NAME} use cases`;
   const us = model.useCases;
   const money = (n) => ({ value: moneyText(model.total?.currency, n, model.language), font: VALUE_FONT() });
 

@@ -78,6 +78,7 @@ class Deck {
     this.m = m; this.T = m.T; this.rtl = m.rtl;
     const themed = m.theme && m.theme.design !== 'original'; this.font = themed ? (m.theme.fonts?.body || m.theme.font).split(',')[0].replace(/['"]/g, '').trim() : FONT; this.ink = themed || m.theme?.mode === 'dark' ? C.ink : INK; this.themed = themed;
     this.pptx = new PptxGenJS();
+    this.pptx.author = BRAND_NAME; this.pptx.company = BRAND_NAME; this.pptx.title = `${BRAND_NAME} use cases`;
     this.pptx.layout = 'LAYOUT_WIDE'; this.pptx.masterSlide.background = { color: C.page }; // the master carries the ground too
     this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.page },
       objects: [{ rect: { x: 0, y: 7.05, w: W, h: 0.02, fill: { color: C.line } } },

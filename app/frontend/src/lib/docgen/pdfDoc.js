@@ -2,6 +2,7 @@
 // C28 (REQ-566): the pages are 16-colour indexed PNGs or JPEGs (pngIndexed.rasterPage). jsPDF re-filters every PNG it embeds and made the pages 25%
 // bigger, so those two kinds are written straight into the PDF (the PNG's own compressed rows, nothing re-encoded). Any other image goes through jsPDF.
 import { jsPDF } from 'jspdf';
+import { BRAND_NAME } from '../brand.js';
 import { fontFileFor, loadFont, subsetFont } from './fontSubset.js';
 
 const enc = new TextEncoder();
@@ -133,6 +134,7 @@ export async function pdfFromImages(images, scale = 1, texts = [], links = [], r
     lines.forEach((l, k) => doc.text(l, TEXT_X, TEXT_TOP + k * step, { renderingMode: 'invisible' }));
   }
   if (!doc) doc = new jsPDF();
+  doc.setProperties({ title: `${BRAND_NAME} use cases`, author: BRAND_NAME, creator: BRAND_NAME });
   return new Uint8Array(doc.output('arraybuffer'));
 }
 
