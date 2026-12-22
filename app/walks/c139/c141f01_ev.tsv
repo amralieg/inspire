@@ -1,0 +1,6 @@
+REQ-171	CODED	fea147af3	app/frontend/src/lib/docgen/xlsxDoc.js:96	Excel dedupes filter columns case-insensitively, one column per pick
+REQ-175	CODED	146503939	app/agent/agent/inspire_lib.py:5987	Generated names lose trailing using-technique clause, typed names keep it
+REQ-180	CODED	972d0c61e	app/backend/implementRoutes.js:996	Relationship reads name the picked table when scope catalog is gone
+REQ-208	CODED	bdf149156	app/agent/agent/inspire_lib.py:15810	Plain-text chokepoint rewrites older value term to Value at Stake
+REQ-593	BLOCKED-RUN	none	app/frontend/src/lib/docgen/agentPptx.js:498	Superseded umbrella; sub-rows built and test-pinned; only live walk remains
+REQ-137	CODED	c36b8f902	app/frontend/src/components/DataFilters.jsx:398	Refusal shows only Permission Required dialog, no inline second message
