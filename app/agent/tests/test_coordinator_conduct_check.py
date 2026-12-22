@@ -44,3 +44,14 @@ def test_req0968_status_needs_a_run_id_and_a_hard_new_due_by_the_deadline():
 def test_req0969_an_ask_the_fix_makes_unnecessary_must_be_withdrawn():
     asks = [{"id": "a1", "state": "OPEN", "fixed_by": "abc1234"}, {"id": "a2", "state": "WITHDRAWN", "fixed_by": "abc1234"}, {"id": "a3", "state": "OPEN"}]
     assert [v.split(":")[0] for v in cc.withdrawal_violations(asks)] == ["a1"]
+
+
+def test_req0974_a_struck_or_overdue_walk_needs_a_new_due_and_an_owner():
+    now = cc.parse_time("2026-12-14T14:12:00Z")
+    walks = [
+        {"id": "w1", "state": "STRUCK"},
+        {"id": "w2", "state": "OPEN", "due": "2026-12-14T14:00:00Z", "new_due": "2026-12-14T14:45:00Z", "owner": "b9"},
+        {"id": "w3", "state": "OPEN", "due": "2026-12-14T14:00:00Z", "new_due": "2026-12-14T14:45:00Z"},
+        {"id": "w4", "state": "STRUCK", "new_due": "2026-12-14T14:45:00Z", "parallel_profile": "my-gcp"},
+        {"id": "w5", "state": "OPEN", "due": "2026-12-14T15:00:00Z"}]
+    assert [v.split(":")[0] for v in cc.walk_due_violations(walks, now)] == ["w1", "w3"]

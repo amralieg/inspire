@@ -40,6 +40,15 @@ def withdrawal_violations(asks):
             for a in asks if a.get("fixed_by") and a.get("state") != "WITHDRAWN"]
 
 
+def walk_due_violations(walks, now):
+    out = []
+    for w in walks:
+        if w.get("state") == "STRUCK" or (w.get("due") and parse_time(w["due"]) < now and w.get("state") != "DONE"):
+            if not w.get("new_due") or not (w.get("owner") or w.get("parallel_profile")):
+                out.append("%s: struck or overdue walk needs a new due and an owner or a parallel profile" % w["id"])
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("state", help="JSON file: {now, builders: [{id, state, since, acted_at}]}")
@@ -49,6 +58,7 @@ def main(argv=None):
     bad = selfwake_violations(data.get("builders", []), parse_time(data["now"]))
     bad += status_violations(data.get("status_asks", []), parse_time(data["now"]))
     bad += withdrawal_violations(data.get("asks", []))
+    bad += walk_due_violations(data.get("walks", []), parse_time(data["now"]))
     for line in bad:
         print("VIOLATION " + line)
     return 1 if bad else 0
