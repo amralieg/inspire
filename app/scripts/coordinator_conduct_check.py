@@ -103,6 +103,13 @@ def merge_violations(state):
             if b.get('done') and b.get('ci_clean') and b.get('due', '') < now and not (b.get('merged') and b.get('ls_remote'))]
 
 
+def forbidden_merge_violations(state):
+    bad = set(state.get('forbidden', []))
+    out = [f"{sha} was merged and must not be" for sha in state.get('merged', []) if sha in bad]
+    out += [f"{sha} has no issue row" for sha in bad if sha not in state.get('issue_rows', [])]
+    return out
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -144,6 +151,8 @@ def main(argv=None):
         bad += [f'REQ-1005 {v}' for v in gate_unrun(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1006 REQ-1012 REQ-1034 {v}' for v in merge_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1007 {v}' for v in forbidden_merge_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
