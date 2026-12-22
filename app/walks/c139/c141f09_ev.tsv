@@ -10,3 +10,9 @@ REQ-0929	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1250	coordinator builder-
 REQ-0934	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1255	one-off coordinator beat line; lives in beats file outside repo
 REQ-0938	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1259	one-off coordinator status post; no product code applies
 REQ-0939	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1260	coordinator scout-sweep chore; run by heartbeat skill, not repo code
+REQ-007	PROCESS	-	app/docs/requirements/ledger.md:208	release fallback decision, already OUT by Amr; no product behaviour
+REQ-014	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:1074	tour coded with fail-first test; only live MVP walk remains
+REQ-016	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	tour entry always present, tested; only live MVP walk remains
+REQ-018	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:1074	business-word tour coded and tested; only live MVP walk remains
+REQ-021	BLOCKED-RUN	-	app/docs/requirements/ledger.md:222	superseded by REQ-119 (DONE); code belongs to that row
+REQ-031	PROCESS	-	app/docs/requirements/ledger.md:232	standing process rule on live testing; no product behaviour
