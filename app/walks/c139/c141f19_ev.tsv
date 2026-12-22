@@ -13,3 +13,5 @@ REQ-1124	CODED	be82b30a83dc40dddf74db4b1aeea6b3631df31a	app/agent/agent/app_shel
 SELFCHECK REQ-1105 a,b,c,d=yes
 SELFCHECK REQ-1113 a,b,c,d=yes
 SELFCHECK REQ-1124 a,b,c,d=yes
+REQ-1559	CODED	b7e306e95b66263a52980acaf6cf13cddf2e56a0	app/frontend/src/components/ValueBigNumber.jsx:33	big number and year rows get lucide icons, theme tokens only
+SELFCHECK REQ-1559 a,b,c,d=yes
