@@ -2766,7 +2766,7 @@ const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
-  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.unprobed ? 'unprobed|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
   if (key && !hidden && forwardedTokenOf(req)) {
@@ -2776,14 +2776,14 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   return hidden;
 }
 
-async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, withinScope } = {}) {
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, unprobed, withinScope } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
-  if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
+  if (!unprobed && (!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // REQ-1419: a scope only the person's read called missing was never read by the App: no manager pass // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
   // REQ-1533: a table the person picked stands in for the run scope only when it is in that scope (the table, its schema or its catalog); any other table is no way into this session.
   if (withinScope && !(Array.isArray(tables) ? tables : []).every((t) => tableInScope(t, scope))) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
@@ -2893,6 +2893,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
   let noSession = false;
+  let unprobed = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
   if (isInt64Id(sid) && parsed && warehouseId) {
@@ -2907,7 +2908,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
         failure = null;
         break;
       } catch (err) {
-        if (isMissingTableError(err)) { failure = null; noSession = isApp; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
+        if (isMissingTableError(err)) { failure = null; noSession = isApp; unprobed = !isApp; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
         failure = err;
       }
     }
@@ -2915,7 +2916,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, unprobed, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
