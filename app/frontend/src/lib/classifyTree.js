@@ -61,6 +61,7 @@ export function evaluateTree(result, overrides = {}) {
 }
 
 // Next needs the same minimum as Links: two tables left in.
+export const unreadableCatalogs = (nodes) => (nodes || []).filter((n) => n.unreadable).map((n) => ({ type: 'catalog', full_name: n.fqn }));
 export const classifyReady = (totals) => totals.in >= 2;
 
 export function totalsLine(totals) {

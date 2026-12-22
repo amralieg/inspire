@@ -4,12 +4,13 @@
 // reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
-import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, smallerBatch, stopPending, totalsLine } from '../../lib/classifyTree';
+import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, smallerBatch, stopPending, totalsLine, unreadableCatalogs } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
 import { PlainMessage } from '../TechnicalDetails';
 import UcIcon from '../UcIcon';
+import RequestAccessBar from '../RequestAccessBar';
 
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
 const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
@@ -180,6 +181,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
           <p data-tree-totals aria-live="polite" className="text-sm font-medium text-text-primary">{totalsLine(evaluated.totals)}</p>
           {!classifyReady(evaluated.totals) && <p data-tree-min role="status" className="text-sm text-warning-fg">Switch at least two tables in to go on.</p>}
           {evaluated.warnings.map((w) => <p key={w.fqn} data-tree-warning role="status" className="text-sm text-warning-fg">{w.text}</p>)}
+          {unreadableCatalogs(nodes).length > 0 && <RequestAccessBar objects={unreadableCatalogs(nodes)} onSent={() => {}} />}
           {nodes.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
           <div data-tree-lists className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {listOf('in', inGroups, evaluated.totals.in, <p className="text-sm text-text-secondary">Nothing is included yet. Select items in Excluded to include them.</p>)}
