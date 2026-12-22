@@ -52,3 +52,11 @@ def test_stalled_walker_unresubmitted_ci_overdue_action_and_open_features_after_
                 scheduled=[{"row": "REQ-1044", "due": "2026-12-22T20:00:00Z", "action": "merge"}])
     assert any("walker w" in v for v in found) and any("CI run r" in v for v in found)
     assert any("1 features not DONE" in v for v in found) and any("REQ-1044" in v for v in found)
+
+
+def test_two_releases_each_with_e2e_and_browser_open_are_required():
+    ready = [{"name": "A", "e2e_passed": True, "opened_in_browser": True}, {"name": "B", "e2e_passed": True, "opened_in_browser": True}]
+    assert bad(releases_wanted=2, releases=ready) == []
+    assert any("1 releases ready, 2 wanted" in v for v in bad(releases_wanted=2, releases=ready[:1]))
+    found = bad(releases_wanted=2, releases=[ready[0], {"name": "B", "e2e_passed": False, "opened_in_browser": False}])
+    assert any("release B has no passing E2E" in v for v in found) and any("release B not opened in a browser" in v for v in found)
