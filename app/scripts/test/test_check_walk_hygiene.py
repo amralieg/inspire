@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, weakened_check, unwalked_rows, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -57,6 +57,15 @@ class WalkHygiene(unittest.TestCase):
         out = unwalked_rows(data)
         self.assertEqual(len(out), 1)
         self.assertIn("R03", out[0])
+
+    def test_changed_acceptance_check_needs_opus_ruling(self):
+        # REQ-1398: a builder's change to an acceptance check cannot count until Opus rules it is not a weakening.
+        data = {"check_changes": [{"walk": "w1", "before": "Open App link", "after": "Ready MVP"},
+                                  {"walk": "w2", "before": "a", "after": "b", "opus_ruling": "not a weakening"},
+                                  {"walk": "w3", "before": "a", "after": "a"}]}
+        out = weakened_check(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("w1", out[0])
 
 
 if __name__ == "__main__":

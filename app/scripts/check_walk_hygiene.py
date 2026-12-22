@@ -58,8 +58,13 @@ def unwalked_rows(data):
             for w in data.get("walks", []) if w.get("state") in FINISHED and set(w.get("rows_requested", [])) - set(w.get("rows_walked", []))]
 
 
+def weakened_check(data):
+    return [f"REQ-1398 walk {c['walk']} changed the check {c['before']!r} to {c['after']!r} without an Opus ruling that it is not a weakening"
+            for c in data.get("check_changes", []) if c.get("before") != c.get("after") and c.get("opus_ruling") != "not a weakening"]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps, unwalked_rows]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps, unwalked_rows, weakened_check]
 
 
 def flagged(data):
