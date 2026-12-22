@@ -646,6 +646,21 @@ def test_lakebase_needs_its_postgres_resource():
         shell_pg.Lakebase(backend(), {"PGDATABASE": "d", "PGUSER": "u", "PGHOST": " "}, lambda: None)
 
 
+def test_REQ_222_an_app_yaml_without_the_endpoint_is_refused_before_any_connection_or_lookup(monkeypatch):  # REQ-222
+    import socket
+    touched = []
+    monkeypatch.setattr(socket.socket, "connect", lambda *a, **k: touched.append("connect"))
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: touched.append("dns"))
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: touched.append("psycopg"))
+    service = lambda: touched.append("credential")
+    env = {"PGHOST": "pg.invalid", "PGDATABASE": "d", "PGUSER": "u"}
+    with pytest.raises(shell_pg.LakebaseError, match=r"LAKEBASE_ENDPOINT is not set, so add its postgres resource"):
+        shell_pg.Lakebase(backend(), env, service, connect=lambda *a, **k: touched.append("injected"))
+    assert touched == []
+    ok = shell_pg.Lakebase(backend(), dict(env, LAKEBASE_ENDPOINT="ep"), service, connect=lambda *a, **k: touched.append("injected"))
+    assert ok.endpoint == "ep" and touched == [], "a complete App is built without connecting too: the read connects later"
+
+
 def test_the_password_is_fetched_once_and_renewed_five_minutes_before_it_expires():
     service = password_service("t1", "t2")
     lb, _made, clock = lakebase(service)
