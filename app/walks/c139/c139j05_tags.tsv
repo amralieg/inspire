@@ -1,0 +1,27 @@
+REQ-594i	CODED	87546a08c	app/frontend/src/lib/valueLedger.js:14	valueChips sums the real amounts, no display cap
+REQ-790	CODED	8ca3bf98c	app/frontend/src/components/CalculateValueDialog.jsx:336	value wizard shows the run currency as a label, no picker
+REQ-792	CODED	8ca3bf98c	app/frontend/src/lib/startWizard.js:61	step 2 is What would you like to do; step 1 is the business step
+REQ-795	CODED	e80ada8d6	app/backend/lib/accessRequest.js:271	Request access posts to the Request for Access API
+REQ-796	CODED	e80ada8d6	app/frontend/src/components/PermissionRequired.jsx:133	Try again sits beside Request access
+REQ-1102	CODED	c95dd90ef	app/backend/lib/ucReads.js:282	existing unreadable table answers 403 ask the owner
+REQ-270	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:3209	zero or missing KPI carries a plain reason
+REQ-272	CODED	e80ada8d6	app/frontend/src/components/ScopeSettings.jsx:43	Load groups on the Data groups step
+REQ-273	CODED	c66ba0250	app/frontend/src/pages/ImplementPage.jsx:1498	unpublished MVP card offers Change choices and build again
+REQ-278	CODED	4473a7eeb	app/frontend/src/components/Recommended.jsx:16	one Recommended badge per choice
+REQ-284	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5300	scope column check ignores letter case
+REQ-286	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/Kpis.jsx:76	KPI caption shown under each KPI
+REQ-593f	CODED	6c26fb224	app/frontend/src/lib/docgen/agentModel.js:200	Problem/Opportunity, Solution, Benefits, Value labels; disclaimer in PDF and PPTX
+REQ-593g	CODED	5ca0f6de2	app/frontend/src/lib/docgen/agentPdf.js:626	one PDF page and one PPTX slide per use case with the id in the title
+REQ-593g-2	CODED	9c5b69e01	app/frontend/src/lib/docgen/agentPptx.js:381	projection chart on the use case slide and the PDF page
+REQ-052	CODED	87546a08c	app/agent/agent/app_shell/web/src/KindParts.jsx:507	group merge, unmerge and row actions
+REQ-0841	BLOCKED-AMR	-	-	owner decision: supersede as duplicate of REQ-1410 (ledger: supersede needs owner decision)
+D-29	BLOCKED-AMR	-	-	owner decision: supersede as duplicate of REQ-506
+REQ-1103	BLOCKED-AMR	-	-	owner decision: supersede as duplicate of REQ-593, REQ-634, REQ-616
+REQ-1105	BLOCKED-AMR	-	-	owner decision: supersede as duplicate of REQ-1108, REQ-1111
+REQ-1106	BLOCKED-AMR	-	-	owner decision: supersede, carried by REQ-445 walk rows
+REQ-1148	BLOCKED-AMR	-	-	owner decision: fail the run on an unsendable recipient, or keep ready_with_warnings (D-C80-02 keeps the warning)
+REQ-1157	BLOCKED-RUN	a0702cbcb	app/backend/lib/inspireImplement.js:39	live run: find the new MVP App, grant SELECT, run the six-row Genie walk on both viewports on an installed build
+REQ-1213	BLOCKED-RUN	a0702cbcb	app/backend/lib/inspireImplement.js:39	live run: finish a Discover session on an installed build (REQ-004), then an MVP build (REQ-022)
+REQ-756	BLOCKED-RUN	bbed25e6b	app/backend/lib/appTableLabels.js:1	Databricks benchmark run of the App-side classifier against a larger single-context scan on one bench dataset: time to first use case, cost, recall
+REQ-AUD-08	BLOCKED-RUN	a0702cbcb	app/backend/lib/inspireImplement.js:45	live workspace step: list a deployed use case App (databricks apps get) and show it to the owner to run
+REQ-AUD-01	OPEN	-	app/agent/agent/inspire_lib.py:12949	code change in app/agent/agent/inspire_lib.py: generated App job x n carrying tags, value-driven selection of 10-20 use cases, a latency budget for first use case and shortlist
