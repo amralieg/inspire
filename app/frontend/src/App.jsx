@@ -21,6 +21,7 @@ import { showcaseSettings, showcasesFrom, staysInShowcase } from './lib/showcase
 import PermissionHost from './components/PermissionHost';
 import BuildStarting from './components/BuildStarting';
 import { ValueBulkRunProvider } from './lib/valueBulkRun';
+import { scanPermissionsAtLoad } from './lib/loadPermissionScan';
 import { DocsRunProvider } from './lib/docsRun.jsx';
 
 const noop = () => {};
@@ -528,6 +529,10 @@ export default function App() {
     return () => { cancelled = true; };
   }, [inDemo, apiToken, apiHost, apiDb, apiWh, page]);
   const booting = page === 'loading' || page === 'setup';
+  useEffect(() => {
+    if (inDemo || booting || !apiDb || !apiWh) return;
+    scanPermissionsAtLoad(makeApiFetch({ token: apiToken, databricksHost: apiHost })).catch(() => {});
+  }, [inDemo, booting, apiToken, apiHost, apiDb, apiWh]);
   useEffect(() => {
     if (inDemo || booting) return undefined;
     let cancelled = false;
