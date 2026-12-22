@@ -1,0 +1,6 @@
+REQ-0880	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1205	M1 compare is a live run; no repo code
+REQ-0886	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1211	Decide: Haiku routing lives in global config, not this repo
+REQ-0888	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1213	Decide: which builder to pause; coordinator action, no repo code
+REQ-0889	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1214	Triage of workspace failures needs run logs; no repo code
+REQ-0890	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1215	Decide: coordinator notes live outside repo; no code target
+REQ-0891	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1216	Merge needs CI result and push; both forbidden here
