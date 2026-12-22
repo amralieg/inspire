@@ -38,3 +38,9 @@ REQ-427-status	BLOCKED-AMR	a4599b87a5	app/frontend/src/lib/useCaseAssets.js:8	ow
 REQ-478	BLOCKED-RUN	44e1a77bc8	app/installer/inspire_setup.py:1568	installer grants SP schema and table rights; needs a fresh-App install walk to prove
 REQ-547	BLOCKED-RUN	68f0a0622	app/backend/lib/routePolicy.js:170	value estimate reads sample with sign-in token; needs signed-in walk
 REQ-549	BLOCKED-RUN	09e01aa0b	app/frontend/src/lib/docgen/agentModel.js:317	doc narrative has problem, solution, sponsor; needs live doc walk
+REQ-753	BLOCKED-RUN	3d8279b96	app/agent/agent/inspire_lib.py:50904	deep value per use case exists; needs live run on unseen use case
+REQ-UPG-01	BLOCKED-RUN	19010754a	app/backend/lib/valueTotals.js:28	v1.6.0 table read without merge column; needs upgrade-install walk
+REQ-762	BLOCKED-RUN	6c6140720	app/frontend/src/components/startWizard/StartWizard.jsx:301	refused launch stays on Review; needs live Match route walk
+REQ-763	BLOCKED-RUN	4e8ae20fd	app/frontend/src/components/startWizard/MatchUseCasesStep.jsx:34	use case list editable in wizard; needs live Match walk
+REQ-764	BLOCKED-RUN	bef8cdba1	app/agent/agent/inspire_lib.py:63455	match status from verdict exists; needs live match run
+REQ-765	BLOCKED-RUN	3971d1b2e	app/frontend/src/components/InspireScoreBadge.jsx:7	match score label exists; needs live signed-in walk
