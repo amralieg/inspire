@@ -95,6 +95,11 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("status") == "waiting" and (not r.get("build") or (r.get("install_pending") and not r.get("install_id"))):
             out.append(f"REQ-1309 waiting relay {r.get('name')} names no build or no pending install id")
+    for r in state.get("reports", []):
+        if r.get("product_defect") and not r.get("defect_row"):
+            out.append(f"REQ-1311 report {r.get('name')} found a product defect with no ledger row")
+        if r.get("cleanup_owed") and not r.get("cleanup_listed"):
+            out.append(f"REQ-1311 report {r.get('name')} owes cleanup that is not listed")
     return out
 
 

@@ -148,3 +148,8 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-1309" in v for v in violations({"reports": [dict(self.FULL, status="waiting", build=None)]})))
         self.assertTrue(any("REQ-1309" in v for v in violations({"reports": [dict(self.FULL, status="waiting", install_pending=True)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting", install_pending=True, install_id="i")]}), [])
+
+    def test_req1311_defect_gets_a_row_and_cleanup_is_listed(self):
+        found = violations({"reports": [dict(self.FULL, product_defect=True, defect_row=None, cleanup_owed=True, cleanup_listed=False)]})
+        self.assertEqual(sum("REQ-1311" in v for v in found), 2)
+        self.assertEqual(violations({"reports": [dict(self.FULL, product_defect=True, cleanup_owed=True)]}), [])
