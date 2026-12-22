@@ -6,6 +6,7 @@ import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { consultantPrefs, setConsultantPrefs, CONSULTANT_COPY } from '../lib/consultantSaved';
 import { ConsultantHours } from '../components/ConsultantHours';
+import { REPORT_ISSUE_URL } from '../lib/brand';
 import {
   Settings,
   Key,
@@ -360,6 +361,11 @@ export default function ConfigPage({ settings, update, onConfigured }) {
           </label>
           <p className="mt-1 mb-3 text-caption text-text-secondary">{CONSULTANT_COPY}</p>
           <ConsultantHours />
+        </section>
+        <section data-settings-feedback="" className="bg-surface border border-border rounded-lg px-5 py-4">
+          <h2 className="text-sm font-semibold text-text-primary">Feedback</h2>
+          <p className="mt-1 text-caption text-text-secondary">Tell us what to improve, or report a problem you hit.</p>
+          <a data-report-issue="" href={REPORT_ISSUE_URL} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-medium text-primary underline">Report an issue</a>
         </section>
         </div>
 

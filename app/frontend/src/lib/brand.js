@@ -21,3 +21,5 @@ export const runUrl = (appUrl, sessionId) => (appUrl && sessionId ? `${base(appU
 
 // Where the App opens one use case with its side panel (#/review/<run>/<id>); empty when any part is unknown.
 export const useCaseUrl = (appUrl, sessionId, id) => (runUrl(appUrl, sessionId) && id ? `${runUrl(appUrl, sessionId)}/${encodeURIComponent(id)}` : '');
+
+export const REPORT_ISSUE_URL = 'https://github.com/amralieg/inspire/issues/new'
