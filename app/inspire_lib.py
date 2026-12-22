@@ -49107,6 +49107,13 @@ Only include entries for subdomains that need renaming. Start your response with
     _KIND_ACTION_RE = re.compile(r"\b(?:actions?|assigns?|assigned|escalat\w*|queues?|action list|playbooks?|follow[- ]ups?|reforecast\w*|"
                                  r"re-?plans?|reallocat\w*|corrective|root[- ]cause owner)\b")
 
+    @staticmethod
+    def _use_case_name_without_tail(name) -> str:
+        text = " ".join(str(name or "").split())
+        match = USE_CASE_NAME_TAIL_RE.search(text)
+        head = text[:match.start()].rstrip(" ,;:-") if match else text
+        return head if match and len(head.split(" ")) >= USE_CASE_NAME_MIN_WORDS else text
+
     def _use_case_name_issues(self, use_case) -> list:
         name = " ".join(str((use_case or {}).get("Name") or "").split())
         words = [w for w in (w.strip(".,;:!?()\"'") for w in name.split(" ")) if w] if name else []
@@ -51745,6 +51752,11 @@ Only include entries for subdomains that need renaming. Start your response with
 
             if id(uc) in verb_over_ids and not naming_rule:
                 self._add_gate_flag(uc, "Q5_R26_VERB_SHARE")
+            if not naming_rule:
+                headline = self._use_case_name_without_tail(name)
+                if headline != name:
+                    self.logger.info(f"[NAME-STYLE FIRED] {uc.get('No', 'UNK')}: the \"with\" tail is dropped from \"{name}\"")
+                    uc["Name"] = name = headline
             name_issues = [] if naming_rule else self._use_case_name_issues(uc)
             if name_issues:
                 self._add_gate_flag(uc, "Q5_R25_NAME_STYLE:" + ",".join(name_issues))
