@@ -64,3 +64,28 @@ def test_governance_and_handoff_messages_are_flagged():
 def test_product_rows_naming_governor_or_heartbeat_midsentence_pass():
     text = row("REQ-1500", "Show the governor column in the results table and a heartbeat icon")
     assert rr.relay_rows(text) == []
+
+
+def test_governor_quotes_walk_reports_and_priority_cells_are_flagged():
+    asks = {
+        "REQ-262": "Not Urgent",
+        "REQ-0847": '(Governor 02) "(3) have mvpfix8 fix the leak gate"',
+        "REQ-0850": '(Governor 02) "give the 6th slot the next High issue"',
+        "REQ-0851": "(devwalk1 evidence) Install of dev on the scratch App failed",
+        "REQ-0874": "Builder report (schemawalk, 16:20Z): DONE",
+        "REQ-0961": "Log the installer missed-grant recurrence as an issue with its severity.",
+        "REQ-0966": "Governor 04 strike 11 (1): close hung devwalkA",
+        "REQ-1018": "(2) opus800 pushes per-row evidence and reports DONE",
+        "REQ-1052": "(Governor 05) \"(2) 19:10Z: start one Sonnet builder\"",
+        "REQ-1105": "walk506b install run <id> FAILED",
+        "REQ-1109": "Governor 06 GO: relaunch fixrun403",
+        "REQ-1113": "walkdocs2y: docs walk run <id> FAILED at W05_links",
+    }
+    text = "\n".join(row(k, v) for k, v in asks.items())
+    assert [r for _, r in rr.relay_rows(text)] == list(asks)
+
+
+def test_product_asks_with_walk_or_log_words_pass():
+    for ask in ("Log the failed grants in the install summary", "Walk the user through the wizard on first open",
+                "The important filter hides rows", "Urgent tab shows no count"):
+        assert rr.relay_rows(row("REQ-1600", ask)) == [], ask
