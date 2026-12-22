@@ -52,10 +52,7 @@ REQ-1310	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with 
 REQ-1314	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
 REQ-1316	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
 REQ-1321	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
-REQ-1304	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
 REQ-1312	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
-REQ-1315	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
-REQ-1320	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
 REQ-1311	BLOCKED-AMR	-	-	ledger state is OPEN, not DONE: relay of a walk finding; the product defect is tracked as REQ-1234; owner decides whether this relay row closes with REQ-1234
 REQ-1109	BLOCKED-AMR	-	-	ledger state OPEN: governor relaunch and ETA checkpoint (coordinator process, no product code); owner decides the close
 REQ-1113	BLOCKED-RUN	-	-	walk report row; a signed-in docs walk of the table picker (W05_links) must run on an installed build; no source line identified, not guessed
@@ -84,3 +81,9 @@ REQ-1405	BLOCKED-RUN	-	app/frontend/src/lib/implementWizard.js:41	App is forced 
 REQ-1407	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:1125	access walk passed 8/8; needs re-walk on the train build
 REQ-1409	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1147	install succeeded; Discover, Genie and implement walk rows still pending
 REQ-1411	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1147	12 rows passed; desktop R04 and second Discover still to walk
+REQ-1169	CODED	2e35aa21c8438eaa209d8aa4befa8b72255c418d	app/scripts/live_walk/journey.mjs:90	W03 row title counts the given tables, not a fixed four
+REQ-1163	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:5113	no code gap: scope rewrite on dev, 38 tests pass; only the live walk of selected columns is owed
+REQ-1227	BLOCKED-RUN	-	.github/workflows/ci.yml:85	tests take 0.15 s alone; the 120 s limit is a workflow setting we may not edit
+REQ-1304	BLOCKED-AMR	-	-	confirm relay row closes as process row; amr-asks item 1
+REQ-1315	BLOCKED-AMR	-	-	confirm relay row closes as process row; amr-asks item 2
+REQ-1320	BLOCKED-AMR	-	-	confirm relay row closes as process row; amr-asks item 3
