@@ -173,3 +173,12 @@ def walk_redispatch_gaps(dispatch):
 
 def pass_without_ci_merge(walks, ci_green, merged):
     return sorted(w for w in walks if w not in ci_green or w not in merged)
+
+
+def gated_walk_gaps(next_walk, started, viewports):
+    gaps = []
+    if next_walk.get("gate") not in started:
+        gaps.append("gate not started")
+    if set(viewports) != {"1440x900", "1280x800"}:
+        gaps.append("both viewports not reviewed")
+    return gaps

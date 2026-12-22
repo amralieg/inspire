@@ -170,6 +170,11 @@ class T1365(unittest.TestCase):
     def test_pass_needs_green_ci_and_merge(self):
         self.assertEqual(cc.pass_without_ci_merge(["a", "b", "c"], {"a", "b"}, {"a"}), ["b", "c"])
 
+class T1367(unittest.TestCase):
+    def test_walk_waits_on_gate_and_reviews_both_viewports(self):
+        self.assertEqual(cc.gated_walk_gaps({"gate": "g"}, {"g"}, ["1440x900", "1280x800"]), [])
+        self.assertEqual(len(cc.gated_walk_gaps({"gate": "g"}, set(), ["1440x900"])), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
