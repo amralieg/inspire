@@ -1,12 +1,12 @@
-REQ-1273	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check
-REQ-1274	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Fleet check flags live count below 14 target
-REQ-1275	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check
-REQ-1276	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check; full CI is a run
-REQ-1277	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check
-REQ-1280	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Fleet check flags short refill; beat cadence at line 18
-REQ-1281	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:18	Status answer already given; check covers cadence only
-REQ-1282	CODED	7b6bf17c0	app/scripts/fleet_check.py:18	Flags refill and beat over 30 min; CI, re-plan, 403 not covered
-REQ-1288	CODED	7b6bf17c0	app/scripts/fleet_check.py:13	Flags idle, refill, beat and missing ETA; merge-or-close step not covered
-REQ-1289	CODED	7b6bf17c0	app/scripts/fleet_check.py:13	Flags idle builders, refill, first beat and ETA
-REQ-1292	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Flags short refill only; merge6 land on green CI is a run
-REQ-1297	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Flags fleet under 14 live; MVP watcher check not covered
+REQ-1224	CODED	afb05413c	app/scripts/ledger_refs_check.py:8	Check flags cited ids with no ledger row; REQ-C65-005 flagged
+REQ-1226	BLOCKED-RUN	afb05413c	app/scripts/scratch_sweep.py:38	Delete denied by safety check; sweep deletes once permitted
+REQ-1242	BLOCKED-RUN	afb05413c	app/scripts/serverless_ci.py:1	Branch holds only a result file; needs CI then walk189genie
+REQ-1244	BLOCKED-RUN	afb05413c	app/frontend/src/components/startWizard/WizardJoins.jsx:102	Walk or builder relay awaiting a live run; no code change can satisfy it
+REQ-1245	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Flags idle, short refill; merge fix and naming Criticals uncovered
+REQ-1250	BLOCKED-RUN	afb05413c	app/scripts/serverless_ci.py:1	Review, CI and Discover run assignment; no code change satisfies it
+REQ-1264	CODED	7b6bf17c0	app/scripts/fleet_check.py:18	Flags overdue beat; merge-or-name-blocking-CI clause uncovered
+REQ-1265	BLOCKED-RUN	afb05413c	app/frontend/src/lib/uninstallMany.js:24	Walk or builder relay awaiting a live run; no code change can satisfy it
+REQ-1278	BLOCKED-RUN	afb05413c	app/scripts/scope_walk.py:1	Relay of a finished walk report; R03 needs a live walk
+REQ-1290	BLOCKED-RUN	afb05413c	app/scripts/scratch_sweep.py:38	MVP run and App walk pending; D-33 deletes via sweep once permitted
+REQ-1295	BLOCKED-RUN	afb05413c	app/scripts/scratch_sweep.py:38	Cleanup deletes denied again; sweep deletes once permitted
+REQ-1298	BLOCKED-RUN	afb05413c	app/frontend/src/components/CalculateValueDialog.jsx:115	Walk or builder relay awaiting a live run; no code change can satisfy it
