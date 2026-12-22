@@ -215,6 +215,10 @@ def local_evidence_runs(state):
     return [f"run {r.get('id')} counts as evidence but ran on {r.get('host')}, not serverless my-*" for r in state.get('evidence_runs', []) if not (r.get('host') == 'serverless' and str(r.get('profile', '')).startswith('my-'))]
 
 
+def ask_missing_principal(state):
+    return [f"ask {a.get('id')} lacks {', '.join(m)}" for a in state.get('catalog_asks', []) if (m := [k for k in ('catalog', 'sp_application_id', 'principal_checked') if not a.get(k)])]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -292,6 +296,8 @@ def main(argv=None):
         bad += [f'REQ-106 {v}' for v in idle_agents_with_work(load_state(args.state))]
     if args.state:
         bad += [f'REQ-0937 {v}' for v in local_evidence_runs(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-0972 {v}' for v in ask_missing_principal(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

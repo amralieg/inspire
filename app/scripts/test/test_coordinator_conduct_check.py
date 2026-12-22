@@ -327,3 +327,14 @@ class Local0937(unittest.TestCase):
 
     def test_serverless_my_profile_passes(self):
         self.assertEqual(cli({'evidence_runs': [{'id': 'K08', 'host': 'serverless', 'profile': 'my-gcp'}]})[0], 0)
+
+
+class Ask0972(unittest.TestCase):
+    def test_catalog_ask_without_catalog_principal_or_check_is_flagged(self):
+        code, out = cli({'catalog_asks': [{'id': 'ask1', 'catalog': '', 'sp_application_id': 'abc', 'principal_checked': False}, {'id': 'ask2', 'catalog': 'c', 'sp_application_id': 'abc', 'principal_checked': True}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-0972 ask ask1 lacks catalog, principal_checked', out)
+        self.assertNotIn('ask2', out)
+
+    def test_complete_ask_passes(self):
+        self.assertEqual(cli({'catalog_asks': [{'id': 'ask2', 'catalog': 'c', 'sp_application_id': 'abc', 'principal_checked': True}]})[0], 0)
