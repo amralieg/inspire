@@ -100,7 +100,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         <text x={L + PLOT_W / 2} y={H - 6} fontSize="12" textAnchor="middle" fill={AXIS}>go/inspire score</text>
         {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f)}</text>)}
         <text transform={`translate(14 ${T + PLOT_H / 2}) rotate(-90)`} fontSize="12" textAnchor="middle" fill={AXIS}>Yearly value</text>
-        {visible.map((p, i) => {
+        {[...visible].sort((a, b) => bubbleRadius(b.amount, maxValue) - bubbleRadius(a.amount, maxValue)).map((p, i) => {
           const r = bubbleRadius(p.amount, maxValue); // drawn radius: area proportional to value; results#15 24 px hit area via the transparent circle
           const c = colorOf(p.domain);
           const act = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(p); } };
