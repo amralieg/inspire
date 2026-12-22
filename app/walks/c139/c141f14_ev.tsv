@@ -46,3 +46,4 @@ REQ-0952	BLOCKED	6d29181f7864ba10f9716af3fbbca71d1d724960	n/a	n/a	n/a	n/a	BLOCKE
 REQ-0954	BLOCKED	955fa8a2bd2d77a7d18a27d1c9c0c86f4577b86d	n/a	n/a	n/a	n/a	BLOCKED REQ-0954: coordinator staffing directive (keep 6 builders busy); no product code
 REQ-0956	BLOCKED	34ac67d6c7078b8d31b510fe1595f0be017dacea	n/a	n/a	n/a	n/a	BLOCKED REQ-0956: coordinator wake-up sweep, already DONE in ledger; no product code
 REQ-1002	BLOCKED	a895e4becdb4e41e65d7001aff93706494b81e9f	n/a	n/a	n/a	n/a	BLOCKED REQ-1002: coordinator deadline (close 2 features by 16:30Z); no product code of its own
+REQ-1003	BLOCKED	fc6b332a62b09789a7c33eb47fd1088fb377241d	n/a	n/a	n/a	n/a	BLOCKED REQ-1003: coordinator wake-up sweep; no product code
