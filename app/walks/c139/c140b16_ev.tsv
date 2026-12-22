@@ -109,8 +109,6 @@ REQ-780	CODED	07ab9974a32c05e827de8224b50ae95049644e74	app/agent/agent/app_shell
 REQ-1540	CODED	39ae7fd8c27ce265a32d5209fe4935d155e9b73e	app/frontend/src/components/ValueBigNumber.jsx:18	trust line grammar fixed for a single number
 REQ-1541	CODED	143be5d52c1595c4051f56218e9e3d087223b000	app/frontend/src/lib/valueWizard.js:17	no-model notice cut from 28 to under 20 words
 REQ-1542	CODED	3fa6b89097ff12ae95729eaf54a53ea991cd83e6	app/frontend/src/components/ValueBigNumber.jsx:33	chosen option A big number gets the shared icon
-REQ-1543	CODED	7c82a2218470c9c02a6ebaadd859f78600759da7	app/frontend/src/pages/MonitorPage.jsx:77	tab title carries the run name beside the heading
-REQ-1544	CODED	42d46f6354fc5983c9d04480e628e99537d6035c	app/agent/agent/dbx_inspire_ai_agent.ipynb:27	notebook text renamed to Strategy Docs wizard
 REQ-1175	CODED	b217d30ec9b0b227f7b416802316bbbea6a0f657	app/scripts/ledger_conduct_check.py:7	check flags fewer than 14 live sessions
 REQ-1205	CODED	ac57ff4dcc0fa1c2c4ef9dc0f802b3510e296431	app/scripts/ledger_conduct_check.py:15	check flags superseded rows still BUILDING
 REQ-1213	CODED	f16129fa7e35972f2e54cd83feef6003007d2358	app/scripts/ledger_conduct_check.py:19	check flags superseded rows lacking verified commit
@@ -165,3 +163,15 @@ REQ-053	CODED	28f80228ae54f3456a564e762f9da1eba595ceeb	app/agent/agent/app_shell
 REQ-054	CODED	9e6dd47d93aeb43a5b684a456a9ad00e3f36acc3	app/agent/agent/app_shell/web/src/saving.jsx:34	disabled Save always shows a reason
 REQ-058	CODED	235e29f3dc1a4c07ca02b19341c4d523f84b001d	app/agent/agent/app_shell/server/shell_core.py:2218	overdue items sorted due-first regardless of row order
 REQ-059	CODED	18905022997a91ea5efb669723d586ba45e4db5d	app/agent/agent/app_shell/web/src/format.js:255	discovery mode name stripped from labels, gate covers server
+REQ-141	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/frontend/src/components/MoneyRuleEditor.jsx:191	Value-at-stake wizard: periods, status, currency pickers with defaults
+REQ-149	CODED	acc4381255397322a8be8a5bea40403120c589dd	app/agent/agent/inspire_lib.py:29247	Lakebase precheck routes permission issue to dialog with SQL
+REQ-151	CODED	62a4e2528c607b1d90821a27f63c4e0431d7228a	app/scripts/release_flag_check.py:9	Check flags rc not marked pre-release or marked latest
+REQ-1543	CODED	714c6b914d1baaea928dfc3d9ec75330aa6c35ac	app/frontend/src/pages/MonitorPage.jsx:482	Run name shown as monitor page title
+REQ-1544	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/components/GenerateDocsPanel.jsx:29	Panel titled Strategy Docs
+REQ-1546	CODED	714c6b914d1baaea928dfc3d9ec75330aa6c35ac	app/frontend/src/components/monitor/MonitorHero.jsx:20	More menu replaced by buttons
+REQ-1547	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_lib.py:42110	Strict dedupe applies above 100 use cases
+REQ-1548	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_lib.py:43594	Strict score cut applies above 100 use cases
+REQ-1549	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_lib.py:39653	Strict filters apply above 100 use cases
+REQ-1550	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/pages/ResultsPage.jsx:1719	Results tabs placed in run header
+REQ-1551	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/lib/resultsView.js:5	New Value Map tab added
+REQ-171	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:54630	Filter columns appear in Excel and use case page
