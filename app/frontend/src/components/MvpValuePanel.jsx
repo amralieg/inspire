@@ -3,6 +3,7 @@ import CalculateValueDialog from './CalculateValueDialog';
 import { Loader2 } from 'lucide-react';
 import ValueBox from './ValueBox';
 import ValueBigNumber from './ValueBigNumber.jsx';
+import { valueBlocks } from '../lib/valuePlain.js';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { trackingIdOf } from '../lib/useCaseFields';
@@ -38,18 +39,19 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
   const loading = !saved && !calculated.loaded && !summary;
   const none = !loading && !saved && !(answered && status === 'estimated') && ['none', 'estimated', 'not_estimated'].includes(status);
   const editable = !none && (status === 'calculated' || status === 'estimated');
+  const blocks = valueBlocks({ loading, none, status });
   return (
     <section data-mvp-value="" aria-label="Value of this use case" className="max-w-full rounded-xl border border-border bg-surface px-4 pb-5 pt-3">
       <h3 className="text-sm font-semibold text-text-primary">Value of this use case</h3>
       <div className="mt-2 flex flex-wrap items-center gap-4">
         {loading && <p data-value-loading="" className="text-[12px] text-text-secondary">Loading value... <Loader2 size={14} aria-hidden className="inline motion-safe:animate-spin" /></p>}
-        {!loading && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
+        {blocks.box && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
         {none && <ValueBox canCalculate onCalculate={() => setCalc(true)} status="none" />}
         {none && <p data-value-none="" className="min-w-0 flex-1 text-[12px] text-text-secondary">No value yet</p>}
         {editable && <button data-variant="secondary" type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
         {status === 'measured' && <p className="min-w-0 flex-1 text-[12px] text-text-secondary">This amount is measured by the MVP, so it cannot be edited here.</p>}
       </div>
-      {!loading && !none && status !== 'measured' && <ValueBigNumber yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} answers={saved?.answers || answered?.answers} onOpen={() => setCalc(true)} />}
+      {blocks.big && <ValueBigNumber yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} answers={saved?.answers || answered?.answers} onOpen={() => setCalc(true)} />}
       {status === 'measured' && measure && <div className="mt-3"><MeasureSettings measure={measure} /></div>}
       {calc && (
         <CalculateValueDialog uc={uc} table={tableOfUseCase(uc)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDatabase} warehouseId={warehouseId}

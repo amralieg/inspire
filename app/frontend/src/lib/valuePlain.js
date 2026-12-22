@@ -10,3 +10,4 @@ export function plainDeepValue(deep, money) {
   lines.push(plainWords(`Expect about ${money(deep.expected)} a year, between ${money(deep.low)} and ${money(deep.high)}, after costs of ${money(deep.cost)}.`));
   return { headline: plainWords(deep.formula), lines };
 }
+export const valueBlocks = ({ loading, none, status }) => ({ big: !loading && !none && status !== 'measured', box: !loading && (none || status === 'measured') });
