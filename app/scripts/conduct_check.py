@@ -123,7 +123,11 @@ def real_failure_unfixed(beat):
     return [f"REQ-1438 commit {f['sha']} has a REAL CI failure and no fix dispatched" for f in beat.get("ci_triage", []) if f.get("class") == "real" and not f.get("fix")]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed]
+def cleanup_pending_after_runs(beat):
+    return [f"REQ-1439 cleanup {c['name']} is pending with no run live" for c in beat.get("cleanups", []) if c.get("state") == "pending" and int(beat.get("live_runs", 1)) == 0]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs]
 
 
 def check(beat):
