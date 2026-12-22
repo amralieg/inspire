@@ -20,7 +20,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
   return (
     <div data-wizard-page="adjustments" className="space-y-2">
       <div>
-        <h3 className="text-base font-bold text-text-primary">Is there anything else we should know?</h3>
+        <h3 className="text-base font-bold text-text-primary">Your customer factors</h3>
         <p className="text-sm text-text-secondary">Add a plan, a contract or a risk. Name it, then pick an amount or a percent. You can skip this step.</p>
       </div>
       {stale && <PlainMessage text={error} role="status" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
@@ -32,7 +32,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
             return (
               <tr key={r.id} data-adjustment-row={r.id}>
                 <td><input dir="auto" {...field(r, 'name')} value={r.name} placeholder="e.g. New branch network" onChange={(e) => edit(r.id, { name: e.target.value })} /></td>
-                <td><select {...field(r, 'how')} value={r.how} onChange={(e) => edit(r.id, { how: e.target.value })}><option value="amt">Adds an amount per year</option><option value="pct">Changes by a percent</option></select></td>
+                <td><select {...field(r, 'how')} value={r.how} onChange={(e) => edit(r.id, { how: e.target.value })}><option value="amt">Additive: adds a whole amount per year</option><option value="pct">Multiplier: changes by a percent</option></select></td>
                 <td><select {...field(r, 'dir')} value={r.dir} onChange={(e) => edit(r.id, { dir: e.target.value })}><option value="up">Raises</option><option value="down">Lowers</option></select></td>
                 <td className="whitespace-nowrap">
                   {r.how === 'amt' && <span>{symbolOf(currency)} </span>}

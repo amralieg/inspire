@@ -374,7 +374,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
           </>
         )}
-        {page === 'adjustments' && <StepQuestion question="Is there anything else we should know?" explainer="Add what our data cannot show." example="a signed contract: 50,000 a year" />}
+        {page === 'adjustments' && <StepQuestion question="Which customer factors did we not consider?" explainer="Add what our data cannot show." example="a signed contract: 50,000 a year" />}
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
         {page === 'economics' && (
           <>
