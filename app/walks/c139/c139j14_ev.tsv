@@ -76,3 +76,9 @@ REQ-171	CODED	c46c847716b2a6a9d30ed0f2c1821e0a973c81ea	app/frontend/src/componen
 REQ-175	CODED	ed7dbbcb9841638430fa3cbe2d5cbf2f3cb4c50f	app/agent/agent/inspire_lib.py:5979	name under two words re-asked like over six
 REQ-180	CODED	324fe0f212596e1923a15feb9ec8ab65f299543a	app/backend/lib/dataManagement.js:106	gone catalog skipped and named, no information_schema error
 REQ-208	CODED	383790eb15b8d38d4a700c33d6c1e6376c105df7	app/frontend/src/lib/targetKpi.js:104	stake label never reads undefined, defaults to Value at stake
+REQ-1382	CODED	7203068b212ee3b22aa14503097f80733010e2ec	app/scripts/walk_row_check.py:31	check flags walk rows left WAITING past a day
+REQ-1384	CODED	3b3a1916f3ac92ec2d21433d6c1f1a54be592c82	app/scripts/walk_row_check.py:36	check flags relay dispatches still gated on runs
+REQ-1386	CODED	18cc541352fab675757607c3abe17d7bfc4b47fe	app/scripts/walk_row_check.py:41	check flags walk rows with cleanup still owed
+REQ-1390	CODED	2d44e47e4321dd5a7dc81a569288f071e2723841	app/scripts/walk_row_check.py:46	check flags stuck runs not yet cancelled
+REQ-1391	CODED	4578413ce7d222bb1d96b2bf3ffed29763259ee1	app/scripts/walk_row_check.py:51	check flags walks with teardown still ahead
+REQ-1393	CODED	765f6539a4625476e05e92581ce23fa03c995054	app/scripts/walk_row_check.py:56	check flags walk rows with unwalked steps
