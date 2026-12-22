@@ -11,7 +11,7 @@ import { SaveButton, missingWhy, runWrite, useWrite } from './saving.jsx';
 import { localDay, nextDay } from './prefs.js';
 import {
   DRAFT_LABEL, DRAFT_RECORDS, NOTE_CHARS, NO_AS_OF, NO_SIMILAR, REASON_CHARS, actError, listAsOf, matchOf, SIMILAR_KEYS, SIMILAR_PAGE, SIMILAR_SUMMARY, UNDO_MS, CHOICE_COLUMN, DEFAULT_CHOICES, DISMISSED, DONE, IN_PROGRESS, choiceOf, choiceValues, statusKind, actOutcome, actedText, actionProblem, asOfText, batchText, byWords, conflictText,
-  recordDetails, recordLine, recordRef, recordView, recordsText, reviewedText, statusLabel, undoText, UNDO_THEIRS,
+  recordDetails, batchUndoWord, recordLine, recordRef, recordView, recordsText, reviewedText, statusLabel, undoText, UNDO_THEIRS,
 } from './records.js';
 
 export const SHORTCUTS = [
@@ -416,7 +416,7 @@ export function SimilarDialog({ similar, meta, pageId, model, onClose, onApply, 
   );
 }
 
-export function BatchesDialog({ pageId, onClose, onUndo, labelOf, choices = DEFAULT_CHOICES }) {
+export function BatchesDialog({ pageId, onClose, onUndo, labelOf, meta, choices = DEFAULT_CHOICES }) {
   const ref = useDialog(true, onClose);
   const [state, setState] = useState({ busy: true, error: '', list: [] });
   const [undone, setUndone] = useState({});
@@ -450,7 +450,7 @@ export function BatchesDialog({ pageId, onClose, onUndo, labelOf, choices = DEFA
                   <span>{batchText(b, choices)}</span>
                   {b.undone ? <small className="faint">Undone</small> : undone[b.batch_id] ? <small role="status">{undone[b.batch_id]}</small>
                     : !b.undoes && (b.can_undo
-                      ? <SaveButton write={`undo:${b.batch_id}`} onClick={() => undo(b.batch_id)}><Icon name="undo" size={13} />Undo</SaveButton>
+                      ? <SaveButton write={`undo:${b.batch_id}`} onClick={() => undo(b.batch_id)}><Icon name="undo" size={13} />{batchUndoWord(meta, b)}</SaveButton>
                       : <small className="faint" data-undo-theirs>{UNDO_THEIRS}</small>)}
                 </li>
               ))}

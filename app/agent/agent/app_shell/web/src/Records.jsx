@@ -1174,7 +1174,7 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
       {form && <RecordForm mode={form.mode} target={form.target} meta={meta} pageId={pageId} rows={rows} onClose={() => setForm(null)} onSaved={saved} />}
       {doomed && <DeleteDialog target={recordRef(meta, doomed)} label={recordName(doomed, meta) || 'this record'} pageId={pageId} onClose={() => setDoomed(null)} onSaved={saved} />}
       {acts.similar && <SimilarDialog similar={acts.similar} meta={meta} pageId={pageId} model={data?.money} choices={choices} onClose={acts.closeSimilar} onApply={acts.applySimilar} />}
-      {dialog === 'batches' && <BatchesDialog choices={choices} pageId={pageId} onClose={() => setDialog('')} onUndo={acts.undo} labelOf={labelOf} />}
+      {dialog === 'batches' && <BatchesDialog meta={meta} choices={choices} pageId={pageId} onClose={() => setDialog('')} onUndo={acts.undo} labelOf={labelOf} />}
       {dialog === 'help' && <HelpDialog onClose={() => setDialog('')} />}
       {drafted && <DraftDialog pageId={pageId} keys={drafted} label={recordsText(drafted.length)} onClose={() => setDrafted(null)} />}
       {work?.ended && <CaughtUp work={work} onClose={() => setWork(null)} />}

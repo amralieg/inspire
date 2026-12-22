@@ -623,6 +623,7 @@ export const UNDO_THEIRS = 'Only the person who made this change or an owner of 
 /** REQ-223: one word for undoing a change. The trigger and its confirm button both read this, so they never disagree. */
 // D-UNDO: a kind names its undo word (records.undo, e.g. Unmerge). Without one a reversible change says Undo; a closed record says Reopen.
 export const undoWordOf = (meta, closed = false) => meta?.undo || (closed ? 'Reopen' : 'Undo');
+export const batchUndoWord = (meta, batch) => (batch?.values?.[CHOICE_COLUMN] ? undoWordOf(meta) : undoWordOf({}));
 export const UNDO_CLOSE = 'Undo puts back every record this change touched, as they were before it, and keeps both versions in their history.';
 /** REQ-223 (b) P52: the one label for clearing a snooze. The trigger and its confirm both read WAKE_WORD. */
 export const WAKE_WORD = 'Wake now';
