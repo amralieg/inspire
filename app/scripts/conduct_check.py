@@ -42,3 +42,10 @@ def strike16_gaps(done, ls_remote_sha, now, close_by, builder, rows_owned):
         if not {"REQ-800", "REQ-608 R03"} <= set(rows_owned):
             gaps.append("builder does not own REQ-800 and REQ-608 R03")
     return gaps
+
+
+ACTIONABLE = ("DONE", "BLOCKED", "STALLED")
+
+
+def needs_action(builders):
+    return sorted(b["id"] for b in builders if b["state"] in ACTIONABLE)

@@ -48,6 +48,11 @@ class T1000(unittest.TestCase):
         ok = {"model": "opus", "tag": "gate-failed-twice"}
         self.assertEqual(cc.strike16_gaps(False, None, late, c, ok, ["REQ-800", "REQ-608 R03"]), [])
 
+class T0946(unittest.TestCase):
+    def test_done_blocked_and_stalled_builders_need_action(self):
+        bs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "BLOCKED"}, {"id": "d", "state": "STALLED"}]
+        self.assertEqual(cc.needs_action(bs), ["a", "c", "d"])
+
 
 if __name__ == "__main__":
     unittest.main()
