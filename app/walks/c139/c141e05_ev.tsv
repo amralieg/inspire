@@ -164,3 +164,4 @@ REQ-596	CODED	fbe551ea81	app/backend/lib/capabilityCheck.js:50	job and App creat
 REQ-630	CODED	f3aa62467e	app/frontend/src/components/RunMetrics.jsx:56	run boxes and overall band carry the asked names SELFCHECK REQ-630 a,b,c,d=yes
 REQ-639	CODED	c9c67189a8	app/frontend/src/components/startWizard/WizardJoins.jsx:37	Links step shows progress from first paint, then lists SELFCHECK REQ-639 a,b,c,d=yes
 REQ-AUD-03	CODED	61f75476c6	app/agent/agent/inspire_lib.py:1618	fail-closed guard refuses customer-table DDL/DML before run SELFCHECK REQ-AUD-03 a,b,c,d=yes
+REQ-530	72930b6fe99b83635246b75777fe763898373254	app/agent/agent/app_shell/web/src/RecordStory.jsx:69	Records.jsx:452	test/req530StoryNoBlob.test.mjs fail-pre 1/2 pass-post 2/2	SELFCHECK a=yes b=yes c=yes d=yes
