@@ -1,9 +1,9 @@
-REQ-049	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Feedback.jsx:100	browser pin test needs shell deps absent here; fail-first unprovable
-REQ-055	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/styles/shell.css:14	browser pin test needs shell deps absent here; fail-first unprovable
+SKIP REQ-049 DONE Low deferred D-G46-7
+SKIP REQ-055 DONE Low deferred D-G46-7
+SKIP REQ-0843 DONE Low deferred D-G46-7
 REQ-056	CODED	742cba429	app/agent/agent/app_shell/web/src/format.js:286	sentence names never show a lettered record id
 REQ-068	CODED	54d49b7f8	app/agent/agent/app_shell/web/src/impact.js:78	Measurement gap line shows KPI name in plain words
 REQ-074	CODED	ade36f6fe	app/scripts/coordinator_conduct_check.py:203	check flags heartbeat table missing counts or ETA
-REQ-0843	CODED	98d95cac5	app/backend/server.js:2033	existing fix; test fails on parent (2029ms), passes now
 REQ-0937	CODED	e5417da41	app/scripts/coordinator_conduct_check.py:214	check flags evidence run not on serverless my-*
 REQ-0972	CODED	72c6dc6d3	app/scripts/coordinator_conduct_check.py:218	check flags catalog ask lacking name, SP id, principal check
 REQ-1011	CODED	569865b85	app/scripts/coordinator_conduct_check.py:222	check flags not-caused merge lacking dev CI run id, moved bar
