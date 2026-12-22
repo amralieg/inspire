@@ -243,6 +243,12 @@ class T1144(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1144", ok), [])
         self.assertEqual(cc.run("REQ-1144", dict(ok, live=9, dead_open=["x"], rc_eta="")), ["live 9/14", "dead builders not closed: x", "post lacks rc_eta"])
 
+class T1145(unittest.TestCase):
+    def test_refill_first_and_post_on_time(self):
+        d = datetime.datetime(2026, 12, 15, 9, 45)
+        self.assertEqual(cc.run("REQ-1145", ["refill", "post"], d - datetime.timedelta(minutes=11), d), [])
+        self.assertEqual(cc.run("REQ-1145", ["post", "refill"], d + datetime.timedelta(minutes=1), d), ["refill was not the first action", "status post missed the deadline"])
+
 
 if __name__ == "__main__":
     unittest.main()

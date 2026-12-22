@@ -290,3 +290,13 @@ def resume_post_gaps(post, target=14):
     return gaps
 
 CHECKS["REQ-1144"] = resume_post_gaps
+
+def refill_first_gaps(actions, post_time, deadline):
+    gaps = []
+    if not actions or actions[0] != "refill":
+        gaps.append("refill was not the first action")
+    if post_time is None or post_time > deadline:
+        gaps.append("status post missed the deadline")
+    return gaps
+
+CHECKS["REQ-1145"] = refill_first_gaps
