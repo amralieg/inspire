@@ -6,7 +6,7 @@ import { CalendarDays, CalendarRange, Globe, ListFilter } from 'lucide-react';
 import OptionCards from '../OptionCards.jsx';
 import { plainCamel } from '../../lib/docgen/docText.js';
 import { RECOMMENDED } from '../../lib/recommended';
-import { SCOPE_ROUTE, choiceDates, factsLine, scopeChoices, scopeOfChoice } from '../../lib/valueScope.js';
+import { SCOPE_ROUTE, choiceCount, choiceDates, factsLine, scopeChoices, scopeOfChoice } from '../../lib/valueScope.js';
 
 const SCOPE_ICON = { all: Globe, last_12: CalendarRange, filter: ListFilter };
 const card = 'rounded-lg border px-4 py-4 text-start text-sm';
@@ -50,7 +50,7 @@ export default function StepScope({ page, facts, scope, onScope, onFacts, post, 
             {(() => { const Icon = SCOPE_ICON[c.id]; return <Icon size={20} aria-hidden className="mb-1 text-db-red-fg" />; })()}
             <span className="block font-semibold">{c.label}</span>
             <span className="block text-sm text-text-secondary">
-              {c.id === 'all' && 'All records'}
+              {c.id === 'all' && (choiceCount(c, facts, useCase?.noun || 'record') || 'All records')}
               {c.id === 'last_12' && choiceDates(c)}
               {c.id === 'filter' && 'Describe the rows to keep in plain English.'}
             </span>

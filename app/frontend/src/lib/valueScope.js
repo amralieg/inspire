@@ -45,6 +45,8 @@ export function scopeChoices(facts) {
   return choices;
 }
 
+export const choiceCount = (c, facts, noun = 'record') => (c?.id === 'all' && Number.isFinite(facts?.rows) ? plural(facts.rows, noun) : '');
+
 export const choiceDates = (c) => (c?.start ? `${dateText(c.start)} to ${dateText(c.end)}` : '');
 
 export function scopeOfChoice(id, facts) {
