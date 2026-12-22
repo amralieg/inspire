@@ -72,6 +72,12 @@ export const docContext = (options = {}) => ({ vibe: String(options.vibe ?? '').
 export async function logoPng(logo) {
   try {
     if (!logo?.dataUrl) return null;
+    const direct = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(logo.dataUrl);
+    if (direct) {
+      const bytes = Uint8Array.from(atob(direct[1]), (c) => c.charCodeAt(0));
+      const dv = new DataView(bytes.buffer);
+      if (bytes.length > 24 && dv.getUint32(12) === 0x49484452) return { bytes, w: dv.getUint32(16), h: dv.getUint32(20) };
+    }
     const img = new Image();
     const loaded = new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });
     img.src = logo.dataUrl; await loaded;

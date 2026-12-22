@@ -48,7 +48,7 @@ function readTranslations(raw, keys) {
 const VIBE_MAX = 1000;
 function vibeLine(vibe) {
   const text = String(vibe ?? '').replace(/\s+/g, ' ').trim().slice(0, VIBE_MAX);
-  return text ? ` The person asked for this tone and style in the wording (it guides word choice only; it never changes the keys, names or numbers): "${text}".` : '';
+  return text ? ` User input wins: the person asked for this tone and style in the wording, and it outranks any default tone (it guides word choice only; it never changes the keys, names or numbers): "${text}".` : '';
 }
 
 module.exports = { vibeLine, chunkTexts, readTranslations, CHUNK_CHARS };
