@@ -80,8 +80,8 @@ RULES = {
         "forbid": [("more than 28 builders", r"\b(?:29|[3-9]\d|\d{3,})\s+builders?\b")],
     },
     "req1385": {
-        "trigger": r'wizard walk|\\bW03\\b',
-        "needs": [('both viewports', r'1440x900[^\\n]*1280x800|1280x800[^\\n]*1440x900'),('the cleanup', r'cleanup\\s+done|D-33')],
+        "trigger": r'wizard walk|\bW03\b',
+        "needs": [('both viewports', r'1440x900[^\n]*1280x800|1280x800[^\n]*1440x900'),('the cleanup', r'cleanup\s+done|D-33')],
     },
     "req1389": {
         "trigger": r'cold load|\\d+(?:\\.\\d+)?\\s*s\\b[^\\n]*FAIL|FAIL[^\\n]*\\bms\\b',
