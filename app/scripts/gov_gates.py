@@ -58,3 +58,7 @@ def stale_state_files(mtimes, now, max_age):
 
 def go_reply(messages):
     return "GO" if "RECEIVED" in messages else None
+
+
+def handover_complete(acks, pending):
+    return "GO ACK" in acks and not pending
