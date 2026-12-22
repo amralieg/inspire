@@ -42,3 +42,9 @@ def overrun_open(builders):
 def replacement_without_reuse(pairs):
     return [new for new, old in pairs if not new.get("reuses_install") and old.get("installed")]
 
+
+def misplaced(placements, load, allowed, limit=2.0):
+    if not any(v >= limit for v in load.values()):
+        return []
+    return [b for b, w in placements.items() if w not in allowed]
+

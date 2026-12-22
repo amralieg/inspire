@@ -76,3 +76,14 @@ class ReuseInstall(unittest.TestCase):
     def test_reuse_passes(self):
         self.assertEqual(cc.replacement_without_reuse([({"id": "n", "reuses_install": True}, {"installed": True})]), [])
 
+
+
+class Placement(unittest.TestCase):
+    # REQ-0816: while a worker is at 2x load, new builders go only to the allowed workers.
+    def test_placement_off_allowed_flagged(self):
+        self.assertEqual(cc.misplaced({"b": "w6"}, {"w6": 2.5, "w10": 0.5}, {"w10", "w11"}), ["b"])
+
+    def test_no_overload_or_allowed_pass(self):
+        self.assertEqual(cc.misplaced({"b": "w6"}, {"w6": 1.0}, {"w10"}), [])
+        self.assertEqual(cc.misplaced({"b": "w10"}, {"w6": 2.5}, {"w10"}), [])
+
