@@ -193,7 +193,11 @@ def unacked_governance(messages, acks):
     return [m for m in messages if m not in acks]
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance')
+def prove_or_close(sessions, alive):
+    return [(s, "keep" if s in alive else "close") for s in sessions]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close')
 
 
 def check(name, args):
