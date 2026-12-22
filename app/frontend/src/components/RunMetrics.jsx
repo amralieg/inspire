@@ -47,7 +47,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
       <span data-run-phrase="" className="whitespace-nowrap">{`· ${counts}`}</span>
     </span>
     <RunValueKinds value={value} className="mt-0.5" />
-    </>) } : notCalculated;
+    </>) } : none(<Badge data-run-value-state="not-calculated">not calculated yet</Badge>);
   const savedBox = waiting ? none(waiting) : !consultantPrefs().enabled || !got.amount ? none('not counted') : { value: moneyText(got.currency, got.amount), context: `${got.hours} consultant hours` };
   return (
     <div data-run-boxes="" data-run-value="" className={`${RUN_COLS} w-[42rem] shrink-0 max-md:w-full max-md:grid-cols-1`}>
