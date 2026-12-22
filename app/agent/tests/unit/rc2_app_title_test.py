@@ -133,3 +133,10 @@ def test_req_291_a_stale_rename_suffix_genie_wrote_never_reaches_the_page_title(
     built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE + " (rc0 rename)")
     assert built["title"] == NAME
     assert "(rc0 rename)" not in built["title"]
+
+
+def test_a_rename_or_test_suffix_is_not_carried_into_the_page_title(agent_ns):
+    title = agent_ns["implement_use_case_title"]
+    assert title({"Name": NAME, "user_use_case_name": TYPED + " (rc0 rename)"}) == TYPED
+    assert title({"Name": NAME + " (walk test)"}) == NAME
+    assert title({"Name": "Restore Sales (Regional)"}) == "Restore Sales (Regional)"

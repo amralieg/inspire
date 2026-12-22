@@ -29829,7 +29829,8 @@ def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_cas
 # REQ-063: the App title and the page title are the use case name the Build card shows (the typed name when there is one),
 # never a title Genie wrote, so the header, the browser tab and the App title read one value and a rename moves them together.
 def implement_use_case_title(use_case) -> str:
-    return " ".join(str(inspire_uc_display_name(use_case or {}) or "").split())[:80]
+    name = " ".join(str(inspire_uc_display_name(use_case or {}) or "").split())
+    return re.sub(r"\s*\((?:[^()]*\s)?(?:rename|test)\)$", "", name, flags=re.I)[:80]
 
 # REQ-258 / D-C49-03: use cases of one App that share a name are told apart by their subdomain when it differs, else by a plain ordinal
 # in page id order (the first keeps the bare name), never by a use case id.
