@@ -59,3 +59,7 @@ def compare_clean_pending(branches, compare_clean, merged):
 
 def sweep_actions(sessions):
     return {s["name"]: s["status"] for s in sessions if s["status"] in ("DONE", "BLOCKED", "STALL")}
+
+
+def sweep_call_problem(scout_calls):
+    return [] if scout_calls == 1 else [f"sweep used {scout_calls} scout calls, must use 1"]
