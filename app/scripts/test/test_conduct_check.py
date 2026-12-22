@@ -215,3 +215,11 @@ class GoAck(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["go_ack"]({"acks": [{"new": "C93", "cron_live": True, "beat_posted": True}]}), [])
+
+
+class Resume(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["resume"]({"handoff_check_ok": True, "cron_recreated": True}), ["resume-missing-queued_redispatched", "resume-missing-answered_first"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["resume"]({"handoff_check_ok": True, "cron_recreated": True, "queued_redispatched": True, "answered_first": True}), [])

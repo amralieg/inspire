@@ -191,6 +191,15 @@ def go_ack(data):
             if not (a.get("cron_live") and a.get("beat_posted"))]
 
 
+@rule("resume")
+def resume_check(data):
+    out = []
+    for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first"):
+        if not data.get(k):
+            out.append(f"resume-missing-{k}")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
