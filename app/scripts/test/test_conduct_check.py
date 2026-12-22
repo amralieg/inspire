@@ -281,3 +281,13 @@ class Deadline0943(unittest.TestCase):
     def test_on_time_passes(self):
         self.assertEqual(cc.deadline_misses({"beat": 100}, {"beat": 110}), [])
 
+
+
+class Busy0954(unittest.TestCase):
+    # REQ-0954: 6 builders are kept busy.
+    def test_four_busy_flagged(self):
+        self.assertEqual(cc.idle_builder_gap(4), 2)
+
+    def test_six_busy_passes(self):
+        self.assertEqual(cc.idle_builder_gap(6), 0)
+

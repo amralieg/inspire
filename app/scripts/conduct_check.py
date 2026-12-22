@@ -136,3 +136,7 @@ def queued_with_idle(reruns, idle_profiles):
 def deadline_misses(events, deadlines):
     return [k for k, due in deadlines.items() if events.get(k) is None or events[k] > due]
 
+
+def idle_builder_gap(busy, target=6):
+    return max(0, target - busy)
+
