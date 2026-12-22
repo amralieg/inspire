@@ -6,7 +6,7 @@ test('REQ-445: the plan has a Genie step and a value step between the app check 
   const i = REQUIRED.indexOf('L06a-genie');
   assert.ok(i > REQUIRED.indexOf('L06-app-works'));
   assert.equal(REQUIRED[i + 1], 'L06b-value');
-  assert.equal(REQUIRED[i + 2], 'L07-uninstall');
+  assert.equal(REQUIRED[i + 2], 'L06c-chain');
   assert.deepEqual(planProblems(STEPS), []);
 });
 test('REQ-445: a plan without the Genie step is caught, and a red Genie step blocks the uninstall', async () => {

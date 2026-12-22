@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder } from './fixture.mjs';
@@ -73,6 +73,11 @@ const handlers = {
     if (!n) f.push(`session ${ctx.session} has no use cases`);
     return { failures: f, asserted: ['sessionFinished', 'useCasesFound'], detail: `session ${ctx.session}, ${n} use cases` };
   },
+  async 'L03a-docs'() {
+    const se = (await api('GET', `/api/inspire/session?${dbq()}`)).json.session || {};
+    const r = await api('POST', `/api/inspire/docs/save?${dbq()}`, { folder: String(se.generation_path || ''), name: 'lifecycle-check.pdf', content_base64: Buffer.from('%PDF-1.4\n%%EOF\n').toString('base64'), use_case_ids: [ctx.uc] });
+    return { failures: docsVerdict(r), asserted: ['docsSaved'], detail: `docs save ${r.status}` };
+  },
   async 'L04-build'() {
     if (!ctx.uc) return fail('no use case id: L03 found none and --uc was not given');
     const pick = await submitOnFreeUseCase(ctx.uc ? [ctx.uc, ...(ctx.ucs || []).filter((x) => x !== ctx.uc)] : [], (id) => { ctx.uc = id; return submit(specOf({ dashboard: false, genie_space: false })); });
@@ -120,6 +125,14 @@ const handlers = {
     const r = await api('POST', `/api/inspire/value/estimate?${dbq()}`, { table: ctx.tables[0] || '' });
     return { failures: [...(r.ok ? [] : [`estimate ${r.status}`]), ...valueVerdict(r.json)], asserted: ['valueGenerated'], detail: `estimate ${r.status}` };
   },
+  async 'L06c-chain'() {
+    const r = await submit(specOf({ dashboard: true, genie_space: true, alert: true }, 'Add a dashboard and an alert for this use case'));
+    if (!r.ok) return fail(`dashboard submit ${r.status} ${r.text}`);
+    const s = await waitBuilt('dashboard build', ctx.version + 1); ctx.version = s.ver;
+    const j = await jobsOk();
+    const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
+    return { failures: [...(j.bad ? ['a job run failed'] : []), ...dashboardVerdict(u.json, ctx.uc)], asserted: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'], detail: `version ${s.ver}` };
+  },
   async 'L07-uninstall'() {
     const r = await submit({ ...specOf(), uninstall: true });
     if (!r.ok) return fail(`uninstall submit ${r.status} ${r.text}`);
@@ -144,4 +157,6 @@ const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntrie
 for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}${r.cleanup ? ` cleanup ${r.cleanup}` : ''}`); }
 res.save();
 writeFileSync(`${out}/lifecycle.txt`, rows.map((r) => `${r.id} ${r.rag} ${r.failures.join('; ') || r.detail}`).join('\n') + '\n');
-process.exit(rows.every((r) => r.rag === 'PASS' || r.rag === 'NOT-RUN') ? 0 : 1);
+const gaps = a.smoke ? [] : chainVerdict(rows);
+note(`E2E chain ${gaps.length ? `RED: ${gaps.join(', ')}` : 'GREEN'}`);
+process.exit(!gaps.length && rows.every((r) => r.rag === 'PASS' || r.rag === 'NOT-RUN') ? 0 : 1);
