@@ -153,3 +153,15 @@ REQ-338	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduc
 REQ-326	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:65139	busy Genie exit retries without using a build round
 REQ-327	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/app_shell/server/shell_core.py:4817	date filter check fails only when rows hold dates
 REQ-332	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:24825	shell module list includes shell_actions and shell_blocks
+REQ-1423	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:81	flags harness fix reports lacking a fail-first test
+REQ-1424	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:85	flags cherry-pick reports lacking a commit SHA
+REQ-1426	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:89	flags dev merge reports lacking an APPROVE review
+REQ-1427	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:97	flags readiness re-run three or more times without fix
+REQ-1428	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:103	flags CHANGES reviews lacking resolution or re-review
+REQ-1429	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:110	flags builder DONE reports lacking SHA or CI re-run
+REQ-1433	CODED	3e1e8d3c6257e50d99f6d8354dce72df6b328f47	app/scripts/ledger_conduct_check.py:118	flags walk PASS reports missing either required viewport
+REQ-044	CODED	53259101aa4741bcb1840b33d2e8e4faeb7eef1c	app/agent/agent/app_shell/web/src/Genie.jsx:31	Genie-off text drops ids, relative paths, inline tracebacks
+REQ-053	CODED	28f80228ae54f3456a564e762f9da1eba595ceeb	app/agent/agent/app_shell/web/src/format.js:273	upper-case SQL alias reads in plain words with aggregate
+REQ-054	CODED	9e6dd47d93aeb43a5b684a456a9ad00e3f36acc3	app/agent/agent/app_shell/web/src/saving.jsx:34	disabled Save always shows a reason
+REQ-058	CODED	235e29f3dc1a4c07ca02b19341c4d523f84b001d	app/agent/agent/app_shell/server/shell_core.py:2218	overdue items sorted due-first regardless of row order
+REQ-059	CODED	18905022997a91ea5efb669723d586ba45e4db5d	app/agent/agent/app_shell/web/src/format.js:255	discovery mode name stripped from labels, gate covers server
