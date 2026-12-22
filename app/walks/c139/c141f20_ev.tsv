@@ -16,3 +16,4 @@ REQ-1079	BLOCKED	-	-	-	-	-	BLOCKED: coordinator sweep conduct ask, no product pa
 REQ-1115	BLOCKED	-	-	-	-	-	BLOCKED: coordinator handover record, no product path; SELFCHECK REQ-1115 a,b,c,d=no
 REQ-1125	BLOCKED	-	-	-	-	-	BLOCKED: governor session-refill conduct ask, no product path; SELFCHECK REQ-1125 a,b,c,d=no
 REQ-1206	BLOCKED	-	-	-	-	-	BLOCKED: live-walk wait on an install, walks barred by brief, no product path; SELFCHECK REQ-1206 a,b,c,d=no
+REQ-1216	BLOCKED	-	-	-	-	-	BLOCKED: walk rerun wait plus App deletion, walks and deploys barred by brief; SELFCHECK REQ-1216 a,b,c,d=no
