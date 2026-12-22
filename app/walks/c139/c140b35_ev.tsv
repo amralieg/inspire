@@ -202,3 +202,14 @@ REQ-1179	BLOCKED-RUN	24f95472f	app/frontend/src/components/results/ResultsOvervi
 REQ-1200	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:32495	READ METADATA read need already enforced; test 18 pass
 REQ-1201	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:29160	ALL PRIVILEGES counts as read; test 2 pass
 REQ-1209	BLOCKED-RUN	e9ec039a7	app/backend/lib/launchBoard.js:73	dup of REQ-1217; start routes on launch board; launchLedger 21 pass
+REQ-252	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:32318	guard off: 9 p63 tests fail; on: 25 pass; no gap
+REQ-285	BLOCKED-RUN	dc69cad58	app/agent/agent/app_shell/server/shell_sql.py:4953	status-count mutation: 3 bulk-done tests fail; as is 6 pass
+REQ-288	BLOCKED-RUN	7993ab4c6	app/agent/agent/app_shell/server/shell_sql.py:6878	fix parent: 3 req531b fail; fix: 13 pass; no gap
+REQ-312	BLOCKED-RUN	182b46109	app/installer/release.py:103	prompts pin skipped: release test fails; as is passes
+REQ-319	BLOCKED-RUN	8e71393e0	app/agent/agent/app_shell/result_history.txt:1494	helper renamed: 3 grouping tests fail; as is pass
+REQ-334	BLOCKED-RUN	aa50e260d	app/installer/inspire_setup.py:663	unity-catalog scope added: test fails; as is passes
+REQ-1177	BLOCKED-RUN	9afe45a15	app/backend/server.js:2917	throw removed: 3 session-route tests fail; as is pass
+REQ-1179	BLOCKED-RUN	24f95472f	app/frontend/src/lib/artifactFiles.js:249	own-files match removed: c75 test fails; as is passes
+REQ-1200	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:32495	READ METADATA need swapped: 9 gate tests fail; as is 18 pass
+REQ-1201	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:32495	READ METADATA need swapped: both tests fail; as is pass
+REQ-1209	BLOCKED-RUN	e9ec039a7	app/backend/lib/launchBoard.js:88	202 answer changed: 10 launch tests fail; as is 21 pass
