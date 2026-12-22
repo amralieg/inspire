@@ -80,6 +80,8 @@ function declaredIntoStatement(name) {
 
 /** The picked scope as [{ catalog, names }]: one entry per catalog, split so a statement binds two parameters per table under the warehouse limit (10,000). */
 const SCOPE_CHUNK = 4000;
+const REQUEST_BUDGET_MS = 45000;
+const requestBudget = (asked) => (Number(asked) > 0 ? Math.min(Number(asked), REQUEST_BUDGET_MS) : REQUEST_BUDGET_MS);
 function scopeChunks(scope) {
   const byCatalog = new Map();
   for (const name of scope) {
@@ -358,5 +360,5 @@ function fitPayload(result, focus) {
 
 module.exports = {
   SOURCE_DECLARED, SOURCE_NAME, pickedTableOf, pickedTablesOf, singularOf, declaredKeysStatement, declaredIntoStatement,
-  scopeChunks, scopeColumnsStatement, scopeKeysStatement, scopeDeclaredStatement, tableLabelsStatement, labelsOfRows, relationshipsOfTable, relationshipsAcross, fitPayload, PAYLOAD_LIMIT_BYTES,
+  requestBudget, scopeChunks, scopeColumnsStatement, scopeKeysStatement, scopeDeclaredStatement, tableLabelsStatement, labelsOfRows, relationshipsOfTable, relationshipsAcross, fitPayload, PAYLOAD_LIMIT_BYTES,
 };

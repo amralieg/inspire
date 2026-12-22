@@ -985,7 +985,7 @@ function registerImplementRoutes(app, deps) {
     const chunks = RL.scopeChunks(scope);
     const catalogs = [...new Set(chunks.map((c) => c.catalog))];
     const labelStatement = RL.tableLabelsStatement(req.body.inspire_database, catalogs);
-    const budget = Number(req.body.budget_ms) > 0 ? Number(req.body.budget_ms) : 45000; // one HTTP request: the Apps proxy cuts it at about 60 s
+    const budget = RL.requestBudget(req.body.budget_ms); // one HTTP request: the Apps proxy cuts it at about 60 s
     const late = new Set();
     // REQ-602: the Links wait counts its reads (3 per catalog chunk, and the labels read) at GET /api/inspire/labels/progress for the request's progress_id.
     const [catalogRows, keyRows, declaredRows, labelRows] = await labelProgress.track(req.body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => {
