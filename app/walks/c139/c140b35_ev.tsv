@@ -65,3 +65,9 @@ REQ-481	BLOCKED-RUN	2cf983c25	app/frontend/src/components/ValueDisclaimer.jsx:29
 REQ-495	BLOCKED-RUN	bedcde889	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:9	confidence meter and value charts exist; only the signed-in review walk is left
 REQ-552	BLOCKED-RUN	-	app/backend/lib/valueCasePlan.js:339	tune-from-data and Settings option coded; ROI box removed by owner (REQ-780)
 REQ-568	BLOCKED-RUN	-	app/frontend/src/components/results/ResultsOverview.jsx:157	Assets page gone; Overview Story/Documents panels coded; live walk left
+REQ-766	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:62166	table-name matching then column check coded; only a live run left
+REQ-780	BLOCKED-RUN	-	app/frontend/src/components/ValueBigNumber.jsx:6	no ROI box remains in the app; a live walk would prove it
+REQ-1540	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:35	seven plain steps coded, option A decided; live walk left
+REQ-1541	BLOCKED-RUN	-	app/frontend/src/components/ValueBigNumber.jsx:6	plain value page and half-words test exist; live walk left
+REQ-1542	BLOCKED-RUN	-	app/frontend/src/components/DrawerShell.jsx:106	wireframe option A chosen (D-C123-1) and built; live walk left
+REQ-1543	BLOCKED-RUN	-	app/frontend/src/components/monitor/MonitorHero.jsx:12	run name is the monitor page title; already walked on dev
