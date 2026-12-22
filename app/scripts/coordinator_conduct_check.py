@@ -130,6 +130,11 @@ def unarchived_done_builders(state):
             if state.get('beat_done') and b.get('state') in ('DONE', 'BLOCKED', 'IDLE') and not b.get('archived')]
 
 
+def unrelayed_waiting_reports(state):
+    return [f"{r.get('id')} WAITING report was not relayed to {state.get('coordinator', 'the coordinator')}" for r in state.get('waiting_reports', [])
+            if r.get('kind') == 'walk' and r.get('relayed_to') != state.get('coordinator')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -181,6 +186,8 @@ def main(argv=None):
         bad += [f'REQ-1252 {v}' for v in refill_gap_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1255 {v}' for v in unarchived_done_builders(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1256 {v}' for v in unrelayed_waiting_reports(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

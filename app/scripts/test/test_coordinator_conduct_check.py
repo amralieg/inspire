@@ -176,3 +176,14 @@ class Archive1255(unittest.TestCase):
 
     def test_archived_and_running_builders_pass(self):
         self.assertEqual(cli({'beat_done': True, 'builders': [{'id': 'b1', 'state': 'DONE', 'archived': True}, {'id': 'b2', 'state': 'RUNNING'}]})[0], 0)
+
+
+class Waiting1256(unittest.TestCase):
+    def test_a_walk_waiting_report_not_relayed_to_the_coordinator_is_flagged(self):
+        code, out = cli({'coordinator': 'C84', 'waiting_reports': [{'id': 'walk445b', 'kind': 'walk', 'relayed_to': None}, {'id': 'walk527e', 'kind': 'walk', 'relayed_to': 'C84'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1256 walk445b WAITING report was not relayed to C84', out)
+        self.assertNotIn('walk527e', out)
+
+    def test_relayed_reports_pass(self):
+        self.assertEqual(cli({'coordinator': 'C84', 'waiting_reports': [{'id': 'walk527e', 'kind': 'walk', 'relayed_to': 'C84'}]})[0], 0)
