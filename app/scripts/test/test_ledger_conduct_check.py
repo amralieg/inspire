@@ -58,3 +58,8 @@ def test_req1161_waiting_without_next_lane():
 def test_req1162_done_report_left_open():
     assert c.done_report_left_open("| REQ-9 | d | \"DONE. R37 PASS\" | OPEN | c80 | e | a |") == ["REQ-9"]
     assert c.done_report_left_open("| REQ-9 | d | \"DONE. R37 PASS\" | DONE | c80 | e | a |") == []
+
+
+def test_req1165_waiting_without_acceptance():
+    assert c.waiting_without_acceptance("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e |  | x |") == ["REQ-9"]
+    assert c.waiting_without_acceptance("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e | both viewports | x |") == []
