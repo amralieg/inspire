@@ -232,7 +232,11 @@ def handoff_actions(received, old_crons):
     return ["send GO"] + [f"delete cron {c}" for c in old_crons]
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat', 'handoff_actions')
+def handover_complete(go_acked, old_crons_left, taken):
+    return bool(go_acked) and not old_crons_left and not takeover_gaps(taken)
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat', 'handoff_actions', 'handover_complete')
 
 
 def check(name, args):
