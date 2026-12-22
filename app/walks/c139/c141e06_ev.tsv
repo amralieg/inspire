@@ -136,15 +136,15 @@ REQ-1305	CODED	14089e610	app/scripts/conduct_check.py:286	flags fixed walks neve
 REQ-1308	CODED	742369ca8	app/scripts/conduct_check.py:292	flags waiting runs with no result
 REQ-1309	CODED	864c0846d	app/scripts/conduct_check.py:298	flags relays while install still pending
 REQ-129	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:5755	FIRED line counts carried at generation before repair
-D-AGENT	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/AgentBlocks.jsx:265	rich agent blocks render; label clause parked by Amr 3A
-D-COV-1A	CODED	09855deb2	app/agent/agent/inspire_lib.py:73657	election keeps transactional primary, masters ride along
+D-AGENT	SKIP	-	-	label clause parked (REQ-209 OUT)
+D-COV-1A	CODED	09855deb2	app/agent/agent/inspire_lib.py:57359	join plan keeps transactional primary, masters context; test fails without it
 D-EXEC-5A	CODED	eac0c9530	app/agent/agent/inspire_lib.py:19628	automatic grants exact per table; admin SQL coarse
 D-SL-5A	CODED	82f67a28d	app/agent/agent/inspire_lib.py:72098	uninstall deletes build launcher jobs of every version
-REQ-007	BLOCKED-RUN	56d810fcd	app/docs/requirements/ledger.md:208	obsolete rc.4 fallback, Amr chose 3A; no code satisfies
+REQ-007	SKIP	-	-	OUT
 REQ-014	CODED	0990bd908	app/agent/agent/app_shell/server/shell_core.py:1074	tour covers every page part incl side panel, choices
-REQ-015	CODED	0990bd908	app/agent/agent/app_shell/web/src/SectionHelp.jsx:11	help icon on every section opens that section tour
-REQ-016	CODED	0990bd908	app/agent/agent/app_shell/web/src/App.jsx:308	header tour entry restarts the whole tour
+REQ-015	CODED	0990bd908	app/agent/agent/app_shell/web/src/SectionHelp.jsx:11	help icon per section; browser test fails when removed
+REQ-016	CODED	78804977a	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	avatar menu Take the tour restarts tour; test fails without it
 REQ-018	CODED	0990bd908	app/agent/agent/app_shell/server/shell_core.py:1074	tour text uses page business words, no column ids
 REQ-019	CODED	46f1a5f72	app/frontend/src/lib/implementControl.js:209	card links Open MVP plus each built asset
-REQ-021	CODED	556ba1f13	app/frontend/src/components/DataFilters.jsx:232	superseded by REQ-119 per-table column and row filters
+REQ-021	SKIP	-	-	SUPERSEDED
 REQ-022	CODED	932ac511c	app/agent/agent/inspire_lib.py:23192	publish gate refuses MVP cells reading whole scoped table
