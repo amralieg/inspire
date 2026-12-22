@@ -15,6 +15,7 @@ RULES = {
     "jwt": re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+"),
     "bearer": re.compile(r"\bBearer\s+(?!<|\$|\{|token\b|redacted)[\w.~+/=-]{16,}", re.I),
     "private-key": re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"),
+    "local-path": re.compile(r"(?:/home|/Users)/(?!(?:user|users|me|runner|app|example|name|username|someone|you)/)[A-Za-z][\w.-]*/|[A-Za-z]:\\Users\\(?!(?:user|me|runneradmin)\\)\w"),
     "cloud-key": re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bxox[abprs]-[A-Za-z0-9-]{10,}"),
 }
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
