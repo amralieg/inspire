@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 
 SCOUT_MIN_CALLS = 3
@@ -14,7 +15,20 @@ def unscouted_batches(events):
     ]
 
 
-CHECKS = {"REQ-0867": unscouted_batches}
+OPUS_TAG = re.compile(r"^OPUS: gate-failed-twice\s+\S+")
+
+
+def untagged_opus(events):
+    return [
+        e["id"]
+        for e in events
+        if e.get("kind") == "session_create"
+        and "opus" in e.get("model", "")
+        and not OPUS_TAG.match(e.get("tag", ""))
+    ]
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus}
 
 
 def main(path):
