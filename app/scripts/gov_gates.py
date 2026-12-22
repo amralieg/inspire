@@ -21,3 +21,8 @@ def merge_deadline(deadline, now, on_dev, failing_step=None, fix_builder=None):
     if not failing_step or not fix_builder:
         raise ValueError("overdue: name the failing CI step and its fix builder")
     return "OVERDUE %s fix=%s" % (failing_step, fix_builder)
+
+
+def burn_beat(spend_usd, hours, cap=16.0):
+    rate = spend_usd / hours if hours else 0.0
+    return {"rate": rate, "action": "scout" if rate > cap else "continue"}
