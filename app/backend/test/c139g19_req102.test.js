@@ -15,9 +15,27 @@ const broken = (valueProblems) => [
   ...(valueProblems({ method: 'guess', ...cur }).length ? [] : ['accepted a made-up method']),
 ];
 
-test('must-fail: a validator that accepts every method is caught', () => {
-  assert.deepEqual(broken(() => []), ['accepted a made-up method']);
-  assert.ok(broken((v) => (v.method === 'equation' ? ['no'] : [])).includes('refused equation'));
+// Loads moneyRule.js from its real source with one line changed, so the planted regression runs through the real code.
+const loadMutated = (from, to) => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const Module = require('node:module');
+  const file = require.resolve('../lib/moneyRule');
+  const src = fs.readFileSync(file, 'utf8');
+  assert.ok(src.includes(from), 'the line to mutate is still in moneyRule.js');
+  const m = new Module(file, module);
+  m.filename = file;
+  m.paths = Module._nodeModulePaths(path.dirname(file));
+  m._compile(src.replace(from, to), file);
+  return m.exports;
+};
+
+test('must-fail: the real validator with its method check removed, or its equation check removed, is caught', () => {
+  const noMethodCheck = loadMutated('!VALUE_METHODS.includes(value.method)', 'false');
+  assert.ok(broken(noMethodCheck.valueProblems).includes('accepted a made-up method'));
+  const noEquation = loadMutated("value.method === 'equation') { const compiled", "value.method === 'never') { const compiled");
+  assert.equal(noEquation.valueProblems({ method: 'equation', expression: 'quantity * ) (', ...cur }).length, 0, 'the mutation really drops the equation check');
+  assert.ok(moneyRule.valueProblems({ method: 'equation', expression: 'quantity * ) (', ...cur }).length > 0, 'the real validator refuses a broken equation');
 });
 
 test('must-keep: the real Measure validator accepts fixed, column and equation, refuses a made-up method', () => {
