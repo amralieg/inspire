@@ -1,6 +1,12 @@
-REQ-1331	CODED	1bbe0835d	app/scripts/ledger_conduct_check.py:21	Check flags ledger rows left OPEN whose acceptance says Done
-REQ-1335	CODED	f476dc3f0	app/scripts/ledger_conduct_check.py:25	Check flags open relay rows with no owning lane
-REQ-1343	CODED	3ddd6e7cb	app/scripts/ledger_conduct_check.py:29	Check flags open CI rows naming no run id
-REQ-1345	CODED	459d33e83	app/scripts/ledger_conduct_check.py:44	Check flags open WAITING relays older than a day
-REQ-1347	CODED	6e276516d	app/scripts/ledger_conduct_check.py:49	Check flags DONE relay rows still showing in progress
-D-44	CODED	4986fa5e0	app/scripts/ledger_conduct_check.py:60	Check flags diffs removing more test assertions than added
+REQ-1333	CODED	bb8a7ac20	app/installer/inspire_setup.py:1823	Refused BROWSE grant stops install, prints exact statement
+REQ-1364	CODED	dbdd6ef16	app/backend/lib/matchRoutes.js:81	Second accept answers 409 with run id, starts nothing
+REQ-1378	CODED	fed6cdf4f	app/scripts/ledger_conduct_check.py:52	Check flags DONE row whose lane says In Progress
+REQ-047	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:29657	Removed app sections switch off screens and nav
+REQ-050	CODED	e1778eafd	app/agent/agent/app_shell/web/src/Records.jsx:1075	List search input on records page
+REQ-072	CODED	5fa276fa9	app/scripts/walk_report_check.py:15	Check flags any mode lacking walk section and screenshot
+REQ-082	CODED	16e0d165e	app/frontend/src/components/AppReadAccess.jsx:26	One grant button offered when person can grant
+REQ-196	CODED	60df8e2f7	app/frontend/index.html:17	Failed module load reloads once then shows Reload message
+REQ-201	CODED	53349305e	app/agent/agent/app_shell/server/shell_agent.py:984	Genie answers stripped of SQL predicates and code spans
+REQ-206	CODED	556ba1f13	app/frontend/src/components/ModalDialog.jsx:30	Sticky Close button; Escape closes via useModal
+REQ-228	CODED	e80ada8d6	app/frontend/test/ui/wheelScroll.mjs:115	Wheel helper re-aims before every step
+D-SQUASH	CODED	28776804c	app/scripts/release_squash_check.py:8	Check: one commit, clean log, walked tree
