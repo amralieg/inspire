@@ -9,3 +9,10 @@ def status(builder, now):
     if state in ("DONE", "BLOCKED"):
         return state
     return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
+
+
+ACTIONS = {"DONE": "close", "BLOCKED": "escalate", "STALLED": "resume"}
+
+
+def action(builder, now):
+    return ACTIONS.get(status(builder, now))
