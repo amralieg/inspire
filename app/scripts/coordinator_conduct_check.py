@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+import json
 import re
 import sys
+from datetime import datetime, timezone
 
 SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 
@@ -9,12 +11,27 @@ def merge_claims_without_sha(lines):
     return [l for l in lines if re.search(r"\bmerged\b", l, re.I) and not SHA.search(l)]
 
 
+def stale_beat_minutes(lines, now, max_minutes):
+    stamps = [datetime.fromisoformat(m.group(0).replace("Z", "+00:00")) for l in lines for m in [re.match(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\dZ?", l.strip())] if m]
+    if not stamps:
+        return float("inf")
+    late = (now - max(stamps)).total_seconds() / 60
+    return late if late > max_minutes else None
+
+
 def main(argv):
+    if len(argv) == 4 and argv[0] == "beats":
+        now = datetime.fromisoformat(argv[2].replace("Z", "+00:00"))
+        late = stale_beat_minutes(open(argv[1]).read().splitlines(), now, float(argv[3]))
+        if late is not None:
+            print(f"beat stale by {late:.0f} min")
+        return 0 if late is None else 1
+
     if len(argv) == 2 and argv[0] == "merges":
         bad = merge_claims_without_sha(open(argv[1]).read().splitlines())
         print("\n".join(bad))
         return 1 if bad else 0
-    print("usage: coordinator_conduct_check.py merges FILE")
+    print("usage: coordinator_conduct_check.py merges FILE | beats FILE NOW MAXMIN")
     return 2
 
 
