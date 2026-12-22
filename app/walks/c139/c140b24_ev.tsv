@@ -1,12 +1,12 @@
-REQ-663	OPEN	-	-	style and color theme thumbnails: source not located in this pass
-REQ-664	OPEN	-	-	pptx download error shown behind the wizard: source not located in this pass
-REQ-665	OPEN	-	-	generate-doc wizard file downloads: source not located in this pass
-REQ-666	CODED	e394b6014	app/frontend/src/lib/docgen/agentPdf.js:1068	vector PDF with selectable text instead of page images; blame commit on origin/main, quality on a live PDF not checked
-REQ-667	OPEN	-	-	executive summary quality: source not located in this pass
-REQ-669	OPEN	-	-	sample-table sharing message: source not located in this pass
-REQ-670	OPEN	-	-	remove filter rows by column from implement use cases: source not located in this pass
-REQ-753	OPEN	-	-	use cases the AI has never seen: source not located in this pass
-REQ-UPG-01	OPEN	-	-	forward-compatible upgrade without losing work: source not located in this pass
-REQ-763	OPEN	-	-	matching extracts every detail from user input; only the wizard step app/frontend/src/components/startWizard/MatchUseCasesStep.jsx:15 was found, not the extraction logic
-REQ-764	OPEN	-	-	same ask as REQ-763; extraction logic not located
-REQ-765	OPEN	-	-	same ask as REQ-763; extraction logic not located
+REQ-0974	NO-CODE	-	-	coordinator process row (walk due-date ask); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0975	NO-CODE	-	-	coordinator process row (merge ask); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0976	NO-CODE	-	-	coordinator process row (fold a grant into the owner-asks script); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0977	NO-CODE	-	-	coordinator process row (scheduled sweep of live builders); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0978	NO-CODE	-	-	coordinator process row (scheduled sweep); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0979	NO-CODE	-	-	coordinator process row (scheduled sweep); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0980	NO-CODE	-	-	coordinator process row (coordinator rollover GO); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0982	NO-CODE	-	-	coordinator process row (coordinator GO, cron recreation, builder adoption); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0985	NO-CODE	-	-	coordinator process row (close a coordinator session); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0986	NO-CODE	-	-	coordinator process row (log who wiped a home folder); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0987	NO-CODE	-	-	coordinator process row (scheduled sweep); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
+REQ-0988	NO-CODE	-	-	coordinator process row (scheduled sweep); no product source implements it, so none of CODED, BLOCKED-RUN, BLOCKED-AMR or OPEN fits
