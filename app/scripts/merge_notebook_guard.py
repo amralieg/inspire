@@ -24,6 +24,11 @@ def added_lines(repo, base, parent, path):
     return [l[1:] for l in out.splitlines() if l.startswith("+") and not l.startswith("+++")]
 
 
+def rerere_on(repo):
+    r = subprocess.run(["git", "-C", repo, "config", "--type=bool", "rerere.enabled"], capture_output=True, text=True)
+    return r.stdout.strip() == "true"
+
+
 def dropped(repo, rev, paths, allowed=frozenset()):
     parents = git(repo, "rev-list", "--parents", "-n", "1", rev).split()[1:]
     if len(parents) < 2:
@@ -49,6 +54,9 @@ def main(argv=None):
     ap.add_argument("--allow")
     ap.add_argument("paths", nargs="*")
     a = ap.parse_args(argv)
+    if rerere_on(a.repo):
+        print("MERGE REFUSED rerere.enabled is true: it replays old conflict resolutions on the notebook and hides dropped lines; run git config rerere.enabled false")
+        return 1
     allowed = frozenset(open(a.allow).read().splitlines()) if a.allow else frozenset()
     found = dropped(a.repo, a.rev, a.paths or DEFAULT_PATHS, allowed)
     for path, parent, line in found:
