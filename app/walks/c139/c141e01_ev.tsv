@@ -34,3 +34,5 @@ REQ-135	BLOCKED-AMR	-	-	no default-both PDF and Excel code found in agent; owner
 REQ-145	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:2017	needs live walk of card action row at 1440, 1280 and dark; no code change built
 REQ-412	BLOCKED-AMR	-	-	research deliverable with no code by design; owner confirms row closed as research-only
 D-BETA-3A	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:1261	existing: per-workspace probe (shell_build.py:515) then ai_query fallback sentence; no new commit
+REQ-457a	CODED	e9a4b72858	app/frontend/src/lib/implementWizard.js:130	existing, no new commit: standard build is What, Look, Build steps behind the first question
+REQ-459	CODED	a4599b87a5	app/backend/lib/useCaseAssets.js:17	existing, no new commit: per-use-case asset yes/no flags only, no DBU or billing read
