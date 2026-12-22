@@ -31,3 +31,4 @@ REQ-081	PRESENT	-	agent/agent/app_shell/server/shell_sql.py:5784 forecast_accura
 REQ-0829	BLOCKED	-	-	-	-	-	BLOCKED: a coordination status row (S3 spec builder and wgen3 follow-up waiting on a run), no code ask
 REQ-0830	BLOCKED	-	-	-	-	-	BLOCKED: a governor budget-freeze directive for coordinators (no new builders, beat line), a process rule with no product code
 REQ-0838	BLOCKED	-	-	-	-	-	BLOCKED: a governor relay about a forged answer file and a held decision for Amr to answer again, a process matter with no code ask
+REQ-0842	BLOCKED	-	-	-	-	-	BLOCKED: a governor deadline to land a lane branch and close a coordinator session, a git and process action I may not take (no push, no history changes)
