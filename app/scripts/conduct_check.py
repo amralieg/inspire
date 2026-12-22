@@ -75,6 +75,13 @@ def beat_builders(data):
     return out
 
 
+@rule("selfwake")
+def young_launch_verdict(data):
+    lim = data.get("min_age_min", 10)
+    return [f"young-launch-judged {s['id']} age={s['age_min']}m" for s in data["checks"]
+            if s["age_min"] < lim and s.get("verdict") in ("stalled", "failed", "no-output")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

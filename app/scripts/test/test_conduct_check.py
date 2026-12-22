@@ -76,3 +76,14 @@ class Beat(unittest.TestCase):
     def test_keeps_complete_beat(self):
         d = {"beat": {"builders": [{"id": "b1", "req": "REQ-1", "kind": "issue"}]}, "live_builders": ["b1"]}
         self.assertEqual(cc.RULES["beat"](d), [])
+
+
+class Selfwake(unittest.TestCase):
+    def test_flags_verdict_on_young_launch(self):
+        d = {"min_age_min": 10, "checks": [{"id": "l1", "age_min": 3, "verdict": "stalled"}]}
+        self.assertEqual(cc.RULES["selfwake"](d), ["young-launch-judged l1 age=3m"])
+
+    def test_keeps_old_or_pending(self):
+        d = {"min_age_min": 10, "checks": [{"id": "a", "age_min": 30, "verdict": "stalled"},
+                                           {"id": "b", "age_min": 3, "verdict": "pending"}]}
+        self.assertEqual(cc.RULES["selfwake"](d), [])
