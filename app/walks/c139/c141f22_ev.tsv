@@ -39,3 +39,4 @@ REQ-1009	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator sweep-of-builders condu
 REQ-1013	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk-brief conduct rule for coordinators, no product code path; a,b,c,d=n/a
 REQ-1017	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor merge-deadline conduct instruction, no product code path; a,b,c,d=n/a
 REQ-1048	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator scout-sweep conduct instruction, no product code path; a,b,c,d=n/a
+REQ-1053	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor merge-deadline conduct instruction, no product code path; a,b,c,d=n/a
