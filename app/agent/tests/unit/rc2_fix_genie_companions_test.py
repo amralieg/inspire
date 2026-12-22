@@ -41,3 +41,10 @@ def test_genie_sql_refuses_another_use_cases_companion(agent_ns):
     sql = f"SELECT segment FROM {OTHER_RESULT}__segments"
     _title, _desc, _space_out, errors = agent_ns["normalize_genie_space"](json.dumps(_space(sql)), allowed)
     assert _outside(errors) and f"{OTHER_RESULT}__segments" in _outside(errors)[0], errors
+
+
+def test_d_companion_one_allowed_list_never_names_a_table_twice_whatever_its_case(agent_ns):
+    for reads in (agent_ns["implement_use_case_reads"], agent_ns["implement_written_reads"]):
+        names = reads(["MAIN.S.UC", "`main`.`s`.`uc`"], "main.s.uc")
+        keys = [n.replace("`", "").lower() for n in names]
+        assert len(keys) == len(set(keys)) and names[0] == "MAIN.S.UC"
