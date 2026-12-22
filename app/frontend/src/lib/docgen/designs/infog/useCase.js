@@ -14,6 +14,7 @@ import { METRIC_HEX } from '../../../metricStyle.js';
 const M = 40; const GAP = 20;
 const txt = (x, y, s, o = {}) => (s ? textBlock(x, y, o.w, s, { size: 20, ...o }) : { svg: '', h: 0 });
 const first = (s) => String(s || '').split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)[0] || '';
+const tablesOf = (row) => [].concat(row['Tables Involved'] || row.tables_involved || []).flatMap((t) => String(t).split(/[,;\n]/)).map((t) => t.trim().split('.').pop()).filter(Boolean);
 const bandOf = (row) => String(row.Quality || row.Priority || '').trim();
 const scoreOf = (row) => { const n = Number(row['Inspire Score'] ?? row.bob_score); return Number.isFinite(n) && String(row['Inspire Score'] ?? row.bob_score ?? '') !== '' ? n : null; };
 
@@ -74,7 +75,7 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   const fy = 190; const fh = 110; const fw = (W - 2 * M - 3 * GAP) / 4;
   const shot = S.screen || S.kind;
   const steps = [
-    ['Data', 'Source data', 'database'],
+    ['Data', tablesOf(row).slice(0, 2).join(', ') || 'Source data', 'database'],
     ['Technique', S.technique || S.kind || 'Model', iconFor(S.technique, 'brain')],
     ['Output', shot || 'Result', iconFor(shot, 'monitor')],
     ['Acts', S.who || S.sponsor || 'The team', 'users'],
