@@ -47,3 +47,25 @@ test('REQ-441a must-keep: six ticked use cases start four at once, never more th
   assert.equal(state.begun, 6);
   assert.equal(state.peak, 4);
 });
+
+test('REQ-441a: use cases that join a running run through enqueue share its four workers, never eight', async () => {
+  let api = null;
+  const Probe = () => { api = b.useValueBulkRun(); return null; };
+  b.renderToStaticMarkup(b.createElement(b.ValueBulkRunProvider, null, b.createElement(Probe)));
+  const state = { inFlight: 0, peak: 0, begun: 0, gates: [] };
+  const worker = () => new Promise((resolve) => {
+    state.inFlight += 1; state.begun += 1; state.peak = Math.max(state.peak, state.inFlight);
+    state.gates.push(() => { state.inFlight -= 1; resolve({ yearly: { amount: 1 } }); });
+  });
+  const quietly = console.error; console.error = () => {};
+  try {
+    api.start({ sessionId: '7', items: Array.from({ length: 4 }, (_, i) => ({ id: `A${i}` })), worker });
+    await new Promise((r) => setTimeout(r, 30));
+    api.enqueue({ sessionId: '7', items: Array.from({ length: 4 }, (_, i) => ({ id: `B${i}` })), worker });
+  } finally { console.error = quietly; }
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(state.begun, 4, 'the joined use cases wait while four are in flight');
+  await drain(state);
+  assert.equal(state.begun, 8);
+  assert.equal(state.peak, 4);
+});

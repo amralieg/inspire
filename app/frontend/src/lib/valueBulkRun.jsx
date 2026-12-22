@@ -35,7 +35,7 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
 
 export function ValueBulkRunProvider({ children }) {
   const [run, setRun] = useState(null);
-  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [] });
+  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], tail: Promise.resolve() });
 
   const track = useCallback((token, items, onlyRows) => {
     const L = live.current;
@@ -55,7 +55,8 @@ export function ValueBulkRunProvider({ children }) {
       startTransition(() => setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev)));
     };
     const merge = (next) => { latest = next; timer ||= setTimeout(flush, 150); };
-    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
+    const signal = L.ctl.signal;
+    L.tail = L.tail.then(() => runBulk({ items, worker, onUpdate: merge, signal, afterRun: L.worker?.afterRun || null })).then(() => {
       L.active -= 1;
       flush();
       if (L.token === token) setRun((prev) => (prev ? { ...prev, running: L.active > 0 } : prev));
@@ -67,6 +68,7 @@ export function ValueBulkRunProvider({ children }) {
     L.token += 1;
     L.ctl = new AbortController();
     L.active = 0;
+    L.tail = Promise.resolve();
     L.gots = {};
     L.worker = worker;
     L.items = items;
