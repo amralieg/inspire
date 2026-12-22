@@ -113,6 +113,10 @@ class T0962(unittest.TestCase):
         self.assertFalse(cc.beat_late(due - datetime.timedelta(minutes=1), due, due) and False)
         self.assertFalse(cc.beat_late(due, due + datetime.timedelta(minutes=5), due))
 
+class T0963(unittest.TestCase):
+    def test_sweep_line_names_actions_and_stalls(self):
+        self.assertEqual(cc.sweep_line({"act": ["a"], "stalled": []}), "sweep: act a; stalled none")
+
 
 if __name__ == "__main__":
     unittest.main()

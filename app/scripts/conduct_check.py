@@ -108,3 +108,7 @@ def ceiling_violations(live, ceiling, stopped, refilled):
 
 def beat_late(last_beat, now, due):
     return last_beat < due <= now
+
+
+def sweep_line(report):
+    return f"sweep: act {','.join(report['act']) or 'none'}; stalled {','.join(report['stalled']) or 'none'}"
