@@ -67,3 +67,4 @@ REQ-036	PRESENT	-	-	-	-	-	SELFCHECK REQ-036 a=no,b=unverified,c=yes,d=unverified
 REQ-043	PRESENT	-	-	-	-	-	SELFCHECK REQ-043 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-046	PRESENT	-	-	-	-	-	SELFCHECK REQ-046 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-060b	PRESENT	-	-	-	-	-	SELFCHECK REQ-060b a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-062	PRESENT	-	-	-	-	-	SELFCHECK REQ-062 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
