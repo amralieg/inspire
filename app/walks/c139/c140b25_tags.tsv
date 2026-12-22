@@ -1,0 +1,21 @@
+D-RFA-2A	CODED	c9198e1b719c	app/backend/lib/accessRequest.js:267	sendAccessRequest sends in the App, else the form link; PermissionRequired.jsx:84 opens the Databricks form tab
+D-RUNAS-4B	CODED	3d41a13599af	app/backend/server.js:572	every App launch resolves to the App service principal token so any App user can start a run; the identity is the App SP, not the installer person
+D-GRAIN-3A	BLOCKED-AMR		app/backend/lib/permissions.js:4-5	owner must pick between D-GRAIN-3A/REQ-408 dialog half (schema or catalog level grants) and decided SEC-01 W3/REQ-518 (table-level grants only)
+REQ-408	BLOCKED-AMR		app/backend/lib/permissions.js:4-5	same owner decision as D-GRAIN-3A: REQ-408 dialog half versus SEC-01 W3/REQ-518; request half already coded at app/backend/lib/accessRequest.js:173-210
+D-PATCH-6A	BLOCKED-RUN		inspire_installer.py:43	no code change: needs a live reinstall with INSPIRE_SCHEMA empty and the grant of Can Query on a Claude chat endpoint to the App service principal on a workspace
+D-SCOPE-2A	BLOCKED-AMR			owner must confirm the release scope (REQ-413, REQ-416 and unstructured kinds parked); no code surface to gate
+REQ-0912	CODED	598595de754a	app/backend/lib/infographicPick.mjs:74	fallbackFromUseCase gives a valid pick; route app/backend/implementRoutes.js:4135 answers 200 with it
+REQ-0927	BLOCKED-AMR			governor deadline for REQ-608: owner or governor must close or retire this coordination instruction row; no code change exists
+REQ-0932	BLOCKED-AMR			governor staffing order (keep 6 builders running): owner or governor must close or retire this row; no code change exists
+REQ-0933	BLOCKED-AMR			governor reporting order (post new milestone dates): owner or governor must close or retire this row; no code change exists
+REQ-0935	BLOCKED-AMR			governor merge order (merge what is green): owner or governor must close or retire this row; no code change exists
+REQ-0936	BLOCKED-AMR			governor merge-or-name-blocker order: owner or governor must close or retire this row; no code change exists
+REQ-1336	CODED	c5e0ad71b16d	app/agent/release/build_assets.py:128	wheel_download_url routes wheel downloads through INSPIRE_ASSETS_PYPI instead of files.pythonhosted.org; a build behind the mirror still has to run to close it
+REQ-1060	BLOCKED-AMR			governor relay to merge or quote the frontend_37 red; the shard names no test file in the tree, so the owner or governor must say which test, or close the row
+REQ-1061	BLOCKED-AMR			governor question already answered in the ledger (test reds, not infra); owner or governor must accept the answer and close the row
+REQ-1062	BLOCKED-AMR			governor target of one feature DONE; owner or governor must close or retire this coordination row; DONE itself needs a live walk
+REQ-1068	BLOCKED-AMR			governor staffing order (12 builders): owner or governor must close or retire this row; no code change exists
+REQ-1335	BLOCKED-AMR			governor relay (14 builders, walk408b, dev merge, close C87, RC ETA): owner or governor must close or retire this row; no code change exists
+D-UNDO	CODED	e80ada8d6dc5	app/agent/agent/app_shell/web/src/records.js:625	undoWordOf is the one label source; confirm buttons at KindParts.jsx:29 and Records.jsx:525 repeat the trigger verb
+REQ-395	CODED	a0702cbcb0ad	app/frontend/src/lib/mvpProgress.js:412	build span is now minus created_at, so it never goes backwards; a live walk of a build is still needed to mark it DONE
+D-c20-03	CODED	b2740e1d8924	app/agent/agent/app_shell/web/src/Tour.jsx:8	TOUR_MAX_STOPS = 5 caps the tour at five stops via capStops at Tour.jsx:29
