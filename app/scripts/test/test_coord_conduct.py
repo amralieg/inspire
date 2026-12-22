@@ -186,3 +186,11 @@ class Cli1307(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["tick_excess"], 2)
         self.assertNotIn("tick_excess", run_cli({})[1])
+
+
+class Cli1310(unittest.TestCase):
+    def test_cli_flags_unclosed_finished(self):
+        rc, out = run_cli({'finished': ['b1', 'b2'], 'closed': ['b1']})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["unclosed_finished"], ['b2'])
+        self.assertNotIn("unclosed_finished", run_cli({})[1])
