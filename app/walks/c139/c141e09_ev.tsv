@@ -1,12 +1,12 @@
-REQ-027	CODED	68683545ffd7732bdfc3be5b87af0b750e7de2c2	app/backend/server.js:3734	all-runs total counts latest run per business; test fails on parent
-REQ-031	CODED	fb012d9a485475d11307103e3ff5efd93fbdb93f	app/scripts/done_walk_check.py:19	premerge flags DONE rows lacking live-walk or browser record
-REQ-036	CODED	ff95ecb5b9c951f5b29b9dab11c5875615cb7ba8	app/frontend/index.html:7	App document title now reads inspire
-REQ-060b	CODED	bcc7aeb406940c2afd11b8effaff410ba44cd3c2	app/backend/implementRoutes.js:920	unread or capped tables read Delta with reason, never enforced
-REQ-0852	CODED	38c27283666171566cbd893f615af8da95df2fa0	app/agent/agent/inspire_lib.py:24916	requirements.txt exactly fastapi and uvicorn, extras dropped
+REQ-027	CODED	68683545ffd7732bdfc3be5b87af0b750e7de2c2	app/backend/server.js:3734	all-runs total counts latest run per business; test fails on parent	SELFCHECK-FAIL c=no (commit subject names RC6-SET-02, not REQ-027); d unverified
+REQ-031	CODED	fb012d9a485475d11307103e3ff5efd93fbdb93f	app/scripts/done_walk_check.py:19	premerge flags DONE rows lacking live-walk or browser record	SELFCHECK a,b,c,d=yes
+REQ-036	CODED	ff95ecb5b9c951f5b29b9dab11c5875615cb7ba8	app/frontend/index.html:7	App document title now reads inspire	SELFCHECK a,b,c,d=yes
+REQ-060b	CODED	bcc7aeb406940c2afd11b8effaff410ba44cd3c2	app/backend/implementRoutes.js:920	unread or capped tables read Delta with reason, never enforced	SELFCHECK-FAIL d unverified (only the unchecked-table clause is covered)
+REQ-0852	CODED	38c27283666171566cbd893f615af8da95df2fa0	app/agent/agent/inspire_lib.py:24916	requirements.txt exactly fastapi and uvicorn, extras dropped	SELFCHECK a,b,c,d=yes
 SKIP REQ-093	SUPERSEDED (REQ-303/304)
-REQ-094	CODED	4ad20927dc7e6f293769987bd181231ae2b7ad24	app/frontend/src/pages/ChoosePage.jsx:426	no-data Start shows See Demo beside start button
-REQ-1042	CODED	3f26d7b503f29f2d421323699e0cb5f26df34512	app/scripts/ledger_publish.py:215	reports guard scans real walk files, wired into check
-REQ-1116	CODED	619afcaf061126d48aa27970c791cf41df78c42c	app/backend/lib/sourceAccess.js:155	policy-read failure without grant cause no longer refuses sources
-REQ-127	CODED	fa08c1d7a30128e49db03bbb5ceac0effd3dbd17	app/backend/lib/permissionError.js:88	scope refusal never answered as missing grant
+REQ-094	CODED	4ad20927dc7e6f293769987bd181231ae2b7ad24	app/frontend/src/pages/ChoosePage.jsx:426	no-data Start shows See Demo beside start button	SELFCHECK-FAIL a unverified (frontend deps absent, UI test not run on parent)
+REQ-1042	CODED	3f26d7b503f29f2d421323699e0cb5f26df34512	app/scripts/ledger_publish.py:215	reports guard scans real walk files, wired into check	SELFCHECK a,b,c,d=yes
+REQ-1116	CODED	619afcaf061126d48aa27970c791cf41df78c42c	app/backend/lib/sourceAccess.js:155	policy-read failure without grant cause no longer refuses sources	SELFCHECK a,b,c,d=yes
+REQ-127	CODED	fa08c1d7a30128e49db03bbb5ceac0effd3dbd17	app/backend/lib/permissionError.js:88	scope refusal never answered as missing grant	SELFCHECK a,b,c,d=yes
 SKIP REQ-134	OUT (slow-lane triage)
-REQ-135	CODED	c8a09e56a284196966e4163084309ed180988e5d	app/agent/agent/inspire_lib.py:34180	Launch ticks both outputs; run defaults to PDF and Excel
+REQ-135	CODED	c8a09e56a284196966e4163084309ed180988e5d	app/agent/agent/inspire_lib.py:34180	Launch ticks both outputs; run defaults to PDF and Excel	SELFCHECK a,b,c,d=yes
