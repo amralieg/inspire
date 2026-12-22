@@ -1,6 +1,6 @@
-REQ-0907	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1232	session handover event, already DONE, no product behaviour to code
-REQ-0908	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1233	GO and cron delete were session actions, no repo code path
-REQ-0909	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1234	handover ack is a session event, no repo code path
-REQ-0914	CODED	078eaca7e	app/scripts/ledger_done_evidence.py:10	fails DONE rows lacking SHA and walk evidence
-REQ-0915	CODED	d88e0198e	app/scripts/builder_sweep.py:37	read-only sweep of live builder worktrees, stops nothing
-REQ-0916	CODED	aa4af6479	app/scripts/builder_sweep.py:49	sweep report counts live and idle builders, JSON
+REQ-1125	CODED	63355aad4	app/scripts/builder_sweep.py:55	lists idle clean pushed builders to close
+REQ-1138	CODED	632bc0878	app/scripts/builder_sweep.py:51	flags live builders quiet past stall limit
+REQ-1140	CODED	5b398c478	app/scripts/builder_sweep.py:72	beat prints live N over target and refill count
+REQ-1143	CODED	099520a2e	app/scripts/builder_sweep.py:77	stall check lists builders quiet for given minutes
+REQ-1144	CODED	978e4adea	app/scripts/builder_sweep.py:74	beat names dead builders to close with refill
+REQ-1145	CODED	341172e09	app/scripts/builder_sweep.py:65	refill target defaults from environment variable
