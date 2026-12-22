@@ -31,3 +31,7 @@ def merge_now(lanes, past_deadline):
         if l["name"] == "gen labels" or past_deadline:
             out.append(l["name"])
     return out
+
+
+def reset_asks(asks):
+    return [a for a in asks if not a.get("done")]
