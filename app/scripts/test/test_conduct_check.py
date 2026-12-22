@@ -190,3 +190,13 @@ class Count1143(unittest.TestCase):
     def test_equal_passes(self):
         self.assertFalse(cc.count_mismatch(1, 1))
 
+
+
+class Post1144(unittest.TestCase):
+    # REQ-1144: the governor post names live N/14, ls-remote evidence, features done/463 and the RC ETA.
+    def test_missing_fields_flagged(self):
+        self.assertEqual(cc.post_gaps({"live_n_of_14": "14/14"}), ["ls_remote", "features_done_of_463", "rc_eta"])
+
+    def test_complete_passes(self):
+        self.assertEqual(cc.post_gaps({"live_n_of_14": 1, "ls_remote": 1, "features_done_of_463": 1, "rc_eta": 1}), [])
+

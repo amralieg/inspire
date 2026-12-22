@@ -94,3 +94,7 @@ def refill_off_scope(rows):
 def count_mismatch(reported, actual):
     return reported != actual
 
+
+def post_gaps(post):
+    return [k for k in ("live_n_of_14", "ls_remote", "features_done_of_463", "rc_eta") if not post.get(k)]
+
