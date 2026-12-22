@@ -16,8 +16,13 @@ def blocked_on_unmerged(data):
             for w in data.get("walks", []) if w.get("state") == "BLOCKED" and w.get("blocked_on") and w["blocked_on"] not in dev]
 
 
+def waiting_without_run(data):
+    return [f"REQ-1382 walk {w['id']} is WAITING but names no run it waits on"
+            for w in data.get("walks", []) if w.get("state") == "WAITING" and not w.get("run_id")]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged]
+RULES = [blocked_on_unmerged, waiting_without_run]
 
 
 def flagged(data):
