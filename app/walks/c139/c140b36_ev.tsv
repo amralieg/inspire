@@ -158,10 +158,10 @@ REQ-124	CODED	f3c5926f58a32de5c9d9c87157f98a117f3f40a3	app/backend/server.js:109
 REQ-126	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:37464	label step keeps detail message; keep=False fails test
 REQ-1296	CODED	19c4e288fcebce37445fee51f4ab12354d67bbc6	app/frontend/src/lib/docgen/docOptions.js:114	planned files filtered by infographic option; test fails without
 REQ-133	CODED	44e1a77bc89846fad50d0a19bb6c5faf846beea9	app/agent/agent/app_shell/server/shell_sql.py:765	page question fitted to limit before publish
-REQ-1373	CODED	2b39ae85ea8fdbfd6b6c6a3e44b1a35ad3d30c9b	app/backend/lib/modelJson.js:36	picks last JSON object holding the key; shift fails test
+SKIP REQ-1373 SUPERSEDED
 REQ-1376	CODED	6d08c898f6ecbaa5387331d60f11bb563e1e84a3	app/agent/agent/inspire_lib.py:31023	foreign-owned page tables blocked at implement; mutation fails test
 REQ-146	CODED	ee22739d6153e1bfbc3c755e4f42c9c7e8025446	app/agent/agent/inspire_lib.py:45663	best-of-best count uses full catalog size
 REQ-147	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/agent/agent/app_shell/server/shell_core.py:5009	zero-result rule check gates the page; mutation fails test
 REQ-1478	CODED	9fed849701521548fab69b8cc8fca1509d6cf788	app/backend/lib/inspireJobParams.js:311	blank business name rejected with param error
-REQ-1479	CODED	d5a37b4224dc286fa2957c2f3381559cad8a4e49	app/scripts/live_walk/owned_cleanup.py:74	created app removed on failure unless kept; rc_install only
+REQ-1479	CODED	42fe7f687024f7951dfe4cf3e74f7383626575e3	app/scripts/live_walk/owned_cleanup.py:63	deploy install now deletes its created App on failure; existing App kept
 REQ-148	CODED	86ad7a2fab34f2b9750e0590d352e3392f1fff7a	app/agent/agent/inspire_lib.py:5582	space sources sorted by identifier; unsorted fails test
