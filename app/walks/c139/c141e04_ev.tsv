@@ -82,3 +82,5 @@ REQ-304	BLOCKED-AMR	-	app/frontend/src/pages/ChoosePage.jsx:100	No-data and Gene
 REQ-305	BLOCKED-RUN	-	app/frontend/src/components/DataManagement.jsx:51	DataFilters already gets only picked-scope tables; only a signed-in live walk is left
 D-SL-11	BLOCKED-AMR	-	app/backend/implementRoutes.js:799	Decision row, built under REQ-418 (still BUILDING); Amr to mark it DECIDED, tracked there
 D-SL-13	BLOCKED-AMR	-	-	Decision row, built under REQ-420 (DONE); cap change is process; Amr to mark DECIDED
+REQ-504	CODED	4d0fe7b75	app/frontend/src/components/results/ResultsNav.jsx:30	Results tabs centred at page top via mx-auto and justify-center
+REQ-505	CODED	4d0fe7b75	app/frontend/src/components/ValueTotalsPanel.jsx:202	Run value renders as a solid red box with white value text
