@@ -187,3 +187,15 @@ def gated_walk_gaps(next_walk, started, viewports):
 def rc_walk_gaps(rcs, walks):
     ok = {w["rc"] for w in walks if w.get("enforced") and w.get("result") == "PASS"}
     return sorted(r for r in rcs if r not in ok)
+
+
+def refused_walk_gaps(refused, asks_text, row_states, redispatched):
+    gaps = []
+    for r in refused:
+        if r.lower() not in asks_text.lower():
+            gaps.append("%s not in amr-asks" % r)
+        if row_states.get(r) in ("DONE", "SUPERSEDED"):
+            gaps.append("%s closed without approval" % r)
+        if r in redispatched:
+            gaps.append("%s re-dispatched after refusal" % r)
+    return gaps

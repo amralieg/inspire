@@ -181,6 +181,11 @@ class T425(unittest.TestCase):
         self.assertEqual(cc.rc_walk_gaps(["rc.7", "rc.8", "rc.9", "rc.10"], walks), ["rc.10", "rc.8", "rc.9"])
         self.assertEqual(cc.rc_walk_gaps(["rc.7"], walks), [])
 
+class TBlocked1825(unittest.TestCase):
+    def test_refused_walker_stays_open_listed_and_not_worked_around(self):
+        self.assertEqual(cc.refused_walk_gaps(["REQ-048"], "Step 3: approve REQ-048 walker", {"REQ-048": "OPEN"}, set()), [])
+        self.assertEqual(len(cc.refused_walk_gaps(["REQ-048"], "Step 1", {"REQ-048": "DONE"}, {"REQ-048"})), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
