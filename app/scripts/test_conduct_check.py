@@ -187,3 +187,14 @@ def test_superseded_row_without_successor_flagged_dc1():
         {"kind": "row", "id": "REQ-023", "state": "OPEN"},
     ]
     assert cc.superseded_without_link(events) == ["REQ-021"]
+
+
+def test_notebook_merge_during_freeze_flagged_dnbfreeze():
+    events = [
+        {"kind": "freeze_start"},
+        {"kind": "merge", "branch": "a", "touches_notebook": True},
+        {"kind": "merge", "branch": "b", "touches_notebook": False},
+        {"kind": "freeze_end"},
+        {"kind": "merge", "branch": "c", "touches_notebook": True},
+    ]
+    assert cc.freeze_merges(events) == ["a"]
