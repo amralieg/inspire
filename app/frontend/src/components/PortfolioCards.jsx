@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { PORTFOLIO_GROUPS, portfolioCardAction } from '../lib/reviewFigures';
 import { PlainMessage } from './TechnicalDetails';
+import SectionHelp from './ui/SectionHelp';
 
 const STATS_OPEN_KEY = 'inspire_start_stats_open';
 
@@ -62,6 +63,7 @@ export default function PortfolioCards({ portfolio, error, sessions, active = ''
             Totals in this go/inspire Database
           </button>
         </h2>
+        <SectionHelp title="Totals across all runs" text="Counts every run in this database. Pick a card to open its runs." />
         {error && <PlainMessage text={`go/inspire could not count across the runs: ${error}`} role="alert" className="text-[12px] text-error-fg" />}
         {portfolio?.truncated && <p className="text-caption text-text-secondary">The run list holds 1,000 runs; the totals count every run.</p>}
       </div>
