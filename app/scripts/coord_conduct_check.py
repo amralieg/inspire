@@ -108,6 +108,11 @@ def violations(state):
     for m in state.get("merges", []):
         if m.get("fast_forward") and not m.get("ci_reported"):
             out.append(f"REQ-1313 merge {m.get('name')} was fast-forwarded without its CI result reported")
+    h = state.get("handoff")
+    if h and h.get("required"):
+        for need in ("successor", "children_archived", "relays_forwarded"):
+            if not h.get(need):
+                out.append(f"REQ-1323 hand off is required but {need} is not done")
     return out
 
 

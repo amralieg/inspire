@@ -164,3 +164,8 @@ class CoordConductCheck(unittest.TestCase):
         self.assertEqual(sum("REQ-1313" in v for v in violations(bad)), 2)
         good = {"coordinators": [{"name": "c", "close_ordered": True, "state": "closed"}], "merges": [{"name": "m", "ci": "green", "opus_review": True, "fast_forward": True, "ci_reported": True}]}
         self.assertEqual(violations(good), [])
+
+    def test_req1323_handoff_creates_successor_archives_and_forwards(self):
+        found = violations({"handoff": {"required": True, "successor": "c87"}})
+        self.assertEqual(sum("REQ-1323" in v for v in found), 2)
+        self.assertEqual(violations({"handoff": {"required": True, "successor": "c87", "children_archived": True, "relays_forwarded": True}}), [])
