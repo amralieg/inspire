@@ -99,3 +99,9 @@ REQ-663	CODED	1305d7f878e1e247c860a5d3ff49aaacc54ccd04	app/frontend/src/lib/docg
 REQ-639	CODED	3dee31425c8abee204311bc2c4f80ab4ce9965d9	app/frontend/src/lib/linksSummary.js:1	links summary names tables that could not be read
 REQ-643	CODED	d3c8a2b62328e1c1a0e71cc35e62df728744a38c	app/frontend/src/lib/findScope.js:1	find scope drops catalogs no longer readable
 REQ-636	CODED	924d19a7384c08ebdd4661cad2190abc7b2b7bee	app/frontend/src/lib/classifyTree.js:159	excluded table under catalog shows its schema
+REQ-0927	CODED	8898dcf3c506aacaf43baf33df0dcfd5e0a1b1db	app/scripts/conduct_check.py:12	conduct_check flags due unfinished milestones without blocker
+REQ-0932	CODED	2efc67de5ee064bf2eda44bae098c5fd5d1d30af	app/scripts/conduct_check.py:18	conduct_check flags fewer live builders than wanted
+REQ-0933	CODED	b3e42841bfb48d935aac855a34a0bba6ed4fb98e	app/scripts/conduct_check.py:24	conduct_check flags beat omitting a milestone date
+REQ-0935	CODED	1d0635a4eba490c7f7baa291209b57a13a687483	app/scripts/conduct_check.py:31	conduct_check flags green lane left unmerged
+REQ-0936	CODED	555f8a271d345a097deed154a6936468c4291c52	app/scripts/conduct_check.py:35	conduct_check flags lane past deadline, no merge or blocker
+REQ-0940	CODED	db2345d20ec3b3753e8a99715f229b5b492c702a	app/scripts/conduct_check.py:41	conduct_check flags rerun queued while host idle
