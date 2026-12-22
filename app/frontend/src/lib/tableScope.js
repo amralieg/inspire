@@ -173,6 +173,19 @@ export function pickedTableNames(scopes, { catalogs = [], schemas = [], tables =
   return names;
 }
 
+// The tables Data Filters lists (REQ-305): the picked tables, plus the tables a read-whole schema or catalog really holds. A scoped
+// name under a schema whose listing has loaded and does not hold it is not a table the run reads, so it is not listed.
+export function dataTableNames(scopes, scope, listed = {}) {
+  const picked = new Set((scope.tables || []).map(scopeKeyOf));
+  const loaded = Object.fromEntries(Object.entries(listed).filter(([, l]) => Array.isArray(l.tables) && !l.error).map(([k, l]) => [scopeKeyOf(k), new Set(l.tables.map(scopeKeyOf))]));
+  return pickedTableNames(scopes, scope).filter((t) => {
+    const key = scopeKeyOf(t);
+    if (picked.has(key)) return true;
+    const holds = loaded[key.split('.').slice(0, 2).join('.')];
+    return !holds || holds.has(key);
+  });
+}
+
 // The warehouse query every Unity Catalog browse call carries.
 // REQ-521: showEverything adds include_unreadable=1, which makes every row carry readable: true|false.
 export function tableBrowseQuery(warehouseId, showEverything = false) {

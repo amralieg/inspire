@@ -22,3 +22,11 @@ test('REQ-305 only a picked table with a Row Group is a filtered table', () => {
   assert.deepEqual(filteredTablesOf(s, ['MAIN.S.A']), ['main.s.a']);
   assert.deepEqual(filteredTablesOf(s, []), []);
 });
+
+test('REQ-305: a scoped name a loaded schema listing does not hold is not listed in Data Filters', async () => {
+  const { dataTableNames } = await import('../src/lib/tableScope.js');
+  const scopes = { 'main.sales.orders': {}, 'main.sales.gone': {}, 'main.other.kept': {} };
+  const got = dataTableNames(scopes, { catalogs: [], schemas: ['main.sales'], tables: [] }, { 'main.sales': { tables: ['main.sales.orders'] } });
+  assert.deepEqual(got, ['main.sales.orders']);
+  assert.deepEqual(dataTableNames(scopes, { catalogs: [], schemas: ['main.sales'], tables: [] }, {}).sort(), ['main.sales.gone', 'main.sales.orders']);
+});

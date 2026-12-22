@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pickedTableNames, scopeKeyOf, tableBrowseQuery } from '../lib/tableScope';
+import { dataTableNames, scopeKeyOf, tableBrowseQuery } from '../lib/tableScope';
 import { listErrorLines, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
 import { createLimiter, queuedListing } from '../lib/listQueue';
 import { isInspireOwnName } from '../lib/inspireOwnObjects';
@@ -25,7 +25,7 @@ export default function useDataTables({ scope, scopes, apiFetch, warehouseId }) 
     ...scope.catalogs.flatMap((c) => (catalogSchemas[c]?.schemas || []).map((s) => `${c}.${s}`)),
   ])];
   const seen = new Set();
-  const everyTable = [...pickedTableNames(scopes, scope), ...schemaNames.flatMap((s) => listed[s]?.tables || [])]
+  const everyTable = [...dataTableNames(scopes, scope, listed), ...schemaNames.flatMap((s) => listed[s]?.tables || [])]
     .filter((t) => (seen.has(scopeKeyOf(t)) ? false : seen.add(scopeKeyOf(t))));
   const views = new Map();
   for (const name of [...Object.values(listed).flatMap((l) => l.metricViews || []), ...namedViews]) views.set(scopeKeyOf(name), name);
