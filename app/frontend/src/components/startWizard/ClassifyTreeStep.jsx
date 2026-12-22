@@ -173,6 +173,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         <p data-tree-resting role="status" className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
           <span>Sorting {resting} {resting === 1 ? 'item' : 'items'} left · {minutes ? `about ${minutesText(minutes)} at the current pace` : 'estimating…'}</span>
           <button data-variant="secondary" type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
+          <button data-variant="secondary" type="button" data-tree-accept className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Accept now</button>
         </p>
       )}
       {result && result.partial && !resting && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}
