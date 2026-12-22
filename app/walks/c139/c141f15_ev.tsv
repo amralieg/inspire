@@ -33,3 +33,4 @@ REQ-1000	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1000 a,b,c,d=no: ask is a gove
 REQ-1066	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1066 a,b,c,d=no: ask is a coordinator selfwake directive (one scout sweep of live builders, act on DONE/BLOCKED/stall), no repo behaviour
 REQ-1071	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1071 a,b,c,d=no: ask is the bare word HEARTBEAT (a coordinator cron prompt), no repo behaviour to build
 REQ-1100	BLOCKED	-	app/scripts/coord_status.py (dab6c1b4be, no caller)	app/agent/tests/test_req_1100.py	n/a	n/a	SELFCHECK REQ-1100 a,b,c,d=no: ask relays a walk616f report (walk artefacts, noeffect rerun pending), no repo behaviour; only a zero-caller coordinator helper exists
+REQ-113	PRESENT	d6fe4e90b5	app/installer/inspire_setup.py:255 (caller :1088)	app/installer/test/test_setup.py SchemaModeTest	fail 2 with install_folders forced to /Shared	pass 22	SELFCHECK REQ-113 a,b,c,d=yes
