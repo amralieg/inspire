@@ -1,2 +1,2 @@
-REQ-444	CODED	0d14b50f5	app/frontend/src/lib/resultsView.js:7	existing: results open on Use cases; Assets and Business folded into Overview; no new commit
-REQ-780	CODED	641956d3c	app/frontend/src/lib/resultsView.js:2	existing: ROI card removed from results header; no new commit
+REQ-444	BLOCKED-RUN	-	app/frontend/src/lib/resultsView.js:2	later owner asks REQ-568, REQ-1550 replaced Assets page with Overview tabs; restoring reverses them
+REQ-780	BLOCKED-RUN	-	app/backend/test/req507ValueProjection.test.js:37	ROI card already removed by 641956d3c; roi_3y field pinned by decided REQ-507 test
