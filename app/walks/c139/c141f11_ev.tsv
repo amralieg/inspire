@@ -22,3 +22,4 @@ SELFCHECK REQ-1023 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_
 SELFCHECK REQ-1024 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
 SELFCHECK REQ-1026 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
 SELFCHECK REQ-1027 a,b,c,d=yes b=app/scripts/premerge-check.sh:9 -> coordinator_check.py:237
+REQ-583	PRESENT	01d4c67d8d	app/backend/server.js:3108 (TL.labelBeforeLaunch) and app/inspire_lib.py:73374	app/backend/test/c37AppTableLabels.test.js;app/backend/test/c37LaunchLabels.test.js;app/agent/tests/unit/c37_applabels_test.py	FAIL-BEFORE: not re-run, row already built at a8530417 with must-exclude cases; python test not runnable here (no pytest)	PASS-AFTER: node --test 13/13 pass	SELFCHECK REQ-583 a,b,c,d=yes (a: existing tests run the product path incl. must-exclude dev and prod-reference-as-join-only; no new commit needed)
