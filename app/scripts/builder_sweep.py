@@ -175,3 +175,7 @@ def burn_ok(spend_usd, hours):
 
 def bundled(merges):
     return [m["sha"] for m in merges if len(set(m.get("lanes") or [])) > 1]
+
+
+def past_due(done_at, due, now):
+    return not done_at and str(now) > str(due)
