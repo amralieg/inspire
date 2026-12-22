@@ -141,3 +141,15 @@ REQ-1111	CODED	96dda426f24737f53862c73c9e20bddd6b6c74e6	app/scripts/conduct_chec
 REQ-1121	CODED	c353050507e9328d1db80b3b4069d964e2cfdc37	app/scripts/conduct_check.py:170	Flags failed or blocked walk without diagnosis
 REQ-1123	CODED	a5ab4603f63f094916c2d7444afe4045e563adf7	app/scripts/conduct_check.py:174	Flags fixture revoked after walk start
 REQ-1146	CODED	4c807efa063635e42e0d812d5c20616f6843912b	app/scripts/conduct_check.py:179	Flags blocked builder decision with no recorded D-id
+REQ-004	CODED	f279a4eb07d9b94ea795def0883c2954a1d6165f	app/frontend/src/components/MoneyRuleEditor.jsx:228	Measure step rule boxes now draw a border, so rules can be typed
+REQ-005	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/agent/agent/app_shell/web/src/KindParts.jsx:174	Row keeps its Unmerge action after grouping (existing code)
+REQ-008	CODED	191f0af8c6e64f198d14003c923424550738ac43	app/agent/agent/app_shell/web/src/Work.jsx:174	Bulk Mark all as done action on Work (existing code)
+REQ-009	CODED	759a0c82de54e843f449975fada2dc29c99f8693	app/frontend/src/lib/implementWizard.js:151	Where it lives is its own step apart from deliver (existing)
+REQ-010	CODED	413215b0f94dbf6824b29cb84d8aa8dd3e6bb9d0	app/frontend/src/lib/implementWizard.js:277	Names Fast pages (Lakebase) versus Delta with reason (existing)
+REQ-011	CODED	78804977a0dbe2bfef790099241fd03450ad2085	app/agent/agent/app_shell/web/src/App.jsx:277	Use case switcher lists sibling use cases (existing code)
+REQ-012	CODED	87546a08c8ec0923193966cea3d7f682dda17483	app/agent/agent/app_shell/web/src/FilterBar.jsx:187	Top filters show the grouping chip from the wizard (existing)
+REQ-013	CODED	06404ac98abb892616cadc1517389c459e4cd9c3	app/agent/agent/app_shell/web/src/Page.jsx:409	Settings Measurement group holds measure, target, formulas (existing)
+REQ-017	CODED	0697d25d99b067f4d0b2a28d381a946c454c34b6	app/frontend/src/components/ui/PageHeader.jsx:8	Single page header with one title line (existing code)
+REQ-020	CODED	09f6f60793c28850c47db1ad206ecd485d5289cd	app/frontend/src/pages/ResultsPage.jsx:294	Archive toggle with Active and Archived views (existing, local only)
+REQ-023	CODED	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/lib/useCaseFields.js:408	User-given name wins everywhere nameOfUseCase is used (existing)
+REQ-024	CODED	19faf59061d52cbd4b2274633d6b6b848cea793e	app/frontend/src/components/UseCaseCard.jsx:146	Card shows saved value, else estimate line (existing code)
