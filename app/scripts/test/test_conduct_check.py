@@ -38,6 +38,16 @@ class T0991(unittest.TestCase):
         ok = {"model": "opus", "tag": "gate-failed-twice", "evidence": ["a", "b"]}
         self.assertEqual(cc.escalation_gaps(False, late, d, "why: both walks failed", ok), [])
 
+class T1000(unittest.TestCase):
+    def test_walk800b_past_deadline_without_ls_remote_needs_the_opus_owner(self):
+        c = datetime.datetime(2026, 12, 14, 16, 0)
+        late = c + datetime.timedelta(minutes=1)
+        self.assertEqual(cc.strike16_gaps(True, "abc", late, c, {}, []), [])
+        self.assertEqual(cc.strike16_gaps(False, None, c, c, {}, []), [])
+        self.assertEqual(len(cc.strike16_gaps(False, None, late, c, {}, [])), 2)
+        ok = {"model": "opus", "tag": "gate-failed-twice"}
+        self.assertEqual(cc.strike16_gaps(False, None, late, c, ok, ["REQ-800", "REQ-608 R03"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()

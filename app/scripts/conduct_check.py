@@ -30,3 +30,15 @@ def escalation_gaps(done, now, deadline, state_md, builder):
     if len(builder.get("evidence", [])) < 2:
         gaps.append("both failed walks' evidence missing")
     return gaps
+
+
+def strike16_gaps(done, ls_remote_sha, now, close_by, builder, rows_owned):
+    if done and ls_remote_sha:
+        return []
+    gaps = []
+    if now > close_by:
+        if builder.get("model") != "opus" or builder.get("tag") != "gate-failed-twice":
+            gaps.append("no Opus gate-failed-twice builder")
+        if not {"REQ-800", "REQ-608 R03"} <= set(rows_owned):
+            gaps.append("builder does not own REQ-800 and REQ-608 R03")
+    return gaps
