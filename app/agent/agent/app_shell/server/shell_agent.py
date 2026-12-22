@@ -845,7 +845,7 @@ def markdown_tables(text: str) -> tuple:
 
 
 def table_cells(line: str) -> list:
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    return [cell.replace("\\|", "|").strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
 
 
 def norm_cell(value) -> str:
