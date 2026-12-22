@@ -16,3 +16,7 @@ INFOGRAPHIC_SECTIONS = ["what", "why", "benefit", "value"]
 
 def infographic_plan(include_in_pdf=None):
     return {"sections": INFOGRAPHIC_SECTIONS, "in_pdf": True if include_in_pdf is None else bool(include_in_pdf)}
+
+
+def grant_plan(tables, user_can_grant):
+    return {t: ("grant" if user_can_grant.get(t) else "request_access") for t in tables}
