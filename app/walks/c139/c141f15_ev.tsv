@@ -1,6 +1,11 @@
-REQ-1398	CODED	77a7912bc902509dcb7a1a101407cc6f29b2537c	app/scripts/coord_status.py:36	Flags changed acceptance checks lacking an Opus ruling
-REQ-1405	CODED	e9d660e7fd0293c8a938fd0ba8aa09b6a214d3de	app/frontend/src/lib/implementWizard.js:42	Flags an MVP delivery missing the App or Genie Agent
-REQ-1409	CODED	0cac5edbc53d7443521dff57f820386ec9d20d78	app/scripts/coord_status.py:40	Pending, running or failed walk rows block closing
-REQ-1411	CODED	df5c0cf313267837b139c0b9deae4a14b442c0c6	app/scripts/coord_status.py:46	Flags rows missing a passing desktop or laptop viewport
-REQ-1420	CODED	00495d4cb2605941472c5ffec73b4598bf80ee88	app/scripts/coord_status.py:50	Cost status against cap, LIVE n/14 reply and refill count
-REQ-1430	CODED	cadcd543262edd15d7d106bab97b99cc83bf5a72	app/scripts/coord_status.py:64	Flags release files missing or with differing sha256
+REQ-0813	CODED	353319342	app/scripts/coord_status.py:74	replaces builder blocked on time budget, reusing install and seed
+REQ-0814	CODED	2566865e5	app/scripts/coord_status.py:85	replacement inherits passed rows, runs only the remainder
+REQ-0816	CODED	f8d8cd585	app/scripts/coord_status.py:94	placement limited to allowed workers while one is over cap
+REQ-0817	CODED	34a0c191f	app/scripts/coord_status.py:101	DONE builder yields merge-to-dev and CI-queue actions
+REQ-0819	CODED	f61175641	app/scripts/coord_status.py:107	fills workers to floor and lists rows closable without a walk
+REQ-0857	CODED	ab6a79164	app/scripts/coord_status.py:115	builds the RC ETA line in the required form
+REQ-0989	CODED	dff72ddba	app/scripts/coord_status.py:119	sweep acts on done, blocked, stalled builders; never pauses
+REQ-165	CODED	446423ab6	app/frontend/src/lib/qualityBarWording.js:3	one bar name shared by count text and Review filter title
+REQ-139	CODED	373b70988	app/backend/lib/inspireFeedback.js:24	missing catalog also answers the first-run empty list
+REQ-129	CODED	791a7983f	app/agent/agent/inspire_lib.py:5751	FIRED line states first-pass rate beside after-repair counts
+REQ-222	CODED	df990def7	app/scripts/no_network.py:10	every unit test refuses remote DNS lookup or connect
