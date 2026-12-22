@@ -21,6 +21,8 @@ function decodePart(text) {
 }
 
 export const SECTIONS = ['dashboard', 'work', 'plan', 'performance', 'runs', 'alerts', 'settings'];
+const ISSUE_ENTRY = /feedback|report(?:ed)?[\s_-]*(?:an?[\s_-]*)?issues?/i;
+export const navSections = (ids) => (ids || []).filter((id) => !ISSUE_ENTRY.test(String(id)));
 export const DEFAULT_SECTION = 'dashboard';
 export const OPEN_TAB = 'open';
 export const UNCHECKED_TAB = 'unchecked';

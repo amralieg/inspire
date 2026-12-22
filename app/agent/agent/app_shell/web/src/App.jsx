@@ -20,7 +20,7 @@ import AvatarMenu from './AvatarMenu.jsx';
 import { ValueChip } from './ValueCounter.jsx';
 import { GenieScope, GenieState } from './AskGenie.jsx';
 import Switcher from './Switcher.jsx';
-import { LINK_STALE, UNKNOWN_PAGE, canonicalHash, parseHash, sectionHash, staleSection, unknownRoute, withRecord, workRecordHash } from './links.js';
+import { LINK_STALE, UNKNOWN_PAGE, canonicalHash, navSections, parseHash, sectionHash, staleSection, unknownRoute, withRecord, workRecordHash } from './links.js';
 import { MyViewProvider, useMyView } from './MyView.jsx';
 import { windowParams } from './prefs.js';
 import { DEFAULT_VIEW, visiblePages } from './hub.js';
@@ -79,7 +79,7 @@ function useHub(pages, asked) {
 }
 
 // REQ-506: no side rail. The sections a person can reach by link or from the avatar menu; Work is home and Genie is its own screen.
-const railOf = (app, page) => [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie'];
+const railOf = (app, page) => navSections([...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie']);
 // REQ-092: the App opens in Genie mode; a session with the closed flag (the test harness sets it) lands on Screen. Screen goes to the page's Work queue, or its dashboard when it has none.
 const genieClosed = () => { try { return window.sessionStorage.getItem('inspire-genie-closed') === '1'; } catch { return false; } };
 const screenSection = (app, page) => (railOf(app, page).includes('work') ? 'work' : 'dashboard');
