@@ -1,12 +1,12 @@
-REQ-1133	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1158	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1160	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1161	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1162	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1165	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1173	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1176	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags open relay row with unresolved id
-REQ-1166	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags already-done claim lacking live-walk evidence
-REQ-1167	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags already-done claim lacking live-walk evidence
-REQ-1178	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags already-done claim lacking live-walk evidence
-REQ-1136	CODED	ec4f38866d12b208348ac68045a06637f3d8318f	app/scripts/relay_rows_check.py:25	flags expired spend hold left open
+REQ-782	CODED	b88b7af26b745649e13324c88c1d1816ee94d9fe	app/frontend/src/components/value/StepAdjustments.jsx:23	customer factors step named, additive or multiplier choice
+REQ-790	CODED	0e8eb18c9294fc9a7f63716375e9399c2e50a252	app/frontend/src/components/ValueDrivers.jsx:46	currency picker removed from value assumptions panel
+REQ-792	CODED	4cf6a50129765e0b5e7ccacc58c3bdc9f0264a43	app/frontend/src/pages/LaunchPage.jsx:1281	optional profile load failure shown as neutral status
+REQ-795	CODED	2b42ac39a045e424c56464b57fad104519988686	app/frontend/src/components/RequestAccessBar.jsx:74	request access posts through API, page opens only on click
+REQ-796	CODED	a4e2eaeb16ce10e2fd29635b7d1005d4b51dbb30	app/frontend/src/components/RequestAccessBar.jsx:84	Try again sits beside Request Access
+REQ-1102	CODED	c95dd90ef44876e1453faaeb3862c85a87c10ea5	app/backend/lib/ucReads.js:282	unreadable existing table answers ask owner for SELECT; existing code
+REQ-1535	CODED	e54411787f5c50bda940f22b682c3d59af50eca9	app/agent/agent/dbx_inspire_ai_agent.ipynb:50059	deep value and full text run bounded concurrent; existing code
+REQ-1536	CODED	68ecbedf20c308ef5c72104802fe63e12f7fe114	app/frontend/src/ThemeContext.jsx:16	saved theme paints html class on first render
+REQ-1537	CODED	87e6529fee790d64755d72989193e47eba84ced5	app/frontend/src/lib/docgen/agentPptx.js:278	diagram fills 80 percent of its own slide; existing code
+REQ-1538	CODED	e70c249ec69266218ff20c7dab849b49017b11ff	app/frontend/src/lib/docgen/agentPdf.js:792	PDF diagram full width, over 45 percent page height; existing
+REQ-1539	CODED	6e12b81d2559448b1984983d45524428df452024	app/frontend/src/lib/docgen/storyParts.js:122	executive summary keeps scope and top domains
+REQ-1552	CODED	161c42a1f32275209a10bfc257d24efdc53e431e	app/frontend/src/lib/valueBulk.js:47	progress count includes extra rows, matches top box
