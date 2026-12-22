@@ -1,12 +1,12 @@
-REQ-625	CODED	20966684a5cfc3ad3a6e44117bc468e221d61234	app/frontend/src/lib/docgen/designs/infog/useCase.js:78	story data step names the use case's own tables
-REQ-626	CITED	aa2f30f1b	app/frontend/src/components/startWizard/AdvancedStep.jsx:51	icons on wizard tabs and choices; walked hz17r2
-REQ-627	CITED	aa2f30f1b	app/frontend/src/components/DatabricksLogo.jsx:5	one go/inspire icon used app-wide
-REQ-628	CITED	aa2f30f1b	app/frontend/src/components/DatabricksLogo.jsx:5	visible text go/inspire; grep finds no leftover Inspire label
-REQ-629	CITED	7156950ad	app/backend/lib/runValueTags.js:29	both value tags rewritten when a run's numbers change
-REQ-630	CITED	b7da2b091	app/frontend/src/lib/metricStyle.js:21	three boxes share one icon and colour set
-REQ-631	CITED	e6622adeb	app/frontend/src/lib/docgen/agentPdf.js:543	red value, green saved, blue score in app and exports
-REQ-632	CITED	f84dff0a1	app/frontend/src/components/results/RunDownloadMenu.jsx:6	download menu on every run row and header
-REQ-633	CITED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:37	run status and counts shown on run rows
-REQ-637	CITED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:142	Included and Excluded lists with select all and deselect all
-REQ-638	CITED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:133	each excluded item shows its reason; empty state explains why
-REQ-640	CODED	35f573c2420b28b6336ce7f7137396e529c76c2e	app/frontend/src/lib/domainsAsk.js:96	failed domain chunk retried once before skipped
+REQ-642	CITED	3c3b132fc	app/frontend/src/pages/LaunchPage.jsx:1700	existing on dev; no new commit, no gap found
+REQ-644	CITED	c7fccc2bb	app/frontend/src/components/startWizard/ScopeStep.jsx:32	existing on dev; no new commit, no gap found
+REQ-645	CITED	c9198e1b7	app/backend/implementRoutes.js:2784	existing on dev; embarrassing wording absent from source
+REQ-655	CITED	a691437c5	app/frontend/src/components/CalculateValueDialog.jsx:55	existing on dev; no new commit, no gap found
+REQ-656	CITED	4ae94ac39	app/frontend/src/lib/docgen/docOptions.js:68	existing 17 default columns; no new commit
+REQ-784	CITED	57ae566ac	app/frontend/src/components/ValueBulkBar.jsx:3	existing bulk calculate; no new commit
+D-BETA-3A	CITED	4c02f88a1	app/agent/agent/inspire_lib.py:37953	existing probe call; no new commit
+D-CAP-4B	CITED	4c02f88a1	app/agent/agent/inspire_lib.py:91	no per-table share cap exists; satisfied by absence
+D-INSTALL-2A	CITED	bb8a7ac20	inspire_installer.py:15	existing installer schema note; no new commit
+D-MATRIX-1A	CITED	4c02f88a1	app/agent/agent/inspire_lib.py:1322	existing first-confirmed-model resolver; no new commit
+D-NOAGENT	CITED	78804977a	app/agent/agent/app_shell/web/src/App.jsx:87	existing agent redirect; no new commit
+D-PATCH-6A	BLOCKED-RUN	bb8a7ac20	inspire_installer.py:15	customer reinstall and endpoint grant; no code can satisfy
