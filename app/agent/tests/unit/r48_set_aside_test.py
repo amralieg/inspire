@@ -52,11 +52,6 @@ def test_an_app_level_problem_still_refuses_the_app_even_with_a_broken_page(tmp_
         shell_core.load_app(app_dir(tmp_path, dict(BOTH, style="z"), [BROKEN, OTHER]))
 
 
-def test_when_every_page_is_set_aside_no_page_is_left_and_the_app_still_refuses(tmp_path):
-    with pytest.raises(ValueError, match="no page is left to show"):
-        shell_core.load_app(app_dir(tmp_path, dict(SETTINGS, pages=["n01_u05"]), [BROKEN]))
-
-
 def test_the_split_refuses_the_pages_own_problem_and_sets_another_pages_problem_aside():
     own_id = "n01_u05"
     own, kept = shell_core.page_problems_split(["page n01_u05: kpi x failed"], [BROKEN, OTHER], own_id)
@@ -80,3 +75,10 @@ def test_the_set_aside_notice_names_the_page_and_says_it_needs_its_use_case_buil
     assert shell_core.set_aside_notice(BROKEN) == NOTICE
     assert shell_core.set_aside_notice({}) == (
         "the App page needs its use case built again. The App keeps this page set aside until then.")
+
+
+def test_when_every_page_is_set_aside_the_app_still_starts_and_lists_the_page(tmp_path):
+    s, _sp, _user, _made = shell(tmp_path, dict(SETTINGS, pages=["n01_u05"]), [BROKEN])
+    status, info = call(s, "GET", "app", headers={"x-forwarded-email": "a@example.com"})
+    assert status == 200
+    assert [p["id"] for p in info["pages"]] == ["n01_u05"] and info["pages"][0]["set_aside"] == NOTICE
