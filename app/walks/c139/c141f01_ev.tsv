@@ -1,6 +1,6 @@
-REQ-665	BLOCKED-RUN	none	app/frontend/src/lib/generateDocs.js:200	Built and test-pinned; no unmet ask left, only a live walk proves more
-REQ-666	BLOCKED-RUN	none	app/frontend/src/lib/generateDocs.js:107	Built and test-pinned; no unmet ask left, only a live walk proves more
-REQ-667	BLOCKED-RUN	none	app/frontend/src/lib/docgen/agentPdf.js:767	Built and test-pinned; no unmet ask left, only a live walk proves more
-REQ-669	BLOCKED-RUN	none	app/backend/lib/sourceAccess.js:150	Built and test-pinned; no unmet ask left, only a live walk proves more
-REQ-670	BLOCKED-RUN	none	app/frontend/src/pages/ImplementWizard.jsx:944	Built and test-pinned; no unmet ask left, only a live walk proves more
-REQ-753	BLOCKED-RUN	none	app/agent/agent/inspire_lib.py:49737	Built and test-pinned; no unmet ask left, only a live walk proves more
+REQ-1173	BLOCKED-RUN	none	app/frontend/src/pages/ImplementWizard.jsx:311	Walk-report log row; only a live walk proves it, no code change fits
+REQ-1176	BLOCKED-RUN	none	app/frontend/src/components/BuildNext.jsx:132	Report log row; word cut already on dev, rebase and merge are git steps
+REQ-1178	BLOCKED-RUN	none	app/frontend/src/components/BuildNext.jsx:20	Walk-report log row; only a live walk proves it, no code change fits
+REQ-1183	BLOCKED-RUN	none	app/frontend/src/components/ValueTotalsPanel.jsx:181	Walk-report log row; only a live walk proves it, no code change fits
+REQ-1187	BLOCKED-RUN	none	inspire_installer.py:1	Review row; fix already on dev, review recommends closing, no product change
+REQ-1188	BLOCKED-RUN	none	app/frontend/src/pages/ImplementWizard.jsx:117	Walk-report log row; only a live walk proves it, no code change fits
