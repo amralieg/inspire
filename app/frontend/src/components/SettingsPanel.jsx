@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { X, Key, FolderOpen, Server, Database, Globe, RefreshCw, ChevronDown, Shield, User } from 'lucide-react';
+import { X, Key, FolderOpen, Server, Globe, RefreshCw, ChevronDown, Shield, User } from 'lucide-react';
+import UcIcon from './UcIcon';
 import DatabricksLogo from './DatabricksLogo';
 import { PlainMessage } from './TechnicalDetails';
 import { normalizeDatabricksHost } from '../lib/normalizeDatabricksHost';
@@ -7,7 +8,7 @@ import { responseError } from '../lib/apiClient';
 import TuneFromDataOption from './value/TuneFromDataOption';
 
 const HOST_FIELD = { key: 'databricksHost', label: 'Databricks Host URL', icon: Globe, type: 'text', placeholder: 'https://adb-xxx.xx.azuredatabricks.net' };
-const DB_FIELD = { key: 'inspireDatabase', label: 'go/inspire Database', icon: Database, type: 'text', placeholder: 'catalog._inspire' };
+const DB_FIELD = { key: 'inspireDatabase', label: 'go/inspire Database', icon: (p) => <UcIcon kind="schema" {...p} />, type: 'text', placeholder: 'catalog._inspire' };
 const PAT_FIELDS = [
   { key: 'token', label: 'Access Token', icon: Key, type: 'password', placeholder: 'dapi...' },
 ];

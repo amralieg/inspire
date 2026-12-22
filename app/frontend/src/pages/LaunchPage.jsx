@@ -9,7 +9,6 @@ import {
   Loader2,
   AlertCircle,
   Building2,
-  Database,
   ListFilter,
   Target,
   Layers,
@@ -1748,7 +1747,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               </div>
   );
   const dbField = (
-              <Field label="go/inspire Database" icon={Database} hint="catalog.schema format: where go/inspire keeps its record of each run">
+              <Field label="go/inspire Database" icon={(p) => <UcIcon kind="schema" {...p} />} hint="catalog.schema format: where go/inspire keeps its record of each run">
                 <input dir="auto"
                   type="text"
                   placeholder="e.g. my_catalog._inspire"
