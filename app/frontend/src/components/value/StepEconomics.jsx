@@ -35,11 +35,11 @@ export default function StepEconomics({ page, answers, currency, projection, onE
     return (
       <div data-wizard-page="economics:ramp" className="space-y-3">
         <p className="text-sm text-text-secondary">Share of the value you win each year.</p>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
+        <div data-ramp-years="" className="grid w-full grid-cols-3 gap-2">
           {ramp.map((r, i) => (
-            <label key={i} className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
+            <label key={i} className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-text-primary">
               Year {i + 1} share captured (%)
-              <input type="number" min={0} max={100} step="any" aria-label={`Year ${i + 1} share captured (%)`} value={r} className={INPUT}
+              <input type="number" min={0} max={100} step="any" aria-label={`Year ${i + 1} share captured (%)`} value={r} className={`${INPUT} w-full`}
                 onChange={(e) => set({ ramp_pct: ramp.map((v, j) => (j === i ? (e.target.value === '' ? 0 : Math.min(100, Math.max(0, Number(e.target.value)))) : v)) })} />
             </label>
           ))}
