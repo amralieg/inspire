@@ -189,7 +189,11 @@ def takeover_gaps(taken):
     return [t for t in TAKEOVER if t not in taken]
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps')
+def unacked_governance(messages, acks):
+    return [m for m in messages if m not in acks]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance')
 
 
 def check(name, args):
