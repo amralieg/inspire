@@ -68,75 +68,15 @@ REQ-603	CODED	a0cce65ee	app/frontend/src/lib/startWizard.js:106	Links read auto-
 REQ-751	CODED	bacc283be	app/frontend/src/lib/docgen/docxDoc.js:212	technical data-journey section; executive deck excluded
 REQ-762	CODED	-	app/frontend/src/components/match/MatchMonitorBoxes.jsx:12	time-boxed directive ended 4 Dec; Match route code exists
 REQ-766	CODED	24e351d04	app/frontend/src/components/match/MatchMonitorBoxes.jsx:12	tile board ranks green, blue, yellow, red on Monitor
-
-t REQ-0982 4ebf980fe "check flags GO-message rows; fail-first test"
-
-t REQ-0985 fa5c809aa "check flags governor strike directive rows"
-
-t REQ-0987 56d8a1b91 "check flags SELFWAKE sweep prompt rows"
-
-t REQ-0988 56d8a1b91 "same SELFWAKE pattern; shared commit, no separate diff"
-
-t REQ-0990 fa5c809aa "same governor strike pattern; shared commit, no separate diff"
-
-t REQ-0992 17fe7dacf "check flags walk membership notice rows"
-
-t REQ-0993 56d8a1b91 "same SELFWAKE pattern; shared commit, no separate diff"
-
-t REQ-0994 5b2ab34bb "check flags grant-done notice rows"
-
-t REQ-0996 d780e90c5 "check flags amr-asks directive rows"
-
-t REQ-0997 344fa77d8 "check flags queue sweep directive rows"
-
-t REQ-0998 56d8a1b91 "same SELFWAKE pattern; shared commit, no separate diff"
-
-t REQ-0999 56d8a1b91 "same SELFWAKE pattern; shared commit, no separate diff"
-REQ-0982	CODED	4ebf980fe	app/scripts/ledger_relay_rows_check.py:5	check flags GO-message rows; fail-first test
-REQ-0985	CODED	fa5c809aa	app/scripts/ledger_relay_rows_check.py:5	check flags governor strike directive rows
-REQ-0987	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	check flags SELFWAKE sweep prompt rows
-REQ-0988	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	same SELFWAKE pattern; shared commit, no separate diff
-REQ-0990	CODED	fa5c809aa	app/scripts/ledger_relay_rows_check.py:5	same governor strike pattern; shared commit, no separate diff
-REQ-0992	CODED	17fe7dacf	app/scripts/ledger_relay_rows_check.py:5	check flags walk membership notice rows
-REQ-0993	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	same SELFWAKE pattern; shared commit, no separate diff
-REQ-0994	CODED	5b2ab34bb	app/scripts/ledger_relay_rows_check.py:5	check flags grant-done notice rows
-REQ-0996	CODED	d780e90c5	app/scripts/ledger_relay_rows_check.py:5	check flags amr-asks directive rows
-REQ-0997	CODED	344fa77d8	app/scripts/ledger_relay_rows_check.py:5	check flags queue sweep directive rows
-REQ-0998	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	same SELFWAKE pattern; shared commit, no separate diff
-REQ-0999	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	same SELFWAKE pattern; shared commit, no separate diff
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-
-for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
-SKIP REQ-0982 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0985 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0987 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0988 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0990 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0992 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0993 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0994 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0996 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0997 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0998 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-0999 DONE (Very Low, deferred D-G46-7)
+REQ-0982	CODED	4ebf980fe	app/scripts/ledger_publish.py:main	check flags GO-message rows; fail-first test
+REQ-0985	CODED	fa5c809aa	app/scripts/ledger_publish.py:main	check flags governor strike directive rows
+REQ-0987	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	check flags SELFWAKE sweep prompt rows
+REQ-0988	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	same SELFWAKE pattern; shared commit, no separate diff
+REQ-0990	CODED	fa5c809aa	app/scripts/ledger_publish.py:main	same governor strike pattern; shared commit, no separate diff
+REQ-0992	CODED	17fe7dacf	app/scripts/ledger_publish.py:main	check flags walk membership notice rows
+REQ-0993	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	same SELFWAKE pattern; shared commit, no separate diff
+REQ-0994	CODED	5b2ab34bb	app/scripts/ledger_publish.py:main	check flags grant-done notice rows
+REQ-0996	CODED	d780e90c5	app/scripts/ledger_publish.py:main	check flags amr-asks directive rows
+REQ-0997	CODED	344fa77d8	app/scripts/ledger_publish.py:main	check flags queue sweep directive rows
+REQ-0998	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	same SELFWAKE pattern; shared commit, no separate diff
+REQ-0999	CODED	56d8a1b91	app/scripts/ledger_publish.py:main	same SELFWAKE pattern; shared commit, no separate diff

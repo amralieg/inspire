@@ -19,6 +19,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from ledger_relay_rows_check import relay_rows  # noqa: E402
+
 APP = pathlib.Path(__file__).resolve().parent.parent  # app/
 REPO = APP.parent  # the repo root, where CLAUDE.md sits (Amr asked for it there)
 OUT = APP / "docs" / "requirements" / "ledger.md"
@@ -485,6 +488,11 @@ def main(argv=None):
         ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before publishing")
     rc2, handoff = read_scope(args.scope)
     text = pathlib.Path(args.ledger).read_text(encoding="utf-8")
+    relay = relay_rows(text)
+    if relay:
+        for number, req in relay:
+            print(f"{args.ledger}:{number}: {req} is a builder or relay status report, not an ask")
+        return 1
     markdown, counts = build(text, rc2, handoff, read_kinds(args.kinds) if args.kinds else None)
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

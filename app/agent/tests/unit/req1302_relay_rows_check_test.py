@@ -124,3 +124,20 @@ def test_empty_amr_asks_flagged():
 def test_sweep_queue_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0997", "Sweep the queue and the builders' briefs for parked steps"))] == ["REQ-0997"]
     assert rr.relay_rows(row("REQ-9001", "Sweep animation stutters on the queue page")) == []
+
+
+def test_publisher_refuses_a_ledger_with_relay_rows(tmp_path):
+    import subprocess, sys
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(row("REQ-0982", "GO from Coordinator 73: GO ACK, recreate HEARTBEAT") + "\n")
+    scope = tmp_path / "scope.txt"
+    scope.write_text("")
+    names = tmp_path / "names.txt"
+    names.write_text("zzcustomer\n")
+    done = subprocess.run(
+        [sys.executable, str(APP / "scripts" / "ledger_publish.py"), "--ledger", str(ledger), "--scope", str(scope), "--out", str(tmp_path / "out.md")],
+        capture_output=True, text=True, env={"INSPIRE_LEDGER_PRIVATE_NAMES": str(names), "PATH": "/usr/bin"},
+    )
+    assert done.returncode == 1
+    assert "REQ-0982 is a builder or relay status report" in done.stdout
+    assert not (tmp_path / "out.md").exists()
