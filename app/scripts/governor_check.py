@@ -253,3 +253,11 @@ def freeze_violations(freeze_from, unfreeze, created, beats):
         if inside(b["at"]) and not (b.get("freeze") is True and b.get("family_rate") is not None):
             out.append(f"beat {b['at']}: freeze or family $/h missing")
     return out
+
+
+def stalled_dev_violations(dev_commit_times, deadline, now, dispatch_list):
+    if _t(now) < _t(deadline) or any(_t(c) <= _t(deadline) for c in dev_commit_times):
+        return []
+    if not dispatch_list:
+        return [f"dev has no new commit by {deadline} and no dispatch list was sent"]
+    return [f"dispatch {d.get('id')}: no deadline" for d in dispatch_list if not d.get("deadline")]
