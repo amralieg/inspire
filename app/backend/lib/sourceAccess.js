@@ -239,6 +239,12 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const unread = await Promise.all(picks.map((p) => sqlRows(req.dbHost, app, warehouseId, I.tableProbeStatement(p.chosen)).then(() => false, () => true)));
     const todo = picks.filter((_p, i) => unread[i]);
     if (!todo.length) return spec;
+    const targets = new Map();
+    for (const { chosen } of todo) {
+      const key = I.sampleCopyTarget(resultTable, chosen).toLowerCase();
+      if (targets.has(key)) throw new Error(`${targets.get(key)} and ${chosen} would be copied to the same table name. Pick only one of them for this build.`);
+      targets.set(key, chosen);
+    }
     const who = await appIdentity(req, app);
     const tables = { ...((spec.data && spec.data.tables) || {}) };
     for (const { original, chosen } of todo) {
