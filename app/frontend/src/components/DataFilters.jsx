@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf } from '../lib/columnHits';
+import { termOf, hitRowsOf, nameParts } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -35,8 +35,6 @@ function filterIsComplete(f) {
 }
 
 const shortName = (table) => table.split('.').pop();
-// The catalog and schema of a table: the part a row collapses to <..> (REQ-385).
-const prefixOf = (table) => table.split('.').slice(0, -1).join('.');
 const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error('go/inspire did not get an answer in time.')), ms);
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
@@ -213,7 +211,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
       <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
         <span data-dotted-name className="font-mono break-all" title={hit.table}>
           <button data-variant="secondary" type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
-            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{collapsed ? '<..>' : prefixOf(hit.table)}</button>
+            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{nameParts(hit.table, name, collapsed).head}</button>
           <span className="text-text-tertiary">.{shortName(hit.table)}.</span>
           <ColumnName name={name} term={term} />
         </span>
