@@ -28,6 +28,10 @@ RULES = {
         "trigger": r"\bBLOCKED\b",
         "needs": [("the session closed", r"\bclosed\b"), ("the re-dispatched session", r"re-?dispatch(?:ed)?\s+\S+")],
     },
+    "req1320": {
+        "trigger": r"\bWAITING\b",
+        "needs": [("the relay recorded", r"\brecorded\b"), ("the session closed", r"\bclosed\b"), ("the follow-up walk", r"follow-?up\s+\S+"), ("the cleanup", r"clean(?:up|ed)")],
+    },
 }
 
 
