@@ -164,3 +164,10 @@ def deadline_report(on_dev, failing_step, fixer):
     if on_dev:
         return "on dev"
     return f"failing step {failing_step or 'unknown'}, fix builder {fixer or 'none'}"
+
+
+BURN_CAP_USD_H = 16
+
+
+def burn_ok(spend_usd, hours):
+    return float(spend_usd) <= BURN_CAP_USD_H * float(hours)
