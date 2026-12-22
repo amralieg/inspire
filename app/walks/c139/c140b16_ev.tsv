@@ -217,3 +217,4 @@ REQ-0933	BLOCKED	482fddcdfa	-	-	-	-	BLOCKED: asks the coordinator to post new mi
 REQ-0939	BLOCKED	9c7cd2844f	-	-	-	-	BLOCKED: a coordinator scout sweep of live builders (SELFWAKE); an operational duty, no product code
 REQ-0977	BLOCKED	f88897f1dd	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep duty (ledger DONE); an operational duty, no product code
 REQ-1022	BLOCKED	fe4ba20847	-	-	-	-	BLOCKED: coordinator SELFWAKE scout sweep duty (ledger DONE); an operational duty, no product code
+REQ-1026	BLOCKED	5c130510d2	-	-	-	-	BLOCKED: governor deadline on a coordinator walk report (walk800c); a coordinator duty and a live walk, no product code, walks barred by brief
