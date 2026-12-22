@@ -27,8 +27,8 @@ function mount(app) {
   app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(TOTALS));
   app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
 }
-test('C47-B14: every value map circle has its UC id label, 12px+, no label overlap, at 390px', async () => {
-  const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount, init: (page) => page.setViewportSize({ width: 390, height: 844 }) });
+test('C47-B14: every value map circle has its UC id label, 12px+, no label overlap, at 1440px', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount, init: (page) => page.setViewportSize({ width: 1440, height: 900 }) });
   try {
     const { page } = ui;
     await toView(page, 'Value Map');

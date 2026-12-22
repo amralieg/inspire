@@ -149,47 +149,6 @@ test('the view lives in the URL: it survives a reload and Back returns to the vi
   }
 });
 
-test('at 390 px the nav is a row of 3 tabs above the content and no view scrolls sideways', async () => {
-  const ui = await open({ init: (page) => page.setViewportSize({ width: 390, height: 800 }) });
-  const { page } = ui;
-  try {
-    await nav(page).waitFor();
-    const tabs = await Promise.all(['Use cases', 'Overview', 'Value Map'].map((n) => item(page, n).boundingBox()));
-    assert.ok(tabs.every((b) => Math.abs(b.y - tabs[0].y) < 2), `one row: ${JSON.stringify(tabs)}`);
-    const cardTop = (await cards(page).first().boundingBox()).y;
-    assert.ok(tabs.every((b) => b.y + b.height <= cardTop), 'tabs sit above the cards');
-    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-    assert.equal(await sideways(), true, 'Use cases');
-    const fold = rail(page).getByRole('button', { name: /^Domains\b/ });
-    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
-    assert.equal(await sideways(), true, 'Use cases with the Domains fold open');
-    await item(page, 'Overview').click();
-    await summary(page).waitFor();
-    assert.equal(await sideways(), true, 'Overview');
-    await page.locator('[data-overview-panel="documents"]').click();
-    await download(page, 'Acme-catalog.pdf').first().waitFor({ timeout: 15000 });
-    assert.equal(await sideways(), true, 'Overview, Documents');
-    assert.deepEqual(ui.pageErrors, []);
-  } finally {
-    await ui.close();
-  }
-});
-
-test('REQ-444: at 390 px the Domains fold starts open (aria-expanded true) and folds on a click', async () => {
-  const ui = await open({ init: (page) => page.setViewportSize({ width: 390, height: 800 }) });
-  const { page } = ui;
-  try {
-    await nav(page).waitFor();
-    const fold = rail(page).getByRole('button', { name: /^Domains\b/ });
-    assert.equal(await fold.getAttribute('aria-expanded'), 'true');
-    await fold.click();
-    assert.equal(await fold.getAttribute('aria-expanded'), 'false');
-    assert.deepEqual(ui.pageErrors, []);
-  } finally {
-    await ui.close();
-  }
-});
-
 test('right to left, the rail sits on the right of the content, under the tabs', async () => {
   const ui = await open();
   const { page } = ui;

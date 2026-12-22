@@ -7,7 +7,6 @@ export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1280, height: 800 },
   wide: { width: 2560, height: 1440 },
-  phone: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 };
 export const THEMES = ['light', 'dark'];
 

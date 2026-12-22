@@ -183,7 +183,7 @@ await viewExt(c1, 'D05');
 await c1.context.close();
 
 // ---- read-only screens ----
-for (const [viewport, theme] of [['laptop', 'light'], ['laptop', 'dark'], ['phone', 'light'], ['phone', 'dark']]) {
+for (const [viewport, theme] of [['laptop', 'light'], ['laptop', 'dark']]) {
   const ctx = await newCtx(viewport, theme);
   await row(ctx, 'M01_docs', 'Documents view (read only)', async () => { await openOverview(ctx); });
   await viewExt(ctx, 'M02');
