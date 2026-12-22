@@ -1,0 +1,6 @@
+REQ-377	CODED	5023844ca	app/frontend/src/components/DataFilters.jsx:517	Filters block gated on filterCount > 0; test req377FiltersInUse fails when gate removed; live walk still pending
+REQ-378	CODED	aedef8446	app/frontend/src/lib/tableUsability.js:46	list errors de-duplicated to one line; test req378ListErrors fails without de-dup; live walk still pending
+REQ-379	CODED	5023844ca	app/backend/lib/dataManagement.js:30	likePatternOf handles segment*, *segment, *segment*; test req379WildcardFilterName fails when swapped
+REQ-380	CODED	a520596e1	app/frontend/src/lib/dataGrid.js:79	choicesOf keeps 0 and false; test req380_c138g22 fails on truthiness filter; live walk still pending
+REQ-382	CODED	5023844ca	app/frontend/src/components/RelationshipsSection.jsx:221	minmax grid with truncate keeps Source/Target inside section; test relationshipsSection fails when removed; live walk still pending
+REQ-383	CODED	5023844ca	app/frontend/src/components/DataFilters.jsx:548	column-name search only, no table/schema tree; test dataFilterColumnsOnly fails with a picker added; live walk still pending
