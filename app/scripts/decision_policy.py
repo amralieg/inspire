@@ -38,3 +38,12 @@ AI_KINDS = {"watch-and-act agent": "watch_act", "exception workflow agent": "exc
 
 def ai_kind(name):
     return AI_KINDS[str(name).strip().lower()]
+
+
+def probe_workspace(workspace, call, cache):
+    if workspace not in cache:
+        try:
+            cache[workspace] = bool(call())
+        except Exception:
+            cache[workspace] = False
+    return cache[workspace]
