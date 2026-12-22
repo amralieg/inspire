@@ -1,0 +1,6 @@
+REQ-454	CODED	72bce9ead	app/frontend/src/lib/docgen/docModel.js:86	Document totals sum counted amount, shared pools once
+REQ-456	CODED	50ffabec4	app/installer/inspire_setup.py:1868	Installer reads App principal schema rights, stops with exact GRANT
+REQ-457	CODED	ce01be377	app/frontend/src/components/MvpValuePanel.jsx:51	Uncalculated value panel asks to calculate, names Edit
+REQ-458	CODED	b1fa0d1ef	app/installer/inspire_setup.py:1855	Installer reads account users USE grants, stops with GRANT
+REQ-444-contract	CODED	4559e37c3	app/frontend/src/components/startWizard/MatchUseCasesStep.jsx:58	Match run list now requests every run like Start
+REQ-462	CODED	74a5cf0fb	app/frontend/src/components/GenerateDocsPages.jsx:319	Excel columns step names auto-added strategy and filter columns
