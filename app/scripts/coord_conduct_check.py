@@ -25,6 +25,8 @@ def violations(state):
         plan = state.get("dispatch_list") or []
         if not plan or any(not d.get("deadline") for d in plan):
             out.append("REQ-0848 dev has no new commits at the deadline and no dispatch list with a deadline per item")
+    for i in sorted(set(state.get("referenced_ids", [])) - set(state.get("ledger_ids", []))):
+        out.append(f"REQ-1224 {i} is referenced but has no row text in the ledger")
     return out
 
 

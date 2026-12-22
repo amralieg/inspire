@@ -42,3 +42,9 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0848" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
         self.assertEqual(violations({"dev_new_commits": 3, "deadline_passed": True}), [])
+
+    def test_req1224_referenced_id_needs_a_ledger_row(self):
+        bad = {"referenced_ids": ["REQ-C65-005", "REQ-1"], "ledger_ids": ["REQ-1"]}
+        good = {"referenced_ids": ["REQ-1"], "ledger_ids": ["REQ-1", "REQ-2"]}
+        self.assertEqual([v.split()[1] for v in violations(bad) if "REQ-1224" in v], ["REQ-C65-005"])
+        self.assertEqual(violations(good), [])
