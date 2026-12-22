@@ -18,6 +18,7 @@ const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
+const { lastJsonObject } = require('./modelJson');
 
 const PLAN_RUN_MAX = 25;
 const PLAN_TABLE = '__inspire_plan';
@@ -104,12 +105,7 @@ function sortMessages(business, tables) {
 
 function parseModelPlan(raw) {
   const body = text(raw).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  const start = body.indexOf('{');
-  const end = body.lastIndexOf('}');
-  let got = null;
-  if (start >= 0 && end > start) {
-    try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; }
-  }
+  const got = lastJsonObject(body, 'runs');
   if (!got || typeof got !== 'object' || !Array.isArray(got.runs)) throw fail(502, 'The model did not return a plan. Try again.');
   return got;
 }

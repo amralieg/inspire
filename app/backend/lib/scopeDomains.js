@@ -7,7 +7,7 @@
 //        every real table is placed once.
 // deps: { requireToken, chatModel(req, messages, maxTokens) -> { endpoint, got } | { reason } }
 const { replyContent } = require('./appFeedback');
-const { parseExactJson } = require('./exactJson');
+const { lastJsonObject } = require('./modelJson');
 const { validateName, ruleText, DOMAIN_RULES, DOMAIN_TABLES_MAX: TABLES_MAX } = require('../../shared/domainRules.mjs');
 
 const PROMPT_TABLE_MAX = 300;
@@ -38,11 +38,8 @@ async function askJson(deps, req, msgs, maxTokens, key, what) {
   const answer = await deps.chatModel(req, msgs, maxTokens);
   if (!answer || !answer.got || answer.got.ok === false) throw failure(502, 'The model did not answer. Try again.');
   const body = text(replyContent(answer.got.data)).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  const start = body.indexOf('{');
-  const end = body.lastIndexOf('}');
-  let got = null;
-  if (start >= 0 && end > start) { try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; } }
-  if (!got || !Array.isArray(got[key])) throw failure(502, `The model did not return ${what}. Try again.`);
+  const got = lastJsonObject(body, key);
+  if (!got) throw failure(502, `The model did not return ${what}. Try again.`);
   return got;
 }
 
