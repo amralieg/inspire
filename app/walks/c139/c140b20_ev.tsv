@@ -1,0 +1,12 @@
+REQ-333	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:17765	full Python suite green on Databricks serverless after the D-LABEL209 label pins; code is the IMPLEMENT_OUTPUT_LABELS table the pins read
+REQ-348	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:17765	IMPLEMENT_OUTPUT_LABELS names the output kind App, Agentic App retired
+REQ-374	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:21852	implement_training_read_problems rejects reads of a one-value measure or driver; the Discover-side drop and the App data-fact message are covered by tests only in part
+REQ-389	CODED	5023844ca	app/backend/lib/inspireJobParams.js:174	withChosenTableScope: the build reads the Data step's chosen scope, empty choice takes every row filter off (whole data)
+REQ-402	CODED	8e71393e0	app/agent/agent/app_shell/result_history.txt:1552	inspire_implement_one_value_columns reads one-value columns for the implement step
+REQ-403	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:22064	implement_grouping_plan pins the chosen grouping; implement_widget_default_fixes at :21406 sets it as the dropdown default
+REQ-421	CODED	a0702cbcb	app/agent/tests/unit/v120_metadata_only_guard_test.py:494	test-only row: the static metadata-only guard is the deliverable; no non-test source exists
+REQ-456-status	BLOCKED-RUN	a0702cbcb	app/installer/inspire_setup.py:1005	needs a signed-in install and walk showing the account-users grants (GRANT USE CATALOG at this line) in the status view
+REQ-531	CODED	0e9fab44b	app/agent/agent/app_shell/server/shell_core.py:1347	population_summary gives the direction-aware compared figures
+REQ-594h	CODED	5aee5516a	app/frontend/src/lib/valueBulk.js:105	bulk save sends source defaults when no model planned the values
+REQ-595b	CODED	3cf2a58aa	app/frontend/src/lib/reviewFigures.js:255	only live MVPs count as built, failed builds are counted apart
+REQ-0821	BLOCKED-RUN	d2d69d9d2	app/scripts/live_walk/journey.mjs:148	needs a live run re-measuring time to first use case; this line is the timing probe
