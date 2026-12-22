@@ -1,12 +1,12 @@
-REQ-228	BLOCKED-RUN	-	app/frontend/test/ui/wheelScroll.mjs:35	helper already re-aims and waits for overflow; failure only under suite load
-REQ-262	BLOCKED-RUN	-	app/docs/requirements/ledger.md:499	superseded by REQ-070; the suites it names run on CI only
-REQ-340	BLOCKED-RUN	-	app/backend/lib/inspireJobParams.js:480	full-name tag already set on jobs; only the live system-tables check remains
-REQ-344	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:2530	early button already names its defaults; only the live walk remains
-REQ-350	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:1	no Agent entry exists in nav; only the live walk remains
-REQ-360	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:100	choice already relabelled sample tables; only the live walk remains
-REQ-361	BLOCKED-RUN	-	app/frontend/src/components/DataManagement.jsx:44	two sections already rendered; only the live walk remains
-REQ-362	BLOCKED-RUN	-	app/frontend/src/components/RelationshipsSection.jsx:156	related tables editable already; only the live walk remains
-REQ-363	BLOCKED-RUN	-	app/frontend/src/components/DataFilters.jsx:601	column search and Apply to all already coded; only the live walk remains
-REQ-364	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:2257	save-profile dialog already coded; only the live walk remains
-REQ-365	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:883	profile list and restore already coded; only the live walk remains
-REQ-366	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:667	Download profile action already coded; only the live walk remains
+REQ-385	CODED	7e48f04c2	app/frontend/src/components/DataFilters.jsx:212	no-schema row drops empty and <..> head; hover shows full dotted name
+REQ-393	CODED	ec835d8c7	app/agent/agent/app_shell/web/src/links.js:78	agentic build lands on dashboard, removed Agent link falls back there
+REQ-398	CODED	0bb596d35	app/agent/agent/app_shell/web/src/Records.jsx:227	saving Action form with done status now closes the panel
+REQ-410	BLOCKED-RUN	-	app/docs/requirements/ledger.md:703	Amr withdrew the ask (D-SL-13, OUT); no code may satisfy it
+REQ-411	BLOCKED-RUN	-	app/docs/requirements/ledger.md:703	Amr withdrew the ask (D-SL-13, OUT); no code may satisfy it
+REQ-412	BLOCKED-RUN	-	app/docs/requirements/ledger.md:684	research ask, delivered; the row itself says no code by design
+REQ-433	BLOCKED-RUN	-	app/docs/requirements/ledger.md:870	owner ordered the banner removed (REQ-523 DONE); coding it reverts that
+REQ-434	CODED	8c443c3a8	app/agent/agent/app_shell/web/src/valueDisclaimer.js:15	chart PNG and SVG exports of currency charts carry the disclaimer
+SELFCHECK REQ-385 a,b,c,d=yes
+SELFCHECK REQ-393 a,b,c,d=yes
+SELFCHECK REQ-398 a,b,c,d=yes
+SELFCHECK REQ-434 a,b,c,d=yes
