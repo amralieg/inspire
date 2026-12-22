@@ -1,36 +1,12 @@
-REQ-224	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_facts.py:532	open_work_sql is the one open-work predicate (snoozed rows excluded) read by the scope line the Genie count uses and by the Work list; pinned by c132_req224_test.py
-REQ-225	CODED	484b2b491a	app/agent/tests/conftest.py:128	autouse fixture restores every cached shared agent namespace after each test; pinned by req225_shared_ns_restore_test.py
-REQ-229	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_sql.py:4898	snooze date is joined onto the page rows only, not the full list; keeps the list-query contract
-REQ-230	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:31159	verdict sent back to Genie keeps exact names (D-NAMES); the Copy-label fix e6aa5caec at app/frontend/src/components/PermissionRequired.jsx:97 is the walked part
-REQ-233	CODED	a0702cbcb0	app/agent/agent/app_shell/server/shell_core.py:480	page_genie returns the page's own Genie space and shows the off note only when none exists; pinned by c47pin_req233_test.py
-REQ-235	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:71592	side App audience grants run on its own versioned views after share; pinned by rc2_fix_side_grants_test.py
-REQ-238	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5425	implement_use_case_table treats live, candidate and versioned views of a table as the use case by root; pinned by rc2_fix_use_case_views_test.py
-REQ-247	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5611	join spec identifiers are rewritten to the scope view the Genie Agent holds; pinned by rc2_fix_join_scope_test.py
-REQ-250	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:33284	implement_use_case_reads allows the use case's own result companions and no other use case's; pinned by rc2_fix_app_fit_companions_test.py and rc2_fix_genie_companions_test.py
-REQ-251	CODED	b596794b31	app/agent/agent/inspire_lib.py:21881	three-pass repair of placeholder widget defaults and bound references; pinned by req251_placeholder_bound_test.py
-REQ-253	CODED	a0702cbcb0	app/agent/agent/app_shell/server/shell_core.py:2099	mine_today counts only the viewer's own fixes today (v168 group); v161 and v169 groups pass on dev via req253_suite_reds_test.py
-REQ-263	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21862	implement_placeholder_default returns Whole data (all) for the grouping widget, so the placeholder never reaches a run; pinned by p73_placeholder_default_test.py
-REQ-501	BLOCKED-RUN	06d928b52f	app/installer/inspire_setup.py:788	needs a v1.6.0 online install and Discover+Generate run on a workspace with Unity AI Gateway enforcement; this is the gateway route probe code that install exercises
-REQ-502	CODED	71dab15a4d	app/installer/inspire_setup.py:2278	installer PATCHes the App ACL so the users group gets CAN_USE; pinned by app/backend/test/inspireSetup.test.js REQ-502 case
-REQ-503	CODED	fd386302c2	app/frontend/src/components/GenerateDocsDialog.jsx:22	Generate docs wizard dialog (documents, layout, include, style, Excel columns, review)
-REQ-504	CODED	fd386302c2	app/frontend/src/components/results/ResultsNav.jsx:13	ResultsTabs centred at the top (justify-center); generated docs saved by implementRoutes docs/save route
-REQ-505	CODED	23a1218c02	app/frontend/src/components/RunMetrics.jsx:12	every run shows score blue, value red, saved green boxes in fixed columns
-REQ-507	CODED	cfb8e10522	app/backend/implementRoutes.js:3234	records-found step before any money, with the plain-English filter and value scope routes; macro sources in app/backend/macroRoutes.js
-REQ-511	CODED	714c6b914d	app/frontend/src/components/monitor/MonitorHero.jsx:5	chosen Monitor C design for the runs page; Review design in components/results/ReviewReader.jsx and UseCaseRow.jsx
-REQ-512	CODED	4ceb42a4fe	app/frontend/src/components/results/UseCaseRow.jsx:18	Review row carries Build MVP, Generate docs and value box actions; bulk bar in components/ValueBulkBar.jsx:1
-REQ-512c	CODED	9715b58926	app/frontend/src/components/results/UseCaseRow.jsx:92	bigger use case name (NAME_TEXT_CLASS) with the score and value boxes in their own right-hand grid columns
-REQ-512e	CODED	4ceb42a4fe	app/frontend/src/components/results/UseCaseRow.jsx:20	ROW_GRID has no Domain or MVP column; Build MVP over Strategy Docs columns in their place
-REQ-513	CODED	a0702cbcb0	app/frontend/src/App.jsx:454	Amr chose keep current Start page: one LaunchPage mount, no variant; pinned by app/frontend/test/req513KeepCurrentStart.test.mjs; wireframe files are not tracked in this repo
-REQ-514	CODED	a08829e93c	app/frontend/src/lib/implementWizard.js:38	MVP is the App with Genie always built; only Dashboard and Alert are options
-REQ-1543	CODED	714c6b914d	app/frontend/src/pages/MonitorPage.jsx:475	Monitor hero title is runInfo.run_name, shown at the top of the page
-REQ-1544	CODED	fd386302c2	app/frontend/src/components/GenerateDocsDialog.jsx:75	docs dialog title is Strategy Docs; same title in GenerateDocsPanel.jsx:29 and the resultsView Value Map tab commit
-REQ-1546	CODED	2158aecae7	app/frontend/src/components/monitor/MonitorHero.jsx:20	every More menu item rendered as its own secondary Button
-REQ-1547	CODED	3ac03e2c08	app/agent/agent/inspire_lib.py:41974	above strict_use_case_threshold dedupe merges every near-duplicate pair and removes nothing else; threshold at inspire_lib.py:106; tests test_req1547_strict_dedupe*.py
-REQ-1548	CODED	3ac03e2c08	app/agent/agent/inspire_lib.py:43457	above strict_use_case_threshold scoring keeps only the top strict share; tests test_req1548_strict_scoring*.py
-REQ-1549	CODED	3ac03e2c08	app/agent/agent/inspire_lib.py:39509	STRICT FILTER prompt section applied to every filter step above the threshold; tests test_req1549_strict_filters*.py
-REQ-1550	CODED	fd386302c2	app/frontend/src/pages/ResultsPage.jsx:1484	RunHeader receives ResultsTabs so Use cases and Overview sit next to the run name
-REQ-1551	CODED	fd386302c2	app/frontend/src/lib/resultsView.js:5	Value Map is its own results tab; ResultsBusiness.jsx no longer holds the graph
-REQ-042	BLOCKED-RUN	9725fd2eb2	app/backend/implementRoutes.js:1369	needs a live walk: a source refusal, then a grant, then Check again showing the fresh verdict with no Build button beside a refusal; this is the Check route that re-reads live state; rc.9 walk could not reach it; unit tests accessSentences.test.js and wizardSourceRefusal.test.js
-REQ-049	CODED	2305159767	app/agent/agent/app_shell/web/src/Feedback.jsx:96	row superseded by REQ-110: Report an issue and Reported issues now live in Settings via this Feedback surface; the original nav-placement ask is not implemented as written
-REQ-055	CODED	7c7a72e2d1	app/agent/agent/app_shell/web/src/App.jsx:272	header.top bar; one-line at 1280px pinned by app/agent/agent/app_shell/web/test/c47pin_req055.test.mjs
-REQ-056	CODED	87546a08c8	app/agent/agent/app_shell/web/src/records.js:610	recordSentenceName falls back to This record so a raw id never shows; pinned by test/c47pin_req056.test.mjs
+REQ-0816	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1144	coordinator scheduling ask (place builders on w10/w11) with no repo source; owner to mark OUT or accept the 02:56Z note as evidence
+REQ-0817	CODED	f51f0f430	app/frontend/test/ui/req608S4.ui.test.mjs:139	builder f1dec's change is the F1 test now measuring the footer row (Back button's parent) instead of the Next button; test-only commit, no product source exists for this row
+REQ-0818	CODED	6b8ac07ae	app/backend/lib/sourceAccess.js:142	policy reads for a 5,000-table scope run in one rolling pool of POLICY_SCOPE_PARALLEL=64 (line 31) via inPool
+REQ-0819	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1147	governor-directed ops task (write ws/open41.md, fill w10/w11); output lives in the coordinator working folder outside the repo; owner to mark OUT
+REQ-0843	CODED	98d95cac5	app/backend/server.js:2033	schema expand reads the inspire-state probe within Math.max(deadline - Date.now(), 0), the single picker budget started before SHOW SCHEMAS (deadline at line 2022)
+REQ-0853	CODED	303454e6f	app/frontend/src/components/startWizard/CatalogGrid.jsx:78	merge of the data-step lane (C68-DATA-ACCESS-ALL): unknown catalog rows are probed 20 per call, 3 lanes at a time, so a listing without the probe still settles
+REQ-0854	CODED	703fe10e8	app/agent/agent/inspire_lib.py:25858	merge of the MVP deploy fix: implement_app_requirements appends fastapi and uvicorn to requirements.txt so the shell's app.yaml uvicorn command is found
+REQ-0856	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1181	governor scheduling ask (raise builders to 6, queue three walks); no repo source; owner to mark OUT
+REQ-0858	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1183	fix was uppercasing the class column of split_class.tsv, a coordinator working file outside the repo (no counter script is tracked); owner to mark OUT or approve tracking the counter
+REQ-0862	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1187	governor strike-4 ops directive (close candwalk, post fix plan, restore 6 builders); no repo source; owner to mark OUT
+REQ-0883	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1208	governor directive to close a finished walker session; session lifecycle action, no repo source; owner to mark OUT
+REQ-0884	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1209	governor directive to leave a rolled-over coordinator idle; no code change by design; owner to mark OUT
