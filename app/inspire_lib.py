@@ -24912,10 +24912,8 @@ IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # the shell's app.yaml 
 IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": "".join(f"{name}\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)}  # D-C68-4: the plan carries what the writer installs
 
 def implement_app_requirements(text) -> str:
-    """requirements.txt as the App installs it: the lines the file holds, then each runtime package it does not name (C67-MVP-BUILD-FAIL)."""
-    lines = [line for line in str(text or "").splitlines() if line.strip()]
-    named = {re.split(r"[\s\[<>=!~;@]", line.strip(), 1)[0].lower().replace("_", "-") for line in lines}
-    return "\n".join(lines + [name for name in IMPLEMENT_APP_RUNTIME_PACKAGES if name not in named]) + "\n"
+    """requirements.txt as the App installs it: exactly the runtime packages, whatever the file held (D-C69-1, REQ-0852)."""
+    return IMPLEMENT_APP_DELTA_REQUIREMENTS["requirements.txt"]
 IMPLEMENT_LAKEBASE_PROJECT = "inspire-apps"
 IMPLEMENT_LAKEBASE_BRANCH = f"projects/{IMPLEMENT_LAKEBASE_PROJECT}/branches/production"
 IMPLEMENT_LAKEBASE_ENDPOINT = f"{IMPLEMENT_LAKEBASE_BRANCH}/endpoints/primary"
