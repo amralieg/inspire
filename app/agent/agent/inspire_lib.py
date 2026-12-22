@@ -13869,12 +13869,18 @@ def inspire_exit_text(headline, printed, limit=100000):
 
 
 INSPIRE_USE_CASE_SECONDS = 3600
+INSPIRE_USE_CASE_GRACE_SECONDS = 120
 
 
 def inspire_run_use_case(use_case, session, seconds=None):
     import threading as _inspire_threading
     limit = INSPIRE_USE_CASE_SECONDS if seconds is None else seconds
-    fired = []
+    fired, box = [], {}
+    def _inspire_work():
+        try:
+            box["outcome"] = use_case()
+        except BaseException as error:
+            box["error"] = error
     def _inspire_expire():
         fired.append(True)
         interrupt = getattr(session, "interruptAll", None)
@@ -13886,8 +13892,16 @@ def inspire_run_use_case(use_case, session, seconds=None):
     timer = _inspire_threading.Timer(limit, _inspire_expire)
     timer.daemon = True
     timer.start()
+    worker = _inspire_threading.Thread(target=_inspire_work, daemon=True)
     try:
-        return inspire_outcome_vocabulary(use_case())
+        worker.start()
+        worker.join(limit + INSPIRE_USE_CASE_GRACE_SECONDS)
+        if worker.is_alive():
+            fired.append(True)
+            raise TimeoutError("the use case did not stop after its session was interrupted")
+        if "error" in box:
+            raise box["error"]
+        return inspire_outcome_vocabulary(box["outcome"])
     except BaseException as error:
         if not fired:
             raise
