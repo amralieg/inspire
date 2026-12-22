@@ -39615,6 +39615,8 @@ class DatabricksInspire:
         parsed = getattr(self, "parsed_generation_instructions", {}) or {}
         saved = str((parsed.get("per_prompt_instructions") or {}).get(prompt_name, "") or "").strip()
         if saved.startswith("### "):
+            if USER_INSTRUCTIONS_HEADER not in saved:
+                saved = "### " + USER_INSTRUCTIONS_HEADER + "\n\n" + saved.split("\n", 1)[-1].lstrip("\n")
             return with_current_table_scope(saved)
         raw = str(getattr(self, "user_generation_instructions", "") or "").strip()
         lines = table_scope_directive_lines()
