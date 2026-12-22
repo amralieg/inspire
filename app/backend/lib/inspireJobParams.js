@@ -626,11 +626,21 @@ function agentNotebookFor({ jobType, operation } = {}) {
  *  one row of the Inspire Database (the notebook reads it back by inspire_params_ref); the rest, and 02_inspire_database, stay inline. */
 const PARAMS_BUDGET = 9000;
 const PARAMS_TABLE = '__inspire_launch_params';
+const PARAMS_LIMIT = 10000;
+function assertParamsFit(params) {
+  const total = Object.values(params || {}).reduce((n, v) => n + String(v ?? '').length, 0);
+  if (total > PARAMS_LIMIT) {
+    const err = new Error(`The run settings total ${total} characters and Databricks accepts at most ${PARAMS_LIMIT}. Shorten the longest instruction or list and start again.`);
+    err.statusCode = 400;
+    throw err;
+  }
+  return params;
+}
 async function spillLargeParams(params, execute, newRef = () => require('crypto').randomUUID()) {
   const size = (o) => JSON.stringify(o).length;
   if (size(params) <= PARAMS_BUDGET) return params;
   const table = quoted(params['02_inspire_database'], PARAMS_TABLE);
-  if (!table) return params;
+  if (!table) return assertParamsFit(params);
   const ref = newRef();
   const kept = { ...params, inspire_params_ref: ref };
   const spilled = {};
@@ -641,6 +651,7 @@ async function spillLargeParams(params, execute, newRef = () => require('crypto'
     delete kept[k];
   }
   await execute(`CREATE TABLE IF NOT EXISTS ${table} (ref STRING, params STRING, created_at TIMESTAMP)`);
+  assertParamsFit(kept);
   await execute(`INSERT INTO ${table} VALUES (:ref, :params, current_timestamp())`, [
     { name: 'ref', value: ref, type: 'STRING' },
     { name: 'params', value: JSON.stringify(spilled), type: 'STRING' },
@@ -650,6 +661,7 @@ async function spillLargeParams(params, execute, newRef = () => require('crypto'
 
 module.exports = {
   spillLargeParams,
+  assertParamsFit,
   AGENT_NOTEBOOKS,
   agentNotebookFor,
   isInspireDefaultNotebook,

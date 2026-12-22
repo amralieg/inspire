@@ -26,7 +26,7 @@ const { specVibeAsks } = require('../frontend/src/lib/vibeLimits.js');
 const { chosenTableScopes } = require('../frontend/src/lib/tableScope.js');
 const { HOSTED_NO_TOKEN } = require('./lib/hostedRun');
 const { ownServicePrincipalId } = require('./lib/inspireSpGrants');
-const { inspireJobEnvironmentChange, inspireJobEnvironmentWarning, inspireJobTestTagChange, inspireJobTestTagWarning, parseTableScopeText, withChosenTableScope, previewScopesOf } = require('./lib/inspireJobParams');
+const { inspireJobEnvironmentChange, inspireJobEnvironmentWarning, inspireJobTestTagChange, inspireJobTestTagWarning, parseTableScopeText, withChosenTableScope, previewScopesOf, assertParamsFit } = require('./lib/inspireJobParams');
 const R = require('./lib/reviewFigures');
 const { createCapabilityCheck } = require('./lib/capabilityCheck');
 const A = require('./lib/useCaseAlerts');
@@ -3970,6 +3970,7 @@ function registerImplementRoutes(app, deps) {
       const widgets = I.rerunWidgets(history);
       const overrides = I.rerunOverrides(req.body?.overrides);
       const notebookParams = I.rerunParams(widgets.map((w) => w.name), overrides);
+      assertParamsFit(notebookParams);
       const overrideIssues = I.widgetProblems(widgets, overrides);
       if (overrideIssues.length) throw I.badRequest(`widget values are out of range: ${overrideIssues.join('; ')}`);
       const useCase = await loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
