@@ -24,3 +24,4 @@ REQ-1292	CODED	27d72ad232713174a830a7eaee50a655d31bf142	app/scripts/merge_ready_
 REQ-1463	CODED	f6f3111ce31839bdb013efe937dcb72cb67a876e	app/scripts/heartbeat_check.py:5	flags coordinator with no live heartbeat cron
 REQ-BIG-01	CODED	8242c101017c325f914d248edba97e69fb8c860b	app/backend/lib/sqlStatements.js:156	Over-cap inline read reruns as EXTERNAL_LINKS; test fails on parent.
 SELFCHECK REQ-BIG-01 a,b,c,d=yes
+REQ-406	PRESENT	389370b466	app/frontend/src/components/PermissionRequired.jsx:133	app/frontend/test/ui/accessRequest.ui.test.mjs	FAIL-BEFORE not re-run here; test predates the fix in 389370b466	PASS-AFTER accessRequest.test.mjs 9/9, accessRequest.ui.test.mjs 10/10 at 072418b0f7	SELFCHECK REQ-406 a=not re-proven on parent,b=yes,c=no new commit (PRESENT),d=yes
