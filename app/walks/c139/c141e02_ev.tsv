@@ -1,16 +1,16 @@
-REQ-175	CODED	0dc0c7f5f	app/frontend/src/lib/useCaseFields.js:395	subtitle now carries the technique under the plain name
-REQ-207	CODED	904345a76	app/agent/agent/app_shell/web/src/agentView.js:87	agent chips always include Tell me what to do
-REQ-209	CODED	e99b9d5c8	app/frontend/src/lib/implementWizard.js:39	wizard output label reads Agentic App
-REQ-303	CODED	f9a85ff4a	app/frontend/src/lib/layout.js:7	Start page column capped at 768 px
-REQ-313	CODED	a408a85cf	app/agent/agent/app_shell/web/src/genieAsk.js:3	answer-table access refusal opens inline access dialog
-REQ-320	CODED	833d1b7b9	app/backend/lib/inspireImplement.js:2933	refused optional registry read degrades, journey continues
-REQ-340	CODED	fd5f84f50	app/backend/implementRoutes.js:93	implement statements tagged with encoded use case name
-REQ-350	CODED	535bfd233	app/agent/agent/app_shell/web/src/modes.js:12	rail drops the Agent section
-SELFCHECK REQ-175 a,b,c,d=yes
-SELFCHECK REQ-207 a,b,c,d=yes
-SELFCHECK REQ-209 a,b,c,d=yes
-SELFCHECK REQ-303 a,b,c,d=yes
-SELFCHECK REQ-313 a,b,c,d=yes
-SELFCHECK REQ-320 a,b,c,d=yes
-SELFCHECK REQ-340 a,b,c,d=yes
-SELFCHECK REQ-350 a,b,c,d=yes
+REQ-1106	CODED	6bc93268b5	app/scripts/live_walk/walk1106.mjs:16	Genie walk spec: one answer table, headers without prompt text
+REQ-1129	CODED	db3dc2c4c0	app/scripts/live_walk/walk1129.mjs:13	Walk row fails when run check is refused 403 in Discover
+REQ-1131	CODED	f38cfef8e4	app/scripts/dist_fresh_check.py:21	Premerge fails when committed dist predates its frontend source
+REQ-1147	CODED	699a40783e	app/scripts/live_walk/rowDeps.mjs:5	Rows needing an unfinished run are BLOCKED naming run and state
+REQ-1151	CODED	320146b270	app/scripts/live_walk/walk1151.mjs:4	Walk row fails when served shell is not the dev build asset
+REQ-1156	CODED	28752e33eb	app/scripts/grant_walk_identity.py:28	Prints App read grants on fixture schemas only
+REQ-1157	CODED	3d2faf1724	app/scripts/grant_walk_identity.py:33	Prints CAN_MANAGE warehouse grant for new MVP App principal
+REQ-1159	CODED	c34915047d	app/scripts/live_walk/mvpValueChecks.mjs:21	Value walk takes --value-sql and compares chip price
+SELFCHECK REQ-1106 a,b,c,d=yes
+SELFCHECK REQ-1129 a,b,c,d=yes
+SELFCHECK REQ-1131 a,b,c,d=yes
+SELFCHECK REQ-1147 a,b,c,d=yes
+SELFCHECK REQ-1151 a,b,c,d=yes
+SELFCHECK REQ-1156 a,b,c,d=yes
+SELFCHECK REQ-1157 a,b,c,d=yes
+SELFCHECK REQ-1159 a,b,c,d=yes
