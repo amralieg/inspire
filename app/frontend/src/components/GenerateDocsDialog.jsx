@@ -5,7 +5,7 @@ import { ColumnsPage, DocsHeader, DocumentsPage, IncludePage, LayoutPage, Layout
 import { infographicFor } from '../lib/docgen/infographicApi.js';
 import { defaultDocOptions, docPages, infographicPlanned, planFiles } from '../lib/docgen/docOptions.js';
 import { buildDocModel } from '../lib/docgen/docModel.js';
-import { infographicSvg } from '../lib/docgen/docSvg.js';
+import { infographicSvg, topWindow } from '../lib/docgen/docSvg.js';
 import { buildAgentModel } from '../lib/docgen/agentModel.js';
 import { DOC_STYLES, resolveTheme } from '../lib/docgen/docStyles.js';
 import { useDocsRun } from '../lib/docsRun.jsx';
@@ -42,13 +42,12 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   }, [pageId, businessName, useCases, values, summary, foundations, options, withInfographic]);
 
   // REQ-663: the thumbnail is the top of the infographic cut to a 4:3 window (width x 0.75), big enough to read, not the whole tall document.
-  const pageOne = (svg) => svg.replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) \d+"([^>]*?) height="\d+"/, (_, a, w, b) => `<svg ${a}viewBox="0 0 ${w} ${Math.round(w * 0.75)}"${b} height="${Math.round(w * 0.75)}"`);
   // REQ-526: one thumbnail per design drawn from the same model, theme mode and colour as the preview.
   const thumbs = useMemo(() => {
     if (pageId !== 'style') return {};
     const m = buildDocModel({ businessName, useCases, values, options });
     const views = buildAgentModel({ businessName, useCases, values, summary, foundations }).ranked;
-    return Object.fromEntries(DOC_STYLES.filter((s) => s.design).map((s) => [s.id, pageOne(infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views))]));
+    return Object.fromEntries(DOC_STYLES.filter((s) => s.design).map((s) => [s.id, topWindow(infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views))]));
   }, [pageId, businessName, useCases, values, summary, foundations, options]);
 
   const names = useCases.map((uc) => String(uc.Name || uc.name || uc.use_case || trackingIdOf(uc)));

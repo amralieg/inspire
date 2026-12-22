@@ -271,3 +271,8 @@ function briefUseCasePages(m, theme) {
     return `<svg ${NS} viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${esc(theme.font)}"${m.rtl ? ' direction="rtl"' : ''}>${defs(theme, `P${i}`)}${backdrop(theme, W, H, `P${i}`)}${body}</svg>`;
   });
 }
+
+export const topWindow = (svg) => String(svg).replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) (\d+)"([^>]*?) height="\d+"/, (_, a, w, h, b) => {
+  const cut = Math.min(Number(h), Math.round(Number(w) * 0.75));
+  return `<svg ${a}viewBox="0 0 ${w} ${cut}"${b} height="${cut}"`;
+});
