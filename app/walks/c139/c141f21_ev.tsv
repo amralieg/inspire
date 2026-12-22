@@ -1,12 +1,12 @@
-REQ-444	CODED	ea69f379c	frontend/src/lib/resultsView.js:15	shared link lands on its view in any letter case
-REQ-448	CODED	a381bdc72	backend/lib/valueTotals.js:132	unchecked-currency estimate no longer counted in totals
-REQ-449	CODED	0a9a59338	frontend/src/components/CalculateValueDialog.jsx:194	second Save while one runs is not sent
-REQ-450	CODED	79f1a0589	frontend/src/lib/slideRelease.js:1	slider commits on release, number held while dragging
-REQ-451	CODED	da0326c7b	frontend/src/lib/macroData.js:48	elasticity states what it is a multiple of
-REQ-452	BLOCKED-RUN	-	frontend/src/pages/ResultsPage.jsx:696	close path raises no banner in source; needs live screenshot repro
-REQ-453	CODED	3d8c7906c	frontend/src/lib/useCaseRename.js:5	renamed name cut to the width the box allows
-REQ-555	CODED	3d91a95a3	frontend/src/lib/docgen/xlsxDoc.js:22	over-long Excel link becomes a cell hyperlink
-REQ-556	CODED	c36b10bb6	scripts/check_app_managers.py:15	check flags managers besides owner and admins
-REQ-558	CODED	bd1dffa30	backend/lib/valueYearly.js:79	record count falls back to the period's days
-REQ-559	CODED	6d76cd52f	frontend/src/lib/docView.js:11	View in place decodes hexadecimal character references
-REQ-560	CODED	6a308fe3a	backend/lib/showcase.js:158	demo recorded by an older build is stale
+REQ-1378	CODED	00588bee2e2487932244a53cb85e46c8ff9184fd	scripts/check_walk_hygiene.py:13	flags a walk blocked on a change not on dev
+REQ-1382	CODED	ce68284d5e4f6affe6284750a3f4f94135b4fe60	scripts/check_walk_hygiene.py:19	flags a waiting walk that names no run
+REQ-1384	CODED	27de89227e08bd560d16dcc73ad19d8983fa1f5c	scripts/check_walk_hygiene.py:24	flags a GO relay with no cron or watchers
+REQ-1386	CODED	5511d1abb4be1e65c293fb3297b477c9049784b8	scripts/check_walk_hygiene.py:32	flags a finished walk that left its scratch App behind
+REQ-139	CODED	c65456d498b04bc0a5ae73a13db914a33c87cead	backend/lib/permissionError.js:102	failure answer no longer names an internal run table
+REQ-1390	CODED	e23fc13bdb691ec428fdd9702464275dcf1d6f76	scripts/check_walk_hygiene.py:37	flags a walk run stuck past its limit
+REQ-1391	CODED	86569091451fcb6a8fca776648730e9d795c999a	scripts/check_walk_hygiene.py:46	flags a walk row missing a viewport
+REQ-1393	CODED	762c7884c17b08ea9aabd34d6d0351b39b2f2f84	scripts/check_walk_hygiene.py:56	flags a finished walk with unwalked rows
+REQ-1398	CODED	9ad4a48b3e57f5c5b6b44d634fae522e06e562bc	scripts/check_walk_hygiene.py:61	flags an acceptance check changed without Opus ruling
+REQ-1405	CODED	9ff81d6a47a28123be6d5ced8eafe980f9bc2d94	backend/lib/inspireImplement.js:1155	MVP build with no App named gets App and Genie Agent
+REQ-1409	CODED	ea6199321025c8668ae919e49eddb819d80479b8	scripts/check_walk_hygiene.py:66	flags a walk installed from a non-dev-head build
+REQ-141	CODED	0a10bfc8f26c32c879ebddd522048666682d01d8	frontend/src/lib/moneyDefaults.js:14	closed-periods box keeps the number typed
