@@ -29,6 +29,10 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
 
 
+def offline_pip_args(wheels):
+    return ["--no-index", "--find-links", wheels] if wheels else []
+
+
 def drop_mentioning(root, files, module):
     """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
     requirements line, does not make a file unimportable)."""
@@ -291,7 +295,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
-        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + offline_pip_args(os.environ.get("INSPIRE_CI_WHEELS")) + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
         pcode, pout, psig = import_probe(root, "psycopg")
         print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
