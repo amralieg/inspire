@@ -1,12 +1,12 @@
-REQ-1456	CODED	4c1c4598d	app/scripts/ci_load_check.py:10	check flags profiles under four active CI runs; fail-first test
-REQ-1459	CODED	753a6c871	app/scripts/builder_coverage_check.py:12	check flags open feature or High rows with no builder; fail-first test
-REQ-1471	BLOCKED-RUN	-	app/scripts/serverless_ci_runner.py:99	deps_refusal already refuses npm suites on serverless; no further code possible
-REQ-1474	BLOCKED-RUN	-	app/scripts/serverless_ci.py:310	serverless gate with node bundle exists; remaining proof is a live run
-REQ-1480	CODED	ccb0f92ed	app/scripts/serverless_ci_runner.py:21	runner installs only packages the image lacks, so no repository call
-REQ-152	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Genie.jsx:517	Ask panel already stays on in agent mode; no code gap found
-REQ-1555	BLOCKED-RUN	-	app/frontend/src/components/monitor/StageDurationsDialog.jsx:18	busy-time sum ignoring gaps over IDLE_GAP_MS already implemented; no test added
-REQ-165	BLOCKED-RUN	-	app/frontend/src/lib/qualityBarWording.js:3	one wording builder exists, source-scan test guards pages
-REQ-196	CODED	4323377b9	app/frontend/public/load-recovery.js:12	reload once on asset load failure, then message with Reload
-REQ-201	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_agent.py:637	number scope explained in plain words; existing code, no new gap found
-REQ-206	BLOCKED-RUN	-	app/frontend/src/components/useModal.js:40	Escape closes the modal already; existing test covers it
-REQ-222	BLOCKED-RUN	-	app/agent/tests/unit/v146_lakebase_build_test.py:1059	test already stubs socket connect and DNS; hermetic
+REQ-1474	CODED	85961e547	app/scripts/premerge-check.sh:9	premerge check now submits serverless gate; test fails on parent
+REQ-152	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Genie.jsx:517	Ask stays on without space; 6 existing tests pass, planted old rule fails
+REQ-1471	BLOCKED-RUN	-	app/scripts/serverless_ci_runner.py:181	preflight refuses npm suites on serverless; ledger shows serverless run passed
+SKIP REQ-1456 Medium issue deferred D-G46-7 (coded 4c1c4598d)
+SKIP REQ-1459 Medium issue deferred D-G46-7 (coded 753a6c871)
+SKIP REQ-1480 Medium issue deferred D-G46-7 (coded ccb0f92ed)
+SKIP REQ-196 Medium issue deferred D-G46-7 (coded 4323377b9)
+SKIP REQ-165 Low issue deferred D-G46-7
+SKIP REQ-201 Medium issue deferred D-G46-7
+SKIP REQ-206 Medium issue deferred D-G46-7
+SKIP REQ-222 Low issue deferred D-G46-7
+SKIP REQ-1555 Medium issue deferred D-G46-7
