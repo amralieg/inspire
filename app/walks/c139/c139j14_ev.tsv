@@ -70,3 +70,9 @@ REQ-1088	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; d
 REQ-1090	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
 REQ-1091	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
 REQ-1097	BLOCKED-AMR	-	-	coordinator process row, no repo code can satisfy it; decision: close as process; amr-asks item number not assigned
+REQ-1551	CODED	553b52c739573dbf92f026133465669b15874830	app/frontend/src/lib/resultsView.js:11	Value Map tab link spellings value-map, value_map, map now resolve
+REQ-1554	CODED	1d8ad42956fb443cfb8115a3c01215e049ac2973	app/frontend/src/components/value/StepMacro.jsx:222	data-set page opens with one-line what-this-does
+REQ-171	CODED	c46c847716b2a6a9d30ed0f2c1821e0a973c81ea	app/frontend/src/components/UseCaseDetailBody.jsx:131	two filters on one column keep separate rows
+REQ-175	CODED	ed7dbbcb9841638430fa3cbe2d5cbf2f3cb4c50f	app/agent/agent/inspire_lib.py:5979	name under two words re-asked like over six
+REQ-180	CODED	324fe0f212596e1923a15feb9ec8ab65f299543a	app/backend/lib/dataManagement.js:106	gone catalog skipped and named, no information_schema error
+REQ-208	CODED	383790eb15b8d38d4a700c33d6c1e6376c105df7	app/frontend/src/lib/targetKpi.js:104	stake label never reads undefined, defaults to Value at stake
