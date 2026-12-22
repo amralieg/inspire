@@ -70,6 +70,10 @@ class T0949(unittest.TestCase):
         self.assertFalse(cc.sweep_due(t, t + datetime.timedelta(minutes=9)))
         self.assertTrue(cc.sweep_due(t, t + datetime.timedelta(minutes=10)))
 
+class T0950(unittest.TestCase):
+    def test_every_finding_needs_an_action(self):
+        self.assertEqual(cc.unacted_findings(["a:DONE", "b:BLOCKED"], {"a:DONE": "merged"}), ["b:BLOCKED"])
+
 
 if __name__ == "__main__":
     unittest.main()

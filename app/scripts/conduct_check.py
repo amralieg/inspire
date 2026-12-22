@@ -66,3 +66,7 @@ def sweep_violations(sweep):
 
 def sweep_due(last_sweep, now, every_min=10):
     return (now - last_sweep) >= datetime.timedelta(minutes=every_min)
+
+
+def unacted_findings(findings, actions):
+    return [f for f in findings if f not in actions]
