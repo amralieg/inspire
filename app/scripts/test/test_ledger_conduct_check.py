@@ -43,3 +43,8 @@ def test_req1286_flags_relay_row_without_receiving_coordinator():
     ok = "| REQ-9 | d | walkdevE report relayed to C85 (REQ-473) | DONE |"
     assert c.relay_without_coordinator(bad) == ["REQ-9"]
     assert c.relay_without_coordinator(ok) == []
+
+
+def test_req1160_waiting_report_left_open():
+    assert c.waiting_report_left_open("| REQ-9 | d | WAITING 1 | OPEN | c80 w (next) | e | a |") == ["REQ-9"]
+    assert c.waiting_report_left_open("| REQ-9 | d | WAITING 1 | BUILDING | c80 w (next) | e | a |") == []
