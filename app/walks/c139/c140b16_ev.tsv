@@ -97,3 +97,5 @@ REQ-060b	BLOCKED-AMR	-	app/docs/requirements/ledger.md:262	Amr ruled "ignore REQ
 REQ-093	BLOCKED-AMR	-	app/docs/requirements/ledger.md:295	the row text says SUPERSEDED by REQ-303 and REQ-304 (Start page width), which are themselves OPEN; the owner decides whether this row is closed as superseded or must own the Start page width
 REQ-368	BLOCKED-AMR	-	app/docs/requirements/ledger.md:630	decision record, no code owed; owner decides to mark OUT.
 REQ-384	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/backend/lib/dataManagement.js:77	existing code: SQL returns only matching columns; columnHits.js lists them flat; no new commit.
+REQ-428	BLOCKED-AMR	-	app/docs/requirements/ledger.md:716	release housekeeping, no source; owner confirms the latest mark and any prune past five.
+D-REL-1	BLOCKED-AMR	-	app/docs/requirements/ledger.md:718	decision record, no code owed; owner closes it as DECIDED.
