@@ -206,12 +206,14 @@ export function deliveredOutputs(latest) {
 const CARD_LINK_LABELS = { app: 'Open App', dashboard: 'Open Dashboard', genie_space: 'Open Genie Agent', alert: 'Open alert' };
 const CARD_LINK_ORDER = ['app', 'dashboard', 'genie_space', 'alert'];
 
-export function cardAssetLinks(latest) {
+export function cardAssetLinks(latest, notebookUrl = '') {
   if (!latest || typeof latest !== 'object') return [];
   const delivered = new Set(deliveredOutputs(latest));
-  return CARD_LINK_ORDER
+  const links = CARD_LINK_ORDER
     .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: String(latest[OUTPUT_URLS[id]] || '').trim() }))
     .filter((link) => delivered.has(link.id) && /^https:\/\//i.test(link.url));
+  const notebook = String(notebookUrl || '').trim();
+  return links.length && /^https:\/\//i.test(notebook) ? [...links, { id: 'notebook', label: 'Open notebook', url: notebook }] : links;
 }
 
 // REQ-323: a build submitted from this app, until the history read shows that version or newer. The store is module level, so it

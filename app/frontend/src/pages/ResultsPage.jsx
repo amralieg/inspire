@@ -1372,7 +1372,7 @@ export default function ResultsPage({
       onImplement: canImplement ? () => startImplement(uc) : undefined,
       onOpenMvp: onOpenImplement && tid && selectedSessionId ? () => onOpenImplement(String(selectedSessionId), tid) : undefined,
       notebookUrl: workspaceNotebookUrl(databricksHost, uc.notebook_path || ''),
-      assetLinks: tid ? cardAssetLinks(implementLatestById[tid] || null) : [],
+      assetLinks: tid ? cardAssetLinks(implementLatestById[tid] || null, workspaceNotebookUrl(databricksHost, uc.notebook_path || '')) : [],
       assetUseCaseId: tid || '',
       assetFlags: assetFlags && tid ? (assetFlags[tid] || {}) : null,
       isArchived: isArchivedUc(uc),
