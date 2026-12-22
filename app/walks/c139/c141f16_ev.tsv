@@ -1,6 +1,6 @@
-REQ-1357	CODED	7b0173059	app/scripts/live_report.py:3	Sweep line shows live over target and closed
-REQ-1366	CODED	a966d55e2	app/scripts/watcher_cover.py:2	Lists running runs lacking a watcher
-REQ-1370	CODED	c0b8ac302	app/scripts/trim_live.py:5	Picks excess builders to close down to target
-REQ-1371	CODED	619cba993	app/scripts/refill_plan.py:3	Close finished builders, dispatch up to target
-REQ-1377	CODED	19c8672cd	app/scripts/next_briefs.py:3	Picks undispatched briefs for free slots
-REQ-1379	CODED	941c919bd	app/scripts/handoff_check.py:2	Handoff OK only when counts match
+REQ-1179	CODED	4eb81638e	app/scripts/ledger_done_check.py:35	DONE live walk must name both viewports
+REQ-1200	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	Fix already in code; only a live walk can prove it
+REQ-1201	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	ALL PRIVILEGES excluded from READ METADATA; needs live walk
+REQ-1209	CODED	9c7dd3f5c	app/scripts/ledger_done_check.py:26	Flags DONE duplicates of non-DONE rows
+REQ-1218	CODED	98c94ca07	app/scripts/ledger_done_check.py:44	Flags DONE rows with no SHA, test or walk
+REQ-1225	CODED	81c3f69a4	app/scripts/decided_test_guard.py:15	Flags changed assertions in decided tests
