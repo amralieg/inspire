@@ -218,3 +218,4 @@ REQ-277	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green 
 REQ-279	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
 REQ-333	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
 REQ-348	BLOCKED-RUN	-	app/docs/requirements/ledger.md	ask is a full-suite green on final head; needs CI run, not allowed here
+REQ-191	PRESENT	e80ada8d6d	app/agent/agent/app_shell/server/shell_sql.py:1320 (callers shell_agent.py:1152, shell_sql.py:2480)	app/agent/tests/unit/rc2_fix_grouping_filter_test.py	mutation (drop "key not in listed" guard at shell_sql.py:1320): 6+ of 19 FAILED incl. test_req191_live_grouping_column_missing_from_the_decision_list_gets_no_column_filter	19 passed with the guard restored	SELFCHECK REQ-191 a,b,c,d=yes (a by mutation of the product path; parent already carries the fix)
