@@ -102,6 +102,12 @@ def violations(state):
             out.append(f"REQ-1311 report {r.get('name')} owes cleanup that is not listed")
     if any(r.get("status") == "done" for r in state.get("reports", [])) and state.get("free_slots", 0) > 0 and state.get("backlog", 0) > 0 and not state.get("refill_dispatched"):
         out.append("REQ-1312 builders finished, slots are free and work waits, but no refill was dispatched")
+    for c in state.get("coordinators", []):
+        if c.get("close_ordered") and c.get("state") != "closed":
+            out.append(f"REQ-1313 coordinator {c.get('name')} was ordered closed and is still open")
+    for m in state.get("merges", []):
+        if m.get("fast_forward") and not m.get("ci_reported"):
+            out.append(f"REQ-1313 merge {m.get('name')} was fast-forwarded without its CI result reported")
     return out
 
 

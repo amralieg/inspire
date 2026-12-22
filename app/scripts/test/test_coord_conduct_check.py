@@ -158,3 +158,9 @@ class CoordConductCheck(unittest.TestCase):
         base = {"reports": [dict(self.FULL)], "free_slots": 1, "backlog": 2}
         self.assertTrue(any("REQ-1312" in v for v in violations(base)))
         self.assertEqual(violations(dict(base, refill_dispatched=True)), [])
+
+    def test_req1313_ordered_close_happens_and_merge_ci_is_reported(self):
+        bad = {"coordinators": [{"name": "c", "close_ordered": True, "state": "live"}], "merges": [{"name": "m", "ci": "green", "opus_review": True, "fast_forward": True}]}
+        self.assertEqual(sum("REQ-1313" in v for v in violations(bad)), 2)
+        good = {"coordinators": [{"name": "c", "close_ordered": True, "state": "closed"}], "merges": [{"name": "m", "ci": "green", "opus_review": True, "fast_forward": True, "ci_reported": True}]}
+        self.assertEqual(violations(good), [])
