@@ -40,3 +40,4 @@ REQ-0867	BLOCKED	80fdf59b9e75cc045aa16f5067cc4b7ceac4beb3	n/a	n/a	n/a	n/a	BLOCKE
 REQ-0869	BLOCKED	cf914d32404f10393abe30f2d682a6a765dfb26e	n/a	n/a	n/a	n/a	BLOCKED REQ-0869: asks for a CI failure count; CI is out of scope for this builder and no product code
 REQ-0870	BLOCKED	5016340f036254f74a2d05121e63d6679f8e365a	n/a	n/a	n/a	n/a	BLOCKED REQ-0870: live walks on a workspace; walks are out of scope for this builder
 REQ-0906	BLOCKED	b36a2a0d5592783965ed56e1bf6fb6f433f0a1a0	n/a	n/a	n/a	n/a	BLOCKED REQ-0906: coordinator wake-up note; no product ask
+REQ-0907	BLOCKED	59de221c66e83f61d9c1bf761cf860184f3241a4	n/a	n/a	n/a	n/a	BLOCKED REQ-0907: session rollover note, already DONE in ledger; no product code
