@@ -69,3 +69,20 @@ def test_a_stored_range_missing_one_date_filter_falls_back_to_the_scan(tmp_path)
     s, sp_ws, _user_ws, _made = shell(tmp_path, pages=[dict(page, default_range=RUN_DATE)])
     call(s, "GET", "defaults", query={"page": PAGE["id"]})
     assert len(_bounds_sql(sp_ws.sql)) == 1, "a partly stored range is never used: the scan reads every date filter"
+
+
+def test_the_background_refresh_feeds_the_next_first_load_when_the_table_dates_moved_past_the_stored_range(tmp_path):
+    s, sp_ws, _user_ws, _made = shell(tmp_path, pages=[_page_with({"run_date": {"low": "2024-01-05", "high": "2025-06-30"}})])
+    scheduled = []
+    s.prefetch = lambda *jobs: scheduled.extend(jobs)
+    _status, first = call(s, "GET", "defaults", query={"page": PAGE["id"]})
+    assert first["range"]["run_date"]["to"] == "2025-06-30" and _bounds_sql(sp_ws.sql) == []
+    for job in scheduled:
+        job()
+    scheduled.clear()
+    _status, second = call(s, "GET", "defaults", query={"page": PAGE["id"]})
+    assert second["range"]["run_date"] == {"preset": "12m", "from": "2025-11-01", "to": "2026-10-15"}
+    assert len(_bounds_sql(sp_ws.sql)) == 1, "the next load used the refreshed bounds without a scan of its own"
+    _status, bar = call(s, "GET", "filters", query={"page": PAGE["id"]})
+    run_date = next(f for f in bar["filters"] if f["id"] == "run_date")
+    assert (run_date["low"], run_date["high"]) == ("2024-01-05", "2026-10-15")
