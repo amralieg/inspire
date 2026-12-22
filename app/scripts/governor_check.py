@@ -150,3 +150,17 @@ def burn_pause_violations(beat, cap=16.0):
         return []
     paused = beat.get("paused")
     return [] if paused in beat.get("builder_ids", []) else [f"burn {beat['burn']} over ${cap}/h and no builder named as paused"]
+
+
+def triage_violations(failures, triage):
+    by_run = {t["run"]: t for t in triage}
+    out = []
+    for f in failures:
+        t = by_run.get(f)
+        if t is None or not (t.get("fix") or t.get("defect")):
+            out.append(f"{f}: no fix or filed defect")
+        elif t.get("rerun") and not t.get("fix"):
+            out.append(f"{f}: rerun without a fix")
+        if t is not None and t.get("model") != "haiku":
+            out.append(f"{f}: triage not done by a haiku scout")
+    return out
