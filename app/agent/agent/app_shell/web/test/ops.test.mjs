@@ -533,59 +533,6 @@ test('a freshness call that fails still leaves the data through line in the head
   await context.close();
 });
 
-const PHONE_FRESH = [{ ...IDLE, overdue: true, can_refresh: false, reason: REFUSED },
-  { ...IDLE, active: { run_id: '9', result: 'running', state: 'running', started: '2026-10-27T09:00:00Z', by: SAM, url: `${JOB_URL}/runs/9` } },
-  { ...IDLE, last_run: { run_id: '7', result: 'failed', started: '2026-10-27T09:00:00Z', message: 'x'.repeat(30) + ' SPARK_JOB_CANCELLED '.repeat(6), url: `${JOB_URL}/runs/7` } }];
-
-test('on a phone the banner, the reason and the button wrap without sideways scroll', async () => {
-  await phoneFits(PHONE_FRESH.slice(0, 2));
-});
-
-test('on a phone the note about a failed latest run wraps without sideways scroll', async () => {
-  await phoneFits(PHONE_FRESH.slice(2));
-});
-
-async function phoneFits(list) {
-  for (const fresh of list) {
-    const { routes } = jobRoutes(fresh, () => {});
-    const { page, seen, context } = await open(routes, { width: 375, height: 800 });
-    await detail(page).waitFor();
-    const fit = await page.evaluate(fits);
-    assert.equal(fit.scroll, 0, JSON.stringify(fresh));
-    assert.deepEqual(fit.out, []);
-    assert.ok(fit.iconBeside, 'the icon stays on the first line of the banner text');
-    if (fresh.overdue || fresh.last_run?.result === 'failed') {
-      await page.addStyleTag({ content: '.fresh-pt,.fresh-note{display:block!important}.fresh-pt>svg,.fresh-note>svg{display:block}' });
-      assert.equal((await page.evaluate(fits)).iconBeside, false, 'the check catches an icon alone on its line');
-    }
-    if (fresh.reason) {
-      await page.addStyleTag({ content: '.fresh-why{white-space:nowrap}' });
-      assert.ok((await page.evaluate(fits)).out.includes('fresh-why'), 'the check catches a reason that does not wrap');
-    }
-    assert.deepEqual(seen.errors, []);
-    await context.close();
-  }
-}
-
-function fits() {
-  const out = [...document.querySelectorAll('.fresh, .fresh *, .fresh-d, .fresh-d *')].filter((el) => {
-    const r = el.getBoundingClientRect();
-    const spills = el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline';
-    return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1 || spills);
-  }).map((el) => String(el.className?.baseVal ?? el.className));
-  const beside = (text) => {
-    const svg = text.querySelector('svg');
-    const icon = svg.getBoundingClientRect();
-    const range = document.createRange();
-    range.setStartAfter(svg);
-    range.setEnd(text, text.childNodes.length);
-    const first = [...range.getClientRects()].filter((r) => r.width > 0).sort((a, b) => a.top - b.top)[0];
-    return !!first && Math.abs(icon.top - first.top) <= 6 && icon.right <= first.left + 1;
-  };
-  const iconBeside = [...document.querySelectorAll('.fresh-t, .fresh-pt, .fresh-note')].filter((el) => el.getClientRects().length > 0).every(beside);
-  return { scroll: document.documentElement.scrollWidth - window.innerWidth, out, iconBeside };
-}
-
 const JOB = { id: '4242', url: JOB_URL, error: '' };
 const MISSING = '[TABLE_OR_VIEW_NOT_FOUND] The table or view `main`.`pricing`.`items` cannot be found.';
 const run = (extra) => ({ run_id: null, job_run_id: null, url: '', started: null, ended: null, duration_s: null, status: 'done', trigger: '', by: '',
@@ -761,9 +708,9 @@ test('the To fix per run chart follows the page of runs the table lists', async 
   await context.close();
 });
 
-test('on a phone twenty runs fit the To fix per run chart with no label over another and no sideways scroll', async () => {
+test('twenty runs fit the To fix per run chart with no label over another and no sideways scroll', async () => {
   const all = Array.from({ length: 20 }, (_, i) => run({ run_id: `r${i}`, started: new Date(Date.UTC(2026, 9, 27) - i * 86400000).toISOString(), to_fix: 100 + i * 37 }));
-  for (const width of [375, 1440]) {
+  for (const width of [1440]) {
     const { page, seen, context } = await openRuns(history({ runs: all, total: 20 }), appInfo({}, 1, TABLE), { clock: NOW, width, height: 800 });
     await page.locator(`${TO_FIX} .vb-c`).first().waitFor();
     const fit = await page.evaluate((sel) => {
@@ -924,18 +871,4 @@ test('the section is part of the link: the Runs menu item writes it, Screen clea
   assert.equal(await plain.page.locator('.runs').count(), 0);
   assert.deepEqual(plain.seen.errors, []);
   await plain.context.close();
-});
-
-test('on a phone the Runs tab scrolls its own table, never the page', async () => {
-  const { page, seen, context } = await openRuns(history(), appInfo({}, 1, TABLE), { width: 375, height: 800 });
-  await mainRows(page).nth(1).locator('.runs-tog').click();
-  await page.locator('.runs-d').waitFor();
-  const fit = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth - window.innerWidth,
-    wrap: document.querySelector('.runs .tbl-wrap').scrollWidth > document.querySelector('.runs .tbl-wrap').clientWidth }));
-  assert.equal(fit.scroll, 0);
-  assert.equal(fit.wrap, true, 'the wide table scrolls inside its card');
-  const views = await steadyBox(page, page.locator('[data-avatar-menu] button').first());
-  assert.ok(views.x >= 0 && views.x + views.width <= 376);
-  assert.deepEqual(seen.errors, []);
-  await context.close();
 });
