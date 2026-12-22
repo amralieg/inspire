@@ -219,3 +219,4 @@ REQ-0977	BLOCKED	f88897f1dd	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep duty (le
 REQ-1022	BLOCKED	fe4ba20847	-	-	-	-	BLOCKED: coordinator SELFWAKE scout sweep duty (ledger DONE); an operational duty, no product code
 REQ-1026	BLOCKED	5c130510d2	-	-	-	-	BLOCKED: governor deadline on a coordinator walk report (walk800c); a coordinator duty and a live walk, no product code, walks barred by brief
 REQ-1057	BLOCKED	77c43f38b1	-	-	-	-	BLOCKED: coordinator SELFWAKE scout sweep duty; an operational duty, no product code
+REQ-1087	BLOCKED	7d94642825	-	-	-	-	BLOCKED: governor relay to the coordinator (merge DONE builders, refill 14 slots); coordinator duty, no product code
