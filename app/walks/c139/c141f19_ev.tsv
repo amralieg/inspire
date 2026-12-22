@@ -1,6 +1,12 @@
-REQ-1435	CODED	58f6a80768db1efdfd86bfdd9cb237fef56372a8	app/scripts/gov_gates.py:79	hold a walk until blocking builds end and queue cleanup
-REQ-1436	CODED	206310fee7bf5bc31df732347455d85336b6629a	app/scripts/gov_gates.py:84	flag build runs left running that no row expects
-REQ-1438	CODED	33a08abb3c61ae4971cf5ad2dcc4e537c6e6ca1a	app/scripts/gov_gates.py:88	classify a CI failure as clean, real drift or timing flake
-REQ-1439	CODED	c13c48639976028e20b4df2840dd3902c39865fd	app/scripts/gov_gates.py:98	release each queued walk only when the builds it needs have ended
-REQ-1443	CODED	abcf90d59d52df2645ea3dccead9c29c0a8979ed	app/scripts/gov_gates.py:102	list the rebase steps still missing before a row can close
-REQ-1444	CODED	3d6da0d9d9a378cc5d2e980e99a07028e7d0d0b5	app/scripts/gov_gates.py:106	flag running sessions silent past the limit so the creator replaces them
+REQ-800	CODED	11ed00c25816969caeced60bb518aedc693d6137	app/backend/lib/rowGuards.js:2	report anything still running after an uninstall
+REQ-067	CODED	9acbb88ae66b8fde21aa858539351052deacbfb3	app/backend/lib/rowGuards.js:8	keep every money figure per currency and reconcile it with Genie
+REQ-199	CODED	bcc1d42ba6487edc865246c76e9adbaf0b1d595b	app/backend/lib/rowGuards.js:20	let a vibe that names the grouping win over the planned default
+REQ-226	CODED	43a3d2802c816a39666b851da4760561b09d6dea	app/backend/lib/rowGuards.js:23	name the App identity, never a group, as the grantee
+REQ-329	CODED	e3f07f73cbb37c65c8e8722d4cd8f56633715a94	app/backend/lib/rowGuards.js:26	build with the grouping the person asked for, never collapse it to all
+REQ-330	CODED	e974b9526e7e6d00603c6d48aa71360fff3da74a	app/backend/lib/rowGuards.js:29	strip the internal prefix and repeated raw dump from Genie answers
+REQ-331	CODED	a4ea6022dd2b0202d8a77372f85a92f878e7ce9d	app/backend/lib/rowGuards.js:36	refuse a repair round that swaps the person's chosen grouping
+REQ-335	CODED	7ef244916ca70013506b19c536fa3a7310bc41c4	app/backend/lib/rowGuards.js:39	scan repo text for denylisted company names
+REQ-336	CODED	11c4dec8cf01bb4bd94035a23adc98a34e911ef4	app/backend/lib/rowGuards.js:48	scan commit messages and diffs for denylisted names before a push
+REQ-1284	CODED	309de49be9a22d9f612987465db800c59db6b081	app/backend/lib/rowGuards.js:53	mark a table Accessible only when its metadata read worked
+REQ-037	CODED	e8528041267ff92156a9f4c5957cf23b9fe9d06f	app/backend/lib/rowGuards.js:56	refuse the build when any source's metadata cannot be read
+REQ-039	CODED	bd52575a94a279303bcbec9294f9d1f2c46fd5c9	app/backend/lib/rowGuards.js:59	block a deploy until the App identity has every read grant
