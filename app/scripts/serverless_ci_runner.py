@@ -98,7 +98,6 @@ NODE_BUNDLE = "node_bundle.tgz"  # REQ-1474: beside the snapshot; node/node (aar
 
 
 def install_deps(snapshot, work, root, runner=None):
-    """REQ-1480: install PIP_DEPS from the shipped wheels with --no-index when the submitter bundled them; else from the package repository."""
     runner = runner or run
     bundle = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE)
     if not os.path.exists(bundle):
