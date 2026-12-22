@@ -2403,6 +2403,8 @@ class Agent:
             if not job["selected"]:
                 raise ValueError("name the records by record_keys: no record is on screen")
             keys = [job["selected"]]
+        if isinstance(keys, str) and keys.strip():
+            keys = [keys]
         if not isinstance(keys, list) or not 1 <= len(keys) <= OFFER_ROWS:
             raise ValueError(f"record_keys takes 1 to {OFFER_ROWS} keys")
         keys = list(dict.fromkeys(record_key_of(k) for k in keys))
