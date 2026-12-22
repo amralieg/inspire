@@ -50,3 +50,4 @@ REQ-1219	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator session-rollover conduc
 REQ-1251	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor refill-builders conduct directive, no product code path; a,b,c,d=n/a
 REQ-1258	BLOCKED	-	-	-	-	-	BLOCKED: ask is a heartbeat/refill cron conduct task, no product code path; a,b,c,d=n/a
 REQ-1289	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor close-idle/refill conduct directive, no product code path; a,b,c,d=n/a
+REQ-1292	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor refill/merge-timing conduct directive, no product code path; a,b,c,d=n/a
