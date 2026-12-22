@@ -84,3 +84,5 @@ D-SL-11	BLOCKED-AMR	-	app/backend/implementRoutes.js:799	Decision row, built und
 D-SL-13	BLOCKED-AMR	-	-	Decision row, built under REQ-420 (DONE); cap change is process; Amr to mark DECIDED
 REQ-504	CODED	4d0fe7b75	app/frontend/src/components/results/ResultsNav.jsx:30	Results tabs centred at page top via mx-auto and justify-center
 REQ-505	CODED	4d0fe7b75	app/frontend/src/components/ValueTotalsPanel.jsx:202	Run value renders as a solid red box with white value text
+REQ-601	CODED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:110	Excluded list with Select all control, carried by REQ-637 which supersedes this row
+REQ-602	CODED	f59dd4ae4	app/frontend/src/components/startWizard/DomainsStep.jsx:226	Domains wait shows a done-of-total progress bar, no takes-a-minute hint
