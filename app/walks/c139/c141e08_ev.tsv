@@ -75,3 +75,15 @@ REQ-1070	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_
 REQ-1072	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
 REQ-1074	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
 REQ-1075	CODED	6fb8273a362603575a7e95992e2a69c03f204aa1	app/scripts/coordinator_conduct_check.py:22	check flags unacted or paused sweep builders
+REQ-1382	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
+REQ-1384	CODED	02e78ac7a	app/scripts/coordinator_conduct_check.py:26	live check flags builder count short of target
+REQ-1386	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
+REQ-1390	CODED	15732fa3b	app/scripts/coordinator_conduct_check.py:37	runs check flags a run live past limit with no cancel
+REQ-1391	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
+REQ-1393	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
+REQ-1398	CODED	dfad8bb64	app/scripts/coordinator_conduct_check.py:33	checks flags a changed acceptance check with no ruling id
+REQ-1405	CODED	abcdb8401	app/frontend/src/lib/implementWizard.js:41	withFixedApp now adds App and Genie when outputs are absent
+REQ-1409	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
+REQ-1411	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
+REQ-1420	CODED	02e78ac7a	app/scripts/coordinator_conduct_check.py:26	live check flags a refill reply short of LIVE n/14
+REQ-1430	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:20	serverless installs no npm; frontend npm ci needs a real run
