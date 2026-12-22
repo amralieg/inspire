@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -94,3 +94,14 @@ class Builders(unittest.TestCase):
 
     def test_the_target_count_passes(self):
         self.assertEqual(builder_count_violations({'live_builders': 6}), [])
+
+
+class Features(unittest.TestCase):
+    def test_too_few_closed_with_no_reason_is_flagged(self):
+        s = {'now': '2026-12-14T16:31Z', 'features_due': '2026-12-14T16:30Z', 'features_closed': 1}
+        self.assertEqual(len(features_closed_violations(s)), 1)
+
+    def test_enough_closed_or_a_reason_passes(self):
+        s = {'now': '2026-12-14T16:31Z', 'features_due': '2026-12-14T16:30Z', 'features_closed': 2}
+        self.assertEqual(features_closed_violations(s), [])
+        self.assertEqual(features_closed_violations({**s, 'features_closed': 0, 'reason_recorded': True}), [])

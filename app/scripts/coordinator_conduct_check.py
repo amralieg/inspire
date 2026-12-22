@@ -85,6 +85,13 @@ def builder_count_violations(state):
     return [] if live == target else [f"{live} live builders, target {target}"]
 
 
+def features_closed_violations(state):
+    need = state.get('features_required', 2)
+    if state.get('now', '') < state.get('features_due', '') or state.get('features_closed', 0) >= need or state.get('reason_recorded'):
+        return []
+    return [f"{state.get('features_closed', 0)} of {need} features closed by {state.get('features_due')}, no reason recorded"]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -120,6 +127,8 @@ def main(argv=None):
         bad += [f'REQ-0991 REQ-1000 {v}' for v in escalation_missing(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1001 {v}' for v in builder_count_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1002 {v}' for v in features_closed_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
