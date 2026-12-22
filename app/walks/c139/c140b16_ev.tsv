@@ -188,3 +188,4 @@ REQ-423	BLOCKED-RUN	-	app/backend/lib/modelAccess.js:1	builder found existing co
 REQ-428	CODED	bcbbdbee6e	app/scripts/release_latest_check.py:6	check script plus fail-first pytest, 2 passed
 D-REL-1	CODED	2e1ec125f9	app/scripts/release_prune_check.py:7	check script plus fail-first pytest, 2 passed
 REQ-432	CODED	1a578e4a2d	app/frontend/src/components/ValueBox.jsx:1	estimated line visible; extrapolation clause and caller unconfirmed
+D-1935	PRESENT	592b27df6a	app/backend/lib/implementNeeds.js:18 + app/agent/agent/inspire_lib.py:32497 (callers inspireImplement.js:3645, inspire_lib.py:71567)	app/agent/tests/unit/d1935_source_needs_compare_test.py	parent has no compare test; with backend READ METADATA level planted as schema the test FAILS (1 failed)	1 passed on unmodified tree	SELFCHECK D-1935 a=no(code already unified and equal on parent, so the new test cannot fail on parent; mutation-proved),b=yes,c=yes,d=yes
