@@ -66,3 +66,9 @@ REQ-428	CODED	c0d8c44df	app/scripts/release_prune.py:8	prune plan empty at five 
 D-REL-1	CODED	c0d8c44df	app/scripts/release_prune.py:8	delete only when more than five releases
 D-SL-14	CODED	d18c8fc50	app/agent/agent/app_shell/server/shell_core.py:2430	inside pages read as App service principal
 REQ-432	CODED	d8719c206	app/backend/lib/groupingProfile.js:276	Calculate estimate SQL scales sample to all records
+REQ-1228	CODED	8fc70d741	app/agent/agent/app_shell/server/shell_core.py:3127	app info sibling read guarded, answers 200 not 500
+REQ-1229	CODED	b4552de1f	app/agent/agent/app_shell/server/shell_core.py:3236	MVP App listed sources used, no 403
+REQ-1234	CODED	cfd6e555e	app/frontend/src/lib/apiClient.js:70	Start wizard reopens after reload
+REQ-1317	CODED	00de60308	app/frontend/src/lib/valueModel.js:15	records counted unknown is null, never 0
+REQ-1319	CODED	de113fe36	app/backend/lib/grantScope.js:21	read grants collapse to schema level
+REQ-1333	CODED	038f4b428	app/installer/inspire_setup.py:2260	refused grant stops install, prints GRANT for owner
