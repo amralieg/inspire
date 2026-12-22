@@ -282,6 +282,9 @@ export function storageChecking(spec, offer) {
   return appStorageOf(spec, offer).checking === true;
 }
 
+export const lakebaseOfferFor = (apiFetch, tables) => apiFetch(`/api/inspire/implement/lakebase?catalog_check=1&tables=${encodeURIComponent(tables)}`, { raise: false })
+  .catch((e) => ({ state: 'unknown', detail: e.message }));
+
 export const LAKEBASE_BUILD_WAIT = 'Checking whether Lakebase is available';
 
 export function specWithBackend(spec, offer) {
