@@ -10,3 +10,15 @@ REQ-250	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:33284	implement_use_case
 REQ-251	CODED	b596794b31	app/agent/agent/inspire_lib.py:21881	three-pass repair of placeholder widget defaults and bound references; pinned by req251_placeholder_bound_test.py
 REQ-253	CODED	a0702cbcb0	app/agent/agent/app_shell/server/shell_core.py:2099	mine_today counts only the viewer's own fixes today (v168 group); v161 and v169 groups pass on dev via req253_suite_reds_test.py
 REQ-263	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21862	implement_placeholder_default returns Whole data (all) for the grouping widget, so the placeholder never reaches a run; pinned by p73_placeholder_default_test.py
+REQ-501	BLOCKED-RUN	06d928b52f	app/installer/inspire_setup.py:788	needs a v1.6.0 online install and Discover+Generate run on a workspace with Unity AI Gateway enforcement; this is the gateway route probe code that install exercises
+REQ-502	CODED	71dab15a4d	app/installer/inspire_setup.py:2278	installer PATCHes the App ACL so the users group gets CAN_USE; pinned by app/backend/test/inspireSetup.test.js REQ-502 case
+REQ-503	CODED	fd386302c2	app/frontend/src/components/GenerateDocsDialog.jsx:22	Generate docs wizard dialog (documents, layout, include, style, Excel columns, review)
+REQ-504	CODED	fd386302c2	app/frontend/src/components/results/ResultsNav.jsx:13	ResultsTabs centred at the top (justify-center); generated docs saved by implementRoutes docs/save route
+REQ-505	CODED	23a1218c02	app/frontend/src/components/RunMetrics.jsx:12	every run shows score blue, value red, saved green boxes in fixed columns
+REQ-507	CODED	cfb8e10522	app/backend/implementRoutes.js:3234	records-found step before any money, with the plain-English filter and value scope routes; macro sources in app/backend/macroRoutes.js
+REQ-511	CODED	714c6b914d	app/frontend/src/components/monitor/MonitorHero.jsx:5	chosen Monitor C design for the runs page; Review design in components/results/ReviewReader.jsx and UseCaseRow.jsx
+REQ-512	CODED	4ceb42a4fe	app/frontend/src/components/results/UseCaseRow.jsx:18	Review row carries Build MVP, Generate docs and value box actions; bulk bar in components/ValueBulkBar.jsx:1
+REQ-512c	CODED	9715b58926	app/frontend/src/components/results/UseCaseRow.jsx:92	bigger use case name (NAME_TEXT_CLASS) with the score and value boxes in their own right-hand grid columns
+REQ-512e	CODED	4ceb42a4fe	app/frontend/src/components/results/UseCaseRow.jsx:20	ROW_GRID has no Domain or MVP column; Build MVP over Strategy Docs columns in their place
+REQ-513	CODED	a0702cbcb0	app/frontend/src/App.jsx:454	Amr chose keep current Start page: one LaunchPage mount, no variant; pinned by app/frontend/test/req513KeepCurrentStart.test.mjs; wireframe files are not tracked in this repo
+REQ-514	CODED	a08829e93c	app/frontend/src/lib/implementWizard.js:38	MVP is the App with Genie always built; only Dashboard and Alert are options
