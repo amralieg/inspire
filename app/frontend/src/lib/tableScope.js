@@ -23,7 +23,7 @@ export function normalizeTableScope(entry) {
   const rows = (Array.isArray(raw.rows) ? raw.rows : []).filter((row) => row && typeof row === 'object').map((row) => ({
     column: text(row.column),
     op: text(row.op).toLowerCase(),
-    values: (Array.isArray(row.values) ? row.values : []).map(text),
+    values: (Array.isArray(row.values) ? row.values : ['string', 'number'].includes(typeof row.values) ? [row.values] : []).map(text),
     ...(row.group === true ? { group: true } : {}),
   }));
   return { columns, rows };

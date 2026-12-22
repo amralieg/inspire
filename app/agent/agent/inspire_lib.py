@@ -5140,7 +5140,8 @@ def parse_table_scopes(text, view_database="", view_tag="") -> dict:
             label = f"Table Scope for {table_name}, filter {index}"
             column = str((row or {}).get("column") or "").strip()
             op = str((row or {}).get("op") or "").strip().lower()
-            values = [str(v).strip() for v in (row or {}).get("values") or []]
+            raw = (row or {}).get("values")
+            values = [str(v).strip() for v in ([raw] if isinstance(raw, (str, int, float)) and not isinstance(raw, bool) else raw or [])]
             if not column:
                 raise ValueError(f"{label} needs a column")
             if op not in TABLE_SCOPE_OP_VALUES:
