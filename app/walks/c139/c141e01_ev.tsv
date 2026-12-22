@@ -128,3 +128,15 @@ REQ-1264	OPEN	-	-	governor beat rule; enforcement script not built
 REQ-1265	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walk634.mjs:1	install and build runs pending; walk script exists
 REQ-1290	BLOCKED-RUN	-	-	MVP run and App deletes are live steps; no code change
 REQ-1295	BLOCKED-RUN	-	-	cleanup deletes denied by safety check; live action only
+REQ-175	OPEN	-	-	name-simplicity gate not confirmed end to end; not built
+REQ-207	OPEN	-	-	Agent side link with chips not confirmed; not built
+REQ-208	CODED	e80ada8d6d	app/agent/agent/app_shell/web/src/agentBlocks.js:74	value-at-stake formatter; rename clause unverified, weak cite
+REQ-209	OPEN	-	-	parked by owner decision per ledger; rename not built
+REQ-313	CODED	e80ada8d6d	app/frontend/src/components/PermissionRequired.jsx:19	Request for Access destinations read once; advanced clause unverified
+REQ-368	OPEN	-	-	ledger says superseded; not built
+REQ-373	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:7088	joined_dataset_plan loads joined tables once; call site unchecked
+REQ-391	CODED	5023844ca7	app/frontend/src/lib/implementWizard.js:361	Classic UI is the default start experience
+REQ-400	CODED	0e9fab44bf	app/agent/agent/app_shell/server/shell_core.py:1392	explanation states spread and z-score against population
+REQ-406	CODED	e80ada8d6d	app/frontend/src/components/PermissionRequired.jsx:60	requestAccess handler opens the access request
+REQ-407	CODED	11efd99c6e	app/frontend/src/components/PermissionRequired.jsx:133	copy-permission button; weak cite
+REQ-410	OPEN	-	-	ledger says ignored by owner; patch notebook not built
