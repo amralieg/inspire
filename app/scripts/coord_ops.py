@@ -79,3 +79,7 @@ def sweep_model_problem(model):
 
 def pause_problem(state_text):
     return ["session paused"] if "paused" in state_text.lower() else []
+
+
+def sweep_unacted_stalls(stalled, acted):
+    return [n for n in stalled if n not in acted]
