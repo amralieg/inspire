@@ -58,3 +58,7 @@ REQ-1312	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no p
 REQ-1315	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
 REQ-1320	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
 REQ-1311	BLOCKED-AMR	-	-	ledger state is OPEN, not DONE: relay of a walk finding; the product defect is tracked as REQ-1234; owner decides whether this relay row closes with REQ-1234
+REQ-1109	BLOCKED-AMR	-	-	ledger state OPEN: governor relaunch and ETA checkpoint (coordinator process, no product code); owner decides the close
+REQ-1113	BLOCKED-RUN	-	-	walk report row; a signed-in docs walk of the table picker (W05_links) must run on an installed build; no source line identified, not guessed
+REQ-1117	BLOCKED-AMR	-	-	ledger says not a code bug (walk App SP lacked READ METADATA; duplicate of REQ-1116); owner confirms closed as a setup row
+REQ-1128	BLOCKED-AMR	-	-	walker wait-state relay, ledger says SUPERSEDED; owner decides the final state
