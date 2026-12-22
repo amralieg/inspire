@@ -50,3 +50,5 @@ REQ-363	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/componen
 REQ-364	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/pages/LaunchPage.jsx:1067	Run opens the save-as-business-profile dialog before starting
 REQ-424	CODED	900459de862531387693499468a52d0757153a24	app/installer/inspire_setup.py:494	Install ends red with the App's admin steps when no chat model answers
 REQ-427	CODED	900459de862531387693499468a52d0757153a24	app/backend/lib/useCaseAssets.js:15	Each use case reports App, Dashboard, Lakebase, Genie flags; DBU half dropped by REQ-459
+REQ-511	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/monitor/MonitorHero.jsx:7	Runs page built to chosen Monitor C design; Review page not checked
+REQ-512	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/ValueBulkBar.jsx:12	Selecting rows shows bulk Build MVP, Calculate value, docs actions; row actions elsewhere
