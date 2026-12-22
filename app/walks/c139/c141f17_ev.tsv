@@ -10,3 +10,4 @@ REQ-1351	CODED	4e5f62bcfcd90ccc6f5fed946d18cefbea60b876	app/scripts/governor_che
 REQ-1352	CODED	fe1111de7e590ba467058c8fe2a4ff607b410190	app/scripts/governor_check.py:490	check function run_check_violations with fail-first test
 REQ-1353	CODED	379416973d8f1d092ef4a9419354eb2986e50097	app/scripts/governor_check.py:499	check function heartbeat_refill_live_violations with fail-first test
 REQ-1354	CODED	41fd26e92fb33444cb8663f602d9c4ace97613db	app/scripts/governor_check.py:508	check function status_file_fresh_violations with fail-first test
+RUNNER	CODED	0bc16d89344b4728f76a7ddb729b0139401ff558	app/scripts/governor_check.py:530	main() calls every check from a state file; fail-first test
