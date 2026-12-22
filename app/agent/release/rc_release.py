@@ -170,6 +170,16 @@ def prune_dry(key):
             shutil.rmtree(W22 / name)
 
 
+RELEASES_KEPT = 5
+
+
+def prune_candidates(listed, keep=RELEASES_KEPT):
+    """Tags that may be deleted: nothing until there are more than `keep` releases, then the oldest beyond the newest `keep`, never the latest."""
+    if len(listed) <= keep:
+        return []
+    return [r["tagName"] for r in listed[keep:] if not r.get("isLatest")]
+
+
 def build(args, work):
     if work.exists():
         shutil.rmtree(work)
@@ -284,6 +294,9 @@ def publish(args, work, sources):
     say(f"gh writes as {writer} for this process only; the active gh account stays {active or 'unset'}")
     listed = run(["gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isPrerelease,isLatest"], env=env, network=True)
     existing = {r["tagName"]: r for r in json.loads(listed or "[]")}
+    older = prune_candidates(list(existing.values()))
+    if older:
+        say(f"{len(existing)} releases exist, more than {RELEASES_KEPT}: {', '.join(older)} may be deleted once Amr confirms; none is deleted here")
     if args.tag not in existing:
         notes = ["--notes-file", str(args.notes_file)] if args.notes_file else ["--notes", notes_of(sources)]
         run(["gh", "release", "create", args.tag, "--repo", REPO, "--target", args.target or "main", "--prerelease", "--latest=false",
