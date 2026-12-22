@@ -1,6 +1,6 @@
-REQ-313	CODED	3e8d8bd8289b93a58a762ac57cfb1d2c687f54cc	app/frontend/src/lib/permissionBus.js:139	A 403 without grants now opens the Permission Required dialog
-REQ-320	CODED	e9a1cf330235c803cc44f9baa82b98875435c429	app/scripts/journey_gate.py:7	Gate flags any red or missing journey step
-REQ-368	CODED	695719344eca3adc755df685a2167207f34ab0ba	app/backend/lib/businessProfiles.js:161	Run list now carries who saved the profile and when
-REQ-392	CODED	cd5faa0846181c41b9800a7ffba30dd2be39952d	app/agent/agent/app_shell/web/src/modes.js:44	Side menu filters out the Agent entry
-REQ-397	CODED	f88233d3bc36abdd7e4f595f514fee973017c544	app/agent/agent/app_shell/web/src/records.js:723	Record form shows exactly one note box per state
-REQ-408	CODED	5a70ddceea5cde61857f689f7fcc6e2437765a9e	app/frontend/src/lib/permissionBus.js:81	Dialog SQL asks one schema grant for several tables
+REQ-1398	CODED	77a7912bc902509dcb7a1a101407cc6f29b2537c	app/scripts/coord_status.py:36	Flags changed acceptance checks lacking an Opus ruling
+REQ-1405	CODED	e9d660e7fd0293c8a938fd0ba8aa09b6a214d3de	app/frontend/src/lib/implementWizard.js:42	Flags an MVP delivery missing the App or Genie Agent
+REQ-1409	CODED	0cac5edbc53d7443521dff57f820386ec9d20d78	app/scripts/coord_status.py:40	Pending, running or failed walk rows block closing
+REQ-1411	CODED	df5c0cf313267837b139c0b9deae4a14b442c0c6	app/scripts/coord_status.py:46	Flags rows missing a passing desktop or laptop viewport
+REQ-1420	CODED	00495d4cb2605941472c5ffec73b4598bf80ee88	app/scripts/coord_status.py:50	Cost status against cap, LIVE n/14 reply and refill count
+REQ-1430	CODED	cadcd543262edd15d7d106bab97b99cc83bf5a72	app/scripts/coord_status.py:64	Flags release files missing or with differing sha256
