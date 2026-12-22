@@ -298,7 +298,9 @@ def assets_build_id(files) -> str:
 
 def assets_root_for(version_root, build) -> str:
     """The one folder a build's assets live in: <assets parent>/<version>/<build id>, with version_root the first two parts."""
-    return f"{version_root}/{build}"
+    if not str(build or "").strip("/"):
+        raise RuntimeError("An Inspire build has no id, so its assets folder would be the folder every build of this version shares.")
+    return f"{version_root}/{str(build).strip(chr(47))}"
 
 
 def installer_data_catalog_env(data_catalogs, all_picked=False):

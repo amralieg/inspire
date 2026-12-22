@@ -96,3 +96,10 @@ def test_a_notebook_still_refuses_another_builds_folder(agent_ns, tmp_path):
     folder = _write_folder(tmp_path / "other", VERSION, other, {"app_shell": b"y" * pins["app_shell"]["size"]})
     with pytest.raises(agent_ns["InspireAssetError"], match="is from another go/inspire build than this notebook"):
         agent_ns["InspireAssets"](str(folder), local=str(tmp_path / "local_b")).notebook_file("app_shell")
+
+
+def test_a_build_with_no_id_never_gets_the_folder_every_build_shares():
+    setup = _installer()
+    for build in ("", None, "/"):
+        with pytest.raises(RuntimeError):
+            setup.assets_root_for(f"{setup.ASSETS_PARENT}/{VERSION}", build)
