@@ -80,3 +80,21 @@ def status_unchecked(ci_checked, mvp_checked):
 
 def closable(builders):
     return sorted(b["id"] for b in builders if b["state"] in ("DONE", "BLOCKED", "WAITING"))
+
+
+def audit(s):
+    out = {}
+    out["unacked_go"] = unacked_go(s.get("received", []), s.get("acked", []))
+    return {k: v for k, v in out.items() if v}
+
+
+def main(argv=None):
+    import json, sys
+    argv = sys.argv[1:] if argv is None else argv
+    r = audit(json.loads(open(argv[0]).read() if argv else sys.stdin.read()))
+    print(json.dumps(r, sort_keys=True))
+    return 1 if r else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

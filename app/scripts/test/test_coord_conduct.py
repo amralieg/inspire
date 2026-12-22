@@ -105,3 +105,20 @@ class Closable(unittest.TestCase):
     def test_done_blocked_waiting_builders_are_closable(self):
         bs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "WAITING"}, {"id": "d", "state": "BLOCKED"}]
         self.assertEqual(coord_conduct.closable(bs), ["a", "c", "d"])
+
+
+def run_cli(state):
+    import json, subprocess, tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(state, f)
+    p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "coord_conduct.py"), f.name], capture_output=True, text=True)
+    os.unlink(f.name)
+    return p.returncode, json.loads(p.stdout)
+
+
+class Cli1275(unittest.TestCase):
+    def test_cli_flags_unacked_go(self):
+        rc, out = run_cli({'received': ['g1', 'g2'], 'acked': ['g1']})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["unacked_go"], ['g2'])
+        self.assertNotIn("unacked_go", run_cli({})[1])
