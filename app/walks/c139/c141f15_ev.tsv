@@ -30,3 +30,4 @@ REQ-0905	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0905 a,b,c,d=no: ask is a coor
 REQ-0908	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0908 a,b,c,d=no: ask is a coordinator message log (C71 RECEIVED, GO sent, C70 cron deleted), no repo behaviour
 REQ-0953	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-0953 a,b,c,d=no: ask is a governor instruction to the coordinator (merge infographic or hand to a Sonnet builder by 13:00Z), a coordinator operation with no repo behaviour
 REQ-1000	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1000 a,b,c,d=no: ask is a governor directive to the coordinator (close walk800b, Opus builder owns REQ-800 and REQ-608 R03), no repo behaviour; sessions and walks are outside this lane
+REQ-1066	BLOCKED	-	none	n/a	n/a	n/a	SELFCHECK REQ-1066 a,b,c,d=no: ask is a coordinator selfwake directive (one scout sweep of live builders, act on DONE/BLOCKED/stall), no repo behaviour
