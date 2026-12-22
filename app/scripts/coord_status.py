@@ -41,3 +41,7 @@ def walk_close_blockers(rows):
     if not rows:
         return ["no rows"]
     return [r for r, s in rows.items() if str(s).lower() != "pass"]
+
+
+def viewport_gaps(results, required=("desktop", "laptop")):
+    return [(r, v) for r, seen in results.items() for v in required if str(seen.get(v, "")).lower() != "pass"]
