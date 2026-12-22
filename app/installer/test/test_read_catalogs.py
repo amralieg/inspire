@@ -341,11 +341,17 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
                 raise RuntimeError("PERMISSION_DENIED: only the owner can revoke")
 
         ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": catalog, "DATA_CATALOGS": picked, "PREVIOUS_GRANTED_CATALOGS": previous}
-        said = setup.REVOKE_YES if confirm else setup.REVOKE_NO
+        said = "" if confirm is None else setup.REVOKE_YES if confirm else setup.REVOKE_NO
         with mock.patch.object(setup, "_run_statement", run_statement), mock.patch.object(setup, "_get_widget_value", lambda name: said), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             setup._grant_data_catalogs(ctx, "SP")
         return ctx, ran, out.getvalue()
+
+    def test_a_dropped_catalog_is_revoked_unless_the_person_keeps_it(self):
+        ctx, ran, _out = self.run_grants(["a"], ["a", "c"], confirm=None)
+        self.assertEqual(len([sql for sql in ran if sql.startswith("REVOKE")]), 1)
+        self.assertEqual(ctx["READ_REVOKED"], ["c"])
+        self.assertEqual(setup.unrevoked_drops(["a", "c"], ["a"], "x"), [])
 
     def test_nothing_is_revoked_until_the_person_confirms(self):
         ctx, ran, out = self.run_grants(["a"], ["a", "c"], confirm=False)

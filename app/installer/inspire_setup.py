@@ -52,8 +52,8 @@ W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
 W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME)"
 W_REVOKE = "98_advanced_revoke_dropped_catalogs"
 W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
-REVOKE_NO = "No, keep their access (default)"
-REVOKE_YES = "Yes, revoke it"  # one name per assignment: the test loader resolves only single-name constants
+REVOKE_NO = "No, keep their access"
+REVOKE_YES = "Yes, revoke it (default)"  # one name per assignment: the test loader resolves only single-name constants
 INSPIRE_CATALOG = "_inspire_ai"
 CREATE_CHOICE = f"Create new catalog {INSPIRE_CATALOG}"
 DATA_ALL = "All catalogs you can use (default)"
@@ -347,7 +347,7 @@ def catalogs_recorded_in_app_yaml(text):
 
 def unrevoked_drops(previous, data_catalogs, inspire_catalog):
     """REQ-420: earlier-recorded catalogs this run drops, which stay recorded until the person confirms the revoke (W_REVOKE)."""
-    if _get_widget_value(W_REVOKE) == REVOKE_YES:
+    if _get_widget_value(W_REVOKE) != REVOKE_NO:
         return []
     picked = {str(n) for n in data_catalogs or []}
     return [c for c in previous or [] if c not in picked and c != inspire_catalog]
@@ -2100,9 +2100,9 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and (ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"])]
     if not dropped:
         return []
-    if _get_widget_value(W_REVOKE) != REVOKE_YES:
+    if _get_widget_value(W_REVOKE) == REVOKE_NO:
         try:
-            dbutils.widgets.dropdown(W_REVOKE, REVOKE_NO, [REVOKE_NO, REVOKE_YES], W_REVOKE_LABEL)  # only a re-run that drops catalogs shows it
+            dbutils.widgets.dropdown(W_REVOKE, REVOKE_YES, [REVOKE_YES, REVOKE_NO], W_REVOKE_LABEL)  # only a re-run that drops catalogs shows it
         except Exception:
             pass
         print(f"Inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
