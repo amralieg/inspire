@@ -1,6 +1,6 @@
 import { ChevronRight, Eye, Lock, MessageSquareText } from 'lucide-react';
 import {
-  FEEDBACK_EMPTY_TEXT, FEEDBACK_OFF_TEXT, KPI_TRACKING_NOT_MEASURED, dataAccessSummary, excludedFeedbackText, signalColumnGaps, tableCoverageUnused,
+  FEEDBACK_EMPTY_TEXT, FEEDBACK_OFF_TEXT, KPI_TRACKING_NOT_MEASURED, dataAccessSummary, excludedFeedbackText, signalColumnGaps, tableCoverageUnused, aiFunctionFallbacks,
   feedbackLabel, formatBaseline, trackedKpiNote, trackedKpiValue,
 } from '../lib/v130UseCase';
 import { plural } from '../lib/plural';
@@ -131,6 +131,17 @@ export function TableCoverageNote({ results }) {
           <li key={table}><span className="font-mono">{table}</span> ({kind}): {reason}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+export function AiFunctionFallbackNote({ results }) {
+  const names = aiFunctionFallbacks(results);
+  if (!names.length) return null;
+  return (
+    <div className="mb-4 rounded-xl border border-border bg-surface px-3 py-2.5 text-caption text-text-secondary shadow-sm" data-ai-function-fallback>
+      <span className="font-semibold text-text-primary">AI functions this workspace lacks:</span>{' '}
+      <span className="font-mono">{names.join(', ')}</span>. Use cases that would call {names.length === 1 ? 'it' : 'them'} use ai_query instead.
     </div>
   );
 }

@@ -38762,6 +38762,10 @@ class DatabricksInspire:
             out["strategy_coverage"] = self.strategy_coverage
         if getattr(self, "signal_column_gaps", None):
             out["signal_column_gaps"] = self.signal_column_gaps
+        ai_function_status = TECHNICAL_CONTEXT.get("ai_function_status") or {}
+        ai_function_fallbacks = [name for name in AI_BETA_FUNCTIONS if ai_function_status.get(name) == "unavailable"]
+        if ai_function_fallbacks:
+            out["ai_function_fallbacks"] = ai_function_fallbacks
         table_coverage = (getattr(self, "processing_honesty", None) or {}).get("table_coverage")
         if table_coverage and (table_coverage.get("reasons") or table_coverage.get("reference_reasons")):
             out["table_coverage"] = table_coverage

@@ -534,3 +534,8 @@ export function tableCoverageUnused(results) {
   if (!unused.length) return null;
   return { business: finiteNumber(coverage.business) ?? 0, used: finiteNumber(coverage.used) ?? 0, unused };
 }
+
+export function aiFunctionFallbacks(results) {
+  const names = results?.ai_function_fallbacks;
+  return Array.isArray(names) ? names.map(String).filter(Boolean) : [];
+}
