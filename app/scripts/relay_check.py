@@ -15,6 +15,11 @@ RULES = {
         "needs": [("the fix sha", SHA), ("the branch it is on", r"origin/\w+|\bdev\b")],
         "ancestry": True,
     },
+    "req1163": {
+        "trigger": r"already[- ]done",
+        "needs": [("the fix sha", SHA), ("the passing test count", r"\b\d+\s+passed")],
+        "ancestry": True,
+    },
 }
 
 
