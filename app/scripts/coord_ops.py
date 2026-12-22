@@ -20,3 +20,14 @@ def stallcheck_summary(sessions, now, silent_limit=1500):
     live = [s for s in sessions if s.get("state") == "live"]
     stalled = stalled_sessions(sessions, now, silent_limit)
     return {"live": len(live), "stalled": stalled, "idle": [s["name"] for s in sessions if s.get("state") == "idle"]}
+
+
+def handover_problems(go_ack, old_counts, new_counts, old_crons):
+    problems = []
+    if not go_ack:
+        problems.append("no GO ACK")
+    if old_counts != new_counts:
+        problems.append("HANDOFF counts differ")
+    if old_crons:
+        problems.append("old crons not deleted")
+    return problems
