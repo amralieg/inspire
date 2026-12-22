@@ -222,6 +222,14 @@ def running_line(builders, now, target=6):
     return f"running {live}/{target}" + (f", missing {missing}" if missing else "")
 
 
+BEAT_FIELDS = ("run_id", "due", "status_608", "sha", "builders")
+
+
+def beat_line(beat):
+    missing = [k for k in BEAT_FIELDS if not beat.get(k)]
+    return "beat: missing " + ", ".join(missing) if missing else "beat: complete, builders " + ", ".join(beat["builders"])
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -233,6 +241,8 @@ def report(data, now):
         out.append(run_post_line(data["run_post"]))
     if "builders" in data:
         out.append(running_line(data["builders"], now))
+    if "beat" in data:
+        out.append(beat_line(data["beat"]))
     return out
 
 
