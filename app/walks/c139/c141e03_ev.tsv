@@ -22,3 +22,4 @@ REQ-0854	CODED	4c40fd100	app/scripts/ci_new_failures.py:19	prints new=N, exits n
 REQ-1124	CODED	9c9a87bf5	app/scripts/shell_import_check.py:26	flags module imports the Apps runtime lacks
 REQ-138	CODED	ce54715e6	app/backend/lib/grantScope.js:22	splits multi-privilege grants so they collapse
 REQ-141	CODED	a02ef0b32	app/frontend/src/components/MoneyRuleEditor.jsx:41	amount accepts separators, refuses non-finite
+REQ-1018	CODED	11169beef	app/scripts/ledger_conduct_check.py:34	flags OPEN rows past their stated deadline
