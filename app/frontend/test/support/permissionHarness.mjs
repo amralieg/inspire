@@ -24,7 +24,8 @@ export async function openPermissionDialog({ plant = null } = {}) {
     const src = fs.readFileSync(path.join(COMPONENTS, file), 'utf8');
     if (!src.includes(from)) throw new Error(`plant target not found in ${file}`);
     const copy = path.join(tmp, file);
-    fs.writeFileSync(copy, src.replace(from, to));
+    // the copy lives in a temp dir: its relative imports point back at the real components
+    fs.writeFileSync(copy, src.replace(from, to).replaceAll("from './", `from '${COMPONENTS}/`));
     swaps.set(file.replace(/\.(jsx|js)$/, ''), copy);
   }
   const swapPlugin = {
