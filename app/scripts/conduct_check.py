@@ -107,3 +107,10 @@ def post_before_refill(events):
 def empty_slots(live, target=14):
     return max(0, target - live)
 
+
+HANDOVER_ACTIONS = ("cron_recreated", "watchers_relaunched", "walks_closed", "refilled", "ci_resubmitted")
+
+
+def handover_actions_missing(done):
+    return [a for a in HANDOVER_ACTIONS if a not in done]
+

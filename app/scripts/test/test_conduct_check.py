@@ -220,3 +220,13 @@ class Slots1154(unittest.TestCase):
     def test_full_passes(self):
         self.assertEqual(cc.empty_slots(14), 0)
 
+
+
+class Actions1185(unittest.TestCase):
+    # REQ-1185: every handover action is done.
+    def test_missing_actions_flagged(self):
+        self.assertEqual(cc.handover_actions_missing({"cron_recreated", "refilled"}), ["watchers_relaunched", "walks_closed", "ci_resubmitted"])
+
+    def test_all_done_pass(self):
+        self.assertEqual(cc.handover_actions_missing(set(cc.HANDOVER_ACTIONS)), [])
+
