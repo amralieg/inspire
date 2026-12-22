@@ -206,3 +206,14 @@ def deadline_violations(commitments, now):
         if not (c.get("closed") or c.get("run_id") or c.get("walk_closed")):
             out.append(f"{c['id']}: due {c['due']}, no live run id and not closed")
     return out
+
+
+def result_routing_violations(results):
+    out = []
+    for r in results:
+        if r.get("verdict") == "pass":
+            if not r.get("closed"):
+                out.append(f"{r['id']}: pass not closed")
+        elif not (r.get("sent_back_to") or r.get("closed")):
+            out.append(f"{r['id']}: {r.get('verdict')} not sent back to a builder")
+    return out
