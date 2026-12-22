@@ -1,6 +1,6 @@
-REQ-787	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1225	no code satisfies more: grep of frontend/src finds no budget field in wizard steps; walkWizardFirst.mjs:12 proves it live
-REQ-788	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1225	no code satisfies more: Business Name (1225) precedes currency (1237) and profile (1248); walkWizardFirst.mjs:25 proves order live
-REQ-789	CODED	a5d625e84	app/frontend/src/lib/docgen/docModel.js:89	document consultant saving uses run currency
-REQ-791	CODED	f126c4eec	app/backend/implementRoutes.js:1036	single-table link read ends at budget as partial
-REQ-793	CODED	8fc60f4f2	app/frontend/src/components/DataFilters.jsx:298	column reads limited to six concurrent
-REQ-797	CODED	be5949d47	app/frontend/src/components/RequestAccessBar.jsx:74	blocked new tab shows the link
+REQ-111	BLOCKED-AMR	-	app/agent/agent/app_shell/web/src/Switcher.jsx:16	Owner decision: brand-centred header vs REQ-506 switcher header; amr-asks item 1
+REQ-121	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsDialog.jsx:25	Agent writes no documents (inspire_lib.py:74787); App ticks PDF by default docOptions.js:7
+REQ-127	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:203	Amr rejected per-person jobs 19:57, replaced by REQ-131; person-token read proves it
+REQ-134	CODED	73ff5c48c	app/scripts/coordinator_conduct_check.py:9	heartbeat gap over 15 minutes flagged
+REQ-135	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsDialog.jsx:25	Agent writes no documents (inspire_lib.py:74787); App ticks Excel by default docOptions.js:7
+REQ-151	CODED	7846e0f8f	app/scripts/coordinator_conduct_check.py:16	open in-scope rows at RC cut flagged

@@ -1,0 +1,1 @@
+echo "Item 1 (REQ-111): decide whether the generated app header returns to brand left, title centred, Ask Genie right, replacing the REQ-506 switcher-left header that agent/agent/app_shell/web/test/headerTitle.test.mjs pins."
