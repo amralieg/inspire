@@ -1,12 +1,12 @@
-REQ-0986	CODED	f71fbc6d8	app/scripts/coordinator_conduct_check.py:68	wipe lacking log line or issue row flagged
-REQ-0991	CODED	6139deede	app/scripts/coordinator_conduct_check.py:72	late task without Opus handover flagged
-REQ-1000	CODED	6139deede	app/scripts/coordinator_conduct_check.py:72	late task without Opus handover flagged
-REQ-1001	CODED	d9a3faaa2	app/scripts/coordinator_conduct_check.py:83	builder count off six flagged
-REQ-1002	CODED	185d48a1e	app/scripts/coordinator_conduct_check.py:88	under two features closed without reason flagged
-REQ-1005	CODED	c6f300580	app/scripts/coordinator_conduct_check.py:95	required gate not run flagged
-REQ-1006	CODED	dea433de5	app/scripts/coordinator_conduct_check.py:99	clean DONE branch unmerged past due flagged
-REQ-1007	CODED	b9e210c9c	app/scripts/coordinator_conduct_check.py:106	forbidden merge or missing issue row flagged
-REQ-1012	CODED	dea433de5	app/scripts/coordinator_conduct_check.py:99	clean DONE branch unmerged past due flagged
-REQ-1019	CODED	74cb21cb4	app/scripts/coordinator_conduct_check.py:113	required DONE ledger row missing flagged
-REQ-1021	CODED	2e5b7384d	app/scripts/coordinator_conduct_check.py:118	three-lookup batch not on scout flagged
-REQ-1034	CODED	dea433de5	app/scripts/coordinator_conduct_check.py:99	clean DONE branch unmerged past due flagged
+REQ-646	CODED	3407b7d40	app/frontend/src/components/TableBrowser.jsx:116	Table Browser, Generate data, Launch use shared UcIcon
+REQ-647	CODED	e0824e7d7	app/frontend/src/components/startWizard/DomainsStep.jsx:100	domain tile remove control is now a cross
+REQ-648	CODED	3667b756d	app/frontend/src/components/startWizard/RunsPlanStep.jsx:93	Review states selected runs go one at a time
+REQ-650	CODED	348d48729	app/frontend/src/components/value/StepEconomics.jsx:38	ramp year inputs span full width in three columns
+REQ-651	CODED	f5ce42ff8	app/frontend/src/components/UseCaseNameEditor.jsx:43	Edit button gets outline and 14px text
+REQ-652	CODED	a36cfef67	app/frontend/src/components/value/StepScope.jsx:14	date picker asks plain question with example
+REQ-653	CODED	508d2673b	app/frontend/src/components/value/MacroChart.jsx:28	chart axis text raised to 14px
+REQ-657	CODED	641d7d81a	app/frontend/src/components/results/ResultsOverview.jsx:173	Overview no longer renders the use-case table
+REQ-658	CODED	4a4d4c9a2	app/frontend/src/lib/sortMarker.js:2	one sortMarker draws marker on every sortable header
+REQ-659	CODED	5f0c5ad4c	app/frontend/src/components/ValueTotalsPanel.jsx:283	run card discovery cost opens its hours
+REQ-660	BLOCKED-RUN	-	app/frontend/src/components/results/ResultsOverview.jsx:173	Overview renders no stepper; Monitor stepper is decided REQ-508, tested ended
+REQ-661	CODED	b152480b7	app/frontend/src/components/results/UseCaseRow.jsx:133	docs button uses filled Build MVP style
