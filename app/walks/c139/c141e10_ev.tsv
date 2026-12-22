@@ -89,3 +89,19 @@ SELFCHECK 1180 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk c
 SELFCHECK 1181 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
 SELFCHECK 1184 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
 SELFCHECK 1189 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+REQ-1111	CODED	560eff7f93c8d94835247b2085b38e0324a03446	app/scripts/walk_runner_guard.py:7	Flags walk rows run off the serverless walk runner
+REQ-1128	CODED	a3ec4bf1aa87d418c0335a379f37d3d330e909b6	app/scripts/decision_default_guard.py:7	Flags decide-or-take-over asks without default
+REQ-1135	CODED	c728a2120511c9ad5a362ca464f3f8a8f8a0455a	app/scripts/walk_unresolved_guard.py:7	Flags walk rows left not yet PASS/FAIL
+REQ-1296	CODED	6676ad6e38823c0d8a5d2c16c61e9b7b69890210	app/scripts/cleanup_order_guard.py:12	Flags deletes logged before R01-R04 reads
+REQ-601	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:144	Select all and Deselect all already in Classify step
+REQ-654	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/valueCasePlan.js:385	Yearly value bound already enforced; no gap found
+REQ-668	EXISTING-NO-NEW-COMMIT	-	app/frontend/src/lib/docgen/agentPdf.js:935	PDF domain separator and one-page cases already built
+REQ-798	EXISTING-NO-NEW-COMMIT	-	app/backend/lib/accessRequest.js:229	activeTab=permissions URL and click instruction already shipped
+SELFCHECK REQ-1111 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK REQ-1128 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK REQ-1135 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK REQ-1296 a=yes,b=no (CLI guard, no product caller),c=yes,d=no (live-walk clauses need a run)
+SELFCHECK REQ-601 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
+SELFCHECK REQ-654 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
+SELFCHECK REQ-668 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
+SELFCHECK REQ-798 a=no,b=yes,c=no (no new commit),d=yes (already implemented)
