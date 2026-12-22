@@ -55,3 +55,8 @@ def test_req0974_a_struck_or_overdue_walk_needs_a_new_due_and_an_owner():
         {"id": "w4", "state": "STRUCK", "new_due": "2026-12-14T14:45:00Z", "parallel_profile": "my-gcp"},
         {"id": "w5", "state": "OPEN", "due": "2026-12-14T15:00:00Z"}]
     assert [v.split(":")[0] for v in cc.walk_due_violations(walks, now)] == ["w1", "w3"]
+
+
+def test_req0975_a_branch_with_clean_ci_must_be_merged():
+    branches = [{"id": "grantfix", "ci": "PASS"}, {"id": "valnodata", "ci": "PASS", "merged": True}, {"id": "upg9", "ci": "FAIL"}, {"id": "x", "ci": "RUNNING"}]
+    assert [v.split(":")[0] for v in cc.merge_violations(branches)] == ["grantfix"]

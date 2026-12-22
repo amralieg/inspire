@@ -49,6 +49,10 @@ def walk_due_violations(walks, now):
     return out
 
 
+def merge_violations(branches):
+    return ["%s: CI is clean and the branch is not merged" % b["id"] for b in branches if b.get("ci") == "PASS" and not b.get("merged")]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("state", help="JSON file: {now, builders: [{id, state, since, acted_at}]}")
@@ -59,6 +63,7 @@ def main(argv=None):
     bad += status_violations(data.get("status_asks", []), parse_time(data["now"]))
     bad += withdrawal_violations(data.get("asks", []))
     bad += walk_due_violations(data.get("walks", []), parse_time(data["now"]))
+    bad += merge_violations(data.get("branches", []))
     for line in bad:
         print("VIOLATION " + line)
     return 1 if bad else 0
