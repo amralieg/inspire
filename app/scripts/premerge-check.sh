@@ -11,3 +11,4 @@ python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 [ -z "${BEAT_REPORT:-}" ] || python3 scripts/beat_report_check.py $BEAT_REPORT
 [ -z "${LEDGER_REPORTS:-}" ] || python3 scripts/report_open_defect_check.py $LEDGER_REPORTS
+python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD

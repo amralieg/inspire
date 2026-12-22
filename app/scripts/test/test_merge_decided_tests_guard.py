@@ -1,0 +1,68 @@
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "merge_decided_tests_guard.py"
+
+
+def git(repo, *args, check=True):
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=check).stdout.strip()
+
+
+class MergeDecidedTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = pathlib.Path(self.tmp.name)
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "config", "user.email", "a@b.c")
+        git(self.repo, "config", "user.name", "t")
+        (self.repo / "tests").mkdir()
+        self.t = self.repo / "tests" / "a.test.js"
+        self.t.write_text("decided\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "base")
+        git(self.repo, "checkout", "-qb", "side")
+        self.t.write_text("other\n")
+        git(self.repo, "commit", "-qam", "side")
+        git(self.repo, "checkout", "-q", "main")
+        self.t.write_text("decided2\n")
+        git(self.repo, "commit", "-qam", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def guard(self, *extra):
+        return subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.repo), "--rev", "HEAD", *extra], capture_output=True, text=True)
+
+    def merge(self, resolution):
+        git(self.repo, "merge", "--no-commit", "side", check=False)
+        self.t.write_text(resolution)
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "merge")
+
+    def test_conflict_resolved_to_other_side_is_flagged(self):
+        self.merge("other\n")
+        r = self.guard()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("tests/a.test.js", r.stdout)
+
+    def test_conflict_resolved_to_decided_side_passes(self):
+        self.merge("decided2\n")
+        r = self.guard()
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout, "")
+
+    def test_named_decided_parent(self):
+        self.merge("other\n")
+        r = self.guard("--decided", "HEAD^2")
+        self.assertEqual(r.returncode, 0)
+
+    def test_non_merge_commit_passes(self):
+        r = self.guard()
+        self.assertEqual(r.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
