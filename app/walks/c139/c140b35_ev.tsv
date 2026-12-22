@@ -10,3 +10,15 @@ REQ-1531	CODED	2a43ce410	app/backend/lib/implementControl.js:291	an unknown or f
 REQ-1532	CODED	9797a566e	app/inspire_discover.ipynb:21	thin notebooks re-pinned to the shipped inspire_lib sha256 (guard test_req1532_thin_pin.py)
 REQ-1533	CODED	62867b894	app/backend/server.js:2787	a picked table outside the run scope is refused per session scope instead of a blanket 403 on shared runs; fix f0e77aa1f merges this
 REQ-1534	CODED	8f6eb8165	app/scripts/live_walk/walk_teardown.py:122	one Created registry; CI gate and walks cancel and delete what they created in a finally
+REQ-516	CODED	3c657dd9a	app/frontend/src/components/results/UseCaseRow.jsx:42	Review list row is a compact old use-case card with score and value boxes
+REQ-518	CODED	62867b894	app/backend/server.js:2779	one session check every route calls before reading, so a person cannot read another session's or unreadable data through Inspire
+REQ-519	BLOCKED-AMR	-	app/docs/requirements/ledger.md:863	the screenshot is the Semunity canvas Ask panel, owned by the Semunity coordinator; the owner decides whether this Inspire row is out of scope or a Semunity row, and no Inspire source line implements it
+REQ-520	BLOCKED-RUN	24ab694dd	app/frontend/src/lib/layout.js:3	width caps are coded (FRAME, WIZARD, LANDING); the Opus art-director review of every page at 1440, 1920 and 2560 px needs a live walk on an installed build
+REQ-521	CODED	6eb575f11	app/backend/lib/accessRequest.js:232	Request Access for picked catalogs, schemas and tables builds one read GRANT per object
+REQ-522	CODED	f59eae89a	app/backend/lib/spCatalogs.js:64	each catalog carries the App principal's own read state next to the person's, so access requests cover the person and the job principal
+REQ-523	CODED	4564a0253	app/frontend/src/components/results/UseCaseRow.jsx:131	score refine removed end to end: routes, binder move, banner and the refinedFrom prop on the score badge
+REQ-524	CODED	4564a0253	app/frontend/src/components/ValueBox.jsx:110	the filled box is the value box with the status pill inside it; the score box is plain
+REQ-525	CODED	584296014	app/frontend/src/lib/docgen/docStyles.js:24	Light and Dark theme choice for generated documents; background run via lib/docsRun
+REQ-526	CODED	4b4e76848	app/frontend/src/lib/docgen/docStyles.js:51	several document and infographic designs offered to choose from, each drawn from the same model
+REQ-527	BLOCKED-RUN	7d6f57555	app/backend/lib/showcase.js:35	ledger state is OPEN, not DONE: the generated-App design depends on REQ-506 (OPEN) and walk q1202r5 failed at the tour after Make it yours; a live walk of the generated App must pass after the fix
+REQ-528	CODED	413215b0f	app/frontend/src/lib/implementWizard.js:241	Inspire picks App storage itself (Lakebase, else Delta) with no user choice; 749c68ab2 makes Build wait for the Lakebase check
