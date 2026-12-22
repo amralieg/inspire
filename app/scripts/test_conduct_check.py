@@ -75,3 +75,12 @@ def test_selfwake_sweep_not_by_scout_flagged_req0915():
         {"kind": "selfwake", "at": "04:19", "agent": "inline", "action": "sweep"},
     ]
     assert cc.selfwake_not_scout(events) == ["04:19"]
+
+
+def test_selfwake_pausing_work_flagged_req0916():
+    events = [
+        {"kind": "selfwake", "at": "04:19", "agent": "scout", "action": "sweep"},
+        {"kind": "selfwake", "at": "04:29", "agent": "scout", "action": "pause"},
+        {"kind": "selfwake", "at": "04:39", "agent": "scout", "action": "stop"},
+    ]
+    assert cc.selfwake_halts_work(events) == ["04:29", "04:39"]
