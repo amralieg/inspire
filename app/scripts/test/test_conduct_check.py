@@ -135,6 +135,13 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T20:30Z", "kind": "go", "live": 11, "slots": 3}, {"t": "2026-12-15T20:32Z", "kind": "refill", "live": 14}, {"t": "2026-12-15T20:33Z", "kind": "report", "id": "merge8-ci"}]
         self.assertEqual(C.violations(events, late_report=["merge8-ci"]), [])
 
+    def test_must_fail_REQ_1337(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "sweep"}]
+        self.assertEqual(C.violations(events, missing_sweep=["2026-12-15T21:45Z"]), ["no sweep within 5 min of 2026-12-15T21:45Z"])
+
+    def test_must_keep_REQ_1337(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T21:46Z", "kind": "sweep"}], missing_sweep=["2026-12-15T21:45Z"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()

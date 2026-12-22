@@ -162,6 +162,14 @@ def late_report(events, keys):
 CHECKS["late_report"] = late_report
 
 
+def missing_sweep(events, slots):
+    sweeps = [when(e["t"]) for e in events if e.get("kind") == "sweep"]
+    return [f"no sweep within 5 min of {s}" for s in slots if not any(abs((when(s) - w).total_seconds()) <= 300 for w in sweeps)]
+
+
+CHECKS["missing_sweep"] = missing_sweep
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
