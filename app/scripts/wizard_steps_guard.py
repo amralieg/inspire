@@ -15,6 +15,18 @@ def split_results(steps):
     return sorted(ids & {"data", "results"}) if {"data", "results"} <= ids else []
 
 
+def last_step_problems(steps):
+    if not steps:
+        return ["no steps"]
+    last = steps[-1]
+    out = []
+    if not last.get("shows_choices"):
+        out.append("last step does not show the chosen options")
+    if not last.get("scrollable"):
+        out.append("last step choices are not scrollable")
+    return out
+
+
 def main(argv):
     steps = json.load(open(argv[1]) if len(argv) > 1 else sys.stdin)
     problems = [f"jammed: {j}" for j in jammed(steps)] + [f"split: {s}" for s in split_results(steps)] + last_step_problems(steps)
