@@ -82,6 +82,12 @@ def done_report_without_next(r):
     return 'DONE report' in r['title'] and 'merge' not in r['rest']
 
 
+@rule("REQ-1367")
+def walk_not_gated(r):
+    """an unfinished walk row names the walk it is gated on"""
+    return 'finish' in r['title'] and 'gated on' not in r['rest']
+
+
 # RULES-END
 
 
