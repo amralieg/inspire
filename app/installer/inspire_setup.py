@@ -2641,10 +2641,10 @@ def step_grant_permissions(ctx):
                                "Then run this installer again.")
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
-    elif not new_sp_app_id:
-        print("⚠️ Skipped: SP not found. Grant manually after checking /api/health.")
-    elif not warehouse_id:
-        print("⚠️ Skipped: no warehouse.")
+    else:
+        missing = "its service principal was not found" if not new_sp_app_id else "no SQL warehouse was picked"
+        raise RuntimeError(f"The App cannot be given read access because {missing}. go/inspire stopped before it deploys the new App version, "
+                           "so the App keeps its last working version. Run this installer again.")
 
 
 def step_render_done(ctx):
