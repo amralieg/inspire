@@ -32,6 +32,18 @@ def done_reports(beat):
     return [f"DONE report {r.get('sha') or '?'} has no {k}" for r in beat.get("done_reports") or [] for k in ("sha", "merged", "walk") if not r.get(k)]
 
 
+@beat_check
+def merge_gate(beat):
+    m = beat.get("merge")
+    if not m:
+        return []
+    if m.get("new_failures", 0) > 0 and m.get("merged"):
+        return ["merged with new failures"]
+    if m.get("new_failures", 0) > 0 and not m.get("failures_sent"):
+        return ["new failures were not sent to the governor"]
+    return []
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
