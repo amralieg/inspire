@@ -1,6 +1,6 @@
-REQ-0893	CODED	937e0547764cad2864482f3c423f84647622f182	app/scripts/gov_gates.py:6	UTC stamp and drift check
-REQ-0895	CODED	11e1ca57f53f8af31c2e47b75106957c41ee6cd6	app/scripts/gov_gates.py:16	Overdue merge must name failing step and builder
-REQ-0897	CODED	78f810d0c409988e79f87d6433f432b4386586e7	app/scripts/gov_gates.py:26	Burn over cap triggers scout, never idle
-REQ-0902	CODED	34a805d8c892a1b81ff1bcd58b78721eb477bfd1	app/scripts/gov_gates.py:31	Rejects bundled merges and lanes without green CI
-REQ-0903	CODED	1c392dd375d9d031d8974deaab97c9c57b456965	app/scripts/gov_gates.py:39	Walks run only after install recorded
-REQ-0927	CODED	9fb2b296e0da1476aca77780a8913982a84df618	app/scripts/gov_gates.py:45	Overdue flag unless row DONE
+REQ-1321	CODED	9dcf8cfd05e6c6b6788ee38ef343c0540b0f78d2	app/scripts/gov_gates.py:51	refill live sessions to the target and name stale state file
+REQ-1324	CODED	c102d5a4bda7c8c3f2cc9b4aff3a0df7fcc981de	app/scripts/gov_gates.py:59	send GO only after the peer's RECEIVED is seen
+REQ-1325	CODED	6944faefba5248bd994c6375e2b656d3e5823cd3	app/scripts/gov_gates.py:63	declare handover complete only after GO ack with no pending 
+REQ-1326	CODED	c61590657c1a1fd10bacc767ea433aa7cbe8509d	app/scripts/gov_gates.py:67	refill free slots and list report items missing at the due m
+REQ-1337	CODED	f69f41f52fa6152d352293aa616efdce7847ed7e	app/scripts/gov_gates.py:71	run the heartbeat sweep only when its interval has elapsed
+REQ-1339	CODED	5ee74a272cc7aad2161a379e17e289035705b317	app/scripts/gov_gates.py:75	cap refill starts by queued work so no idle session is creat
