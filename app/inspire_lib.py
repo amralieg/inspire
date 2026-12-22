@@ -13697,6 +13697,21 @@ def genie_grouping_rule(grouping) -> str:
                if any("." in str(c) and str(c) not in ((grouping or {}).get("joins") or {}) for c in (grouping or {}).get("columns") or [])
                else ""))
 
+def inspire_undefined_names(source: str, provided=("dbutils", "spark", "display", "displayHTML", "sc")) -> list:
+    import builtins
+    import symtable
+    top = symtable.symtable(source, "<notebook>", "exec")
+    defined = {s.get_name() for s in top.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+    used = set()
+
+    def walk(table):
+        used.update(s.get_name() for s in table.get_symbols() if s.is_global())
+        for child in table.get_children():
+            walk(child)
+    walk(top)
+    return sorted(n for n in used - defined if not hasattr(builtins, n) and n not in provided)
+
+
 GENIE_RUN_CONTROLS_TEMPLATE = '''# Run controls (go/inspire, do not edit; keep this the last cell). inspire_main() runs run_use_case(), which Databricks AI builds in
 # the cells above: Execution "As job" runs this notebook as a tagged Databricks job and waits for it; "Here" runs it in this session, untagged.
 @@REDACT@@
@@ -58760,7 +58775,8 @@ class JobLauncher:
     def tag_cloud():
         if JobLauncher.TAG_CLOUD is None:
             try:
-                cloud = WorkspaceClient().config.cloud
+                from databricks.sdk import WorkspaceClient as _JL_WC0
+                cloud = _JL_WC0().config.cloud
             except Exception:
                 cloud = None
             JobLauncher.TAG_CLOUD = cloud.value.lower() if cloud else ""
@@ -61167,13 +61183,17 @@ class JobLauncher:
                   if (spec.get("grouping") or {}).get("applies") else {}),
                **({"target_kpi": implement_run_kpi(spec["target_kpi"])} if spec.get("target_kpi") else {})}
         facts = implement_app_shell_payload(inspire_notebook_asset("app_shell"))["files"]["shell_facts.py"]
-        return (GENIE_RUN_CONTROLS_TEMPLATE.replace("@@REDACT@@", REDACT_SOURCE.strip())
+        source = (GENIE_RUN_CONTROLS_TEMPLATE.replace("@@REDACT@@", REDACT_SOURCE.strip())
                 .replace("@@JOB_LAUNCHER@@", self._JOB_LAUNCHER_CLASS_SOURCE.strip())
                 .replace("@@SHELL_FACTS@@", implement_shell_facts_snippet(facts))
                 .replace("@@RESULT_HISTORY@@", IMPLEMENT_RESULT_HISTORY_SOURCE.strip()
                          + f"\nINSPIRE_TECHNIQUE_RECORDS = {pprint.pformat(_inspire_kinds()['technique_records'], width=120)}"
                          + f"\nINSPIRE_THRESHOLD_LABELS = {pprint.pformat(INSPIRE_THRESHOLD_LABELS, width=120)}")
                 .replace("@@RUN@@", pprint.pformat(run, width=120, sort_dicts=False)))
+        undefined = inspire_undefined_names(source)
+        if undefined:
+            raise ValueError(f"the run controls cell reads names its own source never defines, so the notebook would stop with a NameError: {undefined}")
+        return source
 
     def _assemble_genie_code_notebook(self, use_case: dict, translations: dict):
         use_case_id = use_case.get('No', 'UNKNOWN')
