@@ -11,7 +11,7 @@ import { SaveButton, missingWhy, runWrite, useWrite } from './saving.jsx';
 import { localDay, nextDay } from './prefs.js';
 import {
   DRAFT_LABEL, DRAFT_RECORDS, NOTE_CHARS, NO_AS_OF, NO_SIMILAR, REASON_CHARS, actError, listAsOf, matchOf, SIMILAR_KEYS, SIMILAR_PAGE, SIMILAR_SUMMARY, UNDO_MS, CHOICE_COLUMN, DEFAULT_CHOICES, DISMISSED, DONE, IN_PROGRESS, choiceOf, choiceValues, statusKind, actOutcome, actedText, actionProblem, asOfText, batchText, byWords, conflictText,
-  recordDetails, batchUndoWord, recordLine, recordRef, recordView, recordsText, reviewedText, statusLabel, undoText, UNDO_THEIRS,
+  recordDetails, batchUndoWord, batchesIntro, recordLine, recordRef, recordView, recordsText, reviewedText, statusLabel, undoText, UNDO_THEIRS,
 } from './records.js';
 
 export const SHORTCUTS = [
@@ -437,7 +437,7 @@ export function BatchesDialog({ pageId, onClose, onUndo, labelOf, meta, choices 
       <div className="dlg dlg--form">
         <header>
           <h2>Recent changes</h2>
-          <p>Each change made to many records at once, newest first. Undo puts the records back as they were, and keeps both versions in their history.</p>
+          <p>{batchesIntro(meta)}</p>
         </header>
         <div className="dlg-b">
           {state.busy && <p className="more">Loading the changes…</p>}
