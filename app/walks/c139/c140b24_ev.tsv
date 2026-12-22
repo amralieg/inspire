@@ -22,3 +22,7 @@ REQ-1424	CODED	c30b49a0c	app/scripts/live_walk/walkpick.mjs:5	tablesToTick ticks
 REQ-1426	CODED	22b3898d0b	app/scripts/live_walk/tablesGuard.mjs:4	one --unreadable rule: guard reuses walkpick.tablesToTick
 REQ-1427	CODED	974c21edc5	app/agent/agent/inspire_lib.py:23500	missing or unusable VALUE_AT_STAKE_FORMULA named before any run (decimal cast rule GENIE_DECIMAL_RULE at 4c02f88a1 inspire_lib.py:11562)
 REQ-1433	BLOCKED-RUN	d2d69d9d23	app/scripts/live_walk/journey.mjs:149	walk-only: first-use-case time (W09) needs the live installed-build walk; code is the Monitoring-board card count
+REQ-279	BLOCKED-RUN	e80ada8d6d	app/backend/lib/accessRequest.js:10	needs the full backend suite run on the final dev head to show 0 failures (REQ-070 reopens any red); GRANT parsing moved here
+REQ-307	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:66796	needs the full Python suite and the Python 3.10 notebook compile on the final dev head to show 0 failures; this is the run_summary signature the 46 reds named
+REQ-308	BLOCKED-RUN	a380705f6a	app/agent/agent/app_shell/embed.py:35	needs the App shell and backend suites run on the final dev head to show 0 failures; SHARED_INPUTS is the shell input list the reds named
+REQ-332	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:24175	IMPLEMENT_APP_SHELL_MODULES lists shell_actions and shell_blocks, so implement_app_shell_modules no longer misses them
