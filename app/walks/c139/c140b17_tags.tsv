@@ -1,0 +1,9 @@
+REQ-009	CODED	e9d5779f1	app/frontend/src/lib/implementWizard.js:48	What to deliver and Where it lives are separate wizard steps (DELIVERY_STEP, WHERE_STEP); test fails when merged
+REQ-012	CODED	87546a08c	app/agent/agent/app_shell/server/shell_sql.py:1309	wizard grouping columns become top column filters; row-named test with planted must-fail
+REQ-013	CODED	06404ac98	app/agent/agent/app_shell/web/src/Page.jsx:415	Settings > Measurement carries measure formulas, target and estimate; browser test sectionHelp.test.mjs:183 fails without it
+REQ-017	CODED	765baf780	app/frontend/src/pages/ImplementPage.jsx:117	Build page header is one title and one short subtitle; test fails on a long subtitle
+REQ-024	CODED	87546a08c	app/frontend/src/components/ValueBadge.jsx:27	card shows at stake and saved headline figures; live publish of values still to be walked, no code change needed
+REQ-025	CODED	a16d019fc	app/frontend/src/components/ValueTotalsPanel.jsx:190	run total saved and at stake headline on Start and Review; live walk still owed, no code change needed
+REQ-1358	CODED	299c7e63a	app/agent/agent/inspire_lib.py:38592	Discover cleanup keeps docs_<session id> folders of other runs; live Discover plus export walk still owed
+REQ-1361	CODED	09052c2f5	app/scripts/live_walk/tablesGuard.mjs:2	walk refuses fewer than two readable tables (journey.mjs:91); W03-W09 live walk still owed
+REQ-1368	CODED	dbdd6ef16	app/backend/lib/matchRoutes.js:81	repeat accept/start while the run runs answers 409 (oneRun at :71); full CI and live walk still owed
