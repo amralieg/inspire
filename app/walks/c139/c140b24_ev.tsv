@@ -30,3 +30,5 @@ REQ-1395	CODED	1f7996a75	app/backend/server.js:2947	a missing __inspire_session 
 REQ-1397	BLOCKED-AMR	0	-	coordinator sweep log with no deliverable code; needs the owner decision to close it as non-deliverable (the dispatched rows carry their own REQ ids)
 REQ-1399	CODED	8c26f948e	reports/c86/fix1234wiz4_walk1234t.mjs:67	walk harness clicks Include selected at Classify so the dev_* fixture tables unlock Next
 REQ-1400	BLOCKED-RUN	b06b26d5a6	app/scripts/live_walk/walkaud03.mjs:5	duplicate of REQ-1407; needs the signed-in AUD-03 four-cell walk on an installed build
+REQ-151	BLOCKED-AMR	5023844ca	app/README.md:1	owner decides: accept the cut rc.1 (5023844ca) as meeting this ask, then close it
+REQ-153	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:33279	needs a live MVP walk proving the Lakebase SELECT grant; no code change
