@@ -22,3 +22,15 @@ REQ-548	BLOCKED-RUN	-	app/frontend/src/index.css:144	live check of the dark them
 REQ-549	CODED	36b7a28c68	app/frontend/src/lib/docgen/docxDoc.js:208	generated doc carries Sponsor, Beneficiary and use-case facts
 REQ-550	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:53	signed-in walk of the value dialog at 1440x900 and 1280x800 to prove no empty void; no source line tied to the void fix was found
 REQ-553	CODED	41b60dbc6e	app/frontend/src/components/Header.jsx:100	header shows the AI call status via useAiStatus
+REQ-106	BLOCKED-AMR	-	-	state DONE but ledger says OUT (standing process rule in CLAUDE.md); owner decides the final state
+REQ-113	BLOCKED-AMR	-	-	state DONE but ledger says OUT (customer ask ignored per REQ-280); owner decides the final state
+REQ-128	CODED	1a6a6e12f1	app/backend/lib/metricViews.js:7	isMetricViewType hides metric views from table lists; test metricViews.test.js
+REQ-176	BLOCKED-AMR	-	-	owner approval of local merges, no code; owner confirms it is closed as an approval row
+D-1925	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:32496	one access plan feeds card, Check, Grant and build; shared needs list
+D-1935	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:32496	IMPLEMENT_SOURCE_NEEDS shared with the backend copy at app/backend/lib/implementNeeds.js:18
+D-1945	BLOCKED-AMR	-	-	coordinator process decision with no product code; owner confirms it is closed as a decision row
+D-2017	BLOCKED-AMR	-	-	coordinator process decision with no product code; owner confirms it is closed as a decision row
+D-2020	BLOCKED-AMR	-	-	coordinator process decision with no product code; owner confirms it is closed as a decision row
+D-WALK	BLOCKED-AMR	-	-	coordinator process decision with no product code; owner confirms it is closed as a decision row
+REQ-194	BLOCKED-AMR	-	-	state DONE but ledger says OUT (D-TRIAGE: not a defect); owner decides the final state
+REQ-195	BLOCKED-AMR	-	-	state DONE but ledger says OUT (D-TRIAGE: not a defect); owner decides the final state
