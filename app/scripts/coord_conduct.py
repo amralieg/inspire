@@ -15,3 +15,7 @@ def unrelayed_done(done_reports, relayed):
 
 def waiting_without_remaining(rows):
     return sorted(r["id"] for r in rows if r["state"] == "WAITING" and not r.get("remaining"))
+
+
+def denied_not_escalated(denied, asks):
+    return sorted(d for d in denied if d not in set(asks))

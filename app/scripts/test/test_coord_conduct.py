@@ -27,3 +27,8 @@ class Remaining(unittest.TestCase):
     def test_waiting_row_lists_what_is_still_to_do(self):
         rows = [{"id": "a", "state": "WAITING", "remaining": ["App walk"]}, {"id": "b", "state": "WAITING", "remaining": []}, {"id": "c", "state": "DONE"}]
         self.assertEqual(coord_conduct.waiting_without_remaining(rows), ["b"])
+
+
+class Denied(unittest.TestCase):
+    def test_denied_steps_must_be_in_the_asks_script(self):
+        self.assertEqual(coord_conduct.denied_not_escalated(["rm-g2", "rm-g3"], ["rm-g2"]), ["rm-g3"])
