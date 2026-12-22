@@ -48,6 +48,10 @@ RULES = {
         "trigger": r"blocked by Discover|still in Live Preview",
         "needs": [("the rerun walk", r"rerun\s+\S+"), ("the run ids it waits on", r"\bruns?\s*[:#]?\s*\d{5,}"), ("the D-33 cleanup", r"D-33")],
     },
+    "req1436": {
+        "trigger": r"stray\b",
+        "needs": [("the stray run id", r"\bbuild\s*[:#]?\s*\d{5,}"), ("the cancel or its end", r"cancel(?:l?ed)?|ended|stopped"), ("the D-33 cleanup", r"D-33")],
+    },
 }
 
 
