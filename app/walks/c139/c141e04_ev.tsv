@@ -86,3 +86,9 @@ REQ-504	CODED	4d0fe7b75	app/frontend/src/components/results/ResultsNav.jsx:30	Re
 REQ-505	CODED	4d0fe7b75	app/frontend/src/components/ValueTotalsPanel.jsx:202	Run value renders as a solid red box with white value text
 REQ-601	CODED	16b4a2db9	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:110	Excluded list with Select all control, carried by REQ-637 which supersedes this row
 REQ-602	CODED	f59dd4ae4	app/frontend/src/components/startWizard/DomainsStep.jsx:226	Domains wait shows a done-of-total progress bar, no takes-a-minute hint
+REQ-051	CODED	6e107d9be	app/agent/agent/app_shell/kinds.json:3444	Entity matching uses Keep separate wording, not fraud words
+REQ-055	CODED	e4bd837e5	app/agent/agent/app_shell/web/src/styles/shell.css:14	Header row is flex nowrap so it stays one line
+REQ-056	CODED	715f7d987	app/agent/agent/app_shell/web/src/records.js:705	Sentence name falls back to This record, never raw id
+REQ-068	CODED	06404ac98	app/agent/agent/app_shell/web/src/impact.js:109	plainColumns turns column ids into plain words in measurement text
+REQ-072	BLOCKED-RUN	-	-	Needs live walk of every mode on a published MVP App
+REQ-074	BLOCKED-AMR	-	-	Coordinator heartbeat process directive; Amr to mark OUT
