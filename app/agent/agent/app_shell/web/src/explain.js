@@ -163,3 +163,5 @@ export function rowTitle(row, columns) {
   const first = columns.find((c) => row[c.key] != null && row[c.key] !== '');
   return first ? plainText(row[first.key]) : 'this row';
 }
+
+export const explainedState = (call) => new Promise((resolve) => resolve(call())).then((answer) => (answer?.text ? { state: 'done', text: answer.text } : { state: 'failed' }), () => ({ state: 'failed' }));
