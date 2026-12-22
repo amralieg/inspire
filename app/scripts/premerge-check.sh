@@ -16,3 +16,4 @@ if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
 if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
 python3 scripts/release_squash_check.py --self-test
 if [ -n "${RELEASE_SQUASH_BASE:-}" ]; then python3 scripts/release_squash_check.py "$RELEASE_SQUASH_BASE" HEAD "${RELEASE_WALKED_TREE:?}" "${RELEASE_PRIVATE_NAMES:?}"; fi
+python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
