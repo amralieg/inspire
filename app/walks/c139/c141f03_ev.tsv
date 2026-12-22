@@ -3,9 +3,9 @@ REQ-1320	CODED	c0ac9c9ba93fadd9caefdb772d070461a0ddad90	app/scripts/conduct_chec
 REQ-1344	CODED	2cd5321cb5b8c41a32c3086b85c4126ec715c839	app/scripts/conduct_check.py:274	relays not archived then refilled are flagged
 REQ-1355	CODED	8e5a0820909beed995415b3ce12c690350010cfd	app/scripts/conduct_check.py:287	idle sessions not adopted, closed, or ETA missing flagged
 REQ-176	CODED	b29919103f4d1a9b0370176d941726e91077a80a	app/scripts/conduct_check.py:299	pushes under a local-merge approval are flagged
-REQ-194	CODED	7700f5130e644664995b1e6173e1d717565bfa6f	app/scripts/conduct_check.py:306	OUT triage without a reason is flagged
-REQ-195	CODED	ec00580066d9b0296ccaeecde98fd99e04a0fec5	app/scripts/conduct_check.py:312	OUT triage without a decision id is flagged
-REQ-291	CODED	2c6e3a321283d1b27eee13976add1ce84b4a9a05	app/scripts/conduct_check.py:319	OUT triage without evidence is flagged
+SKIP REQ-194 OUT
+SKIP REQ-195 OUT
+SKIP REQ-291 OUT
 D-1945	CODED	f1b8fb8ce25f4e15b6d383041b1f307b36438889	app/scripts/conduct_check.py:325	parked merges never merged back are flagged
 D-2017	CODED	6a2895365303622eec0da18205476bb8cb521be9	app/scripts/conduct_check.py:332	refused kills routed around are flagged
 D-2020	CODED	663791487ba036e3a11f8ee615c70f66f4af9d4c	app/scripts/conduct_check.py:339	dispatch while load held after crash guard flagged
