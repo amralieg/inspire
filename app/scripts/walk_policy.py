@@ -19,3 +19,7 @@ class InFlight:
 
     def end(self, key):
         self.keys.discard(key)
+
+
+def verdict_wording(severity, kind):
+    return f"{severity} {kind} verdict" if kind == "READ METADATA" and severity == "Medium" else f"{kind} verdict"
