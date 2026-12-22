@@ -112,3 +112,4 @@ REQ-770	PRESENT	-	app/backend/lib value case plan	app/backend/test/c138g18_value
 REQ-773	PRESENT	-	-	-	-	-	SELFCHECK REQ-773 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-776	PRESENT	-	-	-	-	-	SELFCHECK REQ-776 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-777	PRESENT	-	-	-	-	-	SELFCHECK REQ-777 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-049	PRESENT	-	-	-	-	-	SELFCHECK REQ-049 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
