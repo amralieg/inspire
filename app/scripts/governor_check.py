@@ -308,3 +308,17 @@ def sweep_chain_violations(sweeps):
 def sweep_coverage_violations(live_builders, swept):
     seen = set(swept)
     return [f"{b}: live builder missing from the sweep" for b in live_builders if b not in seen]
+
+
+def merge_report_violations(merges, now):
+    out = []
+    for m in merges:
+        if _t(now) < _t(m["due"]):
+            continue
+        if not m.get("merged_at") or _t(m["merged_at"]) > _t(m["due"]):
+            out.append(f"{m['id']}: not merged by {m['due']}")
+        elif not m.get("compare_clean"):
+            out.append(f"{m['id']}: merged with a compare that is not clean")
+        elif not m.get("quoted_sha") or not str(m.get("remote_sha", "")).startswith(m["quoted_sha"]):
+            out.append(f"{m['id']}: quoted SHA is not the ls-remote SHA")
+    return out
