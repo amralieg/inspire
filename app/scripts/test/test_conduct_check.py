@@ -38,3 +38,11 @@ class ConductCheck(unittest.TestCase):
     def test_req0933_a_beat_that_posts_every_date_passes(self):
         beat = {"now": NOW, "beat_text": "X due 2026-12-14T12:00:00Z", "milestones": [{"id": "X", "due": "2026-12-14T12:00:00Z", "done": True}]}
         self.assertEqual(check(beat), [])
+
+    def test_req0935_a_green_lane_that_is_not_merged_is_flagged(self):
+        beat = {"now": NOW, "lanes": [{"name": "fixgen", "ci": "green", "merged": False}, {"name": "bubble", "ci": "red", "merged": False}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("fixgen", check(beat)[0])
+
+    def test_req0935_a_merged_green_lane_passes(self):
+        self.assertEqual(check({"now": NOW, "lanes": [{"name": "fixgen", "ci": "green", "merged": True}]}), [])

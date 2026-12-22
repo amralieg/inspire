@@ -28,7 +28,11 @@ def beat_lacks_dates(beat):
     return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in beat.get("milestones", []) if m["due"] not in text]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates]
+def green_not_merged(beat):
+    return [f"REQ-0935 lane {l['name']} is green and not merged" for l in beat.get("lanes", []) if l.get("ci") == "green" and not l.get("merged")]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged]
 
 
 def check(beat):
