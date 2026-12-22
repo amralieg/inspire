@@ -64,3 +64,5 @@ REQ-1128	BLOCKED-AMR	-	-	walker wait-state relay, ledger says SUPERSEDED; owner 
 REQ-005	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:174	live walk of Merge groups on Work in an installed App must show row actions still present; row Unmerge button is rendered here and the group bar keeps records in the list (KindParts.jsx:508-510)
 REQ-013	CODED	06404ac98a	app/agent/agent/app_shell/web/src/Page.jsx:365	Settings > Measurement group (value measure, target, formulas) added in this commit; origin/main contains it
 REQ-014	CODED	10deb0c788	app/agent/agent/app_shell/kinds.json:5505	tour Act on it step names the side panel and the choices; test app/agent/tests/unit/c47pin_req014_test.py
+REQ-313	CODED	8e76983d81ba7a77577a95959b60e98ffa5f3414	app/backend/lib/scopeClassify.js:286	catalog classify denial now returns 403 with Permission Required grants
+REQ-320	BLOCKED-AMR	-	-	ledger says SUPERSEDED by REQ-515; owner confirms the umbrella journey ask closes there
