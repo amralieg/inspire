@@ -1167,7 +1167,7 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
           )}
         </>
       )}
-      <Drawer queue={queueOf(data?.status_counts)} meta={meta} row={shown} onClose={work ? stopWork : close} history={history} canModify={canModify} tracker={tracker} owners={owners} app={app} pageId={pageId} onActed={acted} clusterRows={data?.rows || []}
+      <Drawer queue={queueOf(data?.status_counts)} meta={meta} row={shown} onClose={work ? stopWork : close} history={history} canModify={canModify} tracker={tracker} owners={owners} app={app} pageId={pageId} onActed={acted} clusterRows={rows}
         nonce={drawerNonce} aliases={aliases} onEdit={edit} onDelete={setDoomed} acts={acts} onExplain={onExplain} genieBusy={genieBusy} model={data?.money}
         work={work && !work.ended && shown ? { text: workText, next: workNext } : null} tomorrow={tomorrow} today={today} focusOwner={ownerFocus}
         closedReadOnly={everything} spec={focusSpec} />
