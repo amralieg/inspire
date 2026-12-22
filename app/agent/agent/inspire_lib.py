@@ -23221,6 +23221,13 @@ def implement_source_read_problems(cells, sources) -> list:
         return []
     spots = []
     for label, source in cells or []:
+        text = str(source or "")
+        first = next((line.strip() for line in text.splitlines() if line.strip()), "")
+        magic = IMPLEMENT_NON_PYTHON_CELL_RE.match(first)
+        if magic and magic.group(1) not in ("md", "markdown"):
+            spots += [(label, number, f"names {table}") for number, line in enumerate(text.splitlines(), 1)
+                      for table, pattern, _exact in tables if pattern.search(line)]
+            continue
         tree = _implement_cell_tree(source)
         if tree is None:
             continue

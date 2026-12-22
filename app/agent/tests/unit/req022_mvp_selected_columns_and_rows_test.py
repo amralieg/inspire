@@ -21,6 +21,9 @@ MORE_UNSCOPED = {
     "upper-case name": 'df = spark.sql("SELECT sku FROM MAIN.S.SALES")\n',
     "table joined into another frame": 'df = spark.sql("SELECT 1").join(spark.table("main.s.sales"), "sku")\n',
     "statement held in a variable": 'q = "SELECT sku FROM main.s.sales"\ndf = spark.sql(q)\n',
+    "a %sql magic cell": '%sql\nSELECT sku FROM main.s.sales\n',
+    "a %sql cell by the bare name": '%sql\nSELECT * FROM sales\n',
+    "a %scala cell": '%scala\nval df = spark.table("main.s.sales")\n',
 }
 
 
@@ -35,6 +38,11 @@ def test_req022_an_mvp_cell_that_reads_the_whole_scoped_table_is_refused(scoped,
 @pytest.mark.parametrize("label", sorted(SCOPED_READS))
 def test_req022_a_read_through_the_scope_helper_publishes(scoped, label):
     assert _refused(scoped, SCOPED_READS[label]) == []
+
+
+def test_req022_a_sql_cell_on_the_scope_view_and_a_markdown_cell_naming_the_table_publish(scoped):
+    assert _refused(scoped, '%sql\nSELECT sku FROM sales_v\n') == []
+    assert _refused(scoped, '%md\nThe main.s.sales table feeds this MVP.\n') == []
 
 
 def test_req022_the_scope_view_carries_only_the_selected_columns_and_rows(scoped):
