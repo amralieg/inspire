@@ -162,3 +162,7 @@ def walk_report(rows):
         elif r["status"] == "BLOCKED":
             out["blocked" if r.get("cause") else "invalid"].append(r["id"])
     return out
+
+
+def walked_line(rows):
+    return f"{sum(1 for r in rows if r.get('walked'))} of {len(rows)} rows walked"
