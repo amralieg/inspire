@@ -371,7 +371,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         </AdvancedStep>
       );
       case 'filters': return <section data-wiz-step="filters" className="space-y-4"><div ref={setSlot} /></section>;
-      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
+      case 'data': return <DataStep {...stepProps} tableScope={lp.summary?.tableScope} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
