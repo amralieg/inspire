@@ -92,3 +92,4 @@ REQ-480	PRESENT	-	-	-	-	-	SELFCHECK REQ-480 a=no,b=unverified,c=yes,d=unverified
 REQ-481	PRESENT	-	app/frontend/src/pages/ChoosePage.jsx:471	app/frontend/test/ui/req481ValueDisclaimer.ui.test.mjs	ChoosePage gate replaced by false && -> actual 0 expected 1 (c139g34 mutation)	node --test req481ValueDisclaimer pass 2 fail 0	SELFCHECK REQ-481 a=yes(mutation, prior lane),b=yes,c=yes,d=unverified(live walk of review/monitor pending)
 REQ-493	PRESENT	-	-	-	-	-	SELFCHECK REQ-493 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-494	PRESENT	-	-	-	-	-	SELFCHECK REQ-494 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-500	PRESENT	-	-	-	-	-	SELFCHECK REQ-500 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
