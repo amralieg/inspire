@@ -337,3 +337,27 @@ test('REQ-646: the Data grid and Classify show the same catalog, schema and tabl
     }
   } finally { await cls.close(); }
 });
+
+test('REQ-1418: the Ask-for-SELECT line of a table the person cannot read stays inside the grid at 1280x800, even for a long owner name', async () => {
+  const owner = 'Alexandria Montgomery-Featherstonehaugh the Third of Westminster';
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+    app.get('/api/tables/:catalog/:schema', (_req, res) => res.json({ tables: [{ name: 'vault', full_name: 'alpha.sales.vault', readable: false, owner, inspire_readable: true }], count: 1, metric_views: [] }));
+  }, ...withDraft({ dataChoice: 'choose' }) });
+  try {
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha$/i }).click();
+    await step.getByRole('button', { name: /Expand alpha.sales$/i }).click();
+    const row = step.locator('[data-grid-row="alpha.sales.vault"]');
+    await row.waitFor({ timeout: 15000 });
+    const ask = row.locator('[data-grid-ask]');
+    assert.match(await ask.innerText(), new RegExp(`Ask ${owner} for SELECT`));
+    const box = await ask.boundingBox();
+    const table = await step.getByRole('table').boundingBox();
+    assert.ok(box.x >= table.x && box.x + box.width <= table.x + table.width + 1, `the line sits inside the grid: ${JSON.stringify({ box, table })}`);
+    assert.ok(box.height > 20, 'a long owner name wraps onto more than one line');
+  } finally { await ui.close(); }
+});
