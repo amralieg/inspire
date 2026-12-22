@@ -155,7 +155,7 @@ function Shell({ app, onRefreshSiblings }) {
   const genieFull = !admin && section === 'genie' && !!page;
   const openGenie = () => { if (page && !fullChat && !genieFull) window.location.hash = sectionHash(page.id, 'genie'); };
   const genie = useGenie(app, page ? page.id : '', openGenie, agentView);
-  const genieState = useMemo(() => ({ app, busy: genie.busy }), [app, genie.busy]);
+  const genieState = useMemo(() => ({ app, busy: genie.busy, modes: genie.modes }), [app, genie.busy, genie.modes]);
   const { hub, error: hubError, summaries, load: loadHub, summarize } = useHub(pages, JSON.stringify(windowParams(prefs)));
   const hubWaiting = hubError && hubError.code === WAITING_FOR_ACCESS_CODE ? hubError : null;
   const shown = visiblePages(pages, hub);

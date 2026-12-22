@@ -59,6 +59,8 @@ export const genieOn = (app, id, mode = '') => {
   return Boolean(info.enabled || info.agent || mode === 'agent');
 };
 
+export const genieModeOf = (app, id, modes) => modes?.[genieKey(app, id)]?.mode || '';
+
 // The agent's empty-state intro: it names the Genie Agent only when the use case has one to ask.
 export const agentIntro = (subject, space) =>
   `Ask about ${subject}. Genie reads what the page shows, ${space ? 'asks the Genie Agent when it needs the data' : "reads this use case's data when it needs more"}, can change the view, and asks before it changes a record.`;

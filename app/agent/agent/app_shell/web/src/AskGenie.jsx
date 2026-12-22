@@ -1,14 +1,14 @@
 import { createContext, useContext, useRef, useState } from 'react';
 import { GenieMark } from './icons.jsx';
 import { Popover } from './ui.jsx';
-import { askGenie, genieOn } from './genieAsk.js';
+import { askGenie, genieOn, genieModeOf } from './genieAsk.js';
 import { ASK_CHARS, BUSY_TITLE, SUGGESTIONS, receives, scoped } from './explain.js';
 
 export const GenieState = createContext({ app: null, busy: false });
 export const GenieScope = createContext({ page: '', filters: '' });
 
 export function AskGenie({ kind, title, context, page: given, items = [] }) {
-  const { app, busy } = useContext(GenieState);
+  const { app, busy, modes } = useContext(GenieState);
   const scope = useContext(GenieScope);
   const page = given ?? scope.page;
   const anchor = useRef(null);
@@ -19,7 +19,7 @@ export function AskGenie({ kind, title, context, page: given, items = [] }) {
   const item = items.find((it) => it.title === about) || null;
   const asked = item ? item.kind : kind;
   const name = item ? item.title : whole;
-  const on = !!app && genieOn(app, page);
+  const on = !!app && genieOn(app, page, genieModeOf(app, page, modes));
   const sent = scoped(item ? item.context : context, scope.filters);
   const send = (question) => {
     const q = String(question || '').trim();

@@ -286,7 +286,7 @@ export function useGenie(app, current, onOpen, view = null) {
   const busy = thread.some((m) => m.state === 'running');
   useEffect(() => { running.current = busy; }, [busy]);
   const mode = modes[key] || { mode: 'genie', note: '' };
-  return { key, thread, ask, explain, reset, setThread, busy, about, clearAbout, draft, setDraft, mode, confirm, cancel, undoSaved, undoView, rate, retry, canRetry, reload,
+  return { key, thread, ask, explain, reset, setThread, busy, about, clearAbout, draft, setDraft, mode, modes, confirm, cancel, undoSaved, undoView, rate, retry, canRetry, reload,
     offer, step, openRecord };
 }
 
