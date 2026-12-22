@@ -27,8 +27,8 @@ const AGENT_GIVE_UP_MS = 300000;
 const HISTORY_SENT = 6;
 // REQ-044: the Genie-off sentence is plain words; a UUID, a file path or a traceback is dropped (the server log keeps it).
 export function plainOffNote(note) {
-  return String(note ?? '').split(/\n\s*Traceback[\s\S]*/)[0]
-    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
+  return String(note ?? '').split(/\s*Traceback[\s\S]*/)[0]
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{32}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|(?<![\w/])~(?:\/[\w.-]+)+|(?<![\w/])[\w.-]+(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
 }
 const ELEMENT_CHARS = 8000;
 
