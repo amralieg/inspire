@@ -26,7 +26,7 @@ const { specVibeAsks } = require('../frontend/src/lib/vibeLimits.js');
 const { chosenTableScopes } = require('../frontend/src/lib/tableScope.js');
 const { HOSTED_NO_TOKEN } = require('./lib/hostedRun');
 const { ownServicePrincipalId } = require('./lib/inspireSpGrants');
-const { inspireJobEnvironmentChange, inspireJobEnvironmentWarning, inspireJobTestTagChange, inspireJobTestTagWarning, parseTableScopeText, withChosenTableScope, previewScopesOf } = require('./lib/inspireJobParams');
+const { inspireJobEnvironmentChange, inspireJobEnvironmentWarning, inspireJobTestTagChange, inspireJobTestTagWarning, parseTableScopeText, withChosenTableScope, previewScopesOf, useCaseNameTag } = require('./lib/inspireJobParams');
 const R = require('./lib/reviewFigures');
 const { createCapabilityCheck } = require('./lib/capabilityCheck');
 const A = require('./lib/useCaseAlerts');
@@ -88,6 +88,17 @@ function sendError(res, err) {
 function q(req, key) {
   const v = req.query[key] ?? req.body?.[key];
   return v == null ? '' : String(v).trim();
+}
+
+function implementQueryTags(req) {
+  const name = q(req, 'use_case_name') || String(req.body?.spec?.use_case_name ?? '');
+  return {
+    dbx_inspire_ai_usecase_id: q(req, 'use_case_id'),
+    dbx_inspire_ai_usecase_name: useCaseNameTag(name),
+    dbx_inspire_ai_session_id: q(req, 'session_id'),
+    dbx_inspire_ai_app_name: q(req, 'app_name'),
+    dbx_inspire_ai_asset: q(req, 'asset'),
+  };
 }
 
 // A similar-table row from system.information_schema, as the catalog.schema.table name the picker shows.
@@ -740,12 +751,7 @@ function registerImplementRoutes(app, deps) {
   app.post('/api/inspire/generate-genie', requireToken, genieAnswered);
   app.post('/api/inspire/generate_genie', requireToken, genieAnswered);
 
-  app.use('/api/inspire/implement', (req, res, next) => runWithQueryTags({
-    dbx_inspire_ai_usecase_id: q(req, 'use_case_id'),
-    dbx_inspire_ai_session_id: q(req, 'session_id'),
-    dbx_inspire_ai_app_name: q(req, 'app_name'),
-    dbx_inspire_ai_asset: q(req, 'asset'),
-  }, next));
+  app.use('/api/inspire/implement', (req, res, next) => runWithQueryTags(implementQueryTags(req), next));
 
   app.get('/api/inspire/implement/context', requireToken, async (req, res) => {
     try {
@@ -4179,4 +4185,4 @@ function registerImplementRoutes(app, deps) {
   return { loadHistory, measuredYearlyOf, pinTarget };
 }
 
-module.exports = { jsonOf, registerImplementRoutes };
+module.exports = { jsonOf, registerImplementRoutes, implementQueryTags };
