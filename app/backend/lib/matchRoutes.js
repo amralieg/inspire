@@ -17,6 +17,7 @@
 
 const { splitInspireDatabase, INSPIRE_DB_SHAPE } = require('./sqlInputs');
 const { isInt64Id } = require('./int64Id');
+const { isMissingTableError } = require('./inspireFeedback');
 const { parseExactJson } = require('./exactJson');
 
 const MATCH_INPUT_MAX = 50;
@@ -24,7 +25,6 @@ const DECISIONS = ['keep', 'drop', 'use_known_data'];
 const NAME_MAX = 300;
 const DESCRIPTION_MAX = 2000;
 const MATCH_OPERATION = 'Match Use Cases';
-const MISSING_TABLE = /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND)\b|cannot be found|does not exist/i;
 
 const str = (v) => (v == null ? '' : String(v).trim());
 const fail = (res, status, error) => res.status(status).json({ error });
@@ -114,7 +114,7 @@ function registerMatchRoutes(app, deps) {
         try {
           return sqlResultToObjects(await run(req, at.warehouse, `SELECT ${columns} FROM ${tableOf(at.db, name)} WHERE session_id = :session_id`, parameters));
         } catch (err) {
-          if (MISSING_TABLE.test(str(err && err.message))) return null;
+          if (isMissingTableError(err)) return null;
           throw err;
         }
       };

@@ -11,10 +11,13 @@ function badRequest(message) {
   return err;
 }
 
+const MISSING_OBJECT_CODE = /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/;
+const MISSING_OBJECT_WORDS = /\b(?:table|view|schema|relation)\b.*?\b(?:does not exist|cannot be found|was not found|not found)\b/i;
+
 function isMissingTableError(err) {
   const msg = String((err && err.message) || err || '');
   if (/\bwarehouse\b/i.test(msg)) return false;
-  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND)\b/.test(msg) || /\b(?:table|view|schema|relation)\b.*?\bdoes not exist\b/i.test(msg);
+  return MISSING_OBJECT_CODE.test(msg) || MISSING_OBJECT_WORDS.test(msg);
 }
 
 function validateFeedbackBody(body) {

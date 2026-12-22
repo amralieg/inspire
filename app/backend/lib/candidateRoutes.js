@@ -5,9 +5,9 @@
 
 const { splitInspireDatabase, INSPIRE_DB_SHAPE } = require('./sqlInputs');
 const { isInt64Id } = require('./int64Id');
+const { isMissingTableError } = require('./inspireFeedback');
 const { parseExactJson } = require('./exactJson');
 
-const MISSING_TABLE = /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND)\b|cannot be found|does not exist/i;
 
 const str = (v) => (v == null ? '' : String(v).trim());
 const fail = (res, status, error) => res.status(status).json({ error });
@@ -47,7 +47,7 @@ function registerCandidateRoutes(app, deps) {
           `SELECT session_id, candidate_id, state, merged_into, provisional_rank, history_json, event_at FROM ${table} WHERE session_id = :session_id`,
           [{ name: 'session_id', value: sessionId, type: 'BIGINT' }]));
       } catch (err) {
-        if (MISSING_TABLE.test(str(err && err.message))) return res.json({ candidates: [] });
+        if (isMissingTableError(err)) return res.json({ candidates: [] });
         throw err;
       }
       const best = new Map();
