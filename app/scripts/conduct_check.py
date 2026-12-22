@@ -59,7 +59,14 @@ def paused_loop(beat):
     return [f"REQ-1025 the selfwake loop is {beat['selfwake']}; it must never pause"] if beat.get("selfwake") in ("paused", "stopped") else []
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop]
+def sweep_overdue(beat):
+    if "last_sweep" not in beat:
+        return []
+    gap = (when(beat["now"]) - when(beat["last_sweep"])).total_seconds()
+    return [f"REQ-1029 the last scout sweep was {int(gap // 60)} min ago, over the {int(beat.get('sweep_every_min', 10))} min cadence"] if gap > 60 * int(beat.get("sweep_every_min", 10)) else []
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue]
 
 
 def check(beat):

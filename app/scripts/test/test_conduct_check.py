@@ -98,3 +98,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1025_paused_loop_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "selfwake": "running"}), [])
+
+    def test_req1029_sweep_overdue_is_flagged(self):
+        beat = {"now": NOW, "last_sweep": "2026-12-14T10:30:00Z"}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("min ago", " ".join(check(beat)))
+
+    def test_req1029_sweep_overdue_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "last_sweep": "2026-12-14T11:00:00Z"}), [])
