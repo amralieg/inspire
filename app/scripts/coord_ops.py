@@ -83,3 +83,7 @@ def pause_problem(state_text):
 
 def sweep_unacted_stalls(stalled, acted):
     return [n for n in stalled if n not in acted]
+
+
+def sweep_size_problem(summary, limit=1024):
+    return [] if len(summary.encode()) <= limit else [f"sweep summary over {limit} bytes"]
