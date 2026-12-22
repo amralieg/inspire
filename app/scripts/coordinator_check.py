@@ -217,7 +217,13 @@ def walk800c_report(records):
     return [("walk800c", "no_done_or_blocked_report_by_17:45")]
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed, "builder_cap": builder_cap, "walk800c_report": walk800c_report}
+def idle_slots_filled(records):
+    filled = [r for r in records if len(r) >= 3 and r[0] == "slot" and r[1] == "w11" and r[2]]
+    hits = [] if len(filled) >= 2 else [("w11", f"slots_filled_{len(filled)}_under_2")]
+    return hits + [(r[0], "builder_paused_or_stopped") for r in records if len(r) >= 2 and r[0] != "slot" and r[1] in ("paused", "stopped")]
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed, "builder_cap": builder_cap, "walk800c_report": walk800c_report, "idle_slots_filled": idle_slots_filled}
 
 
 def main(argv):
