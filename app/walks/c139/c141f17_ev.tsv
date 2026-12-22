@@ -1,0 +1,6 @@
+REQ-0868	BLOCKED-AMR	-	-	Opus routing is coordinator process, not repo code; decide mark OUT
+REQ-0869	BLOCKED-AMR	-	-	CI count is a coordinator post, no repo code; decide mark OUT
+REQ-0870	BLOCKED-AMR	-	-	Live-walk queue item needs runs, no repo code; decide OUT or run
+REQ-0873	BLOCKED-AMR	-	-	Walk cap and burn posts are coordinator ops; decide mark OUT
+REQ-0876	BLOCKED-AMR	-	-	Session close is coordinator action, no repo code; decide mark OUT
+REQ-0878	BLOCKED-AMR	-	-	Opus spend cap is coordinator policy, not repo code; decide mark OUT
