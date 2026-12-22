@@ -3,7 +3,7 @@ import { Clock, CircleDollarSign } from 'lucide-react';
 import StatBox from './StatBox';
 import { ConsultantHours } from './ConsultantHours';
 import { moneyText } from './ValueBox';
-import { unifiedTotal, RunValueKinds, RUN_VALUE_LABEL } from './ValueTotalsPanel';
+import { unifiedTotal, RunValueKinds } from './ValueTotalsPanel';
 import { consultantSaved, consultantPrefs, consultantCounts } from '../lib/consultantSaved';
 import Badge from './ui/Badge';
 import { plural } from '../lib/plural';
@@ -52,8 +52,8 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
   return (
     <div data-run-boxes="" data-run-value="" className={`${RUN_COLS} w-[42rem] shrink-0 max-md:w-full max-md:grid-cols-1`}>
       <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
-      <StatBox metric="value" label={RUN_VALUE_LABEL} hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
-      <StatBox metric="saved" label="Discovery effort saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
+      <StatBox metric="value" label="Total value" hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
+      <StatBox metric="saved" label="Discovery cost saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
       {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={consultantN} /></div>}
     </div>
   );
@@ -77,10 +77,10 @@ export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
   return (
     <div data-overall="" className="space-y-3">
       <div className={`${RUN_COLS} !gap-4`}>
-        <StatBox metric="score" size="lg" label="Overall score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
+        <StatBox metric="score" size="lg" label="Overall average score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
         {!hideValue && <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
           context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />}
-        <StatBox metric="saved" size="lg" label="Overall saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
+        <StatBox metric="saved" size="lg" label="Overall cost saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
           context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button data-variant="secondary" type="button" data-overall-change="" className="inline-flex min-h-6 items-center underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
       </div>
       {editing && <div className="rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={counts} onDraft={setDraft} /></div>}
