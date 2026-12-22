@@ -3,7 +3,7 @@ import { draftOf, ruleOf, ruleSentence } from '../../../agent/agent/app_shell/we
 import '../../../agent/agent/app_shell/web/src/styles/moneyRule.css';
 import { compileExpression } from '../../../agent/agent/app_shell/web/src/moneyValue.js';
 import { moneyPartsOf } from '../lib/moneyParts.js';
-import { ALL_PERIODS, DEFAULT_CURRENCY, MONEY_CURRENCY_CHOICES, WINDOW_CHOICES } from '../lib/moneyDefaults.js';
+import { ALL_PERIODS, DEFAULT_CURRENCY, isFixedAmount, MONEY_CURRENCY_CHOICES, WINDOW_CHOICES } from '../lib/moneyDefaults.js';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
 import { PlainMessage } from './TechnicalDetails.jsx';
 import { joinSentences } from '../lib/sentences';
@@ -38,7 +38,7 @@ function valueOf(pick) {
   if (pick.currencyBy !== 'column' && !ISO.test(currency.currency)) problems.push('The value currency is a three-letter code such as USD.');
   if (pick.method === 'fixed' || pick.method === 'lost') {
     const amount = Number(pick.amount);
-    if (!(amount > 0)) problems.push('A fixed value is a positive amount for each record, such as 120.');
+    if (!isFixedAmount(pick.amount)) problems.push('A fixed value is a positive amount for each record, such as 120.');
     return { value: { method: 'fixed', amount, ...currency }, problems };
   }
   if (pick.method === 'column') {
