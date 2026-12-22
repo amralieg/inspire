@@ -60,3 +60,12 @@ test('T-751-01: the Word use case has a technical architecture and data journey 
   assert.match(t, /Technical architecture and data journey/); assert.match(t, /Auto Loader/); assert.match(t, /main\.s\.sales/); assert.match(t, /approves the reorder/);
   assert.equal(t.split('Technical architecture and data journey').length - 1, 1, 'only the use case that has a journey');
 });
+
+test('T-751-02 (REQ-751): the Word use case draws the architecture as a left-to-right flow of its Databricks steps', async () => {
+  const journey = [{ step: 'Point of sale emits sales events', databricks_feature: 'Auto Loader', tables: ['main.s.sales'] }, { step: 'Sales are cleaned', databricks_feature: 'Lakeflow', tables: ['main.s.clean'] }, { step: 'Planner approves the reorder in the App', databricks_feature: 'Databricks Apps', tables: [] }];
+  const useCases = ARGS.useCases.map((u, i) => (i === 0 ? { ...u, 'Data Journey': journey } : u));
+  const mj = buildDocModel({ ...ARGS, useCases, options: defaultDocOptions('English') });
+  const z = await JSZip.loadAsync(await buildDocx(mj, resolveTheme('original', 'databricks', '', 'light'), { chartPng }));
+  const t = flat((await z.file('word/document.xml').async('string')).replace(/<\/w:t>/g, ' </w:t>'));
+  assert.match(t, /Auto Loader\s*→\s*Lakeflow\s*→\s*Databricks Apps/);
+});
