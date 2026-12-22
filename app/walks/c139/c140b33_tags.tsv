@@ -1,0 +1,18 @@
+REQ-538	CODED	2ef031385	app/frontend/src/lib/helpMeChoose.js:92	Wizard steps and counts already coded; live walk still owed
+REQ-541	CODED	c4633e942	app/agent/agent/app_shell/web/src/viz/motion.js:5	10 motions with static end state already coded; live walk still owed
+REQ-542	CODED	f7aaf17c2	app/agent/agent/app_shell/web/src/focus.js:91	Decision and summary logic already coded; live walk still owed
+REQ-543	CODED	b2740e1d8	app/agent/agent/app_shell/web/src/onboarding.js:9	Three Make it yours questions already coded; live walk still owed
+REQ-552	BLOCKED-AMR	7d26bb8e3	app/frontend/src/lib/tuneFromData.js:2	Tune setting is coded; the ROI box was removed by REQ-780 and waits on Amr deciding whether an ROI box returns
+REQ-564	CODED	57ec7b67a	app/frontend/src/lib/docgen/storyParts.js:45	Colourful PDF and short executive summary already coded; proof test not run locally (missing lucide-react)
+REQ-1114	CODED	703370443	app/installer/test/support.py:178	requests stub with exception tree already coded; pytest not installed here so not run
+REQ-1045	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process
+REQ-1047	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process
+REQ-1053	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process
+REQ-1054	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process
+REQ-1060	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
+REQ-1061	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
+REQ-1120	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
+REQ-1127	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
+REQ-0868	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
+REQ-0869	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
+REQ-0870	BLOCKED-AMR	-	-	Governor process directive with no product source site; needs the owner to decide whether it stays a ledger issue or is closed as process; run results are also needed
