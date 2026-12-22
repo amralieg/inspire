@@ -127,7 +127,7 @@ const MODEL_STOP_STEPS = {
     `Then grant <principal> CAN_QUERY on that endpoint, or EXECUTE on its system.ai model service ${SERVICE_USAGE}.`],
   denied: [`Grant <principal> CAN_QUERY on the chat model endpoints in Serving, or EXECUTE on their system.ai model services ${SERVICE_USAGE}.`],
 };
-const stopSteps = (setup, principal) => (MODEL_STOP_STEPS[setup] || []).map((step) => step.replace('<principal>', principal || '<principal>'));
+const stopSteps = (setup, principal) => (MODEL_STOP_STEPS[setup] || MODEL_STOP_STEPS.none).map((step) => step.replace('<principal>', principal || '<principal>'));
 
 // The one route the installer reads after deploy for what the App's own model check found (the record is under `field`).
 const MODEL_CHECK_ROUTE = { path: '/api/defaults', field: 'modelAccess' };

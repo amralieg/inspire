@@ -2,7 +2,7 @@
 // whether the run is blocked and which name it calls; the notebook and the installer consumers check the same file.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { planModelAccess } = require('../lib/modelAccess');
+const { planModelAccess, selfCheckRecord } = require('../lib/modelAccess');
 const WORLDS = require('./support/modelAccessWorlds.json');
 
 const PRINCIPAL = '11111111-2222-3333-4444-555555555555';
@@ -40,3 +40,12 @@ for (const world of WORLDS.worlds) {
     assert.equal(plan.permission !== null, world.expected.blocked, 'a blocked run carries a Permission Required entry, an unblocked one none');
   });
 }
+
+test('a blocked plan always records the admin steps, whatever label its setup carries', () => {
+  for (const setup of ['none', 'denied', 'unlisted']) {
+    const record = selfCheckRecord({ blocked: true, callable: null, setup, limited: [] }, PRINCIPAL);
+    assert.ok(record.steps.length > 0, `setup ${setup} recorded no admin step`);
+    assert.ok(record.steps.every((step) => !step.includes('<principal>')), setup);
+  }
+  assert.deepEqual(selfCheckRecord({ blocked: false, callable: 'm', setup: 'legacy', limited: [] }, PRINCIPAL).steps, []);
+});

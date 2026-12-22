@@ -4,7 +4,16 @@
     "rule": "The one route the installer reads after deploy to learn what the App's own model check found: GET path, the record under field. Keys are the record's keys when state is checked; state is pending until the App has checked, unchecked when it cannot check as itself, error when its check failed.",
     "path": "/api/defaults",
     "field": "modelAccess",
-    "keys": ["blocked", "callable", "checkedAt", "limited", "principal", "setup", "state", "steps"]
+    "keys": [
+      "blocked",
+      "callable",
+      "checkedAt",
+      "limited",
+      "principal",
+      "setup",
+      "state",
+      "steps"
+    ]
   },
   "texts": {
     "enforced": "[INTERNAL_ERROR] Remote session creation failed: PERMISSION_DENIED: PERMISSION_DENIED: Querying pay-per-token foundation model endpoint '{name}' is disabled for this workspace. Please use Unity Gateway.",
@@ -145,6 +154,37 @@
         "databricks-gpt-oss-120b": "ratelimit",
         "system.ai.claude-sonnet-4-6": "ratelimit",
         "system.ai.gpt-oss-120b": "ratelimit"
+      },
+      "expected": {
+        "blocked": false,
+        "callable": null,
+        "steps": []
+      }
+    },
+    {
+      "id": "mixed-limit-denied",
+      "setup": "rate limit",
+      "description": "One model answers 429 and every other is refused for the run identity. The limit may be what blocks, so nothing is confirmed and nothing is stopped.",
+      "listing": "answer",
+      "endpoints": [
+        {
+          "name": "databricks-claude-sonnet-4-6",
+          "id": null,
+          "task": "llm/v1/chat"
+        },
+        {
+          "name": "databricks-gpt-oss-120b",
+          "id": null,
+          "task": "llm/v1/chat"
+        }
+      ],
+      "gateway": "denied",
+      "gateway_models": [],
+      "outcomes": {
+        "databricks-claude-sonnet-4-6": "ratelimit",
+        "databricks-gpt-oss-120b": "denied",
+        "system.ai.claude-sonnet-4-6": "ratelimit",
+        "system.ai.gpt-oss-120b": "denied"
       },
       "expected": {
         "blocked": false,
