@@ -37479,6 +37479,47 @@ class DatabricksInspire:
             open_steps.pop(closing, None)
         return emitted_step_id
 
+    def _emit_status_quietly(self, **kwargs):
+        try:
+            self._emit_pipeline_status(**kwargs)
+        except Exception:
+            pass
+
+    def _apply_name_gates(self, use_cases, strategy_rule):
+        label = DATA_FILTER_LABEL["text"]
+        instructions = self._get_generation_instruction_for_prompt("DATA_FILTER_LABEL_RENAME_PROMPT")
+        if label:
+            self._emit_status_quietly(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Started", status="started",
+                                      message="Checking the use case label against the Data Filters")
+        try:
+            label_stats = ensure_data_filter_labels(
+                use_cases, lambda uc: self._genie_involved_tables(uc), label, INSPIRE_TABLE_SCOPES,
+                reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, label,
+                                                             strategy_rule=strategy_rule, instructions=instructions))
+        except Exception as error:
+            if label:
+                self._emit_status_quietly(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Complete", status="ended_error",
+                                          message=f"The label check failed: {redact_error(error)}", keep_detail=True)
+            raise
+        try:
+            label_carrying_before = label_carrying_ids(use_cases, label)
+            name_length_stats = ensure_name_lengths(
+                use_cases,
+                reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, label, strategy_rule=strategy_rule,
+                                                             step_name=NAME_LENGTH_REASK_STEP, instructions=instructions))
+            label_stats = count_label_in_final_names(label_stats, use_cases, label, label_carrying_before)
+            log_name_fix_lines(self.logger, label_stats, label, name_length_stats)
+            name_length_message = name_length_step_message(name_length_stats)
+            if name_length_message:
+                self._emit_status_quietly(stage_name="Use Case Prioritization", step_name=NAME_LENGTH_STEP_TITLE,
+                                          sub_step_name="Complete", status="ended_warning", message=name_length_message,
+                                          keep_detail=True)
+        finally:
+            if label:
+                self._emit_status_quietly(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Complete",
+                                          status="ended_warning" if label_stats["fallback"] else "ended_success",
+                                          message=data_filter_label_line(label_stats, label), keep_detail=True)
+
     def _pipeline_open_steps(self) -> dict:
         return self.__dict__.setdefault("_open_pipeline_step_ids", {})
 
@@ -47298,38 +47339,7 @@ Start your response with the CSV header line: use_case_id,domain
                 final_consolidated_use_cases = self._cluster_elite_final_set(final_consolidated_use_cases)
             try:
                 ensure_scope_statements(final_consolidated_use_cases, lambda uc: self._genie_involved_tables(uc))
-                strategy_rule = strategy_name_rule(getattr(self, "strategy_tree", None))
-                instructions = self._get_generation_instruction_for_prompt("DATA_FILTER_LABEL_RENAME_PROMPT")
-                label_stats = ensure_data_filter_labels(
-                    final_consolidated_use_cases, lambda uc: self._genie_involved_tables(uc), DATA_FILTER_LABEL["text"], INSPIRE_TABLE_SCOPES,
-                    reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, DATA_FILTER_LABEL["text"],
-                                                                 strategy_rule=strategy_rule, instructions=instructions))
-                label_carrying_before = label_carrying_ids(final_consolidated_use_cases, DATA_FILTER_LABEL["text"])
-                name_length_stats = ensure_name_lengths(
-                    final_consolidated_use_cases,
-                    reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, DATA_FILTER_LABEL["text"], strategy_rule=strategy_rule,
-                                                                 step_name=NAME_LENGTH_REASK_STEP, instructions=instructions))
-                label_stats = count_label_in_final_names(label_stats, final_consolidated_use_cases, DATA_FILTER_LABEL["text"],
-                                                                          label_carrying_before)
-                log_name_fix_lines(self.logger, label_stats, DATA_FILTER_LABEL["text"], name_length_stats)
-                _name_length_message = name_length_step_message(name_length_stats)
-                if _name_length_message:
-                    try:
-                        self._emit_pipeline_status(stage_name="Use Case Prioritization", step_name=NAME_LENGTH_STEP_TITLE,
-                                                   sub_step_name="Complete", status="ended_warning", message=_name_length_message,
-                                                   keep_detail=True)
-                    except Exception:
-                        pass
-                if DATA_FILTER_LABEL["text"]:
-                    _label_line = data_filter_label_line(label_stats, DATA_FILTER_LABEL["text"])
-                    try:
-                        self._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Started",
-                                                   status="started", message="Checking the use case label against the Data Filters")
-                        self._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Complete",
-                                                   status="ended_warning" if label_stats["fallback"] else "ended_success", message=_label_line,
-                                                   keep_detail=True)
-                    except Exception:
-                        pass
+                self._apply_name_gates(final_consolidated_use_cases, strategy_name_rule(getattr(self, "strategy_tree", None)))
                 self._mark_best_of_best(final_consolidated_use_cases, scoring_context)
             except SparkWorkCancelled:
                 raise
