@@ -93,3 +93,4 @@ REQ-481	PRESENT	-	app/frontend/src/pages/ChoosePage.jsx:471	app/frontend/test/ui
 REQ-493	PRESENT	-	-	-	-	-	SELFCHECK REQ-493 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-494	PRESENT	-	-	-	-	-	SELFCHECK REQ-494 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-500	PRESENT	-	-	-	-	-	SELFCHECK REQ-500 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
+REQ-529	PRESENT	-	-	-	-	-	SELFCHECK REQ-529 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
