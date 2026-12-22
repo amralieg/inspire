@@ -66,7 +66,8 @@ export function StepKinds({ plan, answers, onToggle }) {
 
 // Steps 3: one kind, its asks, its amount and the running total.
 export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearly, onInput, status, error }) {
-  const stale = status === 'error';
+  const [invalid, setInvalid] = useState({});
+  const stale = status === 'error' || Object.values(invalid).some(Boolean);
   const part = stale ? null : partOf(yearly, driver.id);
   const unit = yearly?.total?.unit;
   const liveTotal = stale ? 'Not set' : totalText(yearly) || '...';
@@ -97,7 +98,7 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
       <div className="grid grid-cols-1 gap-1 lg:flex-1 lg:content-evenly">
         {driver.asks.map((a) => (
           <Ask key={a.id} ask={a} compact value={answers.drivers[driver.id]?.inputs[a.id]} dataValue={dataValueOf(yearly, driver.id, a)} currency={answers.currency || yearly?.currency}
-            onChange={(v) => onInput(driver.id, a.id, v)} />
+            onChange={(v) => onInput(driver.id, a.id, v)} onValidity={(bad) => setInvalid((m) => (m[a.id] === bad ? m : { ...m, [a.id]: bad }))} />
         ))}
       </div>
         <FormulaLine driver={driver} answers={answers} yearly={yearly} status={status} />
