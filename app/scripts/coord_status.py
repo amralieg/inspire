@@ -136,3 +136,9 @@ def continuation(waiting, state):
     if state != "SUCCESS":
         return None
     return f"{waiting['cmd'].format(**waiting['args'])} {waiting['rows']}"
+
+
+def route_walk_cmds(session, row, state, viewports=("desktop", "laptop")):
+    if state != "Finished":
+        return []
+    return [f"node route_walk.mjs --session {session} {row} --viewport {v}" for v in viewports]
