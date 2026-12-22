@@ -809,8 +809,11 @@ def inspire_app_scopes(notebook_text):
     return list(dict.fromkeys(app_user_scopes(notebook_text) + list(INSPIRE_APP_OWN_SCOPES)))
 
 
+REFUSED_APP_SCOPES = ("unity-catalog",)
+
+
 def _merged_scopes(existing, wanted):
-    return [s for s in dict.fromkeys([*(existing or []), *(wanted or [])]) if s not in DEFAULT_APP_SCOPES]
+    return [s for s in dict.fromkeys([*(existing or []), *(wanted or [])]) if s not in DEFAULT_APP_SCOPES and s not in REFUSED_APP_SCOPES]
 
 
 def _scope_refused(status_code, text):
@@ -919,7 +922,8 @@ def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
 
 
 def _apply_user_scopes(api, api_get, app_name, scopes, current, sleep=None, polls=24):
-    if not scopes or set(scopes) <= set(current.get("user_api_scopes") or []):
+    held = set(current.get("user_api_scopes") or [])
+    if not scopes or (set(scopes) <= held and not held & set(REFUSED_APP_SCOPES)):
         return ""
     why = _update_app(api, api_get, app_name, {"user_api_scopes": _merged_scopes(current.get("user_api_scopes"), scopes)}, sleep, polls)
     return USER_SCOPES_REFUSED.format(why=why, scopes=", ".join(scopes)) if why else ""
