@@ -55,3 +55,7 @@ def banned_merge_problem(merged_shas, banned):
 
 def compare_clean_pending(branches, compare_clean, merged):
     return [b for b in branches if b in compare_clean and b not in merged]
+
+
+def sweep_actions(sessions):
+    return {s["name"]: s["status"] for s in sessions if s["status"] in ("DONE", "BLOCKED", "STALL")}
