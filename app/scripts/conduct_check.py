@@ -201,6 +201,13 @@ def one_viewport_walk(events, _):
 CHECKS["one_viewport_walk"] = one_viewport_walk
 
 
+def waiting_walk_stalled(events, minutes):
+    return [f"{e['id']}: waiting at {e['t']}, no resume within {minutes} min" for e in events if e.get("kind") == "walk_waiting"
+            and not any(r.get("kind") == "walk_resume" and r.get("id") == e["id"] and when(e["t"]) <= when(r["t"]) <= when(e["t"]) + timedelta(minutes=minutes) for r in events)]
+
+CHECKS["waiting_walk_stalled"] = waiting_walk_stalled
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

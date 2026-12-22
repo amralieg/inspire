@@ -174,6 +174,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T10:10Z", "kind": "walk_report", "id": "fixttfucw03b", "viewports": ["1440x900", "1280x800"]}]
         self.assertEqual(C.violations(events, one_viewport_walk=True), [])
 
+    def test_must_fail_REQ_1160(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_waiting", "id": "walk634m"}, {"t": "2026-12-15T10:40Z", "kind": "walk_resume", "id": "walk634m"}]
+        self.assertEqual(C.violations(events, waiting_walk_stalled=10), ["walk634m: waiting at 2026-12-15T10:10Z, no resume within 10 min"])
+
+    def test_must_keep_REQ_1160(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_waiting", "id": "walk634m"}, {"t": "2026-12-15T10:15Z", "kind": "walk_resume", "id": "walk634m"}]
+        self.assertEqual(C.violations(events, waiting_walk_stalled=10), [])
+
 
 if __name__ == "__main__":
     unittest.main()
