@@ -1,6 +1,6 @@
-REQ-475	CODED	9db7504ae2433bd7dce764181d46b733ed81df17	app/backend/implementRoutes.js:3023	Tries Gateway models when every serving endpoint refuses
-REQ-786	BLOCKED-RUN	-	app/backend/lib/scopeClassify.js:89	unsureOf(big) already excludes over 100; locked test c35Classify.test.js:48 proves it live
-REQ-787	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1224	No budget text shown anywhere; locked note tests pin backend text, so no change satisfies
-REQ-788	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1224	nameField already first field; nothing left to change
-REQ-789	CODED	97f7d70053056168a990e055d4b8d3b25cc5ec68	app/frontend/src/components/results/ValueMap.jsx:102	Value map axis uses run currency not USD
-REQ-791	CODED	5ba9fb562301b9aac30d8d01842c79c5e6967da6	app/backend/implementRoutes.js:988	Caps client budget at proxy limit
+REQ-1001	CODED	c465ba77c79dc82a4e725bbf2e1ad64a91d25f64	app/scripts/coord_ops.py:40	Flags builder count off six
+REQ-1002	CODED	08bf6e82ebb78c0632e68632e14a180c702d15f2	app/scripts/coord_ops.py:43	Flags under two closes by deadline without reason
+REQ-1005	CODED	16dfbec7b4b9e85c62f1ce7b455b74016ce1a497	app/scripts/coord_ops.py:48	Flags required gate not run
+REQ-1006	CODED	914955cb0eb97cce94863dc44807b7817a2688bd	app/scripts/coord_ops.py:51	Lists clean done branches unmerged or lacking ls-remote evidence
+REQ-1007	CODED	6319e54055292383d85109a255548b5c3c05d59b	app/scripts/coord_ops.py:54	Flags merge of banned commit
+REQ-1012	CODED	c44480719151709698360b695cf689fb20ab8177	app/scripts/coord_ops.py:57	Lists compare-clean branches not yet merged
