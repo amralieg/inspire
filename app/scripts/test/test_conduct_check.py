@@ -46,3 +46,13 @@ class Ci(unittest.TestCase):
     def test_keeps_both_present(self):
         d = {"head": "h1", "baseline": "b1", "ci_runs": ["h1", "b1"]}
         self.assertEqual(cc.RULES["ci"](d), [])
+
+
+class Scout(unittest.TestCase):
+    def test_flags_inline_batch_of_three(self):
+        d = {"batches": [{"id": "t1", "n": 3, "via": "inline"}]}
+        self.assertEqual(cc.RULES["scout"](d), ["inline-batch t1 n=3"])
+
+    def test_keeps_scout_and_small(self):
+        d = {"batches": [{"id": "a", "n": 5, "via": "scout"}, {"id": "b", "n": 2, "via": "inline"}]}
+        self.assertEqual(cc.RULES["scout"](d), [])

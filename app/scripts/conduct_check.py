@@ -50,6 +50,12 @@ def ci_baseline(data):
     return out
 
 
+@rule("scout")
+def scout_batches(data):
+    return [f"inline-batch {b['id']} n={b['n']}" for b in data["batches"]
+            if b["n"] >= 3 and b.get("via") != "scout"]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
