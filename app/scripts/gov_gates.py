@@ -83,3 +83,13 @@ def walk_gate(blocking_runs):
 
 def stray_runs(running, expected):
     return sorted(set(running) - set(expected))
+
+
+def classify_ci(failed_checks, drift_checks, flake_checks):
+    if not failed_checks:
+        return "CLEAN"
+    if set(failed_checks) & set(drift_checks):
+        return "REAL"
+    if set(failed_checks) <= set(flake_checks):
+        return "FLAKE"
+    return "REAL"
