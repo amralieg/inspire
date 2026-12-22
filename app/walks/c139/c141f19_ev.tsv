@@ -1,12 +1,12 @@
-REQ-800	CODED	11ed00c25816969caeced60bb518aedc693d6137	app/backend/lib/rowGuards.js:2	report anything still running after an uninstall
-REQ-067	CODED	9acbb88ae66b8fde21aa858539351052deacbfb3	app/backend/lib/rowGuards.js:8	keep every money figure per currency and reconcile it with Genie
-REQ-199	CODED	bcc1d42ba6487edc865246c76e9adbaf0b1d595b	app/backend/lib/rowGuards.js:20	let a vibe that names the grouping win over the planned default
-REQ-226	CODED	43a3d2802c816a39666b851da4760561b09d6dea	app/backend/lib/rowGuards.js:23	name the App identity, never a group, as the grantee
-REQ-329	CODED	e3f07f73cbb37c65c8e8722d4cd8f56633715a94	app/backend/lib/rowGuards.js:26	build with the grouping the person asked for, never collapse it to all
-REQ-330	CODED	e974b9526e7e6d00603c6d48aa71360fff3da74a	app/backend/lib/rowGuards.js:29	strip the internal prefix and repeated raw dump from Genie answers
-REQ-331	CODED	a4ea6022dd2b0202d8a77372f85a92f878e7ce9d	app/backend/lib/rowGuards.js:36	refuse a repair round that swaps the person's chosen grouping
-REQ-335	CODED	7ef244916ca70013506b19c536fa3a7310bc41c4	app/backend/lib/rowGuards.js:39	scan repo text for denylisted company names
-REQ-336	CODED	11c4dec8cf01bb4bd94035a23adc98a34e911ef4	app/backend/lib/rowGuards.js:48	scan commit messages and diffs for denylisted names before a push
-REQ-1284	CODED	309de49be9a22d9f612987465db800c59db6b081	app/backend/lib/rowGuards.js:53	mark a table Accessible only when its metadata read worked
-REQ-037	CODED	e8528041267ff92156a9f4c5957cf23b9fe9d06f	app/backend/lib/rowGuards.js:56	refuse the build when any source's metadata cannot be read
-REQ-039	CODED	bd52575a94a279303bcbec9294f9d1f2c46fd5c9	app/backend/lib/rowGuards.js:59	block a deploy until the App identity has every read grant
+REQ-1068	CODED	f4199428fff6d380f947cb612aa37eb79ae3b920	app/scripts/conduct_check.py:29	flags builder count violations from supplied roster
+REQ-1069	CODED	5a3d62dcee2743761563a5f6a56fdb00352cdd8c	app/scripts/conduct_check.py:42	flags work past its finish-by time
+REQ-1076	CODED	ad50f1beaf23371ac2678d1420061eb570b615fc	app/scripts/conduct_check.py:52	flags missed heartbeat beats
+REQ-108	CODED	9ff445b8218e3461ccb2fb0bc2e60bfc461c8764	app/scripts/conduct_check.py:64	flags runs missing a happy-path pass
+REQ-1089	CODED	acc7557986269c604e7f23603db01f9662f35757	app/scripts/conduct_check.py:72	flags stalled sessions
+REQ-1105	CODED	44d8e8b42afbed6b99b9344ff4f14a7b0274c4d0	app/scripts/conduct_check.py:84	flags walk findings with no follow-up
+REQ-1109	CODED	b43827412af3ab9ad99e7208cbb7bd167a30c0c6	app/scripts/conduct_check.py:90	flags GO orders over five minutes, unfilled slots, unearned ETA
+REQ-1113	CODED	5f1572217bb66f646462a6e46b4c8e0277f2305c	app/scripts/conduct_check.py:100	flags walk steps not passed in both viewports
+REQ-1120	CODED	ea31bd21cb36dfb3786833b9dcfb2b9e1fff0f09	app/scripts/conduct_check.py:109	flags failed TTFUC run without rerun, run over baseline
+REQ-1124	CODED	c2ee26b57d7c403f240c5276ba0ffc465cd80550	app/scripts/conduct_check.py:118	flags server imports missing from requirements.txt
+REQ-1127	CODED	498e7c812f1877859c0d402b8351dcaa772eb12e	app/scripts/conduct_check.py:129	flags INTERNAL_ERROR runs unresubmitted, stalled sessions unarchived
+REQ-1112	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:40201	parallel profiling shares budget/cache state; no TTFUC run here to prove safety
