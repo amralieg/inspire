@@ -220,7 +220,13 @@ def merge_beat(done_reviewed, load_over, queue):
     return {"merge": list(done_reviewed), "dispatch": [] if load_over else list(queue)}
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat')
+def quiet_beat(changed, load_over):
+    if changed:
+        return ""
+    return "no change, load over limit, hold dispatch" if load_over else "no change"
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat')
 
 
 def check(name, args):
