@@ -110,3 +110,8 @@ def test_shown_builders_under_target_flagged_req0929():
         {"kind": "builder_report", "at": "b", "target": 6, "shown": 4},
     ]
     assert cc.shown_under_target(events) == ["b"]
+
+
+def test_go_without_ack_flagged_req1464():
+    events = [{"kind": "go", "id": "a"}, {"kind": "go", "id": "b"}, {"kind": "go_ack", "id": "b"}]
+    assert cc.go_unacked(events) == ["a"]
