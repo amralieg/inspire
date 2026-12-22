@@ -56,3 +56,7 @@ def missing_permissions(perms):
 
 def uc_pages(ucs):
     return [{"title": f"{u['id']} {u['name']}", "uc": u["id"]} for u in ucs]
+
+
+def uc_page_with_projection(uc):
+    return {"title": f"{uc['id']} {uc['name']}", "uc": uc["id"], "projection": uc.get("projection")}
