@@ -17,7 +17,7 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   const box = (id, label, text, sub, source, step, focus) => {
     const i = order.indexOf(step);
     const reached = i >= 0 && i <= at;
-    return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k === 'kinds' || k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
+    return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set((i < 0 ? order : order.slice(0, i + 1)).map((k) => (k === 'kinds' || k.startsWith('kind:') ? 'kind' : k))).size + (i < 0 ? 1 : 0)}`, source, step, ...(focus ? { focus } : {}), reached };
   };
   const vol = totalFormulaOf({ plan, answers, yearly: y }).terms[0];
   const boxes = [box('volume', 'Records counted', vol.value === null ? 'Not set' : countText(vol.value), vol.unit, vol.source, 'data')];
