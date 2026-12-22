@@ -121,7 +121,7 @@ function linksOfSessionsStatement(links, profiles, inspireDatabase, sessionIds) 
   const ids = [...new Set((sessionIds || []).map((id) => String(id)).filter(Boolean))];
   if (!ids.length) return null;
   return {
-    sql: `SELECT CAST(l.session_id AS STRING) AS session_id, l.profile_id AS profile_id, p.name AS profile_name FROM ${links} l `
+    sql: `SELECT CAST(l.session_id AS STRING) AS session_id, l.profile_id AS profile_id, p.updated_by AS profile_updated_by, p.updated_at AS profile_updated_at, p.created_by AS profile_created_by, p.created_at AS profile_created_at, p.name AS profile_name FROM ${links} l `
       + `JOIN ${profiles} p ON p.profile_id = l.profile_id WHERE l.inspire_database = :inspire_database `
       + `AND CAST(l.session_id AS STRING) IN (${ids.map((_, i) => `:s${i}`).join(', ')}) ORDER BY l.linked_at DESC`,
     parameters: [str('inspire_database', String(inspireDatabase || '').trim().toLowerCase()), ...ids.map((id, i) => str(`s${i}`, id))],
@@ -154,7 +154,14 @@ function withProfiles(sessions, linkRows) {
   const byId = new Map();
   for (const row of linkRows || []) {
     const sid = String(row.session_id);
-    if (!byId.has(sid)) byId.set(sid, { profile_id: String(row.profile_id), profile_name: String(row.profile_name || '') });
+    if (!byId.has(sid)) {
+      const found = { profile_id: String(row.profile_id), profile_name: String(row.profile_name || '') };
+      const by = row.profile_updated_by || row.profile_created_by;
+      const at = row.profile_updated_at || row.profile_created_at;
+      if (by) found.profile_updated_by = String(by);
+      if (at) found.profile_updated_at = at;
+      byId.set(sid, found);
+    }
   }
   for (const session of sessions) {
     const found = byId.get(String(session.session_id));

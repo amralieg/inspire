@@ -101,3 +101,15 @@ test('openapi.yaml documents the three profile routes the server registers, with
   assert.deepEqual(Object.keys(doc.paths['/api/inspire/profiles/{profileId}'].get.responses).sort(), ['200', '400', '401', '404', '503']);
   assert.ok(doc.components.schemas.BusinessProfileSummary, 'the summary schema exists');
 });
+
+test('REQ-368: a listed run carries who saved its profile and when (must-fail without the fields)', () => {
+  const sessions = [{ session_id: '1' }, { session_id: '2' }];
+  BP.withProfiles(sessions, [
+    { session_id: '1', profile_id: 'p', profile_name: 'Acme', profile_updated_by: 'a@example.com', profile_updated_at: '2026-01-02T03:04:05Z' },
+    { session_id: '2', profile_id: 'q', profile_name: 'Base', profile_created_by: 'b@example.com', profile_created_at: '2026-02-03T00:00:00Z' },
+  ]);
+  assert.equal(sessions[0].profile_updated_by, 'a@example.com');
+  assert.equal(sessions[0].profile_updated_at, '2026-01-02T03:04:05Z');
+  assert.equal(sessions[1].profile_updated_by, 'b@example.com');
+  assert.match(BP.linksOfSessionsStatement('l', 'p', 'd', ['1']).sql, /p\.updated_by AS profile_updated_by/);
+});

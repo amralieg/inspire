@@ -20,6 +20,7 @@ import { makeApiFetch, requestHeaders, responseError, markWizardOpen, wizardOpen
 import { parseApiErrorMessage } from '../lib/ucPermissionErrors';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
+import { formatWhen } from '../lib/formatWhen';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, runsByValue, latestRunIds, runBusiness } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
 import { dedupFinished, liveDomainsOf, liveUseCasesOf } from '../lib/liveUseCases';
@@ -614,7 +615,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                           {cfg.label}
                         </span>
                         {session.profile_id && (
-                          <span data-run-profile="" className="text-xs px-1.5 py-0.5 rounded bg-bg-subtle text-text-secondary">
+                          <span data-run-profile="" title={`Saved by ${session.profile_updated_by || 'someone'} on ${formatWhen(session.profile_updated_at, 'an unknown date')}`} className="text-xs px-1.5 py-0.5 rounded bg-bg-subtle text-text-secondary">
                             Profile: {session.profile_name || 'saved profile'}
                           </span>
                         )}
