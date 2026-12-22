@@ -185,6 +185,12 @@ def received_reply(data):
             if h.get("received") and not h.get("go_sent")]
 
 
+@rule("go_ack")
+def go_ack(data):
+    return [f"go-ack-not-owning {a['new']}" for a in data["acks"]
+            if not (a.get("cron_live") and a.get("beat_posted"))]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

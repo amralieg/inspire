@@ -207,3 +207,11 @@ class ReceivedReply(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["received_reply"]({"handshakes": [{"new": "C93", "received": True, "go_sent": True}]}), [])
+
+
+class GoAck(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["go_ack"]({"acks": [{"new": "C93", "cron_live": True}]}), ["go-ack-not-owning C93"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["go_ack"]({"acks": [{"new": "C93", "cron_live": True, "beat_posted": True}]}), [])
