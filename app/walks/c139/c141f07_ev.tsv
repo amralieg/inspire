@@ -21,3 +21,4 @@ REQ-053	PRESENT	db780d4ae7	app/agent/agent/app_shell/web/src/DataTable.jsx:21 (p
 REQ-0860	PRESENT	1199d57558	app/backend/server.js (joined launch returns its session id); caller app/frontend/src/pages/LaunchPage.jsx:987	app/backend/test/launchLedger.test.js	assertion "the joined press is told the session id the run really uses" added in the same commit as the server.js fix, so absent on the parent	node --test: tests 21 pass 21 fail 0	SELFCHECK REQ-0860 a=yes,b=yes,c=n/a,d=yes
 REQ-0897	BLOCKED	-	-	-	-	-	coordinator operating directive (spend rate via Haiku scout), no product code to build
 REQ-0900	BLOCKED	-	-	-	-	-	coordinator heartbeat sweep note, no product ask or code
+REQ-0903	BLOCKED	-	-	-	-	-	needs an installed App and live walks, which this brief forbids; no product code
