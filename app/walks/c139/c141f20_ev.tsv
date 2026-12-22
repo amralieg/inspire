@@ -20,3 +20,4 @@ REQ-1216	BLOCKED	-	-	-	-	-	BLOCKED: walk rerun wait plus App deletion, walks and
 REQ-1250	BLOCKED	-	-	-	-	-	BLOCKED: coordinator takeover of review, CI and walk, all barred by brief, no product defect named; SELFCHECK REQ-1250 a,b,c,d=no
 REQ-1255	BLOCKED	-	-	-	-	-	BLOCKED: coordinator heartbeat and refill conduct ask, no product path; SELFCHECK REQ-1255 a,b,c,d=no
 REQ-1261	BLOCKED	-	-	-	-	-	BLOCKED: coordinator heartbeat and refill conduct ask, no product path; SELFCHECK REQ-1261 a,b,c,d=no
+REQ-1290	BLOCKED	-	-	-	-	-	BLOCKED: MVP run wait, App walk and deletes, walks and destructive steps barred by brief, no product defect named; SELFCHECK REQ-1290 a,b,c,d=no
