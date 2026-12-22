@@ -14,3 +14,9 @@ def builder_reports(lines):
         if m:
             found[m.group(1)] = m.group(2)
     return found
+
+
+def stallcheck_summary(sessions, now, silent_limit=1500):
+    live = [s for s in sessions if s.get("state") == "live"]
+    stalled = stalled_sessions(sessions, now, silent_limit)
+    return {"live": len(live), "stalled": stalled, "idle": [s["name"] for s in sessions if s.get("state") == "idle"]}
