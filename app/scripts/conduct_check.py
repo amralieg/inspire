@@ -1,0 +1,38 @@
+import argparse
+import json
+import sys
+
+BEAT_CHECKS = []
+
+
+def beat_check(fn):
+    BEAT_CHECKS.append(fn)
+    return fn
+
+
+@beat_check
+def null_counts(beat):
+    return [f"count {k} is null" for k, v in (beat.get("counts") or {}).items() if v is None]
+
+
+def beat_problems(beat):
+    return [p for fn in BEAT_CHECKS for p in fn(beat)]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("beats")
+    args = parser.parse_args(argv)
+    bad = 0
+    with open(args.beats, encoding="utf-8") as handle:
+        for number, line in enumerate(handle, 1):
+            if not line.strip():
+                continue
+            for problem in beat_problems(json.loads(line)):
+                bad += 1
+                print(f"{args.beats}:{number}: {problem}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
