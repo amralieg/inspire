@@ -43,3 +43,12 @@ test('REQ-623: the use case infographic carries the link to its use case', () =>
   const svg = infographicFor(ROWS[0], { orientation: 'landscape', scenario: 'journey', appUrl: APP, sessionId: SID });
   assert.ok(linksIn(svg).some((u) => u.startsWith(`${APP}/#/review/${SID}/`)), 'an anchor to the use case page');
 });
+
+test('REQ-623: the Data used sheet links its use case IDs to the run page when the App address is known', async () => {
+  const data = async (extra) => {
+    const zip = await JSZip.loadAsync(Buffer.from(await (await buildUseCasesXlsx([{ id: 'AI1-U1', name: 'Price check', score: 7, 'Tables Involved': 'c.s.t' }], {}, 'Acme', null, 'xlsx', ...extra)).arrayBuffer()));
+    return zip.file('xl/worksheets/sheet4.xml').async('string');
+  };
+  assert.match(await data([{ appUrl: APP, sessionId: SID }]), /HYPERLINK\("https:\/\/x\.app\/#\/review\/42","AI1-U1"/);
+  assert.doesNotMatch(await data([]), /HYPERLINK/);
+});
