@@ -371,6 +371,14 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_must_fail_REQ_1444_beat_gate_flags_hung_coordinator_without_successor(self):
+        out = C.text_gates("", "C92 hung on find over home", None, None)["relay_check"]
+        self.assertTrue(any(v.startswith("req1444") for v in out))
+
+    def test_must_keep_REQ_1444_beat_gate_passes_with_successor(self):
+        out = C.text_gates("", "C92 hung; successor C93 created, C92 archived, heartbeat cron live", None, None)["relay_check"]
+        self.assertFalse(any(v.startswith("req1444") for v in out))
+
 
 if __name__ == "__main__":
     unittest.main()
