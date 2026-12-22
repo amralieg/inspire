@@ -2231,6 +2231,11 @@ def _revoke_stale_writes(ctx, sp, targets):
     return list(failed)
 
 
+def _read_metadata_missing(w, sp, catalogs):
+    grants = [f"GRANT READ METADATA ON CATALOG `{cat}` TO `{sp}`" for cat in catalogs]
+    return [m for m in _missing_privileges(w, sp, grants) if "could not be read" not in m]
+
+
 def _grant_data_catalogs(ctx, sp):
     """The third setting (REQ-132): the consent line, one read GRANT per picked catalog, and a Permission Required block for refusals.
 
@@ -2250,6 +2255,9 @@ def _grant_data_catalogs(ctx, sp):
         print(f"  Catalog grants: {len(grants) - len(failed):,} of {len(grants):,} ran {'✅' if not failed else '⚠️'}")
     ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]  # a refused CREATE SCHEMA stays in READ_REFUSED below
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
+    ctx["READ_METADATA_MISSING"] = _read_metadata_missing(w, sp, ctx["READ_GRANTED"])
+    for missing in ctx["READ_METADATA_MISSING"]:
+        print(f"  Permission Required: the App does not hold {missing} yet; a catalog admin runs GRANT READ METADATA on it")
     _revoke_dropped_catalogs(ctx, sp, targets)
     _revoke_stale_writes(ctx, sp, targets)
     if failed:
