@@ -85,3 +85,8 @@ def handoff_gaps(merged_clean, builder, evidence, now, deadline):
 
 def paused_work(builders):
     return sorted(b["id"] for b in builders if b["state"] in ("PAUSED", "STOPPED"))
+
+
+def missed_ticks(times, every_min=10):
+    limit = datetime.timedelta(minutes=every_min * 1.5)
+    return [b for a, b in zip(times, times[1:]) if b - a > limit]

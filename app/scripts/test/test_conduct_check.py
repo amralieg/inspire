@@ -87,6 +87,12 @@ class T0955(unittest.TestCase):
     def test_paused_or_stopped_builders_violate_never_pause(self):
         self.assertEqual(cc.paused_work([{"id": "a", "state": "PAUSED"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "STOPPED"}]), ["a", "c"])
 
+class T0956(unittest.TestCase):
+    def test_gap_over_one_and_a_half_intervals_is_a_missed_tick(self):
+        t = datetime.datetime(2026, 12, 14, 12, 38)
+        ts = [t, t + datetime.timedelta(minutes=10), t + datetime.timedelta(minutes=40)]
+        self.assertEqual(cc.missed_ticks(ts), [ts[2]])
+
 
 if __name__ == "__main__":
     unittest.main()
