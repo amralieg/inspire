@@ -1,5 +1,6 @@
 const { readStatements, readStatementsFor, permissionRequired } = require('./permissions');
 const RP = require('./routePolicy');
+const { SCOPE_REFUSED } = require('./apiRefusal');
 
 const DENIED = /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bUser does not have\b|\bInsufficient privileges\b|\bCAN[ _]USE\b[^.\n]{0,60}\bwarehouse\b/i;
 const OBJECT_ON = /\bon\s+(catalog|schema|table|volume)\s+[`'"]?([A-Za-z0-9_.\-`]+)[`'"]?/i;
@@ -84,6 +85,7 @@ function failureBody(res, message) {
 // whatever status the route would have given a failure. A route never answers a denial with a 500 (REQ-314).
 const CODED_DENIAL = new Set(['PERMISSION_DENIED', 'INSUFFICIENT_PERMISSIONS']);
 function accessDenied(failure) {
+  if (SCOPE_REFUSED.test(String((failure && typeof failure === 'object' ? failure.message : failure) || ''))) return false;
   if (failure && typeof failure === 'object') {
     if (CODED_DENIAL.has(failure.error_code) || failure.http_status === 403) return true;
     if (failure.denial && accessDenied(failure.denial)) return true;
