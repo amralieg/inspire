@@ -6,3 +6,5 @@ cd "$(dirname "$0")/.."
 node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
+# REQ-1131: the committed frontend build must be rebuilt after any change to its source.
+python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
