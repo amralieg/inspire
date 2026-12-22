@@ -44,3 +44,5 @@ REQ-1306	BLOCKED-AMR	-	-	builder report about no installable build over 50 MB; l
 REQ-1332	BLOCKED-AMR	-	-	relay of a blocked builder report; no implementing code, owner decides to close as process
 REQ-111	BLOCKED-AMR	-	-	REQ-506 (Amr approved) replaced brand-left, centred-title header with switcher-left; owner decides to mark REQ-111 SUPERSEDED
 REQ-121	BLOCKED-AMR	-	-	documents moved to the App, which builds the strategy PDF on Results open (app/frontend/src/lib/strategyDoc.js:30); owner decides if that meets by default
+REQ-399	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/App.jsx:283	explain skips openGenie when inPlace; Records.jsx:342 (5023844ca) passes inPlace for Why flagged
+REQ-408	BLOCKED-AMR	-	-	RfA half coded (8d2a3e097); dialog half conflicts with decided REQ-518 per-table lines; owner decides supersede or reverse
