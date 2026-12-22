@@ -1,4 +1,4 @@
-REQ-606	BLOCKED-RUN	-	app/frontend/src/pages/StartPage.jsx:1	all 21 findings already DONE and walked; subsumed by REQ-608, no open clause
+REQ-606	BLOCKED-RUN	-	app/frontend/src/components/startWizard/AdvancedStep.jsx:1	all 21 findings already DONE and walked; subsumed by REQ-608, no open clause
 REQ-607	BLOCKED-RUN	-	app/frontend/src/components/MvpProgress.jsx:192	follow-job link already shipped; only a live walk remains
 REQ-608	BLOCKED-RUN	-	app/frontend/test/ui/req608S6.ui.test.mjs:129	test expects Generate docs name, REQ-1544 renamed it; decided test locked
 REQ-609	CODED	a3b366f3c	app/frontend/src/components/ValueTotalsPanel.jsx:256	Runs row hours use the run's use case count, not value rows
