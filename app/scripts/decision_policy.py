@@ -31,3 +31,10 @@ def share_cap(table):
 
 def missed_tables(business_set, elected):
     return sorted(set(business_set) - set(elected))
+
+
+AI_KINDS = {"watch-and-act agent": "watch_act", "exception workflow agent": "exception_workflow", "outreach agent": "outreach", "root-cause agent": "root_cause", "written commentary": "commentary", "taxonomy mapping": "taxonomy", "lookalikes": "lookalikes", "cross-domain assistant": "cross_domain"}
+
+
+def ai_kind(name):
+    return AI_KINDS[str(name).strip().lower()]
