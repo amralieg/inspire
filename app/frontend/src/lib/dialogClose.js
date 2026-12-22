@@ -1,0 +1,1 @@
+export const closeBlockers = (dialog) => [!dialog.closeVisible && 'close hidden', dialog.closeDisabled && 'close disabled', dialog.closeCoveredBy && 'close covered', dialog.closeMs > 10000 && 'close slower than 10 s'].filter(Boolean);
