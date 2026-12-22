@@ -111,6 +111,12 @@ def handover_complete(data):
             if h.get("go_sent") and not (h.get("go_ack") and h.get("old_closed"))]
 
 
+@rule("waiting")
+def waiting_unhandled(data):
+    return [f"waiting-unhandled {b['id']}" for b in data["builders"]
+            if b["state"] == "waiting" and not (b.get("closed") and b.get("next_dispatched"))]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

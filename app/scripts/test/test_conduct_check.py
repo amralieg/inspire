@@ -127,3 +127,11 @@ class HandoverAck(unittest.TestCase):
     def test_keeps_acked_and_closed(self):
         d = {"handovers": [{"old": "C70", "go_sent": True, "go_ack": True, "old_closed": True}]}
         self.assertEqual(cc.RULES["handover_ack"](d), [])
+
+
+class Waiting(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["waiting"]({"builders": [{"id": "w3", "state": "waiting", "closed": True}]}), ["waiting-unhandled w3"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["waiting"]({"builders": [{"id": "w3", "state": "waiting", "closed": True, "next_dispatched": True}]}), [])
