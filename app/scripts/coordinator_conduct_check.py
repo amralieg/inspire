@@ -22,6 +22,19 @@ def selfwake_violations(builders, now, grace_s=600):
     return out
 
 
+def status_violations(asks, now):
+    out = []
+    for a in asks:
+        due = parse_time(a["due"])
+        reply = a.get("reply")
+        if reply is None:
+            if now > due:
+                out.append("%s: no status by %s" % (a["id"], a["due"]))
+        elif not str(reply.get("run_id", "")).strip() or not reply.get("new_due"):
+            out.append("%s: status lacks a run id or a hard new due" % a["id"])
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("state", help="JSON file: {now, builders: [{id, state, since, acted_at}]}")
@@ -29,6 +42,7 @@ def main(argv=None):
     with open(a.state, encoding="utf-8") as f:
         data = json.load(f)
     bad = selfwake_violations(data.get("builders", []), parse_time(data["now"]))
+    bad += status_violations(data.get("status_asks", []), parse_time(data["now"]))
     for line in bad:
         print("VIOLATION " + line)
     return 1 if bad else 0

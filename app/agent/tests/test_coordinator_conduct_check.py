@@ -28,3 +28,14 @@ def test_req0965_selfwake_clean_state_passes(tmp_path):
     path = tmp_path / "s.json"
     path.write_text(json.dumps({"now": NOW, "builders": [{"id": "b2", "state": "DONE", "since": "2026-12-14T13:00:00Z", "acted_at": "2026-12-14T13:01:00Z"}]}))
     assert cc.main([str(path)]) == 0
+
+
+def test_req0968_status_needs_a_run_id_and_a_hard_new_due_by_the_deadline():
+    now = cc.parse_time("2026-12-14T13:41:00Z")
+    asks = [
+        {"id": "late", "due": "2026-12-14T13:40:00Z"},
+        {"id": "ontime", "due": "2026-12-14T13:40:00Z", "reply": {"run_id": "77", "new_due": "2026-12-14T14:10:00Z"}},
+        {"id": "norun", "due": "2026-12-14T13:40:00Z", "reply": {"new_due": "2026-12-14T14:10:00Z"}},
+        {"id": "nodue", "due": "2026-12-14T13:40:00Z", "reply": {"run_id": "77"}},
+        {"id": "open", "due": "2026-12-14T13:50:00Z"}]
+    assert [v.split(":")[0] for v in cc.status_violations(asks, now)] == ["late", "norun", "nodue"]
