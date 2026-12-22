@@ -108,3 +108,15 @@ REQ-0967	CODED	9f89b7fb3	app/scripts/conduct_check.py:153	check flags merge with
 REQ-0976	CODED	ce1a1e04e	app/scripts/conduct_check.py:157	check flags needed grant missing from amr-asks
 REQ-0983	CODED	a9f05a9c1	app/scripts/conduct_check.py:161	check flags walk without run ids or two-profile split
 REQ-0984	CODED	71d3636ba	app/scripts/conduct_check.py:165	check flags walk waiting on SP-owned table
+REQ-420	CODED	ab8a514e7	app/installer/inspire_setup.py:2089	installer revokes dropped catalog grants; draft drops them (LaunchPage:626)
+D-SL-9A	CODED	bfe06e0bd	app/backend/lib/permissions.js:68	Permission Required lists only grants the plan still lacks
+D-SL-10B	CODED	a30553d73	app/agent/agent/app_shell/server/shell_core.py:2430	page inside Inspire reads as App service principal, viewer only actor
+D-MATRIX-1A	CODED	512886a47	app/backend/lib/modelAccess.js:133	one route and steps contract shared by installer, App check, roster tests
+D-INSTALL-2A	CODED	512886a47	app/installer/inspire_setup.py:494	install stops with App-recorded admin steps when its SP gets no chat answer
+REQ-423	CODED	512886a47	app/backend/lib/modelAccess.js:133	shared model-access contract fails tests when any setup breaks
+REQ-424	CODED	512886a47	app/installer/inspire_setup.py:494	install raises with exact admin steps when App SP cannot call chat
+REQ-427	CODED	a4599b87a	app/backend/lib/useCaseAssets.js:17	App/Dashboard/Lakebase yes/no flags; DBU half dropped by REQ-459
+REQ-434	CODED	2cf983c25	app/frontend/src/components/ValueDisclaimer.jsx:10	disclaimer paragraph shown on every calculated-value surface
+REQ-435	CODED	d9df6bc36	app/backend/lib/valueDrivers.json:14	labor cost driver in value formula; Edit value panel input editable
+REQ-442	CODED	e60bb8d69	app/frontend/src/components/CalculateValueDialog.jsx:236	calculateNow saves current answers from any wizard step
+REQ-441a	CODED	e7219e651	app/frontend/src/lib/valueBulk.js:6	bulk value run uses four parallel workers
