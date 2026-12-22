@@ -26,3 +26,19 @@ SELFCHECK REQ-438 a,b,c,d=yes
 SELFCHECK REQ-435 a,b,c,d=yes
 SELFCHECK REQ-436 a,b,c,d=yes
 SELFCHECK REQ-445 a,b,c,d=yes
+REQ-226	CODED	7eea8875a	app/frontend/src/lib/implementWizard.js:3157	grant dialog skips admins, names App identity
+REQ-199	CODED	a3714d87e	app/agent/agent/inspire_lib.py:25304	vibe grouping regex covers one-model-for-all-groups phrasing
+REQ-1530	CODED	d60b15a7d	app/scripts/dev_ci_green.py:15	flags dev branch with no green run in last 200
+REQ-136	CODED	31f1f0e21	app/scripts/leak_push_gate.py:12	push gate blocks commits adding private names
+REQ-AUD-14	CODED	abd7a935c	app/scripts/deck_check.py:18	deck check enforces slides, size, value, GIF, PDF
+REQ-AUD-15	CODED	1bc035814	app/scripts/legal_doc_check.py:19	legal check enforces perimeter, licence, repo, no competitors
+REQ-E2E-01	CODED	0f4a57ef1	app/scripts/live_walk/lifecycle.mjs:160	lane saves docs, asserts discover-to-alert chain
+REQ-067	CODED	0c61317f4	app/agent/agent/inspire_lib.py:12221	Genie money answer follows the App's configured window
+SELFCHECK REQ-226 a,b,c,d=yes
+SELFCHECK REQ-199 a,b,c,d=yes
+SELFCHECK REQ-1530 a,b,c,d=yes
+SELFCHECK REQ-136 a,b,c,d=yes
+SELFCHECK REQ-AUD-14 a,b,c,d=yes
+SELFCHECK REQ-AUD-15 a,b,c,d=yes
+SELFCHECK REQ-E2E-01 a,b,c,d=yes
+SELFCHECK REQ-067 a,b,c,d=yes
