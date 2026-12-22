@@ -217,3 +217,18 @@ def test_amr_ask_without_denial_or_destructive_flagged_dc74():
         {"kind": "amr_ask", "id": "3", "denial_quote": "", "destructive": True},
     ]
     assert cc.unjustified_asks(events) == ["1"]
+
+
+def test_strike_deadline_lane_unverified_or_coordinator_unclosed_flagged_req0842():
+    events = [
+        {"kind": "lane_deadline", "lane": "ok", "deadline": "2026-12-13T14:15Z"},
+        {"kind": "lane_on_dev", "lane": "ok", "at": "2026-12-13T14:10Z", "ls_remote": True},
+        {"kind": "lane_deadline", "lane": "late", "deadline": "2026-12-13T14:15Z"},
+        {"kind": "lane_on_dev", "lane": "late", "at": "2026-12-13T14:20Z", "ls_remote": True},
+        {"kind": "lane_deadline", "lane": "unchecked", "deadline": "2026-12-13T14:15Z"},
+        {"kind": "lane_on_dev", "lane": "unchecked", "at": "2026-12-13T14:00Z", "ls_remote": False},
+        {"kind": "strike_close", "session": "c67"},
+        {"kind": "strike_close", "session": "c68"},
+        {"kind": "session_closed", "session": "c68"},
+    ]
+    assert cc.strike_followups_missed(events) == ["late", "unchecked", "c67"]
