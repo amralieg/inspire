@@ -3,7 +3,7 @@
 // it answers `pending` once ANSWER_MS passes, the check goes on in the background, and the wizard asks again. An ask with the same key joins
 // the check in flight (no new workspace call). A settled answer that lets the run go on is reused for REUSE_MS (entering the next step asks
 // again with the same scope); any other answer is removed by the ask that collects it, so a refusal is checked afresh after a grant.
-const ANSWER_MS = 10000; // C65-CLS5K: under the wizard's 15 s answer budget (20 s was over it on every pending ask)
+const ANSWER_MS = 2500; // under the 3000 ms bar of a start-route answer
 const WORK_MS = 300000; // the check itself may run this long in the background before it ends with its stalled reason
 const KEEP_MS = 120000; // a settled answer nobody collected is dropped after this long
 const REUSE_MS = 60000; // REQ-803: the run check may reuse a 60 s old answer (a launch reads fresh)
