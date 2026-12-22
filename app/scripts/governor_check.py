@@ -282,3 +282,11 @@ def independent_work_violations(rows, open_question, builders):
     busy = {b.get("row") for b in builders if b.get("state") == "running"}
     return [f"{r['id']}: does not depend on {open_question} and has no running builder" for r in rows
             if r.get("state") in OPEN_STATES and open_question not in r.get("depends_on", []) and r["id"] not in busy]
+
+
+def sweep_scout_violations(sweeps):
+    out = []
+    for s in sweeps:
+        if s.get("model") != "haiku" or s.get("calls") != 1:
+            out.append(f"{s['at']}: live-builder sweep not one haiku scout call")
+    return out
