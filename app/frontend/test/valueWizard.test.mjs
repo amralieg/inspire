@@ -79,6 +79,13 @@ test('REQ-475: the no-model notice does not say every driver starts off when the
   assert.match(noModelNotice('', 2), /start on with default numbers/);
 });
 
+test('REQ-472: the dialog title reads without a dangling "for" when the use case has no name', async () => {
+  const { dialogTitleFor } = await import('../src/lib/valueLabels.js');
+  assert.equal(dialogTitleFor('Churn watch'), 'Calculating Value at Stake for Churn watch');
+  assert.equal(dialogTitleFor('  '), 'Calculating Value at Stake');
+  assert.equal(dialogTitleFor(undefined), 'Calculating Value at Stake');
+});
+
 test('REQ-474: a likely value of zero is no estimate, so no likely line is shown', () => {
   assert.equal(likelyLineOf({ amount: 0, currency: 'USD' }), '');
   assert.equal(likelyLineOf({ amount: 150000, currency: 'USD' }).startsWith('Likely value (AI): '), true);
