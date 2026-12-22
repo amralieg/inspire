@@ -99,7 +99,14 @@ def eta_cause_missing(beat):
             if not m.get("cause") or (text is not None and m["cause"] not in text)]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing]
+def first_beat_missing(beat):
+    due, first = beat.get("first_beat_due"), beat.get("first_beat_at")
+    if not due or (not first and when(due) > when(beat["now"])) or (first and when(first) <= when(due)):
+        return []
+    return [f"REQ-1032 the first beat was due {due} and {'came at ' + first if first else 'is missing'}"]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing]
 
 
 def check(beat):

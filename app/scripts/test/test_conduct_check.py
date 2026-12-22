@@ -146,3 +146,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1028_eta_cause_missing_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "beat_text": "ETA moved: CI queue", "eta_moves": [{"from": "13:00Z", "to": "15:30Z", "cause": "CI queue"}]}), [])
+
+    def test_req1032_first_beat_missing_is_flagged(self):
+        beat = {"now": NOW, "first_beat_due": "2026-12-14T11:00:00Z"}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("first beat", " ".join(check(beat)))
+
+    def test_req1032_first_beat_missing_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "first_beat_due": "2026-12-14T11:00:00Z", "first_beat_at": "2026-12-14T10:55:00Z"}), [])
