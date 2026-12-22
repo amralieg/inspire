@@ -914,8 +914,10 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       got = { ok: false, status: 0, data: { message: err.message } };
     }
-    const tables = String(q(req, 'tables') || '').split(',').map((t) => t.trim()).filter((t) => /^[^`.\s]+\.[^`.\s]+\.[^`.\s]+$/.test(t));
-    const enforce = await LE.tablesEnforcement(tables.slice(0, LAKEBASE_ENFORCE_TABLES), fetchJsonFor(req));
+    const asked = String(q(req, 'tables') || '').split(',').map((t) => t.trim()).filter(Boolean);
+    const tables = asked.filter((t) => /^[^`.\s]+\.[^`.\s]+\.[^`.\s]+$/.test(t)).slice(0, LAKEBASE_ENFORCE_TABLES);
+    const enforce = await LE.tablesEnforcement(tables, fetchJsonFor(req));
+    asked.filter((t) => !tables.includes(t)).forEach((t) => { enforce[t] = LE.uncheckedEnforcement(t); });
     const refused = Object.values(enforce).find((e) => e.denied);
     if (refused) return PM_ERROR.sendFailure(res, 403, `User does not have SELECT on Table '${refused.table}'.`);
     let probe;
