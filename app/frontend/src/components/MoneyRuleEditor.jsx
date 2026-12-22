@@ -70,6 +70,8 @@ function Section({ left, right, className = '' }) {
   );
 }
 
+const FIELD = 'rounded-md border border-border bg-surface px-2 py-1 text-[12px] text-text-primary';
+
 export function MoneyRuleEditor({ value, onChange, sample = null, table = '', columns = [], api = {}, part = null }) {
   const onlyPart = moneyPartsOf('gains').includes(part) ? part : null;
   const [draft, setDraft] = useState(() => ({ ...draftOf(value || {}), rateSource: 'typed' }));
@@ -159,7 +161,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
             )}
             {draft.mode === 'convert' && (
               <label className="block ps-6">Reporting currency (USD is the default)
-                <input dir="auto" className="block mt-1 w-28" list="money-currency-codes" value={draft.base} placeholder="USD"
+                <input dir="auto" type="text" className={`block mt-1 w-28 ${FIELD}`} list="money-currency-codes" value={draft.base} placeholder="USD"
                   onChange={(e) => setDraftPart({ base: e.target.value.toUpperCase() })} onBlur={(e) => { if (ISO.test(e.target.value.trim().toUpperCase())) loadRates(e.target.value.trim().toUpperCase()); }} data-money-base />
               </label>
             )}
@@ -205,7 +207,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
                   {draft.rates.map((row, i) => (
                     <tr key={row.code || i} data-money-rate-row={row.code}>
                       <td className="pe-4" data-money-rate-code>{row.code}</td>
-                      <td className="pe-4"><input dir="auto" className="w-32" aria-label={`Rate for ${row.code}`} value={row.rate} disabled={row.source === 'base'} onChange={(e) => setRate(i, { rate: e.target.value })} data-money-rate /></td>
+                      <td className="pe-4"><input dir="auto" type="text" className={`w-32 ${FIELD}`} aria-label={`Rate for ${row.code}`} value={row.rate} disabled={row.source === 'base'} onChange={(e) => setRate(i, { rate: e.target.value })} data-money-rate /></td>
                       <td className="text-text-secondary" data-money-rate-source={row.source}>{SOURCE_TEXT[row.source] || row.source}</td>
                     </tr>
                   ))}
@@ -223,15 +225,15 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
       left={(
         <>
           <label className="block">Closed periods to total
-            <input dir="auto" className="block mt-1 w-40" list="money-window-choices" value={draft.window} placeholder={ALL_PERIODS} onChange={(e) => setDraftPart({ window: e.target.value.trim() })} data-money-window />
+            <input dir="auto" type="text" className={`block mt-1 w-40 ${FIELD}`} list="money-window-choices" value={draft.window} placeholder={ALL_PERIODS} onChange={(e) => setDraftPart({ window: e.target.value.trim() })} data-money-window />
           </label>
           <datalist id="money-window-choices">{WINDOW_CHOICES.map((n) => <option key={n} value={n} />)}</datalist>
           <label className="block">Statuses that count, comma-separated (empty for every status)
-            <input dir="auto" className="block mt-1 w-full" placeholder="for example closed, paid" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
+            <input dir="auto" type="text" className={`block mt-1 w-full ${FIELD}`} placeholder="for example closed, paid" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
           </label>
           {draft.statuses.trim() && (
             <label className="block">Status column (type or pick)
-              <input dir="auto" className="block mt-1 w-40" list="money-columns" value={draft.statusColumn} onChange={(e) => setDraftPart({ statusColumn: e.target.value.trim() })} data-money-status-column />
+              <input dir="auto" type="text" className={`block mt-1 w-40 ${FIELD}`} list="money-columns" value={draft.statusColumn} onChange={(e) => setDraftPart({ statusColumn: e.target.value.trim() })} data-money-status-column />
             </label>
           )}
         </>
