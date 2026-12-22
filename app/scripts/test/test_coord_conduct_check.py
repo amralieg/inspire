@@ -182,3 +182,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req1329_waiting_relay_is_timestamped(self):
         self.assertTrue(any("REQ-1329" in v for v in violations({"reports": [dict(self.FULL, status="waiting", at=None)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])
+
+    def test_req1330_fix_commit_carries_a_ci_result(self):
+        self.assertTrue(any("REQ-1330" in v for v in violations({"reports": [dict(self.FULL, status="waiting", fix_sha="1e4", fix_ci=None)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting", fix_sha="1e4")]}), [])

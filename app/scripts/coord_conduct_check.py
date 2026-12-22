@@ -122,6 +122,9 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("status") == "waiting" and not r.get("at"):
             out.append(f"REQ-1329 waiting relay {r.get('name')} carries no timestamp")
+    for r in state.get("reports", []):
+        if r.get("fix_sha") and not r.get("fix_ci"):
+            out.append(f"REQ-1330 report {r.get('name')} names fix {r.get('fix_sha')} with no CI result")
     return out
 
 
