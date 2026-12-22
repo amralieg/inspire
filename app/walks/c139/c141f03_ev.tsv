@@ -1,6 +1,12 @@
-REQ-0943	CODED	abc111b87ad8e08370f4bd2335c978e0cffeac18	app/scripts/conduct_check.py:21	check flags a beat or hard-due item past its due time
-REQ-0944	CODED	4453c1790bfa8303f8096146913ab0cb5a1ed3fa	app/scripts/repo_root_check.py:8	flags reports folder or any stray repo-root entry
-REQ-0954	CODED	7b0a5c57c89b0aea556c18a520fd3f67939c8ed7	app/scripts/conduct_check.py:25	flags fewer than six live builders while work queued
-REQ-0958	CODED	4abde918b07ebf6a60645d16d61a72a47c955c0f	app/scripts/conduct_check.py:54	prints strike count of missed due items
-REQ-0960	CODED	1d80dc2d917bc29093109dbf8d003f3502809b1c	app/scripts/conduct_check.py:30	flags clean CI whose fix was never merged
-REQ-0967	CODED	c3af1fa52a07969de3dad4b751387acabbef11ba	app/scripts/conduct_check.py:36	flags merge lacking later reinstall and rewalk
+REQ-1301	CODED	af10e52a7d4764a2ae8d8efad299cf3dae260a8f	app/scripts/conduct_check.py:52	refill must check each named CI and run
+REQ-1303	CODED	181a7def9aa7d4981cedc452d069c81fe1eb2448	app/scripts/conduct_check.py:66	refill must leave wanted builders live
+REQ-1307	CODED	9abe210cb4d11c500e6b90aef7d78dc70d6b5fcb	app/scripts/conduct_check.py:73	flags a skipped refill cron fire
+REQ-1310	CODED	086a0bce84e37b355ff661cfa69a6b42d08a9710	app/scripts/conduct_check.py:85	flags finished builders left live
+REQ-1314	CODED	833be84fa27a2282c1fb2905ad168027cbf90d5e	app/scripts/conduct_check.py:92	flags heartbeat fire without refill
+REQ-1316	CODED	7d7fdaf0657dc6902411de7971b0edd3020c8ef2	app/scripts/conduct_check.py:100	flags blocked or waiting builders left live
+REQ-1318	CODED	641de70f65b959d6651b84af070a478d6b74a407	app/scripts/conduct_check.py:107	flags GO slots, landing, dev fast-forward undone
+REQ-1321	CODED	1840e28537aa86b16db516c1d34dc714d4b6a23d	app/scripts/conduct_check.py:123	flags stale CI or run state read
+REQ-1324	CODED	040022e5f855793ab227afd46a44abb62ea81dac	app/scripts/conduct_check.py:130	flags RECEIVED handover with no GO
+REQ-1325	CODED	0387d399caa63a9d8db98e4a552ebfe921533864	app/scripts/conduct_check.py:137	flags GO without GO ACK or completion
+REQ-1326	CODED	f78cb99ccd0f4fa2bef3a5f68d1c7d469ad3428a	app/scripts/conduct_check.py:149	flags missed :33 report or slot refill
+REQ-1337	CODED	3a063c530e438c6d9ba32460a8b3503c6f73c82c	app/scripts/conduct_check.py:165	flags a scheduled sweep that never ran
