@@ -8,3 +8,4 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/nb_freeze_check.py --repo ..
 python3 scripts/one_rc_check.py --repo .. --version "${RC_VERSION:-}"
+python3 scripts/scratch_install_check.py --installed "${INSTALLED_APPS:-}" --scratch "${SCRATCH_APPS:-}"
