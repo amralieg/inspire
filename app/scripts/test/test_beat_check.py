@@ -22,3 +22,10 @@ def test_req0938_due_without_beat():
     ok = line(kind="due", id="X", ts="2026-12-14T11:15:00Z") + line(kind="report", **{"for": "X"}, ts="2026-12-14T11:02:00Z")
     assert b.due_without_beat(bad) == ["X"]
     assert b.due_without_beat(ok) == []
+
+
+def test_req0939_sweep_without_action():
+    bad = line(kind="sweep", ts="t", text="b1 DONE")
+    ok = line(kind="sweep", ts="t", text="b1 DONE", acted=True)
+    assert b.sweep_without_action(bad) == ["X"]
+    assert b.sweep_without_action(ok) == []

@@ -26,11 +26,15 @@ def due_without_beat(text):
     return out
 
 
+def sweep_without_action(text):
+    return ["X" for b in beats(text) if b.get("kind") == "sweep" and re.search(r"DONE|BLOCKED", b.get("text", "")) and not b.get("acted")]
+
+
 def main(argv):
     flags = []
     if len(argv) > 1:
         text = open(argv[1]).read()
-        for check in (beat_without_sha, due_without_beat,):
+        for check in (beat_without_sha, due_without_beat, sweep_without_action):
             flags += [f"{check.__name__}: {x}" for x in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
