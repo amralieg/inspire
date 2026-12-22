@@ -67,6 +67,18 @@ def fleet_rules(beat):
     return problems
 
 
+@beat_check
+def finished_runs(beat):
+    problems = []
+    for r in beat.get("runs") or []:
+        if r.get("state") not in ("SUCCESS", "FAILED", "CANCELLED"):
+            continue
+        for k, msg in (("closed", "is not closed"), ("archived", "is not archived"), ("result_recorded", "has no result recorded")):
+            if not r.get(k):
+                problems.append(f"finished run {r.get('id')} {msg}")
+    return problems
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
