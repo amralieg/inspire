@@ -249,6 +249,12 @@ class T1145(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1145", ["refill", "post"], d - datetime.timedelta(minutes=11), d), [])
         self.assertEqual(cc.run("REQ-1145", ["post", "refill"], d + datetime.timedelta(minutes=1), d), ["refill was not the first action", "status post missed the deadline"])
 
+class T1185(unittest.TestCase):
+    def test_every_go_order_is_done(self):
+        orders = ["recreate cron", "relaunch watchers", "close walk634q", "refill to 14", "resubmit ci_mvpapp500"]
+        self.assertEqual(cc.run("REQ-1185", orders, set(orders)), [])
+        self.assertEqual(cc.run("REQ-1185", orders, set(orders[:3])), ["refill to 14 not done", "resubmit ci_mvpapp500 not done"])
+
 
 if __name__ == "__main__":
     unittest.main()

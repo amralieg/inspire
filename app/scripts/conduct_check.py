@@ -300,3 +300,8 @@ def refill_first_gaps(actions, post_time, deadline):
     return gaps
 
 CHECKS["REQ-1145"] = refill_first_gaps
+
+def go_orders_gaps(ordered, done):
+    return ["%s not done" % o for o in ordered if o not in done]
+
+CHECKS["REQ-1185"] = go_orders_gaps
