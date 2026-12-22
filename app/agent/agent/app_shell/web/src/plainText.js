@@ -112,6 +112,16 @@ function plainCause(raw, securable) {
   return { plain: prefix ? `${prefix}: ${clause}.` : `${capital(clause)}.`, details: [rest], kind: cause.kind };
 }
 
+const DENIAL_WORDS = /\b(?:does not have|permission|denied|insufficient|privilege|not authorized)\b/i;
+const OWNER_LABEL_EMAIL = /\b(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*(?:is|:|=)?\s*\(?[\w.+-]+@[\w.-]+\)?/ig;
+const ANY_EMAIL = /\(?[\w.+-]+@[\w.-]+\.[a-z]{2,}\)?/ig;
+
+function ownerWithoutEmail(plain, details) {
+  if (!DENIAL_WORDS.test(plain) && !details.length) return plain;
+  const out = plain.replace(OWNER_LABEL_EMAIL, (m) => { details.push(m.match(/[\w.+-]+@[\w.-]+/)[0]); return 'your data owner'; }).replace(ANY_EMAIL, (m) => { details.push(m.replace(/^\(|\)$/g, '')); return 'your data owner'; });
+  return out.replace(/(your data owner)(?:\s*(?:,|or|and)?\s*your data owner)+/gi, '$1');
+}
+
 export function splitTechnical(text, { securable = '' } = {}) {
   const raw = unwrapJson(String(text ?? ''));
   const caused = plainCause(raw, securable);
@@ -123,7 +133,8 @@ export function splitTechnical(text, { securable = '' } = {}) {
   let plain = raw.replace(STATEMENT, keep);
   const asked = forPerson(details) ? ASK_OWNER_TEXT : ASK_OWNER_APP_TEXT;
   plain = plain.replace(API_PATH, keep).replace(MACHINE_PATH, keep).replace(ERROR_CODE, keep).replace(SQLSTATE, keep).replace(HTTP_STATUS, keep).replace(MACHINE_ID, keep);
-  if (!details.length) return { plain: raw, details };
+  plain = ownerWithoutEmail(plain, details);
+  if (!details.length) return { plain, details };
   plain = plain.replace(/\bcontact\s+(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*\(?[\w.+-]+@[\w.-]+\)?(?:\s+or run)?/ig, asked)
     .replace(/\b(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*(?:is\s+)?\(?[\w.+-]+@[\w.-]+\)?/ig, 'your data owner').replace(/\s+or run\s*$/i, '');
   plain = plain.replace(ASK_TO_RUN, (m) => `${m[0] === 'A' ? 'A' : 'a'}${asked.slice(1)} `)
