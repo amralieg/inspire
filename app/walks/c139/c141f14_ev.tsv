@@ -1,12 +1,12 @@
-REQ-1331	CODED	93fba6c3ad06c4b87d8c9a1f576d1a715a85c2ed	app/scripts/conduct_check.py:117	relay of a WAITING report reaches its owner
-REQ-1335	CODED	2911517c6b8c790b7a28123fc21f5c651addc853	app/scripts/conduct_check.py:121	beat names features and RC ETA, fill to 14
-REQ-1343	CODED	98477e2a774d38823a307a00cdfa91f3c0cacb93	app/scripts/conduct_check.py:132	DONE branch gets a serverless CI run
-REQ-1345	CODED	b4a06483a0479b1f19ccdde19668a603b5d09646	app/scripts/conduct_check.py:136	ended rerun is re-dispatched
-REQ-1347	CODED	04166db0afe938c563e6ffe7176eab2a42e56fda	app/scripts/conduct_check.py:140	each DONE, BLOCKED, WAITING report is relayed
-D-44	CODED	6376b34c4104501fc88024c79a7662d37dcaa2f1	app/scripts/conduct_check.py:144	decided tests are never edited
-REQ-1359	CODED	2e3ca3954f6b50f8c2b22eb678d6e165d9070a43	app/scripts/conduct_check.py:148	partial walk report is continued
-REQ-1360	CODED	98f5fe744df252b7fef48fb14f384f5a4b699c3c	app/scripts/conduct_check.py:152	full CI on the done SHA is compared with baseline
-REQ-1362	CODED	b8cae1c40cc4225033110c18a9ae9704e645a9f5	app/scripts/conduct_check.py:161	full CI plus dev baseline is submitted
-REQ-1363	CODED	344a57457b439c28f469545fcc28e4b810f22b9c	app/scripts/conduct_check.py:170	WAITING walk is redispatched with build run and app
-REQ-1365	CODED	f49e7c473330fc6ab4336f87c63f0ebb2833f085	app/scripts/conduct_check.py:174	PASS walk is followed by CI then merge
-REQ-1367	CODED	1786c534a78756ffe79d26127286e2e5696d1ddf	app/scripts/conduct_check.py:178	next walk is gated on prior start and reviews both viewports
+REQ-540	CODED	e8aa439a1975d169634e57cd6270d824576b06a1	app/frontend/src/lib/focusSpec.js:4	focus designer falls back to default spec unless valid and varied
+REQ-541	CODED	85d0632bb2dccba02bd4d39a6cf8f7f3cff183dc	app/frontend/src/lib/vizBlocks.js:3	visual blocks fall back to static when motion is reduced
+REQ-542	CODED	47801afb752bf2c5e3e448396f01c7fc309b7a52	app/frontend/src/lib/focusWizard.js:1	one-by-one wizard steps with compare toggle and finish summary
+REQ-543	CODED	fddf48d1d768d5999cb67eeeea214bbe7098bb52	app/frontend/src/lib/makeItYours.js:2	first-start questions and tour capped at five stops
+REQ-544	CODED	d08c09c1725526c1256a05d1b8d1fadc690287fb	app/frontend/src/lib/valueDialogPages.js:1	value dialog is five pages in the asked order with a big
+REQ-545	CODED	7947c9be327903acea52d1369cc0de7561aa3949	app/frontend/src/lib/implementHeader.js:1	header actions sit in one row under the name, More last, no
+REQ-546	CODED	c7ac9b55c1d51f609e25984f19ac6af479339ed1	app/frontend/src/lib/accessRequestGroups.js:1	access requests merge under one parent
+REQ-548	CODED	6b992de54282dd92ee8e621219d7a8fb33f23c27	app/frontend/src/lib/darkTheme.js:3	dark theme background stays lighter than near black
+REQ-550	CODED	baf9ec388f2a98a3649a0fad325ad73ab7e30906	app/frontend/src/lib/valueDialogVoid.js:1	value dialog flags a page whose content leaves a large void
+REQ-552	CODED	be53fe235829cadaf925cbc02cb3c7dfc55d764c	app/frontend/src/lib/roiTune.js:2	tuning values from processed data is on by default, with an ROI
+REQ-553	CODED	eab9d72d98b3231f3e04e1d2e08158029faf3bf5	app/frontend/src/lib/aiIndicator.js:1	app shows an indicator while AI calls are in flight or failed
+REQ-554	CODED	0f5c77538fcb04fd468e16e0e350a6fac4a2ad64	app/frontend/src/lib/buildNudge.js:1	nudge customers to build more apps and use cases
