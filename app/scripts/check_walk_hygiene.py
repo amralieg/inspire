@@ -26,8 +26,16 @@ def go_without_cron(data):
             for r in data.get("relays", []) if r.get("go_ack") and not (r.get("cron_id") and r.get("watchers"))]
 
 
+FINISHED = {"PASS", "FAIL", "BLOCKED", "DONE"}
+
+
+def cleanup_owed(data):
+    return [f"REQ-1386 walk {w['id']} finished {w['state']} but its scratch App and run are not cleaned up"
+            for w in data.get("walks", []) if w.get("state") in FINISHED and w.get("cleanup") != "done"]
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed]
 
 
 def flagged(data):

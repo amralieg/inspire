@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -25,6 +25,13 @@ class WalkHygiene(unittest.TestCase):
         out = go_without_cron(data)
         self.assertEqual(len(out), 1)
         self.assertIn("r1", out[0])
+
+    def test_finished_walk_owes_cleanup(self):
+        # REQ-1386: a finished walk leaves nothing behind.
+        data = {"walks": [{"id": "w1", "state": "PASS"}, {"id": "w2", "state": "PASS", "cleanup": "done"}, {"id": "w3", "state": "WAITING"}]}
+        out = cleanup_owed(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("w1", out[0])
 
 
 if __name__ == "__main__":
