@@ -32,6 +32,8 @@ ENV_VERSION = "3"
 GATE_SUITES = ("py", "backend", "shell", "frontend")
 GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
 GATE_PY_SHARDS = 4
+GATE_RESUBMITS = 1
+GATE_STALL_S = 1500
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
@@ -267,22 +269,27 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
     return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_bundle=False):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_bundle=False, **kw):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     with Created(lambda m: print(m, file=sys.stderr)) as created:
-        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle)
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle, **kw)
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False):
+def _resubmit(r, apis, created):
+    r["retries"] += 1
+    r["run_id"], r["seen"] = submit(r["args"], apis[r["profile"]], created=created), None
+
+
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False, clock=time.monotonic):
     jobs, runs = gate_jobs(suites), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-bundle"] if node_bundle else []))
         try:
-            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
+            runs.append({"suite": suite, "profile": prof, "args": args, "run_id": submit(args, apis[prof], created=created), "res": None, "retries": 0, "seen": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
-            runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
+            runs.append({"suite": suite, "profile": prof, "args": args, "run_id": None, "res": "submit failed: %s" % e, "retries": 0, "seen": None})
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
         for r in runs:
@@ -292,6 +299,16 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
         for r in runs:
             if r["res"] is None:
                 done, ok, st = poll_state(apis[r["profile"]], r["run_id"])
+                if st.get("life_cycle_state") == "INTERNAL_ERROR" and r["retries"] < GATE_RESUBMITS:
+                    _resubmit(r, apis, created)
+                    continue
+                key, now = (st.get("life_cycle_state"), st.get("state_message")), clock()
+                if not done and r["seen"] and r["seen"][0] == key and now - r["seen"][1] > GATE_STALL_S and r["retries"] < GATE_RESUBMITS:
+                    cancel_run(apis[r["profile"]])(r["run_id"])
+                    _resubmit(r, apis, created)
+                    continue
+                if not r["seen"] or r["seen"][0] != key:
+                    r["seen"] = (key, now)
                 if done:
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
         if any(r["res"] is None for r in runs):
