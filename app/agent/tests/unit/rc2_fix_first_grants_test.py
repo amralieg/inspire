@@ -93,3 +93,12 @@ def test_no_publish_means_no_audience_grant(agent_ns):
     problems = _obj(agent_ns, spark)._implement_app_audience_after_share(_first_build(), APP, {})
     assert problems == []
     assert not [s for s in spark.statements if s.startswith("GRANT ")], spark.statements
+
+
+def test_req245_a_first_build_with_only_a_reasons_view_still_grants_the_audience_it(agent_ns):
+    spark = FakeSpark()
+    obj, context = _obj(agent_ns, spark), _first_build()
+    context["reasons_view"] = "inspire_kinds_rc7._inspire.uc_a_reasons"
+    problems = obj._implement_app_audience_after_share(context, APP, {})
+    assert problems == []
+    assert _granted_to(spark.statements, "uc_a_reasons") == {f"`{AMR}`"}, spark.statements

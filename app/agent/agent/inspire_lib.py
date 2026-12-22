@@ -71602,7 +71602,7 @@ class JobLauncher:
         views = self._implement_app_read_views(context)
         views = views + [v for v in self._implement_siblings_view() if v not in views] if views else views
         ran, problems = [], []
-        if views:
+        if views or context.get("reasons_view"):
             _audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "",
                                                                       context.setdefault("permissions", []), ran)
         if asset_status is not None:
