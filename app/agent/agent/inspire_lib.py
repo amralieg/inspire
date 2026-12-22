@@ -2518,6 +2518,7 @@ def inspire_require_owned_operation(operation=None) -> str:
                          + ", ".join(f"'{op}'" for op in INSPIRE_NOTEBOOK_OPERATIONS))
     return operation
 GENIE_CODE_DEFAULT_COUNT = "0"
+GENERATE_DEFAULT_CHOICES = ("use cases", "PDF Catalog", "Excel Catalog")
 INSPIRE_ATTACHING_OPERATIONS = (MATCH_OPERATION, IMPLEMENT_OPERATION)
 
 def uc_metadata_for_operation(operation: str, uc_metadata: str) -> str:
@@ -2752,6 +2753,11 @@ def create_widgets():
         widget_errors.append(f"13_generate_genie_code_for: {redact_error(e)}")
 
     try:
+        dbutils.widgets.text("22_generate", ",".join(GENERATE_DEFAULT_CHOICES), "22. Generate")
+    except Exception as e:
+        widget_errors.append(f"22_generate: {redact_error(e)}")
+
+    try:
         dbutils.widgets.text("17_table_scope", "", "18. Table Scope")
     except Exception as e:
         widget_errors.append(f"17_table_scope: {redact_error(e)}")
@@ -2830,6 +2836,7 @@ _NOTEBOOK_WIDGET_NAMES = [
     "17_table_scope",
     "18_table_relationships",
     "19_match_phase",
+    "22_generate",
     "currency",
     "currency_rates",
     "currency_default",
@@ -34170,6 +34177,12 @@ PROGRESS_BATCH_STAGES = {"Pass1Batch": ("generation", 2), "Pass2Batch": ("genera
                          "StrategyAlign": ("prioritization", 1)}
 PROGRESS_GENERATION_BATCHES = 4
 PROGRESS_SUBDOMAIN_BATCHES = 2
+def generate_choice_list(raw=None) -> list:
+    """The run's outputs: the choices passed, or the use cases with the strategy PDF and the use case Excel when none is passed (REQ-135)."""
+    chosen = [part.strip() for part in str(raw or "").split(",") if part.strip()]
+    return chosen or list(GENERATE_DEFAULT_CHOICES)
+
+
 PROGRESS_PDF_CHOICES = frozenset({"PDF Catalog", "Use Cases Catalog PDF", "PDF"})
 PROGRESS_PPTX_CHOICES = frozenset({"Presentation", "PPTX"})
 RUNTIME_WARNING_KEY = "runtime_event"
@@ -37719,7 +37732,7 @@ class DatabricksInspire:
         self.catalogs_str = kwargs.get("catalogs", "")
         self.schemas_str = kwargs.get("schemas", "")
         self.tables_str = kwargs.get("tables", "")
-        self.generate_choices = [opt.strip() for opt in kwargs.get("generate", "use cases").split(',')]
+        self.generate_choices = generate_choice_list(kwargs.get("generate"))
         _generate_choice_aliases = {"PDF": "PDF Catalog", "PPTX": "Presentation", "MD": "Markdown"}
         for _short, _long in _generate_choice_aliases.items():
             if _short in self.generate_choices and _long not in self.generate_choices:
@@ -74797,8 +74810,11 @@ def main():
     schemas_str = ','.join(schemas_list)
     tables_str = ','.join(tables_list)
 
-    # The run writes the use cases, notebooks and the Markdown, CSV and JSON catalogs; the documents are made in the App.
-    generate_str = "use cases"
+    try:
+        generate_raw = dbutils.widgets.get("22_generate")
+    except Exception:
+        generate_raw = ""
+    generate_str = ",".join(generate_choice_list(generate_raw))
 
     # --- Generation Path ---
     generation_path = dbutils.widgets.get("11_generation_path")
