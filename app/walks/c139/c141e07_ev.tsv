@@ -152,3 +152,4 @@ REQ-772	CODED	e4036cdb24435120dfba2038765b0a1a173ab7f6	app/frontend/src/lib/form
 REQ-773	CODED	6b668f407442058c3781b77df23dc95e31123767	app/frontend/src/lib/formulaBoxes.js:31	market box lists each ticked factor with its own amount
 REQ-774	CODED	dfd983496b6be53f1eaf13da2ab77413e9b7e37a	app/frontend/src/lib/macroData.js:19	five public sources always listed, unreported ones shown not enabled
 REQ-776	CODED	0b38cc069a488681693267f7e713c3e2b1ecd987	app/frontend/src/lib/askControl.js:5	every ask keeps its slider, data-read figures included
+D-aws-05	BUILT	5c3b642f6658999d5a6d8f5c460154c1095f4b3c	app/backend/implementRoutes.js:3061 (reviewOf, called from case-plan :3086)	app/backend/test/daws05ReasoningModelRoom.test.js	FAIL-BEFORE parent 45e17f976a: 3 new tests fail, actual "The model reply was not a usable plan." / "The AI reviewer gave no usable review."	PASS-AFTER pass 14 fail 0 (daws05, c24BVal, fx101CasePlanReply)	SELFCHECK D-aws-05 a,b,c,d=yes
