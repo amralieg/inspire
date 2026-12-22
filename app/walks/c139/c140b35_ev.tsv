@@ -143,3 +143,15 @@ REQ-0884	CODED	78b3428e7	app/scripts/conduct_check.py:77	flags a rolled-over coo
 REQ-0898	CODED	78b3428e7	app/scripts/conduct_check.py:42	flags beat lines with null or missing counts
 REQ-0899	CODED	78b3428e7	app/scripts/conduct_check.py:53	flags DONE, BLOCKED or stall not acted within ten minutes
 REQ-0900	CODED	78b3428e7	app/scripts/conduct_check.py:53	same sweep check covers the 01:10Z sweep
+REQ-1339	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1340	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1341	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1342	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1346	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1348	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1349	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1350	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1351	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1352	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1353	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
+REQ-1354	CODED	7636a55ef	app/scripts/conduct_check.py:85	refill check: 14 live, finished closed, status fresh, reply LIVE n/14
