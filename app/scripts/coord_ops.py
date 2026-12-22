@@ -91,3 +91,8 @@ def sweep_size_problem(summary, limit=1024):
 
 def unswept(live, swept):
     return sorted(set(live) - set(swept))
+
+
+def walk_brief_problem(brief):
+    low = brief.lower()
+    return [] if "push" in low and "partial evidence" in low and "after each row" in low else ["walk brief lacks push of partial evidence after each row"]
