@@ -3,7 +3,6 @@ REQ-190	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_agent.py:985	top
 REQ-191	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_sql.py:1302	a Grouping column absent from the decision list or switched off is not added as a column filter
 REQ-192	CODED	1a6a6e12f1	app/agent/agent/app_shell/server/shell_core.py:4011	a flat zero chart is accepted when its rule finds no exception, so it no longer blocks the rebuild
 REQ-193	CODED	e80ada8d6d	app/frontend/src/lib/runScope.js:666	oneModelProblem refuses a column Grouping for a one-model kind in save, wizard and run
-REQ-197	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:70380	_implement_restore_live_views puts the live scope views back and regrants the audience after a failed rebuild
 REQ-202	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5270	candidate_scopes builds a rebuild under candidate names so the live App keeps its views until publish
 REQ-205	BLOCKED-RUN	e80ada8d6d	app/shared/bootGuard.js:12	frontend suite showcaseBundles.ui.test.mjs and the App shell web suite have to run on the current dev; commit 5b15645c30 only added a row-named test, no code change is needed
 REQ-213	BLOCKED-RUN	ad87c3ec5	app/agent/agent/inspire_lib.py:19474	the full python suite has to run on serverless on current dev; the only REQ-named code commit is ad87c3ec5 (v161), the ledger's fix commit 56e8356c1 is not in the repo
@@ -18,7 +17,6 @@ REQ-444-contract	CODED	123a5867dc	app/frontend/src/pages/ResultsPage.jsx:518	Res
 REQ-462	CODED	2ff1494bdf	app/frontend/src/components/GenerateDocsPages.jsx:126	Excel columns step ColumnsPage lists the columns
 REQ-463	BLOCKED-RUN	a0702cbcb0	app/frontend/src/components/UseCaseDetailBody.jsx:53	ask was a wireframe of the use case page answered in chat; only a signed-in walk (app/scripts/live_walk/walk463.mjs) on an installed build is left
 REQ-464	CODED	3d5696f0eb	app/frontend/src/index.css:769	value box glows via data-value-calculating while the bulk run calculates
-REQ-472	CODED	5b9a4e9440	app/backend/lib/valueReview.js:1	LLM anchor and review of the likely value; dialog title and calculated filter added in 7d155e008c
 REQ-473	CODED	ca25d932fa	app/frontend/src/lib/valueWizard.js:61	value is over all records; no By group and no movement options
 REQ-474	CODED	7d155e008c	app/frontend/src/lib/valueWizard.js:47	AI likely value and economic trend option, trend starts unticked
 REQ-475	CODED	72dbe6b750	app/backend/lib/modelAccess.js:62	system.ai model names fall back to the Unity Gateway; formula line per driver in valueFormula.js
@@ -206,3 +204,17 @@ SKIP REQ-593 SUPERSEDED
 REQ-560	UNVERIFIED	none	none	not checked this batch; demo refresh not examined
 REQ-606	UNVERIFIED	none	none	not checked this batch; six-step wizard not examined
 REQ-608	UNVERIFIED	none	none	not checked this batch; 150 findings not examined
+REQ-009	NO-GAP	-	app/frontend/src/lib/implementWizard.js:48	deliver and placement are separate steps, each validated alone; no change made
+REQ-030	CODED	7732bc823e	app/agent/agent/app_shell/server/shell_agent.py:2421	Genie next-step chips now include a column filter the page applies
+REQ-111	CODED	4d6137b473	app/agent/agent/app_shell/web/src/AppHeader.jsx:4	App.jsx renders real AppHeader: brand left, title centred, Ask right
+REQ-119	NO-GAP	-	app/frontend/src/lib/tableScope.js:144	tick box removed by REQ-612 correction; label carried to names at inspire_lib.py:6023
+REQ-135	NO-GAP	-	app/frontend/src/lib/docgen/docOptions.js:7	notebook no longer writes documents; App defaults to PDF and Excel
+REQ-1547	CODED	69f030be1c	app/agent/agent/inspire_lib.py:42117	above 100 the strict merge runs even with review dedup switched off
+REQ-197	CODED	e78e5e5d7f	app/agent/agent/inspire_lib.py:71705	restore reports a failed audience regrant and keeps live views for retry
+REQ-223	CODED	f2e9662ac3	app/agent/agent/app_shell/server/shell_sql.py:6860	merge row patch carries its close, so Unmerge and Unmerge group show
+REQ-472	BLOCKED-DECIDED-TEST	a316ecf3ca	app/frontend/src/components/CalculateValueDialog.jsx:66	factors-first reorder on local WIP branch turns decided tests C5, C7, C7b red
+SELFCHECK REQ-030 a,b,c,d=yes
+SELFCHECK REQ-111 a,b,c,d=yes
+SELFCHECK REQ-1547 a,b,c,d=yes
+SELFCHECK REQ-197 a,b,c,d=yes
+SELFCHECK REQ-223 a,b,c,d=yes
