@@ -140,3 +140,12 @@ REQ-400	CODED	0e9fab44bf	app/agent/agent/app_shell/server/shell_core.py:1392	exp
 REQ-406	CODED	e80ada8d6d	app/frontend/src/components/PermissionRequired.jsx:60	requestAccess handler opens the access request
 REQ-407	CODED	11efd99c6e	app/frontend/src/components/PermissionRequired.jsx:133	copy-permission button; weak cite
 REQ-410	OPEN	-	-	ledger says ignored by owner; patch notebook not built
+REQ-207	SKIP	-	-	ledger state: OUT (D-NOAGENT), HANDOFF
+REQ-209	SKIP	-	-	ledger state: OUT, parked
+REQ-368	SKIP	-	-	ledger state: SUPERSEDED
+REQ-410	SKIP	-	-	ledger state: OUT
+REQ-373	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:39841	call site live; 13 tests pass but also pass on fix parent
+REQ-175	OPEN	-	-	req175_names_test 38 pass at HEAD; no new commit built
+REQ-208	OPEN	-	-	req208 test 2 pass at HEAD; ask text sanitized, no new commit
+REQ-313	OPEN	-	-	dialog code present; frontend tests cannot run, no node_modules
+REQ-407	OPEN	-	-	copy button present; frontend tests cannot run, no node_modules
