@@ -1,0 +1,39 @@
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "selfwake_check.py"
+
+
+def run(text):
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as fh:
+        fh.write(text)
+    return subprocess.run([sys.executable, str(SCRIPT), fh.name], capture_output=True, text=True)
+
+
+def sweep(at="17:40Z", **kw):
+    f = dict(scouts="1", model="haiku", done="", blocked="", stalled="", acted="", paused="no")
+    f.update(kw)
+    return f"sweep {at} " + " ".join(f"{k}={v}" for k, v in f.items()) + "\n"
+
+
+class Selfwake(unittest.TestCase):
+    def ok(self, text):
+        r = run(text)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def bad(self, text, needle):
+        r = run(text)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(needle, r.stdout)
+
+    def test_one_scout(self):
+        self.ok(sweep())
+        self.bad(sweep(scouts="2"), "needs exactly one")
+        self.bad(sweep(scouts="0"), "needs exactly one")
+
+
+if __name__ == "__main__":
+    unittest.main()

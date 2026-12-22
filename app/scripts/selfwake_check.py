@@ -1,0 +1,35 @@
+import re
+import sys
+
+KV = re.compile(r"(\w+)=(\S*)")
+
+
+def parse(text):
+    sweeps = []
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"\s*sweep\s+(\d\d):(\d\d)Z\b(.*)$", line)
+        if m:
+            sweeps.append((n, int(m.group(1)) * 60 + int(m.group(2)), dict(KV.findall(m.group(3)))))
+    return sweeps
+
+
+def violations(text):
+    found = []
+    for n, at, f in parse(text):
+        if f.get("scouts") != "1":
+            found.append((n, f"sweep uses {f.get('scouts', 'no')} scouts, needs exactly one"))
+    return found
+
+
+def main(argv):
+    bad = 0
+    for path in argv:
+        with open(path) as fh:
+            for n, msg in violations(fh.read()):
+                print(f"{path}:{n}: {msg}")
+                bad = 1
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
