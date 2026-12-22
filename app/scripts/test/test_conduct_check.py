@@ -210,3 +210,13 @@ class Order1145(unittest.TestCase):
     def test_refill_first_passes(self):
         self.assertFalse(cc.post_before_refill(["refill", "post"]))
 
+
+
+class Slots1154(unittest.TestCase):
+    # REQ-1154: all 14 builder slots are filled.
+    def test_eleven_of_fourteen_flagged(self):
+        self.assertEqual(cc.empty_slots(11), 3)
+
+    def test_full_passes(self):
+        self.assertEqual(cc.empty_slots(14), 0)
+

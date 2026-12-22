@@ -103,3 +103,7 @@ def post_before_refill(events):
     names = [e for e in events if e in ("refill", "post")]
     return bool(names) and names[0] != "refill"
 
+
+def empty_slots(live, target=14):
+    return max(0, target - live)
+
