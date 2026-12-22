@@ -1,6 +1,6 @@
-REQ-0868	CODED	607cf78f6	app/scripts/coord_policy.py:3	Opus chosen only for the gate-failed-twice tag
-REQ-0869	CODED	34d597d95	app/scripts/ci_status.py:75	Counts jobs failing on head but not base
-REQ-0870	CODED	648aa20b9	app/scripts/walk_plan.py:3	Queued items expand to one walk per requested run
-REQ-0873	CODED	3f773d756	app/scripts/walk_plan.py:8	Walk plan capped at six, spread across workspaces
-REQ-0876	CODED	e40a85e83	app/scripts/coord_policy.py:8	Closes flagged sessions and those with acknowledged close
-REQ-0878	CODED	46b27eb36	app/scripts/coord_policy.py:13	Computes Opus spend above the hourly cap
+REQ-410	CODED	61a256716	app/scripts/notebook_gate.py:21	gate checks copies identical, size, every cell parses
+REQ-411	CODED	40a2fa312	app/scripts/notebook_gate.py:50	zip written only after gate passes
+REQ-412	CODED	b34fe8727	app/scripts/style_variety.py:10	flags one fixed shell, undefined styles across kinds
+D-SL-7A	CODED	1241ace14	app/scripts/demo_signal.py:13	planted signal generator plus check per AI kind
+D-SL-8A	CODED	954a6a316	app/installer/inspire_setup.py:2258	reads back effective READ METADATA and names missing catalogs
+D-SL-11	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:224	owner decision REQ-599 user default vs SP default; amr-asks item 1
