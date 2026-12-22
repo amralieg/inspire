@@ -1,12 +1,12 @@
-REQ-1432	CODED	2057d90b7	app/scripts/grant_walk_identity.py:9	READ privilege tuple of the walk-identity grant plan; row test test_req1432_walk_grant_plan.py
-REQ-1434	CODED	130fb7294	app/scripts/live_walk/walkstartsync6.mjs:51	--once flag limits walk retries to one pass
-REQ-1437	CODED	9afe45a15	app/backend/server.js:2934	missing-table error no longer thrown as 500 in sessionHidden; test c92MissingTable500.test.js
-REQ-1440	BLOCKED-RUN	-	app/scripts/live_walk/walk1468.mjs:1	needs live click walk of REQ-616 on an installed build; no code change identified
-REQ-1460	CODED	043defcd0	app/scripts/serverless_ci_runner.py:45	native-abort (rc=-6) shard handling; test test_req1460_ci_native_abort.py
-REQ-1466	CODED	3fbcb85bb	app/backend/lib/showcase.js:256	optional probe returns empty files with missing:true
-REQ-1467	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:12741	Genie not-applicable rule in d24618293; full ask not mapped, needs a Genie run to prove
-REQ-1468	CODED	8de38ad72	app/installer/inspire_setup.py:2156	installer revokes write privileges the App holds on source data
-REQ-1469	CODED	218291ac5	app/agent/agent/inspire_lib.py:33036	App principal gets CAN RUN on every Genie space; other listed failure causes unmapped
-REQ-1471	CODED	1e355aa4e	app/scripts/serverless_ci_runner.py:54	unrunnable suites refused before run; test test_req1471_serverless_unrunnable_suites.py
-REQ-1474	CODED	12a85019a	app/scripts/serverless_ci.py:83	max_retries 0; shipped aarch64 node and node_modules
-REQ-1476	CODED	fd386302c2	app/installer/inspire_setup.py:2005	install creates the person inspire_output folder for Strategy Docs
+REQ-414	CODED	9ab397a1e	app/agent/agent/app_shell/kinds.json:4617	root_cause_agent kind registered in the ai_native family; the other ten AI kinds sit in the same registry and the label gate is inspire_lib.py:50086
+REQ-415	CODED	cac19ed09	app/agent/agent/app_shell/server/shell_build.py:545	probe_ai_functions result splits each Beta AI function into available or ai_query fallback per workspace (probe first added in 9ab397a1e)
+REQ-420	CODED	ab8a514e7	app/installer/inspire_setup.py:2111	installer runs the REVOKE of Inspire's scan grants on a catalog dropped from the pick, after the person confirms
+REQ-422	CODED	10c5161a0	app/backend/lib/modelAccess.js:59	on the pay-per-token Unity Gateway refusal the call is retried on the model service through the gateway chat route
+D-MATRIX-1A	CODED	fb12e4f50	app/backend/test/modelAccessWorlds.test.js:36	one fixture world list drives the App pre-launch check here, the notebook roster in req423_model_access_worlds_test.py:59 and the installer in test_model_access_worlds.py
+D-INSTALL-2A	CODED	512886a47	app/installer/inspire_setup.py:479	installer reads the App's own live chat-call record taken as its service principal (modelAccess.js planModelAccess) and ends red with the admin steps at line 494
+REQ-423	CODED	fb12e4f50	app/agent/tests/unit/req423_model_access_worlds_test.py:59	every model-access world asserts blocked and callable name, so a change breaking any setup fails; same fixture in modelAccessWorlds.test.js
+REQ-424	CODED	512886a47	app/installer/inspire_setup.py:494	install raises with the App's exact admin steps when no chat model answers as the App service principal
+REQ-427	CODED	a4599b87a	app/frontend/src/components/UseCaseAssets.jsx:9	each use case row renders App, Dashboard, Lakebase, Genie as Yes or No from assetCells (DBU half withdrawn, REQ-459)
+REQ-432	CODED	b8a81406b	app/frontend/src/components/ValueBox.jsx:139	card value box (first built in 020657e9c) shows verb on top, amount in the middle, qualifier, Per year below, and the Calculate value button when none (line 113)
+REQ-434	CODED	2cf983c25	app/frontend/src/components/ValueDisclaimer.jsx:10	the disclaimer paragraph (component first added in c67d99780) rendered on every value surface (Results, Runs, Choose, Implement, Monitor, RunHeader)
+REQ-435	CODED	c8f967162	app/frontend/src/lib/valueDrivers.js:26	typed non-data value drivers (time saved, hourly cost of work) feed the editable Calculate value box; manual edit via ValueEditPanel
