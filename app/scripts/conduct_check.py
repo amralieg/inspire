@@ -97,6 +97,13 @@ def fire_incomplete(events, minutes):
 CHECKS["fire_incomplete"] = fire_incomplete
 
 
+def stuck_live(events, _):
+    return live_in_states(events, {"BLOCKED", "WAITING"}, "close blocked and waiting builders")
+
+
+CHECKS["stuck_live"] = stuck_live
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

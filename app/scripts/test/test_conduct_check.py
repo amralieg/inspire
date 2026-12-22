@@ -89,6 +89,13 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T20:30Z", "kind": "heartbeat"}, {"t": "2026-12-15T20:31Z", "kind": "refill"}]
         self.assertEqual(C.violations(events, fire_incomplete=5), [])
 
+    def test_must_fail_REQ_1316(self):
+        events = [{"t": "2026-12-15T20:10Z", "kind": "refill", "builders": [{"id": "b1", "state": "BLOCKED"}, {"id": "b2", "state": "WAITING"}, {"id": "b3", "state": "DONE"}]}]
+        self.assertEqual(len(C.violations(events, stuck_live=True)), 2)
+
+    def test_must_keep_REQ_1316(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T20:10Z", "kind": "refill", "builders": [{"id": "b3", "state": "RUNNING"}]}], stuck_live=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
