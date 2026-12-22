@@ -227,7 +227,8 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler
 
 def poll_state(api, run_id):
     """(finished, ok, state) for one run."""
-    st = api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id)["state"]
+    run = api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id)
+    st = dict(run["state"], start_time=run.get("start_time"), end_time=run.get("end_time"))
     done = st.get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
     return done, st.get("result_state") == "SUCCESS", st
 
@@ -257,6 +258,10 @@ def gate_profiles(text):
     if bad or not profiles:
         raise ValueError("gate profiles %s refused: %s" % (",".join(profiles) or "(none)", "never " + ",".join(bad) if bad else "need at least one"))
     return profiles
+
+
+def gate_span(st):
+    return "start=%s end=%s exit=%s" % (st.get("start_time"), st.get("end_time"), st.get("result_state") or st.get("life_cycle_state"))
 
 
 def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
@@ -294,6 +299,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
                 done, ok, st = poll_state(apis[r["profile"]], r["run_id"])
                 if done:
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
+                    r["span"] = gate_span(st)
         if any(r["res"] is None for r in runs):
             time.sleep(poll)
     rc = 0
@@ -303,7 +309,8 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
         rc |= bool(bad)
         out("%s %s sha=%s runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8],
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
-                                       "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad)))
+                                       "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad))
+            + "".join(" {%s: %s}" % (r["run_id"], r.get("span", "start=None end=None exit=None")) for r in mine))
     return 1 if rc else 0
 
 
