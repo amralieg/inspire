@@ -1,4 +1,4 @@
-import { Clock, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Banknote, Clock, ShieldCheck, TrendingUp } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import ValueHow from './ValueHow';
 import { dataShareOf, projectionRows, ragOf, totalFormulaOf } from '../lib/valueModel.js';
@@ -30,7 +30,7 @@ export default function ValueBigNumber({ yearly, answers, onOpen }) {
   return (
     <div data-value-big="" className="mt-3 space-y-3">
       <div>
-        <p data-value-big-number="" className="text-3xl font-extrabold tabular-nums text-text-primary">{`${moneyText(unit, yearly.total.amount)} a year`}</p>
+        <p data-value-big-number="" className="text-3xl font-extrabold tabular-nums text-text-primary"><Banknote size={26} data-value-big-icon="" className="me-2 inline align-[-3px] text-primary-solid" aria-hidden="true" />{`${moneyText(unit, yearly.total.amount)} a year`}</p>
         <p className="text-sm text-text-secondary">This is our best guess of what this use case is worth.</p>
       </div>
       <div className="flex flex-wrap gap-2">
