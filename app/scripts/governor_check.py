@@ -358,3 +358,17 @@ def gate_wait_violations(builders, now, refill_min=5):
         elif not b.get("refilled_at") and (_t(now) - _t(b["closed_at"])).total_seconds() > refill_min * 60:
             out.append(f"{b['id']}: slot not refilled within {refill_min} min")
     return out
+
+
+def handshake_violations(events):
+    out = []
+    kinds = [e["kind"] for e in events]
+    if "received" not in kinds:
+        return ["no RECEIVED reply to the handshake"]
+    if "go" not in kinds:
+        out.append("no GO received")
+    first_go = kinds.index("go") if "go" in kinds else len(kinds)
+    out += [f"{e['kind']} at {e['at']}: done before GO" for e in events[:first_go] if e["kind"] in ("cron", "archive", "refill", "watcher")]
+    if kinds.index("received") > first_go:
+        out.append("GO arrived before RECEIVED was sent")
+    return out
