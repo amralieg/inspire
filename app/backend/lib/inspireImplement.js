@@ -3564,7 +3564,7 @@ function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
   const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
   const name = str(appName).trim();
   const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
-  return require('./permissions').permissionRequired({ statements, principal: str(appId), name, wholeCatalogs,
+  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), grantee: str(appId), name, wholeCatalogs,
     why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${tables.join(', ')}, so the build cannot show that data. `
       + 'The data owner or a workspace admin runs the grant.' });
 }

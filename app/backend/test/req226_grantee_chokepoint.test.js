@@ -11,7 +11,7 @@ test('REQ-226: the App read dialog keeps only grants to the App identity, whatev
     const { permissions } = appReadPermissions(offerOf([GRANT(other), GRANT('app-id-1')]), 'app-id-1');
     assert.equal(permissions.length, 1, other);
     assert.deepEqual(permissions[0].statements, [GRANT('app-id-1')], other);
-    assert.equal(permissions[0].principal, 'app-id-1');
+    assert.equal(permissions[0].principal, 'inspire-app');
     assert.equal(permissions[0].principal_name, 'inspire-app');
     assert.doesNotMatch(JSON.stringify(permissions[0]), new RegExp(other.trim().replace(/[.@]/g, '.'), 'i'));
   }
@@ -23,43 +23,42 @@ test('REQ-226: an offer whose only grantee is an owner group still shows the gra
     assert.deepEqual(warnings, []);
     assert.equal(permissions.length, 1);
     assert.deepEqual(permissions[0].statements, [GRANT('app-id-1')]);
-    assert.equal(permissions[0].principal, 'app-id-1');
+    assert.equal(permissions[0].principal, 'inspire-app');
     assert.doesNotMatch(JSON.stringify(permissions[0]), new RegExp(other, 'i'));
   }
   assert.equal(appReadPermissions(offerOf([]), 'app-id-1').permissions.length, 0);
 });
 
 test('REQ-226: a grant addressed to another principal than the dialog\'s never reaches it; the App identity grant stays', () => {
-  const p = permissionRequired({ statements: [GRANT('admins'), GRANT(' Admins '), GRANT('data-owners'), GRANT('app-id-1')], principal: 'app-id-1' });
+  const p = permissionRequired({ statements: [GRANT('admins'), GRANT(' Admins '), GRANT('data-owners'), GRANT('app-id-1')], principal: 'app-id-1', grantee: 'app-id-1' });
   assert.deepEqual(p.statements, [GRANT('app-id-1')]);
   assert.equal(p.principal, 'app-id-1');
 });
 
-test('REQ-226: a principal no statement grants to is never named, so an owner group is never the dialog principal', () => {
+test('REQ-226: statements are filtered by the grantee only when one is given, and the principal stays as passed', () => {
   for (const owner of ['admins', 'data-owners']) {
-    const p = permissionRequired({ statements: [GRANT('app-id-1')], principal: owner, name: owner });
-    assert.equal(p.principal, '');
+    const p = permissionRequired({ statements: [GRANT('app-id-1'), GRANT(owner)], principal: 'inspire-app', grantee: 'app-id-1' });
+    assert.equal(p.principal, 'inspire-app');
     assert.deepEqual(p.statements, [GRANT('app-id-1')]);
     assert.doesNotMatch(JSON.stringify(p), new RegExp(owner, 'i'));
   }
-  const kept = permissionRequired({ statements: [GRANT('someone@example.com')], principal: 'someone@example.com' });
-  assert.equal(kept.principal, 'someone@example.com');
+  assert.equal(permissionRequired({ statements: [GRANT('someone@example.com')], principal: 'someone@example.com' }).principal, 'someone@example.com');
   assert.equal(permissionRequired({ statements: [GRANT('a'), GRANT('b')] }).statements.length, 2);
 });
 
-test('REQ-226: the App read dialog built from an offer that names an owner group drops it, and the App name never becomes the principal', () => {
+test('REQ-226: the App read dialog built from an offer that names an owner group drops it, and the dialog names the App', () => {
   const found = { app_unreadable: { tables: [{ table: 'c.s.t' }], app: { id: 'app-id-1', name: 'admins' }, grants: [GRANT('admins'), GRANT('app-id-1')] } };
   const { permissions } = appReadPermissions(found, 'app-id-1');
   assert.equal(permissions.length, 1);
   assert.deepEqual(permissions[0].statements, [GRANT('app-id-1')]);
-  assert.equal(permissions[0].principal, 'app-id-1');
+  assert.equal(permissions[0].principal, 'admins');
 });
 
 test('REQ-226: the Build dialog keeps the App identity grants only and names the App, never an owner group', () => {
   const left = [{ table: 'c.s.t', grants: [GRANT('data-owners'), GRANT('app-id-1')] }];
   const p = I.appIdentityReadPermission(left, 'app-id-1', 'inspire-app');
   assert.deepEqual(p.statements, [GRANT('app-id-1')]);
-  assert.equal(p.principal, 'app-id-1');
+  assert.equal(p.principal, 'inspire-app');
   assert.equal(p.principal_name, 'inspire-app');
   assert.doesNotMatch(JSON.stringify(p), /data-owners/);
 });

@@ -6,12 +6,11 @@ const { IMPLEMENT_READ_NEEDS, IMPLEMENT_SOURCE_NEEDS } = require('./implementNee
 const TO_GRANTEE = /\bTO\s+(`[^`]*`|\S+)\s*;?\s*$/i;
 const granteeOf = (statement) => String((TO_GRANTEE.exec(statement) || [])[1] || '').replace(/`/g, '').trim();
 
-function permissionRequired({ statements, instructions, steps, principal = '', name = '', why = '', wholeCatalogs = [], exact = false } = {}) {
+function permissionRequired({ statements, instructions, steps, principal = '', grantee = '', name = '', why = '', wholeCatalogs = [], exact = false } = {}) {
   const named = [...new Set((Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean))];
-  const grantees = [...new Set(named.map(granteeOf).filter(Boolean))];
-  const given = String(principal || '').trim();
-  const who = !grantees.length || grantees.some((g) => g.toLowerCase() === given.toLowerCase()) ? given : '';
-  const list = named.filter((s) => !who || !granteeOf(s) || granteeOf(s).toLowerCase() === who.toLowerCase());
+  const only = String(grantee || '').trim().toLowerCase();
+  const who = String(principal || '').trim();
+  const list = named.filter((s) => !only || !granteeOf(s) || granteeOf(s).toLowerCase() === only);
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;
@@ -67,7 +66,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
     // REQ-226: every read the App lacks is granted to the App's own identity, whatever principal the offer's statement named.
     const own = (Array.isArray(offer.grants) ? offer.grants : []).map((g) => String(g || '').replace(TO_GRANTEE, `TO \`${principal}\``));
-    const permission = permissionRequired({ statements: own, principal, name: offer.app.name,
+    const permission = permissionRequired({ statements: own, principal: offer.app.name || principal, grantee: principal, name: offer.app.name,
       why: `Discover reads ${names} as the Inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load
