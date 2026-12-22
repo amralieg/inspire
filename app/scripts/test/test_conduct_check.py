@@ -90,3 +90,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1024_unacted_stalled_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "builders": [{"name": "w4", "state": "stalled", "acted": True}]}), [])
+
+    def test_req1025_paused_loop_is_flagged(self):
+        beat = {"now": NOW, "selfwake": "paused"}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("never pause", " ".join(check(beat)))
+
+    def test_req1025_paused_loop_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "selfwake": "running"}), [])

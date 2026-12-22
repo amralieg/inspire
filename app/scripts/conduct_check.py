@@ -55,7 +55,11 @@ def unacted_stalled(beat):
     return [f"REQ-1024 builder {b.get('name', '?')} is stalled and the sweep did not act on it" for b in beat.get("builders", []) if b.get("state") == "stalled" and b.get("acted") is False]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled]
+def paused_loop(beat):
+    return [f"REQ-1025 the selfwake loop is {beat['selfwake']}; it must never pause"] if beat.get("selfwake") in ("paused", "stopped") else []
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop]
 
 
 def check(beat):
