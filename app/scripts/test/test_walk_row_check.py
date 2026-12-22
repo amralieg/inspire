@@ -53,5 +53,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App', state="DONE")))
 
 
+    def test_close_issue_awaits_ci_flagged_and_kept(self):
+        self.assertIn("close-issue-awaits-ci", self.names(ledger("REQ-1193", 'close the issue when dev CI is green')))
+        self.assertNotIn("close-issue-awaits-ci", self.names(ledger("REQ-1193", 'issue closed after CI')))
+        self.assertNotIn("close-issue-awaits-ci", self.names(ledger("REQ-1193", 'close the issue when dev CI is green', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()

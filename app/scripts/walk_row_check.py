@@ -66,6 +66,11 @@ def installer_wait_open(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"installer", row["text"]) is not None and re.search(r"WAITING", row["text"]) is not None
 
 
+@rule("close-issue-awaits-ci")
+def close_issue_awaits_ci(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"close the issue when .*CI", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):
