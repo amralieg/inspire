@@ -4,7 +4,7 @@ import FilePreview from './FilePreview';
 import ModalDialog from './ModalDialog';
 import { responseError } from '../lib/apiClient';
 import { viewOf } from '../lib/docView';
-import { drawPdfPage, loadPdf, PDF_VIEW_PAGES } from '../lib/pdfPages';
+import { drawPdfPage, loadPdf, pdfPagesShown } from '../lib/pdfPages';
 
 const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 
@@ -13,6 +13,7 @@ const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px
 function PdfPages({ url }) {
   const box = useRef(null);
   const [state, setState] = useState({ pages: 0, total: 0, failed: false });
+  const [rounds, setRounds] = useState(0);
   useEffect(() => {
     let dead = false;
     (async () => {
@@ -21,7 +22,7 @@ function PdfPages({ url }) {
         if (!resp.ok) await responseError(resp.clone());
         const bytes = new Uint8Array(await resp.arrayBuffer());
         const pdf = await loadPdf(bytes);
-        const shown = Math.min(pdf.numPages, PDF_VIEW_PAGES);
+        const shown = pdfPagesShown(pdf.numPages, rounds);
         if (dead) return;
         setState({ pages: shown, total: pdf.numPages, failed: false });
         await new Promise((r) => { requestAnimationFrame(() => r()); });
@@ -33,12 +34,12 @@ function PdfPages({ url }) {
       } catch { if (!dead) setState({ pages: 0, total: 0, failed: true }); }
     })();
     return () => { dead = true; };
-  }, [url]);
+  }, [url, rounds]);
   if (state.failed) return null;
   return (
     <div ref={box} data-pdf-pages="" className="space-y-3">
       {Array.from({ length: state.pages }, (_, i) => <canvas key={i} data-pdf-page={i + 1} role="img" aria-label={`Page ${i + 1} of ${state.total}`} className="mx-auto block max-w-full rounded-md border border-border bg-white" />)}
-      {state.total > state.pages && <p className="text-xs text-text-secondary">Showing the first {state.pages} of {state.total} pages. Download the file for the rest.</p>}
+      {state.total > state.pages && <p className="text-xs text-text-secondary">Showing the first {state.pages} of {state.total} pages. <button type="button" data-pdf-more="" className="underline" onClick={() => setRounds((n) => n + 1)}>Show more pages</button> or download the file for the rest.</p>}
     </div>
   );
 }

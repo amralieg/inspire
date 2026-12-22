@@ -1,6 +1,7 @@
 // REQ-574 / REQ-620 (docsinfo): the pages of a PDF drawn onto canvases, so the View modal shows the document even where the browser has no built-in PDF viewer
 // (an embedded viewer there is a blank white frame). pdf.js is loaded only when a PDF is opened. Fonts and cmaps are not needed for the PDFs this app makes.
 export const PDF_VIEW_PAGES = 8;
+export const pdfPagesShown = (total, rounds = 0) => Math.min(total, PDF_VIEW_PAGES * (1 + Math.max(0, rounds)));
 
 export async function loadPdf(bytes) {
   const pdfjs = await import('pdfjs-dist/build/pdf.min.mjs');
