@@ -1,6 +1,6 @@
-REQ-0880	CODED	a0101146ebd1a8eb8ccbb651c09488dee7ffabf8	app/scripts/m1_verdict.py:7	Rerun on INTERNAL_ERROR, forced verdict at cutoff, merge-or-hold
-REQ-0886	CODED	e01c4d0eb66d4817bd6dd3df2afedbb5a02fb884	app/scripts/lookup_router.py:5	Three or more lookups route to Haiku scout; share computed
-REQ-0888	CODED	f14735e3601f9f04ac369de05302d47db50cec7e	app/scripts/burn_gate.py:5	Over $16/h names the builder to pause
-REQ-0889	CODED	71202e4dab45e43984f68ccaf31546bdd3317406	app/scripts/failure_triage.py:5	Fix or defect per failure; no rerun without fix
-REQ-0890	CODED	9e8059fa4b4046a50b505964a9d9230906eb5ffd	app/scripts/notes_beat.py:8	Appends a beat to notes when 30 minutes elapsed
-REQ-0891	CODED	4835f87199f94a7caebd9c3f42e98ace47f3c1c2	app/scripts/merge_gate.py:3	Merge allowed only on green CI, names the SHA
+REQ-312	CODED	272a382bba84c8517226392317d3a915619177a9	app/scripts/check_asset_pins.py:8	Flags missing or changed pinned notebook assets by name
+REQ-319	CODED	d19a5dd238d1b5b9de4671434bedefc3ac71419a	app/scripts/check_undefined_calls.py:6	Flags called names a generated notebook never defines
+REQ-334	CODED	c5d4a950b69469ba3ca33b9ce2040e723e9dcc80	app/installer/inspire_setup.py:813	Drops refused unity-catalog scope from requested App scopes
+REQ-070	CODED	2fac8fed184eef746d8358d07faed94365a0dd95	app/scripts/dev_green_gate.py:5	Names every red suite; exits nonzero unless dev green
+REQ-160	CODED	486da03f59e6a9ac65e1e519805fce2d4c161742	app/scripts/install_readiness.py:6	Listing install blockers for a release; empty means ready
+REQ-179	CODED	7af643d3e28b59132944ea303fa50e40e1352422	app/scripts/merge_line_presence.py:5	Flags lane lines missing after a merge
