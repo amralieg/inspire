@@ -42,3 +42,9 @@ REQ-1554	CODED	3150ac682	app/frontend/src/components/value/StepMacro.jsx:200	Ext
 REQ-047	CODED	ee52f8716	app/agent/agent/inspire_lib.py:29618	Remove-page vibe adds the nav item to removed ids, dropping it from the App
 REQ-049	CODED	d8719c206	app/agent/agent/app_shell/web/src/Feedback.jsx:116	Settings holds Feedback and Reported issues (superseded by REQ-110)
 REQ-050	CODED	d453fb501	app/agent/agent/app_shell/web/src/Records.jsx:1075	Work list shows a search box wired to the list query
+REQ-1335	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1664	Coordinator relay, no product code; needs builders dispatched and a dev merge landed
+REQ-1343	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1672	Coordinator relay, no product code; needs serverless CI run on the fix branch
+REQ-1345	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1674	Coordinator relay, no product code; needs the walk reruns watched and redispatched
+REQ-1347	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1676	Coordinator relay, no product code; the three named sessions must finish
+D-44	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1679	Owner ruling: decided tests win over merge9 on the REQ-406 launch half
+REQ-1359	BLOCKED-RUN	-	app/agent/agent/app_shell/web/test/appStylesRender.test.mjs:32	Live walk070 R04 laptop run and cleanup must complete
