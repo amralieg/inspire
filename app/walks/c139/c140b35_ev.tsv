@@ -22,3 +22,15 @@ REQ-525	CODED	584296014	app/frontend/src/lib/docgen/docStyles.js:24	Light and Da
 REQ-526	CODED	4b4e76848	app/frontend/src/lib/docgen/docStyles.js:51	several document and infographic designs offered to choose from, each drawn from the same model
 REQ-527	BLOCKED-RUN	7d6f57555	app/backend/lib/showcase.js:35	ledger state is OPEN, not DONE: the generated-App design depends on REQ-506 (OPEN) and walk q1202r5 failed at the tour after Make it yours; a live walk of the generated App must pass after the fix
 REQ-528	CODED	413215b0f	app/frontend/src/lib/implementWizard.js:241	Inspire picks App storage itself (Lakebase, else Delta) with no user choice; 749c68ab2 makes Build wait for the Lakebase check
+REQ-060	CODED	413215b0f	app/frontend/src/lib/implementWizard.js:241	storage default is Fast pages (Lakebase) in every access mode
+REQ-064	CODED	16e0d165e	app/agent/agent/app_shell/web/src/filters.js:161	same-label filters share one label:<key> state id; rc.8 published-App walk still NOT-RUN
+REQ-065	BLOCKED-RUN	79820d793	app/agent/agent/app_shell/server/shell_sql.py:6777	siblings_query lists every delivered use case with an app_url; needs a published MVP App with sibling apps to walk
+REQ-074	BLOCKED-AMR	3d7a6a1ca	app/docs/requirements/ledger.md:276	15-minute heartbeat table is a coordinator process ask with no source code; owner decides if it stays out of the product (ledger OUT/slow-lane)
+REQ-075	CODED	4564a0253	app/frontend/src/pages/ResultsPage.jsx:852	Review page builds a filter for every strategy level from strategyLevelFilters
+REQ-076	BLOCKED-RUN	d49020af8	app/frontend/src/lib/docgen/xlsxDoc.js:42	xlsx builder emits a column per strategy level; live proof needs a document job producing an xlsx
+REQ-083	BLOCKED-RUN	320f7dd18	inspire_installer.py:246	offline page names the RAW import; non-owner feedback and offline page need a live installed-App check
+REQ-089	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:52	Measure impact merged into one Measure step (target KPI then hold-back)
+REQ-090	CODED	0a239b04e	app/frontend/src/lib/implementWizard.js:2335	Keep it fresh lives in the First run step per REQ-142 (ledger OUT for the original placement)
+REQ-095	CODED	8e3a0081c	app/frontend/src/components/ValueTotalsPanel.jsx:167	Value across runs panel rendered above the all-runs stats
+REQ-096	CODED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:40	run card shows Not calculated by default when no value is computed
+REQ-098	CODED	e597d3761	app/frontend/src/components/UseCaseCard.jsx:80	pencil next to the name renders in-place rename
