@@ -6,6 +6,14 @@ REQ-1151	CODED	320146b270	app/scripts/live_walk/walk1151.mjs:4	Walk row fails wh
 REQ-1156	CODED	28752e33eb	app/scripts/grant_walk_identity.py:28	Prints App read grants on fixture schemas only
 REQ-1157	CODED	3d2faf1724	app/scripts/grant_walk_identity.py:33	Prints CAN_MANAGE warehouse grant for new MVP App principal
 REQ-1159	CODED	c34915047d	app/scripts/live_walk/mvpValueChecks.mjs:21	Value walk takes --value-sql and compares chip price
+REQ-023	CODED	bb82ce7a58	app/frontend/src/lib/useCaseFields.js:407	Built App now ships the document rename fix; stale dist rebuilt
+REQ-039	CODED	e253e8bcfb	app/installer/inspire_setup.py:2646	Install stops before deploy when App principal or warehouse is missing
+REQ-041	CODED	7d4042a68c	app/agent/agent/app_shell/web/src/plainText.js:98	Refusal card worded before lazy causes load; embedded in notebook
+REQ-048	CODED	ca96fc425d	app/agent/agent/inspire_lib.py:13898	Refresh step ignoring interrupt still stops with plain reason
+REQ-071	CODED	9650b4f99a	app/scripts/leak_scan_ci.py:69	CI leak step fails naming the empty or wrong scanner secret
+REQ-1333	CODED	e68771a93b	app/scripts/grant_walk_identity.py:37	Refused walk grant relayed BLOCKED with the owner's exact statement
+REQ-1434	CODED	a816e97f2a	app/scripts/job_retry_guard.py:2	Walk and CI submits refuse tasks with platform retries
+REQ-1540	CODED	d8e9c998db	app/frontend/src/lib/valuePlain.js:13	Value page shows one big number, no duplicate amount box
 SELFCHECK REQ-1106 a,b,c,d=yes
 SELFCHECK REQ-1129 a,b,c,d=yes
 SELFCHECK REQ-1131 a,b,c,d=yes
@@ -14,3 +22,11 @@ SELFCHECK REQ-1151 a,b,c,d=yes
 SELFCHECK REQ-1156 a,b,c,d=yes
 SELFCHECK REQ-1157 a,b,c,d=yes
 SELFCHECK REQ-1159 a,b,c,d=yes
+SELFCHECK REQ-023 a,b,c,d=yes
+SELFCHECK REQ-039 a,b,c,d=yes
+SELFCHECK REQ-041 a,b,c,d=yes
+SELFCHECK REQ-048 a,b,c,d=yes
+SELFCHECK REQ-071 a,b,c,d=yes
+SELFCHECK REQ-1333 a,b,c,d=yes
+SELFCHECK REQ-1434 a,b,c,d=yes
+SELFCHECK REQ-1540 a,b,c,d=yes
