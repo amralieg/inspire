@@ -52,3 +52,39 @@ REQ-0977	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same sel
 REQ-0978	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
 REQ-0979	CODED	76f1d04dacba	app/scripts/coordinator_conduct_check.py:14	same selfwake sweep check, REQ-0965 commit
 REQ-0980	CODED	dfddd260d8c2	app/scripts/coordinator_conduct_check.py:56	flags rollover without GO or closed old coordinator
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+
+for r in 0965 0968 0969 0970 0971 0973 0974 0975 0977 0978 0979 0980
+SKIP REQ-0965 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0968 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0969 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0970 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0971 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0973 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0974 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0975 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0977 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0978 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0979 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
+SKIP REQ-0980 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
