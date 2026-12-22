@@ -461,6 +461,30 @@ class ConductCheck(unittest.TestCase):
         gate = (pathlib.Path(__file__).resolve().parent.parent / "premerge-check.sh").read_text()
         self.assertIn("unittest test_conduct_check", gate)
 
+    def test_must_fail_REQ_1444_beat_gate_flags_hung_coordinator_without_successor(self):
+        out = C.text_gates("", "C92 hung on find over home", None, None)["relay_check"]
+        self.assertTrue(any(v.startswith("req1444") for v in out))
+
+    def test_must_keep_REQ_1444_beat_gate_passes_with_successor(self):
+        out = C.text_gates("", "C92 hung; successor C93 created, C92 archived, heartbeat cron live", None, None)["relay_check"]
+        self.assertFalse(any(v.startswith("req1444") for v in out))
+
+    def test_must_keep_REQ_1444_benign_stalled_count_is_not_flagged(self):
+        out = C.text_gates("", "builders: 0 stalled, 3 running", None, None)["relay_check"]
+        self.assertFalse(any(v.startswith("req1444") for v in out))
+
+    def test_must_fail_REQ_1444_stalled_coordinator_is_flagged(self):
+        out = C.text_gates("", "coordinator C92 stalled for 70 min", None, None)["relay_check"]
+        self.assertTrue(any(v.startswith("req1444") for v in out))
+
+    def test_must_keep_REQ_1444_benign_stalled_count_is_not_flagged(self):
+        out = C.text_gates("", "builders: 0 stalled, 3 running", None, None)["relay_check"]
+        self.assertFalse(any(v.startswith("req1444") for v in out))
+
+    def test_must_fail_REQ_1444_stalled_coordinator_is_flagged(self):
+        out = C.text_gates("", "coordinator C92 stalled for 70 min", None, None)["relay_check"]
+        self.assertTrue(any(v.startswith("req1444") for v in out))
+
 
 if __name__ == "__main__":
     unittest.main()

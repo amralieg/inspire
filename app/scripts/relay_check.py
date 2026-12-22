@@ -36,6 +36,10 @@ RULES = {
         "trigger": r"chip answer|\bB01b\b",
         "needs": [("the MVP build run ids", r"\bbuilds?\s*[:#]?\s*\d{5,}"), ("the walk to run after", r"\bafter\b[^\n]*\bend"), ("the D-33 cleanup", r"D-33")],
     },
+    "req1444": {
+        "trigger": r"no activity since|\bhung\b|\bcoordinator\s+\S+\s+(?:is\s+)?stalled\b",
+        "needs": [("the successor session", r"\b(?:created|successor)\s+\S+"), ("the archived session", r"\barchived\b"), ("the heartbeat cron live", r"heartbeat[^\n]*\blive\b")],
+    },
 }
 
 
