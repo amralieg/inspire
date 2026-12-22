@@ -1,0 +1,12 @@
+REQ-014	CODED	24f9b4c70	app/agent/agent/app_shell/server/shell_core.py:1074	fit_tour builds the per-page tour steps; pin test c47pin_req014_test.py
+REQ-015	CODED	06404ac98	app/agent/agent/app_shell/web/src/SectionHelp.jsx:7	SectionHelp is the per-section help icon that opens that section's tour; used in Admin.jsx and Alerts.jsx
+REQ-016	CODED	78804977a	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	Take the tour item in the user-name menu restarts the tour, disabled when the page has none; it is a menu item, not a standalone header icon
+REQ-018	CODED	24f9b4c70	app/agent/agent/app_shell/server/shell_core.py:1074	fit_tour builds steps from the page's business labels; c47pin_req018_test.py asserts no column ids in tour text
+REQ-019	CODED	87546a08c	app/frontend/src/lib/implementControl.js:206	CARD_LINK_LABELS gives Open App, Open Dashboard and the other asset links; Open MVP button at ImplementCardActions.jsx:18
+REQ-020	CODED	87546a08c	app/frontend/src/components/UseCaseCard.jsx:214	Archive and Unarchive control on the use case card
+REQ-021	BLOCKED-AMR	-	-	ledger marks it Done yet records Not Done and SUPERSEDED by REQ-119; owner must confirm the supersession or reopen the per-table column and row filter wizard
+REQ-022	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:23192	implement_source_read_problems is the publish gate that refuses MVP reads of the whole table; proof req022_mvp_selected_columns_and_rows_test.py; the rc.8 walk FAIL is recorded in the ledger and I did not re-check it
+REQ-023	CODED	2b25e8aa7	app/frontend/src/lib/useCaseFields.js:402	name list now includes user_use_case_name so the Build title follows the rename; caseNameOf named in the ledger root cause no longer exists; not re-walked
+REQ-025	BLOCKED-RUN	-	app/frontend/src/components/results/RunHeader.jsx:28	needs a run with built MVPs and an Overview walk showing total at stake and saved across them; I did not verify the saved-across-MVPs figure exists in code
+REQ-026	BLOCKED-RUN	89804749b	app/frontend/src/pages/ChoosePage.jsx:687	Go to Build button exists; needs a live walk with an MVP building to see the spinner and running count
+REQ-027	CODED	a0702cbcb	app/frontend/src/components/PortfolioCards.jsx:56	Across all runs section with at stake total; rc.8 walk PASS recorded
