@@ -163,6 +163,18 @@ for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) 
   });
 }
 
+for (const route of ['/api/inspire/value/estimates', '/api/inspire/value', '/api/inspire/value/totals', '/api/inspire/steps', '/api/inspire/step-results', '/api/inspire/usecases', '/api/inspire/results']) {
+  test(`REQ-1417 ${route}: a fresh install with no __inspire_session table is no scope for the launcher, never a 500`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${UC}&step=1`, { person: W.LAUNCHER }); } finally { restore(); }
+    assert.ok(got.status < 500, `${route} answered ${got.status}: ${got.text.slice(0, 200)}`);
+    assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND/);
+  });
+}
+
 // REQ-1410 (fix1410b): the walk had no launch record either (a catalog that never ran Inspire), and the person is not a launcher: the empty scope
 // was refused as "could not check that you can read every table" (403). A missing __inspire_session with no launch record is no scope: 200.
 // Must keep: the same missing table with a launch record of someone else, and a real unreadable table, still answer 403.
