@@ -1,6 +1,6 @@
-REQ-433	BLOCKED-RUN	-	app/frontend/src/pages/ResultsPage.jsx:1	SUPERSEDED: owner removed banner via REQ-523; coding it would reverse that
-REQ-437	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:1	SUPERSEDED by REQ-544 owner decision; no code wanted
-REQ-427-status	BLOCKED-RUN	-	app/frontend/src/lib/useCaseAssets.js:1	Yes/No flags built, tested in req427StatusAssetFlags.test.mjs; live walk only
-REQ-481	BLOCKED-RUN	-	app/frontend/src/components/ValueDisclaimer.jsx:9	Disclaimer built on all value pages, 3 tests; only rc live walk remains
-REQ-506	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Dashboard.jsx:1	Mission control and value chip built with tests; walk remains
-REQ-508	BLOCKED-RUN	-	app/frontend/src/components/RunStepper.jsx:4	L1-L6 design lint and stepper built with tests; walk remains
+REQ-1296	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Duplicate of REQ-620 closed by live walk; relay log, no code change
+REQ-1306	BLOCKED-RUN	-	app/installer/inspire_setup.py:383	Builder relay already DONE by installed rc.8 walk; no installer gap named
+REQ-1332	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	Relay of a builder BLOCKED report; no defect described, nothing to code
+REQ-1338	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	SUPERSEDED duplicate of REQ-1182 and REQ-1365; relay log only
+REQ-1373	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:89	SUPERSEDED duplicate of REQ-1387 and others; click timeout is walk wait
+REQ-1376	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:3945	Foreign-table refusal already built (D-C90-03), walked PASS on f8b593a78
