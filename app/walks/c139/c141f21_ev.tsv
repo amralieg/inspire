@@ -1,6 +1,6 @@
-REQ-0944	CODED	866121b641ec1e5fda3c3c4c77ecc40655dbfed3	app/scripts/check_repo_root.py:7	Root-layout guard fails on stray reports/; reports/ git-ignored
-REQ-0954	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/builder_slots.py:7	Computes builders to start to keep six busy
-REQ-0958	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/due_report.py:9	Lists items past their due time as OVERDUE
-REQ-0960	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/land_ready.py:7	Lists commits whose CI is clean, safe to land
-REQ-0967	BLOCKED-RUN	-	app/backend/lib/preflightProbe.js:1	Ask is an install plus live walk; no diff can satisfy it
-REQ-0976	CODED	c0799ed5cf1aa2b4668d89107fbcb9422e684883	app/scripts/grant_walk_identity.py:25	Prints SELECT and MODIFY grants for the answers table
+REQ-036	PROCESS	-	-	Terminal tab title of a coordinator session; no product behaviour
+REQ-041	CODED	c73c7a61d3c7396a437e9e1c252e7cf5e3e318de	app/agent/agent/app_shell/web/src/plainText.js:128	Refusal text hides owner email even without an error code
+REQ-060b	BLOCKED-RUN	-	app/backend/lib/lakebaseEnforce.js:84	Row-filter enforcement exists and is tested; only a two-user live check remains
+REQ-093	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:453	Start already fills page width; only a 1440/1280 live measure proves it
+REQ-094	CODED	4253f6aeae42c4cc6a3d430d790f4dca39e1418d	app/frontend/src/components/startWizard/StartStep.jsx:8	No-data Start now shows See Demo beside sample link
+REQ-110	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Page.jsx:391	Feedback lives only in Settings, not nav; only a live walk proves it
