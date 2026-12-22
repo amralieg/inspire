@@ -62,7 +62,14 @@ def report(rows, as_json=False):
     return "\n".join(f"{'live' if r['live'] else 'idle'}\t{r['branch']}\tdirty={r['dirty']}\tunpushed={r['unpushed']}\t{r['path']}" for r in rows)
 
 
-def render(rows, as_json=False, stalled_min=None):
+def beat(rows, target):
+    live = sum(r["live"] for r in rows)
+    return f"live {live}/{target}, refill {max(target - live, 0)}"
+
+
+def render(rows, as_json=False, stalled_min=None, target=None):
+    if target is not None:
+        return beat(rows, target)
     if stalled_min is not None:
         rows = stalled(rows, stalled_min * 60)
     return report(rows, as_json)
@@ -73,8 +80,9 @@ def main(argv):
     ap.add_argument("repo", nargs="?", default=".")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--stalled", type=int, default=None)
+    ap.add_argument("--target", type=int, default=None)
     a = ap.parse_args(argv[1:])
-    print(render(sweep(a.repo), a.json, a.stalled))
+    print(render(sweep(a.repo), a.json, a.stalled, a.target))
     return 0
 
 
