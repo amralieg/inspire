@@ -40,3 +40,16 @@ def test_app_privileges_match_the_backend_source_needs():
     needs = (APP / "backend" / "lib" / "implementNeeds.js").read_text()
     wanted = set(re.findall(r"\['(USE CATALOG|USE SCHEMA|SELECT|READ METADATA)'", needs))
     assert set(gw.APP_READ) == wanted
+
+
+def test_tables_plan_grants_browse_use_schema_and_select_once_per_object(capsys):
+    plan = gw.table_grant_plan("walker", ["c.s.t1", "c.s.t2"])
+    assert plan == [
+        "GRANT USE CATALOG, BROWSE ON CATALOG `c` TO `walker`",
+        "GRANT USE SCHEMA ON SCHEMA `c`.`s` TO `walker`",
+        "GRANT SELECT ON TABLE `c`.`s`.`t1` TO `walker`",
+        "GRANT SELECT ON TABLE `c`.`s`.`t2` TO `walker`",
+    ]
+    assert gw.main(["--tables", "walker", "c.s"]) == 2
+    assert gw.main(["--tables", "walker", "c.s.t1"]) == 0
+    assert "ON TABLE `c`.`s`.`t1` TO `walker`" in capsys.readouterr().out
