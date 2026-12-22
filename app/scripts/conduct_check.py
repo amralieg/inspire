@@ -37,7 +37,12 @@ def missed_deadlines(events):
     ]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines}
+def walks_without_result(events):
+    done = {e["id"] for e in events if e.get("kind") == "walk_result"}
+    return [e["id"] for e in events if e.get("kind") == "queued_walk" and e["id"] not in done]
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result}
 
 
 def main(path):

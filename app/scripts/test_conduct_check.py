@@ -32,3 +32,12 @@ def test_late_or_missing_deadline_post_flagged_req0869():
         {"kind": "post", "name": "ok", "at": "2026-12-13T16:10Z"},
     ]
     assert cc.missed_deadlines(events) == ["ci", "burn"]
+
+
+def test_queued_walk_without_result_flagged_req0870():
+    events = [
+        {"kind": "queued_walk", "id": "ttfuc"},
+        {"kind": "queued_walk", "id": "merge"},
+        {"kind": "walk_result", "id": "merge"},
+    ]
+    assert cc.walks_without_result(events) == ["ttfuc"]
