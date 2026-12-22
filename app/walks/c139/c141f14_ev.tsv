@@ -54,3 +54,4 @@ REQ-1070	BLOCKED	bb08f54184d2f94deaf046b85aeccd80492a5d00	n/a	n/a	n/a	n/a	BLOCKE
 REQ-1072	BLOCKED	18461f8d2c7a356e46d9cca9f0368c56ac59ce61	n/a	n/a	n/a	n/a	BLOCKED REQ-1072: coordinator wake-up sweep, already DONE in ledger; no product code
 REQ-1099	BLOCKED	08dbf7834d62b2cb8f404d04e9730038709629f2	n/a	n/a	n/a	n/a	BLOCKED REQ-1099: governor staffing and ETA directive; no product code
 REQ-1101	BLOCKED	1666b0eae857d563a0a700447cab8a9ef66ac3e6	n/a	n/a	n/a	n/a	BLOCKED REQ-1101: heartbeat and builder report log; the named fixes are other builders' rows; no own product change
+REQ-1104	BLOCKED	b2710aaef68bd800afefe1feeb2ea9a478b9211c	n/a	n/a	n/a	n/a	BLOCKED REQ-1104: stall-check log, already DONE in ledger; no product code
