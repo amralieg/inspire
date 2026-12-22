@@ -114,3 +114,18 @@ REQ-142	CODED	1a6a6e12f	app/frontend/src/lib/implementWizard.js:89	wizard capped
 REQ-143	CODED	16e0d165e	app/frontend/src/pages/ImplementPage.jsx:656	progress dock is fixed so it overlays the page
 REQ-145	CODED	1a6a6e12f	app/frontend/src/pages/ImplementPage.jsx:1973	title clamps to two lines, version no-wrap, buttons fit
 REQ-152	CODED	624c308e6	app/agent/agent/app_shell/web/src/AskGenie.jsx:22	Ask reads page agent mode so no-space pages can ask
+REQ-488	CODED	20f17f563	app/frontend/src/components/ValueTotalsPanel.jsx:262	red-themed total box on every run with a total
+REQ-533	CODED	ed5aa5527	app/agent/agent/app_shell/web/src/RecordStory.jsx:99	story drawer folds How sure is this; queue line present
+REQ-535	CODED	a13ee2ce9	app/agent/agent/app_shell/web/src/styles/mission.css:32	Ask Genie column capped at 780px, centred
+REQ-536	CODED	dc6dd6cdd	app/agent/agent/app_shell/server/shell_sql.py:6072	full flagged list splits Act now at max(3,20REQ-488	CODED	20f17f563	app/frontend/src/components/ValueTotalsPanel.jsx:262	red-themed total box on every run with a total
+REQ-533	CODED	ed5aa5527	app/agent/agent/app_shell/web/src/RecordStory.jsx:99	story drawer folds How sure is this; queue line present
+REQ-535	CODED	a13ee2ce9	app/agent/agent/app_shell/web/src/styles/mission.css:32	Ask Genie column capped at 780px, centred
+REQ-536	CODED	dc6dd6cdd	app/agent/agent/app_shell/server/shell_sql.py:6072	full flagged list splits Act now at max of 3 and 20 percent
+REQ-594a	CODED	457db8fa7	app/frontend/src/components/valueWizard/FormulaFooter.jsx:12	live formula footer shown on each wizard step
+REQ-594b	CODED	a757eab20	app/frontend/src/lib/valueModel.js:17	volume per year read from data groups
+REQ-594f	CODED	023aee73c	app/frontend/src/components/value/ProjectionChart.jsx:30	Y1-Y3 projection with CAPEX and OPEX
+REQ-595a	CODED	48835c40d	app/frontend/src/pages/ResultsPage.jsx:827	Review list opens sorted by value a year
+REQ-595c	CODED	40bda4f6f	app/frontend/src/components/useBuildDiagnostics.jsx:32	failed card has a single Report issue action
+REQ-595e	CODED	b323bea24	app/backend/lib/buildDiagnostics.js:173	report carries error class, steps, messages; scrubbed
+REQ-AUD-12	CODED	1f4566548	app/frontend/src/components/ValueTotalsPanel.jsx:283	consultant cost saved box shown per run
+REQ-0842	CODED	80416f620	app/scripts/conduct_check.py:238	flags strike lanes missing dev by deadline, unclosed coordinators
