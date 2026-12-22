@@ -34,3 +34,7 @@ def walk_pass(results):
 
 def evidence_gaps(rec):
     return [g for g, ok in (("asset hash not compared", rec.get("asset_hash_compared")), ("screenshots not viewed", rec.get("pngs_viewed"))) if not ok]
+
+
+def walk_state(rec):
+    return "DONE" if walk_pass(rec.get("results", {})) and not evidence_gaps(rec) else "DEV"
