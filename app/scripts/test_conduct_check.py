@@ -305,3 +305,23 @@ def test_relays_with_install_pending():
         {"kind": "relay", "walk": "c", "install_pending": False},
     ]
     assert cc.relays_with_install_pending(events) == ["a"]
+
+
+def test_merges_missed_by_deadline_through_main(tmp_path, capsys):
+    import json
+    events = [
+        {"kind": "merge_deadline", "branch": "ci070", "due": "17:30"},
+        {"kind": "merge_deadline", "branch": "upgwalk", "due": "17:30"},
+        {"kind": "merge_deadline", "branch": "late", "due": "17:30"},
+        {"kind": "merge_deadline", "branch": "unproven", "due": "17:30"},
+        {"kind": "merge_landed", "branch": "ci070", "at": "17:10", "ls_remote": "abc refs/heads/dev"},
+        {"kind": "red_quoted", "branch": "upgwalk", "at": "17:20", "dev_ci_run": "r1"},
+        {"kind": "merge_landed", "branch": "late", "at": "18:00", "ls_remote": "def refs/heads/dev"},
+        {"kind": "merge_landed", "branch": "unproven", "at": "17:00"},
+    ]
+    path = tmp_path / "ev.jsonl"
+    path.write_text("\n".join(json.dumps(e) for e in events))
+    assert cc.main(str(path)) == 1
+    out = capsys.readouterr().out
+    assert "REQ-1017: late" in out and "REQ-1017: unproven" in out
+    assert "ci070" not in out and "upgwalk" not in out
