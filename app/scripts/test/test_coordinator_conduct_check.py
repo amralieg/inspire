@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, merge_violations, gate_unrun, features_closed_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -110,3 +110,15 @@ class Features(unittest.TestCase):
 class Gate(unittest.TestCase):
     def test_a_required_gate_not_run_is_flagged(self):
         self.assertEqual(len(gate_unrun({'gates': [{'name': 'opus800', 'required': True}, {'name': 'x', 'required': True, 'run_at': 't'}]})), 1)
+
+
+class Merges(unittest.TestCase):
+    def test_a_clean_done_branch_unmerged_past_due_is_flagged(self):
+        s = {'now': '2026-12-14T16:31Z', 'branches': [{'name': 'a', 'done': True, 'ci_clean': True, 'due': '2026-12-14T16:30Z'},
+             {'name': 'b', 'done': True, 'ci_clean': True, 'due': '2026-12-14T16:30Z', 'merged': True}]}
+        self.assertEqual(len(merge_violations(s)), 2)
+
+    def test_merged_with_ls_remote_or_not_yet_due_passes(self):
+        s = {'now': '2026-12-14T16:00Z', 'branches': [{'name': 'a', 'done': True, 'ci_clean': True, 'due': '2026-12-14T16:30Z'},
+             {'name': 'b', 'done': True, 'ci_clean': True, 'due': '2026-12-14T15:00Z', 'merged': True, 'ls_remote': 'abc'}]}
+        self.assertEqual(merge_violations(s), [])

@@ -96,6 +96,13 @@ def gate_unrun(state):
     return [f"gate {g.get('name')} was not run" for g in state.get('gates', []) if g.get('required') and not g.get('run_at')]
 
 
+def merge_violations(state):
+    now = state.get('now', '')
+    return [f"{b.get('name')} is DONE with clean CI, due {b.get('due')}, and not merged with an ls-remote SHA"
+            for b in state.get('branches', [])
+            if b.get('done') and b.get('ci_clean') and b.get('due', '') < now and not (b.get('merged') and b.get('ls_remote'))]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -135,6 +142,8 @@ def main(argv=None):
         bad += [f'REQ-1002 {v}' for v in features_closed_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1005 {v}' for v in gate_unrun(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1006 REQ-1012 REQ-1034 {v}' for v in merge_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
