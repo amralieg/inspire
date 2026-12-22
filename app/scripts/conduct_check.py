@@ -127,7 +127,11 @@ def cleanup_pending_after_runs(beat):
     return [f"REQ-1439 cleanup {c['name']} is pending with no run live" for c in beat.get("cleanups", []) if c.get("state") == "pending" and int(beat.get("live_runs", 1)) == 0]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs]
+def done_branch_unmerged(beat):
+    return [f"REQ-1443 branch {b['name']} is DONE but not through CI, review and merge" for b in beat.get("branches", []) if b.get("state") == "done" and not (b.get("ci") and b.get("reviewed") and b.get("merged"))]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged]
 
 
 def check(beat):

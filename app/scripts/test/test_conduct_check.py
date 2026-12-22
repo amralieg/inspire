@@ -194,3 +194,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1439_cleanup_pending_after_runs_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "live_runs": 2, "cleanups": [{"name": "D-33", "state": "pending"}]}), [])
+
+    def test_req1443_done_branch_unmerged_is_flagged(self):
+        beat = {"now": NOW, "branches": [{"name": "fix/c91_rebase593", "state": "done", "ci": True}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("rebase593", " ".join(check(beat)))
+
+    def test_req1443_done_branch_unmerged_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "branches": [{"name": "fix/x", "state": "done", "ci": True, "reviewed": True, "merged": True}]}), [])
