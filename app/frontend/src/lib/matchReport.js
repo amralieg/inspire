@@ -1,6 +1,6 @@
 // REQ-578: the use case lists of the Match path. Pasted text, CSV, XLSX and TXT files all become [{ name, description }];
 // numbering from 1 and the MATCH_INPUT_MAX cut are done by numberUseCases. No dependency: an XLSX is a zip read with DecompressionStream.
-import { MATCH_INPUT_MAX } from './startWizard';
+import { MATCH_INPUT_MAX } from './startWizard.js';
 
 const clean = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 
@@ -20,7 +20,9 @@ export const useCaseLines = (items) => items.map((u) => (u.description ? `${u.na
 
 // Numbers from 1 and keeps the first MATCH_INPUT_MAX. total is how many there were before the cut.
 export function numberUseCases(items) {
-  const list = (items || []).map((u) => ({ name: clean(u.name), description: clean(u.description) })).filter((u) => u.name);
+  const seen = new Set();
+  const list = (items || []).map((u) => ({ name: clean(u.name), description: clean(u.description) })).filter((u) => u.name)
+    .filter((u) => { const key = `${u.name.toLowerCase()}\n${u.description.toLowerCase()}`; if (seen.has(key)) return false; seen.add(key); return true; });
   return { total: list.length, useCases: list.slice(0, MATCH_INPUT_MAX).map((u, i) => ({ input_no: i + 1, name: u.name, description: u.description })) };
 }
 
