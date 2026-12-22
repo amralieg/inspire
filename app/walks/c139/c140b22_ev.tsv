@@ -1,12 +1,4 @@
-REQ-220	CODED	c9164ef66	app/frontend/src/lib/permissionBus.js:122	raisePermissions skips a dialog whose grants were already shown unless explicit, so the same grants never reopen
-REQ-276	CODED	289a5b2af	app/frontend/src/lib/implementWizard.js:1296	the schema GRANT is built only as Permission Required dialog payload (PERMISSION_DIALOG), guarded by c47pin_req276 test
-REQ-296	CODED	705b4350a	app/backend/lib/inspireImplement.js:4184	opensAppSentence says people open the App with their own access
-REQ-314	CODED	4eaaa10fa	app/backend/implementRoutes.js:326	tableTypeOf probes the table as the person and returns the denial so group-counts opens the dialog instead of a 500
-REQ-322	CODED	223111daf	app/frontend/src/pages/ImplementWizard.jsx:1997	Genie Agent ticked next to the App renders the reason line; fail-first test in appWithoutGenie.test.mjs; SHA is local and not yet pushed to an origin branch
-REQ-444-contract	CODED	2cddae5ff	app/frontend/src/pages/ResultsPage.jsx:593	the results list requests all:1 so it matches the list Start counts
-REQ-454	CODED	df9148f85	app/backend/lib/valueOverlap.js:37	dedupe removes overlapping items before value totals (used in valueTotals.js)
-REQ-456	CODED	74782a031	app/installer/inspire_setup.py:1801	installer grants account users USE CATALOG and USE SCHEMA so new Apps can read the Inspire schema
-REQ-457	CODED	d8719c206	app/frontend/src/components/BuildChoice.jsx:24	first Build wizard step offers Standard or Advanced as a radio choice; Keep/Edit measure settings in valueWizard/MeasureSettings.jsx
-REQ-458	CODED	74782a031	app/installer/inspire_setup.py:1801	same account-users USE CATALOG grant covers every data catalog picked (loop at 1805)
-REQ-462	CODED	7bec11f13	app/frontend/src/components/GenerateDocsPages.jsx:315	Generate docs Columns step lists every Excel column by group using EXCEL_COLUMNS labels
-REQ-464	CODED	f312095ec	app/frontend/src/components/ValueBox.jsx:84	a value box being calculated gets data-value-calculating, animated by the glow rule in index.css
+REQ-235	CODED	ee52f8716	app/agent/agent/inspire_lib.py:71589	a side App (vibe keep) reads and is granted its own versioned views, never the live ones, via _implement_app_read_views feeding the audience grants; test rc2_fix_side_grants_test.py
+REQ-238	CODED	ee52f8716	app/agent/agent/inspire_lib.py:5426	implement_use_case_table treats the live, candidate and versioned views of a table as part of the use case, so the Genie check no longer rejects v7 views; test rc2_fix_use_case_views_test.py
+REQ-242	CODED	ee52f8716	app/agent/agent/inspire_lib.py:5641	use_case_data_filters looks up the Table Scope of each table by key, so a samples table keeps its data filter; test c131n34_req242_test.py
+REQ-244	CODED	ee52f8716	app/agent/agent/inspire_lib.py:5648	use_case_data_filters lists bound ops (DATA_FILTER_RANGES) such as franchiseID >= 3000001 instead of dropping them; test c131n34_req244_test.py
