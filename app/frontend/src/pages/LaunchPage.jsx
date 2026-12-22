@@ -1,3 +1,4 @@
+import { DEFAULT_GENERATE, OUTPUT_CHOICES, outputTicked, toggleOutput } from '../lib/launchOutputs';
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
@@ -186,6 +187,7 @@ const defaultParams = (inspireDatabase) => ({
   '13_generate_genie_code_for': '0',
   '14_session_id': '',
   '16_best_of_best_count': '',
+  '22_generate': DEFAULT_GENERATE,
   currency: DEFAULT_CURRENCY, // REQ-789: the one currency of the run
 });
 const INSTRUCTIONS_MAX = 2000; // H5: the box blocks typing past it, so nothing is cut silently
@@ -1825,6 +1827,16 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   {bestOfBestInvalid && (
                     <p className="mt-1.5 text-xs text-error-fg">Use a whole number from 0 to 100, or leave it empty for 20.</p>
                   )}
+                </Field>
+                <Field label="Run outputs" hint="Both are written by default; untick one to skip it.">
+                  <div data-launch-outputs="" className="flex flex-wrap gap-4 py-2">
+                    {OUTPUT_CHOICES.map((o) => (
+                      <label key={o.id} className="flex items-center gap-2 text-sm text-text-primary">
+                        <input type="checkbox" checked={outputTicked(params['22_generate'], o.id)} onChange={(e) => updateParam('22_generate', toggleOutput(params['22_generate'], o.id, e.target.checked))} />
+                        {o.label}
+                      </label>
+                    ))}
+                  </div>
                 </Field>
               </div>
   );
