@@ -1,6 +1,12 @@
-REQ-1019	CODED	0f2dfa10a9b6632b30ee669d35201b52d8d311f0	app/scripts/ledger_row_check.py:17	Flags a required ledger row that is missing or not DONE
-REQ-1021	CODED	b21d61f7a1b4234ef28ac2e480258578c28050e7	app/scripts/lookup_batch_check.py:8	Flags inline batches of 3+ lookups that should go to scout
-REQ-1034	CODED	2274ac2caaf3215c7138545208e94b01e0193ede	app/scripts/merge_evidence_check.py:4	Flags merges late or lacking a remote SHA
-REQ-1035	CODED	ae8230cb8dc1edb78103277290a3b942babdc870	app/scripts/feature_done_check.py:7	Flags a window with no newly DONE ledger row
-REQ-1043	CODED	8dd521990a2b8dad03c0a5cbd5828bd009b3ad0e	app/scripts/compare_dispatch_check.py:4	Flags no compare sent to scratch workspace after deadline
-REQ-1044	CODED	81c187dff9e55ee32c1fe798886aa8b2330050ae	app/scripts/merge_or_red_check.py:4	Flags SHAs neither merged nor given a quoted red
+REQ-1078	CODED	3c5476550f906fa9053c3d94c8c854fffe8c1a1f	app/scripts/selfwake_unacted.py:7	Flags DONE, BLOCKED or stalled builders with no action
+REQ-1079	CODED	44a2eeae26fcc97cf50d17fe33b45dadea24c16e	app/scripts/selfwake_sweep.py:4	Flags non-scout sweeps and any builder pause
+REQ-1082	CODED	c3804a23f95ec1e88886cd7678315d0b512b1f9b	app/scripts/handshake_check.py:4	Flags handoff count mismatch or missing RECEIVED reply
+REQ-1083	CODED	57a2a80bdf1f9b87cbe3fd2ca5529b084a851bc7	app/scripts/go_ack_check.py:4	Flags missing GO ACK, owner statement or idle predecessor
+REQ-1087	CODED	084892c69364c946095b5fe2bd3586783c4f9f29	app/scripts/feature_on_dev_check.py:7	Flags verified features off dev and unfilled slots
+REQ-1088	CODED	613d9802ff824e35b69a818e70ac58009e4cc12b	app/scripts/idle_slot_check.py:4	Flags gate-waiting builders as idle slots without ack
+REQ-1090	CODED	c62c5e31cf411acd06024472676b56962a050fd9	app/scripts/resume_steps_check.py:7	Flags unfinished resume steps: crons, archive, refill, watcher
+REQ-1091	CODED	bc0ffd2785841604de09ba0ca1ee55f883e9ba3e	app/scripts/refill_order_check.py:4	Flags wrong first refill and run ids missing from watcher
+REQ-1097	CODED	45819102f006adc781091ecb07ebc6d6124bf438	app/scripts/eta_deadline_check.py:4	Flags missing or late committed RC ETA
+REQ-1098	CODED	f2cd80b1b23b6d600310f35a39e7c6a0dedbc06c	app/scripts/stallcheck.py:7	Flags silent running builders with no handover
+REQ-1099	CODED	722756e95eb3c474f5102bdf1a30630e1a368575	app/scripts/slot_fill_check.py:4	Flags slots unfilled by deadline and missing ETA post
+REQ-1101	CODED	fe835a6bfd7b1c5a52f709a23b4a04849efa6c76	app/scripts/heartbeat_report_check.py:4	Flags DONE or MEASURED reports lacking evidence fields
