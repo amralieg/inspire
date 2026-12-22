@@ -130,3 +130,11 @@ class Cli1276(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["ff_without_full_ci"], ['dev'])
         self.assertNotIn("ff_without_full_ci", run_cli({})[1])
+
+
+class Cli1277(unittest.TestCase):
+    def test_cli_flags_unrelayed_waiting(self):
+        rc, out = run_cli({'waiting_reports': ['w1', 'w2'], 'relayed': ['w2']})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["unrelayed_waiting"], ['w1'])
+        self.assertNotIn("unrelayed_waiting", run_cli({})[1])
