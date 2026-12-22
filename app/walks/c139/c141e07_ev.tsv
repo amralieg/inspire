@@ -34,3 +34,15 @@ REQ-1334	CODED	a2eb205d32fcce2e6a13f20aab9efa27c3abec3b	app/frontend/src/pages/R
 REQ-1364	CODED	dbdd6ef166ef418d5a8bbc8fbffaed43833e97f2	app/backend/lib/matchRoutes.js:81	a repeat match/accept or match/start while its run still runs answers 409 with that run id and starts no second run; test C90-ACCEPT-DOUBLE in app/backend/test/c35Accept.test.js
 REQ-137	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/frontend/src/components/DataFilters.jsx:450	a refused Data Filters Load groups read calls raisePermissions with the refusal's permissions, opening the Permission Required dialog with the exact GRANT and a Try again retry; test app/frontend/test/ui/REQ-137_dataFiltersRefusalDialog.test.mjs
 REQ-1378	CODED	c5f8fcc291ec6c30741ce7bdb50339e196574f32	app/frontend/src/pages/MonitorPage.jsx:538	REQ-C65-005 change the row waited on: the Monitor Generate-data link is a 24 px target (min-h-6), Review type chips are icon cards in ResultsPage.jsx; test app/frontend/test/ui/req65005MonitorReview.ui.test.mjs
+REQ-799	CODED	11efd99c6e87de739812638aff9a5dd15eb18f57	app/frontend/src/components/PermissionRequired.jsx:96	each listed catalog, schema or table row in the Permission Required dialog has its own Try again button (rowTry) that re-checks only that object; tests app/frontend/test/ui/accessRequest.ui.test.mjs and c38GridTryAgain.ui.test.mjs
+REQ-1324	BLOCKED-AMR	-	-	coordinator relay (C87 RECEIVED, send GO); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1325	BLOCKED-AMR	-	-	coordinator relay (C87 GO ACK, handover complete); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1337	BLOCKED-AMR	-	-	coordinator heartbeat and refill sweep; no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1339	BLOCKED-AMR	-	-	coordinator refill sweep; no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1344	BLOCKED-AMR	-	-	coordinator relay (walkaud03b done, fiximplookup2 waiting; record, archive, refill); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1347	BLOCKED-AMR	-	-	coordinator relay (walk593i done, fixmerge9 blocked, walkstart3 waiting); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1348	BLOCKED-AMR	-	-	coordinator relay (walk620j waiting on a run); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1349	BLOCKED-AMR	-	-	coordinator refill (close done builders, keep 14 live); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1350	BLOCKED-AMR	-	-	coordinator refill (keep 14 live; ledger notes 11 live, runs superseded); no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1351	BLOCKED-AMR	-	-	governor 08 directive (refill to 14, explain readiness failures, close a session, reply LIVE n/14); process, answered in a reply not in code; no code site and no commit names the row; Amr decides to mark it OUT
+REQ-1352	BLOCKED-AMR	-	-	coordinator heartbeat and refill; no code site and no commit names the row; Amr decides to mark it OUT
