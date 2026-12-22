@@ -146,6 +146,11 @@ class TD44(unittest.TestCase):
         self.assertEqual(cc.decided_test_edits(["t1.py", "src.py"], {"t1.py"}), ["t1.py"])
         self.assertEqual(cc.decided_test_edits(["src.py"], {"t1.py"}), [])
 
+class T1359(unittest.TestCase):
+    def test_partial_report_needs_a_continuation(self):
+        rs = [{"id": "a", "state": "PARTIAL"}, {"id": "b", "state": "PARTIAL"}]
+        self.assertEqual(cc.partial_without_continuation(rs, {"b"}), ["a"])
+
 
 if __name__ == "__main__":
     unittest.main()

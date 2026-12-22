@@ -143,3 +143,7 @@ def unrelayed_reports(reports, relays):
 
 def decided_test_edits(changed_files, decided_tests):
     return sorted(f for f in changed_files if f in decided_tests)
+
+
+def partial_without_continuation(reports, dispatched):
+    return sorted(r["id"] for r in reports if r["state"] == "PARTIAL" and r["id"] not in dispatched)
