@@ -1,4 +1,4 @@
-REQ-1474	CODED	HEAD	app/scripts/premerge-check.sh:9	serverless gate is the default (INSPIRE_PREMERGE_SERVERLESS=0 opts out), repo=toplevel; tests fail on parent; no live gate run yet
+REQ-1474	CODED	2050ffc0c	app/scripts/premerge-check.sh:9	serverless gate is the default (INSPIRE_PREMERGE_SERVERLESS=0 opts out), repo=toplevel; tests fail on parent; no live gate run yet
 REQ-152	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Genie.jsx:517	Ask stays on without space; 6 existing tests pass, planted old rule fails
 REQ-1471	BLOCKED-RUN	-	app/scripts/serverless_ci_runner.py:181	preflight refuses npm suites on serverless; ledger shows serverless run passed
 SKIP REQ-1456 Medium issue deferred D-G46-7 (coded 4c1c4598d)
