@@ -30,3 +30,15 @@ REQ-594e	CODED	93dc53b4b599f51114abf58e3a844b62ce2d7b37	app/frontend/src/compone
 REQ-595d	CODED	70e855901d0c632ee909be67631e3aa377d16d4f	app/frontend/src/lib/issues.js:10	Issue link capped under URL limit
 REQ-0937	CODED	52701a73325bad1925e2ae7d4fe4d4e1acdb0d25	app/scripts/evidence_machine_guard.py:10	Guard flags counting evidence run off serverless
 REQ-0972	CODED	fd42a13375093abd95eba35a4d7dddb1c7564a21	app/scripts/amr_asks_guard.py:11	Guard flags grant asks lacking exact checks
+REQ-0822	CODED	0fd669824e168f22a17f1ef818c1f5a979efcbfb	app/scripts/live_run_guard.py:6	Guard flags live claims without a run id
+REQ-0824	CODED	5e440ab3e5d64e90b77c7b10a60223f761d6f542	app/scripts/walk_result_guard.py:6	Guard flags walk results without a run id
+REQ-0828	CODED	b264d97f8021c926108b4102786cab09ad491fff	app/scripts/walk_fail_dispatch_guard.py:6	Guard flags failed walk rows without a dispatched fix
+REQ-0829	CODED	14b84cfa22cebda1063b3f5ba5f00decc921dbbb	app/scripts/waiting_on_guard.py:6	Guard flags waiting lines naming no run
+REQ-0830	CODED	5b98845d5b19e110d4b8eec1a74a3979859fa992	app/scripts/freeze_guard.py:10	Guard flags new builders and beats lacking freeze flag
+REQ-0848	CODED	f94d2dcfdfa0fee9a052dcd61bd00fe06a5386e2	app/scripts/dispatch_deadline_guard.py:6	Guard flags dispatch items without deadline
+REQ-0849	CODED	f042e22df94e8da5999b16e9a7adae011b609204	app/scripts/idle_session_guard.py:6	Guard flags idle sessions left open
+REQ-0855	CODED	6a9e6e429f9aaa8e4c29ccf3a4e28fee2d7cfb06	app/scripts/merge_or_reason_guard.py:6	Guard flags cannot-merge lines lacking cause and ETA
+REQ-0858	CODED	c4b989781bb418fad6f16039172cf351f0817320	app/scripts/issue_class_guard.py:13	Counter matches Issue case-insensitively; guard flags lowercase
+REQ-0863	CODED	0a427f4716a8a9b928e13b8704a20eb18e629755	app/scripts/ci_compare_guard.py:6	Guard flags CI comparison missing commits or failure count
+REQ-0864	CODED	58d454a3e1a4e9ee7748f48bc88d78ec6466a89a	app/scripts/scout_guard.py:6	Guard flags three lookups outside the scout
+REQ-0865	CODED	dc53c35366d5906f6abfbf28fbf9fbe8cf598230	app/scripts/cost_red_guard.py:6	Guard flags new builders during cost red
