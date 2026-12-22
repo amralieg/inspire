@@ -316,6 +316,12 @@ def triage_out_no_decision(events, _):
 CHECKS["triage_out_no_decision"] = triage_out_no_decision
 
 
+def triage_out_no_evidence(events, _):
+    return [f"{x['id']}: moved OUT with no evidence" for x in events if x.get("kind") == "triage" and x.get("state") == "OUT" and not x.get("evidence")]
+
+CHECKS["triage_out_no_evidence"] = triage_out_no_evidence
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
