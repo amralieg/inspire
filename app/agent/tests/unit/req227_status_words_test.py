@@ -104,3 +104,14 @@ def test_a_bare_internal_token_is_still_rewritten_to_plain_words(agent_ns):
     assert agent_ns["implement_plain_change_text"]("Skip __constraints") == "Skip constraints"
     assert agent_ns["implement_plain_change_text"]("read main.inspire.demand_out__series and __constraints") == (
         "read main.inspire.demand_out__series and constraints")
+
+
+def test_req195_a_code_level_substitution_never_reaches_the_status(agent_ns):
+    code_swap = {"method_was": "NumPy array", "method_now": "Indexed pandas Series", "why": "Statsmodels prediction requires an indexed input",
+                 "cause": "other"}
+    assert agent_ns["implement_genie_change_notes"](_fill(code_swap)) == []
+
+
+def test_req195_a_code_level_reason_is_dropped_but_a_real_method_change_stays(agent_ns):
+    change = {"method_was": "gradient boosted trees", "method_now": "a rules-based score", "why": "the pandas Series had no index", "cause": "other"}
+    assert agent_ns["implement_genie_change_notes"](_fill(change)) == ["Genie used a rules-based score instead of gradient boosted trees."]

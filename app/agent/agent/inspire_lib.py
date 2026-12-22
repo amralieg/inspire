@@ -19338,6 +19338,14 @@ def implement_choice_refusal(grouping, moved) -> str:
     return (f"could not group by {columns}: a repair tried to change it ({'; '.join(moved)[:300]}), and go/inspire keeps the grouping, "
             "scope and measure you chose; change the grouping on the Run page")
 
+IMPLEMENT_CODE_LEVEL_RE = re.compile(r"(?i)\b(pandas|numpy|np\.|pd\.|series|dataframe|ndarray|array|dtype|indexed?|statsmodels|sklearn|scipy|"
+                                     r"traceback|exception|typeerror|valueerror|keyerror|attributeerror|kwargs?|argument|callable|import(?:ed)?|"
+                                     r"module|function|variable|syntax)\b")
+
+def implement_code_level(text) -> bool:
+    # REQ-195: an implementation detail of the code Genie wrote (a library, a data type, an error), not a choice the person can act on.
+    return bool(IMPLEMENT_CODE_LEVEL_RE.search(str(text or "")))
+
 def implement_genie_change_notes(fill, shortfall=None, fills=None) -> list:
     short, notes, shortfall_noted = implement_current_shortfall(shortfall, fills or [fill]), [], False
     if short.get("observed"):
@@ -19348,7 +19356,10 @@ def implement_genie_change_notes(fill, shortfall=None, fills=None) -> list:
             continue
         c = {name: implement_plain_change_text(" ".join(str(change.get(name) or "").split())[:300]).rstrip(".") for name in IMPLEMENT_GENIE_CHANGE_FIELDS}
         cause = str(change.get("cause") or "").strip().lower()
-        why = "" if re.search(r"(?i)\b(customer|user|you|your|explicit\w*|requested?|asked)\b", c["why"]) else (f": {c['why']}" if c["why"] else "")
+        why = "" if re.search(r"(?i)\b(customer|user|you|your|explicit\w*|requested?|asked)\b", c["why"]) or implement_code_level(c["why"]) else (
+            f": {c['why']}" if c["why"] else "")
+        if implement_code_level(c["method_now"]) and implement_code_level(c["method_was"]):
+            continue
         if c["method_now"] and c["method_now"].lower() != c["method_was"].lower():
             if short.get("observed") and c["method_was"] and cause == "data_shortfall":
                 if not shortfall_noted:
