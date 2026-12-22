@@ -55,3 +55,4 @@ REQ-1297	BLOCKED	-	-	-	-	-	BLOCKED: ask is a refill cron conduct task, no produc
 REQ-1323	BLOCKED	-	-	-	-	-	BLOCKED: ask is a builder-relay and hand-off conduct note, no product code path; a,b,c,d=n/a
 REQ-1328	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk relay note, no product code path; a,b,c,d=n/a
 REQ-1353	BLOCKED	-	-	-	-	-	BLOCKED: ask is a heartbeat/refill conduct prompt, no product code path; a,b,c,d=n/a
+REQ-1358	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk watcher status relay, walks forbidden in this brief, no product code path; a,b,c,d=n/a
