@@ -1,0 +1,6 @@
+REQ-288	CODED	4bbe5dab3bb26fe24e5db658b3c618c5005c3ff4	app/agent/agent/app_shell/web/src/Work.jsx:453	Recent changes batch undo button now says the kind word Unmerge
+REQ-294	CODED	25697d1d09a2edc6f906b0099b1bb9c955f211f9	app/scripts/merge_notebook_guard.py:57	Guard refuses to run when git rerere is enabled
+REQ-312	CODED	2b6c67f9569828f35d3ca5ee6a13e4fcf0fb1e0b	app/installer/release.py:103	Pinned asset absent from release is named missing
+REQ-319	CODED	f1be99a4eceb5468a31ad90fe8cc7fecd3009627	app/scripts/generated_names_guard.py:20	Fails a generated notebook that uses an undefined name
+REQ-334	CODED	0606b2b0b1178f1333c83c98af3a6eddd8e51641	app/installer/inspire_setup.py:816	App holding unity-catalog is rewritten without that scope
+REQ-223	CODED	9b8f519a5f1806a244de127875efcbad0d7d03c8	app/agent/agent/app_shell/web/src/records.js:627	Recent changes text repeats the one shared undo word
