@@ -32,3 +32,4 @@ REQ-1326	BLOCKED	-	-	-	-	-	no product defect: ask is a governor refill/report in
 REQ-1351	BLOCKED	-	-	-	-	-	no product defect: ask is a governor conduct instruction (refill to 14, explain readiness failures, close session, reply ETA), no code clause; row DONE; not in RC2 scope
 REQ-1355	BLOCKED	-	-	-	-	-	no product defect: ask is a governor session-hygiene instruction (adopt/close idle walks, send ETA), no code clause; row DONE; not in RC2 scope
 REQ-1386	BLOCKED	-	-	-	-	-	no product defect: ask is a walk status note (walkacceptguard1 WAITING Discover, R06 accept walk not run, cleanup owed); walks and cleanup are out of builder scope (no walks/deploys), no code clause
+REQ-1393	BLOCKED	-	-	-	-	-	no product defect: ask is a walk status note (walk634o WAITING Discover, R03 not walked, next walk634.mjs and cleanup); walks are out of builder scope, no code clause
