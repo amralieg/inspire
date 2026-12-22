@@ -1,0 +1,31 @@
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import coord_ops as C
+
+CHECKS = {}
+
+
+def check(name):
+    def register(fn):
+        CHECKS[name] = fn
+        return fn
+    return register
+
+
+def run(state):
+    return [p for fn in CHECKS.values() for p in fn(state)]
+
+
+def main(argv):
+    with open(argv[1]) as f:
+        found = run(json.load(f))
+    print("\n".join(found))
+    return 1 if found else 0
+
+
+@check("REQ-0946")
+def _unacted_reports(s):
+    return [f"{n} reported done or blocked and was not acted on" for n in C.unacted_reports(s["reports"], s["acted"])] if "reports" in s else []
