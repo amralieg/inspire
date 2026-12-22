@@ -141,7 +141,7 @@ import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, response
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
 import ResultsNav, { ResultsTabs, resultsPanel } from '../components/results/ResultsNav';
-import { DEFAULT_RESULTS_VIEW, searchWithView, tabsInHeader, viewOfSearch } from '../lib/resultsView';
+import { DEFAULT_RESULTS_VIEW, searchWithView, showsValueMap, tabsInHeader, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
 import ResultsOverview from '../components/results/ResultsOverview';
 import ValueMap from '../components/results/ValueMap';
@@ -2494,7 +2494,7 @@ export default function ResultsPage({
               </ResultsOverview>
               </div>
             )}
-            {view === 'valuemap' && (
+            {showsValueMap(view) && (
               <div {...resultsPanel('valuemap', view)} className="tab-panel-enter min-w-0 flex-1">
                 {builtUseCases.length > 0
                   ? <ValueMap useCases={builtUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />

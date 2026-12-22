@@ -1,8 +1,9 @@
 // The 3 views of the run results (Use cases, Overview, Value Map). The view lives in the URL query as `view=`, so Back, a reload and a shared link land on the same view.
+export const VALUE_MAP_VIEW = 'valuemap';
 export const RESULTS_VIEWS = [
   { id: 'usecases', label: 'Use cases' },
   { id: 'overview', label: 'Overview' },
-  { id: 'valuemap', label: 'Value Map' },
+  { id: VALUE_MAP_VIEW, label: 'Value Map' },
 ];
 export const DEFAULT_RESULTS_VIEW = 'usecases';
 export const RESULTS_VIEW_QUERY = 'view';
@@ -25,3 +26,4 @@ export function searchWithView(search, view) {
 }
 
 export const tabsInHeader = (embedded, results) => !embedded && !!results;
+export const showsValueMap = (view) => view === VALUE_MAP_VIEW;
