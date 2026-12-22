@@ -176,7 +176,13 @@ def rollover_needed(compactions, session_cost):
     return "HAND OFF NOW" if compactions >= 5 or session_cost >= 300 else ""
 
 
-CHECKS = ('rollover_needed',)
+def rollover_beat(old, new, received, go_sent):
+    if not (received and go_sent):
+        return ["no heartbeat line: " + ("RECEIVED missing" if not received else "GO not sent")]
+    return [f"handed to {new} (RECEIVED, GO sent)"]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat')
 
 
 def check(name, args):
