@@ -373,6 +373,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     <Suspense fallback={null}>
       <StartWizard settings={settings} apiFetch={apiFetch} onClose={() => setWizardOpen(false)}
         onNoData={onNoData ? () => { setWizardOpen(false); onNoData(); } : undefined}
+        onDemo={onDemo ? () => { setWizardOpen(false); onDemo(); } : undefined}
         onLaunched={(...args) => { setWizardOpen(false); onLaunched?.(...args); }} update={update} />
     </Suspense>
   );

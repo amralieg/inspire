@@ -7,6 +7,7 @@ import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
+import StartStep from './StartStep';
 import DataStep, { AccessNote } from './DataStep';
 import { scopeCounts } from './ScopeStep';
 import { createLimiter, memoListing, queuedListing } from '../../lib/listQueue';
@@ -91,19 +92,6 @@ function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
   );
 }
 
-function StartStep({ onNoData, setSlot }) {
-  return (
-    <section data-wiz-step="start" className="space-y-4">
-      <div ref={setSlot} />
-      {onNoData && (
-        <p>
-          <button data-variant="secondary" type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-db-red-fg underline">Try it on sample tables</button>
-        </p>
-      )}
-    </section>
-  );
-}
-
 function PathStep({ draft, setDraft }) {
   return (
     <section data-wiz-step="path" className="space-y-4">
@@ -178,7 +166,7 @@ function useTableCount(apiFetch, warehouseId, picks) {
   return count;
 }
 
-export default function StartWizard({ settings, update, apiFetch, onClose, onNoData, onLaunched }) {
+export default function StartWizard({ settings, update, apiFetch, onClose, onNoData, onDemo, onLaunched }) {
   const [draft, setDraftState] = useState(EMPTY_DRAFT);
   const draftRef = useRef(draft);
   draftRef.current = draft;
@@ -362,7 +350,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const late = ['tree', 'links', 'filters', 'domains', 'review'].includes(step.id) ? checked.unreadable.filter((t) => !(draft.leftOut || []).includes(t)) : []; // REQ-AUD-04
   const body = (() => {
     switch (step.id) {
-      case 'start': return <StartStep onNoData={onNoData} setSlot={setSlot} />;
+      case 'start': return <StartStep onNoData={onNoData} onDemo={onDemo} setSlot={setSlot} />;
       case 'path': return <PathStep draft={draft} setDraft={setDraft} />;
       case 'tree': case 'domains': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'review': return (
