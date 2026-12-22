@@ -158,6 +158,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T05:00Z", "kind": "report", "id": "fix574c", "state": "DONE", "head": "0056e5c94"}, {"t": "2026-12-15T05:10Z", "kind": "merge", "id": "fix574c"}]
         self.assertEqual(C.violations(events, report_unmerged=True), [])
 
+    def test_must_fail_REQ_1136(self):
+        events = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T00:55Z", "kind": "create"}]
+        self.assertEqual(C.violations(events, spend_guard_breach=True), ["2026-12-06T00:55Z: builder created under spend guard"])
+
+    def test_must_keep_REQ_1136(self):
+        events = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T01:01Z", "kind": "create"}]
+        self.assertEqual(C.violations(events, spend_guard_breach=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

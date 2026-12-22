@@ -186,6 +186,14 @@ def report_unmerged(events, _):
 CHECKS["report_unmerged"] = report_unmerged
 
 
+def spend_guard_breach(events, _):
+    guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
+    return [f"{e['t']}: builder created under spend guard" for e in events
+            if e.get("kind") == "create" and any(a <= when(e["t"]) < b for a, b in guards)]
+
+CHECKS["spend_guard_breach"] = spend_guard_breach
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
