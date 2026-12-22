@@ -1,12 +1,12 @@
-REQ-1225	CODED	3fdf8e1c89afd57a3074c277a97959104eaf225b	app/scripts/test_assertion_guard.py:37	flags removed test assertions with no equal added
-D-44	CODED	b07a7c9bb905bc97c97a234b6404f6c1f2bfdb58	app/scripts/merge_decided_tests_guard.py:38	flags merge result differing from decided tests
-REQ-1338	CODED	19800c0b6747b198b99ac66e26783978d9a21e41	app/scripts/superseded_open_check.py:19	flags superseded duplicate rows still open
-REQ-1045	CODED	eacd8b4adeae162e07d29c845c16d082c2dbc930	app/scripts/feature_done_deadline_check.py:27	flags too few features DONE at deadline
-REQ-1306	CODED	7833a9bfeb3423cbcb55c17350ee2dfa940ac1a1	app/scripts/blocked_tsv_check.py:22	flags BLOCKED lines lacking cited reason or ask item
-REQ-1332	CODED	feae7960f69db62ff7edaf6ad2f6210b21eeba03	app/scripts/blocked_relay_check.py:13	flags BLOCKED relay without cite, R-step FAIL without dispatch
-REQ-0811	CODED	f6c3b5e6ec9ffc2e0b48c0557b26b1467f0b4802	app/scripts/beat_report_check.py:17	flags beat lacking measured ETA, disk or burn
-REQ-0815	CODED	2a354d41b28b29b49edde1e3c77480a074b20513	app/scripts/report_open_defect_check.py:9	flags open High report without continuing builder
-REQ-369	CODED	00c7f9e14d08f9497912fa1f9fe37163bc6b3976	app/frontend/src/components/DataFilters.jsx:493	column search capped at 40 tables with note
-REQ-100	CODED	55864444744dfe07fe7a63562dec844f5e00e017	app/frontend/src/lib/tableScope.js:233	Data step lists per-source filter counts, edit link
-REQ-179	CODED	2d2a186b7fa7a85c776d6f430f552b98464f5937	app/scripts/merge_notebook_guard.py:31	merge guard compares decoded cell source, gates unparsable cells
-REQ-045	CODED	9c9505f16bed8c31a7f46a2587637198a0662426	app/agent/agent/inspire_lib.py:65462	add-column result check matches spaced column names
+REQ-1028	CODED	2787940fab55487dac9aa65cb718dc8652ed8b3f	app/scripts/beat_report_check.py:18	flags ETA-move beat lacking its cause
+REQ-1029	CODED	ed13ed60e5a09053d0c3308d90909f6f1edab346	app/scripts/selfwake_check.py:21	flags sweep not exactly one scout
+REQ-1030	CODED	11d848339f6f42f43cbda1b0658682af35c75558	app/scripts/selfwake_check.py:25	flags DONE builder sweep did not act on
+REQ-1031	CODED	89c62a37c6fd7117c60e9335f8ad7160c1fa7838	app/scripts/selfwake_check.py:28	flags BLOCKED builder sweep did not act on
+REQ-1032	CODED	3f66345eb1925ba617076a4ef4da218d996ae760	app/scripts/report_deadline_check.py:19	flags missing first beat by deadline or lacking cause
+REQ-1033	CODED	9b834f8bc88c1c05977ff13c76c186a1f8931aef	app/scripts/report_deadline_check.py:26	flags walk lacking DONE or BLOCKED by deadline, or extension
+REQ-1036	CODED	0aaa6d03f9e6e7d0d00b9c221c411d28407594b0	app/scripts/selfwake_check.py:31	flags stalled builder sweep did not act on
+REQ-1037	CODED	ab5b349e99c9a919ac7b9eb158ee360ae1ddd899	app/scripts/selfwake_check.py:35	flags sweep that paused or stopped work
+REQ-1038	CODED	7f6719ee74c0ff9709481a1be24ec40919986e15	app/scripts/selfwake_check.py:38	flags gap over ten minutes between sweeps
+REQ-1046	CODED	b1bfebaa74ddffa00cdd9755e4abff8c191b6fb4	app/scripts/builder_cap_check.py:14	flags seventh builder when burn at ceiling
+REQ-1048	CODED	4bf7a58f0679374cdf52d33736bb57514a5c36eb	app/scripts/selfwake_check.py:33	flags sweep scout that is not Haiku
+REQ-1049	CODED	c90eec6b8c24de857e05a4c13b426fffae5fe328	app/scripts/selfwake_check.py:42	flags latest sweep older than ten minutes
