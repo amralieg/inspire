@@ -1059,11 +1059,18 @@ function registerImplementRoutes(app, deps) {
       if (!q) return res.json({ hits: [], total: 0, shown: 0, limit: DM.COLUMN_SEARCH_LIMIT });
       const token = appReadToken(req);
       const statements = DM.columnSearchStatements(req.body?.scope || {}, q);
-      const parts = await Promise.all(statements.map(async ({ catalog, statement }) => ({
-        catalog, rows: await sqlRows(req.dbHost, token, warehouseId, statement),
-      })));
+      const missing = [];
+      const parts = await Promise.all(statements.map(async ({ catalog, statement }) => {
+        try {
+          return { catalog, rows: await sqlRows(req.dbHost, token, warehouseId, statement) };
+        } catch (err) {
+          if (!DM.isGoneCatalog(err)) throw err;
+          missing.push(catalog);
+          return { catalog, rows: [] };
+        }
+      }));
       const { hits, total } = DM.mergeColumnHits(parts);
-      res.json({ hits, total, shown: hits.length, limit: DM.COLUMN_SEARCH_LIMIT });
+      res.json({ hits, total, shown: hits.length, limit: DM.COLUMN_SEARCH_LIMIT, missing_catalogs: missing.sort() });
     } catch (err) {
       sendError(res, err);
     }

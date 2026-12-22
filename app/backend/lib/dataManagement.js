@@ -2,6 +2,7 @@
 // columns whose name contains the search text. Metric views are left out (they cannot be filtered), and the answer is capped, so a
 // whole-catalog pick never reads every table one at a time.
 const I = require('./inspireImplement');
+const { isMissingObjectError } = require('./inspireFeedback');
 const { notInspireOwnSql } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const COLUMN_SEARCH_LIMIT = 300;
@@ -101,4 +102,10 @@ function queryOf(value) {
   return q;
 }
 
-module.exports = { COLUMN_SEARCH_LIMIT, QUERY_MAX, columnSearchStatements, likePatternOf, mergeColumnHits, queryOf };
+/** A catalog that no longer exists fails its per-catalog information_schema read; the search skips it and names it (REQ-180). */
+function isGoneCatalog(err) {
+  const message = String((err && err.message) || err || '');
+  return isMissingObjectError(message) && /information_schema/i.test(message);
+}
+
+module.exports = { isGoneCatalog, COLUMN_SEARCH_LIMIT, QUERY_MAX, columnSearchStatements, likePatternOf, mergeColumnHits, queryOf };

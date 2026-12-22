@@ -278,3 +278,20 @@ test('POST /api/data-management/columns honours the wildcards: seg* answers name
     srv.close?.();
   }
 });
+
+test('the column search skips a catalog that is gone and names it, instead of failing on information_schema (REQ-180)', async () => {
+  const gone = '[TABLE_OR_VIEW_NOT_FOUND] The table or view `old_cat`.`information_schema`.`columns` cannot be found. SQLSTATE: 42P01';
+  const made = makeApp({ sqlErrors: { old_cat: gone }, statements: { 'ILIKE :q': (sql, parameters) => ({ rows: fakeSearch(sql, parameters) }) } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/data-management/columns?${Q}`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
+      body: JSON.stringify(search({ catalogs: ['main', 'old_cat'], schemas: [], tables: [] }, 'brand')) });
+    const got = await resp.json();
+    assert.equal(resp.status, 200, JSON.stringify(got));
+    assert.deepEqual(got.missing_catalogs, ['old_cat']);
+    assert.equal(got.total, 110);
+  } finally {
+    srv.close?.();
+  }
+});
