@@ -39,3 +39,5 @@ REQ-020	CODED	87546a08c8ec0923193966cea3d7f682dda17483	app/frontend/src/lib/useC
 REQ-016	OPEN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	only a Take the tour menu item inside the avatar menu exists, not a tour icon beside the user name; not built because the session is past its time budget (hook 2049s of 1800s), input missing is time
 REQ-018	OPEN	-	-	tour text in business terms not located in source and not built; session past its time budget, input missing is time
 REQ-021	BLOCKED-AMR	-	-	ledger says SUPERSEDED by REQ-119 (Data Filters wizard); owner decides to mark the row SUPERSEDED
+REQ-361	CODED	63a72308011d03385b2656b01750971c2a376008	app/frontend/src/components/DataManagement.jsx:41	Data Management renders Relationships section first, then Data filter; pre-existing, no new diff
+REQ-362	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/frontend/src/components/RelationshipsSection.jsx:158	RelationshipsSection lists tables, pairs columns, add/remove links; pre-existing, no new diff
