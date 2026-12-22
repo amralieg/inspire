@@ -202,3 +202,11 @@ export const likelyLineOf = (likely, share = 100) => {
   if (!likely || !Number.isFinite(Number(likely.amount))) return '';
   return `Likely value (AI): ${moneyText(likely.currency, likely.amount)}${Number(share) > 0 && Number(share) < 100 ? `; this use case earns ${amountText(share)}% of it` : ''}`;
 };
+
+// REQ-442: why the Calculate now button on a wizard step says what it says (the same words are its tooltip), and when it is off.
+export function calcNowWhy({ busy = false, calcWaiting = false, ready = false, facts = null, page = '', scopeDone = false, anyOn = false } = {}) {
+  if (busy) return 'Saving your numbers';
+  if (calcWaiting) return 'Working out the numbers for this use case';
+  if (!ready) return !facts ? 'go/inspire is reading your data' : page === 'data' && !scopeDone ? 'Check your filter first' : 'Work out the value with the numbers so far';
+  return !anyOn ? 'Tick a kind of value first' : 'Save these numbers as a provisional estimate';
+}

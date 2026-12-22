@@ -24,6 +24,7 @@ import StepAdjustments from './value/StepAdjustments.jsx';
 import StepStory from './value/StepStory.jsx';
 import usePreview from './valueWizard/usePreview.js';
 import { nameOfUseCase, trackingIdOf } from '../lib/useCaseFields';
+import { calcNowWhy } from '../lib/valueWizard.js';
 import { measureOfSaved } from '../lib/measureSettings.js';
 import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
@@ -282,8 +283,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const scopeDone = scope?.choice && (scope.choice !== 'filter' || Number.isFinite(Number(scope.rows_after)));
   const nextOff = busy || (page === 'data' && (!facts || !scopeDone)) || (page !== 'data' && !ready) || (page === 'kinds' && !anyOn);
   const calcOff = busy || calcWaiting || (!ready && (!facts || (page === 'data' && !scopeDone))) || (ready && !anyOn);
-  const calcWhy = !ready ? (!facts ? 'go/inspire is reading your data' : page === 'data' && !scopeDone ? 'Check your filter first' : 'Work out the value with the numbers so far')
-    : !anyOn ? 'Tick a kind of value first' : 'Save these numbers as a provisional estimate';
+  const calcWhy = calcNowWhy({ busy, calcWaiting, ready, facts, page, scopeDone, anyOn });
   const money = page !== 'data';
   // D21/D24: "Up to date" only when a value exists; a missing one says Calculating; no kind ticked says what to tick. No money before the Data step is done.
   const footerBusy = money && (!ready ? planState.status !== 'error' : anyOn && preview.status !== 'error' && !(preview.status === 'ready' && preview.yearly));
