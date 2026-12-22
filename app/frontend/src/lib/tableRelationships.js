@@ -136,7 +136,22 @@ export function restoredRelationshipList(value) {
 }
 
 // A link side as the person reads it: table.column; the full catalog.schema.table.column stays in the title.
-export const linkLabel = (side) => `${String(side.table).split('.').pop()}.${side.column}`;
+export const linkLabel = (side, clashes) => {
+  const parts = String(side.table).split('.');
+  const short = parts.pop();
+  const shown = clashes?.has(short.toLowerCase()) && parts.length ? `${parts.slice(-1)[0]}.${short}` : short;
+  return `${shown}.${side.column}`;
+};
+
+export function linkClashes(links) {
+  const seen = new Map();
+  for (const l of links) for (const s of [l.from, l.to]) {
+    const short = String(s.table).split('.').pop().toLowerCase();
+    if (!seen.has(short)) seen.set(short, new Set());
+    seen.get(short).add(String(s.table).toLowerCase());
+  }
+  return new Set([...seen].filter(([, tables]) => tables.size > 1).map(([short]) => short));
+}
 
 // A scope of thousands of tables can propose tens of thousands of name matches; drawing them all freezes the page.
 export const MAX_LINK_ROWS = 200;

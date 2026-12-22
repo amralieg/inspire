@@ -41,3 +41,13 @@ test('REQ-376: one click adds a link without resetting the others, and a link ta
   assert.equal(T376.addLink(list, { ...c, from: c.to, to: c.from }), list);
   assert.deepEqual(T376.addLink([{ ...a, removed: true }], a), [a]);
 });
+
+import * as T382 from '../src/lib/tableRelationships.js';
+test('REQ-382: tables with the same name show their schema, others stay short', () => {
+  const links = [{ from: { table: 'c.s1.orders', column: 'id' }, to: { table: 'c.s2.orders', column: 'id' } }, { from: { table: 'c.s1.items', column: 'o' }, to: { table: 'c.s1.orders', column: 'id' } }];
+  const clashes = T382.linkClashes(links);
+  assert.equal(T382.linkLabel(links[0].from, clashes), 's1.orders.id');
+  assert.equal(T382.linkLabel(links[0].to, clashes), 's2.orders.id');
+  assert.equal(T382.linkLabel(links[1].from, clashes), 'items.o');
+  assert.equal(T382.linkLabel(links[1].from), 'items.o');
+});
