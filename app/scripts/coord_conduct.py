@@ -93,6 +93,7 @@ def audit(s):
     out["unchecked_runs"] = unchecked_runs(s.get("required", []), s.get("checked", []))
     out["tick_shortfall"] = tick_shortfall(s.get("live_after_tick", 0), s.get("target", 0))
     out["tick_excess"] = tick_excess(s.get("live_after_tick", 0), s.get("target", 0))
+    out["unclosed_finished"] = unclosed_finished(s.get("finished", []), s.get("closed", []))
     return {k: v for k, v in out.items() if v}
 
 
