@@ -69,9 +69,9 @@ export default function RequestAccessBar({ objects, onSent, onRetry }) {
     <div className="mb-3 space-y-1">
       <div className="flex flex-wrap gap-2">
       {refused && (
-        <button data-variant="secondary" type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
+        <button data-variant="secondary" type="button" onClick={() => window.open(refused.url, '_blank', 'noopener,noreferrer')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
       )}
-      {!refused && objects.length > 0 && (
+      {objects.length > 0 && (
         <button data-variant="secondary"
           type="button"
           onClick={send}
