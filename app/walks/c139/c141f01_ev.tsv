@@ -1,6 +1,12 @@
-D-EARLYWALK	CODED	47b693174	app/scripts/conduct_check.py:11	Flags a pre-release published before suites green and walk pass
-D-208	CODED	bdf149156	app/agent/agent/inspire_lib.py:15810	Plain-text chokepoint renames the older value term; source-scan test guards
-D-COPYNAME	CODED	656e993a9	app/backend/lib/sourceAccess.js:245	Copy refuses two picks that map to one table name
-D-TRI-1	CODED	47b693174	app/scripts/conduct_check.py:31	Flags triaged rows that return to BUILDING
-D-c20-01	BLOCKED-RUN	none	app/frontend/src/components/CalculateValueDialog.jsx:382	Later wizard redesign owns ramp, cost and Save pages; fold needs live walk
-REQ-0807	CODED	47b693174	app/scripts/conduct_check.py:20	Flags a beat missing sessions or ETA
+REQ-561	BLOCKED-RUN	-	app/frontend/src/lib/docgen/agentPptx.js:355	Panel fields and value story slide already coded; only a live walk proves it
+REQ-562	CODED	6b76d910e	app/frontend/src/components/GenerateDocsDialog.jsx:69	Wizard final button reads Re-generate when documents already exist
+REQ-569	CODED	2a3d661ee	app/frontend/src/lib/docgen/docModel.js:13	Old Nx-Ux ids inside document prose now print as AIx-UCx
+REQ-570	BLOCKED-RUN	-	app/frontend/src/lib/docgen/docOptions.js:10	Overall docs limited to three kinds already; only a live walk proves it
+REQ-571	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsPages.jsx:158	Landscape and portrait choice already in dialog; only a live walk proves it
+REQ-641	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:307	Next already waits for reads; only a live walk proves it
+REQ-642	BLOCKED-RUN	-	app/frontend/src/lib/startWizard.js:102	Filters step already in both paths; only a live walk proves it
+REQ-644	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:582	Catalog list already cached once per wizard; only a live walk proves it
+REQ-645	BLOCKED-RUN	-	app/backend/implementRoutes.js:2806	Request access already sends with App token; only a live walk proves it
+REQ-649	BLOCKED-RUN	-	app/frontend/src/lib/startWizard.js:102	Both data choices share the same remaining steps; walk proves it
+REQ-655	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:434	Accept and save already sits in the shared footer; walk proves it
+REQ-656	CODED	53ab4a0b9	app/frontend/src/lib/docgen/xlsxDoc.js:132	Excel Use cases sheet folds row filters to stay within 20 columns
