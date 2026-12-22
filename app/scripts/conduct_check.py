@@ -106,7 +106,12 @@ def first_beat_missing(beat):
     return [f"REQ-1032 the first beat was due {due} and {'came at ' + first if first else 'is missing'}"]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing]
+def report_extended(beat):
+    return [f"REQ-1033 {r['name']} moved to {r['due']} past its final {r['final_due']}; no further extension" for r in beat.get("reports", [])
+            if r.get("final_due") and "due" in r and when(r["due"]) > when(r["final_due"])]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended]
 
 
 def check(beat):

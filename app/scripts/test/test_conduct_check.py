@@ -154,3 +154,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1032_first_beat_missing_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "first_beat_due": "2026-12-14T11:00:00Z", "first_beat_at": "2026-12-14T10:55:00Z"}), [])
+
+    def test_req1033_report_extended_is_flagged(self):
+        beat = {"now": NOW, "reports": [{"name": "walk800c", "state": "running", "due": "2026-12-14T13:00:00Z", "final_due": "2026-12-14T12:00:00Z"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("walk800c", " ".join(check(beat)))
+
+    def test_req1033_report_extended_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "reports": [{"name": "walk800c", "state": "running", "due": "2026-12-14T12:00:00Z", "final_due": "2026-12-14T12:00:00Z"}]}), [])
