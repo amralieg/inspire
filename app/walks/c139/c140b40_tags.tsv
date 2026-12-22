@@ -1,0 +1,12 @@
+REQ-659	CODED	556ba1f13	app/frontend/src/components/results/RunHeader.jsx:59	discovery cost is a button; real-browser test; live walk still owed
+REQ-660	CODED	f628f3ab2	app/frontend/src/components/results/RunOutcomeBar.jsx:8	stages row removed from Overview; real-browser test; live walk still owed
+REQ-661	CODED	556ba1f13	app/frontend/src/components/results/UseCaseRow.jsx:135	Strategy Docs is a real button; real-browser test; live walk still owed
+REQ-662	CODED	9b48246e1	app/frontend/src/lib/docgen/docOptions.js:81	infographic wizard one step per click; unit test on the real module
+REQ-668	CODED	2fd61286f	app/frontend/src/lib/docgen/agentPdf.js:934	one page per use case; page-list test; rendered PDF not visually walked
+REQ-751	CODED	0ce4fa71f	app/frontend/src/lib/docgen/agentPdf.js:706	built this session: technical architecture and data journey on the PDF use case page; rendered PDF not visually walked
+REQ-045	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:26007	implement_query_widened keeps the added column; pin test mutation-checked; live vibe run not proven
+REQ-1308	BLOCKED-AMR	-	-	ledger text is a relay message, not a product ask; owner or coordinator must decide what product behaviour, if any, it stands for
+REQ-1309	BLOCKED-AMR	-	-	ledger text is a relay message, not a product ask; owner or coordinator must decide what product behaviour, if any, it stands for
+REQ-1313	BLOCKED-AMR	-	-	ledger text is a relay message, not a product ask; owner or coordinator must decide what product behaviour, if any, it stands for
+REQ-1323	BLOCKED-AMR	-	-	ledger text is a relay message, not a product ask; owner or coordinator must decide what product behaviour, if any, it stands for
+REQ-1327	BLOCKED-AMR	-	-	ledger text is a relay message, not a product ask; owner or coordinator must decide what product behaviour, if any, it stands for
