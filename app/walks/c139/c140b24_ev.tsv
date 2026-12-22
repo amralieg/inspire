@@ -122,3 +122,4 @@ REQ-0863	BLOCKED	-	-	-	-	-	BLOCKED: governor CI-run directive; CI barred by this
 REQ-0864	BLOCKED	-	-	-	-	-	BLOCKED: governor cost-routing directive (use Haiku scout), process only, no product code
 REQ-0865	BLOCKED	-	-	-	-	-	BLOCKED: governor cost-red directive (no new builders), process only, no product code
 REQ-0899	BLOCKED	-	-	-	-	-	BLOCKED: coordinator sweep cadence directive, process only, no product code
+REQ-0902	BLOCKED	-	-	-	-	-	BLOCKED: merge-process directive (lanes merge on own green CI), no product code
