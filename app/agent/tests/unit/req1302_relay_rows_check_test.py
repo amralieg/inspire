@@ -114,3 +114,8 @@ def test_walk_membership_flagged():
 def test_grant_done_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0994", "Grant done: unblock REQ-UPG-01 now"))] == ["REQ-0994"]
     assert rr.relay_rows(row("REQ-9001", "Grant dialog shows done twice")) == []
+
+
+def test_empty_amr_asks_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0996", "Empty amr-asks.sh now"))] == ["REQ-0996"]
+    assert rr.relay_rows(row("REQ-9001", "Empty state of the asks tab is blank")) == []

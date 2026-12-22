@@ -2,7 +2,7 @@ import re
 import sys
 
 RELAY_ASK = re.compile(
-    r"^(?:builder report\b|relays?:|refill\b|heartbeat\b|status:|session-rollover:|\(?governor \d+\b|c\d+ (?:go ack|to c\d+\b)|\(\d\) \w+\d+ |walk\w*\d\w*[: ]|\(\w+ evidence\)|(?:not )?urgent$|important$|log the .{0,80} as an issue|go from\b|governor strike\b|selfwake\b|req-\d+ r\d+ is in walk|grant done\b)",
+    r"^(?:builder report\b|relays?:|refill\b|heartbeat\b|status:|session-rollover:|\(?governor \d+\b|c\d+ (?:go ack|to c\d+\b)|\(\d\) \w+\d+ |walk\w*\d\w*[: ]|\(\w+ evidence\)|(?:not )?urgent$|important$|log the .{0,80} as an issue|go from\b|governor strike\b|selfwake\b|req-\d+ r\d+ is in walk|grant done\b|empty amr-asks)",
     re.I,
 )
 ROW = re.compile(r"^\| (REQ|D)-\S+ \| ")
