@@ -35,6 +35,7 @@ import {
   PANEL_SECTIONS,
   contextSettings,
   IMPLEMENT_OUTPUTS,
+  genieWithAppNote,
   ALERT_TIER_HELP,
   ALERT_TIER_OPTIONS,
   ALERT_OPERATORS,
@@ -1992,6 +1993,7 @@ export default function ImplementWizard({
                             <span className="block text-xs mt-1 text-text-secondary">
                               {item.blurb}
                             </span>
+                            {item.id === 'genie_space' && genieWithAppNote(spec.outputs) && <span data-genie-why="" className="block text-xs mt-1 text-text-secondary">{genieWithAppNote(spec.outputs)}</span>}
                             {cannot && on && <span className="block text-xs mt-1 text-error-fg">It cannot be built, so turn it off.</span>}
                             <span className="block mt-1"><Recommended best={best.output} id={item.id} /></span>
                           </span>
