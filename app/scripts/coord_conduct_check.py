@@ -125,6 +125,11 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("fix_sha") and not r.get("fix_ci"):
             out.append(f"REQ-1330 report {r.get('name')} names fix {r.get('fix_sha')} with no CI result")
+    for r in state.get("reports", []):
+        if r.get("status") == "waiting":
+            missing = [k for k in ("run_id", "branch", "sha") if not r.get(k)]
+            if missing:
+                out.append(f"REQ-1322 waiting relay {r.get('name')} omits {', '.join(missing)}")
     if state.get("builders_target") and state.get("builders_live", 0) < state["builders_target"] and state.get("backlog", 0) > 0:
         out.append(f"REQ-0856 builders ordered up to {state['builders_target']} but {state.get('builders_live', 0)} are live")
     for r in state.get("reports", []):

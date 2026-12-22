@@ -130,7 +130,7 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0997" in v for v in violations({"briefs": [{"name": "b", "text": "Step 2: Amr must run X"}]})))
         self.assertEqual(violations({"briefs": [{"name": "b", "text": "Step 2: run X"}]}), [])
 
-    FULL = {"name": "r", "status": "done", "sha": "a", "ci": "green", "run_id": "x", "build": "b", "relayed_to": "c", "at": "t", "cause": "c", "fix_ci": "green", "fault_fixed": True, "defect_row": "R", "cleanup_listed": True}
+    FULL = {"name": "r", "branch": "scratch/b", "status": "done", "sha": "a", "ci": "green", "run_id": "x", "build": "b", "relayed_to": "c", "at": "t", "cause": "c", "fix_ci": "green", "fault_fixed": True, "defect_row": "R", "cleanup_listed": True}
 
     def test_req1302_done_report_carries_a_ci_result(self):
         self.assertTrue(any("REQ-1302" in v for v in violations({"reports": [dict(self.FULL, ci=None)]})))
@@ -207,3 +207,12 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only([{"name": "m", "merged": True}]))
         self.assertEqual(only([{"name": "m", "merged": True, "ls_remote": "abc"}]), [])
         self.assertEqual(only([{"name": "m", "deadline_passed": True, "red_quoted": True}]), [])
+
+    def test_req1322_waiting_relay_names_run_branch_and_sha(self):
+        only = lambda r: [v for v in violations({"reports": [r]}) if "REQ-1322" in v]
+        w = dict(self.FULL, status="waiting")
+        self.assertTrue(only(dict(w, run_id=None)))
+        self.assertTrue(only(dict(w, branch=None)))
+        self.assertTrue(only(dict(w, sha=None)))
+        self.assertEqual(only(w), [])
+        self.assertEqual(only(dict(self.FULL, status="done")), [])
