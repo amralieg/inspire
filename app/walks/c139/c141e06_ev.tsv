@@ -90,3 +90,15 @@ REQ-0916	CODED	ff319da6b4a8f2a23365bbb6375a0b320611a44f	app/scripts/conduct_chec
 REQ-0917	CODED	24c77c6f6e7638a3f1298bec2585545d5b89a287	app/scripts/conduct_check.py:93	Flags selfwake sweeps more than ten minutes apart
 REQ-0926	CODED	ee681e38aeeff172030ccec71235b60c0fd139d5	app/scripts/conduct_check.py:98	Flags run posts missing id, state or in-limit due
 REQ-0929	CODED	614bfcfbe4f8024b9995cb5b0b921585113c5f04	app/scripts/conduct_check.py:107	Flags reports showing fewer builders than target
+D-aws-04	CODED	589104adb20765f96935ecbc14d99b7edb792b14	app/frontend/src/pages/ImplementWizard.jsx:1658	Build step points to Launch notebook route when Genie Code on
+REQ-1464	CODED	07ef5e44df9c0262b8bda3857afc993fab78a02c	app/scripts/conduct_check.py:111	Flags GO instructions never acknowledged
+D-1945	CODED	16f6d6a28c02136006a113d12faed1cd15ab3f56	app/scripts/conduct_check.py:116	Flags merges of branches still parked
+D-2017	CODED	8f7899bf0d2770326db9b9754990371e3709b880	app/scripts/conduct_check.py:130	Flags suites started while another still runs
+D-2020	CODED	13efa63fa82ece4e846d3c8456f4efb7a351331e	app/scripts/conduct_check.py:147	Flags dispatch between load crash guard and recovery
+D-WALK	CODED	2050d123f2592bcb9cd6c1ea763150c7a7e3943c	app/scripts/conduct_check.py:161	Flags walk grants and overlapping whole-schema Discover
+D-TEST14	CODED	ab1c0e1f3a9413839bc9630b511b0412806ad08e	app/scripts/conduct_check.py:173	Flags installs beyond the two scratch Apps
+D-TRIAGE	CODED	cc588d05a1cc55de115bdc6229975f246a7a8a7b	app/scripts/conduct_check.py:186	Flags empty-acceptance rows not judged on their ask
+D-C1	CODED	9465b480b17f53a2436ebb2ba65795095d3a9c7a	app/scripts/conduct_check.py:194	Flags SUPERSEDED rows naming no successor row
+D-NBFREEZE	CODED	2ab4746d621e1de14ce0837397e2fc1b4d4e43f6	app/scripts/conduct_check.py:202	Flags notebook-touching merges inside the freeze window
+D-ONE-RC	CODED	43c7f14d51c2d20446607718fa18b5f7dc2eeebc	app/scripts/conduct_check.py:216	Flags early or repeated pre-release publication
+D-C74-1	CODED	5e72d4e8bd732bd92ae28c039aa65198bff9306c	app/scripts/conduct_check.py:230	Flags owner asks lacking a denial quote or destructive step
