@@ -210,7 +210,13 @@ def governor_gaps(directive_min, refill_min, beat_posted, replan_min, replan_due
     return out
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps')
+def refill_dispatch(live, target, load_over, queue):
+    if load_over:
+        return []
+    return queue[:refill_count(live, target)]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch')
 
 
 def check(name, args):
