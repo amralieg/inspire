@@ -23393,6 +23393,9 @@ def implement_value_formula_problems(cells) -> list:
                      if isinstance(node, (ast.Assign, ast.AnnAssign)) for part in ast.walk(node)
                      if isinstance(part, ast.Name) and isinstance(part.ctx, ast.Store)}
         names = [match.group(1).strip() for match in re.finditer(r"\{([^{}:]*)(?::[^{}]*)?\}", value.value)]
+        if INSPIRE_VALUE_AT_STAKE in names:
+            return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names {{{INSPIRE_VALUE_AT_STAKE}}} "
+                    f"itself, so the amount it explains is defined by itself and the run stops with InspireOutcomeMissing: {rule}"]
         if names and all(name in constants for name in names):
             return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names no column of the rows "
                     f"({', '.join(names)} are all constants), so every record would show the same numbers and the run stops with "
