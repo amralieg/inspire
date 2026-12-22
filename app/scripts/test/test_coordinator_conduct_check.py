@@ -85,3 +85,19 @@ def test_a_run_live_past_its_limit_must_have_a_cancel_requested(tmp_path):
     assert cc.main(["runs", str(f), "60"]) == 1
     f.write_text(json.dumps(runs[1:]))
     assert cc.main(["runs", str(f), "60"]) == 0
+
+
+def test_an_ended_walk_must_not_still_owe_its_cleanup(tmp_path):
+    walks = [
+        {"id": "a", "state": "PASS", "cleanup": "owed"},
+        {"id": "b", "state": "WAITING", "cleanup": "owed"},
+        {"id": "c", "state": "DONE", "cleanup": "done"},
+        {"id": "d", "state": "blocked", "cleanup": "owed"},
+    ]
+    assert cc.owed_cleanup(walks) == ["a", "d"]
+    f = tmp_path / "walks.json"
+    import json
+    f.write_text(json.dumps(walks))
+    assert cc.main(["walks", str(f)]) == 1
+    f.write_text(json.dumps(walks[1:3]))
+    assert cc.main(["walks", str(f)]) == 0

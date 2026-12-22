@@ -38,6 +38,10 @@ def stuck_runs(runs, max_minutes):
     return [r.get("id", "?") for r in runs if str(r.get("state", "")).upper() in ("RUNNING", "PENDING", "QUEUED") and float(r.get("minutes", 0)) > max_minutes and not r.get("cancel_requested")]
 
 
+def owed_cleanup(walks):
+    return [w.get("id", "?") for w in walks if str(w.get("state", "")).upper() in ("DONE", "PASS", "FAIL", "BLOCKED", "ENDED") and w.get("cleanup") == "owed"]
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "sweep":
         bad = unacted_sweep(json.load(open(argv[1])))
@@ -68,6 +72,11 @@ def main(argv):
 
     if len(argv) == 3 and argv[0] == "runs":
         bad = stuck_runs(json.load(open(argv[1])), float(argv[2]))
+        print("\n".join(map(str, bad)))
+        return 1 if bad else 0
+
+    if len(argv) == 2 and argv[0] == "walks":
+        bad = owed_cleanup(json.load(open(argv[1])))
         print("\n".join(map(str, bad)))
         return 1 if bad else 0
 
