@@ -6,6 +6,7 @@ Pure rules, no workspace reads. web/src/focusSpec.js applies the same rules from
 """
 import json
 import os
+import re
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _SCHEMA = os.path.join(_HERE, "focus_spec.schema.json")
@@ -22,6 +23,20 @@ DEFAULT_ACTIONS = tuple(RULES["default_actions"])
 CAPS = RULES["caps"]
 BLOCK_ROLES = RULES["block_roles"]
 BLOCK_OPTIONAL_ROLES = RULES.get("block_optional_roles", {})
+
+
+_CLAUSE = re.compile(r"^\s*([A-Za-z_]\w*)\s*(=|!=|>=|<=|>|<)\s*('[^']*'|\"[^\"]*\"|-?\d+(?:\.\d+)?)\s*$")
+
+
+def filter_errors(text, columns):
+    out = []
+    for clause in [c for c in re.split(r"\s+AND\s+", str(text or ""), flags=re.I) if c.strip()]:
+        m = _CLAUSE.match(clause)
+        if not m:
+            out.append(("filter_clause", f"clause {clause.strip()} is not column op value"))
+        elif m.group(1) != "status" and m.group(1) not in columns:
+            out.append(("unknown_column", f"column {m.group(1)} is not in the given columns"))
+    return out
 
 
 def _words(text) -> int:
@@ -74,7 +89,9 @@ def validate(spec, columns, actions=None) -> dict:
     if not isinstance(queue, dict):
         bad("queue", "required", "must be an object")
     else:
-        text(queue, "filter", "queue.filter")
+        if text(queue, "filter", "queue.filter"):
+            for rule, message in filter_errors(queue["filter"], cols):
+                bad("queue.filter", rule, message)
         order = queue.get("order")
         if not isinstance(order, dict):
             bad("queue.order", "required", "must be an object")
