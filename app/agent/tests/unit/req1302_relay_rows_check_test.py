@@ -94,3 +94,8 @@ def test_product_asks_with_walk_or_log_words_pass():
 def test_go_from_message_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0982", "GO from Inspire Coordinator 73: GO ACK, recreate crons"))] == ["REQ-0982"]
     assert rr.relay_rows(row("REQ-9001", "GO button on the login page stays disabled")) == []
+
+
+def test_governor_strike_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0985", "Governor strike 14: close Inspire Coordinator 73 now"))] == ["REQ-0985"]
+    assert rr.relay_rows(row("REQ-9001", "Governor tab shows no strike count")) == []
