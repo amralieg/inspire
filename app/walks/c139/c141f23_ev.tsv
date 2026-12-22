@@ -1,6 +1,6 @@
-REQ-1002	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1324	No code can satisfy: deadline-bound feature closes need live walks
-REQ-1005	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1327	No code can satisfy: ask is executing gate on Databricks
-REQ-1006	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1328	No code can satisfy: ask is git merges plus ls-remote evidence
-REQ-1007	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1329	No code can satisfy: ask is a git cherry-pick, not source
-REQ-1012	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1334	No code can satisfy: ask is git merges plus ls-remote record
-REQ-1019	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1702	No code can satisfy: REQ-812 DONE row exists as REQ-1372
+REQ-0949	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1270	No code can satisfy: ask is a coordinator sweep of live builders
+REQ-0950	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1271	No code can satisfy: ask is a coordinator sweep of live builders
+REQ-0953	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1274	No code can satisfy: ask is merging a branch or handing it off
+REQ-0955	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1276	No code can satisfy: ask is a coordinator sweep of live builders
+REQ-0956	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1277	No code can satisfy: ask is a coordinator sweep of live builders
+REQ-0957	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1278	No code can satisfy: ask is a coordinator sweep of live builders
