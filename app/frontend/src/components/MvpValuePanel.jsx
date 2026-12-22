@@ -3,7 +3,6 @@ import CalculateValueDialog from './CalculateValueDialog';
 import { Loader2 } from 'lucide-react';
 import ValueBox from './ValueBox';
 import ValueBigNumber from './ValueBigNumber.jsx';
-import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { trackingIdOf } from '../lib/useCaseFields';
 import { useValueRead } from '../lib/useValueLedger';
@@ -50,7 +49,6 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
         {status === 'measured' && <p className="min-w-0 flex-1 text-[12px] text-text-secondary">This amount is measured by the MVP, so it cannot be edited here.</p>}
       </div>
       {!loading && !none && status !== 'measured' && <ValueBigNumber yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} answers={saved?.answers || answered?.answers} onOpen={() => setCalc(true)} />}
-      {status === 'measured' && measure && <div className="mt-3"><MeasureSettings measure={measure} /></div>}
       {calc && (
         <CalculateValueDialog uc={uc} table={tableOfUseCase(uc)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDatabase} warehouseId={warehouseId}
           sessionId={sessionId} saved={answered?.answers || null} version={answered?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
