@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import os
 import subprocess
 import sys
@@ -45,9 +46,15 @@ def sweep(repo, cwds=None):
     return rows
 
 
+def report(rows, as_json=False):
+    if as_json:
+        return json.dumps({"live": sum(r["live"] for r in rows), "idle": sum(not r["live"] for r in rows), "worktrees": rows})
+    return "\n".join(f"{'live' if r['live'] else 'idle'}\t{r['branch']}\tdirty={r['dirty']}\tunpushed={r['unpushed']}\t{r['path']}" for r in rows)
+
+
 def main(argv):
-    for r in sweep(argv[1] if len(argv) > 1 else "."):
-        print(f"{'live' if r['live'] else 'idle'}\t{r['branch']}\tdirty={r['dirty']}\tunpushed={r['unpushed']}\t{r['path']}")
+    args = [a for a in argv[1:] if a != "--json"]
+    print(report(sweep(args[0] if args else "."), "--json" in argv))
     return 0
 
 
