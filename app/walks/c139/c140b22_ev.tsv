@@ -10,3 +10,15 @@ REQ-1124	CODED	6dbc404f1	app/agent/agent/app_shell/server/shell_db.py:10	shell r
 REQ-1129	BLOCKED-RUN	-	app/backend/server.js:2405	not a code bug: the walk persona lacked SELECT; needs a signed-in walk with the fixture grant; duplicate of REQ-1142
 REQ-1142	BLOCKED-RUN	-	app/backend/server.js:2405	not a backend defect: the walk persona lacked SELECT on the checked table; needs a signed-in walk with the fixture grant to prove /api/run/check
 REQ-1177	CODED	7641c6359	app/backend/server.js:2932	sessionHidden throws a failed scope read (503/500) instead of treating it as an empty scope; test sec02_at2_session_routes.test.js
+REQ-373	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:7045	joined_dataset_plan builds one joined dataset from the person's links, read once and reused; tests req373_joined_dataset_test.py, req373_build_joins_test.py; SHA is the agent split commit that introduced the line
+REQ-391	CODED	5023844ca7	app/frontend/src/lib/implementWizard.js:310	APP_EXPERIENCE_DEFAULT is 'ui' (Classic), Agentic is not marked default
+REQ-400	CODED	5023844ca7	app/agent/agent/app_shell/server/shell_core.py:4836	population_of states score vs population average, spread, rank and q value in plain sentences; test u14_record_population_test.py
+REQ-405	CODED	fb12e4f50	app/backend/lib/modelAccess.js:106	planModelAccess checks model access as the App's service principal so the Start page can say what an admin must grant; the installer EXECUTE grant is still refused where it lacks MANAGE (admin-side), ledger row is OPEN
+REQ-406	CODED	11efd99c6e	app/frontend/src/components/PermissionRequired.jsx:133	Request access button on the Permission Required dialog
+REQ-407	CODED	1a6a6e12f1	app/frontend/src/components/PermissionRequired.jsx:13	copy handler keeps Copy of the GRANT SQL in the dialog
+D-EXEC-5A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:18921	inspire_read_grants gives exact per-table grants; the admin entry stays coarse (implement_permission_entry, same SHA, line 28848); test d_exec_5a_grant_scope_test.py
+REQ-410	BLOCKED-AMR	-	-	Amr 11-19 21:14 said ignore (OUT) but the ledger row says DONE with no code; owner to confirm OUT
+REQ-411	BLOCKED-AMR	-	-	Amr 11-19 21:14 said ignore (OUT) but the ledger row says DONE with no code; owner to confirm OUT
+D-SL-5A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:70781	_implement_delete_build_jobs deletes each build launcher job of every version and keeps other use cases; test c133_dsl5a_test.py
+D-COV-1A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:56426	_join_group_plan keeps transactional tables primary and carries joined masters as context within join_context_column_budget; test req413_dcov1a_election_coverage_test.py
+D-BETA-3A	CODED	cac19ed098	app/agent/agent/app_shell/server/shell_build.py:502	probe_ai_functions probes AI functions per workspace with an ai_query fallback (REQ-415 DONE); ledger row stays OPEN until the owner confirms the supersede
