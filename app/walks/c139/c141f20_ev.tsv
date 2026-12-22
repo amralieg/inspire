@@ -25,3 +25,4 @@ REQ-1294	PRESENT	0a095db3a4	app/frontend/src/lib/valueModel.js totalFormulaOf (f
 REQ-1438	BLOCKED	-	-	-	-	-	BLOCKED: CI triage status note, CI barred by brief, no product defect named; SELFCHECK REQ-1438 a,b,c,d=no
 REQ-1444	BLOCKED	-	-	-	-	-	BLOCKED: coordinator session lifecycle ask, no product path; SELFCHECK REQ-1444 a,b,c,d=no
 REQ-1456	BLOCKED	-	-	-	-	-	BLOCKED: CI job-count conduct ask, CI barred by brief, no product path; SELFCHECK REQ-1456 a,b,c,d=no
+REQ-166	PRESENT	f1384a3919	app/frontend/src/pages/ImplementWizard.jsx:3737 (fix 3857cf8d2b), Overlay stepsReady from ImplementWizard.jsx:1636	app/frontend/test/ui/req166StepBarLoading.ui.test.mjs	2 failed 0 passed with ImplementWizard.jsx from 3857cf8d2b^	2 passed 0 failed on HEAD	SELFCHECK REQ-166 a,b,c,d=yes (d: no step labels until spec and table known, then one count; installed-build walk is outside this brief)
