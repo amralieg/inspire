@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import CalculateValueDialog from './CalculateValueDialog';
 import { Loader2 } from 'lucide-react';
 import ValueBox from './ValueBox';
+import ValueDisclaimer from './ValueDisclaimer.jsx';
 import ValueBigNumber from './ValueBigNumber.jsx';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
@@ -39,6 +40,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
   const none = !loading && !saved && !(answered && status === 'estimated') && ['none', 'estimated', 'not_estimated'].includes(status);
   const editable = !none && (status === 'calculated' || status === 'estimated');
   return (
+    <>
     <section data-mvp-value="" aria-label="Value of this use case" className="max-w-full rounded-xl border border-border bg-surface px-4 pb-5 pt-3">
       <h3 className="text-sm font-semibold text-text-primary">Value of this use case</h3>
       <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -56,5 +58,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
           sessionId={sessionId} saved={answered?.answers || null} version={answered?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
       )}
     </section>
+    {!loading && !none && <ValueDisclaimer className="mt-2" />}
+    </>
   );
 }
