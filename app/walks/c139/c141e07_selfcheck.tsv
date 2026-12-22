@@ -1,0 +1,104 @@
+row	sha	test_in_commit(T)	subject_names_row_only(C)	site_exists(B)	files	subject
+REQ-496b-r	2a02c037e	t	c	B	52	agent: value dialog driver and Save pages fit 1280x800 again (REQ-496b
+REQ-536	8e71393e0	T	c	B	8	agent: move the result-history source into the pinned result_history a
+REQ-594a	adc81d177	t	c	B	2	agent: value wizard question and example on market, adjustments and ec
+REQ-594b	a757eab20	T	c	B	4	app: Records counted shows Not set, never 0, while the record count is
+REQ-594f	023aee73c	T	c	B	57	agent: REQ-594 L2 dialog: formula footer on every step, terms tick und
+REQ-594g	023aee73c	T	c	B	57	agent: REQ-594 L2 dialog: formula footer on every step, terms tick und
+REQ-AUD-12	7658093ea	t	c	B	9	agent: REQ-594k REQ-594j consultant cost saved (lib, Results/Monitor/d
+REQ-128	1a6a6e12f	T	c	B	165	agent: v1.5.3-rc.1: first customer-install candidate, squash of the rc
+D-1925	d2da0870d	T	c	B	36	agent: one needs list and one statement function for every App grant;
+D-1935	bfe06e0bd	T	c	B	20	agent: READ METADATA is the App's ABAC read privilege; Permission Requ
+REQ-1177	7641c6359	T	c	B	3	app: C75-VALUETOTALS-403 the session check no longer reads a failed sc
+REQ-1225	4e7b891d8	T	c	B	51	app: value map bubble area proportional to yearly value, separate 24 p
+REQ-1228	8fc70d741	T	c	B	4	agent: C47-CUJ-C-F20 App reads sibling use cases from a done-rows view
+REQ-129	414dd97b1	T	C	B	10	agent: REQ-129 first-pass Name rule no longer forbids the Data Filter
+REQ-1317	a757eab20	T	c	B	4	app: Records counted shows Not set, never 0, while the record count is
+REQ-1319	8d2a3e097	T	c	B	2	agent: REQ-408b schema-level request when most tables are needed (squa
+REQ-1333	038f4b428	t	c	B	1	agent: REQ-597 B1 and b: builder CAN_MANAGE on the warehouse, whole re
+REQ-1334	a2eb205d3	T	C	B	2	app: Review page loads the docs dialog, panel and progress lazily so t
+REQ-1364	dbdd6ef16	T	C	B	2	app: a repeat match/accept or match/start while its run still runs ans
+REQ-137	5023844ca	T	c	B	235	agent: v1.5.4-rc.1 customer feedback UI and build fixes (REQ-359..404)
+REQ-1378	c5f8fcc29	T	c	B	52	app: Monitor Generate-data link is a 24 px target, Review type chips a
+REQ-799	11efd99c6	T	c	B	7	agent: Request access sends through the API; Try again beside it and p
+REQ-0847	273ae3fad	T	C	B	2	app: REQ-0847 leak gate: publisher and gate catch suffixed scratch cat
+REQ-0851	0896b30cf	T	c	B	2	app: installer waits 30 min for App compute and reports progress (C78-
+REQ-1374	299c7e63a	T	c	B	9	app: C66-DOCS-EXPORT404 a later Discover of the same business no longe
+REQ-1375	21716b479	T	c	B	51	app: Data grid reads a schema's tables again after a failed read; live
+REQ-435	d8719c206	T	c	B	716	agent: REQ-628 REQ-628b product name go/inspire in user-facing copy (s
+REQ-512f	2cddae5ff	T	C	B	3	app: Review Docs column comparator is an exported function and a row-n
+REQ-664	fb266d41a	T	C	B	4	agent: REQ-664 refuse empty user segment in doc paths; dialog shows it
+REQ-665	9b48246e1	T	c	B	136	agent: c43 integration on stage/c42 (21 lanes, squashed)
+REQ-666	3fb72638b	t	C	B	4	app: c32_pdf1 REQ-666 infographic and strategy chart PDF pages are vec
+REQ-667	e1a5f2b23	T	c	B	5	agent: squash scratch/w34-onepage (agent: REQ-820 executive summary fi
+REQ-669	2a17eb55f	T	C	B	56	agent: REQ-669 the build copies sample tables itself, no copy step for
+REQ-670	f13f73c84	t	C	B	1	app: c27 sw4b REQ-670 remove Filter rows by column and its value picke
+REQ-1412	87fd123c6	T	c	b	11	test: REQ-C47-004 chip walk starts a new chat per chip and waits for a
+REQ-1415	8f28ff9d6	T	c	b	2	test: walkgenapp R02 switches the generated App from its Genie landing
+REQ-1418	5c8261d21	t	c	B	49	app: the Ask-for-SELECT line on an unreadable table wraps instead of c
+REQ-1422	02521850d	T	c	B	2	test: Classify guard counts readable tables only, --unreadable ones do
+REQ-1423	d2d69d9d2	T	c	B	2	test: W09 time-to-first-use-case walk counts the Monitoring board card
+REQ-549	acc07a11e	T	c	B	16	agent: c23 docs content, every use case field in full in brief, PPTX a
+REQ-568	0ffbc88f2	T	c	B	38	app: REQ-568 Overview page with Story and Documents panel, Assets page
+REQ-588	04d6c903b	T	c	B	26	agent: REQ-102 Measure step offers the cost of each lost opportunity (
+REQ-AUD-07	fd386302c	T	c	B	59	app: rename Generate docs to Strategy Docs, tabs beside the run name,
+REQ-AUD-08	5654d858e	T	c	B	7	app: REQ-608 probe allow list of decided popups, primary links count,
+REQ-0849	68c560d56	T	C	B	2	agent: REQ-0849 conduct check flags the violation
+REQ-0855	41910871b	T	C	B	2	agent: REQ-0855 conduct check flags the violation
+REQ-0858	0259c8f22	T	C	B	2	agent: REQ-0858 conduct check flags the violation
+REQ-0863	91333e319	T	C	B	2	agent: REQ-0863 conduct check flags the violation
+REQ-0864	47105e3a5	T	C	B	2	agent: REQ-0864 conduct check flags the violation
+REQ-0865	8eab956cf	T	C	B	2	agent: REQ-0865 conduct check flags the violation
+REQ-0904	f2428ec05	T	C	B	2	agent: REQ-0904 conduct check flags the violation
+REQ-0905	82b365da5	T	C	B	2	agent: REQ-0905 conduct check flags the violation
+REQ-0906	82da070b6	T	C	B	2	agent: REQ-0906 conduct check flags the violation
+REQ-0907	7e52027e7	T	C	B	2	agent: REQ-0907 conduct check flags the violation
+REQ-0908	2aa0865c6	T	C	B	2	agent: REQ-0908 conduct check flags the violation
+REQ-0909	5b7f74898	T	C	B	2	agent: REQ-0909 conduct check flags the violation
+REQ-1356	4b5bfacd2	T	C	B	2	agent: REQ-1356 conduct check flags the violation
+REQ-1357	c14aa15ae	T	C	B	2	agent: REQ-1357 conduct check flags the violation
+REQ-1366	9a2277909	T	C	B	2	agent: REQ-1366 conduct check flags the violation
+REQ-1370	601f924cf	T	C	B	2	agent: REQ-1370 conduct check flags the violation
+REQ-1371	b4ab429bc	T	C	B	2	agent: REQ-1371 conduct check flags the violation
+REQ-1377	3c250654f	T	C	B	2	agent: REQ-1377 conduct check flags the violation
+REQ-1379	5961f790a	T	C	B	2	agent: REQ-1379 conduct check flags the violation
+REQ-1380	9dba9d46b	T	C	B	2	agent: REQ-1380 conduct check flags the violation
+REQ-1381	9a3122ec6	T	C	B	2	agent: REQ-1381 conduct check flags the violation
+REQ-1445	0fbc10b14	T	C	B	2	agent: REQ-1445 conduct check flags the violation
+REQ-1446	8dc645168	T	C	B	2	agent: REQ-1446 conduct check flags the violation
+REQ-1463	c9b098c47	T	C	B	2	agent: REQ-1463 conduct check flags the violation
+D-147	6ccb90a30	T	C	B	2	app: D-147 informational layouts keep records and KPIs, no zero-state
+REQ-245	134a941ec	T	C	B	4	app: REQ-245 audience reads the reasons view even when the build publi
+REQ-299	b43c75580	T	C	B	4	app: REQ-299 customer goal name must carry the customer's own goal wor
+REQ-300	722ea0aa8	T	C	B	2	app: REQ-300 Copy carries each GRANT statement once, never a blank lin
+REQ-301	a2978021b	T	C	B	4	app: REQ-301 the build grants its starter every object it created, res
+REQ-302	afbdafd6a	T	C	B	2	app: REQ-302 drawer title: more prepositions, es plurals, no dangling
+REQ-305	57371aa7c	T	C	B	3	app: REQ-305 Data Filters lists only tables the picked schemas hold
+REQ-306	95605a9be	T	C	B	2	app: REQ-306 estimate wording never leaves a table name in the money v
+REQ-310	f067e3096	T	C	B	2	app: REQ-310 every access-failure wording opens Permission Required
+REQ-311	9d39aa8de	T	C	B	2	app: REQ-311 Request access result line names each destination once
+REQ-339	8f6c2e861	T	C	B	2	app: REQ-339 an assets folder always carries its own build id
+REQ-493	05c35c79b	T	C	B	2	app: REQ-493 market factors are sent ticked only while a revenue kind
+REQ-494	e2761753d	T	C	B	2	app: REQ-494 factor cards are the usable, distinct factors, at most si
+REQ-495	e85ceb1f4	T	C	B	4	app: REQ-495 the confidence visual reads any chosen level and shows be
+REQ-496	5f65e074b	T	C	B	3	app: REQ-496 Accept and save refuses to run until the terms box is tic
+REQ-499	61152d5d3	T	C	B	2	app: REQ-499 mark-latest promotes a checked final tag to the latest re
+REQ-500	066ebe1ca	T	C	B	2	app: REQ-500 final release notes need text under Known issues and Inst
+REQ-501	7766bb943	T	C	B	2	app: REQ-501 an earlier Inspire App described go/inspire is updated by
+REQ-503	00b7f294e	T	C	B	3	app: REQ-503 an Excel with no column ticked is made with the default c
+REQ-504	504ba75d3	T	C	B	4	app: REQ-504 generated docs reach Assets as a clean unique path list
+REQ-505	fcb2c24d4	T	C	B	2	app: REQ-505 a run shows the value box that holds an amount from eithe
+REQ-507	45181923d	T	C	B	2	app: REQ-507 a public series charts each period once, forecast never r
+REQ-510	a426c74e1	T	C	B	3	app: REQ-510 the More menu hides empty, duplicate and hidden actions a
+REQ-669	2d279fd05	T	C	B	2	app: REQ-669 the sample-table notice says why samples are copied and h
+REQ-670	fd7a84f1d	T	C	B	3	app: REQ-670 the Data step shows no table filters line when the build
+REQ-753	a0a12cbf9	T	C	B	3	app: REQ-753 a use case with no ticked value kind gets the kind it nam
+REQ-763	268843719	T	C	B	2	app: REQ-763 a use case typed twice is listed once before matching
+REQ-764	4fdae7e97	T	C	B	3	app: REQ-764 the Monitor tile follows the report verdict and tiles sor
+REQ-765	d33014568	T	C	B	3	app: REQ-765 the Results page lists every passed use case, waiting one
+REQ-769	7d500455a	T	C	B	2	app: REQ-769 the value plan prompt gives the model the record count an
+REQ-771	3b79b9869	T	C	B	3	app: REQ-771 a manual value is refused when negative or missing who or
+REQ-772	e4036cdb2	T	C	B	2	app: REQ-772 a formula box whose step is not in the wizard yet names t
+REQ-773	6b668f407	T	C	B	3	app: REQ-773 the market box names each ticked factor, brand perception
+REQ-774	dfd983496	T	C	B	3	app: REQ-774 the five public data sources are always listed, one the s
+REQ-776	0b38cc069	T	C	B	3	app: REQ-776 every ask keeps its slider on its step, a figure read fro
