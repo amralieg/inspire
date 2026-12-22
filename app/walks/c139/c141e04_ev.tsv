@@ -10,3 +10,15 @@ REQ-213	BLOCKED-RUN	ad87c3ec5	app/agent/agent/inspire_lib.py:19474	the full pyth
 REQ-215	CODED	8e4270b90c	app/agent/agent/app_shell/server/shell_agent.py:691	relative windows in an Ask question count from the page as-of date, including to-date forms
 REQ-216	CODED	4d9911d91d	app/agent/agent/inspire_lib.py:29102	the App Lakebase read grant entry is optional so a rebuild never gates on Permission Required
 REQ-219	CODED	4817472a9	app/agent/agent/app_shell/server/shell_agent.py:67	the agent prompt keeps every narrowing word and never widens the question sent to Genie
+REQ-454	CODED	d155a30468	app/backend/lib/valueTotals.js:98	value totals dedupe overlapping value pools through OV.dedupe so they are not double counted
+REQ-456	CODED	bb8a7ac20b	app/installer/inspire_setup.py:23	installer grants everything the App service principal needs to read, one behaviour for every install
+REQ-457	CODED	e9a4b72858	app/frontend/src/lib/implementWizard.js:51	build wizard first step chooses Quick or Advanced; measure settings moved to the value wizard
+REQ-458	CODED	74782a0314	app/installer/inspire_setup.py:877	installer always grants USE CATALOG and USE SCHEMA
+REQ-444-contract	CODED	123a5867dc	app/frontend/src/pages/ResultsPage.jsx:518	ResultsPage reads all runs with all=1 so it lists the same set Start counts
+REQ-462	CODED	2ff1494bdf	app/frontend/src/components/GenerateDocsPages.jsx:126	Excel columns step ColumnsPage lists the columns
+REQ-463	BLOCKED-RUN	a0702cbcb0	app/frontend/src/components/UseCaseDetailBody.jsx:53	ask was a wireframe of the use case page answered in chat; only a signed-in walk (app/scripts/live_walk/walk463.mjs) on an installed build is left
+REQ-464	CODED	3d5696f0eb	app/frontend/src/index.css:769	value box glows via data-value-calculating while the bulk run calculates
+REQ-472	CODED	5b9a4e9440	app/backend/lib/valueReview.js:1	LLM anchor and review of the likely value; dialog title and calculated filter added in 7d155e008c
+REQ-473	CODED	ca25d932fa	app/frontend/src/lib/valueWizard.js:61	value is over all records; no By group and no movement options
+REQ-474	CODED	7d155e008c	app/frontend/src/lib/valueWizard.js:47	AI likely value and economic trend option, trend starts unticked
+REQ-475	CODED	72dbe6b750	app/backend/lib/modelAccess.js:62	system.ai model names fall back to the Unity Gateway; formula line per driver in valueFormula.js
