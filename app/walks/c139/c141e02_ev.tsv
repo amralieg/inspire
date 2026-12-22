@@ -89,4 +89,4 @@ REQ-1069	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1388	Governor dea
 REQ-1076	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1395	Governor strike heartbeat directive, no code; governor must rule OUT or SUPERSEDED
 REQ-1089	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:1458	Governor merge-deadline directive, no code; governor must rule OUT or SUPERSEDED
 REQ-1112	CODED	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Table profiling runs deep_scan_concurrency at a time, not serially
-REQ-1120	BLOCKED-RUN	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Needs a live run measuring time-to-first-use-case against the 345 s median
+REQ-1120	BLOCKED-RUN	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Status note, code is REQ-1112; no code change can measure time-to-first-use-case, a live run must
