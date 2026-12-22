@@ -4,7 +4,7 @@
 // reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
-import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, smallerBatch, stopPending, totalsLine } from '../../lib/classifyTree';
+import { classifyReady, evaluateTree, exportExclusions, listedName, mergeRest, pendingTops, setNode, smallerBatch, stopPending, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
@@ -120,7 +120,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   };
   const plainOut = evaluated?.totals.overrides ? 'you moved everything back to Included.' : 'every catalog, schema and table looked like business data.';
 
-  const row = (n, side) => (
+  const row = (n, side, listed = new Set()) => (
     <li key={n.fqn} data-tree-item={n.fqn} data-level={n.level} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
       {n.children.length > 0 && (side === 'out' || n.level === 'schema')
         ? <button data-variant="secondary" type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
@@ -128,7 +128,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         : <span className="w-5" />}
       <input type="checkbox" aria-label={`Select ${n.fqn}`} checked={Boolean(sel[n.fqn])} onChange={(e) => mark([n.fqn], e.target.checked)} />
       <UcIcon kind={n.level} className="text-db-red-fg" />
-      <span className="min-w-0 max-w-full truncate font-medium text-text-primary" title={n.fqn}>{n.name}</span>
+      <span className="min-w-0 max-w-full truncate font-medium text-text-primary" title={n.fqn}>{listedName(n, listed)}</span>
       {(side === 'in' || n.unreadable) && n.level !== 'table' && <span data-tree-state className="text-text-secondary">{n.partial || plural(n.tables)}</span>}
       <span data-tree-reason className="text-text-secondary">{n.reason}</span>
     </li>
@@ -151,7 +151,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
             {g.head ? row(g.head, side) : (
               <li className="flex items-center gap-2 ps-7 text-sm font-medium text-text-primary"><UcIcon kind="catalog" className="text-db-red-fg" /><span className="min-w-0 truncate" title={g.c.name}>{g.c.name}</span></li>
             )}
-            {g.items.map((n) => row(n, side))}
+            {g.items.map((n) => row(n, side, new Set(g.items.map((i) => i.fqn))))}
           </ul>
         ))}
       </div>

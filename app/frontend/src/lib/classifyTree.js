@@ -155,3 +155,9 @@ export function stopPending(result, chosen = false) {
   delete out.partial_note;
   return out;
 }
+
+export function listedName(node, listed) {
+  const parts = String(node.fqn || '').split('.');
+  if (node.level !== 'table' || parts.length < 3 || listed.has(parts.slice(0, -1).join('.'))) return node.name;
+  return `${parts[parts.length - 2]}.${node.name}`;
+}
