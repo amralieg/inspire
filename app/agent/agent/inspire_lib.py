@@ -5327,6 +5327,16 @@ def scope_view_restore_sql(view: str, definition: str) -> str:
         raise ValueError(f"the saved definition of {view} is not a view: {inspire_redact_text(definition, set(), '')[:80]}")
     return f"CREATE OR REPLACE VIEW {inspire_owned_table(view)}{definition[head.end():]}"
 
+def scope_views_unmade(spark, saved: dict) -> dict:
+    # A view the live App had no definition for (saved as None) was made by this build alone: when the build does not publish it is dropped.
+    failed = {}
+    for view in [v for v, text in saved.items() if text is None]:
+        try:
+            spark.sql(f"DROP VIEW IF EXISTS {inspire_owned_table(view)}")
+        except Exception as error:
+            failed[view] = str(error)
+    return failed
+
 def scope_views_restore(spark, saved: dict) -> dict:
     # Puts every saved live definition back, each view on its own: one that cannot be restored never stops the rest. Returns view -> error text.
     failed = {}
@@ -71702,6 +71712,9 @@ class JobLauncher:
         # written in this build its new views are the live ones, so nothing is put back. Returns the notes for the build.
         drops = self._implement_drop_candidates(context) + self._implement_drop_versioned(context, name)
         restored = {view: text for view, text in (context.get("live_views") or {}).items() if text}
+        if context.get("live_views") and not context.get("app_written"):
+            for view, text in scope_views_unmade(self.spark, context["live_views"]).items():
+                drops.append(f"go/inspire could not drop the view {view.split('.')[-1]} that this build made and did not publish: {redact_error(text)[:300]}")
         if not restored or context.get("app_written"):
             return drops
         views, reasons = list(restored), context.get("reasons_view") or ""
