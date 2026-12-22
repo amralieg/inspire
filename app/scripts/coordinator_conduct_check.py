@@ -92,6 +92,10 @@ def features_closed_violations(state):
     return [f"{state.get('features_closed', 0)} of {need} features closed by {state.get('features_due')}, no reason recorded"]
 
 
+def gate_unrun(state):
+    return [f"gate {g.get('name')} was not run" for g in state.get('gates', []) if g.get('required') and not g.get('run_at')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -129,6 +133,8 @@ def main(argv=None):
         bad += [f'REQ-1001 {v}' for v in builder_count_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1002 {v}' for v in features_closed_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1005 {v}' for v in gate_unrun(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
