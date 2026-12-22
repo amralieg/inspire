@@ -16,3 +16,13 @@ def test_req219_genie_receives_the_payment_method_split_exactly_as_asked(tmp_pat
     assert turn["state"] == "done"
     assert ws.genie[0][1] == question and "payment method" in ws.genie[0][1], "Genie is asked the person's split, not another one"
     assert turn["steps"][0]["text"] == f"Asked Genie: {question}"
+
+
+def test_req219_the_request_sent_to_the_model_carries_the_narrowing_rule_on_the_genie_tool_and_the_system_prompt(tmp_path):
+    llm = FakeLLM([said("Card 18, cash 3.")], related=topic_of)
+    s, _ws, _made = agent_shell(tmp_path, ws=AgentWorkspace(llm=llm))
+    ask(s, "Split the failed records by payment method")
+    body = llm.main_calls()[0]
+    tool = next(t["function"] for t in body["tools"] if t["function"]["name"] == "ask_genie")
+    assert "Keep every word of the person's question that narrows it" in tool["description"]
+    assert "never widen the question" in body["messages"][0]["content"]
