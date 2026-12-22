@@ -79,3 +79,7 @@ def refill_starts(live, target, queued):
 def walk_gate(blocking_runs):
     active = sorted(blocking_runs)
     return {"run": not active, "waiting_on": active, "cleanup_after": bool(active)}
+
+
+def stray_runs(running, expected):
+    return sorted(set(running) - set(expected))
