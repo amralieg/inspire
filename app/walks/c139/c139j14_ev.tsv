@@ -1,0 +1,12 @@
+REQ-1432	CODED	2057d90b7	app/scripts/grant_walk_identity.py:9	READ privilege tuple of the walk-identity grant plan; row test test_req1432_walk_grant_plan.py
+REQ-1434	CODED	130fb7294	app/scripts/live_walk/walkstartsync6.mjs:51	--once flag limits walk retries to one pass
+REQ-1437	CODED	9afe45a15	app/backend/server.js:2934	missing-table error no longer thrown as 500 in sessionHidden; test c92MissingTable500.test.js
+REQ-1440	BLOCKED-RUN	-	app/scripts/live_walk/walk1468.mjs:1	needs live click walk of REQ-616 on an installed build; no code change identified
+REQ-1460	CODED	043defcd0	app/scripts/serverless_ci_runner.py:45	native-abort (rc=-6) shard handling; test test_req1460_ci_native_abort.py
+REQ-1466	CODED	3fbcb85bb	app/backend/lib/showcase.js:256	optional probe returns empty files with missing:true
+REQ-1467	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:12741	Genie not-applicable rule in d24618293; full ask not mapped, needs a Genie run to prove
+REQ-1468	CODED	8de38ad72	app/installer/inspire_setup.py:2156	installer revokes write privileges the App holds on source data
+REQ-1469	CODED	218291ac5	app/agent/agent/inspire_lib.py:33036	App principal gets CAN RUN on every Genie space; other listed failure causes unmapped
+REQ-1471	CODED	1e355aa4e	app/scripts/serverless_ci_runner.py:54	unrunnable suites refused before run; test test_req1471_serverless_unrunnable_suites.py
+REQ-1474	CODED	12a85019a	app/scripts/serverless_ci.py:83	max_retries 0; shipped aarch64 node and node_modules
+REQ-1476	CODED	fd386302c2	app/installer/inspire_setup.py:2007	install creates the person inspire_output folder for Strategy Docs
