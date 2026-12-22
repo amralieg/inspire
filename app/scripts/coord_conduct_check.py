@@ -30,6 +30,9 @@ def violations(state):
     for a in state.get("scratch_apps", []):
         if a.get("state") == "up" and a.get("delete_denied") and not a.get("amr_asks_step"):
             out.append(f"REQ-1226 scratch app {a.get('name')} is left up, delete denied, and has no amr-asks step")
+    for f in state.get("fixes", []):
+        if f.get("live_confirm_started") and f.get("ci") != "green":
+            out.append(f"REQ-1242 fix {f.get('name')} went to a live confirm walk before CI was green")
     return out
 
 

@@ -54,3 +54,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"scratch_apps": [{"name": "a", "state": "up", "delete_denied": True, "amr_asks_step": 6}, {"name": "b", "state": "deleted"}]}
         self.assertTrue(any("REQ-1226" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req1242_live_confirm_waits_for_green_ci(self):
+        bad = {"fixes": [{"name": "f", "ci": "pending", "live_confirm_started": True}]}
+        good = {"fixes": [{"name": "f", "ci": "green", "live_confirm_started": True}, {"name": "g", "ci": "pending"}]}
+        self.assertTrue(any("REQ-1242" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
