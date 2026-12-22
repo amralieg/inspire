@@ -1,6 +1,6 @@
-REQ-1226	BLOCKED-AMR	-	-	Deleting scratch App was denied; Amr must approve deletion
-REQ-1242	BLOCKED-RUN	-	app/backend/lib/genieJobGuard.js:1	Fit-check fix lives outside this branch; needs confirm walk
-REQ-1244	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:1	Wizard walk result row; needs live walk, no code
-REQ-1245	BLOCKED-AMR	-	-	Governor ops directive, no product code; Amr to mark OUT
-REQ-1250	BLOCKED-AMR	-	-	Review-and-merge directive, no product code; Amr to mark OUT
-REQ-1264	BLOCKED-AMR	-	-	Beat-and-merge directive, no product code; Amr to mark OUT
+REQ-1424	BLOCKED-RUN	-	app/scripts/offline-walk.mjs:1	Harness-only cherry-pick log; walkpick.mjs absent here, nothing to code; proves W03 table pick
+REQ-1426	BLOCKED-RUN	-	app/scripts/premerge-check.sh:1	Row records a past merge commit 22b3898d0; no code change satisfies it
+REQ-1427	BLOCKED-RUN	-	app/agent/tests/test_req1427_formula_and_decimal_failures.py:1	Already DONE with fix and test; governor reporting ask, no code remains
+REQ-1430	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:21	Failing npm step not named in row; no failure log to fix; run proves it
+REQ-1433	BLOCKED-RUN	-	app/scripts/live_walk:1	Row is a finished walk result; no code change can satisfy it
+REQ-1435	BLOCKED-RUN	-	app/scripts/live_walk:1	Row waits on Discover runs ending; rerun of walk only, no code
