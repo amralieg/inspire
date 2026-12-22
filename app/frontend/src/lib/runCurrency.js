@@ -14,3 +14,4 @@ export function runCurrencyOf(sessionId, saved) {
   try { code = (sessionId && store()?.getItem(`${KEY}${sessionId}`)) || ''; } catch { /* blocked storage */ }
   return code || saved?.currency || DEFAULT_CURRENCY;
 }
+export const unitOf = (currency, runCode) => currency || runCode || DEFAULT_CURRENCY;

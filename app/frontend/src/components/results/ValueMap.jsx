@@ -6,6 +6,7 @@ import { axisTicks, bubbleRadius, estimateWidth, hitRadius, placeTags } from '..
 import { runValueTotal } from '../../lib/runValueTotal';
 import { docValuesOf } from '../../lib/docgen/docValues';
 import { stakeShort } from '../../lib/targetKpi';
+import { unitOf } from '../../lib/runCurrency';
 import { inspireScoreFromUc, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 
 // No chart palette in index.css, so the domains take a fixed ordered list of semantic tokens, each at least 3:1 on the surface in both themes.
@@ -16,7 +17,7 @@ const W_MAX = 900, L = 84, R = 24, T = 24, B = 56, FLOOR = 24;
 const money = (amount, currency) => stakeShort(amount, { kind: 'money', unit: currency || 'USD' });
 
 /** REQ-511: the value map. x = Inspire score, y = yearly value, size = yearly value, colour = domain. Plain SVG, no chart library. */
-export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValueRow }) {
+export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValueRow, runCurrency }) {
   const [hidden, setHidden] = useState(null);
   const [tip, setTip] = useState(null);
   const svgRef = useRef(null);
@@ -45,10 +46,10 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
       const amount = e && e.status !== 'none' && Number(e.amount) > 0 ? Number(e.amount) : null;
       const domain = uc._domain || 'Other';
       if (!names.includes(domain)) names.push(domain);
-      return { uc, id, no: displayId(String(uc?.No ?? id ?? '')), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc) ?? 0, amount, currency: e?.currency || 'USD', domain, yv: plot.yOf(facts[i]) };
+      return { uc, id, no: displayId(String(uc?.No ?? id ?? '')), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc) ?? 0, amount, currency: unitOf(e?.currency, runCurrency), domain, yv: plot.yOf(facts[i]) };
     });
     return { points: rows, domains: names, maxValue: Math.max(0, ...rows.map((r) => r.amount || 0)), plot };
-  }, [useCases, valueTotals]);
+  }, [useCases, valueTotals, runCurrency]);
 
   // REQ-812: x and y use the tier plot's normalisers (0..1 over the run's scores and values), so a bubble sits in the band of its own tier.
   const x = (s) => L + Math.min(1, Math.max(0, plot.nx(s))) * PLOT_W;
@@ -98,7 +99,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         <line x1={L} x2={L} y1={T} y2={H - B} stroke="var(--color-border-strong)" />
         {axisTicks(plot, PLOT_W).map((s) => <text key={s} x={x(s)} y={H - B + 32} fontSize="12" textAnchor="middle" fill={AXIS}>{s}</text>)}
         <text x={L + PLOT_W / 2} y={H - 6} fontSize="12" textAnchor="middle" fill={AXIS}>go/inspire score</text>
-        {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f)}</text>)}
+        {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f, unitOf('', runCurrency))}</text>)}
         <text transform={`translate(14 ${T + PLOT_H / 2}) rotate(-90)`} fontSize="12" textAnchor="middle" fill={AXIS}>Yearly value</text>
         {visible.map((p, i) => {
           const r = bubbleRadius(p.amount, maxValue); // drawn radius: area proportional to value; results#15 24 px hit area via the transparent circle

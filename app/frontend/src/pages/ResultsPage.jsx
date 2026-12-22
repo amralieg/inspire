@@ -2497,7 +2497,7 @@ export default function ResultsPage({
             {view === 'valuemap' && (
               <div {...resultsPanel('valuemap', view)} className="tab-panel-enter min-w-0 flex-1">
                 {builtUseCases.length > 0
-                  ? <ValueMap useCases={builtUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />
+                  ? <ValueMap useCases={builtUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} runCurrency={runCurrencyOf(selectedSessionId, null)} />
                   : <p data-value-map-empty="" className="text-sm text-text-secondary">No use cases to map yet.</p>}
               </div>
             )}
