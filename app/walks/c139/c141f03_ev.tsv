@@ -18,3 +18,4 @@ SELFCHECK D-1945 a,b,c,d=yes
 SELFCHECK D-2017 a,b,c,d=yes
 SELFCHECK D-C1 a,b,c,d=yes
 UNCODED D-1935 D-KEEP D-REDACT: no fail-first source diff found yet
+D-EXEC-5A	PRESENT	eac0c95301	app/agent/agent/dbx_inspire_ai_agent.ipynb:19952 (caller :19978)	app/agent/tests/unit/d_exec_5a_grant_scope_test.py	FAIL-BEFORE: mutated inspire_read_grants default per_schema=True -> 2 failed	PASS-AFTER: 2 passed	SELFCHECK D-EXEC-5A a,b,c,d=yes
