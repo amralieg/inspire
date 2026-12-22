@@ -89,3 +89,10 @@ def carry_over(builders):
         done = list(b.get("passed", []))
         out[plan["replace_with"]] = {"skip": done, "todo": [r for r in b.get("all", []) if r not in done]}
     return out
+
+
+def place_builders(loads, allowed, over, cap=2.0):
+    out = list(allowed)
+    if loads.get(over, 0) < cap:
+        out.append(over)
+    return out
