@@ -1,6 +1,6 @@
-REQ-1173	BLOCKED-RUN	none	app/frontend/src/pages/ImplementWizard.jsx:311	Walk-report log row; only a live walk proves it, no code change fits
-REQ-1176	BLOCKED-RUN	none	app/frontend/src/components/BuildNext.jsx:132	Report log row; word cut already on dev, rebase and merge are git steps
-REQ-1178	BLOCKED-RUN	none	app/frontend/src/components/BuildNext.jsx:20	Walk-report log row; only a live walk proves it, no code change fits
-REQ-1183	BLOCKED-RUN	none	app/frontend/src/components/ValueTotalsPanel.jsx:181	Walk-report log row; only a live walk proves it, no code change fits
-REQ-1187	BLOCKED-RUN	none	inspire_installer.py:1	Review row; fix already on dev, review recommends closing, no product change
-REQ-1188	BLOCKED-RUN	none	app/frontend/src/pages/ImplementWizard.jsx:117	Walk-report log row; only a live walk proves it, no code change fits
+D-EARLYWALK	CODED	47b693174	app/scripts/conduct_check.py:11	Flags a pre-release published before suites green and walk pass
+D-208	CODED	bdf149156	app/agent/agent/inspire_lib.py:15810	Plain-text chokepoint renames the older value term; source-scan test guards
+D-COPYNAME	CODED	656e993a9	app/backend/lib/sourceAccess.js:245	Copy refuses two picks that map to one table name
+D-TRI-1	CODED	47b693174	app/scripts/conduct_check.py:31	Flags triaged rows that return to BUILDING
+D-c20-01	BLOCKED-RUN	none	app/frontend/src/components/CalculateValueDialog.jsx:382	Later wizard redesign owns ramp, cost and Save pages; fold needs live walk
+REQ-0807	CODED	47b693174	app/scripts/conduct_check.py:20	Flags a beat missing sessions or ETA
