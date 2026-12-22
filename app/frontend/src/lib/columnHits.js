@@ -37,6 +37,7 @@ export function hitRowsOf(allRows, q) {
 // The text a person reads is `${head}.${table}.${column}`.
 export const prefixOf = (table) => table.split('.').slice(0, -1).join('.');
 export const COLLAPSED_HEAD = '<..>';
+export const dottedName = (table, column, collapsed) => { const { head, table: short } = nameParts(table, column, collapsed); return `${head}.${short}.${column}`; };
 export function nameParts(table, column, collapsed) {
   return { head: collapsed ? COLLAPSED_HEAD : prefixOf(table), table: table.split('.').pop(), column };
 }

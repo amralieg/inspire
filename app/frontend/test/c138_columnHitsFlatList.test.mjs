@@ -65,3 +65,9 @@ test('REQ-379: segment* matches names starting with it, *segment names ending wi
   assert.deepEqual(names('*segment*'), ['customer_segment', 'my_segment_id', 'segment', 'segment_code']);
   assert.deepEqual(names('segment'), ['customer_segment', 'my_segment_id', 'segment', 'segment_code']);
 });
+
+import * as H385 from '../src/lib/columnHits.js';
+test('REQ-385: a row reads <..>.table.column collapsed and catalog.schema.table.column expanded', () => {
+  assert.equal(H385.dottedName('c.s.orders', 'segment', true), '<..>.orders.segment');
+  assert.equal(H385.dottedName('c.s.orders', 'segment', false), 'c.s.orders.segment');
+});
