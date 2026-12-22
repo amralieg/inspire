@@ -68,3 +68,9 @@ REQ-666	CODED	3fb72638b00ff125b8ef76dc18eb445e91a293d8	app/frontend/src/lib/docg
 REQ-667	CODED	e1a5f2b233cc8171af42c83e14fd6ef7ab58f620	app/frontend/src/lib/docgen/agentPdf.js:755	Executive summary built as four headed parts on one page
 REQ-669	CODED	2a17eb55fa18ecc0b21d43f00a8d7bb083d5f1b5	app/backend/lib/inspireImplement.js:3440	Build copies readable sample tables itself, no copy step for the person
 REQ-670	CODED	f13f73c8478f0ae48f83e45c13662ad1ae178b10	app/frontend/src/pages/ImplementWizard.jsx:3553	Implement data step shows source tables without the row-filter controls
+REQ-1265	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
+REQ-1278	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
+REQ-1290	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
+REQ-1295	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
+REQ-1298	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
+REQ-1302	BLOCKED-AMR	-	-	Builder status relay, no code site; Amr decides OUT
