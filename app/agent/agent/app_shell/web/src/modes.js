@@ -8,6 +8,9 @@ export const isQueue = (page) => !!page?.records && workOf(page) === WORK_QUEUE;
 export const SECTION_TITLES = { dashboard: 'Dashboard', inbox: 'Inbox', work: 'Work', plan: 'Plan', performance: 'Performance', runs: 'Runs', alerts: 'Alerts',
   impact: 'Impact', settings: 'Settings', agent: 'Agent' };
 
+export const AGENT_PAGE_SHOWN = false;
+export const shownSections = (sections) => sections.filter((s) => s !== 'agent' || AGENT_PAGE_SHOWN);
+
 export const MODES = Object.freeze({
   queue: Object.freeze({ id: 'queue', work: 'Work', performance: 'Performance', queue: true }),
   plan: Object.freeze({ id: 'plan', work: 'Plan', performance: 'Performance', queue: false }),
