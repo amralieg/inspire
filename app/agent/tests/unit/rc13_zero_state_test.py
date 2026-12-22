@@ -135,3 +135,18 @@ def test_a_run_with_one_table_and_no_scope_counts_that_table(tmp_path):
 def test_a_missing_count_is_none_and_never_a_false_number(tmp_path, summary):
     out = _zero_page_with_summary(tmp_path, summary)
     assert out["zero_state"] is not None and out["zero_state"]["rows_checked"] is None
+
+
+def test_d147_a_monitor_layout_with_nothing_flagged_keeps_its_charts_and_sets_no_zero_state(tmp_path):
+    base = _bar_page()
+    page = dict(base, layout="monitor_triage", charts=[dict(c, section="charts") for c in base["charts"]])
+    s, _ws = _shell(tmp_path, page, _zeros)
+    out = s.page_data({}, page["id"], {})
+    assert out["zero_state"] is None
+    assert set(out["charts"]) == {c["id"] for c in page["charts"]}
+
+
+def test_d147_a_decision_layout_with_nothing_flagged_still_sets_the_zero_state(tmp_path):
+    page = dict(_bar_page(), layout="decision_queue")
+    s, _ws = _shell(tmp_path, page, _zeros)
+    assert s.page_data({}, page["id"], {})["zero_state"] is not None

@@ -4788,7 +4788,7 @@ class Shell:
         shows one plain 'none found' panel in place of the flat charts. None when any drawn chart is not flat or the rule still finds exceptions.
         rows_checked is the count the latest run wrote for its scope (None when it wrote none), so the panel never shows a false number."""
         drawn = [item for item in page.get("charts") or [] if item["id"] in charts]
-        if not drawn or not all((not charts[item["id"]].get("rows") or flat_measures(item, charts[item["id"]]["rows"]))
+        if shell_sql.page_layout(page) == "monitor_triage" or not drawn or not all((not charts[item["id"]].get("rows") or flat_measures(item, charts[item["id"]]["rows"]))
                                 and self.rule_finds_nothing(page, item, ws, who, every_measure=True) for item in drawn):
             return None
         return {"charts": sorted(item["id"] for item in drawn), "rows_checked": checked}
