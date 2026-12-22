@@ -88,6 +88,12 @@ def sweep_coverage(data):
     return [f"sweep-missed {i}" for i in data["live"] if i not in seen]
 
 
+@rule("rollover")
+def forced_rollover(data):
+    return [f"rollover-no-successor {c['id']}" for c in data["coordinators"]
+            if c.get("hand_off_now") and not c.get("successor")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

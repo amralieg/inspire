@@ -97,3 +97,13 @@ class Sweep(unittest.TestCase):
     def test_keeps_full_sweep(self):
         d = {"live": ["s1"], "sweep": {"checked": ["s1", "x"]}}
         self.assertEqual(cc.RULES["sweep"](d), [])
+
+
+class Rollover(unittest.TestCase):
+    def test_flags_hand_off_without_successor(self):
+        d = {"coordinators": [{"id": "C70", "hand_off_now": True}]}
+        self.assertEqual(cc.RULES["rollover"](d), ["rollover-no-successor C70"])
+
+    def test_keeps_successor_or_no_signal(self):
+        d = {"coordinators": [{"id": "C70", "hand_off_now": True, "successor": "C71"}, {"id": "C72"}]}
+        self.assertEqual(cc.RULES["rollover"](d), [])
