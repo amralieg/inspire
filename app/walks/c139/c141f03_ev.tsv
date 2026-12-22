@@ -19,3 +19,4 @@ SELFCHECK D-2017 a,b,c,d=yes
 SELFCHECK D-C1 a,b,c,d=yes
 UNCODED D-1935 D-KEEP D-REDACT: no fail-first source diff found yet
 D-EXEC-5A	PRESENT	eac0c95301	app/agent/agent/dbx_inspire_ai_agent.ipynb:19952 (caller :19978)	app/agent/tests/unit/d_exec_5a_grant_scope_test.py	FAIL-BEFORE: mutated inspire_read_grants default per_schema=True -> 2 failed	PASS-AFTER: 2 passed	SELFCHECK D-EXEC-5A a,b,c,d=yes
+REQ-012	PRESENT	3aacebd66d	app/agent/agent/app_shell/server/shell_sql.py:1303 (callers shell_sql.py:1339, shell_agent.py:1152)	app/agent/tests/unit/c139g17_req012_test.py	FAIL-BEFORE: 3 planted mutations of list_column_filters (grouping dropped) caught by must-fail case	PASS-AFTER: 4 passed	SELFCHECK REQ-012 a,b,c,d=yes
