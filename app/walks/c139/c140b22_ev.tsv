@@ -1,6 +1,6 @@
-REQ-1065	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1387	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
-REQ-1066	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1388	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
-REQ-1070	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1392	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
-REQ-1071	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1393	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
-REQ-1072	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1394	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
-REQ-1073	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1395	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
+REQ-1545	BLOCKED-AMR	614c0abe5	app/docs/requirements/ledger.md:1832	Owner must finish the cut-off sentence; amr-asks item 3
+REQ-1546	CODED	714c6b914	app/frontend/src/components/monitor/MonitorHero.jsx:20	Monitor actions render as visible buttons, no More menu; pre-existing commit
+REQ-1547	CODED	2998743025	app/agent/agent/inspire_lib.py:42062	Strict dedupe above 100 use cases; pre-existing commit, test_req1547 exists
+REQ-1548	CODED	2998743025	app/agent/agent/inspire_lib.py:43546	Strict score cut above threshold, user count wins; pre-existing commit
+REQ-1549	CODED	2998743025	app/agent/agent/inspire_lib.py:42125	Strict flag passed to filter steps for large portfolios; pre-existing commit
+REQ-1550	CODED	fd386302c	app/frontend/src/components/results/RunHeader.jsx:79	Use Cases and Overview tabs render in run header row; pre-existing commit
