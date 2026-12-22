@@ -3358,6 +3358,7 @@ function accessPlan(name, rows, principal = '', options = {}) {
   const holders = new Set([IMPLEMENT_ALL_USERS, ...(who ? [who.toLowerCase()] : [])]);
   // REQ-301: the person is also known by her identity id (SCIM): Unity Catalog reports an owner by that id, not by the email.
   const ownIds = new Set([who, ...(options.aliases || [])].map((v) => str(v).trim().toLowerCase()).filter(Boolean));
+  const selfCheck = !!who && me.toLowerCase() === who.toLowerCase();
   const tableExists = facts.some((f) => f.level === 'table' && f.privilege === 'OWNER');
   const createsSchema = options.createsSchema === true && schemaNotCreated(list);
   const refused = new Set(options.refused || []);
@@ -3366,7 +3367,7 @@ function accessPlan(name, rows, principal = '', options = {}) {
     const owns = !!who && facts.some((f) => f.level === level && f.privilege === 'OWNER' && ownIds.has(f.principal.toLowerCase()));
     const covers = [privilege, ...(IMPLEMENT_NOT_IN_ALL_PRIVILEGES.includes(privilege) ? [] : ['ALL PRIVILEGES'])];
     const granted = facts.some((f) => levels.includes(f.level) && covers.includes(f.privilege)
-      && holders.has(f.principal.toLowerCase()));
+      && (holders.has(f.principal.toLowerCase()) || ownIds.has(f.principal.toLowerCase()) || (f.mine && selfCheck)));
     // A refused need (the live check said no) is never treated as held, whatever the grant facts say.
     if (!refused.has(privilege) && (owns || granted)) continue;
     const manages = facts.some((f) => f.mine && levels.includes(f.level) && ['OWNER', 'MANAGE'].includes(f.privilege));
