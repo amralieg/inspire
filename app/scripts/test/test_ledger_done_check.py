@@ -23,3 +23,12 @@ class WalkViewports(unittest.TestCase):
 | REQ-7 | x | no walk claimed | DONE |
 """)
         self.assertEqual(walk_viewport_violations(rows), ["REQ-5: live walk without both viewports 1440x900 and 1280x800"])
+
+
+class BareDone(unittest.TestCase):
+    def test_a_done_row_whose_evidence_is_only_the_word_done_is_flagged(self):
+        from ledger_done_check import bare_done_violations
+        rows = parse_rows("""| REQ-8 | relay | DONE | Done | note |
+| REQ-9 | relay fixed on dev 7641c6359 | DONE | Done | note |
+""")
+        self.assertEqual(bare_done_violations(rows), ["REQ-8: DONE with no SHA, test or walk"])

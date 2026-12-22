@@ -36,6 +36,15 @@ def walk_viewport_violations(rows):
     return out
 
 
+def bare_done_violations(rows):
+    out = []
+    for rid, row in sorted(rows.items()):
+        cells = [c.strip() for c in row["text"].split("|")]
+        if row["state"] == "DONE" and not re.search(r"[0-9a-f]{7,40}|walk|test|duplicate|superseded", row["text"], re.I) and "Done" in cells:
+            out.append(f"{rid}: DONE with no SHA, test or walk")
+    return out
+
+
 if __name__ == "__main__":
     found = duplicate_violations(parse_rows(open(sys.argv[1]).read()))
     print("\n".join(found))
