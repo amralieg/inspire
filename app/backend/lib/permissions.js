@@ -4,12 +4,14 @@ const { IMPLEMENT_READ_NEEDS, IMPLEMENT_SOURCE_NEEDS } = require('./implementNee
 // SEC-01 (W3): every dialog payload passes here and keeps its statements as given: read grants stay table-level, never widened to the schema
 // or catalog (this reverses REQ-408). `wholeCatalogs` and `exact` are kept as accepted, ignored options for existing callers.
 function permissionRequired({ statements, instructions, steps, principal = '', why = '', wholeCatalogs = [], exact = false } = {}) {
-  const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
+  const groupGrantee = (name) => String(name || '').replace(/`/g, '').trim().toLowerCase() === 'admins';
+  const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim())
+    .filter((s) => s && !groupGrantee((s.match(/\bTO\s+(`[^`]*`|\S+)\s*;?$/i) || [])[1]));
   const list = [...new Set(named)];
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;
-  const who = String(principal || '');
+  const who = groupGrantee(principal) ? '' : String(principal || '');
   const app = String(process.env.DATABRICKS_APP_NAME || '').trim();
   const appName = who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the Inspire App (${app})` } : {};
   return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...appName };
