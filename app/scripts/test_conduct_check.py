@@ -41,3 +41,10 @@ def test_queued_walk_without_result_flagged_req0870():
         {"kind": "walk_result", "id": "merge"},
     ]
     assert cc.walks_without_result(events) == ["ttfuc"]
+
+
+def test_walk_plan_over_cap_or_unspread_flagged_req0873():
+    walks = [{"kind": "walk", "id": str(i), "workspace": "w1"} for i in range(7)]
+    assert cc.walk_plan_violations(walks) == ["over_cap:7", "unspread:1"]
+    ok = [{"kind": "walk", "id": str(i), "workspace": f"w{i % 3}"} for i in range(6)]
+    assert cc.walk_plan_violations(ok) == []

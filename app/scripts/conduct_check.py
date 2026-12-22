@@ -42,7 +42,22 @@ def walks_without_result(events):
     return [e["id"] for e in events if e.get("kind") == "queued_walk" and e["id"] not in done]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result}
+MAX_WALKS = 6
+WORKSPACES = 3
+
+
+def walk_plan_violations(events):
+    walks = [e for e in events if e.get("kind") == "walk"]
+    found = []
+    if len(walks) > MAX_WALKS:
+        found.append(f"over_cap:{len(walks)}")
+    spread = len({w.get("workspace") for w in walks})
+    if walks and spread < min(WORKSPACES, len(walks)):
+        found.append(f"unspread:{spread}")
+    return found
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations}
 
 
 def main(path):
