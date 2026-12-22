@@ -140,3 +140,13 @@ class Handover1115(unittest.TestCase):
     def test_complete_passes(self):
         self.assertEqual(cc.handover_gaps({"go_ack": True, "counts_match": True, "old_crons_deleted": True}), [])
 
+
+
+class Stall1118(unittest.TestCase):
+    # REQ-1118: the stall check runs on its cadence.
+    def test_overdue_flagged(self):
+        self.assertTrue(cc.stallcheck_overdue(0, 45))
+
+    def test_on_cadence_passes(self):
+        self.assertFalse(cc.stallcheck_overdue(20, 45))
+

@@ -74,3 +74,7 @@ def stalled_unmessaged(builders, now_min, limit=20):
 def handover_gaps(h):
     return [k for k in ("go_ack", "counts_match", "old_crons_deleted") if not h.get(k)]
 
+
+def stallcheck_overdue(last_check_min, now_min, cadence=30):
+    return now_min - last_check_min > cadence
+
