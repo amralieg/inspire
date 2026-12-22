@@ -2844,12 +2844,18 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
   choices.push({ id: 'technique', label: 'Switch technique',
     detail: using ? `Ask Genie for a simpler method than ${using}.` : 'Ask Genie for a simpler analytical method.',
     seed: { text: `Use a simpler analytical technique than ${using || 'the current one'}, and keep the same result table and outputs.` } });
-  choices.push({ id: 'notebook', label: 'Build it without the App',
-    detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
-      : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
+  choices.push(notebookChoice(notebookUrl));
   choices.push({ id: 'ask', label: 'Ask Genie to fix it my way', detail: 'Tell Genie in your own words what to change, then rebuild.', seed: { text: '' } });
-  choices.push({ id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' });
+  choices.push(REPORT_CHOICE);
   return choices;
+}
+
+const REPORT_CHOICE = { id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' };
+
+function notebookChoice(notebookUrl) {
+  return { id: 'notebook', label: 'Build it without the App', url: notebookUrl,
+    detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
+      : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.' };
 }
 
 const NEVER_PICKED_UP_RE = /^the run building (v\d+) ended \([\s\S]+\) while \1 was still queued$/;
@@ -2862,11 +2868,7 @@ export function stoppedWords(stalled) {
 }
 
 export function stoppedChoices({ notebookUrl = '' } = {}) {
-  return [
-    { id: 'notebook', label: 'Build it without the App', url: notebookUrl,
-      detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
-        : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.' },
-  ];
+  return [notebookChoice(notebookUrl), REPORT_CHOICE];
 }
 
 export const DATA_STOP_HINT = 'Trying again stops on the same data. Change the ask in Add or change features, or the tables and columns in all settings, then rebuild.';
