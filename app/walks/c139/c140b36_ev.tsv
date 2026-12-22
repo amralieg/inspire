@@ -46,3 +46,15 @@ REQ-0929	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product co
 REQ-0937	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
 REQ-0938	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
 REQ-0928	CODED	c701cc50c	app/frontend/src/lib/runOutcome.js:100	figuresKeyOf re-keys the run-figures read on session state (used at MonitorPage.jsx:274) so a finished run never shows zero use cases; fix merged in 1aad6417b
+REQ-1301	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1303	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1307	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1310	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1314	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1316	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1321	BLOCKED-AMR	-	-	REFILL or heartbeat cron row; coordinator process with no product code; owner confirms it is closed as a process row
+REQ-1304	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
+REQ-1312	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
+REQ-1315	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
+REQ-1320	BLOCKED-AMR	-	-	builder-report relay row; coordinator process with no product code (the walked features have their own REQ rows); owner confirms it is closed as a process row
+REQ-1311	BLOCKED-AMR	-	-	ledger state is OPEN, not DONE: relay of a walk finding; the product defect is tracked as REQ-1234; owner decides whether this relay row closes with REQ-1234
