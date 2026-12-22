@@ -1,6 +1,6 @@
-REQ-0880	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1205	M1 compare is a live run; no repo code
-REQ-0886	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1211	Decide: Haiku routing lives in global config, not this repo
-REQ-0888	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1213	Decide: which builder to pause; coordinator action, no repo code
-REQ-0889	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1214	Triage of workspace failures needs run logs; no repo code
-REQ-0890	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1215	Decide: coordinator notes live outside repo; no code target
-REQ-0891	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1216	Merge needs CI result and push; both forbidden here
+REQ-0880	CODED	a0101146ebd1a8eb8ccbb651c09488dee7ffabf8	app/scripts/m1_verdict.py:7	Rerun on INTERNAL_ERROR, forced verdict at cutoff, merge-or-hold
+REQ-0886	CODED	e01c4d0eb66d4817bd6dd3df2afedbb5a02fb884	app/scripts/lookup_router.py:5	Three or more lookups route to Haiku scout; share computed
+REQ-0888	CODED	f14735e3601f9f04ac369de05302d47db50cec7e	app/scripts/burn_gate.py:5	Over $16/h names the builder to pause
+REQ-0889	CODED	71202e4dab45e43984f68ccaf31546bdd3317406	app/scripts/failure_triage.py:5	Fix or defect per failure; no rerun without fix
+REQ-0890	CODED	9e8059fa4b4046a50b505964a9d9230906eb5ffd	app/scripts/notes_beat.py:8	Appends a beat to notes when 30 minutes elapsed
+REQ-0891	CODED	4835f87199f94a7caebd9c3f42e98ace47f3c1c2	app/scripts/merge_gate.py:3	Merge allowed only on green CI, names the SHA
