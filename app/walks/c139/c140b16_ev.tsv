@@ -103,3 +103,9 @@ REQ-513	BLOCKED-AMR	-	app/docs/requirements/ledger.md:853	current Start page kep
 REQ-514	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:41	Server-side App enforcement breaks decided dashboard-only fixtures; owner retires them.
 REQ-635	CODED	5b1f58a7256299a08ea613350d1468aab87024b2	app/frontend/package.json:8	prebuild step regenerates notices on every build.
 REQ-636	BLOCKED-RUN	-	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:152	catalog grouping coded and tested; needs live walk only.
+REQ-1176	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:1	page copy trim merged earlier; needs CI plus live walk only.
+REQ-1178	BLOCKED-RUN	-	app/frontend/src/components/ValueEstimateLine.jsx:1	value estimate coded on dev; needs CI and both-viewport walk.
+REQ-1183	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:1	scratch install and walk of coded rows; no source owed.
+REQ-1187	BLOCKED-RUN	-	app/installer/inspire_setup.py:3067	fix c9f1706a9 already on dev; needs setup CI before closing.
+REQ-1188	BLOCKED-RUN	-	app/scripts/live_walk/journey.mjs:1	scratch install and MVP layout walk; no source owed.
+REQ-1191	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1518	brief-rule process line, no source; owner marks OUT.
