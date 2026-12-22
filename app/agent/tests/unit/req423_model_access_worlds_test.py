@@ -59,3 +59,14 @@ def test_the_notebook_roster_blocks_or_calls_the_name_the_fixture_expects(fresh_
     assert blocked == world["expected"]["blocked"], (world["id"], fresh_ns["no_usable_model_message"]())
     assert fresh_ns["confirmed_roster_callable"]() == world["expected"]["callable"], world["id"]
     assert log.matching("[LLM_ENDPOINT_CALLABLE] the run calls", "INFO"), world["id"]
+
+
+@pytest.mark.parametrize("world", [w for w in WORLDS if w["expected"]["blocked"]], ids=[w["id"] for w in WORLDS if w["expected"]["blocked"]])
+def test_D_MATRIX_1A_the_notebook_stop_prints_the_admin_steps_the_fixture_expects(fresh_ns, world):
+    spark, log = world_spark(world), RecordingLogger()
+    client = WorldWorkspace(world)
+    with patch("databricks.sdk.WorkspaceClient", lambda *a, **k: client):
+        fresh_ns["_apply_auto_detected_endpoints"](log, spark_session=spark)
+    message = fresh_ns["no_usable_model_message"]()
+    for step in world["expected"]["steps"]:
+        assert step.replace("<principal>", "this run's identity") in message, (world["id"], step, message)
