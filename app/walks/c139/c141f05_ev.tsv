@@ -27,3 +27,4 @@ REQ-090	BLOCKED	913b312278	-	-	-	-	SUPERSEDED by REQ-142 (ledger: schedule lives
 REQ-0978	BLOCKED	d123f6dcd8	-	-	-	-	coordinator process row (SELFWAKE sweep of live builders), no product code or test to build, ledger state DONE; SELFCHECK REQ-0978 a,b,c,d=no
 REQ-1023	BLOCKED	ba12305c7e	-	-	-	-	coordinator process row (SELFWAKE scout sweep of live builders), no product code or test to build, ledger state DONE; SELFCHECK REQ-1023 a,b,c,d=no
 REQ-1055	BLOCKED	62c3449da3	-	-	-	-	governance heartbeat instruction (next beat by 19:15Z), no product code or test to build, ledger state DONE; SELFCHECK REQ-1055 a,b,c,d=no
+REQ-1059	BLOCKED	9646be52be	-	-	-	-	governor merge instruction (merge py7env, quote ls-remote SHA), ledger says merged to dev 971037cca; a merge into dev needs push, which this brief forbids; no product code or test; SELFCHECK REQ-1059 a,b,c,d=no
