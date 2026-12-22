@@ -1,12 +1,12 @@
-REQ-478	BLOCKED-RUN	-	app/backend/lib/inspireImplement.js:3875	Schema rights code exists; AMBER raw identity needs live Build walk
-REQ-487	BLOCKED-RUN	-	app/frontend/src/components/ValueTotalsPanel.jsx:164	Panel already shows total only, no per-run table; needs live walk
-REQ-493	BLOCKED-RUN	-	app/frontend/src/components/valueWizard/StepFactors.jsx:4	Factors step exists for revenue only; needs live walk
-REQ-494	BLOCKED-RUN	-	app/frontend/src/components/valueWizard/StepFactors.jsx:4	Factor count fix on dev with test; needs live walk
-REQ-486	BLOCKED-RUN	-	app/frontend/src/lib/implementControl.js:294	Starting cover holds until Build page loads; walked, no gap
-REQ-499	BLOCKED-RUN	-	app/docs/requirements/ledger.md:831	Release tag and push are git actions, not source code
-REQ-500	BLOCKED-RUN	-	app/docs/requirements/ledger.md:832	Release notes body is a release artifact; no repo source
-REQ-501	BLOCKED-RUN	-	app/docs/requirements/ledger.md:833	Asks whether v1.6.0 installs; only a live install proves it
-REQ-502	BLOCKED-RUN	-	app/installer/inspire_setup.py:2711	Installer already grants users CAN_USE; needs live install
-REQ-503	BLOCKED-RUN	-	app/frontend/src/lib/valueWizard.js:163	Generate docs wizard exists; walked at both viewports
-REQ-504	BLOCKED-RUN	-	app/scripts/live_walk/walkc104w38.mjs:13	Results tabs exist; walked at both viewports
-REQ-505	BLOCKED-RUN	-	app/scripts/live_walk/walk505.mjs:5	Run value red boxes exist; walked at both viewports
+REQ-1285	BLOCKED-RUN	-	app/backend/server.js:2406	run/check route builds permissions answer; walked rc.8 PASS, no gap found
+REQ-1293	BLOCKED-RUN	-	app/backend/server.js:3671	run-figures route exists; ledger shows walked PASS, no gap found
+REQ-1299	BLOCKED-RUN	-	app/backend/server.js:2406	Same run/check fix as REQ-1285; walked PASS
+REQ-1374	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1704	Ledger shows DONE with walk evidence; no code gap found
+REQ-1375	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1705	Cause was walk SP grants; no code change can satisfy
+REQ-1383	BLOCKED-RUN	-	app/backend/server.js:1	domains/propose 502 needs a live Discover run to reproduce
+REQ-1388	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:385	Aside pointer fix landed; ledger shows live walk PASS
+REQ-1389	BLOCKED-RUN	-	app/backend/server.js:3671	Cold-load timing needs live profiling; no code cause found offline
+REQ-1394	BLOCKED-RUN	-	app/agent/tests/unit/r48_set_aside_test.py:1	Fix on dev eed1aafeb6 with 171 passed; no gap found
+REQ-1396	BLOCKED-RUN	-	app/dbx_generate_demo_data.py:1351	List content already joined before strip; walked PASS
+REQ-1399	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1729	Failure was walk harness fixtures; no product code change
+REQ-1400	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1730	Superseded by REQ-1407; walk fixture work only
