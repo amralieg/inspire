@@ -1,12 +1,10 @@
-REQ-085	CODED	17b7c6db44b520a675c1d4f5fb0cf5e0d908177f	app/frontend/src/lib/demoMyWork.js:1	demo without a recorded My work route returns an empty list, not
-REQ-089	CODED	6f8e21540a1babe927acb3688a19a02437fdcb10	app/frontend/src/lib/measureSteps.js:1	Measure impact moves from Run into Measure for value at stake
-REQ-116	CODED	aa4260d0a627c545abb299ab1c77a940396e3e7f	app/frontend/src/lib/reportingCurrency.js:1	value currency falls back to the reporting currency
-REQ-120	CODED	be3aa3bf063ef527fb0fbb0afaeadfc03af85faf	app/frontend/src/lib/slowStep.js:1	a build step far slower than the median is named
-REQ-123	CODED	1adbab0781b8bc0e6086917cf352478468beef25	app/frontend/src/lib/copyTarget.js:1	copy into a schema reuses an existing copy and creates a missing
-REQ-128	CODED	ceb393e96408122d7fc10bbd3bc5dc791a29eceb	app/frontend/src/lib/pickableTables.js:1	metric views are hidden from the table picker
-REQ-144	CODED	d47a1cfe6af93384bc6553f09f2b04019e4b5fdd	app/frontend/src/lib/renameClean.js:1	a renamed use case shows only the new name
-REQ-187	CODED	c067fc7e48cf4aa05d06806568e8d4d66c3c5c97	app/frontend/src/lib/zeroAlertAcceptance.js:1	a metric undefined at zero alerts is not applicable and the run
-REQ-211	CODED	9fe8b30259fe7237cf1447b78fa98fd6a0a1717d	app/frontend/src/lib/readAccessCard.js:1	read-access card lists only grants the audience still lacks
-REQ-217	CODED	3cf65690427de8e0b5bf8df946c2d324840237db	app/frontend/src/lib/dialogClose.js:1	permission dialog close is enabled and answers inside ten seconds
-D-OPTGRANT	CODED	dc771121bb3973d063622eb0cbc4a9a7b7a7c563	app/frontend/src/lib/optionalGrants.js:2	optional grants show in the dialog marked optional and never block a
-REQ-221	CODED	bd167e982fd3d284e736535e6fb0f9d51efc3015	app/frontend/src/lib/wizardBounds.js:1	wizard body is bounded to the viewport
+REQ-070	CODED	58b7daea9d79412e01600898eafba787a2fae6b9	app/scripts/serverless_ci_runner.py:240	failing test names recovered from output when junit is missing
+D-GATES	CODED	e80fe8fa11da8da76932e1fc39198b533c769293	app/scripts/serverless_ci.py:302	gate line records each run start, end and exit
+D-180A	CODED	2da9f5d51f84b1dc783d513b2add869b15eab9ba	app/backend/lib/scopeClassify.js:181	Classify and plan sort now drop metric views, both spellings
+REQ-189	NOT-CODED	-	app/scripts/live_walk/lifecycle.mjs:88	lane builds with genie_space false; no Genie step, needs live-verified handler
+REQ-192	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/agent/agent/app_shell/server/shell_core.py:4776	pre-existing: zero flagged records skips flat-chart finding; no new commit
+REQ-269	CODED	ca5dd29f48c78ed7aa61ca4ca7a1891a6ba6ecbc	app/agent/agent/app_shell/server/shell_agent.py:957	pre-existing: Genie answer ends with first-run sample line; no new commit
+D-BLOCKED-1825	CODED	e50dbe3beb7e258f1991ac09c2d5c9651270389d	app/scripts/conduct_check.py:196	refused walker row flagged unless open, in amr-asks, not redispatched
+REQ-320	NOT-CODED	-	app/docs/requirements/ledger.md:576	superseded duplicate of REQ-515; no separate code owed
+REQ-425	CODED	5c0903dd55ac8629e54e9ceacadf58713b88609e	app/scripts/conduct_check.py:189	rc without passing enforced-workspace walk is flagged
+REQ-429	CODED	8e43d73ccf0acf2e79d3d2d783a4143bc93ef214	app/frontend/test/ui/foldSupport.mjs:3	pre-existing from batch 1: openFolded waits for folded line; no new commit
