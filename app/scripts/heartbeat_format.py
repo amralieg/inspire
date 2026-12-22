@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""REQ-702 / REQ-750: check a heartbeat or status reply to the owner.
+
+Rules (owner's words): every ETA is a UTC clock time ("ETA DONE 18:40Z"), with the previous time and the reason when it moved; never "120m";
+never "ETA unknown". The reply has a "Yet to come" row listing each unfinished feature or bug with a planned UTC time and the planned live run time.
+Usage: python3 scripts/heartbeat_format.py REPLY.md   (exit 1 and one problem per line when the reply breaks a rule)
+"""
+import re
+import sys
+
+CLOCK = r"\d{1,2}:\d{2}Z"
+ETA = re.compile(r"\bETA\b[^|\n]*", re.I)
+MINUTES = re.compile(r"\b\d+\s*(?:m|min|mins|minutes|h|hrs?|hours)\b|<minutes", re.I)
+UNKNOWN = re.compile(r"\bunknown\b", re.I)
+MOVED = re.compile(r"\b(moved|was|previous|prev)\b", re.I)
+
+
+def eta_problems(text):
+    """Problems with every ETA mention in `text` (a line may hold one)."""
+    out = []
+    for line in text.splitlines():
+        for m in ETA.finditer(line):
+            seg = m.group(0)
+            if UNKNOWN.search(seg):
+                out.append(f"ETA unknown: {seg.strip()}")
+            elif MINUTES.search(seg):
+                out.append(f"ETA in a duration, not a UTC clock time: {seg.strip()}")
+            elif not re.search(CLOCK, seg):
+                out.append(f"ETA without a UTC clock time: {seg.strip()}")
+            elif len(re.findall(CLOCK, seg)) > 1 and not MOVED.search(seg):
+                out.append(f"ETA moved without the reason: {seg.strip()}")
+    return out
+
+
+def check_reply(text):
+    """All problems with a heartbeat reply: the ETA rules plus a 'Yet to come' row that carries a UTC time."""
+    out = eta_problems(text)
+    rows = [l for l in text.splitlines() if re.search(r"yet to come", l, re.I)]
+    if not rows:
+        out.append("no 'Yet to come' row")
+    elif not any(re.search(CLOCK, l) for l in rows):
+        out.append("'Yet to come' row has no planned UTC time")
+    return out
+
+
+def main(argv):
+    if len(argv) != 1:
+        print(__doc__)
+        return 2
+    problems = check_reply(open(argv[0], encoding="utf-8").read())
+    print("\n".join(problems))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
