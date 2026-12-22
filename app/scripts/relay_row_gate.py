@@ -119,6 +119,12 @@ def next_beat_done_unproven(r):
     return ('next beat' in r['title']) and unproven(r)
 
 
+@rule("REQ-1056")
+def selfwake2_done_unproven(r):
+    """a closed sweep row carries the commit that acted on it"""
+    return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
