@@ -32,10 +32,19 @@ def triage_violations(ledger_text):
     return out
 
 
+def gap_violations(ledger_text):
+    out = []
+    for m in re.finditer(r"^\| ((?:REQ|D)-[\w-]+) \|.*$", ledger_text, re.M):
+        row = m.group(0)
+        if re.search(r"\bOUT \((?:[\w-]+ )?triage", row) and not re.search(r"Amr decision", row):
+            out.append(f"D-GAP-1: {m.group(1)} was set OUT by triage with no Amr decision")
+    return out
+
+
 def main(argv):
     kind, path = argv[1], argv[2]
     body = open(path, encoding="utf-8").read()
-    found = {"prerelease": lambda b: prerelease_violations(json.loads(b)), "beat": beat_violations, "ledger": triage_violations}[kind](body)
+    found = {"prerelease": lambda b: prerelease_violations(json.loads(b)), "beat": beat_violations, "ledger": triage_violations, "gap": gap_violations}[kind](body)
     print("\n".join(found))
     return 1 if found else 0
 
