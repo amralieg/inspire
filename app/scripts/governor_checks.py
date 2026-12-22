@@ -69,6 +69,12 @@ def blocked_relay(report, blocker):
     return {"close": True, "redispatch_without": blocker if blocker.lower() in report.lower() else ""}
 
 
+def waiting_followups(report):
+    if "WAITING" not in report:
+        return []
+    return ["record", "close"] + [f"follow up {m}" for m in re.findall(r"\bR\d+\b", report)]
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
