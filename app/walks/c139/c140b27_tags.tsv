@@ -1,0 +1,21 @@
+D-REL-1	CODED	8e230fb2a	app/agent/release/rc_release.py:176	prune_candidates lists releases beyond the newest 5, deletes nothing
+D-SL-9A	CODED	0f5884c5d	app/backend/lib/sourceAccess.js:217	dialog rows list only grants the App lacks
+D-SL-10B	CODED	45f8052bc	app/backend/lib/sourceAccess.js:187	Discover and build reads use the App token
+D-SL-13	CODED	a74957e6c	app/backend/lib/spCatalogs.js:39	catalogs come from the service principal effective permissions
+D-SL-11	BLOCKED-AMR	2e9804aca	app/frontend/src/lib/implementWizard.js:224	owner must choose the app access default: user (REQ-599, pinned by decided req599AppAccessDefault.ui.test.mjs) or service principal
+D-SL-14	BLOCKED-AMR	a0702cbcb	app/backend/lib/hostedRun.js:27	owner must decide which identity a hosted page reads as; App-only means dropping HOSTED_FORWARD_HEADERS, which breaks the decided hostedRun.test.js header assertion
+REQ-0944	CODED	ed5020592	app/scripts/premerge-check.sh:6	root guard test repoRoot.test.js blocks a tracked reports/ folder; reports/ removed
+REQ-1108	CODED	1b7fcfdbd	app/installer/inspire_setup.py:1383	COMPUTE_WAIT_MINUTES = 30 replaces the 5 minute wait
+REQ-0940	OPEN	-	-	deadline order to start a 1280x800 rerun; no code change is named, needs a Databricks run and a walk, no code line to prove, coordinator must close or reword the row
+REQ-0943	OPEN	-	-	deadline order to merge generated labels after a clean K07 run; no code change is named and no code line to prove, coordinator must close or reword the row
+REQ-0952	BLOCKED-AMR	-	-	owner must decide whether REQ-425 and REQ-608 R03 due-date order stands or is superseded
+REQ-0954	OPEN	-	-	staffing order to keep 6 builders busy; no code change is named, coordinator must close or reword the row
+REQ-0958	OPEN	-	-	due-date order for REQ-425, REQ-800 and REQ-608 R03; no code change is named, work lives in those rows, coordinator must close or reword the row
+REQ-1343	OPEN	-	-	relay to run serverless CI on a fix branch; no code change is named and no code line to prove, coordinator must close or reword the row
+REQ-1345	OPEN	-	-	relay to watch reruns and re-dispatch; no code change is named, coordinator must close or reword the row
+REQ-1359	OPEN	-	-	relay to continue the REQ-070 R04 laptop walk and cleanup; no code change is named and no code line to prove, coordinator must close or reword the row
+REQ-1100	OPEN	-	-	walk report relay about noeffect reruns; no code change is named and no code line to prove, coordinator must close or reword the row
+REQ-1112	OPEN	-	app/inspire_lib.py:39877	first-batch size, parallel profiling and parallel business context change _collect_discovery_evidence and _run_core in app/inspire_lib.py, needs a TTFUC benchmark run to accept
+REQ-0916	OPEN	-	-	self-wake sweep order; no code change is named, coordinator must close or reword the row
+REQ-0917	OPEN	-	-	self-wake sweep order; no code change is named, coordinator must close or reword the row
+REQ-1059	OPEN	-	-	order to merge py7env 5605a4c30 (a test-only commit, already on dev); no code change is named, coordinator must close the row
