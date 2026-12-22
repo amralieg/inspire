@@ -29,6 +29,8 @@ def violations(text):
         for b in filter(None, f.get("stalled", "").split(",")):
             if b not in acted:
                 found.append((n, f"stalled builder {b} not acted on"))
+        if f.get("model") != "haiku":
+            found.append((n, f"sweep model {f.get('model', 'none')}, needs haiku"))
         if f.get("paused") != "no":
             found.append((n, "sweep paused or stopped work"))
     for (_, a, _), (n, b, _) in zip(sweeps, sweeps[1:]):

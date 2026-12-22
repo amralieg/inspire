@@ -53,6 +53,9 @@ class Selfwake(unittest.TestCase):
         self.ok(sweep("17:40Z") + sweep("17:50Z"))
         self.bad(sweep("17:40Z") + sweep("18:00Z"), "20 min since the previous sweep")
 
+    def test_haiku_scout(self):
+        self.bad(sweep(model="opus"), "needs haiku")
+
 
 if __name__ == "__main__":
     unittest.main()
