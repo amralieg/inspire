@@ -57580,6 +57580,8 @@ Only include entries for subdomains that need renaming. Start your response with
             self.logger.info(f"[SIGNAL-COLUMN FIRED] {inspire_plural(len(gaps), 'table')} with high-signal columns that no use "
                              f"case names; one targeted retry each: "
                              + "; ".join(f"{t} ({', '.join(c)})" for t, c in sorted(gaps.items())[:10]))
+        else:
+            self.logger.info(f"[SIGNAL-COLUMN] {inspire_plural(len(by_table), 'table')} checked, no high-signal column left unnamed")
         return set(gaps)
 
     def _record_table_coverage(self, business_details, use_cases, reference_details=(), technical_details=()) -> dict:
