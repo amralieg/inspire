@@ -1,12 +1,12 @@
-REQ-190	CODED	fec2caf7125d3541f55991bd5568954527978689	app/agent/agent/app_shell/server/shell_agent.py:2086	scoped answer that says unrelated is re-asked once with scope note
-REQ-197	CODED	a1660a4791f0f0d489fc67da2de7fc3b8f7722a8	app/agent/agent/inspire_lib.py:71724	each saved live view restored individually, failures reported
-REQ-202	CODED	f03c3d3d1edaacca6778653708d6aa1ad7994e53	app/agent/agent/inspire_lib.py:71716	unpublished build view dropped so live Apps never read candidate
-REQ-215	CODED	3494b83428218e8eab5aefd5416b4739e90f649e	app/agent/agent/app_shell/server/shell_agent.py:689	spelled-out window numbers parsed like digits
-REQ-317	CODED	1541d3a40412136e8c3cbb09705fe55d677198a5	app/scripts/serverless_ci_runner.py:339	runner names uninstalled imports before suite runs
-REQ-321	CODED	a413b9d3c85d9fbd3073dbe6abb539be9fc8a690	app/scripts/serverless_ci.py:334	partial gate prints PARTIAL and exits non-zero
-REQ-326	CODED	a0c8fbda659f864cb840d21fa6635760bb3d7688	app/agent/agent/inspire_lib.py:6177	busy-right-now text classed as throttle error
-REQ-327	CODED	3dcb7c1c020acccc30325c59606eed00c0b5842a	app/agent/agent/app_shell/server/shell_core.py:4812	unreadable scope returns CHECK_FAILED, not a crash
-REQ-541	BLOCKED-RUN	none	app/agent/agent/app_shell/web/src/viz/Bridge.jsx:8	14 blocks and 10 motions already wired; only live walk missing
-REQ-543	CODED	2e882bbd8b6da04a4e2aec346ea10ffcbe210f6e	app/agent/agent/app_shell/web/src/Focus.jsx:70	help choice now trims Focus step text not only tour
-REQ-544	CODED	4250f40555496fe67972e29d55694bed13bec504	app/frontend/src/components/value/StepScope.jsx:53	All data card shows its data count
-REQ-545	BLOCKED-RUN	none	app/frontend/src/pages/ImplementPage.jsx:100	header actions row already left-aligned; only live walk missing
+REQ-1219	CODED	7bfaa0cc836eb1e35c718294a6cfd10a080f6378	app/scripts/coord_status.py:176	hand-off flag at 5 compactions or $300
+REQ-1220	CODED	8636a00a9274ceedb19af55d342f8b9fb4ad7efb	app/scripts/coord_status.py:180	rollover beat names successor, RECEIVED, GO
+REQ-1221	CODED	887d1fb4ac098b5bcaab481d119f6ac91d5cd731	app/scripts/coord_status.py:189	takeover must cover builders, watcher, queue, merge
+REQ-1247	CODED	ff4ed913dee8f6d4cf4f04273c2eed0e697f5393	app/scripts/coord_status.py:193	flags governance messages lacking a GO ACK
+REQ-1248	CODED	9fc4359692e961eb18928f03644db3fafac70591	app/scripts/coord_status.py:197	keeps live sessions, closes ones that cannot prove alive
+REQ-1251	CODED	6c209753fb549105321139e67a8dd9f266e94c66	app/scripts/coord_status.py:201	flags missed refill, beat, re-plan, reply deadlines
+REQ-1263	CODED	96c11ea48d86007c97184335c1042a8adb1be50f	app/scripts/coord_status.py:214	refill dispatches queued walks to target unless load over
+REQ-1266	CODED	d49d841faa61eeefa1e5ca2106e5376d1286f513	app/scripts/coord_status.py:220	queues reviewed builds for merge, holds dispatch on load
+REQ-1268	CODED	3cc059849972e4bc7aec1d1f2adb8fea06c1b8b9	app/scripts/coord_status.py:224	unchanged beat is one hold-dispatch line
+REQ-1271	CODED	e7e94d2881903bd3baf94c6cdcc85d7265734d66	app/scripts/coord_status.py:230	received handoff yields send GO, delete old crons
+REQ-1272	CODED	f720c2b4db71a146312e466e53aee62cbce541cb	app/scripts/coord_status.py:236	handover complete only after ACK, crons gone, takeover
+REQ-1273	CODED	60b7acd035cb4c2f0be44ddacc7e91bc7a15fffc	app/scripts/coord_status.py:240	WAITING reports relayed to current coordinator
