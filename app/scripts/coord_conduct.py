@@ -86,6 +86,7 @@ def audit(s):
     out = {}
     out["unacked_go"] = unacked_go(s.get("received", []), s.get("acked", []))
     out["ff_without_full_ci"] = ff_without_full_ci(s.get("ff_targets", []), s.get("full_ci_green", []))
+    out["unrelayed_waiting"] = unrelayed_waiting(s.get("waiting_reports", []), s.get("relayed", []))
     return {k: v for k, v in out.items() if v}
 
 
