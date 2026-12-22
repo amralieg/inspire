@@ -46,3 +46,11 @@ def due_status(due, now, state):
     if state == "DONE":
         return "DONE"
     return "OVERDUE" if now > due else "DUE"
+
+
+def refill_count(live, target=14):
+    return max(0, target - live)
+
+
+def stale_state_files(mtimes, now, max_age):
+    return sorted(p for p, t in mtimes.items() if now - t > max_age)
