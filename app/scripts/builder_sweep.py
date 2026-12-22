@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import os
 import subprocess
@@ -61,9 +62,19 @@ def report(rows, as_json=False):
     return "\n".join(f"{'live' if r['live'] else 'idle'}\t{r['branch']}\tdirty={r['dirty']}\tunpushed={r['unpushed']}\t{r['path']}" for r in rows)
 
 
+def render(rows, as_json=False, stalled_min=None):
+    if stalled_min is not None:
+        rows = stalled(rows, stalled_min * 60)
+    return report(rows, as_json)
+
+
 def main(argv):
-    args = [a for a in argv[1:] if a != "--json"]
-    print(report(sweep(args[0] if args else "."), "--json" in argv))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("repo", nargs="?", default=".")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--stalled", type=int, default=None)
+    a = ap.parse_args(argv[1:])
+    print(render(sweep(a.repo), a.json, a.stalled))
     return 0
 
 
