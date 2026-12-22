@@ -1,0 +1,1 @@
+export const aiIndicator = ({ inFlight, error }) => (error ? { show: true, tone: 'error', text: error } : inFlight > 0 ? { show: true, tone: 'busy', text: `${inFlight} AI call${inFlight === 1 ? '' : 's'} running` } : { show: false });
