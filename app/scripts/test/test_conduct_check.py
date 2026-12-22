@@ -262,6 +262,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-13T19:15Z', "kind": 'approval', "scope": 'local_merge'}, {"t": '2026-11-13T19:30Z', "kind": 'merge', "id": 'L5'}]
         self.assertEqual(C.violations(events, push_after_local_merge_ok=True), [])
 
+    def test_must_fail_REQ_194(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-194', "state": 'OUT', "reason": ' '}]
+        self.assertEqual(C.violations(events, triage_out_no_reason=True), ["REQ-194: moved OUT with no reason"])
+
+    def test_must_keep_REQ_194(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-194', "state": 'OUT', "reason": 'not a defect'}]
+        self.assertEqual(C.violations(events, triage_out_no_reason=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
