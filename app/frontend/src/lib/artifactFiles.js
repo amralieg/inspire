@@ -70,6 +70,9 @@ export function filesNewestFirst(files) {
 export const hasStrategyDocument = (files) => (Array.isArray(files) ? files : [])
   .some((f) => f && !f.is_directory && fileExtension(f) === 'pdf' && /strateg/i.test(String(f.name || '')));
 
+// True when any listed file is an Excel workbook.
+export const hasUseCaseWorkbook = (files) => (Array.isArray(files) ? files : []).some((f) => f && !f.is_directory && fileExtension(f) === 'xlsx');
+
 export async function fileProblemText(action, name, resp) {
   let why = resp ? `the workspace answered ${resp.status}` : 'the App did not answer';
   if (resp) {
