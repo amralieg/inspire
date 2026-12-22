@@ -1,6 +1,6 @@
-REQ-1045	CODED	e7c64e6503fe0b40af0d83fa23e4f85be3ce256c	app/scripts/governor_checks.py:15	feature rows turned DONE since deadline listed, named rows counted
-REQ-1047	CODED	539b7f6a3aea83365dc299796d3bb97df1babb70	app/scripts/governor_checks.py:38	beat flags builders that were live and then stopped
-REQ-1053	CODED	dd6818c5cef6193fcfaf739d774f8802d152d6e1	app/scripts/governor_checks.py:29	clean merge counts only with its SHA on remote
-REQ-1054	CODED	85361cbddfd9a058ff6c8f5598fdbc11dfcd99d2	app/scripts/governor_checks.py:24	deadline check fails below one feature DONE
-REQ-1060	CODED	c749773d9832d3e930859ae7506dae6415937634	app/scripts/governor_checks.py:43	merge only if red also on dev, else quote failure
-REQ-1061	CODED	81dfd9ac5c69f627546af913074abc57faaf3e8f	app/scripts/governor_checks.py:51	failed runs classified test red or infra, infra moves compares
+REQ-1304	CODED	6a53984467c4b41eac8337e383033233e5d35c24	app/scripts/governor_checks.py:60	DONE report closes only rows it passed
+REQ-1315	CODED	8bffe2c47246fa155aecaadda58eb44a6c7db878	app/scripts/governor_checks.py:66	BLOCKED relay closes session, redispatches without blocker
+REQ-1320	CODED	faec5180215a34ae284b2c700e3ab089edcbfda7	app/scripts/governor_checks.py:72	WAITING relay recorded, closed, follow-up walks named
+REQ-1322	CODED	306472ad445f9e008277478057c11ebf30aaf9bf	app/scripts/governor_checks.py:78	WAITING relay must carry run id, branch, SHA
+REQ-1344	CODED	a098270ad13e5733e47587d66cae94013446bac9	app/scripts/governor_checks.py:84	DONE and WAITING relays recorded, archived, slots refilled
+REQ-1355	CODED	15d25707708b36170bcd737eac626a98eda52d73	app/scripts/governor_checks.py:94	idle sessions without adopt or close decision flagged
