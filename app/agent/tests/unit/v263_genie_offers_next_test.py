@@ -180,3 +180,14 @@ def test_a_chart_is_offered_as_bars_only_when_the_answer_names_it(tmp_path):
     llm = FakeLLM([said("Nothing about pictures here.")], related=topic_of)
     s, _ws, _made = agent_shell(tmp_path / "second", ws=AgentWorkspace(llm=llm))
     assert ask(s, "Anything else?")["next"] == []
+
+
+def test_a_next_step_chip_filters_the_list_to_a_value_the_answer_names(tmp_path):
+    rows = [dict(r, priority_tier="Act now" if r["record_key"] == "k1" else "Watch") for r in ROWS]
+    llm = FakeLLM([tool_call("find_records", {}), said("Item 2 is on Watch and needs a look.")], related=topic_of)
+    ws = AgentWorkspace(llm=llm, rows=rows, total=3, current=[current(f"k{i}", "run", "run 7", version=str(100 + i)) for i in (1, 2, 3)])
+    s, _ws, _made = agent_shell(tmp_path, ws=ws)
+    turn = ask(s, "Which record needs a look?")
+    chip = next(step for step in turn["next"] if step["actions"][0]["type"] == "column_filter")
+    assert chip["label"] == "Show only Tier Watch" and chip["text"] == "Filtered the list to Tier = Watch", chip
+    assert chip["actions"] == [{"type": "column_filter", "column": "priority_tier", "label": "Tier", "values": ["Watch"]}]

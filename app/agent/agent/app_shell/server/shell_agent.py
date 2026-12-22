@@ -2288,7 +2288,7 @@ class Agent:
         found = self.listing(job, args, limit, window="")
         job["listed_total"] = found["total"]
         rows = [self.row_view(job["page"], r) for r in found["rows"]]
-        turn.listed = [{"record_key": r["record_key"], "label": r.get((job["page"].get("records") or {}).get("label")) or r["record_key"]}
+        turn.listed = [{"record_key": r["record_key"], "label": r.get((job["page"].get("records") or {}).get("label")) or r["record_key"], "row": r}
                        for r in rows]
         return {"total": found["total"], "rows": rows}
 
@@ -2418,6 +2418,14 @@ class Agent:
             named = next((r for r in turn.listed if mentions(str(r.get("label") or ""), answer) and r.get("label")), None)
             if named is not None:
                 raw.append((f"Open {named['label']}", {"type": "open_record", "record_key": named["record_key"]}))
+        for f in shell_sql.list_column_filters(page, None, True):
+            if f["type"] != "multi_select" or f["column"] == (page.get("records") or {}).get("label"):
+                continue
+            value = next((str(r["row"][f["column"]]) for r in turn.listed if r["row"].get(f["column"]) not in (None, "")
+                          and mentions(str(r["row"][f["column"]]), answer)), None)
+            if value:
+                raw.append((f"Show only {f.get('label') or f['column']} {value}", {"type": "column_filter", "column": f["column"], "values": [value]}))
+                break
         for chart in page.get("charts") or []:
             if not isinstance(chart, dict) or chart.get("type") == "bar" or "bar" not in chart_types(chart):
                 continue
