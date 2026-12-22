@@ -37,11 +37,11 @@ test('a column rate is read from a rate column on each row, and the currency col
     await page.waitForFunction(() => /The rate column is the name of a column/.test(document.querySelector('[data-money-error]')?.textContent || ''), null, { timeout: 15000 });
     assert.equal(await page.locator('[data-money-rates]').count(), 0, 'no typed rate table in the column mode');
 
-    await page.locator('[data-money-rate-column]').selectOption('unit_price');
+    await page.locator('[data-money-rate-column]').fill('unit_price');
     await page.waitForFunction(() => !/The rate column is the name/.test(document.querySelector('[data-money-error]')?.textContent || ''), null, { timeout: 15000 });
     assert.match(await page.locator('[data-money-sentence]').innerText(), /converted to AED at the rate in unit price on its own row/);
 
-    await page.locator('[data-money-rate-currency-column]').selectOption('');
+    await page.locator('[data-money-rate-currency-column]').fill('');
     await page.waitForFunction(() => /Pick the currency column/.test(document.querySelector('[data-money-error]')?.textContent || ''), null, { timeout: 15000 });
     assert.match(await errorText(page), /Pick the currency column/, 'a rate column with no currency column does not save');
   } finally {

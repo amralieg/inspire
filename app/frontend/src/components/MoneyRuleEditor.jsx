@@ -96,7 +96,7 @@ function Section({ left, right, className = '' }) {
 
 export function MoneyRuleEditor({ value, onChange, sample = null, table = '', columns = [], api = {}, part = null }) {
   const onlyPart = moneyPartsOf('gains').includes(part) ? part : null;
-  const [draft, setDraft] = useState(() => ({ ...draftOf(value || {}), rateSource: 'typed' }));
+  const [draft, setDraft] = useState(() => { const d = draftOf(value || {}); return { ...d, rateSource: d.rateSource === 'column' ? 'column' : 'typed' }; });
   const [pick] = useState(() => ({ ...pickOf(value?.value, value) }));
   const [problems, setProblems] = useState([]);
   const [notice, setNotice] = useState('');
@@ -195,17 +195,11 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
                   control={<input type="radio" name="money-rate-source" className="mt-0.5 shrink-0" checked={draft.rateSource === 'column'} onChange={() => setDraftPart({ rateSource: 'column', currencyColumn: draft.currencyColumn || sample?.currency || '' })} data-money-rate-source="column" />} />)}
                 {draft.rateSource === 'column' && (
                   <>
-                    <label className="block">Rate column
-                      <select className="block mt-1 w-40" value={draft.rateColumn} onChange={(e) => setDraftPart({ rateColumn: e.target.value })} data-money-rate-column>
-                        <option value="">Pick a column</option>
-                        {columns.map((name) => <option key={name} value={name}>{name}</option>)}
-                      </select>
+                    <label className="block">Rate column (type or pick)
+                      <input dir="auto" className="block mt-1 w-40" list="money-columns" placeholder="Pick a column" value={draft.rateColumn} onChange={(e) => setDraftPart({ rateColumn: e.target.value.trim() })} data-money-rate-column />
                     </label>
-                    <label className="block">Currency column, the currency of each row
-                      <select className="block mt-1 w-40" value={draft.currencyColumn} onChange={(e) => setDraftPart({ currencyColumn: e.target.value })} data-money-rate-currency-column>
-                        <option value="">Pick a column</option>
-                        {columns.map((name) => <option key={name} value={name}>{name}</option>)}
-                      </select>
+                    <label className="block">Currency column, the currency of each row (type or pick)
+                      <input dir="auto" className="block mt-1 w-40" list="money-columns" placeholder="Pick a column" value={draft.currencyColumn} onChange={(e) => setDraftPart({ currencyColumn: e.target.value.trim() })} data-money-rate-currency-column />
                     </label>
                   </>
                 )}
@@ -255,7 +249,6 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
             <input dir="auto" className="block mt-1 w-full" placeholder="for example closed, paid" list="money-status-choices" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
           </label>
           <datalist id="money-status-choices">{statusChoicesOf(sample).map((v) => <option key={v} value={v} />)}</datalist>
-          <datalist id="money-columns">{columns.map((name) => <option key={name} value={name} />)}</datalist>
           {draft.statuses.trim() && (
             <label className="block">Status column (type or pick)
               <input dir="auto" className="block mt-1 w-40" list="money-columns" value={draft.statusColumn} onChange={(e) => setDraftPart({ statusColumn: e.target.value.trim() })} data-money-status-column />
@@ -286,6 +279,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
   return (
     <div className="money-rule space-y-4" data-money-rule-editor>
       {(onlyPart ? [onlyPart] : moneyPartsOf(draft.rule)).map((name) => <div key={name}>{parts[name]}</div>)}
+      <datalist id="money-columns">{columns.map((name) => <option key={name} value={name} />)}</datalist>
       {!draft.off && !effective.method && <p className="text-[12px] text-text-secondary" data-money-genie-estimate>Until you choose how to measure value, the totals are Genie estimate, not your rule.</p>}
       {!draft.base && draft.mode === 'convert' && <p className="text-[12px] text-text-secondary" data-money-base-needed>Pick the reporting currency: every amount is reported in it.</p>}
       {sentence && <p className="sentence text-[12px] text-text-primary" data-money-sentence>{sentence}</p>}

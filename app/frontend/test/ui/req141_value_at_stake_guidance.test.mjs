@@ -57,3 +57,19 @@ test('REQ-141 the details panel works a conversion through with the typed rate',
   const separate = details(render({ part: 'currency', value: { currency: 'per_currency' } }));
   assert.match(separate, /data-money-currency-calc=""[^>]*>Calculation: 1,000 EUR and 500 USD stay two totals; they are never added together\./);
 });
+
+test('REQ-141 the rate column and currency column boxes are editable dropdowns of the table columns, on the currency step alone', () => {
+  const html = render({ part: 'currency', value: { currency: 'convert', base: 'USD', rate_column: 'quantity', currency_column: 'currency_code' } });
+  for (const box of ['data-money-rate-column', 'data-money-rate-currency-column']) {
+    const tag = (html.match(new RegExp(`<(input|select)[^>]*${box}[^>]*>`)) || [])[0] || '';
+    assert.match(tag, /^<input[^>]*list="money-columns"/, `${box} is typed or picked from the columns: ${tag}`);
+  }
+  assert.match(html, /<input[^>]*data-money-rate-column[^>]*value="quantity"/);
+  assert.deepEqual(datalist(html, 'money-columns'), COLUMNS);
+});
+
+test('REQ-141 a currency step with no rate column keeps every currency box editable and shows no column boxes', () => {
+  const html = render({ part: 'currency', value: { currency: 'per_currency' } });
+  assert.doesNotMatch(html, /<select/);
+  assert.doesNotMatch(html, /data-money-rate-column/);
+});
