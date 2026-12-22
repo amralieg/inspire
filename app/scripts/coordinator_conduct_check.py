@@ -219,6 +219,16 @@ def ask_missing_principal(state):
     return [f"ask {a.get('id')} lacks {', '.join(m)}" for a in state.get('catalog_asks', []) if (m := [k for k in ('catalog', 'sp_application_id', 'principal_checked') if not a.get(k)])]
 
 
+def not_caused_merge_violations(state):
+    bad = []
+    for m in state.get('merge_decisions', []):
+        if m.get('reason') == 'judged not caused' and not (m.get('dev_ci_run_id') and m.get('failing_line')):
+            bad.append(f"{m.get('branch')} merged on 'judged not caused' without a dev CI run id and failing line")
+        if m.get('bar_ms') is not None and m.get('bar_ms') != 3000:
+            bad.append(f"{m.get('branch')} moved the 3000 ms bar to {m.get('bar_ms')}")
+    return bad
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -298,6 +308,8 @@ def main(argv=None):
         bad += [f'REQ-0937 {v}' for v in local_evidence_runs(load_state(args.state))]
     if args.state:
         bad += [f'REQ-0972 {v}' for v in ask_missing_principal(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1011 {v}' for v in not_caused_merge_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

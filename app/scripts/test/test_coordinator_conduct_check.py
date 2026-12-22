@@ -338,3 +338,18 @@ class Ask0972(unittest.TestCase):
 
     def test_complete_ask_passes(self):
         self.assertEqual(cli({'catalog_asks': [{'id': 'ask2', 'catalog': 'c', 'sp_application_id': 'abc', 'principal_checked': True}]})[0], 0)
+
+
+class NotCaused1011(unittest.TestCase):
+    def test_merge_on_judged_not_caused_without_dev_ci_proof_or_a_moved_bar_is_flagged(self):
+        code, out = cli({'merge_decisions': [
+            {'branch': 'lane/a', 'reason': 'judged not caused'},
+            {'branch': 'lane/b', 'reason': 'judged not caused', 'dev_ci_run_id': '77', 'failing_line': 'test_x:12'},
+            {'branch': 'lane/c', 'reason': 'green', 'bar_ms': 4000}]})
+        self.assertEqual(code, 1)
+        self.assertIn("REQ-1011 lane/a merged on 'judged not caused' without a dev CI run id and failing line", out)
+        self.assertIn('REQ-1011 lane/c moved the 3000 ms bar to 4000', out)
+        self.assertNotIn('lane/b', out)
+
+    def test_quoted_dev_ci_failure_and_unmoved_bar_pass(self):
+        self.assertEqual(cli({'merge_decisions': [{'branch': 'lane/b', 'reason': 'judged not caused', 'dev_ci_run_id': '77', 'failing_line': 'test_x:12', 'bar_ms': 3000}]})[0], 0)
