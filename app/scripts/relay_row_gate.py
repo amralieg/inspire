@@ -143,6 +143,12 @@ def selfwake3_done_unproven(r):
     return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
 
 
+@rule("REQ-1073")
+def stale_beat_done_unproven(r):
+    """a closed stale-beat row carries the commit that appended the beat"""
+    return ('beat' in r['title'] and 'stale' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
