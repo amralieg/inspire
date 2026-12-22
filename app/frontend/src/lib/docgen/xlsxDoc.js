@@ -150,7 +150,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   // Data used: one row per table, with the use cases that use it.
   const used = new Map();
   us.forEach((u) => (u.tables || []).forEach((t) => used.set(t, [...(used.get(t) || []), u.id])));
-  const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, { value: ids.join(', ') }]);
+  const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, link(runUrl(model.appUrl, model.sessionId), ids.join(', '))]);
   sheet(wb, 'Data used', ['Table', 'Use cases', 'Use case IDs'], data, { widths: [60, 12, 80], headFill, rtl: !!model.rtl });
 
   // exceljs writes the quotes of a formula as &quot;; plain quotes are valid in element text and keep the formulas readable to every reader (and to the tests).
