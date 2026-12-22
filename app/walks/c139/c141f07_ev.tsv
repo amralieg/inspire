@@ -1,6 +1,6 @@
-REQ-288	CODED	4bbe5dab3bb26fe24e5db658b3c618c5005c3ff4	app/agent/agent/app_shell/web/src/Work.jsx:453	Recent changes batch undo button now says the kind word Unmerge
-REQ-294	CODED	25697d1d09a2edc6f906b0099b1bb9c955f211f9	app/scripts/merge_notebook_guard.py:57	Guard refuses to run when git rerere is enabled
-REQ-312	CODED	2b6c67f9569828f35d3ca5ee6a13e4fcf0fb1e0b	app/installer/release.py:103	Pinned asset absent from release is named missing
-REQ-319	CODED	f1be99a4eceb5468a31ad90fe8cc7fecd3009627	app/scripts/generated_names_guard.py:20	Fails a generated notebook that uses an undefined name
-REQ-334	CODED	0606b2b0b1178f1333c83c98af3a6eddd8e51641	app/installer/inspire_setup.py:816	App holding unity-catalog is rewritten without that scope
-REQ-223	CODED	9b8f519a5f1806a244de127875efcbad0d7d03c8	app/agent/agent/app_shell/web/src/records.js:627	Recent changes text repeats the one shared undo word
+REQ-0941	CODED	6d9385fe7e7480abd22e2b6b96d360a91be90788	app/scripts/builder_sweep.py:7	Sweep classifies builder DONE, BLOCKED, STALLED or LIVE
+REQ-0942	CODED	38c2c5fc3aa0bac0bf822f9a02818832ccf3343f	app/scripts/builder_sweep.py:19	Every DONE, BLOCKED or stalled builder gets an action
+REQ-0945	CODED	3a623c891de895b1ef121a6f59ee2598468e5778	app/scripts/builder_sweep.py:23	Sweep line reports each builder last push
+REQ-0946	CODED	ad194705eb1f58bad4bb622717fee96b33fafd7d	app/scripts/builder_sweep.py:15	Sweep actions can never be pause or stop
+REQ-0947	CODED	fb54e546543ba82a953a4ff4a9b5bb3ce5e18b66	app/scripts/builder_sweep.py:32	One sweep summary capped at 1 KB
+REQ-0948	CODED	313be95dc92ba195c966e412937f88f4f164bd14	app/scripts/builder_sweep.py:43	Sweep command prints summary, exits 1 when action needed
