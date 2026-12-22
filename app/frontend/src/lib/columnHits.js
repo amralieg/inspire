@@ -1,6 +1,10 @@
 // The search hits (one row per table and column, from the column search route) as one flat list of matching columns (REQ-384).
 // Exact names come first, then names that start with the text, then names that contain it; then by column name, then by table.
 // `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
+import { columnKindOf } from './tableScope.js';
+
+export const actionsOf = (type) => (columnKindOf(type) === 'categorical' ? ['Row filter', 'Load groups'] : ['Row filter']);
+
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
 export function matchesText(name, q) {
@@ -28,7 +32,7 @@ export function hitRowsOf(allRows, q) {
   const rankOf = (key) => (key === term ? 0 : key.startsWith(term) ? 1 : 2);
   const hits = rows.filter((row) => row.column.toLowerCase().includes(term)).map((row) => {
     const key = row.column.toLowerCase();
-    return { column: row.column, table: row.table, type: row.data_type || '', key, rank: rankOf(key), sameTables: tablesOf.get(key) };
+    return { column: row.column, table: row.table, type: row.data_type || '', actions: actionsOf(row.data_type), key, rank: rankOf(key), sameTables: tablesOf.get(key) };
   }).sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.table < b.table ? -1 : a.table > b.table ? 1 : 0));
   return hits.map((hit, i) => ({ ...hit, first: i === 0 || hits[i - 1].key !== hit.key }));
 }

@@ -71,3 +71,9 @@ test('REQ-385: a row reads <..>.table.column collapsed and catalog.schema.table.
   assert.equal(H385.dottedName('c.s.orders', 'segment', true), '<..>.orders.segment');
   assert.equal(H385.dottedName('c.s.orders', 'segment', false), 'c.s.orders.segment');
 });
+
+import * as H372 from '../src/lib/columnHits.js';
+test('REQ-372: every listed column offers Row filter, text columns also offer Load groups', () => {
+  const hits = H372.hitRowsOf([{ table: 'c.s.t', column: 'segment', data_type: 'string' }, { table: 'c.s.t', column: 'segment_id', data_type: 'int' }], '');
+  assert.deepEqual(hits.map((h) => h.actions), [['Row filter', 'Load groups'], ['Row filter']]);
+});

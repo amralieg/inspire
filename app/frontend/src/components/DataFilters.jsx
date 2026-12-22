@@ -203,7 +203,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
   const [groupsOpen, setGroupsOpen] = useState(false);
   const name = hit.column;
   const conditions = rows.map((f, index) => ({ f, index })).filter(({ f }) => f.column === name);
-  const categorical = columnKindOf(hit.type) === 'categorical';
+  const categorical = hit.actions.includes('Load groups');
   const groupsMissing = categorical && groupsOpen && !groupState(hit.table, name);
   useEffect(() => { if (groupsMissing) onLoadGroups(hit.table, name); }, [groupsMissing]);
   return (
