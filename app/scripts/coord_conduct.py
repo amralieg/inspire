@@ -7,3 +7,7 @@ def beat_violation(beat_posted, merged, blocking_ci):
 
 def missing_followups(waiting, followups):
     return sorted(b for b in waiting if not followups.get(b))
+
+
+def unrelayed_done(done_reports, relayed):
+    return sorted(set(done_reports) - set(relayed))

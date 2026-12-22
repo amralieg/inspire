@@ -16,3 +16,8 @@ class Followups(unittest.TestCase):
     def test_waiting_builder_needs_a_queued_followup(self):
         got = coord_conduct.missing_followups(["fix800c", "walk634t"], {"fix800c": ["fix800d"], "walk634t": []})
         self.assertEqual(got, ["walk634t"])
+
+
+class Relay(unittest.TestCase):
+    def test_done_report_must_be_relayed(self):
+        self.assertEqual(coord_conduct.unrelayed_done(["walk527f", "x"], ["walk527f"]), ["x"])
