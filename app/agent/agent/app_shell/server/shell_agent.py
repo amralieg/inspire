@@ -970,8 +970,16 @@ def asks_one(question) -> bool:
     return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
+SQL_PREDICATE = re.compile(r"\s*[,;]?\s*\bwhere\s+[\w.`\"]+\s*(?:=|<>|!=|<=|>=)\s*(?:'[^']*'|[\w.-]+)"
+                           r"(?:\s+and\s+[\w.`\"]+\s*(?:=|<>|!=|<=|>=)\s*(?:'[^']*'|[\w.-]+))*", re.I)
+
+
+def drop_sql_fragments(text: str) -> str:
+    return "\n".join(line if line.lstrip().startswith("|") else SQL_PREDICATE.sub("", line) for line in str(text or "").split("\n"))
+
+
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(text, genie)
+    text = drop_sql_fragments(drop_tables(text, genie))
     if asks_one(question):
         lines, found = markdown_tables(text)
         text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text
