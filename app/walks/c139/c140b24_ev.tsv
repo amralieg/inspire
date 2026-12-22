@@ -36,3 +36,5 @@ REQ-414	BLOCKED-RUN	4c02f88a10	app/agent/agent/inspire_lib.py:11125	all 11 AI ki
 REQ-415	BLOCKED-RUN	cac19ed098	app/agent/agent/app_shell/server/shell_build.py:502	probe with ai_query fallback already coded; needs live per-workspace probe run
 REQ-427-status	BLOCKED-AMR	a4599b87a5	app/frontend/src/lib/useCaseAssets.js:8	owner decides: close as amended, since DBU half is withdrawn and Yes/No flags are coded
 REQ-478	BLOCKED-RUN	44e1a77bc8	app/installer/inspire_setup.py:1568	installer grants SP schema and table rights; needs a fresh-App install walk to prove
+REQ-547	BLOCKED-RUN	68f0a0622	app/backend/lib/routePolicy.js:170	value estimate reads sample with sign-in token; needs signed-in walk
+REQ-549	BLOCKED-RUN	09e01aa0b	app/frontend/src/lib/docgen/agentModel.js:317	doc narrative has problem, solution, sponsor; needs live doc walk
