@@ -263,5 +263,19 @@ class T1186(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1186", dict(ok, slots_filled=2, rc_eta="", at=d + datetime.timedelta(minutes=1)), 4, d), ["only 2 of 4 slots filled", "post lacks rc_eta", "post missed the deadline"])
 
 
+class TConductCli(unittest.TestCase):
+    def cli(self, *args):
+        import json, subprocess
+        p = subprocess.run([sys.executable, cc.__file__, *args], capture_output=True, text=True)
+        return p.returncode, json.loads(p.stdout or "null")
+
+    def test_cli_runs_each_conduct_row(self):
+        rep = '{"act":["b1","b2"],"stalled":[],"paused":[]}'
+        self.assertEqual(self.cli("REQ-1079", rep, '["b1","b2"]'), (0, []))
+        self.assertEqual(self.cli("REQ-1079", rep, '["b1"]'), (1, ["no action on b2"]))
+        self.assertEqual(self.cli("REQ-1186", '{"slots_filled":4,"features_done":"443/463","rc_eta":"19:00","at":"2026-12-15T10:19:00"}', "4", '"2026-12-15T10:30:00"'), (0, []))
+        self.assertEqual(self.cli("REQ-1186", '{"slots_filled":2,"features_done":"x","rc_eta":"y","at":"2026-12-15T10:40:00"}', "4", '"2026-12-15T10:30:00"'), (1, ["only 2 of 4 slots filled", "post missed the deadline"]))
+        self.assertEqual(self.cli("REQ-1185", '["cron","refill"]', '["cron"]'), (1, ["refill not done"]))
+
 if __name__ == "__main__":
     unittest.main()

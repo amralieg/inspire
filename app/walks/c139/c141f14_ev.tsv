@@ -1,12 +1,12 @@
-SKIP REQ-1079 Very Low deferred D-G46-7
-SKIP REQ-1082 Very Low deferred D-G46-7
-SKIP REQ-1083 Very Low deferred D-G46-7
-SKIP REQ-1104 Very Low deferred D-G46-7
-SKIP REQ-1115 Very Low deferred D-G46-7
-SKIP REQ-1118 Very Low deferred D-G46-7
-SKIP REQ-1140 Very Low deferred D-G46-7
-SKIP REQ-1143 Very Low deferred D-G46-7
-SKIP REQ-1144 Very Low deferred D-G46-7
-SKIP REQ-1145 Very Low deferred D-G46-7
-SKIP REQ-1185 Very Low deferred D-G46-7
-SKIP REQ-1186 Very Low deferred D-G46-7
+REQ-1079	CODED	9bad00485cdb8a6aa8625d4af83b17a375a6ecc0	app/scripts/conduct_check.py:215	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1082	CODED	b2ec5ae9f67fbdf65302a315107e783cdc5e2f3b	app/scripts/conduct_check.py:227	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1083	CODED	cf1eb31cb544498ede5b6967d5e6b770bdee3f53	app/scripts/conduct_check.py:237	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1104	CODED	19a28dd2e1b49ed0442d43097da30dc9eb83377a	app/scripts/conduct_check.py:242	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1115	CODED	a26f5c1bacdb452df1c95fc6e396e4ba733994f2	app/scripts/conduct_check.py:252	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1118	CODED	88dd17f278139499f5df9557031c8792f832c402	app/scripts/conduct_check.py:261	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1140	CODED	2eecca331615ef85802e5479faff7903d2082f06	app/scripts/conduct_check.py:272	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1143	CODED	78d60aa5af0e374b36eddb19621814a0c75d5c4e	app/scripts/conduct_check.py:279	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1144	CODED	81755189f262765229ff001e0562fb6261cf0e95	app/scripts/conduct_check.py:292	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1145	CODED	99694c0dcd61b8f3c59396756c2bd3811073da1e	app/scripts/conduct_check.py:302	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1185	CODED	234574653a6aca902a01329bfa95d6f411d9fd96	app/scripts/conduct_check.py:307	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
+REQ-1186	CODED	56fe32503c2cb93cea0a061c6382c9ea21f8fb6b	app/scripts/conduct_check.py:320	SELFCHECK a,b,c,d=yes; product caller is conduct_check.py main CLI (TConductCli), fail-first on parent
