@@ -11,3 +11,4 @@ REQ-0883	CODED	a7ba8f503	app/scripts/conduct_check.py:93	finished run left open,
 REQ-0884	CODED	bd7c51159	app/scripts/conduct_check.py:99	closing a rolled-over predecessor now fails; wired in ledger_publish --conduct
 REQ-0898	CODED	510d3a606	app/scripts/conduct_check.py:30	beat with a null count now fails; wired in ledger_publish --conduct
 REQ-0898	WIRED	0edf75880	app/scripts/ledger_publish.py:487	beat checks (REQ-0807 0818 0853 0862 0883 0884 0898, D-WALK) reach product via --check --conduct --beats; fails on parent
+REQ-1229	PRESENT	b4552de1f4	app/agent/agent/app_shell/server/shell_core.py:3236 (caller :2935)	app/agent/tests/test_sec02_at1_inside_gate.py	reverting b4552de1f4 fails 2 (C82_403 mvp listed source gated, unreadable listed source refused)	10 passed	SELFCHECK REQ-1229 a,b,c,d=yes
