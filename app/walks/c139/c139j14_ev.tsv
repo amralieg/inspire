@@ -10,3 +10,13 @@ SELFCHECK REQ-152 a,b,c,d=yes
 SELFCHECK REQ-1535 a,b,c,d=yes
 SELFCHECK REQ-1536 a,b,c,d=yes
 SELFCHECK REQ-1537 a,b,c,d=yes
+REQ-795	CODED	7e4428d13	app/backend/implementRoutes.js:3130	Marketplace Request Access now posts the request from the App
+REQ-210	BLOCKED-RUN	-	app/docs/requirements/ledger.md:428	Fix 3fc902049 already on dev; only live re-walk missing
+REQ-213	BLOCKED-RUN	-	app/docs/requirements/ledger.md:431	Test-only row; named suite failures already fixed, nothing to code
+REQ-232	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Settings.jsx:95	Save has busy state and publish grants MODIFY; only live republish missing
+REQ-241	BLOCKED-RUN	-	app/docs/requirements/ledger.md:468	One live-App rule on dev e80ada8d6; only live re-walk missing
+REQ-248	BLOCKED-RUN	-	app/docs/requirements/ledger.md:480	All five named tests pass now; no code change left
+REQ-254	BLOCKED-RUN	-	app/docs/requirements/ledger.md:489	Row SUPERSEDED by REQ-070; no code change can satisfy it
+REQ-257	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:174	Unmerge, owner clear, Reopen, in-place patch exist; live walk missing
+REQ-261	BLOCKED-RUN	-	app/docs/requirements/ledger.md:497	Named backend tests pass now; no code change left
+SELFCHECK REQ-795 a,b,c,d=yes
