@@ -32320,10 +32320,13 @@ def implement_undelivered_lines(asset_status: dict) -> set:
             lines.add(f"{item['label']}: {str(state['error'])[:500]}")
     return lines
 
-def implement_unpublished(asked, asset_status: dict, held: dict, spec_version) -> bool:
-    """True when an output that publishes (the App, a dashboard) was not delivered, so the build is not published."""
+def implement_unpublished(asked, asset_status: dict, held: dict, spec_version, ids=None) -> bool:
+    """True when an output that publishes (the App, a dashboard) was not delivered, so the build is not published. With `ids` (the
+    published id of each output), a recorded output that holds no published id was not published either."""
     delivery = implement_delivery(asked, asset_status, held, spec_version)
-    return any(IMPLEMENT_UNDELIVERED_WORDS.get(item["output"]) == "published" for item in delivery["not_delivered"])
+    if any(IMPLEMENT_UNDELIVERED_WORDS.get(item["output"]) == "published" for item in delivery["not_delivered"]):
+        return True
+    return ids is not None and any(IMPLEMENT_UNDELIVERED_WORDS.get(name) == "published" and not ids.get(name) for name in delivery["delivered"])
 
 IMPLEMENT_NOT_DONE_NEXT = f"Next step: {IMPLEMENT_TRY_AGAIN}, or send a vibe that changes what it needs"
 
@@ -63431,7 +63434,7 @@ class JobLauncher:
             if repointed or context.pop("publish_missed", False):
                 self._implement_vibe_checklist(context)
             if unmet:
-                warnings.append(implement_unmet_published_text(unmet, key[2], not implement_unpublished(asked, asset_status, held_outputs, key[2]), implement_asset_titles(asset_status)))
+                warnings.append(implement_unmet_published_text(unmet, key[2], not implement_unpublished(asked, asset_status, held_outputs, key[2], assets), implement_asset_titles(asset_status)))
             # REQ-185: a hold-mode build publishes its Genie space and dashboard in this second pass, after the first regrant point.
             warnings += self._implement_regrant_after_publish(context, asset_status, assets)
         app_entry = asset_status.get("app") if isinstance(asset_status.get("app"), dict) else None
