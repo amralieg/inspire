@@ -116,3 +116,15 @@ REQ-1381	CODED	9a3122ec6cb8d6937a3ba5c083d4b2537e59d9a0	app/scripts/conduct_chec
 REQ-1445	CODED	0fbc10b14d2e44cc1ea0aab930e623f20b2371b0	app/scripts/conduct_check.py:184	flags RECEIVED handshake without GO reply
 REQ-1446	CODED	8dc645168de86961d2821d7e5f4793bd50d5b138	app/scripts/conduct_check.py:190	flags GO ACK without live cron and posted beat
 REQ-1463	CODED	c9b098c479d4c5b29410fe7c12b48959f1498a05	app/scripts/conduct_check.py:199	flags resume missing check, cron, redispatch or first answer
+REQ-153	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32716	past ops grant on named run Apps; code already grants USE CATALOG/SCHEMA/SELECT
+D-147	CODED	6ccb90a30f253dce8cc2494802f42bd320c1e05b	app/agent/agent/app_shell/server/shell_core.py:3647	informational layouts keep charts and records when nothing flagged
+REQ-245	CODED	134a941eca46ce4a0e22685973ceb42c4ecbea87	app/agent/agent/inspire_lib.py:71605	reasons-view-only first build still grants audience
+REQ-299	CODED	b43c75580991a92f612a9845b3b1e6e0435276bc	app/agent/agent/inspire_lib.py:36734	aligned name must keep a strategy goal's words
+REQ-300	CODED	722ea0aa83c3e662952dcf67389814e8108a73da	app/frontend/src/lib/permissionBus.js:9	copied grant statements trimmed, terminated, deduped
+REQ-301	CODED	a2978021ba11cac205ed8b4630dbce2538dc5aac	app/agent/agent/inspire_lib.py:32709	builder granted result table too, each object once
+REQ-302	CODED	afbdafd6ac7b31c9a76c28a3c4574feae75611e8	app/agent/agent/app_shell/web/src/records.js:367	record heading handles more prepositions and plurals
+REQ-305	CODED	57371aa7c7eaefbf3f51368765a530a9d6fe2859	app/frontend/src/lib/tableScope.js:178	scoped names absent from loaded listing are dropped
+REQ-306	CODED	95605a9bec910657a0eb7dad90339cc332024877	app/agent/agent/app_shell/web/src/records.js:338	estimate notes recognised in all wordings
+REQ-310	CODED	f067e3096a972acf44aa41cc554223c1184d3f51	app/agent/agent/app_shell/web/src/failureCauses.js:50	storage access-denied wording classed as refusal
+REQ-311	CODED	9d39aa8dec78dc638732b151dceaa777483bf12a	app/frontend/src/lib/accessRequestText.js:48	result line names each destination once
+REQ-339	CODED	8f6c2e861581564e9072f0b16b42a8987f96ace8	app/installer/inspire_setup.py:299	assets folder always carries its own build id
