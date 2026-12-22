@@ -122,6 +122,7 @@ import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPa
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress } from '../lib/valueBulk';
+import { runPickIds } from '../lib/bulkPick';
 import { valueShortlist } from '../lib/valueShortlist';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
@@ -865,7 +866,7 @@ export default function ResultsPage({
   const bulkOn = !showcase && Boolean(inspireDb && warehouseId && selectedSessionId);
   // REQ-444: a selection belongs to the run it was made in; changing the run clears it, so a bulk action never sends another run's ids.
   useEffect(() => { setBulkPicked(new Set()); }, [selectedSessionId]);
-  const bulkIds = filteredUseCases.map((uc) => trackingIdOf(uc)).filter((id) => id && bulkPicked.has(id));
+  const bulkIds = runPickIds(builtUseCases, trackingIdOf).filter((id) => bulkPicked.has(id));
   const setBulkPick = (id, on) => setBulkPicked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const [docsMadeIds, setDocsMadeIds] = useState(() => new Set()); // REQ-562: use cases the wizard just saved documents for (the listing catches up after)
   const [docsUcsRaw, setDocsUcs] = useState(null); // the use cases the Strategy Docs wizard is open for (one row, or the ticked rows)
@@ -890,7 +891,7 @@ export default function ResultsPage({
   const [uninstallAsk, setUninstallAsk] = useState(null); // REQ-802: the ticked use cases the Uninstall Apps dialog is open for
   const startCalc = (ucs) => bulkRun.start({ sessionId: selectedSessionId, items: ucs.map(valueItemOf), worker: runWorker({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId: selectedSessionId }) });
   const askCalc = () => { const s = splitByValue(pickedUseCases(), calculated.byId); if (s.have.length) setCalcAsk({ ...s, all: pickedUseCases() }); else startCalc(s.none); };
-  const pickedUseCases = () => filteredUseCases.filter((uc) => bulkIds.includes(trackingIdOf(uc)));
+  const pickedUseCases = () => builtUseCases.filter((uc) => bulkIds.includes(trackingIdOf(uc)));
   const cardKeys = new Map();
   const usedCardKeys = new Set();
   for (const [idx, uc] of filteredUseCases.entries()) {
@@ -2341,7 +2342,7 @@ export default function ResultsPage({
                   onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
                   onUninstall={canImplement && mayEdit ? () => setUninstallAsk(pickedUseCases().filter((uc) => builtOnly([trackingIdOf(uc)], implementLatestById).length)) : null} uninstallCount={builtOnly(bulkIds, implementLatestById).length}
                   onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows).done} of ${runProgress(bulkHere.rows).total}` : ''}
-                  onClear={() => setBulkPicked(new Set())}
+                  onClear={() => setBulkPicked(new Set())} runTotal={runPickIds(builtUseCases, trackingIdOf).length} onSelectRun={() => setBulkPicked(new Set(runPickIds(builtUseCases, trackingIdOf)))}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}
 
