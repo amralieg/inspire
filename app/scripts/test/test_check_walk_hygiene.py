@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from check_walk_hygiene import flagged, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
+from check_walk_hygiene import flagged, viewport_gaps, stuck_runs, cleanup_owed, go_without_cron, waiting_without_run, blocked_on_unmerged
 
 
 class WalkHygiene(unittest.TestCase):
@@ -40,6 +40,14 @@ class WalkHygiene(unittest.TestCase):
         out = stuck_runs(data)
         self.assertEqual(len(out), 1)
         self.assertIn("r1", out[0])
+
+    def test_each_row_is_walked_at_both_viewports(self):
+        # REQ-1391: a walk row counts only with a result at 1440x900 and 1280x800.
+        data = {"walks": [{"id": "w1", "rows": {"R01": ["1440x900", "1280x800"], "R02": ["1440x900"]}}]}
+        out = viewport_gaps(data)
+        self.assertEqual(len(out), 1)
+        self.assertIn("R02", out[0])
+        self.assertIn("1280x800", out[0])
 
 
 if __name__ == "__main__":

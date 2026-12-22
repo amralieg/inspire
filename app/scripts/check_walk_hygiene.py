@@ -40,8 +40,21 @@ def stuck_runs(data):
             for r in data.get("runs", []) if r.get("state") == "RUNNING" and r.get("hours", 0) > limit and not r.get("cancelled")]
 
 
+VIEWPORTS = ("1440x900", "1280x800")
+
+
+def viewport_gaps(data):
+    found = []
+    for w in data.get("walks", []):
+        for row, seen in (w.get("rows") or {}).items():
+            missing = [v for v in VIEWPORTS if v not in seen]
+            if missing:
+                found.append(f"REQ-1391 walk {w['id']} row {row} has no result at {', '.join(missing)}")
+    return found
+
+
 # RULES-END
-RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs]
+RULES = [blocked_on_unmerged, waiting_without_run, go_without_cron, cleanup_owed, stuck_runs, viewport_gaps]
 
 
 def flagged(data):
