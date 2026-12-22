@@ -58,6 +58,12 @@ def partial_without_successor(r):
     return 'partial' in r['title'] and 'dispatched' not in r['rest']
 
 
+@rule("REQ-1360")
+def compare_without_run(r):
+    """a CI-compare row names the CI run it compares"""
+    return 'compare' in r['title'] and not re.search(r'\bCI\b', r['rest'])
+
+
 # RULES-END
 
 
