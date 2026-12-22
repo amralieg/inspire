@@ -1,11 +1,12 @@
 import { DESIGNS, DESIGN_STYLES } from './designs/model.js';
+import { DOC_THEMES, themeModeOf } from './themeMode.js';
 
 // FX-113 (REQ-503): the 8 document styles and 4 colour palettes from the approved wireframe (frame 2b).
 // `shape` and `deco` steer how docSvg draws each style (not only its colours).
 const HEX = /^#[0-9a-f]{6}$/i;
 
 // REQ-525: the Light / Dark theme choice. Light is the style as designed. Dark keeps the style's shapes, font and accents on a dark page.
-export const DOC_THEMES = [{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }];
+export { DOC_THEMES, themeModeOf };
 const DARK_BASE = { bg: '#121A1F', surface: '#1E2A30', ink: '#F2F5F6', muted: '#A9B8BE' };
 const MIN_CONTRAST = 4.5;
 
@@ -89,7 +90,8 @@ const isDarkStyle = (s) => luminance(s.bg) < 0.1 && luminance(s.surface) < 0.15 
 
 // The style keeps its own look when the palette is "databricks" (the default); any other palette (or a custom brand colour) leads the accents.
 // `mode` is 'light' (default, exactly the style) or 'dark' (REQ-525): a dark page, light text, and every accent and text colour at 4.5:1 or more.
-export function resolveTheme(styleId, paletteId, customHex, mode = 'light') {
+export function resolveTheme(styleId, paletteId, customHex, rawMode = 'light') {
+  const mode = themeModeOf(rawMode);
   const style = DOC_STYLES.find((s) => s.id === styleId) || DOC_STYLES[0];
   if (style.design) return resolveDesign(style, paletteId, customHex, mode);
   const palette = DOC_PALETTES.find((p) => p.id === paletteId) || DOC_PALETTES[0];
