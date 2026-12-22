@@ -1,0 +1,18 @@
+REQ-581	CODED	d0834eb11	app/frontend/src/lib/candidates.js:36	skipped and pending states shown by the stepper and candidate list
+REQ-585	CODED	4b9d91819	app/backend/lib/appTableLabels.js:111	over-budget labelling returns partial n of N; test req585PartialLabels
+REQ-591	CODED	4cd05e457	app/agent/agent/inspire_lib.py:58037	_emit_use_case_card streams each parsed use case; board side at app/frontend/src/lib/liveUseCases.js:25 (d0ae8ae33)
+REQ-593b	BLOCKED-AMR	-	-	owner decides whether 593b per-use-case SP or 593d one builder SP stands
+REQ-593c	CODED	70a2fa28f	app/frontend/src/lib/docgen/docOptions.js:90	doc option default on, four parts drawn
+REQ-593d	CODED	1618cf5a1	app/backend/lib/inspireJobParams.js:204	readable tables from the person token; one builder SP at app/installer/inspire_setup.py:821 (37f86e08c)
+REQ-1062	BLOCKED-AMR	-	-	owner decides to close or mark OUT: a past governor deadline with no product behaviour
+REQ-1068	BLOCKED-AMR	-	-	owner decides to close or mark OUT: a governor staffing order with no source site
+REQ-1069	BLOCKED-AMR	-	-	owner decides to close or mark OUT: a 31 Dec schedule target that closes only when all in-scope rows are DONE
+REQ-1076	BLOCKED-AMR	-	-	owner decides to close or mark OUT: a past governor strike and merge deadline with no source site
+REQ-1086	BLOCKED-RUN	254f984dc	app/scripts/live_walk/matrix.mjs:6	coordinator must choose profiles and the live walk matrix must run on a working Databricks workspace to prove it
+REQ-1089	BLOCKED-AMR	-	-	owner decides to close or mark OUT: a past governor relaunch and merge order with no source site
+REQ-1152	BLOCKED-AMR	-	-	owner decides to close or mark OUT: governor or live-walk item with no source site
+REQ-1420	BLOCKED-AMR	-	-	owner decides to close or mark OUT: governor item with no source site
+REQ-1421	CODED	6d08c898f	app/backend/lib/inspireImplement.js:1557	implement path; agent side at app/agent/agent/inspire_lib.py:31000
+REQ-1428	CODED	254f984dc	app/scripts/live_walk/matrix.mjs:6	schema name expansion via walkpick.mjs:8
+REQ-1429	CODED	d2ab2b758	app/backend/implementRoutes.js:4047	docsave refusal
+REQ-1430	OPEN	f554494f5	app/agent/release/build_assets_serverless.py:101	assets tar build is coded; the App zip npm ci and build step is not in this script, add it to the job notebook in build_assets_serverless.py
