@@ -13,6 +13,7 @@ const RP = require('./routePolicy');
 const { within } = require('./answerWithin');
 const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const { isReadDenied } = require('./inspireImplement');
+const { isMetricViewType } = require('./metricViews');
 
 const UNSURE = 'unsure, kept';
 const UNSURE_OUT = 'unsure, left out (over 100 tables)';
@@ -177,6 +178,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
       for (const r of await reads[1]) {
+        if (isMetricViewType(r.table_type)) continue;
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;

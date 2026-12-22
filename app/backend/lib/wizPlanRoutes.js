@@ -17,6 +17,7 @@ const LB = require('./launchBoard');
 const { replyContent } = require('./appFeedback');
 const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
+const { isMetricViewType } = require('./metricViews');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
 const { isMissingTableError } = require('./inspireFeedback');
@@ -71,6 +72,7 @@ async function readMetadata(deps, req, warehouseId, catalogs) {
       const columnRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
         `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema'`));
       for (const r of tableRows) {
+        if (isMetricViewType(r.table_type)) continue;
         const name = `${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`;
         tables.set(name, { table: name, comment: text(r.comment), columns: [] });
       }
