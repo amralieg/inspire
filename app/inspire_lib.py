@@ -19878,6 +19878,10 @@ def implement_default_restore_reason(unset) -> str:
 
 def implement_choice_refusal(grouping, moved) -> str:
     columns = ", ".join(str(c) for c in (grouping or {}).get("columns") or []) or "the records"
+    kept = next((kind for kind in ("scope", "measure") if any(str(item).startswith(f"the {kind} ") for item in moved)), "")
+    if kept and not any(str(item).startswith("the grouping") for item in moved):
+        return (f"could not keep the {kept} you chose: a repair tried to change it ({'; '.join(moved)[:300]}), and go/inspire keeps the "
+                f"grouping, scope and measure you chose; change the {kept} on the Run page, then build again")
     if not any(str(item).startswith("the grouping") for item in moved):
         return (f"could not keep the thresholds you set: a repair tried to change them ({'; '.join(moved)[:300]}), and Inspire keeps "
                 "every threshold the use case states; change the threshold on the Use case page, then build again")
