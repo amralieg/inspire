@@ -1325,6 +1325,27 @@ test('D-FIT: at 1280x800 the place list scrolls inside its own panel and the wiz
   }
 });
 
+test('REQ-1253: pressing All Good, Build it Now twice in the same tick starts one build', async () => {
+  const ui = await openUi('wizard', manyApps(2));
+  const { page, made } = ui;
+  try {
+    await toSummary(page);
+    await page.waitForFunction((label) => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === label && !b.disabled),
+      'All Good, Build it Now', { timeout: 15000 });
+    await page.evaluate(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'All Good, Build it Now');
+      b.click(); b.click(); b.click();
+    });
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    await page.waitForTimeout(1500);
+    const sent = made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'));
+    assert.equal(sent.length, 1, `three presses in one tick start one build, saw ${sent.length}`);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 const joinedText = (name) => `It keeps the look of ${name}, its sign-in and its data source, so everyone who opens it sees the same rows. `
   + 'For your own, choose Create new.';
 
