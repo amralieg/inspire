@@ -55,3 +55,4 @@ REQ-1403	CODED	a2d86fcde405712501ea111e68e6d8a98a18b685	app/scripts/relay_check.
 D-1945	BLOCKED	-	-	-	-	-	BLOCKED: coordinator merge-parking decision (rc2/int-a), ledger state DONE, no product code path or testable behaviour
 D-SL-8A	PRESENT	-	inspire_installer.py:21	app/installer/test/test_read_catalogs.py	not shown: grant predates this queue, no parent-fail possible	unittest test_read_catalogs Ran 35 tests OK (pytest not installed, no run-time installs)	SELFCHECK D-SL-8A a=no(feature already present; no parent-fail),b=yes,c=yes,d=yes
 D-2017	BLOCKED	-	-	-	-	-	BLOCKED: coordinator process decision (test-suite slot cut, pid kill refusal), ledger DONE, no product code
+D-C1	PRESENT	-	app/agent/agent/inspire_lib.py:3702	-	not shown: cap predates queue	no pytest in env; not run	SELFCHECK D-C1 a=no(already present, no parent-fail),b=yes,c=yes,d=yes
