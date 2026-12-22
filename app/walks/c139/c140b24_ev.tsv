@@ -52,3 +52,4 @@ REQ-1397	CODED	277cfe9b5ceaccb94fbcaf5ed17bf677aa5d8c41	app/scripts/relay_check.
 REQ-1399	CODED	c2dcfe37c95dde9db2e790bdffeca517c2be252e	app/scripts/relay_check.py:103	relay_check rule req1399 flags the conduct report; fail-first test
 REQ-1400	CODED	392f687f3fc05b623702796bf4478178c9fd7375	app/scripts/relay_check.py:107	relay_check rule req1400 flags the conduct report; fail-first test
 REQ-1403	CODED	a2d86fcde405712501ea111e68e6d8a98a18b685	app/scripts/relay_check.py:111	relay_check rule req1403 flags the conduct report; fail-first test
+D-1945	BLOCKED	-	-	-	-	-	BLOCKED: coordinator merge-parking decision (rc2/int-a), ledger state DONE, no product code path or testable behaviour
