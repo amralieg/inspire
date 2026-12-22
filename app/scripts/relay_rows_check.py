@@ -11,12 +11,16 @@ PLACEHOLDER = re.compile(r"<id>")
 CONCRETE = re.compile(r"\b[0-9a-f]{7,40}\b|\b[a-z]+\d+[a-z]*\b")
 
 
-def violations(text):
-    found = []
+def rows(text):
     for line in text.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 7 or not re.fullmatch(r"REQ-\d+", cells[0]):
-            continue
+        if len(cells) >= 7 and re.fullmatch(r"REQ-\d+", cells[0]):
+            yield cells
+
+
+def violations(text):
+    found = []
+    for cells in rows(text):
         if cells[3] not in OPEN_STATES or not RELAY.search(cells[2]):
             continue
         ask, evidence, check = cells[2], cells[5], cells[6]
