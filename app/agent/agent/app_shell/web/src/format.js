@@ -283,7 +283,7 @@ const NAME_ENDINGS = ['name', 'label', 'title', 'description', 'desc'];
 export function entityName(row, column, { sentence = false } = {}) {
   const v = row?.[column];
   if (v == null || v === '') return '';
-  if (/[A-Za-z]/.test(String(v))) return plainText(v);
+  if (/[A-Za-z]/.test(String(v)) && !(sentence && isKeyColumn(column))) return plainText(v);
   if (!isKeyColumn(column)) return sentence ? '' : plainText(v);
   const stem = wordList(column).filter((w) => !KEY_WORDS.has(w) && !KEY_ENDINGS.test(w)).join('_');
   const norm = (k) => wordList(k).join('_');
