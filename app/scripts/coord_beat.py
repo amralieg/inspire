@@ -35,3 +35,8 @@ def merge_now(lanes, past_deadline):
 
 def reset_asks(asks):
     return [a for a in asks if not a.get("done")]
+
+
+def refill_plan(builders, target=14):
+    close = [b["id"] for b in builders if b.get("state") in ("DONE", "BLOCKED", "WAITING")]
+    return close, max(0, target - (len(builders) - len(close)))
