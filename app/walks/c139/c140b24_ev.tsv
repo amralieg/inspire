@@ -1,12 +1,12 @@
-REQ-414	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:11459	kind table with Root-Cause Agent and Lookalike Matching; SHA is the blame commit and may be a bulk merge
-REQ-415	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:75129	probe_ai_functions probes the Beta AI functions; same blame caveat
-REQ-420	CODED	5023844ca	app/backend/lib/installerDataCatalogs.js:5	installerDataCatalogs reads INSPIRE_DATA_CATALOGS; whether the UI reflects a changed pick was not checked
-REQ-422	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:1299	stop message when Unity Gateway enforcement disables pay-per-token endpoints; same blame caveat
-D-MATRIX-1A	OPEN	-	-	the shared fixture of model-access setups was not located in this pass; test files app/installer/test/test_model_access_worlds.py and app/backend/test/modelSelfCheck.test.js exist but no source line was checked against the ask
-REQ-423	OPEN	-	-	same as D-MATRIX-1A; source line not verified
-D-INSTALL-2A	OPEN	-	-	the installer live chat call as the service principal was not located in app/installer/inspire_setup.py in this pass
-REQ-424	OPEN	-	-	same as D-INSTALL-2A; not located
-REQ-427	OPEN	-	-	the per use case App, Dashboard, Lakebase yes/no and DBU columns were not located
-REQ-432	OPEN	-	-	the card value line (verb, number (estimated), per year) source was not located in app/frontend; only app/agent/agent/app_shell/server/shell_sql.py:6730 mentions (estimated)
-REQ-434	CODED	36f6ac706	app/backend/lib/valueDisclaimer.json:2	the value disclaimer text; it says validate with the business value team; its use on the card was not checked
-REQ-435	OPEN	-	-	the editable calculate-value box source was not located
+REQ-663	OPEN	-	-	style and color theme thumbnails: source not located in this pass
+REQ-664	OPEN	-	-	pptx download error shown behind the wizard: source not located in this pass
+REQ-665	OPEN	-	-	generate-doc wizard file downloads: source not located in this pass
+REQ-666	CODED	e394b6014	app/frontend/src/lib/docgen/agentPdf.js:1068	vector PDF with selectable text instead of page images; blame commit on origin/main, quality on a live PDF not checked
+REQ-667	OPEN	-	-	executive summary quality: source not located in this pass
+REQ-669	OPEN	-	-	sample-table sharing message: source not located in this pass
+REQ-670	OPEN	-	-	remove filter rows by column from implement use cases: source not located in this pass
+REQ-753	OPEN	-	-	use cases the AI has never seen: source not located in this pass
+REQ-UPG-01	OPEN	-	-	forward-compatible upgrade without losing work: source not located in this pass
+REQ-763	OPEN	-	-	matching extracts every detail from user input; only the wizard step app/frontend/src/components/startWizard/MatchUseCasesStep.jsx:15 was found, not the extraction logic
+REQ-764	OPEN	-	-	same ask as REQ-763; extraction logic not located
+REQ-765	OPEN	-	-	same ask as REQ-763; extraction logic not located
