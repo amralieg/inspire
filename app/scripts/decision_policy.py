@@ -23,3 +23,7 @@ def parked(req, freeze_active, parked_with=("REQ-209",)):
 
 def ai_function(probe_ok):
     return "beta" if probe_ok else "ai_query"
+
+
+def share_cap(table):
+    return None
