@@ -284,6 +284,18 @@ def relay_not_archived_or_refilled(events, _):
 CHECKS["relay_not_archived_or_refilled"] = relay_not_archived_or_refilled
 
 
+def idle_unadopted(events, _):
+    out = []
+    for i in (x for x in events if x.get("kind") == "idle"):
+        if not any(x.get("kind") in ("adopt", "close") and x.get("id") == i["id"] for x in events):
+            out.append(f"{i['id']}: idle and neither adopted nor closed")
+    if any(x.get("kind") == "idle" for x in events) and not any(x.get("kind") == "eta" for x in events):
+        out.append("idle sessions seen and no merge ETA sent")
+    return out
+
+CHECKS["idle_unadopted"] = idle_unadopted
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

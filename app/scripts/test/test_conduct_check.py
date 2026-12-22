@@ -246,6 +246,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
         self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), [])
 
+    def test_must_fail_REQ_1355(self):
+        events = [{"t": '2026-12-15T23:00Z', "kind": 'idle', "id": 'walkstart6'}, {"t": '2026-12-15T23:01Z', "kind": 'close', "id": 'walkstart6'}]
+        self.assertEqual(C.violations(events, idle_unadopted=True), ["idle sessions seen and no merge ETA sent"])
+
+    def test_must_keep_REQ_1355(self):
+        events = [{"t": '2026-12-15T23:00Z', "kind": 'idle', "id": 'walkstart6'}, {"t": '2026-12-15T23:01Z', "kind": 'close', "id": 'walkstart6'}, {"t": '2026-12-15T23:02Z', "kind": 'eta'}]
+        self.assertEqual(C.violations(events, idle_unadopted=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
