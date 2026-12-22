@@ -68,3 +68,9 @@ REQ-597	CODED	e80ada8d6d	app/frontend/src/components/PermissionRequired.jsx:139	
 REQ-598	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:32490	existing all-account-users share name; no new commit built
 REQ-602	CODED	556ba1f130	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:144	existing select-all and deselect-all; no new commit built
 REQ-603	CODED	cc52bd652d	app/frontend/src/components/startWizard/WizardJoins.jsx:54	existing automatic links request; no new commit built
+REQ-196	CODED	e80ada8d6d	app/shared/bootGuard.js:26	existing one-time reload then plain message; no new commit built
+REQ-201	CODED	8929b64596	app/agent/agent/app_shell/server/shell_agent.py:674	existing plain scope sentence; no new commit built
+REQ-206	CODED	e80ada8d6d	app/frontend/src/components/ModalDialog.jsx:17	existing Escape-closes modal hook; no new commit built
+REQ-228	CODED	a2fe97d00c	app/frontend/test/ui/wheelScroll.mjs:28	existing wheel re-aim helper; no new commit built
+REQ-341	BLOCKED-RUN	-	app/docs/requirements/ledger.md:600	row set OUT with the Agent page removed; no card code found
+D-SQUASH	CODED	7d55c889a9	app/scripts/leak_scan_ci.py:34	existing leak verdict over commits and messages; no new commit built
