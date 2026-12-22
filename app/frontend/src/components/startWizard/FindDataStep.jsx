@@ -3,7 +3,7 @@
 // Props (lib/startWizard.js): draft, setDraft, settings, apiFetch, onReady, onEditStep.
 import { useCallback, useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { NO_DATA_ROWS_NOTE, PRODUCTION_CATALOG_ADVICE } from '../../lib/startWizard';
+import { NO_DATA_ROWS_NOTE, PRODUCTION_CATALOG_ADVICE, findScope } from '../../lib/startWizard';
 import Button from '../ui/Button';
 import CatalogGrid from './CatalogGrid';
 import DevWarnings from './DevWarnings';
@@ -16,7 +16,7 @@ export default function FindDataStep({ draft, setDraft, settings, apiFetch, onRe
   useEffect(() => { onReady?.(picked.length > 0); }, [onReady, picked.length]);
 
   const toggle = (name) => setDraft({ catalogs: picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name] });
-  const go = () => { setDraft({ scopeCatalogs: picked.length ? picked : accessible }); onEditStep?.('tree'); };
+  const go = () => { setDraft({ scopeCatalogs: findScope(picked, accessible) }); onEditStep?.('tree'); };
 
   return (
     <section data-wiz-step="find" className="space-y-4">

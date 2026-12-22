@@ -69,6 +69,11 @@ export const STEP = {
 };
 
 // REQ-587 W2: the two ways to get data. DATA_FIND leads to the guided steps, DATA_CHOOSE is the earlier picker flow.
+export const findScope = (picked, accessible) => {
+  const open = new Set(accessible || []);
+  const own = (picked || []).filter((c) => open.has(c));
+  return own.length ? own : [...open];
+};
 export const KIND_TEXT = { [DATA_FIND]: 'Let go/inspire find suitable data', [DATA_CHOOSE]: 'Let me choose' };
 export const KIND_HINT = {
   [DATA_FIND]: 'go/inspire starts from your whole Unity Catalog, classifies it and plans the runs.',
