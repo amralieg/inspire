@@ -52,6 +52,10 @@ RULES = {
         "trigger": r"stray\b",
         "needs": [("the stray run id", r"\bbuild\s*[:#]?\s*\d{5,}"), ("the cancel or its end", r"cancel(?:l?ed)?|ended|stopped"), ("the D-33 cleanup", r"D-33")],
     },
+    "req1438": {
+        "trigger": r"\b(?:REAL|FLAKE)\b",
+        "needs": [("the fix builder dispatched or the flake filed", r"dispatched|\bfiled\s+\S+"), ("the commit triaged", SHA)],
+    },
 }
 
 
