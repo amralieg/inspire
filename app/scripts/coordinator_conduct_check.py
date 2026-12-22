@@ -205,6 +205,12 @@ def heartbeat_table_violations(state):
     return [f"heartbeat {h.get('at')} table lacks {', '.join(m)}" for h in state.get('heartbeat_tables', []) if (m := [k for k in need if h.get(k) in (None, '')])]
 
 
+def idle_agents_with_work(state):
+    if state.get('open_rows', 0) <= 0:
+        return []
+    return [f"agent {a.get('name')} is {a.get('status')} while {state.get('open_rows')} rows are open" for a in state.get('agents', []) if a.get('status') in ('idle', 'waiting')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -278,6 +284,8 @@ def main(argv=None):
         bad += [f'REQ-1288 {v}' for v in takeover_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-074 {v}' for v in heartbeat_table_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-106 {v}' for v in idle_agents_with_work(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

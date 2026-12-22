@@ -305,3 +305,14 @@ class Table0074(unittest.TestCase):
 
     def test_complete_table_passes(self):
         self.assertEqual(cli({'heartbeat_tables': [{'at': '16:15', 'features_done': 0, 'features_total': 9, 'bugs_fixed': 0, 'bugs_total': 5, 'eta': 'unknown'}]})[0], 0)
+
+
+class Idle0106(unittest.TestCase):
+    def test_idle_or_waiting_agent_while_rows_are_open_is_flagged(self):
+        code, out = cli({'open_rows': 4, 'agents': [{'name': 'lane1', 'status': 'waiting'}, {'name': 'lane2', 'status': 'coding'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-106 agent lane1 is waiting while 4 rows are open', out)
+        self.assertNotIn('lane2', out)
+
+    def test_no_open_rows_passes(self):
+        self.assertEqual(cli({'open_rows': 0, 'agents': [{'name': 'lane1', 'status': 'idle'}]})[0], 0)
