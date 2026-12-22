@@ -62,3 +62,7 @@ def sweep_violations(sweep):
     if sweep.get("calls", 1) != 1:
         bad.append("sweep is not one call")
     return bad
+
+
+def sweep_due(last_sweep, now, every_min=10):
+    return (now - last_sweep) >= datetime.timedelta(minutes=every_min)

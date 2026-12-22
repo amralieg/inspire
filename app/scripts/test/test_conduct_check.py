@@ -64,6 +64,12 @@ class T0948(unittest.TestCase):
         self.assertEqual(cc.sweep_violations({"agent": "scout", "model": "haiku", "calls": 1}), [])
         self.assertEqual(len(cc.sweep_violations({"agent": "builder", "model": "sonnet", "calls": 3})), 2)
 
+class T0949(unittest.TestCase):
+    def test_sweep_due_every_ten_minutes(self):
+        t = datetime.datetime(2026, 12, 14, 12, 8)
+        self.assertFalse(cc.sweep_due(t, t + datetime.timedelta(minutes=9)))
+        self.assertTrue(cc.sweep_due(t, t + datetime.timedelta(minutes=10)))
+
 
 if __name__ == "__main__":
     unittest.main()
