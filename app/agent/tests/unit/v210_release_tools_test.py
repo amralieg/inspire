@@ -750,3 +750,20 @@ def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name
     planted = _release(release_tool.root / "work" / "r2" / "release", "write to someone@secret-host.io today")
     hits = release.leak_scan(planted, "notes")
     assert len(hits) == 1 and "someone@secret-host.io" in hits[0]
+
+
+def _listed(count, latest=1):
+    return [{"tagName": f"v1.5.{count - i}-rc.1", "isPrerelease": i != latest, "isLatest": i == latest} for i in range(count)]
+
+
+def test_d_rel_1_old_releases_are_prune_candidates_only_when_there_are_more_than_five(release_tool):
+    release = release_tool.load("rc_release")
+    for count in (0, 3, 5):
+        assert release.prune_candidates(_listed(count)) == []
+    listed = _listed(8)
+    found = release.prune_candidates(listed)
+    assert found == [r["tagName"] for r in listed[5:]]
+    assert len(found) == 3
+    latest_old = _listed(8, latest=7)
+    found = release.prune_candidates(latest_old)
+    assert latest_old[7]["tagName"] not in found and found == [latest_old[5]["tagName"], latest_old[6]["tagName"]]
