@@ -7927,6 +7927,8 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
         low = str(name).lower()
         if entity and low == entity.lower():
             return False
+        if implement_is_peer(technique, kind) and low not in asked and _is_key_like_column(name):
+            return False
         if personal(table_ref, name) or INSPIRE_TIME_NAME.search(low) or any(token in low for token in text_tokens or ()):
             return False
         family = info.get("type_family")
@@ -13141,7 +13143,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c5a262433eb783a373756fae29ca4a24e21e087466f8296307728ea7388d055e", "size": 2044008}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "91acbfd728f895247ef489c21e0207a127435c9fb549c133ec5e6114695c07dd", "size": 299555}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c2f7866925a0a7dbe4c9d32601dfa6c30d5861d350e63c27439128ce0a17b50b", "size": 2044620}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "91acbfd728f895247ef489c21e0207a127435c9fb549c133ec5e6114695c07dd", "size": 299555}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -23384,11 +23386,17 @@ IMPLEMENT_PEER_TECHNIQUE = "peer benchmarking"
 IMPLEMENT_PEER_ENTITY_REFUSED = ("{column} is the entity key of this peer comparison, so each {column} would be its own group with no peers "
                                  "to compare it with; choose columns that group the entities with peers, or all")
 
+def implement_is_peer(technique, kind) -> bool:
+    return str(kind or "").strip() == IMPLEMENT_PEER_KIND or " ".join(str(technique or "").split()).lower() == IMPLEMENT_PEER_TECHNIQUE
 
 def implement_peer_entity(technique, kind, entity_key) -> str:
     """The entity key of a peer comparison, which no Grouping may name or recommend: each entity alone is its own group, with no peers."""
-    peer = str(kind or "").strip() == IMPLEMENT_PEER_KIND or " ".join(str(technique or "").split()).lower() == IMPLEMENT_PEER_TECHNIQUE
-    return str(entity_key or "").replace("`", "").split(".")[-1].strip() if peer else ""
+    return str(entity_key or "").replace("`", "").split(".")[-1].strip() if implement_is_peer(technique, kind) else ""
+
+def implement_peer_unkeyed(technique, kind, names) -> list:
+    """REQ-293: the columns a peer comparison may be grouped by on its own: an identifier-like column splits the entities into one-member
+    groups with no peers, whether or not the entity key was found, so it is never proposed. A Grouping a person types is not filtered."""
+    return [n for n in names or () if not (implement_is_peer(technique, kind) and _is_key_like_column(str(n).split(".")[-1]))]
 
 
 def implement_grouping_plan(technique, candidates, chosen, time_column="", recommended=(), recommended_by="Inspire", kind="", one_value=(),
@@ -23410,6 +23418,7 @@ def implement_grouping_plan(technique, candidates, chosen, time_column="", recom
     if entity:
         candidates = [c for c in candidates or () if str(c).lower() != entity.lower()]
         recommended = [c for c in recommended or () if str(c).lower() != entity.lower()]
+    candidates, recommended = implement_peer_unkeyed(technique, kind, candidates), implement_peer_unkeyed(technique, kind, recommended)
     single = {str(name).lower() for name in one_value or ()}
     held = [name for name in picked if name.lower() in single]
     if held and len(held) == len(picked):
@@ -43507,6 +43516,19 @@ Start your response with the CSV header line: use_case_id,domain
         return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank)
 
     def _deduplicate_use_cases(self, all_use_cases: list, rank=None) -> list:
+        """REQ-1557: the global dedup runs once per set of use cases. Use cases the global dedup already compared with each other in this
+        run (self._dedup_reviewed_keys, set only when its one-shot call succeeded) are not sent again: the elite pass hands it a subset of
+        the survivors, which holds no duplicate pair the first call left. A use case the dedup never saw is still reviewed."""
+        reviewed = getattr(self, "_dedup_reviewed_keys", None)
+        reviewed_cards = getattr(self, "_dedup_reviewed_cards", None) or {}
+        # the same card (a rename such as "Shortening long use case names" keeps the dict) or the same title and table
+        if reviewed and all_use_cases and all(id(uc) in reviewed_cards or use_case_key(uc) in reviewed for uc in all_use_cases):
+            self.logger.info(f"[DEDUP-ONCE FIRED] {inspire_plural(len(all_use_cases), 'use case')} already went through the global dedup in this "
+                             f"run; the review is not run again")
+            return all_use_cases
+        return self._deduplicate_use_cases_run(all_use_cases, rank=rank)
+
+    def _deduplicate_use_cases_run(self, all_use_cases: list, rank=None) -> list:
         """
         Global deduplication: attempts to deduplicate ALL use cases in one LLM call
         using the thinker model (highest-capability model) for best cross-domain
@@ -43575,6 +43597,9 @@ Start your response with the CSV header line: use_case_id,domain
                 unique_use_cases = self._request_dedup("Deduplicate_Global", prompt_vars, all_use_cases, "Global Deduplication",
                                                        rank=rank, start_from_model=thinker_endpoint)
                 self.logger.info(f"✅ Received and parsed the global dedup response")
+                # only the cards the dedup KEPT count as reviewed: a dropped card that comes back later was never kept apart from its twin
+                self._dedup_reviewed_keys = set(getattr(self, "_dedup_reviewed_keys", None) or ()) | {use_case_key(uc) for uc in unique_use_cases}
+                self._dedup_reviewed_cards = {**(getattr(self, "_dedup_reviewed_cards", None) or {}), **{id(uc): uc for uc in unique_use_cases}}  # the dicts are held so an id is never reused
                 return unique_use_cases
 
             except Exception as e:
@@ -47342,6 +47367,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _run_core(self):
         import time
         self._run_start_time = time.time()
+        self._dedup_reviewed_keys, self._dedup_reviewed_cards = set(), {}  # REQ-1557: "already reviewed" never outlives one run
         self._run_started_at = time.time()
         self.budget_partial = None
         self.coverage_ledger = None
