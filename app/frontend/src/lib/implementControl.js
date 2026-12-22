@@ -203,7 +203,7 @@ export function deliveredOutputs(latest) {
     .map((output) => output.id);
 }
 
-const CARD_LINK_LABELS = { app: 'Open App', dashboard: 'Open Dashboard', genie_space: 'Open Genie Agent', alert: 'Open alert' };
+export const CARD_LINK_LABELS = { app: 'Open App', dashboard: 'Open Dashboard', genie_space: 'Open Genie Agent', alert: 'Open alert' };
 const CARD_LINK_ORDER = ['app', 'dashboard', 'genie_space', 'alert'];
 
 export function cardAssetLinks(latest) {
