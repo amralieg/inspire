@@ -1,12 +1,12 @@
-D-TRI-1	CODED	0f532a924	app/scripts/conduct_check.py:105	BUILDING row with no live lane now fails ledger check
-D-TRIAGE	CODED	2beb9b703	app/scripts/conduct_check.py:115	empty acceptance takes the ask; neither fails the check
-D-WALK	CODED	7f9270840	app/scripts/conduct_check.py:123	walk grant or second whole-schema Discover now fails
+SKIP D-TRI-1 SUPERSEDED
+D-TRIAGE	CODED	2beb9b703	app/scripts/conduct_check.py:115	empty acceptance takes the ask; neither fails the check; wired in ledger_publish --conduct
+D-WALK	CODED	7f9270840	app/scripts/conduct_check.py:123	walk grant or second whole-schema Discover now fails; wired in ledger_publish --conduct
 D-WHERE	CODED	94a545340	app/backend/lib/moneyRule.js:134	Gains only without a sign refused at build, plain reason
-D-aws-04	CODED	0f8bea445	app/frontend/src/pages/ImplementWizard.jsx:2540	wizard button opens Genie Code notebook route when Genie Code on
-REQ-0807	CODED	e6297db2d	app/scripts/conduct_check.py:41	beat without sessions or ETA cause now fails
-REQ-0818	CODED	211646129	app/scripts/conduct_check.py:47	DONE report missing SHA, merge or walk now fails
-REQ-0853	CODED	f77937a57	app/scripts/conduct_check.py:56	merge with new failures, or unsent failures, now fails
-REQ-0862	CODED	33f094674	app/scripts/conduct_check.py:73	idle sessions, short builders, unposted plans now fail
-REQ-0883	CODED	a7ba8f503	app/scripts/conduct_check.py:93	finished run left open, unarchived or unrecorded fails
-REQ-0884	CODED	bd7c51159	app/scripts/conduct_check.py:99	closing a rolled-over predecessor now fails
-REQ-0898	CODED	510d3a606	app/scripts/conduct_check.py:30	beat with a null count now fails
+SKIP D-aws-04 OUT (by design, pending Amr)
+REQ-0807	CODED	e6297db2d	app/scripts/conduct_check.py:41	beat without sessions or ETA cause now fails; wired in ledger_publish --conduct
+REQ-0818	CODED	211646129	app/scripts/conduct_check.py:47	DONE report missing SHA, merge or walk now fails; wired in ledger_publish --conduct
+REQ-0853	CODED	f77937a57	app/scripts/conduct_check.py:56	merge with new failures, or unsent failures, now fails; wired in ledger_publish --conduct
+REQ-0862	CODED	33f094674	app/scripts/conduct_check.py:73	idle sessions, short builders, unposted plans now fail; wired in ledger_publish --conduct
+REQ-0883	CODED	a7ba8f503	app/scripts/conduct_check.py:93	finished run left open, unarchived or unrecorded fails; wired in ledger_publish --conduct
+REQ-0884	CODED	bd7c51159	app/scripts/conduct_check.py:99	closing a rolled-over predecessor now fails; wired in ledger_publish --conduct
+REQ-0898	CODED	510d3a606	app/scripts/conduct_check.py:30	beat with a null count now fails; wired in ledger_publish --conduct
