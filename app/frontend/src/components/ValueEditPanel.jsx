@@ -7,6 +7,7 @@ import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { inputText } from './ValueHow';
 import { moneyText } from './ValueBox';
 import { PlainMessage } from './TechnicalDetails';
+import { manualProblem } from '../lib/valueWizard.js';
 import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
 
 // REQ-771: what the value Edit button opens: the current number, how it was calculated, and Keep / Let me add manually / Recalculate.
@@ -23,8 +24,8 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const unit = yearly?.total?.unit || yearly?.currency;
   const cur = unit || DEFAULT_CURRENCY; // REQ-789: the run's currency, a label only
   const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
-  const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
-  const missing = !ok ? `Fill in ${[!(Number.isFinite(Number(f.amount)) && f.amount.trim() !== '') && 'the number', !f.by.trim() && 'by whom', !f.reason.trim() && 'the reason'].filter(Boolean).join(', ')}.` : '';
+  const missing = manualProblem(f);
+  const ok = !missing;
   const save = async () => {
     if (busy) return;
     setBusy(true);

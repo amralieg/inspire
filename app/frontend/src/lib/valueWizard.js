@@ -213,3 +213,12 @@ export function calcNowWhy({ busy = false, calcWaiting = false, ready = false, f
 
 // REQ-437: one kind of value ticked in or out of the estimate (the Kinds step and the Save step both call this).
 export const toggleKind = (answers, id) => ({ ...answers, drivers: { ...answers.drivers, [id]: { ...answers.drivers[id], on: !answers.drivers[id]?.on } } });
+
+// REQ-435: what is still wrong with a number a person types into the value box; '' when it can be saved. The server refuses a number below zero, so the form does first.
+export function manualProblem({ amount = '', by = '', reason = '' } = {}) {
+  const text = String(amount).trim();
+  const n = Number(text);
+  if (text !== '' && Number.isFinite(n) && n < 0) return 'The number cannot be below zero.';
+  const missing = [!(text !== '' && Number.isFinite(n)) && 'the number', !String(by).trim() && 'by whom', !String(reason).trim() && 'the reason'].filter(Boolean);
+  return missing.length ? `Fill in ${missing.join(', ')}.` : '';
+}
