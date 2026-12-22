@@ -1,16 +1,14 @@
-REQ-0809	CODED	0bda08e66	app/scripts/blocker_relay_gate.py:17	gate flags blocker relay missing replacement and new workspace
-REQ-0812	CODED	be8b9f436	app/scripts/open_decision_relay_gate.py:17	gate flags DONE relay carrying an unresolved decision
-REQ-1278	CODED	d85fdcac3	app/scripts/unproven_walk_relay_gate.py:17	gate flags DONE walk relay with unproven item and no issue
-REQ-1347	CODED	0373372f9	app/scripts/relay_batch_gate.py:21	gate flags mixed relay batch lacking per-item verdict
-SKIP REQ-409 SUPERSEDED
-SKIP REQ-113 DONE Medium deferred D-G46-7
-SKIP REQ-203 DONE Medium deferred D-G46-7
-SKIP REQ-220 DONE Medium deferred D-G46-7
-SKIP REQ-276 DONE Medium deferred D-G46-7
-SKIP REQ-314 DONE Medium deferred D-G46-7
-SKIP REQ-341 DONE Medium deferred D-G46-7
-SKIP REQ-349 DONE Medium deferred D-G46-7
-SELFCHECK REQ-0809 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
-SELFCHECK REQ-0812 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
-SELFCHECK REQ-1278 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
-SELFCHECK REQ-1347 a,b,c,d=yes	caller app/scripts/premerge-check.sh:9 -> relay_report_check.py:19
+REQ-1042	CODED	439534b0cf	app/scripts/premerge-check.sh:10	premerge runs ledger_publish --check-reports on tracked reports files
+REQ-1105	CODED	30ec283e0b	app/scripts/relay_report_check.py:8	walk_followup_gate runs in relay_report_check from premerge-check
+REQ-1467	CODED	f6d1f0faa4	app/agent/agent/inspire_lib.py:23439	self-referencing formula refused on preview route; threshold widget clause unchanged
+REQ-1477	CODED	485dea9a96	app/agent/agent/inspire_lib.py:64698	unread exposed setting refused before preview run
+REQ-781	CODED	95663eb7c6	app/frontend/src/lib/docgen/xlsxDoc.js:125	Excel headers and money format follow the run currency
+REQ-793	CODED	092f24928c	app/scripts/live_walk/walk793.mjs:55	walk counts scope tables, fails by default under 1000
+REQ-765	CODED	6313d639f2	app/frontend/src/lib/useCaseFields.js:48	Results list, sort, filters, docs score matched cases by match score
+SELFCHECK REQ-1042 a,b,c,d=yes
+SELFCHECK REQ-1105 a,b,c,d=yes
+SELFCHECK REQ-1467 a,b,c,d=yes
+SELFCHECK REQ-1477 a,b,c,d=yes
+SELFCHECK REQ-781 a,b,c,d=yes
+SELFCHECK REQ-793 a,b,c,d=yes
+SELFCHECK REQ-765 a,b,c,d=yes
