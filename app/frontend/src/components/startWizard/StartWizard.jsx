@@ -399,7 +399,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         </span>
       )}
       {checked.pending.length > 0 && <Button variant="secondary" data-wiz-check-again="" onClick={checked.retry}>Check again</Button>}
-      <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+      <Button variant="secondary" onClick={askLeave} disabled={busy}>Cancel</Button>
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
@@ -415,7 +415,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     <>
       <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={askLeave} widthClass="h-[min(820px,92vh)] max-w-[min(1280px,94vw)]" footer={footer}
         dialogAttrs={{ 'data-start-wizard': '' }}
-        header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} steps={steps} index={index} heading={step.heading} stepId={step.id} />}>
+        header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={askLeave} steps={steps} index={index} heading={step.heading} stepId={step.id} />}>
         <div>
           <div className="min-w-0">
             {step.id !== 'data' && late.length > 0 && <AccessNote tables={late} count={count} onLeave={() => setDraft(leaveOut(draft, late))} />}
