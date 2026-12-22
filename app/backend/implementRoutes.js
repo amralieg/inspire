@@ -1388,7 +1388,7 @@ function registerImplementRoutes(app, deps) {
       const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
       const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
       const capabilitiesStage = q(req, 'capabilities') === '1'
-        ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
+        ? probe('capabilities', () => loadCapabilities(req, q(req, 'capability_kinds') === 'all' ? ['app', 'genie_space', 'dashboard', 'alert'] : [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
         : null;
       // A stage that fails after the route already answered an error must not surface as an unhandled rejection.
       [useCaseStage, historyStage, builderStage, capabilitiesStage].forEach((stage) => stage && stage.catch(() => {}));

@@ -42,18 +42,24 @@ test('a fresh MVP shows every step in the step bar, with no shortcut that hides 
   }
 });
 
-// REQ-596: opening the wizard checks no capability; the check starts once the user is on the step where the assets are chosen.
-test('the capability check is asked for only from What to deliver on, never while the wizard sits on step 1', async () => {
+// REQ-596: the capability check for every resource kind runs as soon as the wizard opens, before any asset is chosen.
+test('the capability check for every kind is asked for on step 1 and a denied kind shows disabled naming the identity', async () => {
   const urls = [];
-  const mount = (app) => app.post('/api/inspire/implement/preflight', (req, _res, next) => { urls.push(req.originalUrl); next(); });
+  const DENIED = { kind: 'app', ok: false, identity: 'the go/inspire builder', text: 'the go/inspire builder lacks permission to create Apps on this workspace; an App manager can grant it with the Workspace access entitlement for the go/inspire builder' };
+  const mount = (app) => app.post('/api/inspire/implement/preflight', (req, res, next) => {
+    urls.push(req.originalUrl);
+    const json = res.json.bind(res);
+    res.json = (body) => json(req.originalUrl.includes('capabilities=1') ? { ...body, capabilities: [DENIED] } : body);
+    next();
+  });
   const ui = await openUi('wizard', ME, '', { mount, build: null });
   const { page } = ui;
   try {
-    await page.waitForTimeout(1500);
-    assert.ok(urls.length > 0, 'the open wizard still runs its own checks');
-    assert.equal(urls.filter((u) => u.includes('capabilities=1')).length, 0, 'step 1 asks for no capability check');
+    await until(() => urls.some((u) => u.includes('capabilities=1') && u.includes('capability_kinds=all')), 'a preflight with capabilities=1 on step 1');
     await page.locator('[data-wizard-header] ol li').nth(1).click();
-    await until(() => urls.some((u) => u.includes('capabilities=1')), 'a preflight with capabilities=1 after the asset step');
+    const card = page.locator('[data-output="app"]');
+    await card.getByText(/the go\/inspire builder lacks permission to create Apps/).waitFor();
+    assert.equal(await card.locator('input:not([disabled])').count(), 0, 'a denied App kind offers nothing to switch on');
   } finally {
     await ui.close();
   }

@@ -1160,7 +1160,8 @@ export default function ImplementWizard({
     let cancelled = false;
     setChecksBusy(true);
     const checks = preflightParams(spec);
-    if (assetsChosen) checks.set('capabilities', '1');
+    checks.set('capabilities', '1');
+    checks.set('capability_kinds', 'all');
     const url = `/api/inspire/implement/preflight?${q}&${checks.toString()}`;
     const key = `${url}|${grantRound}|${specKey}`;
     // The verdict of the previous spec is dropped now, so no check result shows while this one runs. The same request is never sent twice.

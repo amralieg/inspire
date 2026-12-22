@@ -21,6 +21,17 @@ async function holds(get, path, who, levels, part) {
   return { ok: holdsLevel(got.data, who.identities, who.groups, levels) };
 }
 
+const ENTITLED = ['workspace-access', 'allow-cluster-create'];
+const entitled = (p) => { const e = ((p && p.entitlements) || []).map((x) => x && x.value); return e.length ? e.some((v) => ENTITLED.includes(v)) : null; };
+
+async function createRight(get, path, who, record, noun) {
+  const got = await get(path);
+  const mine = got.ok ? true : got.status === 403 ? false : null;
+  const theirs = record ? entitled(record) : null;
+  const ok = mine === false || theirs === false ? false : mine === true || theirs === true ? true : false;
+  return { ok, identity: who.label, grant: `permission to create ${noun}`, resource: 'this workspace', step: `the Workspace access entitlement for ${who.label}`, why: ok ? '' : `${noun} create could not be proven (HTTP ${got.status || 'no answer'})` };
+}
+
 async function probe({ get, builderId, warehouseId, kinds }) {
   const me = await get('/api/2.0/preview/scim/v2/Me');
   const app = me.ok ? me.data : {};
@@ -34,6 +45,10 @@ async function probe({ get, builderId, warehouseId, kinds }) {
       ? { label: labelOf(builderSp), identities: [builderId, builderSp.displayName], groups: (builderSp.groups || []).map((g) => g && (g.display || g.value)) }
       : { label: builderId, unknown: true, identities: [builderId], groups: [] };
   }
+
+  const creator = builderSp || app;
+  const jobCreate = await createRight(get, '/api/2.1/jobs/list?limit=1', builder, creator, 'jobs');
+  const appCreate = kinds.includes('app') ? await createRight(get, '/api/2.0/apps?page_size=1', builder, creator, 'Apps') : null;
 
   const implement = !builderId ? { ok: null, why: 'no builder is set, so builds run as the App' }
     : !builderSp ? { ok: null, why: 'the builder could not be read' }
@@ -60,7 +75,8 @@ async function probe({ get, builderId, warehouseId, kinds }) {
 
   return [
     { kind: 'implement_job', identity: appWho.label, resource: '', ...implement },
-    ...kinds.map((kind) => ({ kind, identity: builder.label, ...(kind === 'app' ? appResource : resource) })),
+    { kind: 'create_job', ...jobCreate },
+    ...kinds.map((kind) => ({ kind, identity: builder.label, ...(kind === 'app' ? (appCreate.ok === false ? appCreate : appResource) : resource) })),
   ].map(({ why, ...c }) => ({ ...c, text: c.ok === false ? c.text || capabilityText(c) : '' }));
 }
 
