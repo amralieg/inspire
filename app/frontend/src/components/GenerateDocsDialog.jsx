@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { STRATEGY_DOCS_TITLE } from '../lib/docsTitle';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ModalDialog from './ModalDialog';
 import { ColumnsPage, DocsHeader, DocumentsPage, IncludePage, LayoutPage, LayoutStepPage, ReviewPage, StylePage, TITLES, VibePage } from './GenerateDocsPages.jsx';
@@ -72,7 +73,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   );
 
   return (
-    <ModalDialog titleId="generate-docs-title" title="Strategy Docs" onClose={onClose} widthClass={pageId === 'style' ? 'max-w-5xl' : 'max-w-3xl'} footer={footer}>
+    <ModalDialog titleId="generate-docs-title" title={STRATEGY_DOCS_TITLE} onClose={onClose} widthClass={pageId === 'style' ? 'max-w-5xl' : 'max-w-3xl'} footer={footer}>
       <DocsHeader names={names} pages={pages} pageId={pageId} />
       <section key={pageId} data-docs-page={pageId} aria-label={TITLES[pageId]} className="tab-panel-enter space-y-3">
         <div><h3 className="text-sm font-bold text-text-primary">{pageId === 'documents' ? SUBTITLES.documents : TITLES[pageId]}</h3>{pageId !== 'documents' && <p className="text-xs text-text-secondary">{SUBTITLES[pageId]}</p>}</div>

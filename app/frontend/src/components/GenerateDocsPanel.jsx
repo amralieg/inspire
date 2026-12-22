@@ -1,4 +1,5 @@
 import { Check, CircleAlert, Download, Eye, FolderOpen, Loader2 } from 'lucide-react';
+import { STRATEGY_DOCS_TITLE } from '../lib/docsTitle';
 import BackgroundRunBar from './BackgroundRunBar';
 import ModalDialog from './ModalDialog';
 import { PlainMessage } from './TechnicalDetails';
@@ -26,7 +27,7 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload, pr
   const label = (s) => (s === 'working' && stopping ? 'Finishing' : { waiting: 'Waiting', working: 'Making', done: 'Saved', failed: 'Failed', stopped: 'Not started' }[s]);
 
   return (
-    <ModalDialog titleId="generate-docs-title" title="Strategy Docs" onClose={close} widthClass="max-w-3xl"
+    <ModalDialog titleId="generate-docs-title" title={STRATEGY_DOCS_TITLE} onClose={close} widthClass="max-w-3xl"
       footer={running ? (
         <>
           <button data-variant="secondary" type="button" onClick={hide} className={btn}>Run in background</button>
