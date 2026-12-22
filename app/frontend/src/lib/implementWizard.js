@@ -3154,13 +3154,14 @@ export function grantFailurePermissions(got) {
     const sql = String(line).split(': ')[0];
     const hit = /TO `([^`]+)`\s*$/.exec(sql);
     const who = hit ? hit[1] : 'the App';
+    if (who.toLowerCase() === 'admins') continue;
     byWho.set(who, [...(byWho.get(who) || []), sql]);
   }
   return [...byWho].map(([principal, statements]) => ({
     statements,
     instructions: [],
     principal,
-    why: 'go/inspire could not run these grants with your sign-in.',
+    why: `go/inspire could not run these grants for ${principal === 'the App' ? principal : `the App identity ${principal}`} with your sign-in.`,
   }));
 }
 
