@@ -175,6 +175,7 @@ import RunHeader from '../components/results/RunHeader';
 import { FRAME } from '../lib/layout';
 import { anyValued, runValueIn } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
+import { qualityBarName } from '../lib/qualityBarWording';
 
 const MAX_LIST_CALLS = 8;
 
@@ -2155,7 +2156,7 @@ export default function ResultsPage({
                       aria-label="Quality bar"
                       value={filterQualityBar}
                       onChange={(e) => setFilterQualityBar(e.target.value)}
-                      title="Filter by whether the use case meets the quality bar"
+                      title={`Filter by whether the use case meets ${qualityBarName(runOutcome.mode)}`}
                       className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth min-w-[10.5rem]"
                     >
                       <option value="all">Quality bar: Any ({qualityBarCounts.found})</option>
