@@ -1,0 +1,46 @@
+import re
+import subprocess
+import sys
+
+RULES = {
+    "req1011": {
+        "trigger": r"judged not caused|not caused by|merge",
+        "needs": [("a dev CI run id", r"\brun(?:\s*id)?\s*[:#]?\s*\d{5,}"), ("the failing test line", r"\bline\s*\d+|\.\w+:\d+")],
+        "when": r"judged not caused|not caused by",
+        "forbid": [("moves the 3000 ms bar", r"(?:rais|lower|mov|bump|chang|relax)\w*[^.\n]{0,40}3000\s*ms")],
+    },
+}
+
+
+def ancestor(sha, ref, repo="."):
+    return subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", sha, ref], capture_output=True).returncode == 0
+
+
+def check(kind, text, ref=None, repo="."):
+    if kind not in RULES:
+        raise ValueError("unknown rule %s" % kind)
+    rule = RULES[kind]
+    if not re.search(rule["trigger"], text, re.I):
+        return []
+    out = []
+    if re.search(rule.get("when", rule["trigger"]), text, re.I):
+        out += ["missing " + label for label, rx in rule["needs"] if not re.search(rx, text, re.I)]
+    out += [label for label, rx in rule.get("forbid", []) if re.search(rx, text, re.I)]
+    if ref and rule.get("ancestry"):
+        shas = re.findall(r"\b[0-9a-f]{7,40}\b", text)
+        out += ["sha %s is not an ancestor of %s" % (s, ref) for s in shas if not ancestor(s, ref, repo)]
+    return out
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] not in RULES:
+        print("usage: relay_check.py <%s> [ref] < text" % "|".join(RULES), file=sys.stderr)
+        return 2
+    found = check(argv[1], sys.stdin.read(), argv[2] if len(argv) > 2 else None)
+    for line in found:
+        print("VIOLATION %s: %s" % (argv[1], line))
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
