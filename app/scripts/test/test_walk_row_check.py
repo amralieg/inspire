@@ -28,6 +28,10 @@ class WalkRowCheck(unittest.TestCase):
         self.assertIn("cleanup-owed", self.names(ledger("REQ-1386", "walkguard WAITING R06 not run; cleanup owed")))
         self.assertNotIn("cleanup-owed", self.names(ledger("REQ-1386", "cleanup finished")))
 
+    def test_stuck_run_flagged_and_kept(self):
+        self.assertIn("stuck-run-not-cancelled", self.names(ledger("REQ-1390", "Cancel stuck walk runs")))
+        self.assertNotIn("stuck-run-not-cancelled", self.names(ledger("REQ-1390", "Cancelled walk runs")))
+
 
 if __name__ == "__main__":
     unittest.main()
