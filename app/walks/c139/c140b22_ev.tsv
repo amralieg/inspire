@@ -1,12 +1,12 @@
-REQ-324	CODED	47305df68	app/frontend/src/lib/implementWizard.js:3114	access wait line names checks and counts seconds
-D-GENIE322	CODED	47305df68	app/frontend/src/lib/implementWizard.js:525	App card note explains Genie Agent; default tick at 1374
-D-INLINE	CODED	47305df68	app/agent/agent/app_shell/web/src/AgentParts.jsx:171	access wait in chat uses compact WaitingForAccess, no modal
-REQ-345	CODED	47305df68	app/frontend/src/lib/implementWizard.js:3117	data check text says what it reads, counts seconds
-REQ-347	CODED	47305df68	app/agent/tests/unit/v140_implement_test.py:3152	helper pins current Agentic App label; ledger shows DEV 0feb79727
-REQ-355	CODED	47305df68	app/frontend/src/components/ImplementStatusBadge.jsx:17	card reads MVP queued until the run starts
-REQ-356	CODED	47305df68	app/frontend/src/lib/mvpProgress.js:306	superseded version steps skipped; panel follows latest version
-REQ-375	CODED	47305df68	app/frontend/src/pages/ImplementPage.jsx:1167	build started from a drawer closes the drawer
-REQ-386	CODED	47305df68	app/frontend/src/lib/implementControl.js:403	queued overlay takes new version and start time
-REQ-394	CODED	47305df68	app/frontend/src/lib/tableRelationships.js:78	sameLink matches reverse pairs so Link stays disabled
-REQ-419	CODED	47305df68	app/agent/agent/inspire_lib.py:44368	no loader returns empty evidence with warning, no AttributeError
-D-UGW-5A	CODED	47305df68	app/backend/lib/modelAccess.js:203	records models that answered 429; warning wording and Start re-check unverified
+REQ-1117	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1444	row records a walk-setup grant gap, not product code; no code change fits
+REQ-1128	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1455	walker wait state, superseded; no product behaviour to implement
+REQ-1131	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1458	walker wait report, superseded as duplicate; no code change fits
+REQ-1135	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1462	walker wait report, duplicate of REQ-1162; no code change fits
+REQ-1142	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1469	walk fixture grant, ledger says not code; no code change fits
+REQ-1149	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1476	walker environment grant gap, duplicate of REQ-1158; no code
+REQ-1175	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	flags fewer live sessions than target 14 and idle sessions
+REQ-1205	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1532	relay of blocked walk, duplicate of REQ-102 and REQ-189; no code
+REQ-1213	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1540	walk relay waiting on a Discover session, duplicate; no code change fits
+REQ-1222	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1549	walk relay, superseded by REQ-1234; no code change fits
+REQ-1279	BLOCKED-RUN	01f3ce51d	app/docs/requirements/ledger.md:1608	walker blocked report relayed to C85; no product behaviour to build
+REQ-181	CODED	47305df68	app/agent/agent/inspire_lib.py:28633	driver mark cleared when chart skips output table; existing, no new commit
