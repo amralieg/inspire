@@ -2257,7 +2257,11 @@ class Agent:
         raw = args.get("actions")
         if not isinstance(raw, list) or not 1 <= len(raw) <= VIEW_ACTIONS:
             raise ValueError(f"actions takes 1 to {VIEW_ACTIONS} view changes")
-        actions = [view_action(job["page"], self.shell.pages, a) for a in raw]
+        actions = []
+        for a in raw:
+            made = view_action(job["page"], self.shell.pages, a)
+            if made not in actions:
+                actions.append(made)
         turn.actions += [dict(a, text=view_text(a)) for a in actions]
         return {"actions": actions, "applied": "the page shows these changes now, the person can undo them, and they last until the page "
                                                   "reloads; Save this view under Saved views keeps them"}
