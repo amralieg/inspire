@@ -48,3 +48,5 @@ REQ-399	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/App.jsx:283	explain sk
 REQ-408	BLOCKED-AMR	-	-	RfA half coded (8d2a3e097); dialog half conflicts with decided REQ-518 per-table lines; owner decides supersede or reverse
 REQ-433	BLOCKED-AMR	-	-	owner removed this ask via REQ-523 (ledger SUPERSEDED); owner confirms no banner is to be built
 REQ-434	CODED	0ff7aa7d7	app/backend/lib/valueDisclaimer.json:3	shared disclaimer text: must be validated by specialist value teams; ValueDisclaimer.jsx renders it
+REQ-512d	BLOCKED-AMR	-	-	BuildNextPanel has no call site; REQ-609 header shows run name and value; owner decides if that meets the ask
+REQ-512e	CODED	0b6f56ca7	app/frontend/src/components/results/UseCaseRow.jsx:34	Build MVP column cell; row has Strategy Docs and no Domain or MVP columns
