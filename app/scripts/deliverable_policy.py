@@ -48,3 +48,7 @@ def sort_by_value(items):
 def build_label(results):
     ok = sum(1 for r in results if r == "ok")
     return f"Build {ok} MVP" if ok else "Try again"
+
+
+def missing_permissions(perms):
+    return [p for p in ("create_job", "run_job", "create_app", "run_app") if not perms.get(p)]
