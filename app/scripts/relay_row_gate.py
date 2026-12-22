@@ -113,6 +113,12 @@ def devbase_done_unproven(r):
     return ('devbase' in r['title']) and unproven(r)
 
 
+@rule("REQ-1055")
+def next_beat_done_unproven(r):
+    """a closed next-beat row carries the commit that appended the beat"""
+    return ('next beat' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
