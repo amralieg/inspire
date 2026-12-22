@@ -64,3 +64,10 @@ def reds_to_reopen(runs, final_head):
 
 def next_high_issue(rows):
     return next((r for r in rows if r.get("severity") == "High" and r.get("state") == "OPEN" and not r.get("owner")), None)
+
+
+def walk_block_reason(state):
+    for step in ("build", "install"):
+        if state.get(step) != "SUCCESS":
+            return "%s %s" % (step, state.get(step))
+    return None
