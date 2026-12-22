@@ -160,3 +160,13 @@ class Idle1125(unittest.TestCase):
     def test_closed_passes(self):
         self.assertEqual(cc.idle_unclosed([{"id": "a", "idle_min": 13.5, "closed": True}]), [])
 
+
+
+class Active1138(unittest.TestCase):
+    # REQ-1138: a builder reported active had a tool call within 6 minutes.
+    def test_claimed_active_but_stale_flagged(self):
+        self.assertEqual(cc.false_active([{"id": "a", "claimed_active": True, "last_tool_min": 0}], 10), ["a"])
+
+    def test_recent_passes(self):
+        self.assertEqual(cc.false_active([{"id": "a", "claimed_active": True, "last_tool_min": 8}], 10), [])
+

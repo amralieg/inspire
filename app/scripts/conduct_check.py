@@ -82,3 +82,7 @@ def stallcheck_overdue(last_check_min, now_min, cadence=30):
 def idle_unclosed(builders, idle_limit=8):
     return [b["id"] for b in builders if b["idle_min"] > idle_limit and not b.get("closed")]
 
+
+def false_active(builders, now_min, window=6):
+    return [b["id"] for b in builders if b.get("claimed_active") and now_min - b["last_tool_min"] > window]
+
