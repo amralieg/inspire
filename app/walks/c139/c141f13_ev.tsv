@@ -1,12 +1,12 @@
-REQ-1298	CODED	f5d94b8de2d3a505d0be03ca27031229ff699ab1	app/scripts/relay_row_gate.py:28	ledger gate flags this relay row contradicting its evidence
-REQ-1331	CODED	955623ca1d02c42c8adc22e86268001416f76f81	app/scripts/relay_row_gate.py:34	ledger gate flags this relay row contradicting its evidence
-REQ-1335	CODED	209c1c758d7689ca8a4a6f13523537e7a7e8e4e6	app/scripts/relay_row_gate.py:40	ledger gate flags this relay row contradicting its evidence
-REQ-1343	CODED	a1b30b89600d722ea0f768194f4c52248e80b1ad	app/scripts/relay_row_gate.py:46	ledger gate flags this relay row contradicting its evidence
-REQ-1345	CODED	23a2751b805a7f003648407846f1810068c03bd1	app/scripts/relay_row_gate.py:52	ledger gate flags this relay row contradicting its evidence
-REQ-1359	CODED	a5317715784e76a8a48e831ee49b278453fb3534	app/scripts/relay_row_gate.py:58	ledger gate flags this relay row contradicting its evidence
-REQ-1360	CODED	5aeaa3acad72be0d9f469a53af87969886580c4b	app/scripts/relay_row_gate.py:64	ledger gate flags this relay row contradicting its evidence
-REQ-1362	CODED	5a5ca748cee036cdce80eacade44ace762f18a01	app/scripts/relay_row_gate.py:70	ledger gate flags this relay row contradicting its evidence
-REQ-1363	CODED	137bac314c5991d431c53c89f19ef78a84ea4918	app/scripts/relay_row_gate.py:76	ledger gate flags this relay row contradicting its evidence
-REQ-1365	CODED	0a8fa8afb21eb7105f78e4e80f2d641cfcba73fb	app/scripts/relay_row_gate.py:82	ledger gate flags this relay row contradicting its evidence
-REQ-1367	CODED	c2e60f62d4097cf71d09636ace3d46274231b00e	app/scripts/relay_row_gate.py:88	ledger gate flags this relay row contradicting its evidence
-REQ-1382	CODED	10016168a6038e1bf9bc9675009ebf7193f5691f	app/scripts/relay_row_gate.py:94	ledger gate flags this relay row contradicting its evidence
+REQ-1050	CODED	960f99ac7731ffd2221099abae23a1c69a8b6ff1	app/scripts/relay_row_gate.py:107	gate flags this closed row when it carries no commit
+REQ-1051	CODED	31dd0b47a7a3a0b19d30c3575b14d1fc4b023ff8	app/scripts/relay_row_gate.py:113	gate flags this closed row when it carries no commit
+REQ-1055	CODED	0b083717b9f2dbe76f276dafdbe870f705884a2e	app/scripts/relay_row_gate.py:119	gate flags this closed row when it carries no commit
+REQ-1056	CODED	b76454f436a785048bbb9c9bef9048f75e1f36b8	app/scripts/relay_row_gate.py:125	gate flags this closed row when it carries no commit
+REQ-1064	CODED	a85e70abcbc83a8507f78c4dac48b611c0f4af92	app/scripts/relay_row_gate.py:131	gate flags this closed row when it carries no commit
+REQ-1071	CODED	bb26cd405f79a6465cfa84ed119c568c4ef82478	app/scripts/relay_row_gate.py:137	gate flags this closed row when it carries no commit
+REQ-1072	CODED	f3d4c54e6fdd5218cb347479e085ae346bfa52b7	app/scripts/relay_row_gate.py:143	gate flags this closed row when it carries no commit
+REQ-1073	CODED	7da3de381eec145d73a711692b69e3c37c41dea7	app/scripts/relay_row_gate.py:149	gate flags this closed row when it carries no commit
+REQ-1074	CODED	a1a0c3779a6844e78db4c5af65cf923a0a7647f5	app/scripts/relay_row_gate.py:155	gate flags this closed row when it carries no commit
+REQ-1075	CODED	1da829288e70d224ec7599f118af2f924a6993a2	app/scripts/relay_row_gate.py:161	gate flags this closed row when it carries no commit
+REQ-1077	CODED	e385381a407a7f352148cb48e249dc5940d51e90	app/scripts/relay_row_gate.py:167	gate flags this closed row when it carries no commit
+REQ-1078	CODED	f8cbf24ef5b18f45e6813907eabeb54ceb69ad47	app/scripts/relay_row_gate.py:173	gate flags this closed row when it carries no commit
