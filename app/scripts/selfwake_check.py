@@ -18,6 +18,10 @@ def violations(text):
     for n, at, f in parse(text):
         if f.get("scouts") != "1":
             found.append((n, f"sweep uses {f.get('scouts', 'no')} scouts, needs exactly one"))
+        acted = set(filter(None, f.get("acted", "").split(",")))
+        for b in filter(None, f.get("done", "").split(",")):
+            if b not in acted:
+                found.append((n, f"DONE builder {b} not acted on"))
     return found
 
 

@@ -34,6 +34,10 @@ class Selfwake(unittest.TestCase):
         self.bad(sweep(scouts="2"), "needs exactly one")
         self.bad(sweep(scouts="0"), "needs exactly one")
 
+    def test_act_on_done(self):
+        self.ok(sweep(done="a", acted="a"))
+        self.bad(sweep(done="a,b", acted="a"), "DONE builder b not acted on")
+
 
 if __name__ == "__main__":
     unittest.main()
