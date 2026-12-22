@@ -128,3 +128,15 @@ REQ-306	CODED	95605a9bec910657a0eb7dad90339cc332024877	app/agent/agent/app_shell
 REQ-310	CODED	f067e3096a972acf44aa41cc554223c1184d3f51	app/agent/agent/app_shell/web/src/failureCauses.js:50	storage access-denied wording classed as refusal
 REQ-311	CODED	9d39aa8dec78dc638732b151dceaa777483bf12a	app/frontend/src/lib/accessRequestText.js:48	result line names each destination once
 REQ-339	CODED	8f6c2e861581564e9072f0b16b42a8987f96ace8	app/installer/inspire_setup.py:299	assets folder always carries its own build id
+REQ-493	CODED	05c35c79bb66b52f5251ea59adae1be52b9d4787	app/frontend/src/lib/valueWizard.js:154	no revenue kind on: every factor and trend sent off
+REQ-494	CODED	e2761753d425099f23ea5e3daed94389df980e41	app/frontend/src/lib/valueWizard.js:58	factor cards unique, valid, at most six
+REQ-495	CODED	e85ceb1f4f4c3fee92800c1914edd0634be5a827	app/frontend/src/components/ValueBigNumber.jsx:36	confidence meter shown beside big number, any level case
+REQ-496	CODED	5f65e074bfe4dd76b27f5bf134ffce6b358e9706	app/frontend/src/components/CalculateValueDialog.jsx:314	accept and save refuses until terms ticked
+REQ-499	CODED	61152d5d3e387c8b2327bbfd15f59444ebc8260b	app/agent/release/rc_release.py:294	mark-latest promotes checked final tag to latest release
+REQ-500	CODED	066ebe1caffb0d79992a3ed511eea6c100f91eed	app/agent/release/rc_release.py:255	empty Known issues or Install section fails notes gate
+REQ-501	CODED	7766bb943e9cc45a2208e7d86a8e637e3fbcd04b	app/installer/inspire_setup.py:424	earlier go/inspire App updated, not refused on rerun
+REQ-503	CODED	00b7f294e41d13b4ad09ef1a4e0c5e3db7984375	app/frontend/src/lib/docgen/docOptions.js:72	Excel with no column ticked gets default columns
+REQ-504	CODED	504ba75d31c6d29a6a62395678134551a86b1260	app/frontend/src/lib/resultsView.js:27	generated docs reach Assets as clean unique paths
+REQ-505	CODED	fcb2c24d42c067de18c90c24bf3c25de7372cc5c	app/frontend/src/lib/valueFooter.js:6	run red box reads the totals entry holding an amount
+REQ-507	CODED	45181923d0e21264f2da9e4b8653034cacfcd587	app/frontend/src/lib/macroData.js:35	public series charted once per period, no forecast overlap
+REQ-510	CODED	a426c74e1637ab0f58f3f257a6160dd5e424a219	app/frontend/src/components/ui/MoreMenu.jsx:29	More menu hides empty, duplicate, hidden actions
