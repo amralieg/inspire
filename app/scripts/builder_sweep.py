@@ -52,3 +52,7 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def finished(builders, now):
+    return [b["id"] for b in builders if status(b, now) in ("DONE", "BLOCKED", "WAITING")]
