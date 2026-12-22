@@ -15,3 +15,10 @@ def test_req0934_flags_report_beat_without_sha():
     ok = line(ts="2026-12-14T10:48:00Z", kind="report", text="ZEROUC 1a2b3c4d5e")
     assert b.beat_without_sha(bad) == ["2026-12-14T10:48:00Z"]
     assert b.beat_without_sha(ok) == []
+
+
+def test_req0938_due_without_beat():
+    bad = line(kind="due", id="X", ts="2026-12-14T11:15:00Z")
+    ok = line(kind="due", id="X", ts="2026-12-14T11:15:00Z") + line(kind="report", **{"for": "X"}, ts="2026-12-14T11:02:00Z")
+    assert b.due_without_beat(bad) == ["X"]
+    assert b.due_without_beat(ok) == []

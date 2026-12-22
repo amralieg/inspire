@@ -18,11 +18,19 @@ def beat_without_sha(text):
     return [b["ts"] for b in beats(text) if b.get("kind") == "report" and not re.search(r"\b[0-9a-f]{7,40}\b", b.get("text", ""))]
 
 
+def due_without_beat(text):
+    out = []
+    for b in beats(text):
+        if b.get("kind") == "due" and not any(x.get("kind") == "report" and x.get("for") == b["id"] and stamp(x) <= stamp(b) for x in beats(text)):
+            out.append(b["id"])
+    return out
+
+
 def main(argv):
     flags = []
     if len(argv) > 1:
         text = open(argv[1]).read()
-        for check in (beat_without_sha,):
+        for check in (beat_without_sha, due_without_beat,):
             flags += [f"{check.__name__}: {x}" for x in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
