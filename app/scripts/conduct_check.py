@@ -140,6 +140,12 @@ def trim_to_cap(data):
     return out
 
 
+@rule("status_files")
+def status_files(data):
+    return [f"no-status-file {b['id']}" for b in data["builders"]
+            if b["state"] == "running" and not b.get("status_file_checked")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

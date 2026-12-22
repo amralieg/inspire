@@ -159,3 +159,11 @@ class Trim(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["trim"]({"live": 14, "cap": 14, "lookups": [{"id": "l1", "model": "haiku"}]}), [])
+
+
+class StatusFiles(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["status_files"]({"builders": [{"id": "b", "state": "running"}]}), ["no-status-file b"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["status_files"]({"builders": [{"id": "b", "state": "running", "status_file_checked": True}]}), [])
