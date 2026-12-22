@@ -4,9 +4,9 @@ REQ-399	CODED	f7eea9720	app/agent/agent/app_shell/web/src/explain.js:167	Failed 
 REQ-413	CODED	a6ea87771	app/frontend/src/components/ResultsInsights.jsx:122	Results page states why each unused table was unused.
 REQ-414	CODED	130c945ad	app/agent/agent/inspire_lib.py:49110	Use case name loses its with-tail instead of flagged.
 REQ-415	CODED	59f8917e4	app/frontend/src/components/ResultsInsights.jsx:138	Missing Beta AI result falls back to ai_query result.
-REQ-416	CODED	87a10c5d3	app/agent/agent/app_shell/web/src/Page.jsx:301	Page header shows kicker with the App style label.
+REQ-416	CODED	0d0229004	app/agent/agent/app_shell/web/src/kinds.js:42	Each App style draws its own header.
 REQ-418	CODED	6743e4ed5	app/frontend/src/lib/implementWizard.js:351	First build without policies runs as service principal.
 REQ-420	CODED	1668808f1	app/installer/inspire_setup.py:350	Dropped catalogs are revoked by default unless kept.
 REQ-423	CODED	8b6e791f8	app/backend/lib/modelAccess.js:130	Blocked setup always records admin steps; mixed world added.
-REQ-424	CODED	29426fda6	app/installer/inspire_setup.py:494	Blocked record without steps still prints admin step.
+REQ-424	CODED	c9d3a916d	app/installer/inspire_setup.py:494	Blocked install names the App service principal.
 REQ-427	CODED	87a10c5d3	app/backend/lib/useCaseAssets.js:19	Each use case row also shows Alert Yes/No.
