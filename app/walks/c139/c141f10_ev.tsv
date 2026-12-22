@@ -1,6 +1,6 @@
-REQ-1177	BLOCKED-RUN	-	app/backend/server.js:2900	fix already on dev; only installed-build walk missing
-REQ-1179	BLOCKED-RUN	-	app/frontend/src/components/results/ResultsOverview.jsx:112	infographic listing already coded; needs installed-build walk
-REQ-1200	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	READ METADATA ask already coded; needs wizard walk
-REQ-1201	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	ALL PRIVILEGES exclusion already coded; needs live walk
-REQ-1209	BLOCKED-RUN	-	app/backend/lib/runPlans.js:557	launch answers within limit already coded; needs timed walk
-REQ-1218	BLOCKED-RUN	-	app/backend/server.js:2900	same fix as REQ-1177; needs installed-build walk
+REQ-1177	CODED	d093b3786d98f0567663906614fe40a0b7534d49	app/backend/server.js:2926	failed session-list scope read now errors, not empty visible list
+REQ-1179	CODED	67a4084200a28127ca4065b2769b3a9b0529ea92	app/frontend/src/components/results/ResultsOverview.jsx:83	use case with own infographic file now listed without docs stamp
+REQ-1200	CODED	f83d1b614ece5d9f314a547d83652f54dd882779	app/backend/lib/inspireImplement.js:3242	ALL PRIVILEGES or OWNER no longer counts as holding READ METADATA
+REQ-1201	CODED	f83d1b614ece5d9f314a547d83652f54dd882779	app/backend/lib/inspireImplement.js:3242	same READ METADATA holds fix; ALL PRIVILEGES does not cover it
+REQ-1209	CODED	71d9bce7db4d288a277e1d548310da0813c27dbc	app/backend/lib/scopeDomains.js:150	domains/propose answers 202 inside 2500 ms, client follows launch
+REQ-1218	CODED	d093b3786d98f0567663906614fe40a0b7534d49	app/backend/server.js:2926	same fix as REQ-1177
