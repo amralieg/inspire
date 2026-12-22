@@ -93,3 +93,9 @@ REQ-1077	BLOCKED-AMR	-	-	confirm heartbeat row closes as process row; amr-asks i
 REQ-1078	BLOCKED-AMR	-	-	confirm heartbeat row closes as process row; amr-asks item 7
 REQ-1079	BLOCKED-AMR	-	-	confirm heartbeat row closes as process row; amr-asks item 8
 REQ-1082	BLOCKED-AMR	-	-	confirm heartbeat row closes as process row; amr-asks item 9
+REQ-654	CODED	d3a22f96232b094ee3ab949cfabc92ec684f71f2	app/agent/agent/inspire_lib.py:29696	agent value basis refuses a yearly past the cap
+REQ-664	CODED	bd4dceeb4719bebd90ac2d7e94543b7ee34b8a10	app/backend/lib/docFiles.js:27	missing, undefined or null user segment refused by name
+REQ-663	CODED	1305d7f878e1e247c860a5d3ff49aaacc54ccd04	app/frontend/src/lib/docgen/docSvg.js:275	style thumbnail never padded past the page height
+REQ-639	CODED	3dee31425c8abee204311bc2c4f80ab4ce9965d9	app/frontend/src/lib/linksSummary.js:1	links summary names tables that could not be read
+REQ-643	CODED	d3c8a2b62328e1c1a0e71cc35e62df728744a38c	app/frontend/src/lib/findScope.js:1	find scope drops catalogs no longer readable
+REQ-636	CODED	924d19a7384c08ebdd4661cad2190abc7b2b7bee	app/frontend/src/lib/classifyTree.js:159	excluded table under catalog shows its schema
