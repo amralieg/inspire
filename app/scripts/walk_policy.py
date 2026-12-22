@@ -46,3 +46,7 @@ def fixture_fault(missing_privileges):
 
 def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
+
+
+def clean_walk(w):
+    return walk_pass(w.get("results", {})) and w.get("console_errors", 1) == 0 and w.get("http_errors", 1) == 0
