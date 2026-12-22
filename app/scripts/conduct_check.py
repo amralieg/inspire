@@ -60,6 +60,14 @@ def beat_check(d):
         out.append("%d of 2 closes with a SHA on dev" % len(closes))
     return out
 
+@rule("happy_path")
+def happy_path(d):
+    out = ["step %s is %s" % (s, d["steps"].get(s, "NOT_RUN")) for s in ("discover", "use_cases", "build", "mvp_app")
+           if d["steps"].get(s) != "PASS"]
+    if not d.get("app_tags"):
+        out.append("App carries no tags")
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
