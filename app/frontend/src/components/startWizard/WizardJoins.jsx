@@ -34,7 +34,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   const postText = useMemo(() => {
     return makeApiPostText({ token: settings?.token, databricksHost: settings?.databricksHost });
   }, [settings?.token, settings?.databricksHost]);
-  const [state, setState] = useState({ status: 'idle', error: '' });
+  const [state, setState] = useState({ status: tables.length < 2 ? 'idle' : 'loading', error: '' });
   const [adding, setAdding] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tablesKey = keyOf(tables);
