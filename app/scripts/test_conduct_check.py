@@ -150,3 +150,12 @@ def test_dispatch_after_crash_guard_flagged_d2020():
         {"kind": "dispatch", "id": "d"},
     ]
     assert cc.dispatch_under_load(events) == ["b", "c"]
+
+
+def test_walk_grant_or_overlapping_discover_flagged_dwalk():
+    events = [
+        {"kind": "walk_action", "id": "a", "action": "grant"},
+        {"kind": "walk_action", "id": "b", "action": "discover_schema", "discover_running": True},
+        {"kind": "walk_action", "id": "c", "action": "discover_schema", "discover_running": False},
+    ]
+    assert cc.walk_scope_violations(events) == ["a", "b"]
