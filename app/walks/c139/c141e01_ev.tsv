@@ -44,3 +44,9 @@ REQ-106	BLOCKED-AMR	-	-	process rule recorded OUT by Amr 11-18; owner confirms O
 REQ-113	BLOCKED-AMR	-	-	customer installer mode recorded OUT by Amr via REQ-280; owner confirms OUT
 REQ-140	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:2118	needs live Launch walk picking one table; chip-clearing code not located
 REQ-168	BLOCKED-RUN	-	app/frontend/src/components/AppSample.jsx:206	needs live walk at 1280, 1440, 1920 with Ask open; generated-App title code not located
+REQ-1360	BLOCKED-RUN	-	-	needs a full CI run on the fix head compared with the baseline; no code change
+REQ-1362	BLOCKED-RUN	-	-	needs a full serverless CI run of the devgreen fix branch; no code change
+REQ-1363	BLOCKED-RUN	-	-	needs a live walk of the generated App R02 after its build run; no code
+REQ-1365	BLOCKED-RUN	-	app/backend/lib/wizPlanRoutes.js:217	needs CI on the fix head, merge, then refusal walk; code exists already
+REQ-1367	BLOCKED-RUN	-	-	needs live walk finishing R02 and R03 at both viewports; no code change
+REQ-1382	BLOCKED-RUN	-	-	needs the fix walk to finish on the scratch install; no code change
