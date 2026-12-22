@@ -162,6 +162,12 @@ def handoff_counts(data):
     return out
 
 
+@rule("stale_cron")
+def stale_cron(data):
+    return [f"stale-dispatch {d['id']}" for d in data["dispatches"]
+            if d["by"] == data["old"] and d["t"] > data["go_t"]]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

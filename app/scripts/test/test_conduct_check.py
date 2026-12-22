@@ -183,3 +183,11 @@ class HandoffCounts(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["handoff_counts"]({"sent": {"builders": 11}, "received": {"builders": 11}, "go_sent": True}), [])
+
+
+class StaleCron(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["stale_cron"]({"old": "C90", "go_t": 5, "dispatches": [{"id": "d1", "by": "C90", "t": 9}]}), ["stale-dispatch d1"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["stale_cron"]({"old": "C90", "go_t": 5, "dispatches": [{"id": "d1", "by": "C90", "t": 3}, {"id": "d2", "by": "C91", "t": 9}]}), [])
