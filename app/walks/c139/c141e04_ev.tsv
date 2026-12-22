@@ -146,3 +146,15 @@ REQ-1327	CODED	f288f1303	app/scripts/coord_conduct_check.py:118	Check flags bloc
 REQ-1328	CODED	f288f1303	app/scripts/coord_conduct_check.py:121	Check flags waiting relays not sent to a coordinator
 REQ-1329	CODED	dc34f17f7	app/scripts/coord_conduct_check.py:124	Check flags waiting relays lacking a timestamp
 REQ-1330	CODED	52fe4b86d	app/scripts/coord_conduct_check.py:127	Check flags relayed fixes lacking a CI result
+REQ-340	CODED	4c02f88a10	agent/agent/inspire_lib.py:63	Use case tag carries encoded full name, id separate; existing, no new commit
+REQ-350	CODED	78804977a0	agent/agent/app_shell/web/src/App.jsx:87	Agent link gone, deep link falls back; existing, no new commit
+D-NOAGENT	CODED	78804977a0	agent/agent/app_shell/web/src/App.jsx:87	Only Agent link hidden, no agent work; existing, no new commit
+REQ-360	CODED	d8719c206a	frontend/src/components/startWizard/DiscoverKindStep.jsx:10	Data step offers two cards, no I-have-no-data choice; existing
+REQ-361	CODED	5023844ca7	frontend/src/components/DataManagement.jsx:34	Data Management shows Relationships then Data filter; existing, no new commit
+REQ-362	CODED	5023844ca7	frontend/src/components/RelationshipsSection.jsx:133	Suggested related tables with columns; add, remove links; existing
+REQ-363	CODED	5023844ca7	frontend/src/components/DataFilters.jsx:610	Column search with Apply to all across tables; existing, no new commit
+REQ-364	CODED	5023844ca7	frontend/src/pages/LaunchPage.jsx:2257	Run opens save-as-profile dialog; existing, no new commit
+REQ-365	CODED	5023844ca7	frontend/src/pages/LaunchPage.jsx:1248	Profile list beside business name restores settings; existing
+REQ-366	CODED	5023844ca7	frontend/src/pages/ChoosePage.jsx:235	Start runs show profile with Download file; existing, no new commit
+REQ-370	CODED	5023844ca7	frontend/src/components/useDataTables.js:12	Tables only, metric views one line, no 40 cap; existing
+REQ-371	BLOCKED-RUN	-	frontend/src/components/RelationshipsSection.jsx:116	Later ask REQ-376 forbids Add link and Done; one click Link adds pair
