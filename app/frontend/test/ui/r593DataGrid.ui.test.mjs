@@ -337,3 +337,30 @@ test('REQ-646: the Data grid and Classify show the same catalog, schema and tabl
     }
   } finally { await cls.close(); }
 });
+
+test('REQ-1418: at 1280x800 the Ask-for-SELECT line of an unreadable table wraps inside its row and is not clipped', async () => {
+  const OWNER = 'A Very Long Data Owner Display Name For Wrapping Checks';
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+    app.get('/api/tables/:catalog/:schema', (req, res) => res.json({ tables: [
+      { name: 'vault', full_name: 'alpha.sales.vault', readable: false, owner: OWNER, inspire_readable: true },
+    ], count: 1, metric_views: [] }));
+  }, ...withDraft({ dataChoice: 'choose' }) });
+  try {
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha$/i }).click();
+    await step.getByRole('button', { name: /Expand alpha.sales$/i }).click();
+    const row = step.locator('[data-grid-row="alpha.sales.vault"]');
+    await row.waitFor({ timeout: 15000 });
+    const ask = row.locator('[data-grid-ask]');
+    assert.match(await ask.innerText(), new RegExp(`Ask ${OWNER} for SELECT`));
+    const m = await ask.evaluate((el) => {
+      const cell = el.closest('td'); const a = el.getBoundingClientRect(); const c = cell.getBoundingClientRect();
+      return { wraps: getComputedStyle(el).whiteSpace !== 'nowrap', inside: a.right <= c.right + 1 && a.left >= c.left - 1, scrollFits: cell.scrollWidth <= cell.clientWidth + 1 };
+    });
+    assert.deepEqual(m, { wraps: true, inside: true, scrollFits: true });
+  } finally { await ui.close(); }
+});
