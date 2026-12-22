@@ -5531,6 +5531,8 @@ class Shell:
             out = self.act_on_reviewed(ws, writer, who, page, fields, keys, seen, similar, editor, values, batch)
         else:
             out = self.act_on_keys(ws, writer, page, fields, keys, seen, editor, values, batch)
+        if (data.get("rows") is True or str(headers.get("x-inspire-rows") or "") == "1") and match is None and out.get("written"):
+            out = dict(out, rows=self.written_rows(ws, page, out["written"]))
         named = "realized_value" in (data.get("values") or {})
         out = dict(out, **self.record_value_saves(ws, page, batch["id"], values, named, editor))
         if not named and values.get("action_status") not in (None, shell_sql.DONE):
@@ -5992,6 +5994,11 @@ class Shell:
                                            "left_out": len(left_out), "batch_id": None}, code=STALE_RECORD)
         return {"written": written, "conflicts": conflicts, "conflicts_count": len(conflicts), "left_out": len(left_out),
                 "batch_id": batch["id"]}
+
+    def written_rows(self, ws, page: dict, written: list) -> list:
+        """REQ-257: the list's own row shape for each record an act wrote, so the web updates the row in place instead of reloading the list."""
+        current = self.current_versions(ws, page, written)
+        return [shell_sql.list_row_patch(current[k]) for k in written if k in current]
 
     def act_on_reviewed(self, ws, writer, who, page: dict, fields: list, keys: list, seen: dict, similar: dict, editor: str, values: dict,
                         batch: dict) -> dict:

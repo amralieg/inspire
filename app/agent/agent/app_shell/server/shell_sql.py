@@ -6835,6 +6835,13 @@ def current_query(table: str, keys: list) -> tuple:
             f"AND `record_key` IN ({_key_list(params, keys)})", params.items)
 
 
+def list_row_patch(version: dict) -> dict:
+    """REQ-257: one current record version as the list's row fields an action changes (key, version, owner, status, choice, snooze)."""
+    return {"record_key": str(version.get("record_key")), VERSION_COLUMN: str(version.get("valid_from_us") or ""),
+            "_inspire_owner": version.get("action_owner"), "_inspire_status": version.get("action_status"),
+            "_inspire_choice": version.get(CHOICE_COLUMN), "_inspire_snooze": version.get(SNOOZE_COLUMN)}
+
+
 def population_query(table: str, stake: str, tier: str, stake_value) -> tuple:
     """One aggregate over the current rows: how many, their mean and sample spread of the stake, how many sit above or below
     this stake, and how many are flagged (a non-empty tier). Portable SQL (CASE sums, no COUNT_IF), so it runs on Serverless and Lakebase."""

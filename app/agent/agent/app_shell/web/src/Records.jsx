@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import DataTable, { FieldGrid, recordColumns } from './DataTable.jsx';
 import { GenieMark, Icon } from './icons.jsx';
@@ -36,7 +36,7 @@ import { recordName, recordSentenceName,
   statusLabel, actError, withoutWindow, NO_AS_OF, listAsOf, WAKE_WORD, WAKE_ASK, WOKE, snoozeOf,
   isStaleRecord, closedText, closedBatchOf, undoBatchOf, undoWordOf, UNDO_CLOSE, isClosed, skippedText, READ_ONLY, READ_ONLY_KEPT, READ_ONLY_THEIRS,
   CLOSED_PICK, ACCEPTED, UNDO_ACCEPT, UNDO_ACCEPT_ASK, UNACCEPTED, IN_PROGRESS, suggestionOf, acceptable, uncheckedWhy, watchBreakdown, acceptedText, quietList, claimTarget, claimText, pageDecides, recordLine, recordDetails, choiceValues, rowChoice,
-  REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID,
+  REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID, patchesOf, patchRows,
 } from './records.js';
 import { SectionHelp } from './SectionHelp.jsx';
 import { approvalValues, isAwaitingApproval } from './records.js';
@@ -605,6 +605,8 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
   const [changed, setChanged] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [patched, setPatched] = useState({ at: 0, map: new Map() });
+  const listAt = useRef(0);
   const [visit] = useState(() => ({ last: visitedAt(prefs, pageId), since: Date.now() }));
   useEffect(() => { update((p) => markVisit(p, pageId, visit.since)); }, [pageId]);
   const today = localDay();
@@ -654,7 +656,8 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
   const card = useRef(null);
   const searchBox = useRef(null);
   const data = list.data;
-  const rows = data?.rows || [];
+  listAt.current = list.at;
+  const rows = useMemo(() => patchRows(data?.rows || [], patched.at === list.at ? patched.map : null), [data, patched, list.at]);
   useEffect(() => { showVisible(pageId, rows); }, [pageId, rows]);
   useEffect(() => {
     const opened = (e) => { if (e.detail?.pageId === pageId && e.detail.recordKey) setOpen({ record_key: String(e.detail.recordKey) }); };
@@ -695,9 +698,11 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
     setDrawerNonce((n) => n + 1);
     onChanged?.();
   };
-  const acted = useCallback(() => {
+  const acted = useCallback((out) => {
     setDrawerNonce((n) => n + 1);
-    setRefresh((n) => n + 1);
+    const patches = patchesOf(out);
+    if (patches) setPatched((p) => ({ at: listAt.current, map: new Map([...(p.at === listAt.current ? p.map : []), ...patches.map((r) => [String(r.record_key), r])]) }));
+    else setRefresh((n) => n + 1);
     onChanged?.();
   }, [onChanged]);
   const acts = useActs({ pageId, similarBy, onActed: acted, labelOf });
