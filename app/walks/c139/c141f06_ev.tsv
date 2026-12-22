@@ -1,6 +1,12 @@
-D-RANGE	CODED	b58d6143c	app/agent/agent/inspire_lib.py:5678	same-column lower and upper bounds merge into one range
-D-COMPANION	CODED	04f83df00	app/agent/agent/inspire_lib.py:33313	one case-insensitive allowed list for Genie and App
-D-LIVE2	CODED	c4d32186b	app/frontend/src/lib/implementWizard.js:622	newest build's App shown when none ever served
-REQ-291	CODED	3a1e20cef	app/agent/agent/inspire_lib.py:29833	rename or test suffix stripped from page title
-D-GAP-1	CODED	f9e8d7208	app/scripts/ledger_triage_check.py:14	check flags OUT ledger rows lacking owner decision
-REQ-496b	CODED	12fb16a35	app/frontend/src/components/valueWizard/StepSave.jsx:61	saved step folds history and notes, fits 1280x800
+REQ-609	CODED	8db9856e3	app/frontend/src/components/ValueTotalsPanel.jsx:256	cost counts run's own use cases, not value.n
+REQ-610	CODED	081cfe74f	app/frontend/src/components/results/OverviewTable.jsx:38	Overview search matches shown score and value too
+REQ-613	CODED	64604e32f	app/agent/agent/inspire_lib.py:39618	saved prompt section regains the user-instructions header
+REQ-614	CODED	86dfd0ba8	app/agent/release/rc_release.py:425	dry-b run now prunes its own folder
+REQ-617	CODED	39d78f75c	app/backend/implementRoutes.js:3973	launch over 10,000 characters refused with reason
+REQ-618	CODED	e78a19679	app/backend/lib/redact.js:117	Report issue strips IPv6, Windows paths, dbfs URIs
+REQ-619	CODED	026058ef2	app/backend/lib/buildDiagnostics.js:189	error list capped at 50 entries
+REQ-620	CODED	122caaf50	app/frontend/src/lib/pdfPages.js:4	PDF view shows more pages on request
+REQ-621	CODED	32236b127	app/frontend/src/lib/docgen/infographicFile.js:21	infographic file named _infograph.svg
+REQ-622	CODED	92703b87a	app/frontend/src/lib/docgen/xlsxDoc.js:83	every sheet gets frozen header and filter
+REQ-623	CODED	fb6031927	app/frontend/src/lib/docgen/infographicFile.js:20	infographic links each use case to its review page
+REQ-624	CODED	6b5c19517	app/frontend/src/lib/docgen/xlsxDoc.js:100	files carry go/inspire author metadata
