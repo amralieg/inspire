@@ -218,3 +218,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1456_ci_jobs_below_floor_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "profiles": [{"name": "my-uae", "active_ci": 4}]}), [])
+
+    def test_req1459_builders_below_open_work_is_flagged(self):
+        beat = {"now": NOW, "open_feature_rows": 20, "open_high_issues": 15, "builders": [{"state": "live"}] }
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("28", " ".join(check(beat)))
+
+    def test_req1459_builders_below_open_work_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "open_feature_rows": 1, "open_high_issues": 1, "builders": [{"state": "live"}, {"state": "live"}]}), [])
