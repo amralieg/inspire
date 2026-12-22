@@ -32,12 +32,12 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
       return sign * (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
     });
   }, [rows, sort]);
+  const fmt = (r, key) => (key === 'score' ? (r.score == null ? '-' : r.score.toFixed(1)) : key === 'value' ? (r.value == null ? '-' : (valueText ? valueText(r.value) : String(r.value))) : r[key] || '-');
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? sorted.filter((r) => [r.id, r.domain, r.name].some((t) => String(t || '').toLowerCase().includes(q))) : sorted;
-  }, [sorted, query]);
+    return q ? sorted.filter((r) => [r.id, r.domain, r.name, fmt(r, 'score'), fmt(r, 'value')].some((t) => String(t || '').toLowerCase().includes(q))) : sorted;
+  }, [sorted, query, valueText]);
   const flip = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'score' || key === 'value' ? 'desc' : 'asc' }));
-  const fmt = (r, key) => (key === 'score' ? (r.score == null ? '-' : r.score.toFixed(1)) : key === 'value' ? (r.value == null ? '-' : (valueText ? valueText(r.value) : String(r.value))) : r[key] || '-');
   return (
     <section aria-label="Use cases table" data-overview-table="" className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
