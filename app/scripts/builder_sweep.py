@@ -216,6 +216,12 @@ def run_post_line(post):
     return f"run post: {post['run_id']} {post['state']} due {post['due']}"
 
 
+def running_line(builders, now, target=6):
+    live = sum(1 for b in builders if status(b, now) == "LIVE")
+    missing = below_floor(builders, now, target)
+    return f"running {live}/{target}" + (f", missing {missing}" if missing else "")
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -225,6 +231,8 @@ def report(data, now):
         out.append(f"handover: {step}")
     if "run_post" in data:
         out.append(run_post_line(data["run_post"]))
+    if "builders" in data:
+        out.append(running_line(data["builders"], now))
     return out
 
 
