@@ -3654,7 +3654,7 @@ app.get('/api/inspire/value/estimates', requireToken, async (req, res) => {
       const answers = await Promise.all(sids.map((sid) => estimatesOfSession(req, warehouse_id, parsedDb, sid)));
       const runs = Object.fromEntries(sids.map((sid, i) => [sid, answers[i]]));
       const { all, byRun } = await runValuesOf(req, warehouse_id, parsedDb);
-      return res.json({ runs, totals: VE.mergeTotals(answers.map((answer) => answer.totals)), run_value: all, run_values: byRun, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
+      return res.json({ runs, totals: VE.mergeTotals(answers), run_value: all, run_values: byRun, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
     if (await refuseHiddenSession(req, res, session_id)) return;

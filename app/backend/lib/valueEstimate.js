@@ -122,14 +122,8 @@ function sessionsSql(sessionTable, cap) {
 }
 
 // Totals from several runs, added per currency. Estimated money stays estimated; it is only ever added to other estimates.
-function mergeTotals(list) {
-  const estimated = {};
-  for (const totals of list) {
-    for (const [code, amount] of Object.entries((totals && totals.estimated) || {})) {
-      estimated[code] = Math.round(((estimated[code] || 0) + Number(amount)) * 100) / 100;
-    }
-  }
-  return { estimated };
+function mergeTotals(answers) {
+  return totalsOf((answers || []).flatMap((answer) => Object.values((answer && answer.use_cases) || {})));
 }
 
 // REQ-103: the rates a user typed are in each latest spec's money rule (typed: no rate table or column). The newest updated_at wins per code
