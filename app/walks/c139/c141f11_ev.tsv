@@ -88,3 +88,4 @@ REQ-1369	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1369 BLOCKED: coordination relay or bui
 REQ-1420	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1420 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
 REQ-1424	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1424 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
 REQ-1426	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1426 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1368	PRESENT	dbdd6ef16	app/backend/lib/matchRoutes.js:71	app/backend/test/c35Accept.test.js	must-fail on base per fixacceptguard1 report (second accept starts second run)	c35Accept 4 pass 0 fail	SELFCHECK REQ-1368 a,b,c,d=yes (a: recorded by original builder, not re-run on parent; live walk/CI owed)
