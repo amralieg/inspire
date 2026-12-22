@@ -180,3 +180,13 @@ class Refill1140(unittest.TestCase):
     def test_feature_or_high_pass(self):
         self.assertEqual(cc.refill_off_scope([{"id": "a", "feature": True}, {"id": "b", "severity": "High"}]), [])
 
+
+
+class Count1143(unittest.TestCase):
+    # REQ-1143: the reported live builder count equals the live builders.
+    def test_mismatch_flagged(self):
+        self.assertTrue(cc.count_mismatch(3, 1))
+
+    def test_equal_passes(self):
+        self.assertFalse(cc.count_mismatch(1, 1))
+

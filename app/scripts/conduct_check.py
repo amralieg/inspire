@@ -90,3 +90,7 @@ def false_active(builders, now_min, window=6):
 def refill_off_scope(rows):
     return [r["id"] for r in rows if not (r.get("feature") or r.get("severity") in ("Critical", "High"))]
 
+
+def count_mismatch(reported, actual):
+    return reported != actual
+
