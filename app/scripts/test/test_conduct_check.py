@@ -250,3 +250,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req0841_rerun_blocked_app_free_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "app_free": False, "reruns": [{"name": "mvpfix7b", "state": "failed_403"}]}), [])
+
+    def test_req1111_blocked_walk_not_redispatched_is_flagged(self):
+        beat = {"now": NOW, "walks": [{"name": "walk506d", "state": "blocked", "diagnosing": True}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("walk506d", " ".join(check(beat)))
+
+    def test_req1111_blocked_walk_not_redispatched_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "walks": [{"name": "walk506d", "state": "blocked", "redispatched": True, "diagnosing": True}]}), [])

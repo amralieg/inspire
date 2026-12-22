@@ -163,7 +163,11 @@ def rerun_blocked_app_free(beat):
     return [f"REQ-0841 rerun {r['name']} failed with a 403 and the App is free; re-dispatch it" for r in beat.get("reruns", []) if isinstance(r, dict) and r.get("state") == "failed_403" and beat.get("app_free")]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged, coordinator_silent, ci_jobs_below_floor, builders_below_open_work, partial_relay_open, ttfuc_not_faster, rerun_blocked_app_free]
+def blocked_walk_not_redispatched(beat):
+    return [f"REQ-1111 walk {w['name']} is BLOCKED and not re-dispatched on the serverless runner" for w in beat.get("walks", []) if w.get("state") == "blocked" and not w.get("redispatched")]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged, coordinator_silent, ci_jobs_below_floor, builders_below_open_work, partial_relay_open, ttfuc_not_faster, rerun_blocked_app_free, blocked_walk_not_redispatched]
 
 
 def check(beat):
