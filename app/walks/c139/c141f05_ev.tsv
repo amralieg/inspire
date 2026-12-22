@@ -1,6 +1,6 @@
-D-180A	BLOCKED-RUN	-	app/agent/agent/dbx_inspire_ai_agent.ipynb:7798	Views already split out, Data Filters hides; no code gap, needs live run
-REQ-207	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:1	Amr froze Agentic App work (D-NOAGENT); reopen decision; no amr-asks item filed
-REQ-209	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:1	Amr 3A parked with D-NOAGENT; reopen decision; no amr-asks item filed
-D-AGENT	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:1	Same D-NOAGENT freeze; reopen decision; no amr-asks item filed
-REQ-303	BLOCKED-AMR	-	app/frontend/test/ui/start.ui.test.mjs:487	Amr's later REQ-512 requires full width; narrow reverses it; no item filed
-REQ-304	BLOCKED-AMR	-	app/frontend/test/ui/start.ui.test.mjs:503	Amr's later REQ-577 puts demo first in runs; reverses; no item filed
+REQ-1191	CODED	6e83a2683	app/scripts/brief_cleanup_check.py:4	Check flags briefs lacking the delete-before-DONE line; fail-first test
+REQ-1193	BLOCKED-RUN	-	app/backend/test/inspireSetup.test.js:59	Status relay; fix on dev, closes only on green CI run
+REQ-1194	BLOCKED-RUN	-	app/backend/lib/routePolicy.js:186	Walk status relay; no code gap, walk proves value totals
+REQ-1195	BLOCKED-RUN	-	app/backend/lib/routePolicy.js:191	Walk status relay; no code gap, walk proves case-plan route
+REQ-1196	BLOCKED-RUN	-	app/backend/implementRoutes.js:3208	Walk status relay; no code gap, walk proves no-data plan
+REQ-1203	BLOCKED-RUN	-	app/backend/lib/preflightProbe.js:1	Walk status relay; REQ-800 fix on dev, walk proves budget
