@@ -1,6 +1,6 @@
-REQ-1322	BLOCKED-RUN	863eea8b7	app/backend/test/inspireSetup.test.js:583	Relay of walk574h awaiting installer run; no code change can satisfy a walk status
-REQ-1344	BLOCKED-RUN	863eea8b7	app/backend/test/inspireSetup.test.js:59	Relay record of walkaud03b and fiximplookup2; no product code asked, nothing to build
-REQ-1355	BLOCKED-RUN	863eea8b7	app/frontend/src/lib/uninstallMany.js:24	Governor session-close and ETA relay; no product code asked, nothing to build
-REQ-092	BLOCKED-RUN	863eea8b7	app/agent/agent/app_shell/web/test/genieFirstLoad.test.mjs:19	Genie-open code and test on dev; only built-App live walk left
-REQ-105	BLOCKED-RUN	863eea8b7	app/frontend/src/pages/ImplementPage.jsx:622	Build next only in Implement flow, absent from Start; live walk left
-REQ-139	BLOCKED-RUN	863eea8b7	app/backend/server.js:2960	Missing-table maps to first_run state, tested; fresh-install live walk left
+REQ-1065	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1387	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
+REQ-1066	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1388	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
+REQ-1070	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1392	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
+REQ-1071	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1393	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
+REQ-1072	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1394	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
+REQ-1073	BLOCKED-RUN	614c0abe5	app/docs/requirements/ledger.md:1395	Coordinator heartbeat record, not product behaviour; no code change can satisfy it
