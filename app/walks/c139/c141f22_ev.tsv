@@ -40,3 +40,4 @@ REQ-1013	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk-brief conduct rule for coordin
 REQ-1017	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor merge-deadline conduct instruction, no product code path; a,b,c,d=n/a
 REQ-1048	BLOCKED	-	-	-	-	-	BLOCKED: ask is a coordinator scout-sweep conduct instruction, no product code path; a,b,c,d=n/a
 REQ-1053	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor merge-deadline conduct instruction, no product code path; a,b,c,d=n/a
+REQ-1077	BLOCKED	-	-	-	-	-	BLOCKED: ask is a HEARTBEAT conduct prompt, no product code path; a,b,c,d=n/a
