@@ -35,6 +35,11 @@ def status_violations(asks, now):
     return out
 
 
+def withdrawal_violations(asks):
+    return ["%s: the fix %s makes this ask unnecessary and it is not withdrawn" % (a["id"], a["fixed_by"])
+            for a in asks if a.get("fixed_by") and a.get("state") != "WITHDRAWN"]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("state", help="JSON file: {now, builders: [{id, state, since, acted_at}]}")
@@ -43,6 +48,7 @@ def main(argv=None):
         data = json.load(f)
     bad = selfwake_violations(data.get("builders", []), parse_time(data["now"]))
     bad += status_violations(data.get("status_asks", []), parse_time(data["now"]))
+    bad += withdrawal_violations(data.get("asks", []))
     for line in bad:
         print("VIOLATION " + line)
     return 1 if bad else 0

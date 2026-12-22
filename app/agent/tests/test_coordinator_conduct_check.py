@@ -39,3 +39,8 @@ def test_req0968_status_needs_a_run_id_and_a_hard_new_due_by_the_deadline():
         {"id": "nodue", "due": "2026-12-14T13:40:00Z", "reply": {"run_id": "77"}},
         {"id": "open", "due": "2026-12-14T13:50:00Z"}]
     assert [v.split(":")[0] for v in cc.status_violations(asks, now)] == ["late", "norun", "nodue"]
+
+
+def test_req0969_an_ask_the_fix_makes_unnecessary_must_be_withdrawn():
+    asks = [{"id": "a1", "state": "OPEN", "fixed_by": "abc1234"}, {"id": "a2", "state": "WITHDRAWN", "fixed_by": "abc1234"}, {"id": "a3", "state": "OPEN"}]
+    assert [v.split(":")[0] for v in cc.withdrawal_violations(asks)] == ["a1"]
