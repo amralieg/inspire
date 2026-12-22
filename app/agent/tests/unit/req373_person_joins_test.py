@@ -134,6 +134,7 @@ def test_with_person_joins_a_table_spelled_two_ways_in_tables_involved_is_named_
     kept, dropped = inst._phaseQ1_validate_grounding([uc], schema)
     assert dropped == [] and kept == [uc]
     assert uc["Tables Involved"] == "main.sales.orders, main.sales.customers"
+    assert uc["Joined Dataset"] == "main.sales.customers + main.sales.orders", "the use case names its joined dataset once"
 
 
 def test_without_person_joins_tables_involved_keeps_its_names_as_before(agent_ns):
@@ -148,3 +149,4 @@ def test_without_person_joins_tables_involved_keeps_its_names_as_before(agent_ns
     uc = {"No": "1", "Name": "Orders", "Tables Involved": "orders, sales.orders, main.sales.orders"}
     inst._phaseQ1_validate_grounding([uc], schema)
     assert uc["Tables Involved"] == "main.sales.orders, main.sales.orders, main.sales.orders", "unchanged without person joins"
+    assert "Joined Dataset" not in uc
