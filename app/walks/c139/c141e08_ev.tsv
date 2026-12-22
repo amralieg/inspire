@@ -136,3 +136,48 @@ REQ-319	PRESENT	-	-	generated-notebook undefined-name test exists; no gap found
 REQ-329	PRESENT	-	app/agent/agent/inspire_lib.py:22449	grouping guard refuses rebinding; no gap found
 REQ-331	PRESENT	-	app/agent/agent/inspire_lib.py:64127	repair swap of chosen grouping already refused; no gap found
 SELFCHECK REQ-330 a,b,c,d=yes
+
+printf "REQ-1217\tCODED\t%s\tapp/backend/lib/launchBoard.js:8\trun launch answers 202 under 3000 ms; run check and propose bounds not done\n" "$full"
+
+printf "SELFCHECK REQ-1217 a,b,c=yes d=no (caller app/backend/server.js:2437; run/check bound blocked by decided test c37bRunCheck C65-CLS5K, domains/propose bound not built)\n"
+
+printf "REQ-1199\tBLOCKED-RUN\t-\tapp/frontend/src/pages/ImplementPage.jsx:1305\twalk harness cannot sign in to dashboard host; product only links out\n"
+
+printf "REQ-1198\tPRESENT\t-\tapp/backend/server.js:1904\tpicker answered in 3.4 s under stalled grants; no gap found, not coded\n"
+
+printf "REQ-1208\tPRESENT\t-\tapp/backend/lib/routePolicy.js:559\tremembered-run 403 with reason and Cannot read this run page exist; no gap found\n"
+
+printf "REQ-1212\tPRESENT\t-\tapp/installer/inspire_setup.py:515\tinstaller proves envSkipsSetupWizard after install; no gap found, not coded\n"
+
+printf "REQ-1197\tBLOCKED-RUN\t-\tapp/frontend/src/components/startWizard/StartWizard.jsx:244\tmeasure editor and MVP rows are live-walk blocked; no code gap named\n"
+
+printf "REQ-1202\tBLOCKED-RUN\t-\tapp/frontend/src/components/startWizard/StartWizard.jsx:244\tAsk is an option walk on the scratch workspace; no code gap named\n"
+
+printf "REQ-1222\tPRESENT\t-\tapp/backend/lib/labelProgress.js:1\tREQ-585 items exist per ledger duplicate of REQ-1234; no gap found, not coded\n"
+
+printf "REQ-1217\tCODED\t%s\tapp/backend/lib/launchBoard.js:8\trun launch answers 202 under 3000 ms; run check and propose bounds not done\n" "$full"
+
+printf "SELFCHECK REQ-1217 a,b,c=yes d=no (caller app/backend/server.js:2437; run/check bound blocked by decided test c37bRunCheck C65-CLS5K, domains/propose bound not built)\n"
+
+printf "REQ-1199\tBLOCKED-RUN\t-\tapp/frontend/src/pages/ImplementPage.jsx:1305\twalk harness cannot sign in to dashboard host; product only links out\n"
+
+printf "REQ-1198\tPRESENT\t-\tapp/backend/server.js:1904\tpicker answered in 3.4 s under stalled grants; no gap found, not coded\n"
+
+printf "REQ-1208\tPRESENT\t-\tapp/backend/lib/routePolicy.js:559\tremembered-run 403 with reason and Cannot read this run page exist; no gap found\n"
+
+printf "REQ-1212\tPRESENT\t-\tapp/installer/inspire_setup.py:515\tinstaller proves envSkipsSetupWizard after install; no gap found, not coded\n"
+
+printf "REQ-1197\tBLOCKED-RUN\t-\tapp/frontend/src/components/startWizard/StartWizard.jsx:244\tmeasure editor and MVP rows are live-walk blocked; no code gap named\n"
+
+printf "REQ-1202\tBLOCKED-RUN\t-\tapp/frontend/src/components/startWizard/StartWizard.jsx:244\tAsk is an option walk on the scratch workspace; no code gap named\n"
+
+printf "REQ-1222\tPRESENT\t-\tapp/backend/lib/labelProgress.js:1\tREQ-585 items exist per ledger duplicate of REQ-1234; no gap found, not coded\n"
+REQ-1217	CODED	a8fe001ec7db487ef24962d7a3deeab1e58e4398	app/backend/lib/launchBoard.js:8	run launch answers 202 under 3000 ms; run check and propose bounds not done
+SELFCHECK REQ-1217 a,b,c=yes d=no (caller app/backend/server.js:2437; run/check bound blocked by decided test c37bRunCheck C65-CLS5K, domains/propose bound not built)
+REQ-1199	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:1305	walk harness cannot sign in to dashboard host; product only links out
+REQ-1198	PRESENT	-	app/backend/server.js:1904	picker answered in 3.4 s under stalled grants; no gap found, not coded
+REQ-1208	PRESENT	-	app/backend/lib/routePolicy.js:559	remembered-run 403 with reason and Cannot read this run page exist; no gap found
+REQ-1212	PRESENT	-	app/installer/inspire_setup.py:515	installer proves envSkipsSetupWizard after install; no gap found, not coded
+REQ-1197	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:244	measure editor and MVP rows are live-walk blocked; no code gap named
+REQ-1202	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:244	Ask is an option walk on the scratch workspace; no code gap named
+REQ-1222	PRESENT	-	app/backend/lib/labelProgress.js:1	REQ-585 items exist per ledger duplicate of REQ-1234; no gap found, not coded
