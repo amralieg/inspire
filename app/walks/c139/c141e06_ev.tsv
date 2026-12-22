@@ -72,3 +72,9 @@ REQ-1020	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requireme
 REQ-1022	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1344	Coordinator beat log; selfwake lives outside this repo, grep empty
 REQ-1023	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1345	Coordinator beat log; selfwake lives outside this repo, grep empty
 REQ-1024	BLOCKED-RUN	900459de862531387693499468a52d0757153a24	app/docs/requirements/ledger.md:1346	Coordinator beat log; selfwake lives outside this repo, grep empty
+REQ-UPG-01	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/MvpValuePanel.jsx:35	Saved answers without a table row still read on upgrade
+REQ-762	CODED	13a4eb77782361a2fe7923e2fec6622ffe59dff5	app/scripts/ledger_walk_check.py:15	Check script flags DONE rows lacking live-walk evidence
+REQ-763	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_lib.py:3026	One extraction step turns typed input into use cases
+REQ-764	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/match/MatchMonitorBoxes.jsx:69	Monitor tiles sorted by match status, one per typed use case
+REQ-765	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_lib.py:12799	Result carries 0-10 inspire match score per use case
+REQ-766	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_lib.py:12714	Staged Match stage: table names, then columns, with 0-10 score
