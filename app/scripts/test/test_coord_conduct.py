@@ -32,3 +32,8 @@ class Remaining(unittest.TestCase):
 class Denied(unittest.TestCase):
     def test_denied_steps_must_be_in_the_asks_script(self):
         self.assertEqual(coord_conduct.denied_not_escalated(["rm-g2", "rm-g3"], ["rm-g2"]), ["rm-g3"])
+
+
+class Ended(unittest.TestCase):
+    def test_ended_run_must_have_its_next_phase_dispatched(self):
+        self.assertEqual(coord_conduct.ended_runs_without_dispatch(["v02", "v03"], ["v02"]), ["v03"])

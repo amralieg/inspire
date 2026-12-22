@@ -19,3 +19,7 @@ def waiting_without_remaining(rows):
 
 def denied_not_escalated(denied, asks):
     return sorted(d for d in denied if d not in set(asks))
+
+
+def ended_runs_without_dispatch(ended, dispatched):
+    return sorted(r for r in ended if r not in set(dispatched))
