@@ -226,7 +226,13 @@ def quiet_beat(changed, load_over):
     return "no change, load over limit, hold dispatch" if load_over else "no change"
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat')
+def handoff_actions(received, old_crons):
+    if not received:
+        return []
+    return ["send GO"] + [f"delete cron {c}" for c in old_crons]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat', 'handoff_actions')
 
 
 def check(name, args):
