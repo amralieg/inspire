@@ -127,3 +127,11 @@ REQ-1442	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:195	panel already c
 SELFCHECK REQ-647 a,b,c,d=yes,yes,yes,yes
 SELFCHECK REQ-653 a,b,c,d=yes,yes,yes,yes
 SELFCHECK REQ-657 a,b,c,d=yes,yes,yes,yes
+REQ-127	SKIP	-	-	ledger state DONE, not open
+REQ-132	SKIP	-	-	ledger state DONE, not open
+REQ-134	SKIP	-	-	ledger state DONE, not open
+REQ-149	SKIP	-	-	ledger state DONE, not open
+REQ-131	BLOCKED-RUN	-	app/frontend/src/lib/apiClient.js:51	every refused request already raises the Permission Required dialog
+REQ-137	BLOCKED-RUN	-	app/frontend/src/lib/apiClient.js:51	every refusal already opens dialog with GRANT and Copy
+REQ-142	BLOCKED-RUN	-	app/frontend/src/pages/ImplementWizard.jsx:439	folding sections already exist; no gap found, unverified
+REQ-143	BLOCKED-RUN	-	app/frontend/src/components/MvpProgress.jsx:188	progress opens in DrawerShell overlay, not page squeeze
