@@ -3,6 +3,14 @@
 // `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
+export const SEARCH_TABLE_LIMIT = 40;
+export function capTables(rows, max = SEARCH_TABLE_LIMIT) {
+  const tables = [...new Set(rows.map((r) => r.table))];
+  if (tables.length <= max) return { rows, tablesTotal: tables.length, capped: false };
+  const keep = new Set(tables.slice(0, max));
+  return { rows: rows.filter((r) => keep.has(r.table)), tablesTotal: tables.length, capped: true };
+}
+
 export function hitRowsOf(rows, q) {
   const term = termOf(q);
   const tablesOf = new Map();
