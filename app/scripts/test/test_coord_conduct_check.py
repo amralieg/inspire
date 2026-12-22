@@ -96,3 +96,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0987_sweep_acts_on_done_blocked_stalled(self):
         self.assertTrue(any("REQ-0987" in v for v in violations({"sweep_builders": [{"name": "b", "state": "blocked"}]})))
         self.assertEqual(violations({"sweep_builders": [{"name": "b", "state": "blocked", "acted": True}, {"name": "c", "state": "running"}]}), [])
+
+    def test_req0988_crons_are_never_paused(self):
+        self.assertTrue(any("REQ-0988" in v for v in violations({"crons": [{"name": "SELFWAKE", "paused": True}]})))
+        self.assertEqual(violations({"crons": [{"name": "SELFWAKE"}]}), [])

@@ -59,6 +59,9 @@ def violations(state):
     for b in state.get("sweep_builders", []):
         if b.get("state") in ("done", "blocked", "stalled") and not b.get("acted"):
             out.append(f"REQ-0987 sweep saw builder {b.get('name')} {b.get('state')} and did not act")
+    for c in state.get("crons", []):
+        if c.get("paused"):
+            out.append(f"REQ-0988 cron {c.get('name')} is paused; sweeps never pause")
     return out
 
 
