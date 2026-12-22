@@ -84,3 +84,18 @@ test('BUG-C91-PROPOSE-502: a reply that corrects itself (several JSON objects wi
   assert.equal(t.calls, 1, 'no retry needed');
   assert.deepEqual(domains[0].subdomains.map((s) => s.name), ['Order Flow', 'Billing Run'], 'the last object wins');
 });
+
+test('REQ-604: a model failure on a later chunk keeps the domains of the earlier chunks and names the tables left', async () => {
+  const many = Array.from({ length: 450 }, (_, i) => ({ name: `c.s.t${i}`, comment: '' }));
+  let calls = 0;
+  const deps = { chatModel: async (_req, msgs) => {
+    calls += 1;
+    if (calls > 1) return { endpoint: 'm', got: { ok: false, status: 500, data: {} } };
+    const ids = msgs[1].content.split('\n').slice(3).map((l) => l.split(' | ')[0]);
+    return { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content: JSON.stringify({ domains: [{ name: 'Sales', subdomains: [{ name: 'Order Lines', tables: ids }] }] }) } }] } } };
+  } };
+  const out = await propose(deps, { body: { business_name: 'Example Co', tables: many } });
+  assert.equal(out.partial, true);
+  assert.equal(out.domains.flatMap((d) => d.tables || d.subdomains.flatMap((s) => s.tables)).length, 300);
+  assert.equal(out.remaining.length, 150);
+});

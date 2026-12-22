@@ -129,7 +129,7 @@ async function propose(deps, req) {
     let part;
     try {
       part = await within(askJson(deps, req, messages(business, chunk, [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains'), budget - (Date.now() - startedAt));
-    } catch (err) { if (err.message === 'budget') break; throw err; }
+    } catch (err) { if (err.message === 'budget' || parts.length) break; throw err; }
     // The model answers with the list numbers (a full three-part name per table overran its output limit); a number becomes its table name.
     for (const d of part.domains) for (const s of (d && Array.isArray(d.subdomains) ? d.subdomains : [])) if (s && Array.isArray(s.tables)) s.tables = s.tables.map((t) => (chunk[Number(t) - 1] || { name: t }).name);
     parts.push(part);
@@ -139,7 +139,7 @@ async function propose(deps, req) {
   if (remaining.length) {
     const placedNow = new Set(tables.slice(0, asked).map((t) => t.name));
     return { domains: parts.length ? settle(parts, placedNow, keepNames) : [], partial: true, remaining,
-      partial_note: `Stopped at the time budget (${Math.round(budget / 1000)} s). ${remaining.length} tables are not placed yet; ask again with them.` };
+      partial_note: `Stopped at the time budget or a model error (${Math.round(budget / 1000)} s). ${remaining.length} tables are not placed yet; ask again with them.` };
   }
   return { domains: settle(parts, real, keepNames) };
 }
