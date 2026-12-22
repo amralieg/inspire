@@ -37,3 +37,4 @@ SELFCHECK REQ-024	a,b,c,d=yes	caller UseCaseCard.jsx:153; 3 of 4 fail on parent
 SELFCHECK-FAIL REQ-101	d fails: self-heal retry predates commit (inspire_lib.py:19198)	caller ImplementPage.jsx:646; new test fails on parent
 SELFCHECK REQ-126	a,b,c,d=yes	caller inspire_lib.py:47342; 4 of 4 fail on parent
 SELFCHECK-FAIL REQ-141	d fails: default calc and currency picker predate commit; describe box removed by REQ-473	caller ImplementWizard.jsx:3043; 4 of 4 fail on parent
+D-MATRIX-1A	BUILT	9a6a46e841	app/agent/agent/dbx_inspire_ai_agent.ipynb cell1:1302 (no_usable_model_message -> model_stop_advice; caller self.no_usable_model = no_usable_model_message())	app/agent/tests/unit/req423_model_access_worlds_test.py	FAIL-BEFORE: 2 failed (none, sp-denied: stop printed generic advice, not fixture steps)	PASS-AFTER: 41 passed (req423, v140, req422)	SELFCHECK D-MATRIX-1A a,b,c,d=yes
