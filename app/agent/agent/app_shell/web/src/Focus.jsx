@@ -8,7 +8,7 @@ import { StepBody } from './GuidedAnswer.jsx';
 import { GenieMark } from './icons.jsx';
 import { actionValues, choicesOf, fillAnswer, FOCUS_MODE, NOTE_FIELDS, queueOf, stepsOf, summaryOf } from './focus.js';
 import { useMyView } from './MyView.jsx';
-import { motionOf } from './onboarding.js';
+import { helpShows, motionOf } from './onboarding.js';
 import { windowParams } from './prefs.js';
 import { prefersReduced } from './viz/motion.js';
 import { actError, recordKeyOf } from './records.js';
@@ -62,13 +62,13 @@ function Terms({ step, kind, row, name }) {
   return (step.terms || []).map((t) => <TermChip key={typeof t === 'string' ? t : t.term} term={typeof t === 'string' ? t : t.term} kind={kind} context={`${name}: ${step.question}`} />);
 }
 
-function StepView({ step, rows, row, name, kind, level, reference, children }) {
+function StepView({ step, rows, row, name, kind, level, reference, shows = helpShows(), children }) {
   return (
     <div className="focus-step" data-focus-step data-step-id={step.id}>
       <h3 className="focus-q" data-focus-question>{step.question}</h3>
       <Visual step={step} rows={rows} row={row} level={level} />
-      <p className="focus-line" data-focus-line>{fillAnswer(step.answer_template, row, step.visual.bind, name, reference)}</p>
-      <div className="focus-terms"><Terms step={step} kind={kind} row={row} name={name} /></div>
+      {shows.line && <p className="focus-line" data-focus-line>{fillAnswer(step.answer_template, row, step.visual.bind, name, reference)}</p>}
+      {shows.terms && <div className="focus-terms"><Terms step={step} kind={kind} row={row} name={name} /></div>}
       {children}
     </div>
   );
@@ -202,7 +202,7 @@ export function FocusStack({ spec, rows, row, kind, pageId }) {
         <button type="button" aria-pressed="false" onClick={() => window.dispatchEvent(new CustomEvent(FOCUS_MODE, { detail: { mode: 'one' } }))}>One by one</button>
         <button type="button" aria-pressed="true">All records</button>
       </div>
-      {steps.map((s) => <StepView key={s.id} step={s} rows={list} row={row} name={nameOf(row, spec)} kind={kind || spec.technique_kind} level={level}>
+      {steps.map((s) => <StepView key={s.id} step={s} rows={list} row={row} name={nameOf(row, spec)} kind={kind || spec.technique_kind} level={level} shows={helpShows(prefs)}>
         {s.visual.compare && pageId && <StackCompare pageId={pageId} spec={spec} step={s} row={row} items={list} level={level} />}
       </StepView>)}
     </section>
@@ -288,7 +288,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
       </header>
       <div className={`focus-item${checked ? ' is-saved' : ''}`} data-focus-item data-key={key} key={key}>
         <h2 className="focus-name">{name}</h2>
-        <StepView key={step.id} step={step} rows={items} row={row} name={name} kind={kind} level={level}>
+        <StepView key={step.id} step={step} rows={items} row={row} name={name} kind={kind} level={level} shows={helpShows(prefs)}>
           {step.visual.compare && !gone && <Compare key={`${key}:${step.id}`} page={page} spec={spec} step={step} row={row} items={items} level={level} onGone={() => setGone(true)} />}
           <Decide choices={choices} busy={busy || checked} onPick={pick} />
           {checked && <svg className="focus-check" viewBox="0 0 24 24" role="img" aria-label="Saved"><path d="M5 13l4 4 10-10" /></svg>}

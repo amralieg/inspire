@@ -44,6 +44,11 @@ export function motionOf(prefs, reduced) {
 }
 
 // Only a person who chose Just the visuals or I'm an expert is spared the tour; unanswered keeps the old first-visit rule.
+export function helpShows(prefs) {
+  const help = prefs?.help;
+  return { line: help !== 'visuals', terms: help !== 'visuals' && help !== 'expert' };
+}
+
 export const helpAllowsTour = (prefs) => !['visuals', 'expert'].includes(prefs.help);
 
 // REQ-527: the tour opens by itself only after "Make it yours" is answered (never over its questions), once per page, and not for a person
