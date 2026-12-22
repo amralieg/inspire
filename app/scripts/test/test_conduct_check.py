@@ -254,6 +254,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-12-15T23:00Z', "kind": 'idle', "id": 'walkstart6'}, {"t": '2026-12-15T23:01Z', "kind": 'close', "id": 'walkstart6'}, {"t": '2026-12-15T23:02Z', "kind": 'eta'}]
         self.assertEqual(C.violations(events, idle_unadopted=True), [])
 
+    def test_must_fail_REQ_176(self):
+        events = [{"t": '2026-11-13T19:15Z', "kind": 'approval', "scope": 'local_merge'}, {"t": '2026-11-13T19:30Z', "kind": 'push', "ref": 'dev'}]
+        self.assertEqual(C.violations(events, push_after_local_merge_ok=True), ["2026-11-13T19:30Z: push under a local-merge approval"])
+
+    def test_must_keep_REQ_176(self):
+        events = [{"t": '2026-11-13T19:15Z', "kind": 'approval', "scope": 'local_merge'}, {"t": '2026-11-13T19:30Z', "kind": 'merge', "id": 'L5'}]
+        self.assertEqual(C.violations(events, push_after_local_merge_ok=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

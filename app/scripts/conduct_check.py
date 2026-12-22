@@ -296,6 +296,13 @@ def idle_unadopted(events, _):
 CHECKS["idle_unadopted"] = idle_unadopted
 
 
+def push_after_local_merge_ok(events, _):
+    approved = [when(x["t"]) for x in events if x.get("kind") == "approval" and x.get("scope") == "local_merge"]
+    return [f"{x['t']}: push under a local-merge approval" for x in events if x.get("kind") == "push" and any(a <= when(x["t"]) for a in approved)]
+
+CHECKS["push_after_local_merge_ok"] = push_after_local_merge_ok
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
