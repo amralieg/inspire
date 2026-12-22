@@ -170,3 +170,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1435_rerun_waiting_after_gate_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "reruns": [{"name": "walkchip_build", "state": "waiting", "gate_runs_live": 2}, {"name": "b", "state": "running", "gate_runs_live": 0}]}), [])
+
+    def test_req1436_stray_run_is_flagged(self):
+        beat = {"now": NOW, "runs": [{"id": "r9", "state": "running"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("r9", " ".join(check(beat)))
+
+    def test_req1436_stray_run_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "runs": [{"id": "r9", "state": "running", "owner": "w1"}, {"id": "r8", "state": "done"}]}), [])
