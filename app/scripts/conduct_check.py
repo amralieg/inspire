@@ -49,3 +49,7 @@ ACTIONABLE = ("DONE", "BLOCKED", "STALLED")
 
 def needs_action(builders):
     return sorted(b["id"] for b in builders if b["state"] in ACTIONABLE)
+
+
+def is_stalled(last_output, now, limit_min=20):
+    return (now - last_output) > datetime.timedelta(minutes=limit_min)

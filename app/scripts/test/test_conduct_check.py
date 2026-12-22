@@ -53,6 +53,12 @@ class T0946(unittest.TestCase):
         bs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "BLOCKED"}, {"id": "d", "state": "STALLED"}]
         self.assertEqual(cc.needs_action(bs), ["a", "c", "d"])
 
+class T0947(unittest.TestCase):
+    def test_no_output_for_over_20_minutes_is_a_stall(self):
+        t = datetime.datetime(2026, 12, 14, 11, 58)
+        self.assertFalse(cc.is_stalled(t, t + datetime.timedelta(minutes=20)))
+        self.assertTrue(cc.is_stalled(t, t + datetime.timedelta(minutes=21)))
+
 
 if __name__ == "__main__":
     unittest.main()
