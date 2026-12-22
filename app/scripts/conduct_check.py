@@ -89,6 +89,14 @@ def finished_live(events, _):
 CHECKS["finished_live"] = finished_live
 
 
+def fire_incomplete(events, minutes):
+    refills = [when(e["t"]) for e in events if e.get("kind") == "refill"]
+    return [f"heartbeat at {e['t']} has no refill within {minutes} min" for e in events if e.get("kind") == "heartbeat" and not any(abs((when(e["t"]) - r).total_seconds()) <= minutes * 60 for r in refills)]
+
+
+CHECKS["fire_incomplete"] = fire_incomplete
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

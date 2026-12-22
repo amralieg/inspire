@@ -81,6 +81,14 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1310(self):
         self.assertEqual(C.violations([{"t": "2026-12-15T20:00Z", "kind": "refill", "builders": [{"id": "b2", "state": "RUNNING"}]}], finished_live=True), [])
 
+    def test_must_fail_REQ_1314(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "heartbeat"}, {"t": "2026-12-15T21:00Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, fire_incomplete=5), ["heartbeat at 2026-12-15T20:30Z has no refill within 5 min"])
+
+    def test_must_keep_REQ_1314(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "heartbeat"}, {"t": "2026-12-15T20:31Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, fire_incomplete=5), [])
+
 
 if __name__ == "__main__":
     unittest.main()
