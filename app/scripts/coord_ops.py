@@ -108,3 +108,10 @@ def burn_problem(rate, builders, ceiling=16, max_builders=6):
 
 def seventh_builder_problem(builders, rate, ceiling=16):
     return (["seventh builder"] if builders > 6 else []) + ([f"burn {rate}/h over {ceiling}"] if rate > ceiling else [])
+
+
+SHARED_TEST_SLOT_CAP = 3
+
+
+def slot_cap_problem(slots, cap=SHARED_TEST_SLOT_CAP):
+    return [] if slots <= cap else [f"{slots} shared test slots, cap is {cap}"]
