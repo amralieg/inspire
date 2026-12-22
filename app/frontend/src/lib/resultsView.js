@@ -12,7 +12,8 @@ const RENAMED = { business: 'overview', assets: 'overview' };
 
 export function viewOfSearch(search) {
   const asked = new URLSearchParams(search || '').get(RESULTS_VIEW_QUERY);
-  const want = RENAMED[asked] || asked;
+  const key = String(asked || '').trim().toLowerCase();
+  const want = RENAMED[key] || key;
   return RESULTS_VIEWS.some((v) => v.id === want) ? want : DEFAULT_RESULTS_VIEW;
 }
 
