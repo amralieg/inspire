@@ -1,12 +1,12 @@
-REQ-1036	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1037	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1038	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1046	CODED	23d6f0c8f	app/scripts/coordinator_conduct_check.py:40	spawn at burn ceiling flagged
-REQ-1048	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1049	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1050	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1051	CODED	da39570f8	app/scripts/coordinator_conduct_check.py:45	compare off quoted devbase flagged
-REQ-1055	CODED	120fa2d56	app/scripts/coordinator_conduct_check.py:50	late or missing next beat flagged
-REQ-1056	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1057	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
-REQ-1058	CODED	9788183f1	app/scripts/coordinator_conduct_check.py:29	sweep check flags unacted builder or pause
+REQ-0986	CODED	f71fbc6d8	app/scripts/coordinator_conduct_check.py:68	wipe lacking log line or issue row flagged
+REQ-0991	CODED	6139deede	app/scripts/coordinator_conduct_check.py:72	late task without Opus handover flagged
+REQ-1000	CODED	6139deede	app/scripts/coordinator_conduct_check.py:72	late task without Opus handover flagged
+REQ-1001	CODED	d9a3faaa2	app/scripts/coordinator_conduct_check.py:83	builder count off six flagged
+REQ-1002	CODED	185d48a1e	app/scripts/coordinator_conduct_check.py:88	under two features closed without reason flagged
+REQ-1005	CODED	c6f300580	app/scripts/coordinator_conduct_check.py:95	required gate not run flagged
+REQ-1006	CODED	dea433de5	app/scripts/coordinator_conduct_check.py:99	clean DONE branch unmerged past due flagged
+REQ-1007	CODED	b9e210c9c	app/scripts/coordinator_conduct_check.py:106	forbidden merge or missing issue row flagged
+REQ-1012	CODED	dea433de5	app/scripts/coordinator_conduct_check.py:99	clean DONE branch unmerged past due flagged
+REQ-1019	CODED	74cb21cb4	app/scripts/coordinator_conduct_check.py:113	required DONE ledger row missing flagged
+REQ-1021	CODED	2e5b7384d	app/scripts/coordinator_conduct_check.py:118	three-lookup batch not on scout flagged
+REQ-1034	CODED	dea433de5	app/scripts/coordinator_conduct_check.py:99	clean DONE branch unmerged past due flagged
