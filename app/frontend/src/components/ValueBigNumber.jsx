@@ -15,7 +15,7 @@ export function trustOf(plan, answers, yearly) {
     const terms = totalFormulaOf({ plan, answers, yearly }).terms.filter((t) => t.id !== 'credit');
     if (!terms.length) return null;
     const share = dataShareOf(terms);
-    return { label: TRUST[ragOf('data_share', share)][0], tone: TRUST[ragOf('data_share', share)][1], line: `${terms.filter((t) => t.source === 'data').length} of ${terms.length} numbers come from your data.` };
+    return { label: TRUST[ragOf('data_share', share)][0], tone: TRUST[ragOf('data_share', share)][1], line: (() => { const n = terms.filter((t) => t.source === 'data').length; return `${n} of ${terms.length} ${terms.length === 1 ? 'number comes' : 'numbers come'} from your data.`; })() };
   } catch { return null; }
 }
 
