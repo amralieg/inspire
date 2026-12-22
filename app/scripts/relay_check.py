@@ -44,6 +44,10 @@ RULES = {
         "trigger": r"\bidle\b",
         "needs": [("the session adopted or closed", r"\b(?:adopted|closed)\b"), ("the dev merge ETA", r"\bETA\s*\d{1,2}:\d{2}Z")],
     },
+    "req1435": {
+        "trigger": r"blocked by Discover|still in Live Preview",
+        "needs": [("the rerun walk", r"rerun\s+\S+"), ("the run ids it waits on", r"\bruns?\s*[:#]?\s*\d{5,}"), ("the D-33 cleanup", r"D-33")],
+    },
 }
 
 
