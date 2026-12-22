@@ -225,3 +225,13 @@ def handshake_gaps(received):
     return gaps
 
 CHECKS["REQ-1082"] = handshake_gaps
+
+def go_ack_gaps(ack, project):
+    gaps = []
+    if ack.get("owns", "").lower() != project.lower():
+        gaps.append("GO ACK does not say it owns %s" % project)
+    if not ack.get("predecessor_idle"):
+        gaps.append("predecessor not idle")
+    return gaps
+
+CHECKS["REQ-1083"] = go_ack_gaps

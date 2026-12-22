@@ -199,6 +199,11 @@ class T1082(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1082", ok), [])
         self.assertEqual(cc.run("REQ-1082", dict(ok, handoff_counts={"live": 4}, go_sent=False)), ["HANDOFF counts do not match", "GO not sent"])
 
+class T1083(unittest.TestCase):
+    def test_go_ack_owns_project_and_predecessor_idle(self):
+        self.assertEqual(cc.run("REQ-1083", {"owns": "Inspire", "predecessor_idle": True}, "Inspire"), [])
+        self.assertEqual(cc.run("REQ-1083", {"owns": "Other", "predecessor_idle": False}, "Inspire"), ["GO ACK does not say it owns Inspire", "predecessor not idle"])
+
 
 if __name__ == "__main__":
     unittest.main()
