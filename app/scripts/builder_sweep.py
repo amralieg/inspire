@@ -16,3 +16,8 @@ ACTIONS = {"DONE": "close", "BLOCKED": "escalate", "STALLED": "resume"}
 
 def action(builder, now):
     return ACTIONS.get(status(builder, now))
+
+
+def line(builder, now):
+    ago = int(now - float(builder.get("last_push") or 0))
+    return f"{builder.get('id')}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
