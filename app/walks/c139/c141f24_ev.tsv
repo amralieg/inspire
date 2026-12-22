@@ -1,12 +1,6 @@
-REQ-370	CODED	29426fda6	app/frontend/src/lib/implementWizard.js:9	Joined notices and refusals read as whole sentences.	selfcheck a=yes b=yes c=yes d=unchecked
-REQ-371	CODED	d4feefde7	app/frontend/src/components/RelationshipsSection.jsx:162	Dropped catalog tables leave Source and Target picks.	selfcheck a=yes b=yes c=yes d=unchecked
-REQ-399	CODED	f7eea9720	app/agent/agent/app_shell/web/src/explain.js:167	Failed Explain ends as a failed line, not busy.	selfcheck a=yes b=yes c=yes d=unchecked
-REQ-413	CODED	a6ea87771	app/frontend/src/components/ResultsInsights.jsx:122	Results page states why each unused table was unused.	selfcheck a=yes b=yes c=yes d=unchecked
-REQ-414	CODED	130c945ad	app/agent/agent/inspire_lib.py:49110	Use case name loses its with-tail instead of flagged.	selfcheck a=yes b=unchecked c=yes d=unchecked
-REQ-415	CODED	59f8917e4	app/frontend/src/components/ResultsInsights.jsx:138	Missing Beta AI result falls back to ai_query result.	selfcheck a=yes b=yes c=yes d=unchecked
-REQ-416	CODED	0d0229004	app/agent/agent/app_shell/web/src/kinds.js:42	Each App style draws its own header.	selfcheck a=yes b=unchecked c=yes d=unchecked
-REQ-418	CODED	6743e4ed5	app/frontend/src/lib/implementWizard.js:351	First build without policies runs as service principal.	selfcheck a=yes b=unchecked c=yes d=unchecked
-REQ-420	CODED	1668808f1	app/installer/inspire_setup.py:350	Dropped catalogs are revoked by default unless kept.	selfcheck a=yes b=unchecked c=yes d=unchecked
-REQ-423	CODED	8b6e791f8	app/backend/lib/modelAccess.js:130	Blocked setup always records admin steps; mixed world added.	selfcheck a=yes b=unchecked c=yes d=unchecked
-REQ-424	CODED	c9d3a916d	app/installer/inspire_setup.py:494	Blocked install names the App service principal.	selfcheck a=yes b=unchecked c=yes d=unchecked
-REQ-427	CODED	87a10c5d3	app/backend/lib/useCaseAssets.js:19	Each use case row also shows Alert Yes/No.	selfcheck a=yes b=unchecked c=yes d=unchecked
+REQ-102	CODED	9730605721	app/agent/agent/inspire_lib.py:28394	MVP brief now carries the chosen Measure value; vibe path unchanged	SELFCHECK REQ-102 a,b,c=yes d=no
+REQ-104	CODED	50dacff2a3	app/frontend/src/lib/buildNext.js:21	Build next finds same-data siblings without evidence tables	SELFCHECK REQ-104 a,b,c,d=yes
+REQ-110	CODED	cd4a52234	app/agent/agent/app_shell/web/src/Layouts.jsx:25	Already met on parent; test only, no source change, not on this branch
+REQ-115	CODED	none	inspire_installer.py:292	Existing code: installer refuses a manifest from another release; no new commit
+REQ-117	CODED	none	inspire_installer.py:149	Existing code: download links built from installer's own tag; no new commit
+REQ-121	CODED	none	app/frontend/src/lib/strategyDoc.js:47	Existing code: App builds strategy PDF on finished run; no new commit
