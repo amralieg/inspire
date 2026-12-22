@@ -52,3 +52,6 @@ def unmerged_clean(branches, on_dev, evidence):
 
 def banned_merge_problem(merged_shas, banned):
     return [s for s in merged_shas for b in banned if s.startswith(b) or b.startswith(s)]
+
+def compare_clean_pending(branches, compare_clean, merged):
+    return [b for b in branches if b in compare_clean and b not in merged]
