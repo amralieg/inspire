@@ -1,6 +1,6 @@
-REQ-0868	BLOCKED-AMR	-	-	Opus routing is coordinator process, not repo code; decide mark OUT
-REQ-0869	BLOCKED-AMR	-	-	CI count is a coordinator post, no repo code; decide mark OUT
-REQ-0870	BLOCKED-AMR	-	-	Live-walk queue item needs runs, no repo code; decide OUT or run
-REQ-0873	BLOCKED-AMR	-	-	Walk cap and burn posts are coordinator ops; decide mark OUT
-REQ-0876	BLOCKED-AMR	-	-	Session close is coordinator action, no repo code; decide mark OUT
-REQ-0878	BLOCKED-AMR	-	-	Opus spend cap is coordinator policy, not repo code; decide mark OUT
+REQ-0868	CODED	607cf78f6	app/scripts/coord_policy.py:3	Opus chosen only for the gate-failed-twice tag
+REQ-0869	CODED	34d597d95	app/scripts/ci_status.py:75	Counts jobs failing on head but not base
+REQ-0870	CODED	648aa20b9	app/scripts/walk_plan.py:3	Queued items expand to one walk per requested run
+REQ-0873	CODED	3f773d756	app/scripts/walk_plan.py:8	Walk plan capped at six, spread across workspaces
+REQ-0876	CODED	e40a85e83	app/scripts/coord_policy.py:8	Closes flagged sessions and those with acknowledged close
+REQ-0878	CODED	46b27eb36	app/scripts/coord_policy.py:13	Computes Opus spend above the hourly cap
