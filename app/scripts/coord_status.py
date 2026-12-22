@@ -152,3 +152,13 @@ def classify_not_found(row):
 
 def passing_issues(results, viewports=("1440x900", "1280x800")):
     return [i for i, seen in results.items() if all(seen.get(v) == "PASS" for v in viewports)]
+
+
+def walk_report(rows):
+    out = {"pass": [], "blocked": [], "invalid": []}
+    for r in rows:
+        if r["status"] == "PASS":
+            out["pass"].append(r["id"])
+        elif r["status"] == "BLOCKED":
+            out["blocked" if r.get("cause") else "invalid"].append(r["id"])
+    return out
