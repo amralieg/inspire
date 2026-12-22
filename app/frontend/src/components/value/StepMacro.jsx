@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Globe, Store } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import MacroChart from './MacroChart.jsx';
+import { useReleaseSlider } from '../valueWizard/useReleaseSlider.js';
 import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery, sourceStatus } from '../../lib/macroData.js';
 
 // REQ-507 L5: the Market data pages macro:offer, macro:series and macro:factor. Every fetch goes through the App (get(route, query)); the
@@ -133,6 +134,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   const [country, setCountry] = useState('');
   const [indicator, setIndicator] = useState('');
   const [elasticity, setElasticity] = useState(1);
+  const elasticitySlider = useReleaseSlider((t) => { const v = Number(t); setElasticity(v); ask(v); });
   const [reply, setReply] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -268,8 +270,8 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <MacroChart series={reply.series} />
         <p data-macro-citation="" className="text-sm text-text-secondary">{citationLine(reply.series)}</p>
         <div data-elasticity="" className="text-sm text-text-secondary">
-          <label>How much should it move your number? <input type="range" min={0} max={3} step={0.1} value={elasticity}
-            onChange={(e) => { const v = Number(e.target.value); setElasticity(v); ask(v); }} className="w-full" /></label>
+          <label>How much should it move your number? <input type="range" min={0} max={3} step={0.1} value={elasticitySlider.drag ?? elasticity}
+            onPointerDown={elasticitySlider.press} onChange={(e) => elasticitySlider.slide(e.target.value)} className="w-full" /></label>
           <span className="tabular-nums">{elasticity}</span>
         </div>
         {saved && <p role="status" className="text-sm text-text-secondary">{saved}</p>}

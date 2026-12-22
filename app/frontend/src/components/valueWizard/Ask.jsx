@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useReleaseSlider } from './useReleaseSlider.js';
 import { amountText, figureText, isBad, sliderRange, unitOf } from '../../lib/valueWizard.js';
 
 // REQ-436: a slider and a number box of one width, synced both ways. A typed value above the range grows the slider.
@@ -9,17 +10,7 @@ export function Controls({ ask, value, onChange, range, currency, row = false })
   const [draft, setDraft] = useState(String(value));
   useEffect(() => { setDraft((d) => (Number(d) === Number(value) && d !== '' ? d : String(value))); }, [value]);
   // REQ-450 (Amr: "change AFTER I leave it not while I move it"): while the pointer is held the thumb moves but nothing else follows; release commits the value.
-  const [drag, setDrag] = useState(null);
-  const held = useRef(false);
-  const dragged = useRef(null);
-  const release = () => {
-    window.removeEventListener('pointerup', release, true); window.removeEventListener('pointercancel', release, true);
-    held.current = false;
-    const v = dragged.current; dragged.current = null; setDrag(null);
-    if (v != null) type(String(v));
-  };
-  const press = () => { held.current = true; window.addEventListener('pointerup', release, true); window.addEventListener('pointercancel', release, true); };
-  const slide = (text) => { if (held.current) { dragged.current = text; setDrag(Number(text)); } else type(text); };
+  const { drag, press, slide } = useReleaseSlider((t) => type(t));
   const r = range || sliderRange(ask.kind, ask.default, value);
   const bad = isBad(ask, draft);
   const implausible = ask.kind === 'pct' && /uplift/.test(String(ask.id)) && Number(value) > PLAUSIBLE_UPLIFT_PCT;

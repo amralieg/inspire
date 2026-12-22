@@ -1,3 +1,4 @@
+import { useReleaseSlider } from './useReleaseSlider.js';
 import { PlainMessage } from '../TechnicalDetails';
 import { factorsOf, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
 
@@ -16,6 +17,14 @@ function EffectBar({ pct, f, on }) {
       <span className="absolute inset-y-0 start-1/2 w-px bg-border" />
       <span className={`absolute inset-y-0 rounded-full ${tone}`} style={pct < 0 ? { right: '50%', width: `${width}%` } : { left: '50%', width: `${width}%` }} />
     </div>
+  );
+}
+
+function FactorSlider({ f, pct, onPct }) {
+  const { drag, press, slide } = useReleaseSlider((t) => onPct(Number(t)));
+  return (
+    <input type="range" aria-label={`${f.label} slider`} min={Number(f.min_pct)} max={Number(f.max_pct)} step={1} value={drag ?? pct}
+      onPointerDown={press} onChange={(e) => slide(e.target.value)} className="m-0 w-full accent-primary-solid" />
   );
 }
 
@@ -44,8 +53,7 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
                 <span data-factor-pct="" className="tabular-nums">{signed(pct)}</span>
               </label>
               {f.why && <p className="text-sm text-text-secondary">{f.why}</p>}
-              <input type="range" aria-label={`${f.label} slider`} min={Number(f.min_pct)} max={Number(f.max_pct)} step={1} value={pct}
-                onChange={(e) => onFactor(f.id, { pct: Number(e.target.value) })} className="m-0 w-full accent-primary-solid" />
+              <FactorSlider f={f} pct={pct} onPct={(v) => onFactor(f.id, { pct: v })} />
               <div className="flex justify-between text-sm text-text-secondary"><span>{signed(Number(f.min_pct))}</span><span>{signed(Number(f.max_pct))}</span></div>
               <EffectBar pct={pct} f={f} on={Boolean(mine.on)} />
               <p data-factor-amount="" className="text-sm tabular-nums text-text-secondary">
