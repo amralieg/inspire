@@ -499,6 +499,14 @@ function makeApp(overrides = {}, { mount } = {}) {
     return res.type('text/plain').send(text);
   });
   app.get('/api/workspace/list', (_req, res) => res.json({ files: [] }));
+  app.get('/api/inspire/usecase-archive', (req, res) => res.json({ session_id: String(req.query.session_id), archived: (state.archivedUseCases || {})[String(req.query.session_id)] || [] }));
+  app.post('/api/inspire/usecase-archive', (req, res) => {
+    const sid = String(req.body.session_id); const id = String(req.body.use_case_id);
+    state.archivedUseCases = state.archivedUseCases || {};
+    const ids = (state.archivedUseCases[sid] || []).filter((x) => x !== id);
+    state.archivedUseCases[sid] = req.body.archived === true ? [...ids, id] : ids;
+    res.json({ success: true, session_id: sid, use_case_id: id, archived: req.body.archived === true });
+  });
   app.get('/api/inspire/usecases', (_req, res) => {
     const usecases = state.useCases || (state.useCase ? [state.useCase] : []);
     res.json({ usecases, count: usecases.length });

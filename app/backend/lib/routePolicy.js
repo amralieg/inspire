@@ -241,6 +241,7 @@ const ROUTE_POLICY = {
   'GET /api/inspire/steps': tracked('read the steps of a session'),
   'GET /api/inspire/step-results': tracked('read the step results of a session'),
   'GET /api/inspire/usecases': tracked('read the use cases of a session'),
+  'GET /api/inspire/usecase-archive': tracked('read which use cases of a session are archived'),
   'GET /api/inspire/results': tracked('read the results of a session'),
   'GET /api/inspire/genie-progress': tracked('read the Genie progress of a session'),
   'GET /api/inspire/feedback': tracked('read feedback'),
@@ -251,6 +252,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/docs/infographic-pick': tracked('pick the infographic scenario and write its text for one use case'),
   'POST /api/inspire/sync-genie-flags': managers('change the Genie flags of use cases'),
   // D-C52-20 (REQ-023): the person who launched the session may rename its use cases; everyone else stays manager-only.
+  'POST /api/inspire/usecase-archive': { rule: 'launcher', action: 'archive or unarchive a use case', target: sessionTarget, identity: 'app', why: GATED },
   'POST /api/inspire/usecase-name': { rule: 'launcher', action: 'rename a use case', target: sessionTarget, identity: 'app', why: GATED },
   'DELETE /api/inspire/session': { rule: 'launcher', action: 'delete it', target: sessionTarget, identity: 'app', why: GATED },
   'GET /api/inspire/log': { rule: 'launcher', action: 'read its run log', target: sessionTarget, identity: 'app', why: GATED },

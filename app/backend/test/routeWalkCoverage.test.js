@@ -35,6 +35,8 @@ const NOT_WALKED = {
   'GET /api/inspire/implement/feedback': 'lists the issues reported from a built use case’s App, each person seeing only their own; no non-owner harness row walks it yet, and the feedback route tests prove the per-person view',
   'POST /api/inspire/implement/feedback/status': 'changes the status of a reported issue for owners only; no non-owner harness row walks it yet, and the route samples prove the owners refusal',
   'POST /api/inspire/implement/feedback/vibe': 'drafts a vibe from a reported issue for owners only; no non-owner harness row walks it yet, and the route samples prove the owners refusal',
+  'GET /api/inspire/usecase-archive': 'reads which use cases of a session are archived and changes nothing; c141f01_REQ-020_archiveShared.ui.test.mjs drives it through the mock App',
+  'POST /api/inspire/usecase-archive': 'archives or unarchives a use case on its session row only, under the launcher rule; c141f01_REQ-020_archiveShared.ui.test.mjs drives it through the mock App',
   'POST /api/inspire/usecase-name': 'renames a use case on its session row only, never the catalogue name or the result table; no non-owner harness row walks it yet, and the route samples and backend/test/useCaseName.test.js prove the input refusals',
   'POST /api/grouping/profile': 'reads the use case table with the person token only and changes nothing; the grouping route tests walk it',
   'POST /api/money/currency-rates': 'reads the currencies of a use case table and their rates with the person’s own sign-in and changes nothing; no non-owner harness row walks it yet, and the route samples prove the sign-in refusal',

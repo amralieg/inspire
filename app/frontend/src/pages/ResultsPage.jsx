@@ -135,7 +135,7 @@ import { cardAssetLinks, liveAppRenameStale, renameRestyleSpec, trackBuildSubmit
 import UiPageHeader from '../components/ui/PageHeader';
 import DemoNote from '../components/DemoNote';
 import { readOnlyReason } from '../lib/showcase';
-import { ARCHIVE_VIEWS, archiveKeyOf, inArchiveView, loadArchiveMap, toggledArchive } from '../lib/useCaseArchive';
+import { ARCHIVE_VIEWS, archiveKeyOf, archiveMapOf, inArchiveView } from '../lib/useCaseArchive';
 import QualityGateDrops from '../components/QualityGateDrops';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
@@ -284,16 +284,10 @@ export default function ResultsPage({
     });
   }, [showcase]);
 
-  // Archive: browser localStorage, keyed by run and use case id; archived use cases leave the Active list
   const [archiveView, setArchiveView] = useState('active');
-  const [archived, setArchived] = useState(loadArchiveMap);
+  const [archived, setArchived] = useState({});
   // Archiving or unarchiving moves the card to the other view, so the open key is cleared (a stale key made the next row click close instead of open)
   // A demo session is read-only (RC7-A-01): archive is refused with the demo wording before it changes state or storage.
-  const toggleArchive = useCallback((key) => {
-    if (showcase) { refuseInDemo(); return; }
-    setArchived((prev) => toggledArchive(prev, key));
-    setExpandedUseCase(null);
-  }, [showcase]);
 
   const [feedbackState, setFeedbackState] = useState({ available: null, latest: [], message: '' });
   const [feedbackRefresh, setFeedbackRefresh] = useState(0);
@@ -357,6 +351,27 @@ export default function ResultsPage({
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   const apiPostJson = useMemo(() => makeApiPostJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   const apiPutJson = useMemo(() => makeApiPutJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
+
+  useEffect(() => {
+    if (!selectedSessionId || !inspireDb || !warehouseId) return undefined;
+    let live = true;
+    const q = new URLSearchParams({ inspire_database: inspireDb, warehouse_id: warehouseId, session_id: String(selectedSessionId) });
+    apiFetch(`/api/inspire/usecase-archive?${q}`)
+      .then((data) => { if (live) setArchived(archiveMapOf(selectedSessionId, data?.archived)); })
+      .catch(() => { if (live) setArchived({}); });
+    return () => { live = false; };
+  }, [apiFetch, inspireDb, warehouseId, selectedSessionId]);
+  const toggleArchive = useCallback((uc) => {
+    if (showcase) { refuseInDemo(); return; }
+    const key = archiveKeyOf(selectedSessionId, uc);
+    if (!key) return;
+    const next = !archived[key];
+    const flip = (on) => setArchived((prev) => { const map = { ...prev }; if (on) map[key] = true; else delete map[key]; return map; });
+    flip(next);
+    setExpandedUseCase(null);
+    apiPostJson('/api/inspire/usecase-archive', { inspire_database: inspireDb, warehouse_id: warehouseId, session_id: String(selectedSessionId), use_case_id: key.slice(key.indexOf('|') + 1), archived: next })
+      .catch((err) => { flip(!next); setDemoRefusal(String(err?.message || err)); });
+  }, [showcase, archived, apiPostJson, inspireDb, warehouseId, selectedSessionId]);
 
   const [portfolioTick, setPortfolioTick] = useState(0);
   const { portfolio } = usePortfolio(apiFetch, inspireDb, warehouseId, portfolioTick);
@@ -1376,7 +1391,7 @@ export default function ResultsPage({
       assetUseCaseId: tid || '',
       assetFlags: assetFlags && tid ? (assetFlags[tid] || {}) : null,
       isArchived: isArchivedUc(uc),
-      onToggleArchive: selectedSessionId && archiveKeyOf(selectedSessionId, uc) ? () => toggleArchive(archiveKeyOf(selectedSessionId, uc)) : undefined,
+      onToggleArchive: selectedSessionId && archiveKeyOf(selectedSessionId, uc) ? () => toggleArchive(uc) : undefined,
       ...detailPropsFor(uc),
     };
   };

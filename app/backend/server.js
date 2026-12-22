@@ -59,6 +59,7 @@ const withRates = async (value, specRows = []) => {
 const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
+const { archiveStatement, archivedListStatement, archivedIdsOf, archiveFlagOf } = require('./lib/useCaseArchive');
 const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, isTransientSqlFailure } = require('./lib/sqlStatements');
 const { raceLaunchCheck, launchCheckMs, previewCheckMs } = require('./lib/launchDeadline');
 const RCJ = require('./lib/runCheckJobs');
@@ -98,7 +99,7 @@ const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
 const { jobCreateWho, runProbe } = require('./lib/capabilityCheck');
-const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable, plainTable } = require('./lib/inspireImplement');
+const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable, plainTable, isMissingColumnError } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { dataFiltersOf, scopesOfSessions } = require('./lib/dataFilters');
@@ -4062,6 +4063,51 @@ app.post('/api/inspire/usecase-name', requireToken, async (req, res) => {
     await executeSql(req.dbHost, req.dbToken, warehouse_id, stmt.sql, stmt.parameters);
     console.log(`   ✏️ use case name: session=${sidStr}, use_case=${id}, ${name ? 'renamed' : 'cleared'}`);
     res.json({ success: true, session_id: sidStr, use_case_id: id, name });
+  } catch (err) {
+    PM_ERROR.sendFailure(res, 500, err.message);
+  }
+});
+
+function archiveTarget(req, res, src) {
+  const { inspire_database, warehouse_id, session_id } = src || {};
+  if (!inspire_database || !warehouse_id) { res.status(400).json({ error: 'inspire_database and warehouse_id are required.' }); return null; }
+  const sidStr = int64Id(session_id);
+  if (!sidStr) { res.status(400).json({ error: 'session_id must be a numeric go/inspire session id.' }); return null; }
+  const parsedDb = splitInspireDatabase(inspire_database);
+  if (!parsedDb) { res.status(400).json({ error: INSPIRE_DB_SHAPE }); return null; }
+  return { warehouse_id, sidStr, table: `\`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_usecases\`` };
+}
+
+app.get('/api/inspire/usecase-archive', requireToken, async (req, res) => {
+  try {
+    const at = archiveTarget(req, res, req.query);
+    if (!at) return;
+    if (await refuseHiddenSession(req, res, at.sidStr)) return;
+    const stmt = archivedListStatement(at.table, at.sidStr);
+    try {
+      const rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, at.warehouse_id, stmt.sql));
+      res.json({ session_id: at.sidStr, archived: archivedIdsOf(rows) });
+    } catch (err) {
+      if (!isMissingTableError(err) && !isMissingColumnError(err)) throw err;
+      res.json({ session_id: at.sidStr, archived: [] });
+    }
+  } catch (err) {
+    PM_ERROR.sendFailure(res, 500, err.message);
+  }
+});
+
+app.post('/api/inspire/usecase-archive', requireToken, async (req, res) => {
+  try {
+    const at = archiveTarget(req, res, req.body);
+    if (!at) return;
+    const id = String(req.body?.use_case_id ?? '').trim();
+    if (!/^[a-zA-Z0-9_.\-]+$/.test(id)) return res.status(400).json({ error: USE_CASE_ID_SHAPE });
+    const { archived, error } = archiveFlagOf(req.body?.archived);
+    if (error) return res.status(400).json({ error });
+    await ensureTableColumns(req.dbHost, req.dbToken, at.warehouse_id, at.table, [['user_archived', 'BOOLEAN']]);
+    const stmt = archiveStatement(at.table, at.sidStr, id, archived);
+    await executeSql(req.dbHost, req.dbToken, at.warehouse_id, stmt.sql, stmt.parameters);
+    res.json({ success: true, session_id: at.sidStr, use_case_id: id, archived });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }

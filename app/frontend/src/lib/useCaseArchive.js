@@ -33,6 +33,12 @@ export function toggledArchive(map, key, storage = globalThis.localStorage) {
   return next;
 }
 
+export function archiveMapOf(sessionId, ids) {
+  const sid = String(sessionId ?? '').trim();
+  if (!sid || !Array.isArray(ids)) return {};
+  return Object.fromEntries(ids.map((id) => String(id ?? '').trim()).filter(Boolean).map((id) => [`${sid}|${id}`, true]));
+}
+
 export function inArchiveView(view, archived) {
   return view === 'archived' ? Boolean(archived) : !archived;
 }
