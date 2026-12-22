@@ -155,6 +155,12 @@ def selfwake4_done_unproven(r):
     return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
 
 
+@rule("REQ-1075")
+def selfwake5_done_unproven(r):
+    """a closed sweep row carries the commit that acted on it"""
+    return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
