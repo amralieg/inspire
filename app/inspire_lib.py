@@ -73137,6 +73137,7 @@ class JobLauncher:
                         worker_prompt_path="FILTER_BUSINESS_TABLES_PROMPT",
                         prompt_vars=prompt_vars,
                         response_schema=None,
+                        model_override=self._fast_classifier_endpoint(),
                         skip_cache=(attempt > 1)  # v0.7.11: retries bypass cache
                     )
                     log_print(f"{depth_prefix}✅ {log_prefix} Received LLM response, parsing classifications...")
@@ -73281,6 +73282,17 @@ class JobLauncher:
             return None
         return labels
 
+    _OBVIOUS_TECHNICAL_NAME_TOKENS = frozenset({"log", "logs", "audit", "tmp", "temp", "backup", "bak", "changelog", "checkpoint", "staging", "scratch"})
+
+    @classmethod
+    def _table_name_is_obviously_technical(cls, table: str) -> bool:
+        tokens = [t for t in re.split(r"[^a-z0-9]+", str(table).lower()) if t]
+        return bool(tokens) and (tokens[-1] in cls._OBVIOUS_TECHNICAL_NAME_TOKENS or tokens[0] in cls._OBVIOUS_TECHNICAL_NAME_TOKENS)
+
+    @staticmethod
+    def _fast_classifier_endpoint():
+        return next((n for n in TECHNICAL_CONTEXT.get("fast_chat_endpoints") or [] if LLM_ENDPOINT_HEALTH.is_usable(n)), None)
+
     def _app_table_label_result(self, labels: dict, catalog: str, schema: str, table: str):
         """(classification, score, data_category) for a table the App labelled or placed under a dev scope; None when the classifier must decide."""
         catalog_key = catalog.lower()
@@ -73380,6 +73392,13 @@ class JobLauncher:
                         classification_status[table_name] = 'app'
                 self.logger.info(f"App table labels decided {inspire_plural(sum(1 for v in classification_status.values() if v == 'app'), 'table')}; "
                                  f"{inspire_plural(len(all_tables) - len(results), 'table')} left for the classifier")
+
+            for table_name in sorted(t for t in all_tables if t not in results):
+                if self._table_name_is_obviously_technical(all_tables[table_name][2]):
+                    results[table_name] = ('TECHNICAL', 0, 'TECHNICAL')
+                    classification_status[table_name] = 'rule'
+            self.logger.info(f"Name rules decided {inspire_plural(sum(1 for v in classification_status.values() if v == 'rule'), 'table')}; "
+                             f"{inspire_plural(len(all_tables) - len(results), 'table')} left for the fast classifier")
 
             def table_line(catalog, schema, table):
                 columns = table_columns[(catalog, schema, table)]
