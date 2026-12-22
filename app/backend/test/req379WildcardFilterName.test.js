@@ -25,3 +25,24 @@ test('REQ-379: segment* starts with, *segment ends with, segment and *segment* c
   assert.deepEqual(found('*segment*'), found('segment'));
   assert.equal(DM.likePatternOf('*'), null, 'a bare star names nothing');
 });
+
+const { makeApp, listen } = require('./support/implementApp');
+
+test('REQ-379: POST /api/data-management/columns sends segment* as starts-with, *segment as ends-with, segment and *segment* as contains', async () => {
+  const made = makeApp({ statements: { 'ILIKE :q': () => ({ rows: [] }) } });
+  const srv = await listen(made.app);
+  try {
+    const sent = {};
+    for (const q of ['segment*', '*segment', 'segment', '*segment*']) {
+      const resp = await fetch(`${srv.url}/api/data-management/columns?warehouse_id=wh1`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
+        body: JSON.stringify({ q, scope: { catalogs: ['main'], schemas: [], tables: [] } }) });
+      assert.equal(resp.status, 200);
+      const call = made.sqlCalls.filter((c) => /ILIKE :q/.test(c.sql)).pop();
+      sent[q] = call.parameters.find((p) => p.name === 'q').value;
+    }
+    assert.deepEqual(sent, { 'segment*': 'segment%', '*segment': '%segment', segment: '%segment%', '*segment*': '%segment%' });
+  } finally {
+    srv.close?.();
+  }
+});
