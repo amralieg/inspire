@@ -38762,6 +38762,9 @@ class DatabricksInspire:
             out["strategy_coverage"] = self.strategy_coverage
         if getattr(self, "signal_column_gaps", None):
             out["signal_column_gaps"] = self.signal_column_gaps
+        table_coverage = (getattr(self, "processing_honesty", None) or {}).get("table_coverage")
+        if table_coverage and (table_coverage.get("reasons") or table_coverage.get("reference_reasons")):
+            out["table_coverage"] = table_coverage
         coverage_ledger = getattr(self, "coverage_ledger", None) or loaded.get("coverage_ledger")
         if isinstance(coverage_ledger, dict):
             out["coverage_ledger"] = dict(coverage_ledger, check=inspire_coverage_check(coverage_ledger))
