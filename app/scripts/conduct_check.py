@@ -98,3 +98,8 @@ def count_mismatch(reported, actual):
 def post_gaps(post):
     return [k for k in ("live_n_of_14", "ls_remote", "features_done_of_463", "rc_eta") if not post.get(k)]
 
+
+def post_before_refill(events):
+    names = [e for e in events if e in ("refill", "post")]
+    return bool(names) and names[0] != "refill"
+

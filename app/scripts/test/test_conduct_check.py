@@ -200,3 +200,13 @@ class Post1144(unittest.TestCase):
     def test_complete_passes(self):
         self.assertEqual(cc.post_gaps({"live_n_of_14": 1, "ls_remote": 1, "features_done_of_463": 1, "rc_eta": 1}), [])
 
+
+
+class Order1145(unittest.TestCase):
+    # REQ-1145: refill is the first action, then the post.
+    def test_post_first_flagged(self):
+        self.assertTrue(cc.post_before_refill(["post", "refill"]))
+
+    def test_refill_first_passes(self):
+        self.assertFalse(cc.post_before_refill(["refill", "post"]))
+
