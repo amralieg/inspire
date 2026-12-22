@@ -47,7 +47,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
           <div className="mt-1 space-y-1 text-caption text-text-secondary">
             {yearly?.manual ? <p>{`Set by ${yearly.manual.by}: ${yearly.manual.reason}`}</p>
               : Array.isArray(yearly?.parts) && yearly.parts.length ? yearly.parts.map((p) => (
-                <p key={p.id}><span className="font-semibold text-text-primary">{`${p.label}: `}</span>{(p.inputs || []).map((i) => inputText(i, unit)).join(' × ')}{` = ${moneyText(unit, p.amount)}`}</p>
+                <p key={p.id}><span className="font-semibold text-text-primary">{`${p.label}: `}</span>{(p.inputs || []).map((i, k) => <span key={`${i.label}-${k}`} data-input-source={i.source === 'data' ? 'data' : 'estimate'}>{k > 0 && ' × '}{inputText(i, unit)}<span className="ms-1 rounded-full border border-border px-1.5 py-px">{i.source === 'data' ? 'from your data' : 'your estimate'}</span></span>)}{` = ${moneyText(unit, p.amount)}`}</p>
               )) : <p>go/inspire&apos;s first estimate from your data; no inputs were saved.</p>}
             {!yearly?.manual && Number(yearly?.attribution_pct) < 100 && Array.isArray(yearly?.parts) && yearly.parts.length > 0 && <p data-panel-share="">{`${yearly.attribution_pct}% Share of this value the use case earns = ${moneyText(unit, yearly.before_adjustments ?? yearly.total?.amount)}`}</p>}
             {adj.length > 0 && <p>{`plus ${adj.length} adjustment${adj.length === 1 ? '' : 's'} you added`}</p>}
