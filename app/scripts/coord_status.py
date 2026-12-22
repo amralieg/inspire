@@ -197,7 +197,20 @@ def prove_or_close(sessions, alive):
     return [(s, "keep" if s in alive else "close") for s in sessions]
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close')
+def governor_gaps(directive_min, refill_min, beat_posted, replan_min, replan_due_min, reply):
+    out = []
+    if refill_min is None or refill_min - directive_min > 5:
+        out.append("refill later than 5 min")
+    if not beat_posted:
+        out.append("beat not posted")
+    if replan_min is None or replan_min > replan_due_min:
+        out.append("re-plan past its deadline")
+    if reply != "AGREE" and not str(reply).startswith("counter ETA"):
+        out.append("no AGREE or counter ETA")
+    return out
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps')
 
 
 def check(name, args):
