@@ -52,3 +52,4 @@ REQ-1258	BLOCKED	-	-	-	-	-	BLOCKED: ask is a heartbeat/refill cron conduct task,
 REQ-1289	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor close-idle/refill conduct directive, no product code path; a,b,c,d=n/a
 REQ-1292	BLOCKED	-	-	-	-	-	BLOCKED: ask is a governor refill/merge-timing conduct directive, no product code path; a,b,c,d=n/a
 REQ-1297	BLOCKED	-	-	-	-	-	BLOCKED: ask is a refill cron conduct task, no product code path; a,b,c,d=n/a
+REQ-1323	BLOCKED	-	-	-	-	-	BLOCKED: ask is a builder-relay and hand-off conduct note, no product code path; a,b,c,d=n/a
