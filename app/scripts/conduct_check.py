@@ -13,3 +13,7 @@ def deadline_breach(deadline, now, run_ids, profiles):
 
 def walk_waits_on_owned_table(plan):
     return bool(plan.get("waits_on_sp_table")) and not plan.get("discover_session_unvalued_row")
+
+
+def unexplained_wipes(wipes, log_text, issue_ids):
+    return [w["id"] for w in wipes if w["id"] not in log_text or w["id"] not in issue_ids]

@@ -22,6 +22,12 @@ class T0984(unittest.TestCase):
         self.assertFalse(cc.walk_waits_on_owned_table({"waits_on_sp_table": True, "discover_session_unvalued_row": True}))
         self.assertFalse(cc.walk_waits_on_owned_table({}))
 
+class T0986(unittest.TestCase):
+    def test_every_wipe_needs_a_log_line_and_an_issue_row(self):
+        wipes = [{"id": "w10-home"}, {"id": "w11-home"}]
+        self.assertEqual(cc.unexplained_wipes(wipes, "w10-home wiped by sweep", {"w10-home"}), ["w11-home"])
+        self.assertEqual(cc.unexplained_wipes(wipes, "w10-home w11-home", {"w10-home", "w11-home"}), [])
+
 
 if __name__ == "__main__":
     unittest.main()
