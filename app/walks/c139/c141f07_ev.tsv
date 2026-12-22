@@ -1,6 +1,6 @@
-REQ-0941	CODED	6d9385fe7e7480abd22e2b6b96d360a91be90788	app/scripts/builder_sweep.py:7	Sweep classifies builder DONE, BLOCKED, STALLED or LIVE
-REQ-0942	CODED	38c2c5fc3aa0bac0bf822f9a02818832ccf3343f	app/scripts/builder_sweep.py:19	Every DONE, BLOCKED or stalled builder gets an action
-REQ-0945	CODED	3a623c891de895b1ef121a6f59ee2598468e5778	app/scripts/builder_sweep.py:23	Sweep line reports each builder last push
-REQ-0946	CODED	ad194705eb1f58bad4bb622717fee96b33fafd7d	app/scripts/builder_sweep.py:15	Sweep actions can never be pause or stop
-REQ-0947	CODED	fb54e546543ba82a953a4ff4a9b5bb3ce5e18b66	app/scripts/builder_sweep.py:32	One sweep summary capped at 1 KB
-REQ-0948	CODED	313be95dc92ba195c966e412937f88f4f164bd14	app/scripts/builder_sweep.py:43	Sweep command prints summary, exits 1 when action needed
+REQ-1303	CODED	3978e455ceacf937f3c4f710bea2d2aa3af687ec	app/scripts/builder_sweep.py:64	open_slots counts builders below the 14 live target
+REQ-1307	CODED	393631115219b137970d7cc8e2e2a073d1b791a3	app/scripts/builder_sweep.py:57	finished lists builders to close
+REQ-1310	CODED	e3abdb8369cb2d5356417472b1707639d782f6ef	app/scripts/builder_sweep.py:68	refill_plan returns closes and open slots for 14 live
+REQ-1314	CODED	83a18f35f3ad4622ff6635c00636dba1b187e672	app/scripts/builder_sweep.py:72	checks_line reports CI and MVP, unknown when missing
+REQ-1316	CODED	dbc15faccff7d48ea868d713dda452e5553dad36	app/scripts/builder_sweep.py:9	WAITING builders classed and closed like DONE
+REQ-1318	CODED	771ee82fa61ca2dc50255f93044a37637a4b2260	app/scripts/builder_sweep.py:76	fast_forward_command builds ff-only merge for dev
