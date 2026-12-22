@@ -378,6 +378,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     if (!reader) throw I.badRequest(user ? I.IMPLEMENT_GRANT_NO_SIGN_IN : I.IMPLEMENT_APP_TOKEN_MISSING, 401);
     const who = user ? null : await builtAppIdentity(req, reader, record.app_name);
     const principals = user ? await audienceOf(req, reader, record.app_name) : [who.id];
+    if (grant && who && who.id === (await appIdentity(req, reader)).id) throw I.badRequest(`The App ${record.app_name} runs as the same identity as go/inspire itself, so go/inspire will not grant that identity read access. Rebuild the App so it gets its own service principal.`, 409);
     // A user-authorization App's audience is granted its App-owned views only, never a source table it reads directly.
     const grantable = (left) => (record.objects ? I.appReadsGrantableFor(left, principals, user ? record.views : null) : I.appReadsGrantable(left, who && who.id));
     const before = await appReadsLeftOf(req, reader, warehouseId, record, principals, who);
