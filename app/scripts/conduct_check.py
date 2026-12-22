@@ -208,6 +208,16 @@ def waiting_walk_stalled(events, minutes):
 CHECKS["waiting_walk_stalled"] = waiting_walk_stalled
 
 
+def walk_after_run(events, _):
+    out = []
+    for e in (x for x in events if x.get("kind") == "run_end"):
+        seen = {w.get("viewport") for w in events if w.get("kind") == "walk" and w.get("id") == e["id"] and when(w["t"]) >= when(e["t"])}
+        out += [f"{e['id']}: run ended and {v} not walked" for v in ("1440x900", "1280x800") if v not in seen]
+    return out
+
+CHECKS["walk_after_run"] = walk_after_run
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

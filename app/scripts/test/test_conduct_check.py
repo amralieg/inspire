@@ -182,6 +182,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T10:10Z", "kind": "walk_waiting", "id": "walk634m"}, {"t": "2026-12-15T10:15Z", "kind": "walk_resume", "id": "walk634m"}]
         self.assertEqual(C.violations(events, waiting_walk_stalled=10), [])
 
+    def test_must_fail_REQ_1161(self):
+        events = [{"t": "2026-12-15T10:12Z", "kind": "run_end", "id": "walk593a"}, {"t": "2026-12-15T10:20Z", "kind": "walk", "id": "walk593a", "viewport": "1440x900"}]
+        self.assertEqual(C.violations(events, walk_after_run=True), ["walk593a: run ended and 1280x800 not walked"])
+
+    def test_must_keep_REQ_1161(self):
+        events = [{"t": "2026-12-15T10:12Z", "kind": "run_end", "id": "walk593a"}, {"t": "2026-12-15T10:20Z", "kind": "walk", "id": "walk593a", "viewport": "1440x900"}, {"t": "2026-12-15T10:25Z", "kind": "walk", "id": "walk593a", "viewport": "1280x800"}]
+        self.assertEqual(C.violations(events, walk_after_run=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
