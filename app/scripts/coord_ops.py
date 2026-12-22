@@ -31,3 +31,7 @@ def handover_problems(go_ack, old_counts, new_counts, old_crons):
     if old_crons:
         problems.append("old crons not deleted")
     return problems
+
+
+def unchanged_since(previous, current):
+    return sorted(name for name, stamp in current.items() if previous.get(name) == stamp)
