@@ -15,6 +15,12 @@ def violations(state):
     for b in state.get("builders", []):
         if b.get("state") == "waiting" and not b.get("waiting_on"):
             out.append(f"REQ-0829 builder {b.get('name')} is waiting without naming the build or run it waits on")
+    if state.get("freeze"):
+        if state.get("family_per_hour") is None:
+            out.append("REQ-0830 freeze is on but the beat carries no family dollars per hour")
+        for b in state.get("builders", []):
+            if b.get("spawned_after_freeze"):
+                out.append(f"REQ-0830 builder {b.get('name')} was started during the budget freeze")
     return out
 
 

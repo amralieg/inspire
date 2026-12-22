@@ -27,3 +27,11 @@ class CoordConductCheck(unittest.TestCase):
         good = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}]}
         self.assertTrue(any("REQ-0829" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req0830_freeze_blocks_new_builders_and_needs_family_rate(self):
+        bad = {"freeze": True, "builders": [{"name": "n", "state": "closed", "spawned_after_freeze": True}]}
+        good = {"freeze": True, "family_per_hour": 4.2, "builders": [{"name": "o", "state": "closed"}]}
+        found = violations(bad)
+        self.assertEqual(sum("REQ-0830" in v for v in found), 2)
+        self.assertEqual(violations(good), [])
+        self.assertEqual(violations({"builders": [{"name": "n", "state": "closed", "spawned_after_freeze": True}]}), [])
