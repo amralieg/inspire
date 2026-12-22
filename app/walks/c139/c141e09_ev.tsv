@@ -1,0 +1,2 @@
+REQ-586	BLOCKED-RUN	-	app/backend/lib/inspireJobParams.js:457	Tags and two notebooks already built; needs live job-tag check
+REQ-588	BLOCKED-RUN	-	app/installer/inspire_setup.py:383	All five asks already built with tests; needs live walk
