@@ -76,6 +76,18 @@ def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=pr
             run([name], owned_names(ledger), delete, True, log)
 
 
+def guarded_command(name, ledger, profile, command, call=subprocess.run, log=print):
+    cli = ["databricks", *(["-p", profile] if profile else [])]
+    exists = lambda n: call([*cli, "apps", "get", n], capture_output=True).returncode == 0
+    delete = lambda n: call([*cli, *DELETE_COMMANDS["app"], n], check=True)
+    code = 1
+    with created_app_guard(name, exists, delete, ledger, True, log):
+        code = call(command).returncode
+        if code:
+            raise RuntimeError(f"command exited {code}")
+    return code
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--ledger", required=True)
@@ -83,8 +95,14 @@ def main(argv=None):
     ap.add_argument("--kind", choices=sorted(DELETE_COMMANDS))
     ap.add_argument("--profile")
     ap.add_argument("--execute", action="store_true")
+    ap.add_argument("--guard", metavar="NAME")
     ap.add_argument("names", nargs="*")
     args = ap.parse_args(argv)
+    if args.guard:
+        try:
+            return guarded_command(args.guard, args.ledger, args.profile, args.names)
+        except RuntimeError as err:
+            return int(str(err).rsplit(" ", 1)[1])
     if args.record:
         record(args.ledger, args.record)
         return 0

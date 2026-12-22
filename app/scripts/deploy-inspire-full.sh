@@ -120,9 +120,10 @@ fi
 echo "==> 3) Run the installer once as a serverless job"
 SUBMIT_JSON="$(mktemp)"
 python3 -c "import json, sys; json.dump({'run_name': 'inspire-installer', 'tasks': [{'task_key': 'installer', 'notebook_task': {'notebook_path': sys.argv[2]}, 'environment_key': 'default', 'max_retries': 0, 'disable_auto_optimization': True}], 'environments': [{'environment_key': 'default', 'spec': {'client': '2'}}]}, open(sys.argv[1], 'w'))" "$SUBMIT_JSON" "$FOLDER/inspire_installer"
-# C93-CLEANUP-COLLISION: record the App name this machine installs before the job is submitted.
-python3 "$APP_ROOT/scripts/live_walk/owned_cleanup.py" --ledger "${INSPIRE_CLEANUP_LEDGER:-$APP_ROOT/dist/owned_cleanup_ledger.txt}" --record "${INSPIRE_APP_NAME:-inspire-ai}"
-"${DB[@]}" jobs submit --json "@${SUBMIT_JSON}" --timeout 45m
+# REQ-1479: an App this install creates is deleted if the install fails; a pre-existing App is never recorded or deleted.
+GUARD_PROFILE=()
+[[ -n "${DATABRICKS_CONFIG_PROFILE:-}" ]] && GUARD_PROFILE=( --profile "$DATABRICKS_CONFIG_PROFILE" )
+python3 "$APP_ROOT/scripts/live_walk/owned_cleanup.py" --ledger "${INSPIRE_CLEANUP_LEDGER:-$APP_ROOT/dist/owned_cleanup_ledger.txt}" "${GUARD_PROFILE[@]}" --guard "${INSPIRE_APP_NAME:-inspire-ai}" "${DB[@]}" jobs submit --json "@${SUBMIT_JSON}" --timeout 45m
 rm -f "$SUBMIT_JSON"
 
 echo ""

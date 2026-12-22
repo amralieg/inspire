@@ -100,3 +100,41 @@ class CreatedAppGuard(unittest.TestCase):
     def test_rc_install_runs_its_install_inside_the_guard(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "agent", "release", "rc_install.py")).read()
         self.assertIn("owned_cleanup.created_app_guard(", src)
+
+
+class GuardedCommand(unittest.TestCase):
+    def drive(self, existing, code):
+        from owned_cleanup import guarded_command
+        calls, apps = [], set(existing)
+        class R:
+            def __init__(s, c): s.returncode = c
+        def call(cmd, **kw):
+            calls.append(cmd)
+            if cmd[-3:-1] == ["apps", "get"] or cmd[-2:-1] == ["get"]:
+                return R(0 if cmd[-1] in apps else 1)
+            if cmd[0] == "run":
+                apps.add("new-app")
+                return R(code)
+            if "delete" in cmd:
+                apps.discard(cmd[-1])
+            return R(0)
+        ledger = os.path.join(tempfile.mkdtemp(), "l.txt")
+        try:
+            guarded_command("new-app", ledger, None, ["run"], call, lambda *_: None)
+        except RuntimeError:
+            pass
+        return calls, apps
+
+    def test_failed_install_deletes_the_app_it_created(self):
+        calls, apps = self.drive([], 3)
+        self.assertNotIn("new-app", apps)
+        self.assertTrue(any("delete" in c for c in calls))
+
+    def test_pre_existing_app_survives_a_failed_install(self):
+        calls, apps = self.drive(["new-app"], 3)
+        self.assertIn("new-app", apps)
+        self.assertFalse(any("delete" in c for c in calls))
+
+    def test_successful_install_keeps_the_app(self):
+        calls, apps = self.drive([], 0)
+        self.assertIn("new-app", apps)
