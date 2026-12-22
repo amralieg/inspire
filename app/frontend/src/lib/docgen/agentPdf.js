@@ -614,7 +614,7 @@ const KV_V = (RCOL - 28) * 0.6;
 const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 
 // REQ-668: a use case is exactly one page. REQ-563: a text over the limit is cut after a whole sentence (else a whole phrase, else a word), never with an ellipsis; the limits shrink until the card fits, then the lists get shorter.
-const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_TEXT_FLOOR = 60; const CARD_LIST_MAX = 8;
+const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_TEXT_FLOOR = 60; const CARD_TITLE_MAX = 160; const CARD_LIST_MAX = 8;
 export const clipText = (t, max) => {
   if (typeof t !== 'string' || t.length <= max) return t;
   const head = t.slice(0, max + 1); const at = (re) => { let k = -1; for (const x of head.matchAll(re)) k = x.index + x[0].length; return k; };
@@ -625,7 +625,8 @@ export const clipText = (t, max) => {
 const clipEntry = (max, cap) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, cap).map((t) => clipText(t, max)) : clipText(value, max)];
 function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX) {
   const clip = clipEntry(max, cap); const short = (t) => clipText(t, max);
-  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, CARD_TEXT_MIN), cap)), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
+  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, CARD_TEXT_MIN), cap)), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) },
+    title: clipText(card.title, Math.max(max, CARD_TITLE_MAX)), subtitle: card.subtitle && clipText(card.subtitle, Math.max(max, CARD_TEXT_MIN)) };
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const url = caseUrl(m.appUrl, m.sessionId, v.id);
@@ -710,7 +711,7 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
-  return { html: article(segs, `${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}`, true), h: ROOM, grow: true };
+  return { html: article(segs, `${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}`, true), h: ROOM, grow: true, need: total };
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
@@ -825,7 +826,7 @@ function sections(m) {
   for (const d of m.domains) {
     out.push(...openerPage(d, m, b));
     // REQ-593g: one page per use case, its id in the kicker.
-    for (const v of d.useCases) flow(out, 'cards', { blocks: [cardPage(v, m, b)].flat(), extra: { domain: d.index } });
+    for (const v of d.useCases) { const c = cardPage(v, m, b); flow(out, 'cards', { blocks: [c], extra: { domain: d.index, need: c.need } }); }
   }
   valuePages(out, m, b);
   // Index
@@ -1038,7 +1039,7 @@ function pagesIn(m) {
     const classes = [cls, p.sand ? 'sand' : '', p.bleed ? 'bleed' : '', p.cls ? '' : ''].filter(Boolean).join(' ');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">`
       + `<div xmlns="http://www.w3.org/1999/xhtml" class="${classes}" dir="${dir}" lang="${esc(m.lang)}" data-kind="${p.kind}"><style>${css}</style>${hdr}<div class="content">${page}</div>${ftr}</div></foreignObject></svg>`;
-    return { kind: p.kind, ...(p.domain ? { domain: p.domain } : {}), svg, used: Math.round(usedNow), room: p.room };
+    return { kind: p.kind, ...(p.domain ? { domain: p.domain } : {}), svg, used: Math.round(usedNow), room: p.room, ...(p.kind === 'cards' ? { need: Math.round(p.need) } : {}) };
   });
 }
 export const agentPdfSvgs = (args) => agentPdfPages(args).map((p) => p.svg);

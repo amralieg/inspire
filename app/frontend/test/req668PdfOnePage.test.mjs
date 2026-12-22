@@ -59,3 +59,11 @@ test('REQ-668 must-fail: a dropped separator, a second page for a use case and a
   assert.ok(layoutFaults(spill, rows.length).some((f) => /spills/.test(f)));
   assert.ok(layoutFaults(pages.slice(1), rows.length).some((f) => /cover/.test(f)));
 });
+
+test('REQ-668 must-fail-before: a use case with a very long name, texts and lists is modelled inside its one page, never past the tight-style fit', () => {
+  const fatter = (v) => (typeof v === 'string' && v.length > 20 ? Array(40).fill(v).join(' ') : Array.isArray(v) ? Array(30).fill(v).flat() : v);
+  const fat = rows.slice(0, 5).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, fatter(v)])));
+  const pages = agentPdf.agentPdfPages({ ...ARGS, useCases: fat }).filter((p) => p.kind === 'cards');
+  assert.equal(pages.length, fat.length);
+  for (const p of pages) assert.ok(Number.isFinite(p.need) && p.need <= p.room * 1.2, `use case page modelled at ${p.need}px for a ${p.room}px page`);
+});
