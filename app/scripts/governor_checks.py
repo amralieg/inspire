@@ -35,6 +35,11 @@ def clean_merges(repo, since, remote="origin"):
     return out
 
 
+def stopped_builders(before, after):
+    live = {r["path"] for r in after if r.get("live")}
+    return [r["path"] for r in before if r.get("live") and r["path"] not in live]
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
