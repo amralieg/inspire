@@ -270,3 +270,9 @@ def idle_session_violations(sessions, now, limit_min=30):
             continue
         out.append(f"{s['id']}: idle {int((_t(now) - _t(s['last_active'])).total_seconds() // 60)} min, result read, closed and work re-dispatched or slot reused not all done")
     return out
+
+
+def free_slot_violations(slots, highs):
+    free = sum(max(s["cap"] - s["running"], 0) for s in slots.values())
+    waiting = [h["id"] for h in highs if not h.get("assigned")]
+    return [f"{free} slot(s) free and High {h} has no builder" for h in waiting[:free]]
