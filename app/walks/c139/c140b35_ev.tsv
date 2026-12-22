@@ -34,3 +34,15 @@ REQ-090	CODED	1a6a6e12f	app/frontend/src/lib/implementWizard.js:2578	Keep it fre
 REQ-095	CODED	8e3a0081c	app/frontend/src/pages/ChoosePage.jsx:471	AllRunsValuePanel (Value across runs) renders immediately above OverallBand, the all-runs stats, with onClose to collapse
 REQ-096	CODED	d62c1b740	app/frontend/src/components/RunMetrics.jsx:40	run card shows Not calculated by default when no value is computed
 REQ-098	CODED	44e1a77bc	app/frontend/src/components/UseCaseNameEditor.jsx:23	inline name editor commits on Enter; the pencil Edit button starts it in place
+REQ-214	CODED	4c02f88a10e7	app/agent/agent/inspire_lib.py:25954	a filter the served App does not list is judged missing on its own, so a met bar chart and a missing franchise filter give one unmet ask, the filter
+REQ-222	CODED	9e0c6c49b	app/agent/tests/unit/v146_lakebase_build_test.py:1060	the endpoint-refusal test fails on any socket connect or DNS lookup, so it is hermetic while the product refuses before connecting (shell_pg.Lakebase raises on a missing endpoint)
+REQ-223	CODED	1f06d5ba5	app/agent/agent/app_shell/web/src/Records.jsx:530	the record panel's Unmerge or Reopen button sends the undo of the batch (acts.undo) instead of doing nothing; duplicate of REQ-288
+REQ-252	CODED	4c02f88a10e7	app/agent/agent/inspire_lib.py:32167	a build whose App or dashboard was not published ends failed, never ready_with_warnings
+REQ-269	CODED	4c02f88a10e7	app/agent/agent/inspire_lib.py:24017	a First-run build's Genie Agent is told the answer covers the sample only and must say so with the number of records it covers
+REQ-285	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/records.js:33	a status-only change such as bulk Mark done never reads as the custom Merge choice; only a default choice stands in for its status
+REQ-288	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/KindParts.jsx:186	the row Unmerge confirm button sends the batch undo (onUndo) so a merged row can be undone
+REQ-294	CODED	0f0ece39b	app/scripts/merge_notebook_guard.py:40	the merge guard fails a merge whose result lacks a notebook line a parent added since the merge base
+REQ-312	CODED	182b46109	app/installer/release.py:78	the release check compares every notebook asset the INSPIRE_NOTEBOOK_ASSETS pins name against the shipped assets and fails naming each missing or wrong one
+REQ-319	CODED	8e71393e0	app/agent/agent/app_shell/result_history.txt:1590	inspire_group_one_value_held is defined in the inlined result_history source, so a generated notebook with a Grouping column no longer raises not defined
+REQ-334	CODED	aa50e260d	app/installer/inspire_setup.py:624	the App user scopes the installer asks for exclude the refused unity-catalog scope, so a fresh install keeps its user authorization
+REQ-344	CODED	69b6788d4	app/frontend/src/pages/ImplementWizard.jsx:2518	the early Build with these choices button is preceded by a line naming the steps it keeps as defaults
