@@ -92,3 +92,9 @@ REQ-588	CODED	04d6c903b577d38fcf5a50ae7a962c7c2fce11dd	app/frontend/src/componen
 REQ-AUD-07	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/components/results/ResultsNav.jsx:13	Results tabs render centred at the top of the page
 REQ-AUD-08	CODED	5654d858e5329c31f625cf35a94a72767e045ec4	app/frontend/src/pages/ImplementPage.jsx:1992	Built App shows an Open App link to its own URL
 REQ-AUD-13	BLOCKED-AMR	-	-	OUT per Amr 19 Nov ignore on REQ-410; no amr-asks item number exists
+REQ-0849	CODED	68c560d56cd2e4d9965e1bee57b23a1993828a78	app/scripts/conduct_check.py:17	flags open idle sessions past limit
+REQ-0855	CODED	41910871b6e9831b95ae975bd10a32e45b998d38	app/scripts/conduct_check.py:23	flags lanes past merge deadline without reason
+REQ-0858	CODED	0259c8f22f486e54b6f2e654baef3445cfbfe0f6	app/scripts/conduct_check.py:34	case-insensitive issue counting, flags class and count mismatch
+REQ-0863	CODED	91333e3192ff52785d01726defdb5a43ef708932	app/scripts/conduct_check.py:47	flags head or baseline SHA lacking CI run
+REQ-0864	CODED	47105e3a5e5374f0424b4f1ff21c3e4fd804ed10	app/scripts/conduct_check.py:55	flags lookup batches of 3+ not via scout
+REQ-0865	CODED	8eab956cfaa9e763985e237e1193dc5cf0d1d873	app/scripts/conduct_check.py:62	flags builders started while burn exceeds ceiling
