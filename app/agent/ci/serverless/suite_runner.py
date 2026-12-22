@@ -14,6 +14,8 @@ import suite_lib
 ctx = dbutils.notebook.entry_point.getDbutils().notebook().getContext()
 env = suite_lib.with_credentials(dict(os.environ, PSYCOPG_IMPL="python", PYTHONPATH=d + "/app/agent:" + d), ctx.apiUrl().get(), ctx.apiToken().get())
 env, have = suite_lib.provide(env)
+suite_lib.with_git_index(d)
+print(suite_lib.capability_line(have))
 files = suite_lib.shard_files(d, shard, shards)
 rc, out = suite_lib.stream([sys.executable, "-m", "pytest"] + suite_lib.pytest_args(suite_lib.tier_ids(have), files), w + "/out_%d.txt" % shard, cwd=d, env=env)
 lines = [l for l in out.splitlines() if l.strip()]

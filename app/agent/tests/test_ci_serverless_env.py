@@ -175,3 +175,16 @@ def test_output_is_on_disk_before_the_process_ends(tmp_path):
 def test_pytest_args_take_only_the_shard_files():
     args = suite_lib.pytest_args([], ["a_test.py"])
     assert args[-1] == "a_test.py" and "app/agent/tests" not in args
+
+
+def test_capability_map_is_printed_sorted():
+    assert suite_lib.capability_line({"node": True, "loopback": False}) == "capabilities: loopback=False, node=True"
+
+
+def test_source_without_git_gets_an_index_so_git_ls_files_works(tmp_path):
+    import subprocess
+    (tmp_path / "a.py").write_text("x = 1\n")
+    suite_lib.with_git_index(tmp_path)
+    listed = subprocess.run(["git", "-C", str(tmp_path), "ls-files"], capture_output=True, text=True, check=True).stdout.split()
+    assert listed == ["a.py"]
+    suite_lib.with_git_index(tmp_path)

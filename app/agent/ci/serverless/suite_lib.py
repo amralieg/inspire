@@ -93,6 +93,18 @@ def tier_ids(have, path=TIER_PATH):
     return ids
 
 
+def with_git_index(root):
+    root = Path(root)
+    if not (root / ".git").exists():
+        for step in (["init", "-q"], ["add", "-A"]):
+            subprocess.run(["git", "-C", str(root)] + step, check=True, capture_output=True)
+    return root
+
+
+def capability_line(have):
+    return "capabilities: " + ", ".join("%s=%s" % (k, have[k]) for k in sorted(have))
+
+
 def shard_files(root, shard, shards):
     tests = Path(root) / "app/agent/tests"
     found = sorted(str(p.relative_to(root)) for p in tests.rglob("*.py") if p.name.startswith("test_") or p.name.endswith("_test.py"))
