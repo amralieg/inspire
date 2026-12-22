@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import Button from './ui/Button';
-import { pickedAfter, trailOf, wizardSteps } from '../lib/helpMeChoose';
+import { hasAnswers, pickedAfter, startOver, trailOf, wizardSteps } from '../lib/helpMeChoose';
 import { reducedMotion } from '../lib/motion';
 
 const TITLE_ID = 'help-me-choose-title';
@@ -55,10 +55,12 @@ export default function HelpMeChoose({ useCases, onClose, onDone }) {
   });
   const goTo = (to) => { const s = visible[to]; if (s) setCurrent(s.id); };
   const skip = () => { setAnswers((prev) => ({ ...prev, [step.id]: [] })); if (!isLast) goTo(index + 1); };
+  const restart = () => { const s = startOver(useCases); setAnswers(s.answers); setCurrent(s.current); };
   const finish = () => onDone({ picked: pickedAfter(useCases, answers), total, chips: trail.map((t) => t.label) });
 
   const footer = (
     <>
+      <Button variant="ghost" size="sm" onClick={restart} disabled={!hasAnswers(answers)} data-help-restart="">Start over</Button>
       <Button variant="ghost" size="sm" onClick={() => goTo(index - 1)} disabled={index === 0} data-help-back="">Back</Button>
       <Button variant="ghost" size="sm" onClick={skip} disabled={!step || isLast} data-help-skip="">Skip</Button>
       {!isLast && <Button variant="secondary" size="sm" onClick={() => goTo(index + 1)} data-help-next="">Next</Button>}
