@@ -42114,7 +42114,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _deduplicate_use_cases_strict(self, all_use_cases: list, rank=None) -> list:
         """Review dedupe; above strict_use_case_threshold use cases it also merges every near-duplicate pair and removes nothing that is not a duplicate."""
         kept = self._deduplicate_use_cases_run(all_use_cases, rank=rank)
-        if not self._strict_portfolio(len(all_use_cases)) or not discover_flag_on("discover_review_dedup"):
+        if not self._strict_portfolio(len(all_use_cases)):
             return kept
         return self._strict_dedup_merge(kept, rank)
 
