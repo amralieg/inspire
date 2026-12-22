@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
 import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, smallerBatch, stopPending, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
-import BusyNote, { useServerCount } from '../BusyNote';
+import BusyNote, { ProgressBar, useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
 import { PlainMessage } from '../TechnicalDetails';
 import UcIcon from '../UcIcon';
@@ -31,7 +31,8 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const [progressId, setProgressId] = useState('');
   const count = useServerCount(settings, progressId);
   const [overrides, setOverrides] = useState(kept?.treeOverrides || {});
-  const [resting, setResting] = useState(0); // nodes still not sorted while the follow-up calls run
+  const [resting, setResting] = useState(0);
+  const [restOf, setRestOf] = useState(0); // nodes still not sorted while the follow-up calls run
   const [minutes, setMinutes] = useState(null); // REQ-785: from the pace measured across the follow-up calls; null until the first one ends
   const stop = useRef({ stopped: false, cur: null });
   const [open, setOpen] = useState({});
@@ -59,6 +60,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         stop.current = { stopped: false, cur };
         const t0 = Date.now();
         const first = pendingTops(cur).length;
+        setRestOf(first);
         let batch = 300;
         try {
           while (!cancelled && !stop.current.stopped) {
@@ -169,10 +171,11 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         </div>
       )}
       {result && resting > 0 && (
-        <p data-tree-resting role="status" className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+        <div data-tree-resting role="status" className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
           <span>Sorting {resting} {resting === 1 ? 'item' : 'items'} left · {minutes ? `about ${minutesText(minutes)} at the current pace` : 'estimating…'}</span>
           <button data-variant="secondary" type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
-        </p>
+          <ProgressBar done={Math.max(0, restOf - resting)} total={restOf} label="Sorting the rest" />
+        </div>
       )}
       {result && result.partial && !resting && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}
       {evaluated && (
