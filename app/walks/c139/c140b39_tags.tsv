@@ -1,0 +1,12 @@
+REQ-647	CODED	556ba1f13	app/frontend/src/components/startWizard/DomainsStep.jsx:242	code on branch; test req647DomainTiles passes; live installed-App walk still to run
+REQ-648	CODED	556ba1f13	app/frontend/src/components/startWizard/RunsPlanStep.jsx:94	code on branch; the planted unticked-default case in req648ReviewRuns is flaky (test judge, not product code); live walk still to run
+REQ-650	CODED	a9cf4e0a9	app/frontend/src/components/valueWizard/ValueCharts.jsx:76	code on branch; rendered must-keep and planted must-fail pass; live walk still to run
+REQ-651	CODED	f312095ec	app/frontend/src/components/ValueBox.jsx:145	code on branch; rendered must-keep and planted must-fail pass; live walk still to run
+REQ-652	CODED	745acc435	app/frontend/src/components/valueWizard/Steps.jsx:47	code on branch; rendered must-keep and planted must-fail pass; live walk still to run
+REQ-653	CODED	3ef7e19ef	app/frontend/src/components/CalculateValueDialog.jsx:450	built this session (12px to 14px label); fail-first rendered test; live walk still to run
+REQ-249	CODED	8e71393e0	app/agent/agent/app_shell/result_history.txt:4737	guards at :4737 :4752 :2403 present; 9 unit tests pass; embedded asset sha and size match inspire_lib.py:12702; live run on a Databricks workspace to see no Python dump in Inspire output still to run
+REQ-1006	BLOCKED-AMR	-	-	needs the coordinator or owner to merge the named clean-CI branches to dev (a git push this session cannot do); no source change
+REQ-1019	BLOCKED-AMR	-	-	needs the ledger publisher owner to add the REQ-812 DONE row; ledger edits are not for this session; no source change
+REQ-1021	BLOCKED-AMR	-	-	lives in global agent rules and hooks outside this repo; the owner decides whether it is enforced in the harness config
+REQ-1034	BLOCKED-AMR	-	-	needs the coordinator to merge fixinfo5, fixsetup and fixh4 with ls-remote SHAs (a push this session cannot do); no source change
+REQ-1035	BLOCKED-AMR	-	-	needs a feature live-walked DONE and the coordinator to edit the ledger; no source change
