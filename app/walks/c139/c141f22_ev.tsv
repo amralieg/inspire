@@ -4,3 +4,15 @@ REQ-1480	CODED	60de21c97d7446781913433d6f6eeecd19da627f	app/scripts/runtime_inst
 REQ-1555	CODED	6ce1883fda81b1f521bf52a922dd6d82b8416c54	app/frontend/src/lib/stageDurations.js:18	Busy-time stage durations, now unit-tested; logic predates this commit.
 REQ-344	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/pages/ImplementWizard.jsx:2530	Already implemented earlier; no new commit; existing UI test covers.
 REQ-1334	CODED	5d7d46e5610589319b3a4d677d624c05ad3bca09	app/scripts/relay_check.py:8	Flags a relayed SHA not on any remote branch.
+REQ-1559	CODED	e941d927010b640426749ab2fff240f1acaeac10	app/frontend/src/components/CalculateValueDialog.jsx:39	step rail renders per-step lucide icons with theme tokens
+D-COV-1A	CODED	2fbf7845c56a86dddeceba3ff5f0838008663280	app/scripts/election_coverage_check.py:7	flags business table dropped from election without reason
+D-EXEC-5A	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:29206	admin dialog coarse grants; automatic grants stay exact per table
+D-FIRSTREAD	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_core.py:3506	first read returns fresh or stored default bounds
+D-GATES	CODED	1342bb055207987ee81d4f31afb8bb82a7c669c0	app/scripts/gate_record_check.py:10	flags gate record missing SHA, times, exit or budget under 72
+D-KEEP	CODED	591c1e798	app/frontend/src/lib/implementWizard.js:296	keep is default; swap-and-grant on remove not verified here
+D-KEYLIKE	CODED	cd75b43c2	app/agent/agent/inspire_lib.py:7701	peer excludes unnamed key-like columns; plain dimensions stay groupable
+D-LEAK-1	CODED	bdd9c8a01f9249811abcdfe6cf642bf50f00337f	app/scripts/ledger_publish.py:485	publisher refuses without private names file; test added
+D-NESTGROUP	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:22618	refuses only when every grouping column is single-valued
+D-OWNSCHEMA	CODED	e80ada8d6	app/frontend/src/pages/ImplementWizard.jsx:1861	own-schema grant raised when picked
+D-PARITY	CODED	9c75fbe3b3d9b5b59de8ddfe435ec0a705e49548	app/scripts/parity_fixture_check.py:19	shared fixture moved to app/shared; check requires it there
+D-REDACT	CODED	156c2b94a40b5662ee9fb6e3dc8d06c2ea4912dc	app/scripts/redact_owner_check.py:12	flags redaction sentinel used outside the redaction owner
