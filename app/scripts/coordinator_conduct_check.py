@@ -80,6 +80,11 @@ def escalation_missing(state):
     return out
 
 
+def builder_count_violations(state):
+    live, target = state.get('live_builders'), state.get('builder_target', 6)
+    return [] if live == target else [f"{live} live builders, target {target}"]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -113,6 +118,8 @@ def main(argv=None):
         bad += [f'REQ-0986 {v}' for v in wipe_unlogged(load_state(args.state))]
     if args.state:
         bad += [f'REQ-0991 REQ-1000 {v}' for v in escalation_missing(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1001 {v}' for v in builder_count_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, builder_count_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -86,3 +86,11 @@ class Escalation(unittest.TestCase):
         s = {'now': '2026-12-14T16:00Z', 'tasks': [{'id': 'a', 'due': '2026-12-14T15:45Z', 'done': True, 'ls_remote': True},
              {'id': 'b', 'due': '2026-12-14T15:45Z', 'reason_recorded': True, 'closed': True, 'opus_builder': True, 'evidence_attached': True}]}
         self.assertEqual(escalation_missing(s), [])
+
+
+class Builders(unittest.TestCase):
+    def test_a_count_off_target_is_flagged(self):
+        self.assertEqual(len(builder_count_violations({'live_builders': 5, 'builder_target': 6})), 1)
+
+    def test_the_target_count_passes(self):
+        self.assertEqual(builder_count_violations({'live_builders': 6}), [])
