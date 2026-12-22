@@ -177,7 +177,7 @@ async function labelScope({ catalogs, schemasOf, tablesOf, userNamed = {}, model
     for (const [fqn, v] of Object.entries(got)) rows.push({ level: 'table', object_fqn: fqn, env: v.env, label: v.label, confidence: null, source });
   }
   clearTimeout(timer);
-  return { rows, errors };
+  return { rows, errors, labelled, total: tables.length, partial: labelled < tables.length };
 }
 
 const DB_RE = /^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/;
@@ -218,7 +218,8 @@ async function labelBeforeLaunch(params, deps, { budgetMs = 60000, onProgress } 
     out.errors.forEach((e) => log(`table labels: ${e}`));
     if (!out.rows.length) return { skipped: 'no rows', errors: out.errors };
     for (const s of labelsTableStatements(params['02_inspire_database'], params['14_session_id'], out.rows)) await deps.run(s.sql, s.parameters);
-    return { rows: out.rows.length, errors: out.errors };
+    if (out.partial) log(`table labels: partial, ${out.labelled} of ${out.total} tables labelled; the agent classifies the rest`);
+    return { rows: out.rows.length, errors: out.errors, partial: out.partial, labelled: out.labelled, total: out.total };
   })();
   const deadline = new Promise((resolve) => { timer = setTimeout(() => resolve({ skipped: 'deadline' }), budgetMs); });
   try {
