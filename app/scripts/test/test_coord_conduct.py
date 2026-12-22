@@ -146,3 +146,11 @@ class Cli1281(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["unanswered_governor"], ['r1'])
         self.assertNotIn("unanswered_governor", run_cli({})[1])
+
+
+class Cli1289(unittest.TestCase):
+    def test_cli_flags_deadline_misses(self):
+        rc, out = run_cli({'live': 13, 'target': 14, 'idle_open': True})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["deadline_misses"], ['idle sessions still open', 'below the live target'])
+        self.assertNotIn("deadline_misses", run_cli({})[1])
