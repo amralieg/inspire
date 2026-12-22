@@ -78,3 +78,9 @@ REQ-763	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_l
 REQ-764	CODED	900459de862531387693499468a52d0757153a24	app/frontend/src/components/match/MatchMonitorBoxes.jsx:69	Monitor tiles sorted by match status, one per typed use case
 REQ-765	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_lib.py:12799	Result carries 0-10 inspire match score per use case
 REQ-766	CODED	900459de862531387693499468a52d0757153a24	app/agent/agent/inspire_lib.py:12714	Staged Match stage: table names, then columns, with 0-10 score
+REQ-0867	CODED	efbc9c7e76048cf24a9cfc7c086e55a460561e89	app/scripts/conduct_check.py:8	Flags lookup batches of 3+ calls not run via scout
+REQ-0868	CODED	8505965ab0d58756d2f4b621278eb26e055875e8	app/scripts/conduct_check.py:21	Flags Opus sessions lacking gate-failed-twice tag
+REQ-0869	CODED	36cb9dffb3d483f90de32ec5582aa947d14a3dec	app/scripts/conduct_check.py:31	Flags promised posts missing or later than deadline
+REQ-0870	CODED	58863e162a53ccaa43d7044df370d882edd7dd8a	app/scripts/conduct_check.py:40	Flags queued live walks with no recorded result
+REQ-0873	CODED	5b687dc3847c5a18abae2016b0fdb8e6a9f10d06	app/scripts/conduct_check.py:49	Flags walk plans over six or not spread across workspaces
+REQ-0876	CODED	82daf27bbb473aa3a55ef9219e2cdda24244023d	app/scripts/conduct_check.py:60	Flags done or close-requested sessions never closed
