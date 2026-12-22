@@ -87,3 +87,13 @@ class Placement(unittest.TestCase):
         self.assertEqual(cc.misplaced({"b": "w6"}, {"w6": 1.0}, {"w10"}), [])
         self.assertEqual(cc.misplaced({"b": "w10"}, {"w6": 2.5}, {"w10"}), [])
 
+
+
+class Merged(unittest.TestCase):
+    # REQ-0817: a builder DONE sha is merged to dev.
+    def test_unmerged_flagged(self):
+        self.assertEqual(cc.unmerged_done(["f51f0f4", "abc"], {"f51f0f4"}), ["abc"])
+
+    def test_merged_pass(self):
+        self.assertEqual(cc.unmerged_done(["f51f0f4"], {"f51f0f4"}), [])
+

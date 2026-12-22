@@ -48,3 +48,7 @@ def misplaced(placements, load, allowed, limit=2.0):
         return []
     return [b for b, w in placements.items() if w not in allowed]
 
+
+def unmerged_done(done, merged):
+    return [sha for sha in done if sha not in merged]
+
