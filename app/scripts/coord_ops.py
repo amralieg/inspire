@@ -96,3 +96,11 @@ def unswept(live, swept):
 def walk_brief_problem(brief):
     low = brief.lower()
     return [] if "push" in low and "partial evidence" in low and "after each row" in low else ["walk brief lacks push of partial evidence after each row"]
+
+
+def refill_pick(candidates):
+    return min(candidates, key=lambda c: c["minutes_to_done"])["name"] if candidates else None
+
+
+def burn_problem(rate, builders, ceiling=16, max_builders=6):
+    return ([f"burn {rate}/h over {ceiling}"] if rate > ceiling else []) + ([f"{builders} builders over {max_builders}"] if builders > max_builders else [])
