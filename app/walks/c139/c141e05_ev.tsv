@@ -26,3 +26,7 @@ REQ-160	BLOCKED-AMR	-	app/docs/requirements/ledger.md:362	customer-install sched
 REQ-179	BLOCKED-AMR	-	app/docs/requirements/ledger.md:387	one-time integration recovery of lane behavior in a merged notebook (the ledger records it NOT-WALKABLE); no single implementing line; owner to mark OUT or accept the per-merge behavioral gates
 REQ-204	CODED	ee52f8716	app/agent/agent/inspire_lib.py:69650	an as-is rebuild reuses the last published copy of the output with no Genie round: implement_as_is_only (:26231) gates the reuse and the snapshot lookup follows; row superseded by REQ-290
 REQ-224	CODED	ee52f8716	app/agent/agent/inspire_lib.py:24649	implement_scope_fact tells Genie that any count of records or duplicates is the open work count, counting only action_status New or In progress, not held back, not snoozed, flag ok, so it matches the Work list
+REQ-1440	CODED	347735a02	app/scripts/live_walk/walk616_noeffect.mjs:71	classifies each no-effect click: EFFECT, NOOP-CURRENT-PAGE (aria-current) or NOOP-DEFECT
+REQ-1460	CODED	12a85019a	app/scripts/serverless_ci_runner.py:58	drop_unimportable probes the aborting import in a child and drops the files that use it instead of killing the shard
+REQ-1466	CODED	3fbcb85bb	app/backend/lib/showcase.js:256	unrecorded optional=1 folder probe answers an empty 200 so Open the demo logs no 404
+REQ-1467	CODED	03bf37838	app/agent/agent/app_shell/result_history.txt:4560	inspire_not_applicable_text accepts only the listed threshold widgets and writes their notes
