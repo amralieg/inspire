@@ -29,6 +29,38 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
 
 
+def uninstalled_imports(root, files, installed):
+    """{module: [files]} of the module-level third-party imports of the test files that no installed module answers (REQ-317): a suite that
+    needs a module the runner did not install fails here by name, not as dozens of collection errors."""
+    import ast
+    import importlib.util
+    local = set()
+    for dirpath, dirnames, names in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in (".git", "node_modules", "__pycache__")]
+        local |= {os.path.splitext(n)[0] for n in names if n.endswith(".py")} | set(dirnames)
+    found = {}
+    for rel in files:
+        try:
+            tree = ast.parse(open(os.path.join(root, rel), errors="replace").read())
+        except (OSError, SyntaxError):
+            continue
+        for node in tree.body:
+            mods = [a.name.split(".")[0] for a in node.names] if isinstance(node, ast.Import) else (
+                [node.module.split(".")[0]] if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module else [])
+            for m in mods:
+                if m not in sys.stdlib_module_names and m not in local and not installed(m):
+                    found.setdefault(m, []).append(rel)
+    return found
+
+
+def module_installed(name):
+    import importlib.util
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def drop_mentioning(root, files, module):
     """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
     requirements line, does not make a file unimportable)."""
@@ -304,6 +336,10 @@ def main(sha, suite, shard, files_globs, snapshot):
             print("SKIPPED %d files: psycopg does not import on this image: %s" % (len(dropped), ", ".join(dropped)))
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
+        absent = uninstalled_imports(root, mine, module_installed)
+        if absent:
+            raise RuntimeError("REFUSED the suite imports modules the runner did not install: " +
+                               "; ".join("%s (%s)" % (m, ", ".join(f[:2])) for m, f in sorted(absent.items())))
         junit = os.path.join(work, "junit.xml")
         env = test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))
         for attempt in (1, 2):
