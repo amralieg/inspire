@@ -21,5 +21,12 @@ def done_since(repo, since, kind="feature", counts=()):
     return seen + [c for c in counts if c not in seen]
 
 
+def feature_deadline(repo, since, minimum=1):
+    done = done_since(repo, since)
+    return {"met": len(done) >= minimum, "done": done, "missing": max(0, minimum - len(done))}
+
+
 if __name__ == "__main__":
-    print("\n".join(done_since(sys.argv[1], sys.argv[2])))
+    r = feature_deadline(sys.argv[1], sys.argv[2])
+    print("\n".join(r["done"]))
+    sys.exit(0 if r["met"] else 1)
