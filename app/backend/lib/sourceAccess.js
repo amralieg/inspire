@@ -3,7 +3,7 @@ const P = require('./requestPerson');
 const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
-const { permissionRequired } = require('./permissions');
+const { permissionRequired, readStatements } = require('./permissions');
 
 // REQ-418: the ABAC policy read (the same read REQ-417 checks READ METADATA with) says whether a table has a row filter or a column mask.
 // Documented shape (Unity Catalog, "List policies"): { policies: [{ policy_type, row_filter, column_mask, ... }], next_page_token }, with
@@ -166,7 +166,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   function unverifiedOffer(tables) {
-    return { tables, app: { name: '', id: '' }, grants: [], can_grant: false, builtin: [],
+    const id = String(process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '').trim();
+    const grants = [...new Set((tables || []).flatMap((t) => readStatements(t, id, I.IMPLEMENT_SOURCE_NEEDS)))];
+    return { tables, app: { name: '', id }, grants, can_grant: false, builtin: [],
       text: 'go/inspire cannot check what the App can read right now, so the build waits. Try again in a moment' };
   }
 
