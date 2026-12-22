@@ -46,6 +46,10 @@ def sweep(repo, cwds=None):
     return rows
 
 
+def closeable(rows):
+    return [r for r in rows if not r["live"] and r["dirty"] == 0 and r["unpushed"] == 0 and r["branch"]]
+
+
 def report(rows, as_json=False):
     if as_json:
         return json.dumps({"live": sum(r["live"] for r in rows), "idle": sum(not r["live"] for r in rows), "worktrees": rows})
