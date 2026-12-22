@@ -1,0 +1,12 @@
+REQ-1484	BLOCKED-RUN	69a66e7d8	app/agent/agent/inspire_lib.py:35163	fix already on branch with fail-first test; only live run remains
+REQ-1485	BLOCKED-RUN	bde68a8c5	app/agent/agent/inspire_lib.py:22723	schema validator already on branch; only live notebook run remains
+REQ-1531	BLOCKED-RUN	4f6b34bac1	app/agent/agent/inspire_lib.py:30989	owner lookup coded with tests; only live MVP publish remains
+REQ-1532	BLOCKED-RUN	9797a566e	app/agent/agent/inspire_discover.ipynb:21	pin fixed with guard test; only installed-build load remains
+REQ-1533	BLOCKED-RUN	f0e77aa1f	app/backend/implementRoutes.js:3123	ownership rule fixed with test; only live walk remains
+REQ-1534	CODED	ab64a82a4ed6	app/scripts/serverless_ci.py:237	CI run sweeps assets stamped with its run id in finally
+REQ-0917	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1242	coordinator scout-sweep chore of 14 Dec; no product behaviour to code
+REQ-0926	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1247	one-off coordinator post of run id and due; no product code applies
+REQ-0929	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1250	coordinator builder-count target; set by dispatch, not by repo code
+REQ-0934	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1255	one-off coordinator beat line; lives in beats file outside repo
+REQ-0938	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1259	one-off coordinator status post; no product code applies
+REQ-0939	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1260	coordinator scout-sweep chore; run by heartbeat skill, not repo code
