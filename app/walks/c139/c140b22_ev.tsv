@@ -1,6 +1,12 @@
-REQ-1120	BLOCKED-RUN	473d2428c	app/backend/lib/scopeClassify.js:22	Timing needs live Discover run versus 345s baseline; no code gap named
-REQ-1127	CODED	a79226bc6	app/scripts/stall_check.py:8	New stall check flags idle, silent, unclosed builders; fail-first test
-REQ-1130	BLOCKED-RUN	473d2428c	app/frontend/src/components/startWizard/FindDataStep.jsx:30	Walk or run relay awaiting a live run; no code change can satisfy it
-REQ-1132	CODED	a79226bc6	app/scripts/stall_check.py:8	Stall check flags idle over 15 min, silent over 20, unclosed done
-REQ-1133	BLOCKED-RUN	0056e5c94	app/scripts/serverless_ci.py:1	Builder branch holds only a result file; awaits CI and review
-REQ-1134	BLOCKED-RUN	473d2428c	app/frontend/src/components/startWizard/WizardJoins.jsx:102	Walk or run relay awaiting a live run; no code change can satisfy it
+REQ-1273	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check
+REQ-1274	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Fleet check flags live count below 14 target
+REQ-1275	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check
+REQ-1276	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check; full CI is a run
+REQ-1277	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:11	Relay message already sent; no code can satisfy it; nearest check
+REQ-1280	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Fleet check flags short refill; beat cadence at line 18
+REQ-1281	BLOCKED-RUN	7b6bf17c0	app/scripts/fleet_check.py:18	Status answer already given; check covers cadence only
+REQ-1282	CODED	7b6bf17c0	app/scripts/fleet_check.py:18	Flags refill and beat over 30 min; CI, re-plan, 403 not covered
+REQ-1288	CODED	7b6bf17c0	app/scripts/fleet_check.py:13	Flags idle, refill, beat and missing ETA; merge-or-close step not covered
+REQ-1289	CODED	7b6bf17c0	app/scripts/fleet_check.py:13	Flags idle builders, refill, first beat and ETA
+REQ-1292	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Flags short refill only; merge6 land on green CI is a run
+REQ-1297	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	Flags fleet under 14 live; MVP watcher check not covered
