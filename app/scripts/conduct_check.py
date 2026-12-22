@@ -169,3 +169,7 @@ def ci_submit_gaps(branch, submitted, baseline_run):
 
 def walk_redispatch_gaps(dispatch):
     return [k for k in ("build_run", "app", "row") if not dispatch.get(k)]
+
+
+def pass_without_ci_merge(walks, ci_green, merged):
+    return sorted(w for w in walks if w not in ci_green or w not in merged)

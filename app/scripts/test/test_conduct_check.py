@@ -166,6 +166,10 @@ class T1363(unittest.TestCase):
         self.assertEqual(cc.walk_redispatch_gaps({"build_run": "r", "app": "a", "row": "R02"}), [])
         self.assertEqual(cc.walk_redispatch_gaps({"row": "R02"}), ["build_run", "app"])
 
+class T1365(unittest.TestCase):
+    def test_pass_needs_green_ci_and_merge(self):
+        self.assertEqual(cc.pass_without_ci_merge(["a", "b", "c"], {"a", "b"}, {"a"}), ["b", "c"])
+
 
 if __name__ == "__main__":
     unittest.main()
