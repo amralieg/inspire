@@ -1,6 +1,6 @@
-REQ-1333	BLOCKED-RUN	-	app/installer/inspire_setup.py:1788	Refused grant stops install before deploy; coded, needs live install run
-REQ-1364	BLOCKED-RUN	-	app/backend/lib/matchRoutes.js:71	Accept double-start 409 guard coded with tests; needs live walk
-REQ-1378	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1551	Amr must state what REQ-C65-005 asks; its ledger row has no text
-REQ-184	BLOCKED-RUN	-	app/backend/server.js:2459	Run-again 403 names job and CAN VIEW without raw JSON; needs live walk
-REQ-188	BLOCKED-RUN	-	app/frontend/src/lib/mvpProgress.js:770	Just-launched run shows starting; live pass recorded, needs re-walk
-REQ-196	BLOCKED-RUN	-	app/shared/bootGuard.js:17	One reload then message plus Reload coded and tested; needs live walk
+REQ-1333	CODED	9414fddcb29d57d46edee990fbb5135111da8380	app/installer/inspire_setup.py:2260	refused catalogs counted once per distinct catalog
+REQ-1364	CODED	e537eee1b6eb8d02e4fb2ea8268746b522b11be5	app/backend/lib/matchRoutes.js:82	repeat accept held while first run unreadable
+REQ-1378	CODED	bfa179610140463845f237f60ea5fd1eaea3f8be	app/frontend/src/pages/ResultsPage.jsx:2214	text buttons get 24 px minimum height
+REQ-184	CODED	1a2ae65184a1d998ce49e8e3d7a22330935ad783	app/backend/server.js:2469	non-JSON run read answers plainly with 502
+REQ-188	CODED	b7795bb425b3af9931ceff4257e33d000e0aa23e	app/frontend/src/lib/monitorState.js:153	credential-not-sent 403 waits as Starting
+REQ-196	CODED	0bc17ec933c30d51cb21ed310ca25b5f1fc3026e	app/shared/bootGuard.js:61	boot guard reloads on failed preload or stylesheet link
