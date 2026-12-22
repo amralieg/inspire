@@ -10,3 +10,15 @@ REQ-0809	BLOCKED-AMR	-	-	workspace IP ACL rejecting the Arclet egress IP: no cod
 REQ-0812	BLOCKED-AMR	-	-	builder status line, ledger marks it SUPERSEDED by REQ-0817; f51bbc378 is only a dist regeneration for REQ-070, no code for this row; Amr decides to mark it OUT or SUPERSEDED
 REQ-0813	BLOCKED-AMR	-	-	builder wgen2 time-budget blocker, closed and replaced by wgen3; coordinator process row with no code site; Amr decides to mark it OUT
 REQ-0814	BLOCKED-AMR	-	-	builder waws2 time-budget blocker, closed and replaced by waws3; coordinator process row with no code site; Amr decides to mark it OUT
+REQ-106	BLOCKED-AMR	-	-	standing process rule (crew of agents, no lane idle), ledger records OUT per Amr 2A 11-18; no code site; Amr confirms OUT
+REQ-113	BLOCKED-AMR	-	-	own-schema installer mode ledger-marked OUT (Amr REQ-280: ignore a customer for now); git grep finds no schema-mode implementation; Amr decides to keep OUT or reopen
+REQ-128	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/backend/lib/ucReads.js:95	listTables splits metric views out of every table listing (picker, tree counts, schema reads) via splitMetricViews and returns only kept items; Data Filters column search excludes them at dataManagement.js:77
+REQ-176	BLOCKED-AMR	-	-	Amr approval 'OK Local Merge' for local git merges into the integration worktree; an authorization, no code site; Amr decides to mark it OUT
+D-1925	CODED	d2da0870d2656bbd52ed0820872425b4ae842c41	app/backend/lib/inspireImplement.js:3366	scopeGrantStatements derives the build grants from one accessPlan over IMPLEMENT_SOURCE_NEEDS (incl READ METADATA); appReadsLeftFor uses the same accessPlan at e80ada8d6dc58f1a82ede9353bc2e7840179f988 app/backend/lib/inspireImplement.js:3512
+D-1935	CODED	bfe06e0bddb61fa7091a99d46734de5fd3925b93	app/backend/lib/implementNeeds.js:18	IMPLEMENT_SOURCE_NEEDS is the one shared needs list (read needs plus READ METADATA); notebook mirror inspire_lib.py IMPLEMENT_SOURCE_NEEDS and backend both use it, tests sourceGrantLevels.test.js:14 and auto_round2_f2_test.py:53
+D-1945	BLOCKED-AMR	-	-	coordinator decision to park the REQ-150 merge as rc2/int-a; process step with no code site of its own, its code outcome is the D-1935 cite; Amr decides to mark it OUT
+D-2017	BLOCKED-AMR	-	-	coordinator load decision (two xdist suites, slots cut to 3 UI + 3 Python); process, no code site; Amr decides to mark it OUT
+D-2020	BLOCKED-AMR	-	-	coordinator crash-guard decision (load 92, slots cut to 2 UI + 2 Python); process, no code site; Amr decides to mark it OUT
+D-WALK	BLOCKED-AMR	-	-	live-walk scope decision (no grant, no whole-schema Discover); verdicts.md and verdicts2.md are not in the repo and no walk script is tracked, so no code site; Amr decides to mark it OUT
+REQ-194	BLOCKED-AMR	-	-	ledger records OUT (D-TRIAGE: not a defect) for Build Summary raw table name, cut-off hold-back label and missing Show progress; no change built; Amr decides to keep OUT or reopen
+REQ-195	BLOCKED-AMR	-	-	ledger records OUT (D-TRIAGE: not a defect) for code-level substitution notes in App status; no substitution filter found in source; Amr decides to keep OUT or reopen
