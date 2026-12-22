@@ -1,6 +1,6 @@
-REQ-0949	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1270	No code can satisfy: ask is a coordinator sweep of live builders
-REQ-0950	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1271	No code can satisfy: ask is a coordinator sweep of live builders
-REQ-0953	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1274	No code can satisfy: ask is merging a branch or handing it off
-REQ-0955	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1276	No code can satisfy: ask is a coordinator sweep of live builders
-REQ-0956	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1277	No code can satisfy: ask is a coordinator sweep of live builders
-REQ-0957	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1278	No code can satisfy: ask is a coordinator sweep of live builders
+D-TEST14	BLOCKED-RUN	-	app/docs/requirements/ledger.md:514	No code can satisfy: scratch-install schedule decision, no source behaviour
+D-TRIAGE	BLOCKED-RUN	-	app/docs/requirements/ledger.md:515	No code can satisfy: triage verdicts on other rows
+D-C1	BLOCKED-RUN	-	app/inspire_lib.py:3709	No code can satisfy: 2-to-6 word rule already in prompt, nothing to change
+D-NBFREEZE	BLOCKED-RUN	-	app/docs/requirements/ledger.md:558	No code can satisfy: merge freeze is a process rule
+D-ONE-RC	BLOCKED-RUN	-	app/docs/requirements/ledger.md:562	No code can satisfy: release merge timeline, a coordinator schedule
+D-aws-04	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1924	No code can satisfy: OUT by design, instructions already there
