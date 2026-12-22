@@ -58,3 +58,5 @@ REQ-127	BLOCKED-AMR	-	-	Amr decides OUT: ledger shows keep-SP-grants rejection t
 REQ-134	BLOCKED-AMR	-	-	Amr decides OUT: release-cut ask rc.10/rc.11, process only, no code site
 REQ-410	BLOCKED-AMR	-	-	Amr ignored it 11-19 (OUT); confirm closing as OUT, one-off patch notebook, no repo code
 REQ-411	BLOCKED-AMR	-	-	Amr ignored it 11-19 (OUT); confirm closing as OUT, zip and email draft, no repo code
+REQ-435	CODED	d8719c206a663327a9c13e75f6cc7ce7ef2343fd	app/frontend/src/components/ValueEditPanel.jsx:27	Edit value panel saves a user-typed number on an existing value
+REQ-437	BLOCKED-AMR	-	-	SUPERSEDED by REQ-544 per D-G17-6 option A; Amr confirms OUT, code belongs to REQ-544
