@@ -108,3 +108,8 @@ def plan_violations(plan, workspaces, cap=6):
     if counts and max(counts) - min(counts) > 1:
         out.append("walks not spread over the workspaces: " + "/".join(map(str, counts)))
     return out
+
+
+def close_violations(sessions, due):
+    live = {s["id"] for s in sessions if s.get("live")}
+    return [f"{sid}: due to close and still live" for sid in due if sid in live]
