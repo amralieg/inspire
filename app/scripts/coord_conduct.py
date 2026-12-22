@@ -68,3 +68,7 @@ def tick_shortfall(live_after_tick, target):
 
 def tick_excess(live_after_tick, target):
     return max(0, live_after_tick - target)
+
+
+def unclosed_finished(finished, closed):
+    return sorted(set(finished) - set(closed))

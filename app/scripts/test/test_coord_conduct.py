@@ -88,3 +88,8 @@ class TickExcess(unittest.TestCase):
     def test_tick_must_not_exceed_target(self):
         self.assertEqual(coord_conduct.tick_excess(16, 14), 2)
         self.assertEqual(coord_conduct.tick_excess(14, 14), 0)
+
+
+class Unclosed(unittest.TestCase):
+    def test_finished_builders_must_be_closed(self):
+        self.assertEqual(coord_conduct.unclosed_finished(["b1", "b2"], ["b1"]), ["b2"])
