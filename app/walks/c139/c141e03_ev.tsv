@@ -10,3 +10,15 @@ REQ-164	CODED	c0dd96ecf6	app/backend/lib/answerWithin.js:15	fetchWithin bounds e
 D-GATES	CODED	ffcf3990bf	app/scripts/serverless_ci.py:32	full py gate budget 5400 s exceeds the measured 72 min; pinned by test_full_python_suite_budget_exceeds_the_measured_72_minutes
 REQ-181	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:28261	implement_settle_drivers clears a Drivers mark on a chart not reading the output table so a zero-exception App publishes in one round
 REQ-183	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21403	IMPLEMENT_RESTORABLE_CHOICES restores the planned Grouping default instead of the Genie-written all
+REQ-436	CODED	8fcb2e2109	app/backend/lib/valueCasePlan.js:1	case plan backend; value wizard steps at 7d155e008c app/frontend/src/components/valueWizard/Steps.jsx:9
+REQ-438	CODED	4564a02539	app/frontend/src/components/ValueBox.jsx:7	value box beside the score box on the card
+REQ-439	CODED	e4d7207231	app/frontend/src/components/ValueTotalsPanel.jsx:129	RunValuePanel run-level total; AllRunsValuePanel same file; per-card how-we-got-this-number in ValueHow.jsx; ledger row still OPEN, live walk not yet done
+REQ-440	CODED	f537cec452	app/frontend/src/components/MvpValuePanel.jsx:9	use case value inside Build MVP Measure step; ledger row still OPEN, live walk not yet done
+REQ-441	CODED	e7219e6514	app/frontend/src/lib/valueBulk.js:3	bulk value from defaults runner
+REQ-444	CODED	fd82366542	app/frontend/src/pages/ResultsPage.jsx:260	Results page tree/left nav view; all-runs list at 123a5867dc ResultsPage.jsx:518
+REQ-448	CODED	d155a30468	app/backend/lib/valuePlausibility.js:1	plausible yearly value range check
+REQ-449	CODED	3b0120f599	app/frontend/src/components/CalculateValueDialog.jsx:168	Save closes the dialog when accepted
+REQ-450	CODED	6077093e2a	app/frontend/src/components/valueWizard/usePreview.js:5	slider commits value on release
+REQ-451	CODED	1147b58c81	app/frontend/src/components/value/StepStory.jsx:6	every typed number shows its unit
+REQ-452	CODED	4564a02539	app/frontend/src/components/ValueBox.jsx:7	refine banner removed end to end by REQ-523, so closing the dialog cannot flood it; the short-summary fix 35ba5cf95e was deleted with it
+REQ-453	CODED	35ba5cf95e	app/frontend/src/components/UseCaseNameEditor.jsx:9	rename pencil follows the last word of the name
