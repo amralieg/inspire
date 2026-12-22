@@ -171,7 +171,12 @@ def blocked_walk_undiagnosed(beat):
     return [f"REQ-1121 walk {w['name']} is BLOCKED with no diagnosis dispatched" for w in beat.get("walks", []) if w.get("state") in ("blocked", "failed") and not w.get("diagnosing")]
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged, coordinator_silent, ci_jobs_below_floor, builders_below_open_work, partial_relay_open, ttfuc_not_faster, rerun_blocked_app_free, blocked_walk_not_redispatched, blocked_walk_undiagnosed]
+def fixture_revoked_after_start(beat):
+    return [f"REQ-1123 walk {w['name']} revoked its fixture after the start" for w in beat.get("walks", [])
+            if w.get("fixture_revoked_at") and w.get("started_at") and when(w["fixture_revoked_at"]) > when(w["started_at"])]
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing, idle_slots_unfilled, eta_cause_missing, first_beat_missing, report_extended, rerun_waiting_after_gate, stray_run, real_failure_unfixed, cleanup_pending_after_runs, done_branch_unmerged, coordinator_silent, ci_jobs_below_floor, builders_below_open_work, partial_relay_open, ttfuc_not_faster, rerun_blocked_app_free, blocked_walk_not_redispatched, blocked_walk_undiagnosed, fixture_revoked_after_start]
 
 
 def check(beat):

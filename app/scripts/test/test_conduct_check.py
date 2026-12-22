@@ -266,3 +266,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1121_blocked_walk_undiagnosed_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "walks": [{"name": "walk593e", "state": "failed", "redispatched": True, "diagnosing": True}]}), [])
+
+    def test_req1123_fixture_revoked_after_start_is_flagged(self):
+        beat = {"now": NOW, "walks": [{"name": "walk593f", "started_at": "2026-12-14T11:00:00Z", "fixture_revoked_at": "2026-12-14T11:01:00Z"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("walk593f", " ".join(check(beat)))
+
+    def test_req1123_fixture_revoked_after_start_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "walks": [{"name": "walk593g", "started_at": "2026-12-14T11:00:00Z", "fixture_revoked_at": "2026-12-14T10:59:00Z"}]}), [])
