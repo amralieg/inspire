@@ -8,3 +8,5 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 # D-SIZE: the notebook may not grow more than 100 KB in one merge.
 python3 scripts/notebook_budget_check.py --repo .. --base HEAD^1 --rev HEAD
+# D-ONE-RC, D-TEST14, D-C74-1: release, install-target and amr-asks gates (each runs only when its input is set).
+bash scripts/release-gate.sh
