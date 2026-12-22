@@ -20,3 +20,12 @@ class Cutoff(unittest.TestCase):
 
     def test_on_time_passes(self):
         self.assertFalse(cc.cutoff_missed("17:58", "18:00"))
+
+
+class Scout(unittest.TestCase):
+    # REQ-0886: a batch of 3 or more lookups goes to one scout call.
+    def test_unscouted_batch_flagged(self):
+        self.assertEqual(cc.haiku_gap([2, 3, 5], {2}), [1])
+
+    def test_small_or_scouted_pass(self):
+        self.assertEqual(cc.haiku_gap([2, 3], {1}), [])
