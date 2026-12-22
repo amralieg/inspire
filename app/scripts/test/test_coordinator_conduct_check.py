@@ -218,3 +218,14 @@ class Exhausted1261(unittest.TestCase):
 
     def test_a_dispatched_scout_passes(self):
         self.assertEqual(cli({'ready_briefs': 0, 'open_feature_rows': 7, 'scout_dispatched': True})[0], 0)
+
+
+class Rollover1270(unittest.TestCase):
+    def test_a_rollover_without_a_received_reply_is_flagged(self):
+        code, out = cli({'rollovers': [{'to': 'C85', 'received': False}, {'to': 'C84', 'received': True}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1270 rollover to C85 has no RECEIVED reply', out)
+        self.assertNotIn('C84', out)
+
+    def test_a_received_rollover_passes(self):
+        self.assertEqual(cli({'rollovers': [{'to': 'C85', 'received': True}]})[0], 0)

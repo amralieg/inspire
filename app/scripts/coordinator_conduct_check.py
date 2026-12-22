@@ -151,6 +151,10 @@ def exhausted_briefs_unscouted(state):
     return []
 
 
+def rollover_unreceived(state):
+    return [f"rollover to {r.get('to')} has no RECEIVED reply" for r in state.get('rollovers', []) if not r.get('received')]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -210,6 +214,8 @@ def main(argv=None):
         bad += [f'REQ-1259 {v}' for v in ready_brief_gap(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1261 {v}' for v in exhausted_briefs_unscouted(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1270 {v}' for v in rollover_unreceived(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
