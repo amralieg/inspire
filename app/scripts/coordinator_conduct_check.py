@@ -60,6 +60,15 @@ def next_beat_violations(beats):
     return out
 
 
+def load_state(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def wipe_unlogged(state):
+    return [f"wipe {w.get('id')} lacks a log line or an issue row" for w in state.get('wipes', []) if not (w.get('logged') and w.get('issue_row'))]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -71,6 +80,7 @@ def main(argv=None):
     ap.add_argument('--max-gap-min', type=int, default=15)
     ap.add_argument('--ledger')
     ap.add_argument('--beats')
+    ap.add_argument('--state')
     ap.add_argument('--scope', default='RC2')
     args = ap.parse_args(argv)
     bad = []
@@ -88,6 +98,8 @@ def main(argv=None):
         bad += [f'REQ-1051 {v}' for v in devbase_violations(load_beats(args.beats))]
     if args.beats:
         bad += [f'REQ-1055 {v}' for v in next_beat_violations(load_beats(args.beats))]
+    if args.state:
+        bad += [f'REQ-0986 {v}' for v in wipe_unlogged(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -70,3 +70,8 @@ class NextBeat(unittest.TestCase):
 
     def test_beats_on_time_pass(self):
         self.assertEqual(next_beat_violations([{'at': '2026-12-14T19:00Z', 'next_beat': '2026-12-14T19:15Z'}, {'at': '2026-12-14T19:15Z', 'next_beat': '2026-12-14T19:30Z'}]), [])
+
+
+class Wipe(unittest.TestCase):
+    def test_a_wipe_without_log_and_issue_row_is_flagged(self):
+        self.assertEqual(len(wipe_unlogged({'wipes': [{'id': 'w10', 'logged': True}, {'id': 'w11', 'logged': True, 'issue_row': True}]})), 1)
