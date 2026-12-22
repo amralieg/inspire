@@ -53,6 +53,9 @@ def violations(state):
         for need in ("HEARTBEAT", "SELFWAKE"):
             if need not in r.get("crons", []):
                 out.append(f"REQ-0982 rollover did not recreate the {need} cron")
+    for c in state.get("coordinators", []):
+        if c.get("rolled_over") and c.get("state") != "closed":
+            out.append(f"REQ-0985 coordinator {c.get('name')} rolled over and is still open; close it")
     return out
 
 

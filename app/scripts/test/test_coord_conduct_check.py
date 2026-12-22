@@ -88,3 +88,7 @@ class CoordConductCheck(unittest.TestCase):
         good = {"rollover": {"go_sent": True, "crons": ["HEARTBEAT", "SELFWAKE"]}}
         self.assertEqual(sum("REQ-0982" in v for v in violations(bad)), 1)
         self.assertEqual(violations(good), [])
+
+    def test_req0985_rolled_over_coordinator_is_closed(self):
+        self.assertTrue(any("REQ-0985" in v for v in violations({"coordinators": [{"name": "c", "rolled_over": True, "state": "live"}]})))
+        self.assertEqual(violations({"coordinators": [{"name": "c", "rolled_over": True, "state": "closed"}, {"name": "d", "state": "live"}]}), [])
