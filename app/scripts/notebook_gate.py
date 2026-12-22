@@ -2,6 +2,7 @@ import ast
 import json
 import os
 import sys
+import zipfile
 
 LIMIT = 6000000
 DEFAULT_PATHS = ["app/agent/agent/dbx_inspire_ai_agent.ipynb", "app/dbx_inspire_ai_agent.ipynb"]
@@ -42,7 +43,19 @@ def problems(paths, limit=LIMIT):
     return out
 
 
+def zip_if_clean(paths, out):
+    found = problems(paths)
+    if not found:
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(paths[0], os.path.basename(paths[0]))
+    return found
+
+
 if __name__ == "__main__":
-    found = problems(sys.argv[1:] or DEFAULT_PATHS)
+    args = sys.argv[1:]
+    zip_out = args.pop(args.index("--zip") + 1) if "--zip" in args else None
+    if zip_out:
+        args.remove("--zip")
+    found = zip_if_clean(args or DEFAULT_PATHS, zip_out) if zip_out else problems(args or DEFAULT_PATHS)
     print("\n".join(found) or "notebook gate: ok")
     sys.exit(1 if found else 0)
