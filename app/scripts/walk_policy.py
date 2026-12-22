@@ -23,3 +23,10 @@ class InFlight:
 
 def verdict_wording(severity, kind):
     return f"{severity} {kind} verdict" if kind == "READ METADATA" and severity == "Medium" else f"{kind} verdict"
+
+
+VIEWPORTS = ("1440x900", "1280x800")
+
+
+def walk_pass(results):
+    return all(str(results.get(v, "")).upper() == "PASS" for v in VIEWPORTS)
