@@ -49,3 +49,6 @@ def gate_problem(required, ran):
 
 def unmerged_clean(branches, on_dev, evidence):
     return [b for b in branches if b["done"] and b["ci_clean"] and (b["name"] not in on_dev or b["name"] not in evidence)]
+
+def banned_merge_problem(merged_shas, banned):
+    return [s for s in merged_shas for b in banned if s.startswith(b) or b.startswith(s)]
