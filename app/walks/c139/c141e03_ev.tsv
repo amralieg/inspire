@@ -24,3 +24,4 @@ REQ-138	CODED	ce54715e6	app/backend/lib/grantScope.js:22	splits multi-privilege 
 REQ-141	CODED	a02ef0b32	app/frontend/src/components/MoneyRuleEditor.jsx:41	amount accepts separators, refuses non-finite
 REQ-1018	CODED	11169beef	app/scripts/ledger_conduct_check.py:34	flags OPEN rows past their stated deadline
 REQ-1236	CODED	abb288059	app/scripts/refill_check.py:10	flags finished, idle sessions and fleet below target
+REQ-635	CODED	8df4e3370	app/frontend/scripts/thirdPartyNotices.mjs:40	generator writes notices; fpdf2 dropped; test passes, absent on parent
