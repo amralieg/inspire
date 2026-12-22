@@ -122,3 +122,15 @@ REQ-185	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71613	grants audience aft
 REQ-197	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71712	restores live views on failed rebuild; relocated, origin unproven
 REQ-202	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71646	candidate scopes built; relocated, swap clause unverified
 REQ-181	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:28656	drivers chart off without signal; relocated, origin unproven
+REQ-581	CODED	d0834eb11	app/frontend/src/lib/candidates.js:29	Monitor reads skipped steps, provisional cards, pending artifacts
+REQ-582	CODED	c44e0f451	app/agent/agent/inspire_lib.py:181	business table filter moved to fast model tier
+REQ-583	CODED	bbed25e6b	app/backend/lib/appTableLabels.js:21	labels dev/prod and transaction, master, reference, technical
+REQ-584	CODED	24b43e655	app/agent/agent/inspire_lib.py:10481	removed joins never used or inferred back
+REQ-585	CODED	cdeba3e49	app/backend/lib/labelProgress.js:1	dev warning keeps picked catalogs; labelling progress n of N
+REQ-586	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:31	thin notebooks plus library; version tags preserved
+REQ-586a	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:31	tags preserved across split; library hash pinned
+REQ-587	CODED	dc4127e93	app/backend/lib/runPlans.js:21	two Discover jobs at once, runs of 25 tables
+REQ-587a	CODED	906c0372d	app/backend/lib/scopeDomains.js:61	domain one word, subdomain two words validator
+REQ-589	CODED	fc4cfea1a	app/backend/lib/runPlans.js:537	run plan store, launcher queue and routes for Runs page
+REQ-590	CODED	f99de2c25	app/backend/server.js:3872	first_use_case_at reported per run
+REQ-591	CODED	6f024b2b7	app/agent/agent/inspire_lib.py:58120	use cases streamed as each record closes in batch
