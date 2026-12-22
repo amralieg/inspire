@@ -2546,6 +2546,13 @@ class Shell:
         rule, note = self.checked_money_rule(ws, who, page, (shell_sql.saved_money_rule(self.assumption_rows(ws, who, page)) or page.get("money")))
         return self.with_money_note(shell_sql.page_with_money(page, rule), note)
 
+    def money_or_page(self, page: dict) -> dict:
+        try:
+            return self.with_saved_money(page)
+        except Exception as error:
+            print(f"[APP-INFO] the saved money rule of {page.get('id')} could not be read ({str(error)[:200]}), so the page is listed without it", file=sys.stderr, flush=True)
+            return shell_sql.page_with_money(page, None)
+
     def with_saved_money(self, page: dict) -> dict:
         """The one injection point: a page with money reads the owner's saved money rule, loaded once per request."""
         request = REQUEST.get()
@@ -3135,7 +3142,7 @@ class Shell:
         agent = bool(self.agent.known_model(headers))
         pages = [dict(public_page(p, self.tour_gaps(p)), genie=self.genie_info(p, host, agent), is_owner=bool(self.signed_in(headers) & self.page_editors(p)),
                       reports=reports_view(p, self.settings.get("feedback_table", "")))
-                 for p in (self.with_saved_money(page) for page in self.pages)]
+                 for p in (self.money_or_page(page) for page in self.pages)]
         order = {str(ident): i for i, ident in enumerate(s.get("pages") or [])}
         pages = sorted(pages + [set_aside_view(page, self.set_aside[str(page.get("id"))]) for page, _problems in self.aside],
                        key=lambda p: order.get(str(p.get("id")), len(order)))
@@ -3236,7 +3243,8 @@ class Shell:
             sources = listed
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
-            raise HttpError(403, "This App does not list the tables it reads, so it cannot check that you may see its data. "
+            said = ("No page of this App reads the tables it lists" if listed else "This App does not list the tables it reads")
+            raise HttpError(403, f"{said}, so it cannot check that you may see its data. "
                             f"Ask its owner to {shell_sql.rebuild_action('the App')} so it lists them.")
         token = headers.get("x-forwarded-access-token")
         if not token:
