@@ -56,3 +56,5 @@ REQ-1374	CODED	299c7e63a27bc24380cc1204de423932f9f0a92f	app/agent/agent/inspire_
 REQ-1375	CODED	21716b479d55e26d19b44883fa3642bb8fd0ebe1	app/frontend/src/components/startWizard/CatalogGrid.jsx:92	data grid reads a schema table list again after a failed read; the walk-SP SELECT grant is a run-time step
 REQ-127	BLOCKED-AMR	-	-	Amr decides OUT: ledger shows keep-SP-grants rejection then run-as-person replacement
 REQ-134	BLOCKED-AMR	-	-	Amr decides OUT: release-cut ask rc.10/rc.11, process only, no code site
+REQ-410	BLOCKED-AMR	-	-	Amr ignored it 11-19 (OUT); confirm closing as OUT, one-off patch notebook, no repo code
+REQ-411	BLOCKED-AMR	-	-	Amr ignored it 11-19 (OUT); confirm closing as OUT, zip and email draft, no repo code
