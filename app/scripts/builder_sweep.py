@@ -150,3 +150,7 @@ def continuation(steps, done):
 
 def cleanup_after_rerun(app, folder, rerun_state):
     return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []
+
+
+def merge_report(ci_state, sha):
+    return f"merge dev {sha}" if str(ci_state).upper() == "SUCCESS" and sha else None
