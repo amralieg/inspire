@@ -29,3 +29,12 @@ class Scout(unittest.TestCase):
 
     def test_small_or_scouted_pass(self):
         self.assertEqual(cc.haiku_gap([2, 3], {1}), [])
+
+
+class Burn(unittest.TestCase):
+    # REQ-0888: burn over $16 an hour pauses one builder, the costliest, and names it.
+    def test_over_cap_names_costliest_builder(self):
+        self.assertEqual(cc.pause_pick(18.0, {"b1": 2.0, "b2": 5.5, "b3": 1.0}), "b2")
+
+    def test_under_cap_pauses_none(self):
+        self.assertIsNone(cc.pause_pick(16.0, {"b1": 2.0}))
