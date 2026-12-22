@@ -26,6 +26,10 @@ class T1289(unittest.TestCase):
         self.assertEqual(cp.refill_count(14), 0)
         self.assertEqual(cp.refill_count(20), 0)
 
+class T1292(unittest.TestCase):
+    def test_land_merge_only_when_its_ci_is_green(self):
+        self.assertEqual(cp.land_ready(["merge6", "merge7"], {"merge6": "green", "merge7": "running"}), ["merge6"])
+
 
 if __name__ == "__main__":
     unittest.main()

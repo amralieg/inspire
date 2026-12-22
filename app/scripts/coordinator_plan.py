@@ -23,3 +23,7 @@ TARGET_LIVE = 14
 
 def refill_count(live, target=TARGET_LIVE):
     return max(0, target - live)
+
+
+def land_ready(merges, ci_state):
+    return [m for m in merges if ci_state.get(m) == "green"]
