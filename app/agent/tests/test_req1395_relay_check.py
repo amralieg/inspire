@@ -22,3 +22,7 @@ def test_product_entry_runs_the_rule():
         assert rc.main(["relay_check.py", "all"]) == 1
     finally:
         sys.stdin = old
+
+
+def test_cleanup_not_done_is_flagged():
+    assert rc.check("req1395", "walkstart8 R01 PASS @ 1f7996a75, cleanup NOT done") != []
