@@ -835,6 +835,11 @@ def norm_cell(value) -> str:
     return re.sub(r"[^a-z0-9.]+", "", str(value or "").lower().replace("_", ""))
 
 
+def names_word_of(cell, names) -> bool:
+    words = set(re.findall(r"[a-z0-9]+", str(cell or "").lower()))
+    return bool(words) and any(words <= set(re.findall(r"[a-z0-9]+", str(n).lower())) for n in names)
+
+
 def duplicates_rows(head: str, body: list, genie: list) -> bool:
     """A model table that shows the Genie answer again. It duplicates when its header names the Genie columns, or when it has as many
     columns as the Genie answer and the same first-column keys (a value misaligned under the wrong header). A pivot has other columns
@@ -848,9 +853,16 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
             continue
         if head_cells and set(head_cells) <= {norm_cell(n) for n in names}:
             return True
+        if len(head_cells) < len(names) and body_keys == {norm_cell(r.get(names[0])) for r in rows} and all(
+                names_word_of(c, names) for c in table_cells(head)[1:]):
+            return True
         if len(head_cells) == len(names) and body_keys and body_keys == {norm_cell(r.get(names[0])) for r in rows}:
             return True
     return False
+
+
+ASKED_GENIE = "Asked Genie:"
+RELAY_LINE = re.compile(rf"^[ \t]*{re.escape(ASKED_GENIE)}[^\n]*\n*", re.I | re.M)
 
 
 def drop_tables(text: str, genie=None) -> str:
@@ -926,7 +938,7 @@ def counted_line(genie: list, question: str = "", scope=None) -> str:
 
 
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(text, genie)
+    text = drop_tables(RELAY_LINE.sub("", str(text or "")), genie)
     if not read_sample(genie):
         text = SAMPLE_LABEL.sub("", text)
     shown = any(len((g or {}).get("rows") or []) for g in genie or [])
@@ -1462,7 +1474,7 @@ def tool_step(name: str, args: dict, result: dict) -> str:
     if result.get("error"):
         return f"{STEP_WORDS.get(name, 'Tried a step')}: {result['error']}"
     if name == "ask_genie":
-        return f"Asked Genie: {cut(args.get('question'), 120)}"
+        return f"{ASKED_GENIE} {cut(args.get('question'), 120)}"
     if name == "change_view":
         return "; ".join(view_text(a) for a in result.get("actions") or [])
     if name == "app_access":
