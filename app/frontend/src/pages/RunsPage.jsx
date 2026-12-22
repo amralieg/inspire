@@ -55,6 +55,7 @@ function RunRow({ run, value, mvpsLive, useCases, busy, onOpen, onPick, onStart,
       <span className="min-w-0 flex-1 max-md:col-span-3">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{labelOf(run)}</span>
+        {useCases > 0 && <span data-run-stats="" className="block text-text-secondary">{`${useCases} use case${useCases === 1 ? '' : 's'}${mvpsLive == null ? '' : ` · ${mvpsLive} MVP${mvpsLive === 1 ? '' : 's'} live`}`}</span>}
         {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
         {state === 'queued' && (
           <span data-queue-actions="" className="mt-1 flex gap-1" onClick={(e) => e.stopPropagation()}>
