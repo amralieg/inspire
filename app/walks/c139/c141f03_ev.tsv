@@ -33,3 +33,4 @@ REQ-085	PRESENT	0d257b2b41	app/backend/lib/showcase.js:120	app/backend/test/c47p
 REQ-0857	BLOCKED	476ec6fe32	-	-	-	-	BLOCKED: coordinator heartbeat reporting line (RC ETA ...) in state file; no product code path, not buildable in repo
 REQ-0889	BLOCKED	e947de72de	-	-	-	-	BLOCKED: triage of 4 live scratch-workspace run failures (Workload failed); needs run logs and a live workspace, no product code path; builders may not run walks
 REQ-0891	BLOCKED	1bf7304b66	-	-	-	-	BLOCKED: merge docsinfo to dev after CI green; builder may not run CI, push or merge (coordinator copies the branch)
+REQ-0893	BLOCKED	b741fb59d9	-	-	-	-	BLOCKED: coordinator state.md timestamps plus merge c70m1 to dev after CI green; builder may not run CI, push or merge
