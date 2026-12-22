@@ -1,0 +1,12 @@
+REQ-1286	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1615	relay of a walk report (REQ-473/475 PASS, REQ-472/474 FAIL live); no code ask of its own; closing waits on the coordinator confirming the relay and the REQ-472/474 rows own the fixes
+REQ-1296	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1625	walk read-out relay, duplicate of REQ-620 (live walk hz16r2 PASS on 77dfb9587); no code of its own; coordinator confirms the close
+REQ-1317	CODED	a757eab20	app/frontend/src/components/valueWizard/FormulaBar.jsx:26	Records counted shows Not set, never 0, while the count is unknown; on origin/c139/c139g01
+REQ-1319	CODED	8d2a3e097	app/backend/lib/accessRequest.js:174	REQ-408 schema-level grants: wantsSchema asks at the schema when more than half its tables are needed; on origin/c139/c139g01; the refill and keep-14-live part is a coordinator chore
+REQ-1333	CODED	44e1a77bc	app/installer/inspire_setup.py:1531	a refused read grant prints the exact statement and stops the install before deploy; on origin/main; test installer/test/test_req1333_refused_browse_grant.py
+REQ-1364	CODED	dbdd6ef16	app/backend/lib/matchRoutes.js:81	a repeat match/accept or match/start while its run still runs answers 409; on origin/c139/c139g01
+REQ-1373	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1703	walk relay, ledger lists it as duplicate of REQ-1387, REQ-1383, REQ-1404; no code of its own; coordinator confirms the close
+REQ-1374	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1704	relay of a passed export 404 walk (6d130865f is a walk-result doc commit); the export fix commit was not identified in this pass; the coordinator names it or confirms the close
+REQ-1375	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1705	cause was the walk principal missing SELECT on fixture tables, fixed by a grant, not code; coordinator confirms the close
+REQ-1376	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1706	foreign-App table collision fix is inside the REQ-1376 merge aff3e93c1; the single implementing file:line was not isolated in this pass; coordinator names it or confirms the close
+REQ-1378	CODED	c5f8fcc29	app/frontend/src/pages/MonitorPage.jsx:538	REQ-C65-005 Monitor Generate-data link is a 24 px target (min-h-6); on origin/c139/c139g01; walk445 half is a relay
+REQ-1385	BLOCKED-AMR	07c9b78ee	app/docs/requirements/ledger.md:1715	walk result of the wizard W03-W09 links fix; the code commit is not named in the row (6ccc75a3d is a cleanup doc) and was not isolated here; coordinator names it or confirms the close
