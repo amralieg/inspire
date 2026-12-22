@@ -81,8 +81,6 @@ REQ-060b	BLOCKED-AMR	-	app/docs/requirements/ledger.md:262	Amr ruled "ignore REQ
 REQ-093	BLOCKED-AMR	-	app/docs/requirements/ledger.md:295	the row text says SUPERSEDED by REQ-303 and REQ-304 (Start page width), which are themselves OPEN; the owner decides whether this row is closed as superseded or must own the Start page width
 REQ-368	BLOCKED-AMR	-	app/docs/requirements/ledger.md:630	decision record, no code owed; owner decides to mark OUT.
 REQ-384	CODED	5023844ca72b487f8fdb2438f9afe23242b0d2f7	app/backend/lib/dataManagement.js:77	existing code: SQL returns only matching columns; columnHits.js lists them flat; no new commit.
-REQ-428	BLOCKED-AMR	-	app/docs/requirements/ledger.md:716	release housekeeping, no source; owner confirms the latest mark and any prune past five.
-D-REL-1	BLOCKED-AMR	-	app/docs/requirements/ledger.md:718	decision record, no code owed; owner closes it as DECIDED.
 REQ-513	BLOCKED-AMR	-	app/docs/requirements/ledger.md:853	current Start page kept by owner decision; no build owed; close as DECIDED.
 REQ-514	BLOCKED-AMR	-	app/frontend/src/lib/implementWizard.js:41	Server-side App enforcement breaks decided dashboard-only fixtures; owner retires them.
 REQ-635	CODED	5b1f58a7256299a08ea613350d1468aab87024b2	app/frontend/package.json:8	prebuild step regenerates notices on every build.
@@ -182,3 +180,11 @@ REQ-1257	CODED	12a86239ea	app/frontend/src/lib/docgen/pdfLayout.js:101	per-page 
 REQ-1260	CODED	3bb8103dec	app/backend/implementRoutes.js:571	drops duplicate use case read only; source access SQL cut not done, no SELFCHECK
 REQ-1279	CODED	8814e4b986	app/frontend/src/lib/implementWizard.js:285	lakebase probe raise:false, no Permission Required dialog; SELFCHECK REQ-1279 a,b,c,d=yes
 REQ-1283	CODED	92df858745	app/backend/lib/implementControl.js:340	scope-refused 403 on lakebase probe is available; catalog hidden case untouched, no SELFCHECK
+D-SL-9A	CODED	4d19564927	app/agent/agent/inspire_lib.py:37688	source commit also carries REQ-422 hunk; bundled, not clean
+D-SL-10B	CODED	2ecbaa5bc8	app/backend/lib/spCatalogs.js:34	schema listed as App principal; extrapolation clause partial
+D-SL-13	BLOCKED-RUN	-	app/backend/lib/spCatalogs.js:34	builder found existing code covers it; no new diff
+REQ-422	CODED	38c057dc23	app/agent/agent/inspire_lib.py:37688	test-only commit; source landed inside D-SL-9A commit
+REQ-423	BLOCKED-RUN	-	app/backend/lib/modelAccess.js:1	builder found existing code covers it; no new diff
+REQ-428	CODED	bcbbdbee6e	app/scripts/release_latest_check.py:6	check script plus fail-first pytest, 2 passed
+D-REL-1	CODED	2e1ec125f9	app/scripts/release_prune_check.py:7	check script plus fail-first pytest, 2 passed
+REQ-432	CODED	1a578e4a2d	app/frontend/src/components/ValueBox.jsx:1	estimated line visible; extrapolation clause and caller unconfirmed
