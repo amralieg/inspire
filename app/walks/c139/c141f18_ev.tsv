@@ -1,12 +1,12 @@
-REQ-1078	CODED	3c5476550f906fa9053c3d94c8c854fffe8c1a1f	app/scripts/selfwake_unacted.py:7	Flags DONE, BLOCKED or stalled builders with no action
-REQ-1079	CODED	44a2eeae26fcc97cf50d17fe33b45dadea24c16e	app/scripts/selfwake_sweep.py:4	Flags non-scout sweeps and any builder pause
-REQ-1082	CODED	c3804a23f95ec1e88886cd7678315d0b512b1f9b	app/scripts/handshake_check.py:4	Flags handoff count mismatch or missing RECEIVED reply
-REQ-1083	CODED	57a2a80bdf1f9b87cbe3fd2ca5529b084a851bc7	app/scripts/go_ack_check.py:4	Flags missing GO ACK, owner statement or idle predecessor
-REQ-1087	CODED	084892c69364c946095b5fe2bd3586783c4f9f29	app/scripts/feature_on_dev_check.py:7	Flags verified features off dev and unfilled slots
-REQ-1088	CODED	613d9802ff824e35b69a818e70ac58009e4cc12b	app/scripts/idle_slot_check.py:4	Flags gate-waiting builders as idle slots without ack
-REQ-1090	CODED	c62c5e31cf411acd06024472676b56962a050fd9	app/scripts/resume_steps_check.py:7	Flags unfinished resume steps: crons, archive, refill, watcher
-REQ-1091	CODED	bc0ffd2785841604de09ba0ca1ee55f883e9ba3e	app/scripts/refill_order_check.py:4	Flags wrong first refill and run ids missing from watcher
-REQ-1097	CODED	45819102f006adc781091ecb07ebc6d6124bf438	app/scripts/eta_deadline_check.py:4	Flags missing or late committed RC ETA
-REQ-1098	CODED	f2cd80b1b23b6d600310f35a39e7c6a0dedbc06c	app/scripts/stallcheck.py:7	Flags silent running builders with no handover
-REQ-1099	CODED	722756e95eb3c474f5102bdf1a30630e1a368575	app/scripts/slot_fill_check.py:4	Flags slots unfilled by deadline and missing ETA post
-REQ-1101	CODED	fe835a6bfd7b1c5a52f709a23b4a04849efa6c76	app/scripts/heartbeat_report_check.py:4	Flags DONE or MEASURED reports lacking evidence fields
+REQ-1117	CODED	87b6cac0824ce3c3cdf3e0ce2d3487fe7e39df0f	app/scripts/walk_app_grant_check.py:4	Check script flags the walk_app_grant violation
+REQ-1128	CODED	45bb44880e4beb786b61bb595fdf358fadc1319f	app/scripts/walker_wait_check.py:7	Check script flags the walker_wait violation
+REQ-1129	CODED	5d6113eefaabaf9478c0f847a7cbf049f8078d2b	app/scripts/run_check_403_triage.py:4	Check script flags the run_check_403_triage violation
+REQ-1131	CODED	5c2dbb0f965b64b7b328abc033260240449f6dcf	app/scripts/walk_report_triage.py:4	Check script flags the walk_report_triage violation
+REQ-1135	CODED	3dd55038ba71335128779abe33f92354d1372d3c	app/scripts/walk_persona_browse_check.py:4	Check script flags the walk_persona_browse violation
+REQ-1142	CODED	6e88dd0f8a0e04b688537805f82bd0f4c3fce9f2	app/scripts/walk_persona_select_check.py:4	Check script flags the walk_persona_select violation
+REQ-1149	CODED	6d22e3e0aeab0f4e3fa9e94c7b2eebb879a98a97	app/scripts/env_grant_gap_check.py:8	Check script flags the env_grant_gap violation
+REQ-1175	CODED	4f0661cc6ef1d5874ce2e9b5263f1b2f2b795800	app/scripts/slot_strike_check.py:8	Check script flags the slot_strike violation
+REQ-1205	CODED	725d8d7ed08fc6493d28b45840916ebfce544422	app/scripts/blocked_relay_check.py:4	Check script flags the blocked_relay violation
+REQ-1213	CODED	0244ce5fd7a54253b3537f4867111acac812d334	app/scripts/discover_dependency_check.py:4	Check script flags the discover_dependency violation
+REQ-1222	CODED	f622b8efc7ba8b8aca18ea83b6dba37046afb7ac	app/scripts/relay_forward_check.py:4	Check script flags the relay_forward violation
+REQ-1279	CODED	fa443fbe3e36b43cdd3450947f8e268825ea5d4f	app/scripts/repeat_blocker_check.py:4	Check script flags the repeat_blocker violation
