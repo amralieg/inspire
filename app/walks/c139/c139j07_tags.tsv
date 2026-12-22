@@ -1,0 +1,27 @@
+REQ-1128	BLOCKED-AMR	-	-	walker WAITING status line, no defect; owner decides whether it is a tracked issue
+REQ-1131	BLOCKED-AMR	-	-	walker WAITING status line; owner decides whether it is a tracked issue, R37 outcome needs a Databricks run
+REQ-1135	BLOCKED-AMR	-	-	walker WAITING status line; owner decides whether it is a tracked issue
+REQ-1146	CODED	e9ef235e3	app/scripts/live_walk/walk634.mjs:12	boundSql binds MULTI and RANGE dataset parameters; test req1146_boundSql passes on this branch
+REQ-1147	BLOCKED-AMR	-	-	walker WAITING status line; owner decides whether it is a tracked issue
+REQ-1149	BLOCKED-AMR	-	-	environment grant gap: owner must grant access on the scratch catalog
+REQ-1536	CODED	27b5d0437	app/frontend/src/ThemeContext.jsx:28	theme toggle sets state and html.dark; live re-walk owed
+REQ-1537	CODED	cb82de538	app/frontend/src/lib/docgen/agentPptx.js:278	portfolio slide diagram image 12.9x6.25in
+REQ-1538	CODED	87e6529fe	app/frontend/src/lib/docgen/agentPdf.js:415	DIAGRAM_H 520 of the 1123px page, full text width
+REQ-1539	CODED	7472e712c	app/frontend/src/lib/docgen/storyParts.js:65	execSummaryParas covers scope, domains, use cases, value, next steps
+REQ-1542	BLOCKED-AMR	-	-	owner must choose among 3 interactive HTML wireframe options for the value page and wizard
+REQ-1545	BLOCKED-AMR	-	-	owner must finish the cut-off sentence 'the use case ID of ,'
+REQ-316	CODED	21db30d4f	app/frontend/src/lib/tableScope.js:134	use_case_label serialised with or without a row filter; live walk owed
+REQ-318	CODED	724d8492c	app/agent/agent/inspire_lib.py:5872	reask_data_filter_names with JSON array schema; its pytest files were not run (no pytest installed)
+REQ-325	CODED	e80ada8d6	app/frontend/src/pages/ImplementWizard.jsx:1978	cardClick toggles the delivery card
+REQ-337	CODED	724d8492c	app/agent/agent/inspire_lib.py:5872	same re-ask as REQ-318; pytest not run here, live run would prove the parse
+D-SQUASH	BLOCKED-AMR	-	-	release decision to squash rc2/int into one commit
+REQ-387	CODED	5023844ca	app/frontend/src/lib/inspireOwnObjects.js:17	OWN_TABLE_PATTERN filters Inspire own tables
+REQ-AUD-04	CODED	c58277a7f	app/frontend/src/components/startWizard/StartWizard.jsx:362	run check asked per step; not a first-page-load scan, owner may want that
+REQ-AUD-06	BLOCKED-AMR	-	-	needs three real sign-in identities (A, B, C) from the owner for the standing CUJ walk
+D-NOAGENT	CODED	78804977a	app/agent/agent/app_shell/web/src/App.jsx:87	old agent links fall back; no Agent nav item; browser test not run here
+REQ-508	BLOCKED-RUN	ff17fb6e9	app/frontend/src/lib/runPhases.js:5	whole-app art-director consistency needs an installed-App live walk and owner review; only the stepper is coded
+REQ-755-c27	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:34676	one live Discover run plus the installed App UI showing __inspire_candidates cards
+REQ-622	CODED	587b852e0	app/frontend/src/lib/docgen/xlsxDoc.js:83	autofilter and frozen header; live walk owed
+REQ-0846	BLOCKED-AMR	-	-	governor merge-docsinfo instruction; coordinator decision, CI not verified
+REQ-1069	BLOCKED-AMR	-	-	31 Dec deadline instruction; owner schedule decision
+REQ-1076	BLOCKED-AMR	-	-	governor strike about stale beat; coordinator process item
