@@ -181,3 +181,4 @@ REQ-1212	PRESENT	-	app/installer/inspire_setup.py:515	installer proves envSkipsS
 REQ-1197	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:244	measure editor and MVP rows are live-walk blocked; no code gap named
 REQ-1202	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:244	Ask is an option walk on the scratch workspace; no code gap named
 REQ-1222	PRESENT	-	app/backend/lib/labelProgress.js:1	REQ-585 items exist per ledger duplicate of REQ-1234; no gap found, not coded
+REQ-321	PRESENT	-	app/frontend/src/lib/accessRequestText.js:43	app/backend/test/repoRoot.test.js	no fail-first possible, row DONE on dev with live-walk proof 87b87a7cd	committed root tree test passes; only the untracked .isaac dir trips the working-dir test	SELFCHECK REQ-321 a,b,c,d=no (PRESENT, no code gap named, nothing built)
