@@ -2045,6 +2045,18 @@ def raised_by_inspire(error) -> bool:
     return inspire_raised_by(error, (raised_by_inspire.__code__.co_filename, *INSPIRE_RUNTIME_FILES),
                              (raised_by_inspire.__module__,))
 
+def implement_whole_clauses(prefix: str, text: str, cap: int = 1500) -> str:
+    clauses = sorted((c.strip() for c in str(text or "").split("; ") if c.strip()),
+                     key=lambda c: not re.search(r"\b[\w-]+\.[\w-]+\.[\w-]+\b", c))
+    kept, size = [], len(prefix)
+    for clause in clauses:
+        if kept and size + len(clause) + 2 > cap:
+            break
+        kept.append(clause)
+        size += len(clause) + 2
+    rest = len(clauses) - len(kept)
+    return prefix + "; ".join(kept) + (f"; and {rest} more check{'s' if rest != 1 else ''}" if rest else "")
+
 def redact_error(error, known: str = "", max_chars: int = 600, seen=(), secrets=()) -> str:
     text = get_clean_error_message(error, max_chars=INSPIRE_REDACT_ERROR_CHARS)
     if raised_by_inspire(error) and not seen:
@@ -66353,12 +66365,11 @@ class JobLauncher:
                                      "rewrites it", "ended_error", dict({"spec_version": key[2]}, **mark), step_id=step,
                                      error_logged_elsewhere=True)
                 raise ImplementAsIsMisfit(redact_error(error, "", 800)) from error
-            failure = error if name in context["checked"] else ImplementBlocked(
+            failure = error if name in context["checked"] else ImplementBlocked(implement_whole_clauses(
                 (f"the {label} of v{version} pointed at {retable} does not pass its checks: " if retable else
-                 f"the v{version} {label} no longer passes its checks against the current tables: ")
-                + redact_error(error, "", 1500))
-            self._implement_emit(uc_id, label, (f"pointing it at {retable} failed: " if retable else f"rollback to v{version} failed: ")
-                                 + redact_error(failure, "", 1500),
+                 f"the v{version} {label} no longer passes its checks against the current tables: "), redact_error(error, "", 100000)))
+            self._implement_emit(uc_id, label, implement_whole_clauses(
+                                 (f"pointing it at {retable} failed: " if retable else f"rollback to v{version} failed: "), str(failure)),
                                  "ended_error", dict({"spec_version": key[2]}, **mark), step_id=step, error_logged_elsewhere=True)
             raise failure
         self._implement_emit(uc_id, label, f"{label} now reads {retable}" if retable else f"{label} kept as v{version} built it" if as_is
