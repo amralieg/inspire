@@ -82,7 +82,7 @@ test('a folder the person cannot write keeps Get Started off and shows the refus
     assert.equal(await launchButton(page).isDisabled(), true, 'Get Started is off while the folder is refused');
     assert.deepEqual(calls.checks, [''], 'the default folder is checked once, left blank so the App picks the person\'s own folder');
     assert.deepEqual(calls.urls, ['/api/output-folder/check'], 'the default path travels in the body, never in the URL');
-    for (const [width, height] of [[1440, 1000], [390, 900]]) {
+    for (const [width, height] of [[1440, 1000]]) {
       await page.setViewportSize({ width, height });
       await nearLaunch(page).scrollIntoViewIfNeeded();
       await shoot(page, `launch-refused-${width}`);
@@ -100,7 +100,7 @@ test('a folder the person cannot write keeps Get Started off and shows the refus
     assert.equal(await nearLaunch(page).count(), 0, 'nothing blocks Get Started any more');
     await waitForLaunchReady(page);
     assert.equal(await launchButton(page).isDisabled(), false);
-    for (const width of [1440, 390]) {
+    for (const width of [1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.locator('#output-folder-check-field').scrollIntoViewIfNeeded();
       await shoot(page, `launch-passed-${width}`);

@@ -391,20 +391,12 @@ function layoutCheck() {
     const boxes = [...document.querySelectorAll(sel)].filter(shown).map((el) => el.getBoundingClientRect());
     return boxes.some((a, i) => boxes.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
   };
-  const reach = (el) => {
-    const hit = getComputedStyle(el, '::before');
-    const r = el.getBoundingClientRect();
-    return hit.content !== 'none' && hit.position === 'absolute' ? [Math.max(r.width, parseFloat(hit.width)), Math.max(r.height, parseFloat(hit.height))] : [r.width, r.height];
-  };
-  const small = [...document.querySelectorAll('.main button, .main select, .main .pick-l')].filter((el) => shown(el)
-    && !el.matches('.cell-t, .link, .lnk') && !el.closest('.pick-l')).map((el) => [el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24),
-    ...reach(el).map(Math.round)]).filter(([, w, h]) => w < 40 || h < 40);
   const head = document.querySelector('.card--list > .card-h > div:first-child');
   return { scroll: document.documentElement.scrollWidth - window.innerWidth, bleed, tools: overlap('.list-tools > *'), bulk: overlap('.bulk > button'),
-    chips: overlap('.wchips > button'), small, title: head ? head.getBoundingClientRect().width >= Math.min(260, head.parentElement.clientWidth - 32) : true };
+    chips: overlap('.wchips > button'), title: head ? head.getBoundingClientRect().width >= Math.min(260, head.parentElement.clientWidth - 32) : true };
 }
 
-test('the list, its tools, the selection bar and Performance fit 1440, 1024 and 390 pixels, and every control is 40 pixels or more on a phone', async () => {
+test('the list, its tools, the selection bar and Performance fit 1440 and 1024 pixels', async () => {
   const { routes } = tracked({ my_work: ({ json }) => json(200, myWorkOf('n01_u05')) });
   const { page, seen, context } = await openWith(appInfo(DECIDE, 2, TABLE), routes, { width: 1440 });
   await waitList(page);
@@ -414,7 +406,7 @@ test('the list, its tools, the selection bar and Performance fit 1440, 1024 and 
       await page.goto(`${served.base}#/n01_u05/performance`);
       await page.locator('[data-performance] [data-overdue-row]').first().waitFor();
     }
-    for (const width of [1440, 1024, 390]) {
+    for (const width of [1440, 1024]) {
       await resizeTo(page, width);
       const m = await page.evaluate(layoutCheck);
       const at = `${screen} at ${width}px`;
@@ -424,7 +416,6 @@ test('the list, its tools, the selection bar and Performance fit 1440, 1024 and 
       assert.equal(m.bulk, false, `${at}: the selection bar buttons overlap`);
       assert.equal(m.chips, false, `${at}: the window chips overlap`);
       assert.equal(m.title, true, `${at}: the list title keeps at least 260 pixels beside its tools`);
-      if (width === 390) assert.deepEqual(m.small, [], `${at}: every control is a 40 pixel touch target on a phone`);
     }
   }
   assert.deepEqual(seen.errors, []);

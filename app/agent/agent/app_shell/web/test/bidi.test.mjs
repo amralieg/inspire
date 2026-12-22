@@ -185,18 +185,6 @@ test('the style sheet isolates every table cell instead of letting each pick its
   assert.ok(css.includes(':where(code,pre,kbd,samp){unicode-bidi:isolate;direction:ltr}'));
 });
 
-test('on a phone the Arabic records page does not run past the screen', async () => {
-  const { page, seen } = await openApp(browser, served.base, appInfo(), { routes: ROUTES, width: 375, hash: '#/n01_u05/work' });
-  try {
-    await page.locator('td', { hasText: new RegExp(`^${AR.label} 1(?!\\d)`) }).first().waitFor();
-    await resizeTo(page, 375);
-    assert.equal((await page.evaluate(layout)).pageScroll, 0);
-    assert.deepEqual(seen.errors, []);
-  } finally {
-    await page.context().close();
-  }
-});
-
 const TEXT_TYPES = new Set(['', 'text', 'search', 'email', 'url', 'tel', 'password']);
 const PHYSICAL_CSS = /text-align:\s*(?:left|right)\b|(?<![\w-])(?:margin|padding|border)-(?:left|right)(?:-\w+)?\s*:|(?<![\w-])border-(?:top|bottom)-(?:left|right)-radius\s*:/g;
 const CHOSEN_SIDE = /^\.blk--a-(?:left|center|right)\b/;

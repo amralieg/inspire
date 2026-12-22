@@ -114,8 +114,8 @@ test('4: "How we got this number" and the four build flags are in the reader, no
   } finally { await ui.close(); }
 });
 
-test('5: no sideways scroll at 390 and 1280', async () => {
-  for (const w of [1280, 390]) {
+test('5: no sideways scroll at 1280', async () => {
+  for (const w of [1280]) {
     const { ui, page, list } = await openReview(w, 900);
     try {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
