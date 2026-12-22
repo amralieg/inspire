@@ -56,3 +56,7 @@ def relay_line(name, state, session):
 
 def dispatch_needed(live, target=14):
     return max(0, target - live)
+
+
+def reds_to_reopen(runs, final_head):
+    return [r["suite"] for r in runs if r["head"] == final_head and not r["ok"]]
