@@ -76,7 +76,7 @@ import { responseError } from '../lib/apiClient';
 import { placeholderWords } from '../lib/placeholderWords';
 import { inspireScoreFromUc, nameOfUseCase } from '../lib/useCaseFields';
 import { counted } from '../lib/plural';
-import { catalogListNote, droppedCatalogNames, pickedScope, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
+import { catalogListNote, droppedCatalogNames, pickedScope, savedWholeCatalogs, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
 import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVERY_STANDARD, DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
@@ -202,7 +202,7 @@ const LISTS = ['customPriorities', 'selectedCatalogs', 'selectedSchemas', 'selec
 
 function draftFormOf(params, form) {
   const priorityChecks = Object.fromEntries(Object.entries(form.priorityChecks).filter(([, on]) => on === true));
-  return { ...form, priorityChecks, tableScopes: form.tableScopes, params: Object.fromEntries(DRAFT_PARAMS.map((key) => [key, params[key]])) };
+  return { ...form, priorityChecks, wholeCatalogs: savedWholeCatalogs(form), tableScopes: form.tableScopes, params: Object.fromEntries(DRAFT_PARAMS.map((key) => [key, params[key]])) };
 }
 
 const PRISTINE_FORM = JSON.stringify(draftFormOf(defaultParams(''), FORM_DEFAULTS));
