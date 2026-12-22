@@ -1,7 +1,7 @@
 // REQ-484 live check on a built MVP App: it prices a resolved case from the value saved in Inspire and shows a per-user value-saved counter.
-// Usage: --mvp-url <the built MVP App URL> --hash <build asset, e.g. index-BWby2VSo.js> --vp desktop|laptop.
+// Usage: --mvp-url <the built MVP App URL> --hash <build asset, e.g. index-BWby2VSo.js> --vp desktop|laptop [--value-sql <saved value read by SQL>].
 // Rows: V00_asset_hash (the go/inspire App serves the build), V01_value_per_case (the chip tooltip prices one case), V02_user_counter (the chip shows the signed-in person's counter).
-import { verdictValue } from './mvpValueChecks.mjs';
+import { verdictValue, verdictValueSql } from './mvpValueChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -38,5 +38,6 @@ await row('V01_value_per_case', 'The built MVP prices one resolved case from the
   return verdictValue(meta.chip).perCase;
 });
 await row('V02_user_counter', 'The built MVP shows a per-user value-saved counter', async () => verdictValue(meta.chip || {}).counter);
+await row('V03_value_matches_sql', 'The chip prices a case at the value read by SQL (--value-sql)', async () => verdictValueSql(meta.chip || {}, a['value-sql']));
 res.meta = meta; res.save();
 await browser.close();
