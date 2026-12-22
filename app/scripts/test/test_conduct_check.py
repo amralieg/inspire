@@ -225,6 +225,12 @@ class T1118(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1118", [m(0), m(40)], m(45)), ["stallcheck missed between 00:00 and 00:40"])
         self.assertEqual(cc.run("REQ-1118", [m(0)], m(60)), ["stallcheck overdue"])
 
+class T1140(unittest.TestCase):
+    def test_refill_reply_needs_live_count_beat_and_only_top_work(self):
+        ok = {"live": 3, "target": 14, "beat_posted": True, "refill_severities": ["feature", "High"]}
+        self.assertEqual(cc.run("REQ-1140", ok), [])
+        self.assertEqual(cc.run("REQ-1140", {"live": None, "target": 14, "beat_posted": False, "refill_severities": ["Low"]}), ["reply lacks live N/14", "no beat posted", "refilled with Low work"])
+
 
 if __name__ == "__main__":
     unittest.main()

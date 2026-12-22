@@ -259,3 +259,14 @@ def stallcheck_gaps(check_times, now, every_min=10):
     return gaps
 
 CHECKS["REQ-1118"] = stallcheck_gaps
+
+def refill_reply_gaps(reply, target=14):
+    gaps = []
+    if reply.get("live") is None or reply.get("target") != target:
+        gaps.append("reply lacks live N/%d" % target)
+    if not reply.get("beat_posted"):
+        gaps.append("no beat posted")
+    gaps += ["refilled with %s work" % s for s in reply.get("refill_severities", []) if s not in ("feature", "Critical", "High")]
+    return gaps
+
+CHECKS["REQ-1140"] = refill_reply_gaps
