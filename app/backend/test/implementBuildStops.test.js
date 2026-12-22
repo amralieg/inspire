@@ -117,6 +117,45 @@ test('a share the person cannot make never blocks the build: the version builds 
   });
 });
 
+// REQ-1015: an App installed after the result table was made holds no write on it (the table belongs to an earlier App's principal). The submit used to
+// refuse with a 403 inside the launch, so no version row and no run came of it; now the person's own sign-in grants the App the write once and the build starts.
+const OTHERS_TABLE = [
+  { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'app-sp' },
+  { level: 'catalog', privilege: 'USE_CATALOG', principal: 'app-sp', mine: 'true', me: 'app-sp' },
+  { level: 'schema', privilege: 'OWNER', principal: 'data-eng', mine: 'false', me: 'app-sp' },
+  { level: 'schema', privilege: 'USE_SCHEMA', principal: 'app-sp', mine: 'true', me: 'app-sp' },
+  { level: 'table', privilege: 'OWNER', principal: 'earlier-app-sp', mine: 'false', me: 'app-sp' },
+  { level: 'table', privilege: 'SELECT', principal: 'app-sp', mine: 'true', me: 'app-sp' }];
+const WRITE_ROWS = [...OTHERS_TABLE,
+  { level: 'schema', privilege: 'MODIFY', principal: 'app-sp', mine: 'true', me: 'app-sp' },
+  { level: 'schema', privilege: 'CREATE_TABLE', principal: 'app-sp', mine: 'true', me: 'app-sp' }];
+
+test('a submit whose result table the App cannot write is granted by the person once and builds; a refused grant is the refusal, word for word (must-fail before)', async () => {
+  let granted = false;
+  const grants = [];
+  const statements = {
+    'GRANT ': (sql) => { grants.push(sql); granted = true; return { rows: [] }; },
+    '.catalogs': () => ({ rows: granted ? WRITE_ROWS : OTHERS_TABLE }),
+  };
+  await withApp({ statements, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1, 'the run starts');
+    assert.ok(made.sqlCalls.some((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement')), 'the version row is queued');
+    assert.equal(grants.length, 1);
+    assert.match(grants[0], /^GRANT USE SCHEMA, CREATE TABLE, CREATE MODEL, SELECT, MODIFY ON SCHEMA `main`\.`inspire` TO `/);
+    const grantCall = made.sqlCalls.find((c) => /^GRANT /.test(String(c.sql)));
+    assert.equal(grantCall.token, PERSON_TOKEN, 'the grant is the person\u2019s own, never the App\u2019s');
+  });
+  // must-fail: a grant the person's sign-in is refused is said as it was, and nothing is queued
+  await withApp({ statements: { 'GRANT ': () => { throw new Error('PERMISSION_DENIED: user cannot grant'); }, '.catalogs': () => ({ rows: OTHERS_TABLE }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url);
+    assert.equal(got.status, 403, JSON.stringify(got.data));
+    assert.match(got.data.error, /Your sign-in could not grant it: GRANT .*PERMISSION_DENIED: user cannot grant/);
+    assert.equal(made.jobs.length, 0);
+  });
+});
+
 test('the server counts the rows before a plan or a build, warns when there are none or it could not count, and never blocks on it', async () => {
   const scope = readinessScope({ ...SPEC, data: {} }, USE_CASE);
   assert.equal(scope.table, 'main.s.orders');
