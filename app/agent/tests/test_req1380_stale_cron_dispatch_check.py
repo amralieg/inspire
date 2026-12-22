@@ -12,6 +12,6 @@ def _run(tmp, data):
     return stale_cron_dispatch_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'coordinator': 'c90', 'owner': 'c91', 'dispatched': True}) == 1
-    assert _run(tmp, {'coordinator': 'c90', 'owner': 'c91', 'dispatched': False}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'coordinator': 'c90', 'owner': 'c91', 'dispatched': True}) == 1
+    assert _run(tmp_path, {'coordinator': 'c90', 'owner': 'c91', 'dispatched': False}) == 0

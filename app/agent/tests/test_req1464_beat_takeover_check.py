@@ -12,6 +12,6 @@ def _run(tmp, data):
     return beat_takeover_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'ack_sent': True, 'cron_live': False, 'beat_logged': False}) == 1
-    assert _run(tmp, {'ack_sent': True, 'cron_live': True, 'beat_logged': True}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'ack_sent': True, 'cron_live': False, 'beat_logged': False}) == 1
+    assert _run(tmp_path, {'ack_sent': True, 'cron_live': True, 'beat_logged': True}) == 0

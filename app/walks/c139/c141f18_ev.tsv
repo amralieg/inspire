@@ -1,10 +1,11 @@
-SKIP REQ-1356 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1357 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1370 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1371 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1379 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1380 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1381 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1445 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1446 DONE (Very Low, deferred D-G46-7)
-SKIP REQ-1464 DONE (Very Low, deferred D-G46-7)
+AUDIT REQ-1356 a=no b=no c=yes d=no
+AUDIT REQ-1357 a=no b=no c=yes d=no
+AUDIT REQ-1370 a=no b=no c=yes d=no
+AUDIT REQ-1371 a=no b=no c=yes d=no
+AUDIT REQ-1379 a=no b=no c=yes d=no
+AUDIT REQ-1380 a=no b=no c=yes d=no
+AUDIT REQ-1381 a=no b=no c=yes d=no
+AUDIT REQ-1445 a=no b=no c=yes d=no
+AUDIT REQ-1446 a=no b=no c=yes d=no
+AUDIT REQ-1464 a=no b=no c=yes d=no
+NOTE tests used a nonexistent tmp fixture (fixed to tmp_path); scripts have no product caller; rows are coordinator-session events with no product path to test

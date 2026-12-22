@@ -12,6 +12,6 @@ def _run(tmp, data):
     return governor_go_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'live': 16, 'cap': 14, 'lookup_models': ['haiku', 'sonnet'], 'eta_sent': False}) == 1
-    assert _run(tmp, {'live': 13, 'cap': 14, 'lookup_models': ['haiku'], 'eta_sent': True}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'live': 16, 'cap': 14, 'lookup_models': ['haiku', 'sonnet'], 'eta_sent': False}) == 1
+    assert _run(tmp_path, {'live': 13, 'cap': 14, 'lookup_models': ['haiku'], 'eta_sent': True}) == 0

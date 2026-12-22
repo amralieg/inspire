@@ -12,6 +12,6 @@ def _run(tmp, data):
     return rollover_owner_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'owner': 'c91', 'successor': 'c93', 'heartbeat_live': False}) == 1
-    assert _run(tmp, {'owner': 'c93', 'successor': 'c93', 'heartbeat_live': True}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'owner': 'c91', 'successor': 'c93', 'heartbeat_live': False}) == 1
+    assert _run(tmp_path, {'owner': 'c93', 'successor': 'c93', 'heartbeat_live': True}) == 0

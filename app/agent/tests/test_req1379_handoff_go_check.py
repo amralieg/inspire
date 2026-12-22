@@ -12,6 +12,6 @@ def _run(tmp, data):
     return handoff_go_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'id': 'c91', 'received': True, 'received_at': '00:20Z'}) == 1
-    assert _run(tmp, {'id': 'c91', 'received': True, 'received_at': '00:20Z', 'go_sent_at': '00:23Z'}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'id': 'c91', 'received': True, 'received_at': '00:20Z'}) == 1
+    assert _run(tmp_path, {'id': 'c91', 'received': True, 'received_at': '00:20Z', 'go_sent_at': '00:23Z'}) == 0

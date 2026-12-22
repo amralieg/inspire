@@ -12,6 +12,6 @@ def _run(tmp, data):
     return refill_sweep_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'at': '23:58Z', 'live': 12, 'target': 14, 'dispatched': False}) == 1
-    assert _run(tmp, {'at': '23:58Z', 'live': 14, 'target': 14, 'dispatched': False}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'at': '23:58Z', 'live': 12, 'target': 14, 'dispatched': False}) == 1
+    assert _run(tmp_path, {'at': '23:58Z', 'live': 14, 'target': 14, 'dispatched': False}) == 0

@@ -12,6 +12,6 @@ def _run(tmp, data):
     return waiting_close_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'session': 's', 'closed': True, 'next_dispatched': False}) == 1
-    assert _run(tmp, {'session': 's', 'closed': True, 'next_dispatched': True}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'session': 's', 'closed': True, 'next_dispatched': False}) == 1
+    assert _run(tmp_path, {'session': 's', 'closed': True, 'next_dispatched': True}) == 0

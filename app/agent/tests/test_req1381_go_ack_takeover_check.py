@@ -12,6 +12,6 @@ def _run(tmp, data):
     return go_ack_takeover_check.main([str(p)])
 
 
-def test_violation_flagged_and_clean_input_kept(tmp):
-    assert _run(tmp, {'ack_sent': False, 'took_over': ['builders']}) == 1
-    assert _run(tmp, {'ack_sent': True, 'took_over': ['builders', 'watchers', 'heartbeat', 'refill']}) == 0
+def test_violation_flagged_and_clean_input_kept(tmp_path):
+    assert _run(tmp_path, {'ack_sent': False, 'took_over': ['builders']}) == 1
+    assert _run(tmp_path, {'ack_sent': True, 'took_over': ['builders', 'watchers', 'heartbeat', 'refill']}) == 0
