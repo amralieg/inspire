@@ -1,0 +1,12 @@
+REQ-1477	CODED	c466edc32	app/agent/agent/inspire_lib.py:23228	the implement loop stops resubmitting a preview that failed on the unread-settings guard on an unchanged notebook
+REQ-1478	CODED	9fed84970	app/backend/lib/inspireJobParams.js:302	a run with no business name is refused with a 400 before any job starts
+REQ-1479	CODED	d5a37b422	app/scripts/live_walk/owned_cleanup.py:64	a walk or install deletes the scratch App it created in a finally path even when it fails
+REQ-1481	CODED	a76c901cd	app/agent/agent/inspire_lib.py:23284	a notebook without a valid AI_CATEGORIES is refused before any run and sent back to Genie
+REQ-1482	CODED	a477a6acf	app/backend/implementRoutes.js:2694	Run refuses a saved one-model Grouping with the save reason before a notebook starts
+REQ-1483	CODED	a06feaa7c	app/agent/agent/app_shell/result_history.txt:4612	inspire_record_denominator(key, None) records unknown and returns instead of float(None) TypeError
+REQ-1484	CODED	69a66e7d8	app/agent/agent/inspire_lib.py:34872	run plan validator accepts the typed business name as domain and no tables for a Match plan
+REQ-1485	CODED	bde68a8c5	app/agent/agent/inspire_lib.py:22636	createDataFrame without a schema is sent back; an unparseable cell is never submitted
+REQ-1531	CODED	2a43ce410	app/backend/lib/implementControl.js:291	an unknown or failed owner lookup is no longer counted as a foreign principal
+REQ-1532	CODED	9797a566e	app/inspire_discover.ipynb:21	thin notebooks re-pinned to the shipped inspire_lib sha256 (guard test_req1532_thin_pin.py)
+REQ-1533	CODED	62867b894	app/backend/server.js:2787	a picked table outside the run scope is refused per session scope instead of a blanket 403 on shared runs; fix f0e77aa1f merges this
+REQ-1534	CODED	8f6eb8165	app/scripts/live_walk/walk_teardown.py:122	one Created registry; CI gate and walks cancel and delete what they created in a finally
