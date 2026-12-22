@@ -14,7 +14,7 @@ import { storyFrom, storyTexts } from './docgen/storyParts.js';
 import { trackingIdOf } from './useCaseFields.js';
 import { localizeMoneyIn, moneyText } from './valueWizard.js';
 import { summaryOf } from './docgen/docModel.js';
-import { layoutOf, orderedColumns } from './docgen/docOptions.js';
+import { clampVibe, layoutOf, orderedColumns } from './docgen/docOptions.js';
 import { labelTexts, labelsFrom } from './docgen/docLabels.js';
 
 const toBytes = async (v) => (v instanceof Blob ? new Uint8Array(await v.arrayBuffer()) : v instanceof ArrayBuffer ? new Uint8Array(v) : v);
@@ -66,7 +66,7 @@ export const textsToTranslate = (useCases, values, summary = [], businessName = 
 const storyOnly = (texts) => Object.fromEntries(Object.entries(texts).filter(([k]) => k.startsWith('story|') || k.startsWith('summary|')));
 
 // C28 (REQ-572): the person's wording guide and logo, read from the options and handed to every document kind and every LLM call.
-export const docContext = (options = {}) => ({ vibe: String(options.vibe ?? '').trim(), logo: options.logo || null });
+export const docContext = (options = {}) => ({ vibe: clampVibe(options.vibe), logo: options.logo || null });
 
 // The logo drawn to PNG bytes for Word (which takes no SVG); null when it cannot be drawn.
 export async function logoPng(logo) {

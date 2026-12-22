@@ -24,6 +24,8 @@ export const VIBE_EXAMPLES = [
   'Warm and confident, short sentences, always say what to do next.',
   'Sober and precise for a risk committee: state the assumptions behind each number.',
 ];
+export const VIBE_MAX_CHARS = 1000;
+export const clampVibe = (text) => String(text ?? '').trim().slice(0, VIBE_MAX_CHARS);
 export const LOGO_TYPES = ['image/png', 'image/svg+xml', 'image/jpeg'];
 export const LOGO_MAX_BYTES = 512 * 1024;
 // The type of a picked file: the browser's own, or (when it gives none) the one its extension names.

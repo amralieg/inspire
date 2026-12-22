@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BarChart3, BookOpen, Calculator, Check, ClipboardList, File, FileSpreadsheet, FileText, Files, Globe, Image as ImageIcon, LayoutTemplate, Layers, LayoutGrid, Lightbulb, ListChecks, MessageCircleQuestion, Moon, Plus, Presentation, RectangleHorizontal, RectangleVertical, ShieldAlert, Sparkles, Star, Sun, Target, TrendingUp, Upload, X } from 'lucide-react';
-import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
+import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES, VIBE_MAX_CHARS } from '../lib/docgen/docOptions.js';
 import Recommended from './Recommended';
 import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
@@ -279,7 +279,7 @@ export function VibePage({ options, set }) {
     <div className="space-y-4" data-docs-vibe="">
       <div className="space-y-2">
         <label htmlFor="docs-vibe-text" className="block text-sm font-bold text-text-primary">Tell the documents how to sound</label>
-        <textarea dir="auto" id="docs-vibe-text" data-docs-vibe-text="" rows={4} maxLength={1000} value={options.vibe || ''} onChange={(e) => set({ vibe: e.target.value })}
+        <textarea dir="auto" id="docs-vibe-text" data-docs-vibe-text="" rows={4} maxLength={VIBE_MAX_CHARS} value={options.vibe || ''} onChange={(e) => set({ vibe: e.target.value })}
           placeholder="For example: board-level tone, lead with value, keep each page to one idea." className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
         <p className="text-xs text-text-secondary">Optional. Your words guide the wording of the documents. Click an example to use it.</p>
         <div className="flex flex-wrap gap-2">
