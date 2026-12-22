@@ -100,7 +100,7 @@ import {
   nameOfUseCase,
 } from '../lib/useCaseFields';
 import { runOutcomeOf } from '../lib/runOutcome';
-import { runCountsOf, matchWaiting } from '../lib/runCounts';
+import { runCountsOf, matchWaiting, valuedNowOf } from '../lib/runCounts';
 import { readMatch } from '../lib/matchClient';
 import { liveCountText } from '../lib/liveUseCases';
 import { saveBlob } from '../lib/download';
@@ -1297,11 +1297,10 @@ export default function ResultsPage({
     setSelectedSessionId(null);
     setIsProgressive(false);
   };
-  const valuedStatuses = ['calculated', 'estimated', 'measured'];
   // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
   const listCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
     // REQ-1552: the header counts a use case the running value run has finished at once; the server totals refetch behind it, so the box never trails the bar.
-    valued: (uc) => runDoneIds.has(String(trackingIdOf(uc))) || valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+    valued: valuedNowOf(runDoneIds, valueTotals, trackingIdOf) });
   const qualityBarCounts = serverFigures && serverFigures.meets != null ? { ...listCounts, useCases: serverFigures.total, found: serverFigures.total, meets: serverFigures.meets,
     below: serverFigures.below, notWorkedOut: Math.max(0, serverFigures.total - listCounts.valued) } : listCounts;
   const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
