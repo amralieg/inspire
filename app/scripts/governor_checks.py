@@ -40,6 +40,11 @@ def stopped_builders(before, after):
     return [r["path"] for r in before if r.get("live") and r["path"] not in live]
 
 
+def red_decision(branch_reds, dev_reds):
+    new = sorted(set(branch_reds) - set(dev_reds))
+    return {"action": "quote" if new else "merge", "quote": new}
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
