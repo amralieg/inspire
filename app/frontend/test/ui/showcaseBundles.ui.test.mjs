@@ -310,6 +310,22 @@ for (const name of FILES) {
   }
 }
 
+test('a settle on a page with no read in flight returns at once, not after the full quiet window (C83 replay speed)', async () => {
+  const ui = await openDemoApp(SHOWCASE_DIR);
+  try {
+    const settle = apiWatch(ui.page);
+    await openShowcase(ui.page);
+    await cardsOf(ui.page).first().waitFor({ timeout: 60000 });
+    await settle();
+    const started = Date.now();
+    for (let i = 0; i < 5; i += 1) await settle();
+    const idle = (Date.now() - started) / 5;
+    assert.ok(idle < 200, `an idle settle takes ${idle} ms, under 200 ms`);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('with more than one demo, the demo bar lists them and switches to the use cases of the one picked, and back', async () => {
   const ui = await openDemoApp(SHOWCASE_DIR);
   const { page } = ui;
