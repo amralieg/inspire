@@ -300,6 +300,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
             runs.append({"suite": suite, "profile": prof, "args": args, "run_id": submit(args, apis[prof], created=created), "res": None, "retries": 0, "seen": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "args": args, "run_id": None, "res": "submit failed: %s" % e, "retries": 0, "seen": None})
+    out("GO-ACK sha=%s runs=%d" % (sha[:8], len(runs)))
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
         for r in runs:
