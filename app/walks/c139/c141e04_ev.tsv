@@ -182,3 +182,15 @@ REQ-0951	CODED	39ad16dc3	app/scripts/coord_conduct_check.py:135	Check flags miss
 REQ-1017	CODED	39ad16dc3	app/scripts/coord_conduct_check.py:138	Check flags merge past deadline unmerged, or merged without ls-remote
 D-1925	CODED	bfe06e0bd	backend/lib/permissions.js:57	One readStatements derivation shared; mode only changes principal
 D-1935	CODED	bfe06e0bd	backend/lib/implementNeeds.js:18	One IMPLEMENT_SOURCE_NEEDS shared; compare test auto_round2_f2_test.py
+REQ-1169	CODED	1628320aa	app/scripts/live_walk/tablesGuard.mjs:6	W03 title now counts tables really picked; two walks use it
+REQ-1322	CODED	985241219	app/scripts/coord_conduct_check.py:132	Check flags waiting relay missing run id, branch or SHA
+REQ-1227	BLOCKED-RUN	none	.github/workflows/ci.yml:85	120s limit lives only in workflow flags; editing workflows forbidden
+REQ-139	ALREADY-IMPLEMENTED	2bd47993e	app/backend/test/firstRunMessages.test.js:1	no new gap found; friendly empty state exists with test
+REQ-165	ALREADY-IMPLEMENTED	92102f4c2	app/frontend/src/lib/qualityBarWording.js:6	one wording helper exists; no new gap found
+REQ-168	ALREADY-IMPLEMENTED	none	app/frontend/test/ui/pageTitleLayout.test.mjs:1	title layout fix and test exist; no new gap found
+REQ-212	ALREADY-IMPLEMENTED	none	app/backend/lib/inspireImplement.js:1	no new gap found in answer note wording
+REQ-222	ALREADY-IMPLEMENTED	fcbe1a93e	app/agent/tests/unit/v146_lakebase_build_test.py:1058	product refuses before connecting; test stubbed; no new gap
+REQ-296	ALREADY-IMPLEMENTED	705b4350a	app/backend/lib/inspireImplement.js:4184	opensAppSentence names people in group; no new gap
+REQ-322	ALREADY-IMPLEMENTED	none	app/frontend/src/pages/implementWizard.js:524	Genie Agent pre-tick reason shown; no new gap found
+REQ-390	ALREADY-IMPLEMENTED	1985350c7	app/frontend/src/pages/LaunchPage.jsx:1254	restored profile name shown in picker; no new gap
+REQ-401	ALREADY-IMPLEMENTED	2315b58b0	app/agent/agent/app_shell/web/test/data.test.mjs:832	markdown table renders as table; behaviour test exists
