@@ -27,6 +27,11 @@ def beat_content(beat):
     return problems
 
 
+@beat_check
+def done_reports(beat):
+    return [f"DONE report {r.get('sha') or '?'} has no {k}" for r in beat.get("done_reports") or [] for k in ("sha", "merged", "walk") if not r.get(k)]
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
