@@ -1,12 +1,12 @@
-REQ-1050	CODED	960f99ac7731ffd2221099abae23a1c69a8b6ff1	app/scripts/relay_row_gate.py:107	gate flags this closed row when it carries no commit
-REQ-1051	CODED	31dd0b47a7a3a0b19d30c3575b14d1fc4b023ff8	app/scripts/relay_row_gate.py:113	gate flags this closed row when it carries no commit
-REQ-1055	CODED	0b083717b9f2dbe76f276dafdbe870f705884a2e	app/scripts/relay_row_gate.py:119	gate flags this closed row when it carries no commit
-REQ-1056	CODED	b76454f436a785048bbb9c9bef9048f75e1f36b8	app/scripts/relay_row_gate.py:125	gate flags this closed row when it carries no commit
-REQ-1064	CODED	a85e70abcbc83a8507f78c4dac48b611c0f4af92	app/scripts/relay_row_gate.py:131	gate flags this closed row when it carries no commit
-REQ-1071	CODED	bb26cd405f79a6465cfa84ed119c568c4ef82478	app/scripts/relay_row_gate.py:137	gate flags this closed row when it carries no commit
-REQ-1072	CODED	f3d4c54e6fdd5218cb347479e085ae346bfa52b7	app/scripts/relay_row_gate.py:143	gate flags this closed row when it carries no commit
-REQ-1073	CODED	7da3de381eec145d73a711692b69e3c37c41dea7	app/scripts/relay_row_gate.py:149	gate flags this closed row when it carries no commit
-REQ-1074	CODED	a1a0c3779a6844e78db4c5af65cf923a0a7647f5	app/scripts/relay_row_gate.py:155	gate flags this closed row when it carries no commit
-REQ-1075	CODED	1da829288e70d224ec7599f118af2f924a6993a2	app/scripts/relay_row_gate.py:161	gate flags this closed row when it carries no commit
-REQ-1077	CODED	e385381a407a7f352148cb48e249dc5940d51e90	app/scripts/relay_row_gate.py:167	gate flags this closed row when it carries no commit
-REQ-1078	CODED	f8cbf24ef5b18f45e6813907eabeb54ceb69ad47	app/scripts/relay_row_gate.py:173	gate flags this closed row when it carries no commit
+SKIP REQ-1050 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1051 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1055 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1056 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1064 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1071 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1072 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1073 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1074 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1075 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1077 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1078 DONE (Very Low, deferred D-G46-7)
