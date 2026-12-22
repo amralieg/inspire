@@ -34,7 +34,7 @@ import { recordName, recordSentenceName,
   missingSince, NOT_IN_RUN, notInRunText, overdueFirst, pageText, recordCurrency, recordKeyOf, recordRef, recordView, recordsText, savingText, savingView, statusClass,
   actionPhrase, recordHeading, goalLine,
   statusLabel, actError, withoutWindow, NO_AS_OF, listAsOf, WAKE_WORD, WAKE_ASK, WOKE, snoozeOf,
-  isStaleRecord, closedText, closedBatchOf, undoBatchOf, undoWordOf, rowChoiceId, UNDO_CLOSE, isClosed, skippedText, READ_ONLY, READ_ONLY_KEPT, READ_ONLY_THEIRS,
+  isStaleRecord, closesAfterSave, closedText, closedBatchOf, undoBatchOf, undoWordOf, rowChoiceId, UNDO_CLOSE, isClosed, skippedText, READ_ONLY, READ_ONLY_KEPT, READ_ONLY_THEIRS,
   CLOSED_PICK, ACCEPTED, UNDO_ACCEPT, UNDO_ACCEPT_ASK, UNACCEPTED, IN_PROGRESS, suggestionOf, acceptable, uncheckedWhy, watchBreakdown, acceptedText, quietList, claimTarget, claimText, pageDecides, recordLine, recordDetails, choiceValues, rowChoice,
   REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID, patchesOf, patchRows,
 } from './records.js';
@@ -217,13 +217,14 @@ function AskFirst({ word, ask, name, write, run, ...rest }) {
   );
 }
 
-function ActionPanel({ action, owners, pageId, reason, owner, closing, unit, kind }) {
+function ActionPanel({ action, owners, pageId, reason, owner, closing, unit, kind, current, onDone }) {
   const { form, setForm, saving } = action;
   const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
   const problem = actionProblem(form, unit, kind);
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    action.save(form, SAVED, SAVE_WRITE);
+    const saved = await action.save(form, SAVED, SAVE_WRITE);
+    if (closesAfterSave(current, form, saved)) onDone();
   };
   return (
     <section className="sec dr-form" aria-label="Action">
@@ -492,7 +493,7 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
                 </div>
               </section>
             )}
-            {acting && !readOnly && <ActionPanel action={action} owners={owners} pageId={pageId} reason={reason} owner={ownerInput} closing={closing} unit={unit} kind={kind} />}
+            {acting && !readOnly && <ActionPanel action={action} owners={owners} pageId={pageId} reason={reason} owner={ownerInput} closing={closing} unit={unit} kind={kind} current={current} onDone={onClose} />}
             {genieOn(app, pageId) && <AskAbout meta={meta} onAsk={ask} busy={genieBusy} />}
             {details.length > 0 && (
               <section className="sec" aria-label="Details">
