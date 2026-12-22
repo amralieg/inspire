@@ -140,3 +140,15 @@ REQ-504	CODED	504ba75d31c6d29a6a62395678134551a86b1260	app/frontend/src/lib/resu
 REQ-505	CODED	fcb2c24d42c067de18c90c24bf3c25de7372cc5c	app/frontend/src/lib/valueFooter.js:6	run red box reads the totals entry holding an amount
 REQ-507	CODED	45181923d0e21264f2da9e4b8653034cacfcd587	app/frontend/src/lib/macroData.js:35	public series charted once per period, no forecast overlap
 REQ-510	CODED	a426c74e1637ab0f58f3f257a6160dd5e424a219	app/frontend/src/components/ui/MoreMenu.jsx:29	More menu hides empty, duplicate, hidden actions
+REQ-669	CODED	2d279fd05d238044d3428bd72750e384d44c17dd	app/frontend/src/lib/implementWizard.js:3106	sample copy notice says why tables are copied, wired in wizard
+REQ-670	CODED	fd7a84f1d0c9ede8c1d5cfd89d77889a7b677ca2	app/frontend/src/lib/implementWizard.js:999	filters fold shows only when filters sit on source tables
+REQ-753	CODED	a0a12cbf99ff82e8e3161ca431de2a5103bdd717	app/backend/lib/valueCasePlan.js:79	plan ticks the use case's named kind when model ticked none
+REQ-763	CODED	268843719bd60c300981fcf659d963532fb1a593	app/frontend/src/lib/matchReport.js:22	use case typed twice is listed once before matching
+REQ-764	CODED	4fdae7e9775d7c3248b6c2c0fe44dfc645610d86	app/frontend/src/lib/matchTiles.js:24	monitor tile follows report verdict; tiles sort green, blue, yellow, red
+REQ-765	CODED	d33014568131a16b6dc198e831cc61efb437b5e5	app/frontend/src/lib/matchReport.js:138	results list every passed use case, waiting ones as pending rows
+REQ-769	CODED	7d500455a705b5406afb5acf7f4d4675fc37e9c6	app/backend/lib/valueCasePlan.js:116	plan prompt gives record count and data kinds, asks for formula
+REQ-771	CODED	3b79b9869e500068800ca5686def0277209e3d63	app/frontend/src/lib/manualValue.js:1	manual value refused when negative or missing who or why
+REQ-772	CODED	e4036cdb24435120dfba2038765b0a1a173ab7f6	app/frontend/src/lib/formulaBoxes.js:20	unreached formula box names real next step, never step 0
+REQ-773	CODED	6b668f407442058c3781b77df23dc95e31123767	app/frontend/src/lib/formulaBoxes.js:31	market box lists each ticked factor with its own amount
+REQ-774	CODED	dfd983496b6be53f1eaf13da2ab77413e9b7e37a	app/frontend/src/lib/macroData.js:19	five public sources always listed, unreported ones shown not enabled
+REQ-776	CODED	0b38cc069a488681693267f7e713c3e2b1ecd987	app/frontend/src/lib/askControl.js:5	every ask keeps its slider, data-read figures included
