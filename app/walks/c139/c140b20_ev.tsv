@@ -10,3 +10,15 @@ REQ-531	CODED	0e9fab44b	app/agent/agent/app_shell/server/shell_core.py:1347	popu
 REQ-594h	CODED	5aee5516a	app/frontend/src/lib/valueBulk.js:105	bulk save sends source defaults when no model planned the values
 REQ-595b	CODED	3cf2a58aa	app/frontend/src/lib/reviewFigures.js:255	only live MVPs count as built, failed builds are counted apart
 REQ-0821	BLOCKED-RUN	d2d69d9d2	app/scripts/live_walk/journey.mjs:148	needs a live run re-measuring time to first use case; this line is the timing probe
+REQ-103	CODED	52ed3cff9	app/backend/lib/valueTotals.js:213	withFx unifies every money figure into one chosen currency using today's rates, else the saved averages
+REQ-108	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:52	needs a fresh Discover, a built top use case and a loaded MVP App on a scratch workspace; this is the code that stamps the Inspire tags it checks
+REQ-115	CODED	e80ada8d6	app/installer/inspire_setup.py:894	the installer stamps its own manifest tag into the App as RELEASE_TAG
+REQ-117	CODED	e80ada8d6	app/installer/inspire_setup.py:836	the installer takes the release tag from its own manifest so downloads stay on its own release
+REQ-119	CODED	15352cfd3	app/frontend/src/lib/implementWizard.js:1453	groupLabelOf builds the use case label from the picked filter values; the Data Filters panel is app/frontend/src/components/DataFilters.jsx
+REQ-121	BLOCKED-AMR	-	app/backend/test/fx116NoAgentDocuments.test.js:1	owner decision: REQ-503 moved document making to the Strategy Docs wizard and removed 09_generation_options, so a default strategy PDF on every Discover run no longer exists; confirm the ask is closed or restore it
+REQ-125	CODED	5023844ca	app/frontend/src/components/DataFilters.jsx:429	loadGroups reads a categorical column's distinct values as tick boxes for Row Groups
+REQ-127	BLOCKED-AMR	3d41a1359	app/backend/server.js:547	owner decision: Amr rejected per-person jobs and kept service principal grants; tokenFor returns the App principal token, so run-as-person was dropped; confirm the ask stays closed
+REQ-131	CODED	e80ada8d6	app/backend/lib/permissionError.js:50	the required GRANT statements are built for the Permission Required dialog, which copies them
+REQ-132	CODED	44e1a77bc	app/installer/inspire_setup.py:1511	the installer's third setting: consent line and one read GRANT per picked catalog
+REQ-134	BLOCKED-AMR	-	app/installer/inspire_setup.py:1511	owner decision: the two-releases ask is an open release-process request (rc.1 was cut instead); its parts are covered by REQ-119, REQ-121 and REQ-132; confirm it is closed
+REQ-135	BLOCKED-AMR	-	app/backend/test/fx116NoAgentDocuments.test.js:1	owner decision: PDF and Excel by default per Discover run was replaced by the Strategy Docs wizard (REQ-503); confirm the ask is closed or restore it
