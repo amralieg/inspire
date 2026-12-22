@@ -122,3 +122,15 @@ REQ-1242	CODED	10ee1f24c	app/scripts/coord_conduct_check.py:35	Check flags live 
 REQ-1244	CODED	ab1d1ef36	app/scripts/coord_conduct_check.py:38	Check flags done walks naming no build or dev status
 REQ-1245	CODED	5ddcbbde6	app/scripts/coord_conduct_check.py:42	Check flags idle open builders and unfilled slots
 REQ-1250	CODED	2fe61926b	app/scripts/coord_conduct_check.py:47	Check flags merges lacking Opus review or green CI
+REQ-0980	CODED	b4c30db26	app/scripts/coord_conduct_check.py:50	Check flags a rollover received with no GO sent
+REQ-0982	CODED	976515aef	app/scripts/coord_conduct_check.py:55	Check flags rollover missing HEARTBEAT or SELFWAKE crons
+REQ-0985	CODED	eddaa8a07	app/scripts/coord_conduct_check.py:58	Check flags a rolled-over coordinator left open
+REQ-0987	CODED	fb966ee8c	app/scripts/coord_conduct_check.py:61	Check flags sweeps ignoring done, blocked or stalled builders
+REQ-0988	CODED	e9ec5ac5a	app/scripts/coord_conduct_check.py:64	Check flags any paused sweep cron
+REQ-0989	CODED	2f94ccd3b	app/scripts/coord_conduct_check.py:67	Check flags sweeps not run by a Haiku scout
+REQ-0990	CODED	c2851d95c	app/scripts/coord_conduct_check.py:70	Check flags due walk posts lacking run id and cost
+REQ-0992	CODED	92c789420	app/scripts/coord_conduct_check.py:74	Check flags live builders above the cap
+REQ-0993	CODED	776cca884	app/scripts/coord_conduct_check.py:76	Check flags ticks without exactly one sweep
+REQ-0994	CODED	f8d3986e4	app/scripts/coord_conduct_check.py:79	Check flags granted asks not marked done
+REQ-0996	CODED	eb097e95d	app/scripts/coord_conduct_check.py:82	Check flags done asks still in amr-asks script
+REQ-0997	CODED	8d8bd90e4	app/scripts/coord_conduct_check.py:85	Check flags brief steps parked for Amr to run
