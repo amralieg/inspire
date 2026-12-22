@@ -141,7 +141,7 @@ REQ-0815	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_condu
 REQ-0818	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:63	check flags builder DONE without sha
 REQ-0843	CODED	90ec8d131b666ca66d001397a55f4c9410c749e7	app/backend/server.js:2019	SHOW SCHEMAS uses remaining deadline, not fresh budget
 REQ-0853	CODED	597f571243bac315846b14db95697acbad3ecea0	app/scripts/ledger_conduct_check.py:67	check flags conditional merge without new count
-REQ-293	CODED	cd75b43c2812959ed91ed8affc48b9e7805a080f	app/agent/agent/inspire_lib.py:22596	peer grouping never proposes identifier-like key columns
+REQ-293	CODED	cd75b43c2812959ed91ed8affc48b9e7805a080f	app/agent/agent/inspire_lib.py:22595	peer grouping never proposes identifier-like key columns
 REQ-298	CODED	2691e4e41fc8a48976302b5e0a2d3a42cf684137	app/scripts/notebook_budget.py:8	notebook size guard flags thin headroom under cap
 REQ-307	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
 REQ-308	CODED	4096b4b603af7479cce2ac2887ff075bf63bc911	app/scripts/ledger_conduct_check.py:71	check flags suite-failure report lacking fix or supersession
