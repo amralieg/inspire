@@ -152,6 +152,16 @@ def gated_followups(data):
             if r.get("gates_followup") and not r.get("watcher")]
 
 
+@rule("handoff_counts")
+def handoff_counts(data):
+    out = []
+    if data["received"] != data["sent"]:
+        out.append(f"handoff-counts-differ sent={data['sent']} received={data['received']}")
+    if not data.get("go_sent"):
+        out.append("handoff-no-go")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

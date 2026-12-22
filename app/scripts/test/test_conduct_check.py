@@ -175,3 +175,11 @@ class Gated(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["gated"]({"runs": [{"id": "r1", "gates_followup": True, "watcher": "w"}, {"id": "r2"}]}), [])
+
+
+class HandoffCounts(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["handoff_counts"]({"sent": {"builders": 11}, "received": {"builders": 10}}), ["handoff-counts-differ sent={'builders': 11} received={'builders': 10}", "handoff-no-go"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["handoff_counts"]({"sent": {"builders": 11}, "received": {"builders": 11}, "go_sent": True}), [])
