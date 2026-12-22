@@ -44,3 +44,8 @@ def _sweep_model(s):
 @check("REQ-0949")
 def _never_paused(s):
     return C.pause_problem(s["state_text"]) if "state_text" in s else []
+
+
+@check("REQ-0950")
+def _stalls_acted(s):
+    return [f"{n} stalled and was not acted on" for n in C.sweep_unacted_stalls(s["stalled"], s.get("acted", []))] if "stalled" in s else []
