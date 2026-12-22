@@ -57,3 +57,5 @@ REQ-1403	CODED	2057d90b7	app/scripts/grant_walk_identity.py:14	the plan grants t
 REQ-1432	CODED	2057d90b7	app/scripts/grant_walk_identity.py:14	grant_plan prints one GRANT per catalog covering every privilege the walk needs, so the Discover walk principal is no longer left without a grant; guarded by test_req1432_walk_grant_plan.py
 REQ-1434	CODED	987405cd1	app/scripts/live_walk/submit_walk.py:8	the walk job task is submitted with max_retries 0, so a platform task retry no longer re-runs the walk script's start POSTs and loops the resubmit
 REQ-1437	CODED	9afe45a15	app/backend/server.js:2934	sessionHidden rethrows only when the failure is not a missing-table error, so a fresh database with no __inspire_session table answers 200 with an empty scope instead of 500; guarded by c92MissingTable500.test.js
+D-180A	BLOCKED-RUN	4c02f88a10e7	app/agent/agent/inspire_lib.py:53963	code and tests exist (rc2_metric_view_tables_test.py); only the live walk is left
+D-147	CODED	194dc7f97	app/agent/agent/app_shell/server/shell_core.py:4792	zero_state returns None on monitor_triage, so every record stays listed
