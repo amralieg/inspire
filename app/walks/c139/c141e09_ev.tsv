@@ -1,6 +1,6 @@
-REQ-1424	BLOCKED-RUN	-	app/scripts/offline-walk.mjs:1	Harness-only cherry-pick log; walkpick.mjs absent here, nothing to code; proves W03 table pick
-REQ-1426	BLOCKED-RUN	-	app/scripts/premerge-check.sh:1	Row records a past merge commit 22b3898d0; no code change satisfies it
-REQ-1427	BLOCKED-RUN	-	app/agent/tests/test_req1427_formula_and_decimal_failures.py:1	Already DONE with fix and test; governor reporting ask, no code remains
-REQ-1430	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:21	Failing npm step not named in row; no failure log to fix; run proves it
-REQ-1433	BLOCKED-RUN	-	app/scripts/live_walk:1	Row is a finished walk result; no code change can satisfy it
-REQ-1435	BLOCKED-RUN	-	app/scripts/live_walk:1	Row waits on Discover runs ending; rerun of walk only, no code
+REQ-0987	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1308	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
+REQ-0988	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1309	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
+REQ-0989	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1310	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
+REQ-0990	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1311	Governor reporting deadline for a walk; no product behaviour to code
+REQ-0992	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1313	Scheduling deadline and builder cap for a walk; no code satisfies it
+REQ-0993	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1314	Coordinator sweep chore, no repo code mentions SELFWAKE; already DONE
