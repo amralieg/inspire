@@ -1,6 +1,6 @@
-REQ-464	CODED	4a9236709c3eef53259109fde4b666ea2e7084b0	app/frontend/src/components/ValueBox.jsx:98	no-data and read-only value boxes now glow while bulk run calculates
-REQ-472	CODED	d5786c1bbd1de3e68e85d9e6e872d939150a97da	app/frontend/src/lib/valueLabels.js:31	dialog title never ends in a dangling for
-REQ-473	CODED	a657615e4ffc35c04506206a4e704a77fffdd1f5	app/backend/lib/valueShape2.js:8	value computed over all records, ignoring saved excluded groups
-REQ-474	CODED	9c4a5482636ed60e609297c6e0ed79189b0d51ce	app/frontend/src/lib/valueWizard.js:202	zero likely value shows no AI likely line
-REQ-475	CODED	940788e26fb214fdd93048bdfa27b87f888848cc	app/frontend/src/lib/valueWizard.js:17	no-model notice names drivers the fallback turned on
-REQ-786	CODED	1cdcac6da4cbc35a2e57405da4c1539d66fc0a51	app/backend/lib/scopeClassify.js:155	100-table rule counts all catalogs, even in follow-ups
+REQ-0959	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1280	coordinator builder-count rule; no product code can satisfy; proved by session census
+REQ-0962	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1283	coordinator reporting deadline; no product code exists; proved by heartbeat log
+REQ-0963	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1284	coordinator builder sweep action; no product code; proved by sweep run
+REQ-0964	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1285	coordinator builder sweep action; no product code; proved by sweep run
+REQ-0965	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1286	coordinator builder sweep action; no product code; proved by sweep run
+REQ-0968	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1289	coordinator status deadline for REQ-425; no product code; proved by status report
