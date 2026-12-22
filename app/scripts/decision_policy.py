@@ -19,3 +19,7 @@ def patch_steps(version):
 
 def parked(req, freeze_active, parked_with=("REQ-209",)):
     return bool(freeze_active) and req in parked_with
+
+
+def ai_function(probe_ok):
+    return "beta" if probe_ok else "ai_query"
