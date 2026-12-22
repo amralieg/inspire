@@ -1,12 +1,12 @@
-REQ-1229	CODED	b4552de1f	app/agent/agent/app_shell/server/shell_core.py:3233	viewer_gate falls back to the listed sources when no page names one and the App reads SQL (C82-MVPAPP-403)
-REQ-1218	CODED	62867b894	app/backend/server.js:2918	a failed session scope read throws instead of reading as an empty scope (C75-VALUETOTALS-403)
-REQ-1200	CODED	bfe06e0bd	app/backend/lib/implementNeeds.js:13	the ABAC policy read needs READ METADATA on the table
-REQ-1201	CODED	bfe06e0bd	app/backend/lib/implementNeeds.js:16	ALL PRIVILEGES does not satisfy READ METADATA
-REQ-1234	OPEN	-	-	walked-DONE row; the Discover wizard Next fix source was not located in this pass; locate with git log -S on the Classify tree step before tagging
-REQ-1179	OPEN	-	-	walked-DONE row; the Documents list source for generated infographic files was not located in this pass
-REQ-1198	OPEN	-	-	walked-DONE row; the picker-timeout fix source was not located in this pass
-REQ-1181	BLOCKED-RUN	-	-	wizard exploration walk at both viewports on an installed build; no source file:line named, so it stays unproven
-REQ-1180	BLOCKED-RUN	-	-	duplicate of REQ-634; needs a signed-in browser dashboard walk; no file:line verified
-REQ-1189	BLOCKED-RUN	-	-	duplicate of REQ-634; needs a signed-in browser walk; no file:line verified
-REQ-1209	BLOCKED-RUN	-	-	duplicate of REQ-1217; journey start walk on an installed build; no file:line verified
-REQ-1279	BLOCKED-RUN	-	-	Permission Required and lakebase 403 repro needs a live run; no file:line verified
+REQ-414	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:11459	kind table with Root-Cause Agent and Lookalike Matching; SHA is the blame commit and may be a bulk merge
+REQ-415	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:75129	probe_ai_functions probes the Beta AI functions; same blame caveat
+REQ-420	CODED	5023844ca	app/backend/lib/installerDataCatalogs.js:5	installerDataCatalogs reads INSPIRE_DATA_CATALOGS; whether the UI reflects a changed pick was not checked
+REQ-422	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:1299	stop message when Unity Gateway enforcement disables pay-per-token endpoints; same blame caveat
+D-MATRIX-1A	OPEN	-	-	the shared fixture of model-access setups was not located in this pass; test files app/installer/test/test_model_access_worlds.py and app/backend/test/modelSelfCheck.test.js exist but no source line was checked against the ask
+REQ-423	OPEN	-	-	same as D-MATRIX-1A; source line not verified
+D-INSTALL-2A	OPEN	-	-	the installer live chat call as the service principal was not located in app/installer/inspire_setup.py in this pass
+REQ-424	OPEN	-	-	same as D-INSTALL-2A; not located
+REQ-427	OPEN	-	-	the per use case App, Dashboard, Lakebase yes/no and DBU columns were not located
+REQ-432	OPEN	-	-	the card value line (verb, number (estimated), per year) source was not located in app/frontend; only app/agent/agent/app_shell/server/shell_sql.py:6730 mentions (estimated)
+REQ-434	CODED	36f6ac706	app/backend/lib/valueDisclaimer.json:2	the value disclaimer text; it says validate with the business value team; its use on the card was not checked
+REQ-435	OPEN	-	-	the editable calculate-value box source was not located
