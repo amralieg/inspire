@@ -1,6 +1,6 @@
-REQ-1116	CODED	158bec480	app/installer/inspire_setup.py:1876	installer prints exact GRANT for each unread source privilege
-REQ-136	CODED	5c795a24b	app/scripts/secret_scan.py:18	secret scan flags absolute home paths holding a person name
-REQ-1530	CODED	b88ca20c0	app/scripts/ci_proof_gate.py:35	gate flags CI-only closes while dev CI has no green run
-REQ-178	CODED	e7df7ff8a	app/backend/lib/sourceAccess.js:381	grant refused when built App shares the host identity
-REQ-198	CODED	6907cd55e	app/agent/agent/inspire_lib.py:13700	build stops when run cell reads an undefined name
-REQ-200	CODED	6932e6acb	app/agent/agent/inspire_lib.py:32323	status says published only when a published id exists
+REQ-106	CODED	ef675579b	app/scripts/idle_lane_gate.py:16	gate flags lanes idle or waiting while rows are open
+REQ-168	CODED	03a55eab2	app/agent/agent/app_shell/web/src/styles/shell.css:310	page title balances its lines, never one lone letter
+REQ-176	CODED	c2f49f204	app/scripts/local_merge_gate.py:13	gate flags git push or remote merge under local-merge approval
+REQ-194	CODED	28bcc10cd	app/frontend/src/pages/ImplementWizard.jsx:2311	summary labels wrap whole with full-text hint, no cut-off
+REQ-195	CODED	b486536ca	app/agent/agent/inspire_lib.py:19361	code-level substitutions and reasons never reach the status
+REQ-212	CODED	afeab6309	app/agent/agent/app_shell/server/shell_agent.py:665	run-scoped counts read as plain sentences
