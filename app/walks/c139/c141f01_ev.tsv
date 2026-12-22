@@ -1,6 +1,6 @@
-REQ-1256	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1584	Coordinator heartbeat log entry, no product behaviour a code change could satisfy
-REQ-1258	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1586	Coordinator heartbeat log entry, no product behaviour a code change could satisfy
-REQ-1259	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1587	Coordinator heartbeat log entry, no product behaviour a code change could satisfy
-REQ-1261	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1589	Coordinator heartbeat log entry, no product behaviour a code change could satisfy
-REQ-1263	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1591	Coordinator heartbeat log entry, no product behaviour a code change could satisfy
-REQ-1266	BLOCKED-RUN	none	app/docs/requirements/ledger.md:1594	Coordinator heartbeat log entry, no product behaviour a code change could satisfy
+REQ-665	BLOCKED-RUN	none	app/frontend/src/lib/generateDocs.js:200	Built and test-pinned; no unmet ask left, only a live walk proves more
+REQ-666	BLOCKED-RUN	none	app/frontend/src/lib/generateDocs.js:107	Built and test-pinned; no unmet ask left, only a live walk proves more
+REQ-667	BLOCKED-RUN	none	app/frontend/src/lib/docgen/agentPdf.js:767	Built and test-pinned; no unmet ask left, only a live walk proves more
+REQ-669	BLOCKED-RUN	none	app/backend/lib/sourceAccess.js:150	Built and test-pinned; no unmet ask left, only a live walk proves more
+REQ-670	BLOCKED-RUN	none	app/frontend/src/pages/ImplementWizard.jsx:944	Built and test-pinned; no unmet ask left, only a live walk proves more
+REQ-753	BLOCKED-RUN	none	app/agent/agent/inspire_lib.py:49737	Built and test-pinned; no unmet ask left, only a live walk proves more
