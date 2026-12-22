@@ -68,7 +68,19 @@ def feature_1930(records):
     return [] if ok else [("feature", "no_feature_done_by_19:30")]
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930}
+def red_decision(records):
+    out = []
+    for r in records:
+        if len(r) < 3:
+            continue
+        if r[1] == "yes" and r[2] != "merged:REQ-1011":
+            out.append((r[0], "dev_red_not_merged_under_REQ-1011"))
+        elif r[1] == "no" and not (r[2].startswith("quote:") and r[2][6:].strip()):
+            out.append((r[0], "failure_not_quoted"))
+    return out
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision}
 
 
 def main(argv):
