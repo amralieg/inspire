@@ -1,0 +1,18 @@
+REQ-610	CODED	845211ee4	app/frontend/src/lib/docgen/xlsxDoc.js:171	extraColumnsOf and allColumns option; Overview download passes it
+REQ-619	BLOCKED-RUN	a0702cbcb	app/frontend/src/lib/useCaseList.js:81	needs a live App with 500+ use cases to reproduce the reported failure; the single-pass merge code exists
+REQ-622	CODED	587b852e0	app/frontend/src/lib/docgen/xlsxDoc.js:83	frozen view and autoFilter over every column
+REQ-623	CODED	587b852e0	app/frontend/src/lib/docgen/xlsxDoc.js:20	HYPERLINK per use case ID
+REQ-624	CODED	aa2f30f1b	app/frontend/src/lib/brand.js:2	BRAND_NAME go/inspire
+REQ-625	CODED	2e957e1fb	app/frontend/src/lib/docgen/designs/infog/concepts.js:87	kpis graphic and the other infographic graphics
+REQ-1100	BLOCKED-RUN	81ebc7410	app/scripts/live_walk/hz13_1388.mjs:1	rerun of the ABOUT/CHANGE panels walk on an installed build, signed in
+REQ-1108	CODED	1b7fcfdbd	app/installer/inspire_setup.py:1383	COMPUTE_WAIT_MINUTES = 30 compute wait
+REQ-1112	OPEN	-	app/agent/agent/inspire_lib.py:39877	change _collect_discovery_evidence in inspire_lib.py to profile in parallel with a first small batch; no such code exists yet
+REQ-1114	CODED	8957280fa	app/installer/test/support.py:179	requests stand-in with the full exception tree
+REQ-1120	OPEN	-	app/agent/agent/inspire_lib.py:39877	no time-to-first-use-case code exists (grep finds none); add a first-use-case timestamp log in inspire_lib.py, then measure on a run
+REQ-1127	OPEN	-	-	no product defect or file named in the row; the coordinator must name the code the walks and CI reruns would prove
+REQ-0865	BLOCKED-AMR	-	-	owner decision: when the burn is under 16 dollars an hour the no-new-builders hold lifts; coordinator hook, no repo source
+REQ-0866	CODED	2eb9b7040	app/scripts/live_walk/submit_walk.py:7	MAX_LIVE_WALKS cap and over_cap refusal at submit
+REQ-1136	BLOCKED-AMR	-	-	owner decision: spend guard hold on builders until the 01:00Z check; coordinator hold, no repo source
+REQ-1137	CODED	76ac6a9d3	app/scripts/live_walk/walkpick.mjs:36	tickTables waits up to PICK_MS for each table checkbox
+REQ-1139	OPEN	-	app/agent/agent/inspire_lib.py:39877	no TTFUC code exists; add the first-use-case timing log in inspire_lib.py, then an App Launch walk reads it
+REQ-1150	BLOCKED-RUN	96217a458	app/scripts/live_walk/journey.mjs:90	REQ-024/065/048 walk on an installed build; run WAITING; journey.mjs W03_data is the wizard row it drives
