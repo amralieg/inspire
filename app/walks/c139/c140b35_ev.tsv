@@ -61,3 +61,5 @@ D-180A	BLOCKED-RUN	4c02f88a10e7	app/agent/agent/inspire_lib.py:53963	code and te
 D-147	CODED	194dc7f97	app/agent/agent/app_shell/server/shell_core.py:4792	zero_state returns None on monitor_triage, so every record stays listed
 REQ-416	BLOCKED-RUN	ea4b0a3a1	app/agent/agent/app_shell/web/src/App.jsx:315	12 styles drawn per kind in code; only a signed-in dark-header walk is left
 REQ-420	BLOCKED-RUN	ab8a514e7	app/installer/inspire_setup.py:1786	revoke and Start-page drop exist; only a reinstall with fewer catalogs walk is left
+REQ-481	BLOCKED-RUN	2cf983c25	app/frontend/src/components/ValueDisclaimer.jsx:29	disclaimer component sits on every value page; only a signed-in walk is left
+REQ-495	BLOCKED-RUN	bedcde889	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:9	confidence meter and value charts exist; only the signed-in review walk is left
