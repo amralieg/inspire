@@ -8,3 +8,4 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 [ -z "${REPORT_TSV:-}" ] || python3 scripts/blocked_tsv_check.py $REPORT_TSV
 [ -z "${RELAY_TEXT:-}" ] || python3 scripts/blocked_relay_check.py $RELAY_TEXT
+python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
