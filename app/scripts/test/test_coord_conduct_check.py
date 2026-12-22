@@ -100,3 +100,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0988_crons_are_never_paused(self):
         self.assertTrue(any("REQ-0988" in v for v in violations({"crons": [{"name": "SELFWAKE", "paused": True}]})))
         self.assertEqual(violations({"crons": [{"name": "SELFWAKE"}]}), [])
+
+    def test_req0989_sweep_runs_on_haiku(self):
+        self.assertTrue(any("REQ-0989" in v for v in violations({"sweep": {"model": "sonnet"}})))
+        self.assertEqual(violations({"sweep": {"model": "haiku"}}), [])

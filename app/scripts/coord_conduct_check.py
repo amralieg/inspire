@@ -62,6 +62,9 @@ def violations(state):
     for c in state.get("crons", []):
         if c.get("paused"):
             out.append(f"REQ-0988 cron {c.get('name')} is paused; sweeps never pause")
+    s = state.get("sweep")
+    if s and s.get("model") != "haiku":
+        out.append("REQ-0989 the builder sweep ran on a model other than a Haiku scout")
     return out
 
 
