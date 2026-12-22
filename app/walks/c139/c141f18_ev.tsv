@@ -1,11 +1,10 @@
-REQ-496b	CODED	0a0f54a0000d04d2d0dea176844041f16c72bf80	app/scripts/save_step_fit_check.py:1	Flags Save step body taller than viewport
-REQ-557	CODED	4e6c30139f8a654f604b8e7bb1b5e9a111b5af32	app/scripts/req_test_presence_check.py:4	Flags REQ ids no test names
-REQ-594c	CODED	0fcb318163e44bfe71614a3db1b05d29f93425f3	app/scripts/own_steps_check.py:4	Flags missing economic, brand, external steps
-REQ-594e	CODED	646a4c7fe1c457ad64069dd3a67848811243d0b0	app/frontend/src/lib/valueWizard.js:206	termsGate approves and gates Accept and save
-REQ-595d	CODED	baba65f5d190dc2a3951850d083696f36bfece1f	app/scripts/report_issue_check.py:1	Flags Copy diagnostics and incomplete Report issue dialog
-D-208	CODED	9642df9c7b29c5a913c82f78a326470b86b19a60	app/scripts/value_phrase_check.py:6	Flags leftover old phrase; rename itself not done
-D-COPYNAME	CODED	b6648098e70629c8c1f404ae7395c22931002178	app/backend/lib/sourceAccess.js:242	Collision check and __ naming in copySamples
-D-EARLYWALK	CODED	6b2cac4bc2776ea5d43b940d99330e61c13e84ff	app/scripts/early_walk_order_check.py:1	Flags walk before install, publish before green
-D-c20-01	CODED	0d8626e7e1504738fe1426044b281d79739afa33	app/scripts/page_fold_check.py:4	Flags unfolded sections and separate Save page
-REQ-0899	CODED	c0453502bbc9ce40d0dcae311cb0eb21bb125dbb	app/scripts/selfwake_ten_minute_check.py:1	Flags DONE/BLOCKED/stall acted past 10 minutes
-REQ-0900	CODED	d6210cb17566424c2763a604ec00c0d8b5ade52d	app/scripts/selfwake_log_check.py:1	Flags scheduled sweeps without log entry
+REQ-1356	CODED	763d3225c783d60461cc61123129c857b7d0b1f9	app/scripts/waiting_close_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1357	CODED	21eb6c04d7c962ff1b18f125725a70e51e091f77	app/scripts/refill_sweep_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1370	CODED	fb9e1e871eb454271065373cc3b683d03a64c2a7	app/scripts/governor_go_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1371	CODED	f5652b545251eb035420335dcdd3e9bbca73300f	app/scripts/heartbeat_refill_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1379	CODED	ee3a97a84fee329e35a97935fd6126357fa9d904	app/scripts/handoff_go_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1380	CODED	c5d8df6bfc61f48dd5cf132d0cdb3cff0b9b5959	app/scripts/stale_cron_dispatch_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1381	CODED	2136cd96d953e88ca90ce36d7494e834af574c3c	app/scripts/go_ack_takeover_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1445	CODED	307aa23b58cffe1fe0eedbb974354d665756bdc9	app/scripts/handshake_reply_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1446	CODED	8333844f297ee8bac1d13b91e92ff0bdfa9fd044	app/scripts/rollover_owner_check.py:1	Check script flags the conduct violation; fail-first test
+REQ-1464	CODED	3052678095447bcbc96012fbfdd3a81f0290cd44	app/scripts/beat_takeover_check.py:1	Check script flags the conduct violation; fail-first test
