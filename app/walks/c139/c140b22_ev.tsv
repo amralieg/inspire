@@ -1,2 +1,2 @@
-REQ-512b	CODED	fd386302c	app/frontend/src/components/results/UseCaseRow.jsx:93	pencil rename follows the name; header total value and boxes exist; buttons now sit in a column beside, not below
-REQ-512c	CODED	fd386302c	app/frontend/src/components/results/UseCaseRow.jsx:92	row name uses NAME_TEXT_CLASS and value/score boxes sit in right columns of ROW_GRID
+REQ-639	CODED	556ba1f13	app/frontend/src/components/startWizard/WizardJoins.jsx:102	Links step shows Found N links in M tables, or none found and what was checked
+REQ-643	CODED	52528fc60	app/frontend/src/components/startWizard/FindDataStep.jsx:30	Find suitable button runs the plan sort; backend route in wizPlanRoutes.js; route test exists
