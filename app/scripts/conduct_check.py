@@ -18,6 +18,12 @@ def idle_sessions(data):
             if s["state"] in ("idle", "done", "blocked") and not s.get("closed") and s["idle_min"] > lim]
 
 
+@rule("merge")
+def merge_overdue(data):
+    return [f"merge-overdue {l['id']}" for l in data["lanes"]
+            if l["due"] < data["now"] and not l.get("merged") and not l.get("reason")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
