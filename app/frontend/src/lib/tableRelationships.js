@@ -78,6 +78,13 @@ export function sameLink(a, b) {
   return (sameSide(a.from, b.from) && sameSide(a.to, b.to)) || (sameSide(a.from, b.to) && sameSide(a.to, b.from));
 }
 
+/** One click on Link adds the pair at once: a pair already in the list (either direction) is not added twice, and the list keeps every other entry as it is. */
+export function addLink(all, link) {
+  const i = all.findIndex((x) => sameLink(x, link));
+  if (i < 0) return [...all, link];
+  return all[i].removed ? all.map((x, j) => (j === i ? { ...link } : x)) : all;
+}
+
 /** One Remove in one pass over the list: a person's own link is dropped, a suggestion is flagged removed, every other entry keeps its identity. */
 export function removeLink(all, link) {
   const out = [];

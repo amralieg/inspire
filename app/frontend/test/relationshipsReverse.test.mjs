@@ -31,3 +31,13 @@ test('a restored list drops entries that are not links and keeps a valid list as
   assert.deepEqual(restoredRelationshipList([{ from: { table: 'main.s.orders' }, to: ORDERS_CUSTOMER.to, source: 'person' }]), []);
   assert.deepEqual(restoredRelationshipList([ORDERS_CUSTOMER]), [{ from: ORDERS_CUSTOMER.from, to: ORDERS_CUSTOMER.to, source: 'person' }]);
 });
+
+import * as T376 from '../src/lib/tableRelationships.js';
+test('REQ-376: one click adds a link without resetting the others, and a link taken out comes back', () => {
+  const a = { from: { table: 't.a', column: 'id' }, to: { table: 't.b', column: 'id' }, source: 'person' };
+  const c = { from: { table: 't.a', column: 'k' }, to: { table: 't.c', column: 'k' }, source: 'person' };
+  const list = T376.addLink([a], c);
+  assert.deepEqual(list, [a, c]);
+  assert.equal(T376.addLink(list, { ...c, from: c.to, to: c.from }), list);
+  assert.deepEqual(T376.addLink([{ ...a, removed: true }], a), [a]);
+});
