@@ -393,6 +393,38 @@ def write_app_yaml_deploy(path, inspire_db, warehouse_id, notebook_path, sp_reso
 
 
 APP_DEPLOY_TRIES = 3
+COMPUTE_WAIT_LIMIT_S = 1800  # the one limit for App compute to reach ACTIVE (a cold start can take well over 5 minutes)
+COMPUTE_POLL_S = 10
+COMPUTE_PROGRESS_S = 60
+
+
+def _wait_for_compute(api, api_get, app_name, app_url, sleep=None):
+    """Wait for the App compute to be ACTIVE, starting it once if STOPPED. Returns (app_url, error or None).
+    Elapsed time is the sum of the sleeps, so tests with a fake sleep need no clock. Prints progress every COMPUTE_PROGRESS_S."""
+    sleep = sleep or time.sleep
+    waited, said_at, said, start_requested, state = 0, -COMPUTE_PROGRESS_S, "", False, "?"
+    while True:
+        info = api_get(f"/api/2.0/apps/{app_name}")
+        app_url = _noted_app_url(app_url, info)
+        state = info.get("compute_status", {}).get("state", "?")
+        if state == "ACTIVE":
+            print("Compute: ACTIVE ✅")
+            return app_url, None
+        if state == "STOPPED" and not start_requested:
+            print("  Compute: STOPPED, starting it")
+            api("POST", f"/api/2.0/apps/{app_name}/start")
+            start_requested = True
+            continue
+        if waited >= COMPUTE_WAIT_LIMIT_S:
+            return app_url, (
+                f"App compute did not reach ACTIVE after {COMPUTE_WAIT_LIMIT_S // 60} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+                f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
+            )
+        if state != said or waited - said_at >= COMPUTE_PROGRESS_S:
+            print(f"  Compute: {state} ({waited // 60} min {waited % 60} s so far, waiting up to {COMPUTE_WAIT_LIMIT_S // 60} min)")
+            said, said_at = state, waited
+        sleep(COMPUTE_POLL_S)
+        waited += COMPUTE_POLL_S
 
 
 def _workspace_file_text(api, path):
@@ -1391,32 +1423,9 @@ def step_create_app_and_find_sp(ctx):
     ctx["APP_USERS_SUMMARY"] = _app_users_access(api, app_name)
     print(f"  {ctx['APP_USERS_SUMMARY']}")
 
-    compute_ready = False
-    start_requested = False
-    said = ""
-    for _ in range(30):
-        info = api_get(f"/api/2.0/apps/{app_name}")
-        app_url = _noted_app_url(app_url, info)
-        state = info.get("compute_status", {}).get("state", "?")
-        if state == "ACTIVE":
-            print("Compute: ACTIVE ✅")
-            compute_ready = True
-            break
-        if state == "STOPPED" and not start_requested:
-            print("  Compute: STOPPED, starting it")
-            api("POST", f"/api/2.0/apps/{app_name}/start")
-            start_requested = True
-            continue
-        if state != said:
-            print(f"  Compute: {state}")
-            said = state
-        time.sleep(10)
-
-    if not compute_ready:
-        raise RuntimeError(
-            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
-            f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
-        )
+    app_url, compute_error = _wait_for_compute(api, api_get, app_name, app_url)
+    if compute_error:
+        raise RuntimeError(compute_error)
 
     print("\nFinding new service principal...")
     time.sleep(5)
@@ -1887,6 +1896,22 @@ def _shared_output_access(api, notebook_path, sp):
                    f"A workspace admin can give {sp} Can Manage on it")
 
 
+OWN_OUTPUT_FOLDER_NAME = "inspire_output"  # the backend's default output folder under a person's home (FALLBACK_FOLDER in ucReads.js)
+
+
+def _own_inspire_output_access(api, person, sp):
+    """REQ-1476: Generate docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
+    for the installing person and gives the principal CAN_MANAGE on it (the same grant helper as every other folder), instead of a 404 on save."""
+    if not person or "/" in person or person in (".", ".."):
+        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Generate docs may not save until {sp} has Can Manage on that folder"
+    folder = f"/Users/{person}/{OWN_OUTPUT_FOLDER_NAME}"
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Generate docs may not save there. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
+
+
 def _shown(names, limit=SCAN_SHOWN):
     names = list(names)
     head = ", ".join(f"`{n}`" for n in names[:limit])
@@ -2348,6 +2373,7 @@ def step_grant_permissions(ctx):
             print(line)
         shared_ok, shared_said = _shared_output_access(api, ctx["NOTEBOOK_PATH"], sp)
         print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
+        print(f"  {_own_inspire_output_access(api, ctx.get('USER_EMAIL'), sp)}")
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)

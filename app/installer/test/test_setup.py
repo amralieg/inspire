@@ -1333,11 +1333,40 @@ class DeployedSettingsTest(unittest.TestCase):
             finally:
                 setup.write_app_yaml_deploy, setup.time = saved, clock
             message = str(caught.exception)
-            self.assertIn(f"did not reach ACTIVE after 5 minutes (still {stays}", message, stays)
+            self.assertIn(f"did not reach ACTIVE after {setup.COMPUTE_WAIT_LIMIT_S // 60} minutes (still {stays}", message, stays)
             self.assertEqual("after the installer asked it to start" in message, started, stays)
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def test_compute_that_reaches_active_after_six_minutes_is_waited_for_with_progress(self):
+        waited = {"s": 0}
+        said = io.StringIO()
+
+        def api_get(path):
+            return {"compute_status": {"state": "ACTIVE" if waited["s"] >= 360 else "STARTING"}, "url": APP_URL}
+
+        def sleep(s):
+            waited["s"] += s
+
+        with contextlib.redirect_stdout(said):
+            url, error = setup._wait_for_compute(lambda *a: Resp(200, {}), api_get, "inspire-ai", "", sleep=sleep)
+        self.assertIsNone(error)
+        self.assertEqual(waited["s"], 360)
+        lines = [l for l in said.getvalue().splitlines() if "Compute: STARTING" in l]
+        self.assertGreaterEqual(len(lines), 6, "progress is printed at least every 60 s")
+        self.assertIn("Compute: ACTIVE", said.getvalue())
+
+    def test_compute_wait_limit_is_one_constant_and_the_message_names_it(self):
+        waited = {"s": 0}
+
+        def sleep(s):
+            waited["s"] += s
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            _, error = setup._wait_for_compute(lambda *a: Resp(200, {}), lambda p: {"compute_status": {"state": "STARTING"}}, "inspire-ai", "", sleep=sleep)
+        self.assertEqual(waited["s"], setup.COMPUTE_WAIT_LIMIT_S)
+        self.assertIn(f"did not reach ACTIVE after {setup.COMPUTE_WAIT_LIMIT_S // 60} minutes (still STARTING", error)
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])

@@ -112,6 +112,17 @@ def test_every_model_failing_names_each_one_tried(gen):
     assert "databricks-claude-sonnet-5-5 (HTTP 404" in str(raised.value) and "databricks-gpt-oss-20b (HTTP 404" in str(raised.value)
 
 
+def test_a_list_of_content_parts_is_joined_into_text(gen):
+    parts = [{"type": "text", "text": ' {"a": '}, {"type": "reasoning", "text": "skip"}, "1}  "]
+    http = _Http(ENDPOINTS, {"databricks-claude-sonnet-5-5": [_answer(parts)]})
+    assert gen["_complete_with_chat_model"]("https://h", "t", "p", http=http, sleep=lambda s: None) == '{"a": 1}'
+
+
+def test_a_string_content_is_kept_as_it_was(gen):
+    http = _Http(ENDPOINTS, {"databricks-claude-sonnet-5-5": [_answer('  {"ok": 1}\n')]})
+    assert gen["_complete_with_chat_model"]("https://h", "t", "p", http=http, sleep=lambda s: None) == '{"ok": 1}'
+
+
 def test_the_generator_routes_its_one_call_through_the_chooser():
     text = DEMO.read_text()
     assert "raw = _complete_with_chat_model(host, token, prompt, chat_model)" in text
