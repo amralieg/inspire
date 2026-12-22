@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf, narrowByWildcard, nameParts, dottedName, filtersInUse, searchErrorLine } from '../lib/columnHits';
+import { termOf, hitRowsOf, narrowByWildcard, nameParts, dottedName, filtersInUse, searchErrorLine, groupRows } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -130,7 +130,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
 function RowGroups({ column, picked, loaded, onLoad, onPick }) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(true);
-  const values = loaded?.status === 'done' ? loaded.values : [];
+  const values = loaded?.status === 'done' ? groupRows(loaded.values) : [];
   const shown = values.filter((g) => !search || g.value.toLowerCase().includes(search.trim().toLowerCase()));
   const chosen = new Set(picked);
   const listing = loaded?.status === 'done' && values.length > 0 && (editing || picked.length === 0);

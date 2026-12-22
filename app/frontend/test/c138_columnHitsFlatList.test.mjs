@@ -92,3 +92,9 @@ test('REQ-378: a failed column search is one line with the reason and Try again'
   assert.equal(H378.searchErrorLine({}), 'The columns could not be searched. Try again.');
   assert.equal(H378.searchErrorLine(new Error('Network down. Try again.')), 'Network down. Try again.');
 });
+
+import * as H380 from '../src/lib/columnHits.js';
+test('REQ-380: loaded groups keep their value and count, a blank value is dropped and a missing count is 0', () => {
+  assert.deepEqual(H380.groupRows([{ value: 'a', records: '12' }, { value: '', records: 3 }, { value: null }, { value: 'b' }]), [{ value: 'a', records: 12 }, { value: 'b', records: 0 }]);
+  assert.deepEqual(H380.groupRows(undefined), []);
+});

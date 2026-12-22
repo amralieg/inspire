@@ -15,6 +15,10 @@ export function searchErrorLine(error) {
   return /try again\.?$/i.test(line) ? line : `${line.replace(/\.$/, '')}. Try again.`;
 }
 
+export const groupRows = (values) => (Array.isArray(values) ? values : [])
+  .filter((g) => g && g.value != null && String(g.value) !== '')
+  .map((g) => ({ value: String(g.value), records: Number(g.records) || 0 }));
+
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
 export function matchesText(name, q) {
