@@ -36,3 +36,13 @@ class Issues(unittest.TestCase):
     def test_keeps_matching(self):
         d = {"rows": [{"id": "i2", "class": "Issue", "severity": "High"}], "reported": {"High": 1}}
         self.assertEqual(cc.RULES["issues"](d), [])
+
+
+class Ci(unittest.TestCase):
+    def test_flags_missing_runs(self):
+        d = {"head": "h1", "baseline": "b1", "ci_runs": []}
+        self.assertEqual(cc.RULES["ci"](d), ["no-ci-run head=h1", "no-baseline-run baseline=b1"])
+
+    def test_keeps_both_present(self):
+        d = {"head": "h1", "baseline": "b1", "ci_runs": ["h1", "b1"]}
+        self.assertEqual(cc.RULES["ci"](d), [])

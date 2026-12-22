@@ -39,6 +39,17 @@ def issue_counts(data):
     return out
 
 
+@rule("ci")
+def ci_baseline(data):
+    runs = set(data["ci_runs"])
+    out = []
+    if data["head"] not in runs:
+        out.append(f"no-ci-run head={data['head']}")
+    if data.get("baseline") not in runs:
+        out.append(f"no-baseline-run baseline={data.get('baseline')}")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
