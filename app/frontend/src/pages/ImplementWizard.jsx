@@ -127,6 +127,7 @@ import {
   appBackendOf,
   appStorageText,
   sentSpec,
+  withHiddenAppAccess,
   editedWidgets,
   withFirstRunSaved,
   appWarehouseLabel,
@@ -1143,7 +1144,7 @@ export default function ImplementWizard({
 
   const edited = useMemo(() => editedWidgets(context?.latest), [context?.latest]);
   const wholeGroups = scopeSteps.firstRun ? recordGroupsValue(scopedFirstRun?.state === 'ready' ? scopedFirstRun.profile : scopedProfile, scopeShown) : '';
-  const sentBase = useMemo(() => sentSpec(spec, lakebase, built, targets, placeScope, edited, wholeGroups), [spec, lakebase, built, targets, placeScope, edited, wholeGroups]);
+  const sentBase = useMemo(() => sentSpec(withHiddenAppAccess(spec, stepScope), lakebase, built, targets, placeScope, edited, wholeGroups), [spec, stepScope, lakebase, built, targets, placeScope, edited, wholeGroups]);
   const sent = useMemo(() => withFixedApp(sentBase, blocks), [sentBase, blocks]);
   const runs = withFirstRunSaved(spec).config.widgets;
   const sentScope = withGroupingDefault(scopeValues((name) => runs?.[name]), scopeProfile.profile, runs?.[GROUP_BY]);

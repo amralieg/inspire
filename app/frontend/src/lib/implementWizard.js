@@ -211,6 +211,8 @@ export function withHeldApp(spec, saved = {}) {
 // ABAC read says so), or the App is being changed after v1 (Add/Remove/Vibe), where the choice sits under Advanced settings. Otherwise the App
 // reads with its service principal and the step does not show.
 export const appAccessShown = (scope) => Boolean(scope?.policied || scope?.editing);
+// A hidden identity step is never answered by a person, so the build runs as the App's service principal, not the per-user default (REQ-418).
+export const withHiddenAppAccess = (spec, scope) => (spec?.outputs?.app && spec.outputs.app_access === 'user' && !appAccessShown(scope) ? withAppAccess(spec, 'sp') : spec);
 // The one plain line that says why the choice is asked: the source has a row filter or column mask (REQ-418).
 export const APP_ACCESS_POLICY_WHY = 'A source table has a row filter or column mask, so the App must say whose access decides which rows each person sees.';
 
