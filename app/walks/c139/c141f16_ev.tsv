@@ -1,6 +1,13 @@
-REQ-1264	CODED	16ba1be80	app/scripts/coord_conduct.py:5	Flags missing beat or missing merge/blocker
-REQ-1265	CODED	edda3ef0c	app/scripts/coord_conduct.py:9	Flags waiting builders without queued follow-up
-REQ-1278	CODED	7b957b65a	app/scripts/coord_conduct.py:13	Flags DONE reports not relayed
-REQ-1290	CODED	6bfc778ff	app/scripts/coord_conduct.py:17	Flags waiting rows with no remaining steps
-REQ-1295	CODED	3d8b56372	app/scripts/coord_conduct.py:21	Flags denied deletes missing from asks script
-REQ-1298	CODED	f90eb9632	app/scripts/coord_conduct.py:25	Flags ended runs with undispatched next phase
+REQ-751	CODED	b1d9fefc70640f5e8d70c6c3104f79421cc7d34f	app/frontend/src/lib/docgen/docxDoc.js:214	architecture flow line added above journey table; fail-first test
+REQ-769	CITED	92102f4c2	app/frontend/src/lib/valueBulkRun.jsx:113	running total box beside progress bar already live
+REQ-771	CITED	a02d8046b	app/frontend/src/components/ValueEditPanel.jsx:17	edit panel: keep, add manually with by and reason, recalculate
+REQ-772	CITED	6496e2b93	app/frontend/src/components/CalculateValueDialog.jsx:418	formula boxes fixed across every wizard step
+REQ-773	CITED	6496e2b93	app/frontend/src/components/CalculateValueDialog.jsx:418	formula bar under title on all steps and story
+REQ-774	CITED	1ee5948e6	app/backend/lib/macroSources.js:87	public sources fetched; marketplace read in StepMacro.jsx:21
+REQ-776	CITED	556ba1f13	app/frontend/src/components/valueWizard/FormulaBar.jsx:61	each box Edit jumps to its step; sliders visible
+REQ-777	CITED	a02d8046b	app/frontend/src/components/ValueEditPanel.jsx:17	edit panel shows formula, keep, recalculate, enter manually
+REQ-779	CITED	26d643f69	app/frontend/src/components/InspireScoreBadge.jsx:18	score box uses same BOX size constant as value box
+REQ-780	CODED	c9de3bd03f7077e4c74013870649510559b85984	app/agent/agent/app_shell/web/src/KindParts.jsx:481	ROI row removed from effect cards; fail-first test
+REQ-780 note	CODED	c9de3bd03f7077e4c74013870649510559b85984	app/agent/agent/app_shell/web/src/KindParts.jsx:481	app ROI removal, same commit
+REQ-781	CITED	35ea7809e	app/frontend/src/components/CurrencySelect.jsx:34	one currency picker used by wizard and manual value
+REQ-783	CITED	1a6a6e12f	app/frontend/src/lib/moneyDefaults.js:5	50 major currencies first, searchable via CurrencySelect.jsx:16
