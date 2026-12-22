@@ -1,0 +1,46 @@
+REQ-145	CODED	69b6788d4	app/frontend/src/pages/ImplementPage.jsx:1974	pinned header with clamped title and use-case meta
+REQ-152	CODED	1a6a6e12f	app/agent/agent/app_shell/web/src/Genie.jsx:517	Genie on only when a home exists
+REQ-303	CODED	db27dff28	app/frontend/src/pages/ChoosePage.jsx:387	full-width Start by REQ-512, max-w-[1440px]; row's narrow ask replaced by Amr's wide-design rule
+REQ-359	CODED	ab8a514e7	app/frontend/src/lib/catalogList.js:76	droppedCatalogNames replaces the Load-all list per REQ-420
+D-NO30M	BLOCKED-AMR	79dcec49d	app/walks/c139/c139j11.md:5	scope decision (30M copy out of RC scope) carries no code; closing it waits on the owner or ledger owner confirming the decision
+REQ-0944	CODED	a0702cbcb	app/backend/test/repoRoot.test.js:1	root holds only allowed entries since fa1e3b7a2 moved reports/ under app/walks; guard is the cited test
+REQ-0936	BLOCKED-AMR	4394669cb	app/walks/c139/c139j11.md:7	governor merge deadline for four lanes; its parts are ancestors on this branch (4a951f4b3, 662f97788, 77e5c3ecc); closing waits on the coordinator
+REQ-0940	BLOCKED-AMR	4394669cb	app/walks/c139/c139j11.md:8	deadline to rerun 1280x800 and merge REQ-800 (lifecycle lane, OPEN); needs the coordinator's decision, REQ-800 code not verified here
+REQ-0943	BLOCKED-AMR	4394669cb	app/walks/c139/c139j11.md:9	merge deadline; gen labels done (77e5c3ecc); REQ-800 still OPEN, closing waits on the coordinator
+REQ-0952	BLOCKED-AMR	4394669cb	app/walks/c139/c139j11.md:10	due dates for REQ-425 and REQ-608, both DONE in the ledger; closing waits on the coordinator
+REQ-1241	CODED	5b57f079a	app/scripts/showcaseRecorder.mjs:116	apiWatch idle settle returns after a 100 ms floor
+REQ-1216	BLOCKED-AMR	edfa113e0	app/walks/c139/c139j11.md:12	deleting scratch Apps is destructive and goes to Amr via amr-asks.sh Step 6
+REQ-1226	BLOCKED-AMR	d101ca725	app/walks/c139/c139j11.md:13	same scratch-App deletion as REQ-1216, destructive step for Amr
+REQ-1231	BLOCKED-RUN	5b57f079a	app/scripts/showcaseRecorder.mjs:116	needs a signed-in walk on a live installed App to prove the SP-bearer workspace UI open; the harness code is only the recorder
+REQ-1242	OPEN	3bda7d409	app/agent/agent/app_shell/server/shell_sql.py:4725	fix lives on origin/scratch/c83_fix189genie 43934ca5a and conflicts in generated notebooks; needs a rebase and port of reads_table_fit and the page name in implement_status_error (SHA is the last commit touching the file)
+REQ-155	CODED	6296ac6b4	app/frontend/src/lib/useCaseFields.js:412	cardTitlesOfUseCase reads the stored user name (SHA is the last commit touching the file)
+REQ-165	CODED	92102f4c2	app/frontend/src/lib/qualityBarWording.js:3	one wording via qualityBarCountText (SHA is the last commit touching the file)
+REQ-166	CODED	289a5b2af	app/frontend/src/lib/implementWizard.js:146	wizardSteps count stable until spec and table known (SHA is the last commit touching the file)
+REQ-168	OPEN	f8061dd2b	app/agent/agent/app_shell/web/test/pageTitleLayout.test.mjs:1	title layout source line not located in this pass; needs the page-title source file named and a 1280/1440/1920 Ask-open check (SHA is the last commit touching the file)
+REQ-212	OPEN	571cd7e81	app/agent/tests/unit/rc2_ask_wording_test.py:1	source of the Ask wording not located and test not run (no pytest then); needs the wording source file named and a run (SHA is the last commit touching the file)
+REQ-1240	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:21	coordinator refill chore, no code; waits on the coordinator (SHA is the last commit touching the file)
+REQ-1243	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:22	coordinator refill chore (D-42), no code (SHA is the last commit touching the file)
+REQ-1246	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:23	governance handoff recorded Done (GO sent); closing waits on the coordinator (SHA is the last commit touching the file)
+REQ-1249	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:24	duplicate of REQ-1246; waits on the coordinator's close (SHA is the last commit touching the file)
+REQ-1252	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:25	coordinator heartbeat and refill chore, no code (SHA is the last commit touching the file)
+REQ-1233	CODED	8e4270b90	app/agent/agent/app_shell/server/shell_agent.py:967	asks_one and finish_text (SHA is the last commit touching the file)
+REQ-1237	CODED	0015bb63f	app/backend/lib/runCheckJobs.js:26	bounded answer, called at server.js:2409; CI proof stays a run (SHA is the last commit touching the file)
+REQ-1223	CODED	714c6b914	app/frontend/src/pages/MonitorPage.jsx:549	24 px link target; Review chips covered by the older test only (SHA is the last commit touching the file)
+REQ-1222	CODED	c5fda48ab	app/frontend/src/pages/ChoosePage.jsx:182	wizard-closes-itself fixed under REQ-1234 (SHA is the last commit touching the file)
+REQ-1225	CODED	2819149d4	app/frontend/src/components/results/ValueMap.jsx:110	hit circle and aria-label (SHA is the last commit touching the file)
+REQ-1228	BLOCKED-RUN	d18c8fc50	app/agent/agent/app_shell/server/shell_core.py:3119	needs an installer reinstall on a live workspace to prove the live sibling read (SHA is the last commit touching the file)
+REQ-595e	CODED	d8719c206	app/backend/lib/buildDiagnostics.js:127	buildDiagnostics served at implementRoutes.js:2379 (SHA is the last commit touching the file)
+REQ-0811	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:33	governor directive on beats and ETA; no code (SHA is the last commit touching the file)
+REQ-0815	BLOCKED-RUN	0015bb63f	app/backend/lib/runCheckJobs.js:26	needs a live walk run for the REQ-793 and REQ-791 notes; the 504 bound is the code it proves (SHA is the last commit touching the file)
+REQ-0822	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:35	governor GO with time and spend deadlines; needs the coordinator (SHA is the last commit touching the file)
+REQ-0824	BLOCKED-RUN	714c6b914	app/frontend/src/pages/MonitorPage.jsx:549	needs a live walk to confirm the REQ-608 Monitor target (SHA is the last commit touching the file)
+REQ-0828	BLOCKED-RUN	0015bb63f	app/backend/lib/runCheckJobs.js:26	needs a live walk to confirm the REQ-793 504 bound and REQ-608 target (MonitorPage.jsx:549) (SHA is the last commit touching the file)
+REQ-441a	CODED	087a94ab7	app/frontend/src/lib/valueBulk.js:6	four bulk workers (SHA is the last commit touching the file)
+REQ-443	CODED	c120579ec	app/frontend/src/lib/valueBulkRun.jsx:110	progress bar with Open and Stop (SHA is the last commit touching the file)
+D-BETA-3A	CODED	d8719c206	app/agent/agent/app_shell/server/shell_build.py:502	probe_ai_functions with fallback at inspire_lib.py:1255 (SHA is the last commit touching the file)
+REQ-591	CODED	ee52f8716	app/agent/agent/inspire_lib.py:58082	_generate_use_case_reply emits each use case while streaming (SHA is the last commit touching the file)
+REQ-593c	CODED	7472e712c	app/frontend/src/lib/docgen/agentPdf.js:854	infographic page on by default (SHA is the last commit touching the file)
+REQ-593d	BLOCKED-RUN	a1a1cc10f	app/backend/lib/inspireJobParams.js:204	needs an admin-created builder SP and a live install to prove Request Access; discovery half coded (SHA is the last commit touching the file)
+REQ-0848	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:44	governor deadline directive, no code (SHA is the last commit touching the file)
+REQ-0855	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:45	merge-by-deadline directive; other CI causes need CI runs (SHA is the last commit touching the file)
+REQ-0895	BLOCKED-AMR	0535a061d	app/walks/c139/c139j11.md:46	governor strike directive; c70m1 not in history (SHA is the last commit touching the file)
