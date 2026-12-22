@@ -48,6 +48,18 @@ def finish_by(d):
         out.extend("%s open past %s" % (r["id"], d["deadline"]) for r in open_rows)
     return out
 
+@rule("beat_check")
+def beat_check(d):
+    out = []
+    if d["now"] - d["last_beat"] > d.get("max_age", 20):
+        out.append("beat %d min stale" % (d["now"] - d["last_beat"]))
+    if not d.get("beat_builders"):
+        out.append("beat names no builders")
+    closes = [c for c in d.get("closes", []) if c.get("sha") and c.get("on_dev")]
+    if d["now"] >= d["close_deadline"] and len(closes) < 2:
+        out.append("%d of 2 closes with a SHA on dev" % len(closes))
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
