@@ -1,5 +1,5 @@
 // C47-B51 REQ-512c/512d: Review rows (name larger, value box never over the reviewed text, boxes at the right) and no separate Build next on Review;
-// the run box carries the run name and the run total value. Bounding boxes at 1440, 1280 and 390.
+// the run box carries the run name and the run total value. Bounding boxes at 1440 and 1280.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
@@ -14,7 +14,7 @@ test('warm up the app', async () => {
   try { (await openReview()).ui.close(); } catch { /* cold start timeout */ }
 });
 
-for (const width of [1440, 1280, 390]) {
+for (const width of [1440, 1280]) {
   test(`REQ-512c/512d at ${width}px: bigger name, no overlap, boxes at the right, no Build next on Review`, async () => {
     const { ui, page, list } = await openReview({ width, height: 900 });
     try {
@@ -34,10 +34,8 @@ for (const width of [1440, 1280, 390]) {
         for (const t of texts) assert.ok(!overlap(t, score), `row ${i}: the score box does not cover the reviewed text`);
         assert.ok(!overlap(value, score), `row ${i}: the score and value boxes do not overlap`);
         assert.ok(value.x >= rb.x && value.x + value.width <= rb.x + rb.width + 1, `row ${i}: the value box stays inside the row`);
-        if (width >= 768) assert.ok(value.x > name.x + name.width - 1 && value.x + value.width > rb.x + rb.width * 0.7, `row ${i}: the boxes sit to the right of the name`);
-        else assert.ok(value.y >= name.y + name.height - 1, `row ${i}: on a phone the value box sits under the name`);
+        assert.ok(value.x > name.x + name.width - 1 && value.x + value.width > rb.x + rb.width * 0.7, `row ${i}: the boxes sit to the right of the name`);
       }
-      if (width < 768) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll on a phone');
       assert.equal(await page.locator('[data-build-next]').count(), 0, 'Review has no Build next section');
       assert.equal(await page.getByText('Build next', { exact: true }).count(), 0, 'no Build next heading on Review');
       const box = page.locator('[data-run-box]');

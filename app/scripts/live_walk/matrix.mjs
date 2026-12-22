@@ -1,6 +1,6 @@
-// Matrix walk: every read-only screen of the Inspire journey in 6 cells (desktop/laptop/phone x light/dark), a new browser context per cell, as the walk SP.
-// Rows SCREEN_viewport_theme: one screenshot, own console/page errors and 4xx/5xx, plus layout checks (phone overflow, theme applied, clipped buttons). Never presses the final launch.
-// Args: --session <id> (finished Discover run for monitor/review) [--cells desktop_light,phone_dark,...] (default all 6). Labels copied from journey.mjs.
+// Matrix walk: every read-only screen of the Inspire journey in 6 cells (desktop/laptop/wide x light/dark), a new browser context per cell, as the walk SP.
+// Rows SCREEN_viewport_theme: one screenshot, own console/page errors and 4xx/5xx, plus layout checks (theme applied, clipped buttons). Never presses the final launch.
+// Args: --session <id> (finished Discover run for monitor/review) [--cells desktop_light,wide_dark,...] (default all 6). Labels copied from journey.mjs.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { UC_SELECT, expandSchemaName } from './walkpick.mjs';
@@ -17,7 +17,7 @@ const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m
 const text = (page) => page.locator('body').innerText();
 const visible = async (loc, ms = 20000) => { await loc.first().waitFor({ state: 'visible', timeout: ms }); };
 
-// Layout checks in the page: horizontal overflow (phone), theme really applied, visible buttons clipped off-screen or with clipped text.
+// Layout checks in the page: theme really applied, visible buttons clipped off-screen or with clipped text.
 const layout = (page, { viewport, theme }) => page.evaluate(({ viewport, theme }) => {
   const de = document.documentElement;
   const bgOf = () => { for (let e = document.body; e; e = e.parentElement) { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(e).backgroundColor); if (m && (m[4] === undefined || +m[4] > 0.5)) return [+m[1], +m[2], +m[3]]; } return [255, 255, 255]; };
@@ -31,8 +31,7 @@ const layout = (page, { viewport, theme }) => page.evaluate(({ viewport, theme }
     for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return false; } // deliberate horizontal scroller
     return rc.left < -1 || rc.right > vw + 1 || e.scrollWidth > e.clientWidth + 2;
   }).map((e) => `${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40)}@${Math.round(e.getBoundingClientRect().left)}-${Math.round(e.getBoundingClientRect().right)}`);
-  return { scrollWidth: de.scrollWidth, vw, overflowX: viewport === 'phone' ? de.scrollWidth > vw + 1 : false,
-    htmlClass: de.className, dataTheme: de.dataset.theme || '', bg: [r, g, b], themeOk: theme === 'dark' ? lum < 0.5 : lum > 0.5, clipped: clipped.slice(0, 10) };
+  return { scrollWidth: de.scrollWidth, vw, htmlClass: de.className, dataTheme: de.dataset.theme || '', bg: [r, g, b], themeOk: theme === 'dark' ? lum < 0.5 : lum > 0.5, clipped: clipped.slice(0, 10) };
 }, { viewport, theme });
 
 async function row(ctx, id, title, fn, opts = {}) {

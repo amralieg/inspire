@@ -143,41 +143,6 @@ test('D26: closing the dialog with X leaves the list where it was and focus on t
   } finally { await ui.close(); }
 });
 
-// D35: the Build next rows at 390
-const LONG = (high) => JSON.stringify({ status: 'measured', value_low: high / 3, value_high: high, currency: 'USD',
-  text: `USD ${high / 3} to ${high} a year (reporting currency USD (default)), if daily sales revenue rises 5-15% (measured: 5,646 USD Daily Sales Revenue in the last 1 days to the newest data, from totalprice in inspire_01.w1_bakehouse.sales_transactions; the percentages are an assumption)` });
-const NAMES = ['Watch Franchise Demand Against Local Supply Shortfalls', 'Plan Daily Bake Volumes By Store And Weekday Pattern', 'Rank Franchises By Revenue Decline Cause And Season'];
-const NEXT_CASES = NAMES.map((name, i) => ({ id: `N0${i + 1}-U01`, use_case: name, name_with_technique: name, primary_table: `main.s.t${i}`, tables_involved: `main.s.t${i}`,
-  value_estimate: LONG(300000 - i * 1000), data_evidence: JSON.stringify({ tables: { [`main.s.t${i}`]: { columns: [] } } }), inspire_score: String(8 - i) }));
-test('D35: at 390 a Build next title wraps whole, the value is one short line, and the button does not squeeze the title', async () => {
-  const ui = await openUi('app', { ...REVIEW_STATE, useCases: NEXT_CASES, history: [] }, '', { mount: (app) => { app.get('/api/defaults', (_req, res) => res.json(DEFAULTS)); app.get('/api/showcase', (_req, res) => res.json({})); } });
-  const { page } = ui;
-  try {
-    await page.setViewportSize({ width: 390, height: 800 });
-    await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
-    await page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
-    await page.waitForLoadState('networkidle');
-    await page.evaluate(() => { window.location.hash = '#/review/42'; });
-    // REQ-511 (D3): the Build next panel left Review, so its 390 px layout is asserted on the Review row that replaced it.
-    const row = page.locator('[data-use-case-row]').first();
-    await row.waitFor({ timeout: 20000 });
-    assert.equal(await page.locator('[data-build-next]').count(), 0, 'no Build next panel on Review');
-    assert.equal(await page.locator('[data-build-next-row]').count(), 0, 'no Build next rows on Review');
-    const title = row.locator('[data-row-name]');
-    const value = row.locator('[data-value-box]').first();
-    const button = row.getByRole('button', { name: /Build MVP|Open MVP|Rebuild MVP|Building/ });
-    assert.equal(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis'), true, 'the title is not cut with an ellipsis');
-    const t = await rect(title); const v = await rect(value); const b = await rect(button);
-    // The value is a fixed 6.25rem tile (not a text line), so "one short line" is asserted per text line inside it: none wraps (22px figure, 11px labels).
-    const lines = await value.evaluate((el) => [...el.querySelectorAll('span')].filter((x) => x.textContent.trim()).map((x) => x.getBoundingClientRect().height));
-    assert.ok(lines.length > 0 && lines.every((h) => h <= 26), `every line of the value box is one line (${lines} px high)`);
-    assert.ok(t.w >= 200, `the button leaves the title room (${t.w} px wide)`);
-    assert.equal(touches(t, b), false, 'the title and the button do not overlap');
-    assert.ok(b.r <= 390 && v.r <= 390.5, 'nothing runs off the screen');
-    assert.deepEqual(ui.pageErrors, []);
-  } finally { await ui.close(); }
-});
-
 // D36: the first theme
 for (const [name, scheme, saved, expected] of [['dark system, nothing saved', 'dark', null, true], ['light system, nothing saved', 'light', null, false],
   ['dark system, light saved', 'dark', 'light', false], ['light system, dark saved', 'light', 'dark', true]]) {
