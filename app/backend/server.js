@@ -106,6 +106,7 @@ const {
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
   isMissingObjectError,
+  firstRunList,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,
@@ -2957,7 +2958,8 @@ async function visibleSessionListUncached(req, warehouse_id, parsedDb, cap) {
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, cap);
     return { rows: await visibleSessionsOf(req, sessions), truncated };
   } catch (err) {
-    if (isMissingTableError(err)) return { rows: [], truncated: false, first_run: true };  // a fresh database has no runs yet: the normal first-run state
+    const firstRun = firstRunList(err);
+    if (firstRun) return firstRun;  // a fresh database has no runs yet: the normal first-run state
     throw err;
   }
 }

@@ -21,6 +21,10 @@ function isMissingTableError(err) {
 }
 
 // A missing table or a missing catalog (a picked or configured catalog that is gone): the one detector for sites that treat both as "nothing there".
+function firstRunList(err) {
+  return isMissingObjectError(err) ? { rows: [], truncated: false, first_run: true } : null;
+}
+
 function isMissingObjectError(err) {
   return isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(String((err && err.message) || err || ''));
 }
@@ -95,6 +99,7 @@ module.exports = {
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
   isMissingObjectError,
+  firstRunList,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,
