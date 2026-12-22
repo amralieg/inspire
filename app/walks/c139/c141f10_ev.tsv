@@ -34,3 +34,15 @@ REQ-1052	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay
 REQ-1105	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags governor, walk and status rows; fail-first pytest
 REQ-1109	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags governor, walk and status rows; fail-first pytest
 REQ-1113	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags governor, walk and status rows; fail-first pytest
+REQ-1432	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags walk status report rows; fail-first pytest
+REQ-1434	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags walk status report rows; fail-first pytest
+REQ-1440	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags walk status report rows; fail-first pytest
+REQ-1441	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags walk status report rows; fail-first pytest
+REQ-1442	CODED	31cf20a102a8684c01b486c410f69e58b6ca035f	app/scripts/ledger_relay_rows_check.py:17	check flags walk status report rows; fail-first pytest
+REQ-1437	CODED	9afe45a15	app/backend/server.js:2916	missing session table reads empty scope, no 500; existing fix
+REQ-1457	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:20843	ticked alert enters first build list; refusal in inspireImplement.js:828
+REQ-1460	CODED	043defcd0	app/scripts/serverless_ci_runner.py:230	runner surfaces rc, signal and failing test names
+REQ-1466	CODED	3fbcb85bb	app/backend/lib/showcase.js:256	optional folder probe answers empty 200, no demo 404
+REQ-1467	CODED	35b3f84d6	app/agent/agent/inspire_lib.py:12161	prompt forbids naming value_at_stake and limits not_applicable widgets
+REQ-1468	CODED	8de38ad72	app/installer/inspire_setup.py:2200	installer revokes stale write privileges on source catalogs
+REQ-1469	BLOCKED-RUN	-	app/agent/agent/app_shell/result_history.txt:2870	acceptance is 3 of 3 live readiness runs; guard is deliberate build-only raise
