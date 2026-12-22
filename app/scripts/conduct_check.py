@@ -38,6 +38,16 @@ def builders(d):
             out.append("%s is not Sonnet" % b["id"])
     return out
 
+@rule("finish_by")
+def finish_by(d):
+    out = []
+    open_rows = [r for r in d["rows"] if r["state"] not in ("DONE", "OUT", "SUPERSEDED")]
+    if open_rows and d.get("eta") is None:
+        out.append("ETA unknown with %d open rows" % len(open_rows))
+    if open_rows and d["now"] > d["deadline"]:
+        out.extend("%s open past %s" % (r["id"], d["deadline"]) for r in open_rows)
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
