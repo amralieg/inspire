@@ -520,3 +520,17 @@ test('C78-AUD03-W05-TECHTABLE: a table picked in Let me choose stays in when the
   const unchosen = await classifyScope(world().deps, { catalogs: ['main'], picks });
   assert.equal(find(unchosen.catalogs, 'main.sales.job_log').in, false, 'without Let me choose the model verdict still stands');
 });
+
+test('REQ-786: a call restricted to one catalog still counts every catalog, so over 100 tables leaves the unsure node out', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const query = w.deps.query;
+  w.deps.query = async (sql) => {
+    if (/GROUP BY table_catalog/i.test(sql)) return [{ table_catalog: 'misc', n: 1 }, { table_catalog: 'main', n: 120 }];
+    return query(sql);
+  };
+  const res = await classifyScope(w.deps, { catalogs: ['misc'] });
+  const misc = find(res.catalogs, 'misc');
+  assert.equal(misc.unsure, true);
+  assert.equal(misc.in, false);
+});

@@ -152,7 +152,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     return !chosen || !mine.length || mine.some((a) => a.length < 2) ? '' : ` AND ${column} IN (${[...new Set(mine.map((a) => a[1]))].map((n) => `'${n.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`).join(', ')})`;
   };
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
-  const big = cats.reduce((n, c) => n + (Number(counted.get(c.name)) || 0), 0) > OVER && !chosen; // over 100 tables an unsure node is left out, unless the person chose the data (Let me choose): what they picked is never dropped
+  const big = [...counted.values()].reduce((n, t) => n + (Number(t) || 0), 0) > OVER && !chosen; // over 100 tables an unsure node is left out, unless the person chose the data (Let me choose): what they picked is never dropped
 
   // names and comments of schemas and tables, per catalog (information_schema only)
   const data = {};
