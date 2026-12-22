@@ -1,0 +1,45 @@
+REQ-102	CODED	ebedc7852	app/backend/lib/moneyRule.js:49	valueProblems validator in place
+REQ-104	CODED	556ba1f13	app/frontend/src/components/BuildNext.jsx:159	buildNow; live desktop walk still owed
+REQ-554	CODED	556ba1f13	app/frontend/src/components/NextBuildNudge.jsx:11	nudge component
+REQ-563	CODED	f9f42c6cf	app/frontend/src/lib/docgen/agentModel.js:347	executive PDF model
+REQ-564	CODED	7472e712c	app/frontend/src/lib/docgen/agentPdf.js:417	agentPdfPages colorful PDF
+REQ-566	CODED	7472e712c	app/frontend/src/lib/docgen/agentPdf.js:1065	PDF_RASTER scale 2.1
+REQ-578	CODED	d8719c206	app/backend/lib/launchChoice.js:3	Match replaces Generate
+REQ-1204	CODED	a18bca526	app/frontend/src/lib/valueMapTags.js:35	placeTags reserves tier-name boxes
+REQ-066	CODED	9b48246e1	app/frontend/test/ui/mainBundle.ui.test.mjs:45	bundle margin check exists
+REQ-086	CODED	8a794e0eb	app/agent/agent/app_shell/web/src/Layouts.jsx:99	todo count hidden when plan card shows it
+REQ-091	CODED	d8719c206	app/frontend/src/lib/implementControl.js:1	ASSET_FILTERS and filterByAssets
+REQ-063	CODED	5879e71e7	app/agent/tests/unit/rc2_app_title_test.py:1	title fix 909dd6336 present
+REQ-1170	CODED	467e68977	app/backend/lib/sourceAccess.js:113	listedInfo/nativePolicied
+REQ-1184	CODED	4eaaa10fa	app/backend/lib/routePolicy.js:324	identityFor/undeclaredIdentity audit
+REQ-453-status	CODED	f312095ec	app/frontend/src/components/UseCaseNameEditor.jsx:9	pencil after name
+REQ-457/453-status	CODED	289a5b2af	app/frontend/src/lib/implementWizard.js:146	wizardSteps How to build first
+REQ-459-status	CODED	72a1c19d9	app/backend/lib/useCaseAssets.js:2	usecase-dbus route and billing reads removed
+REQ-460-status	CODED	4eaaa10fa	app/backend/implementRoutes.js:2199	uninstall_shared gate
+REQ-452-status	CODED	556ba1f13	app/frontend/src/components/UseCaseCard.jsx:1	refine banner removed under REQ-523
+REQ-0893	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-0896	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-0897	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-0902	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-0903	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1091	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1097	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1098	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1099	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1101	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-0811	OPEN			beat script lives outside the repo; no source here
+REQ-0991	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1000	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1171	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1175	OPEN			no repo code path identified; coordinator/governor action or live run, nothing codable here
+REQ-1441	OPEN			walk script for walk634q R03-R06 (dashboard, Genie, alert) must be written in app/scripts; then a live run
+REQ-1194	OPEN			walk078 needs installed scratch App run; walk code not identified
+REQ-1195	OPEN			walkdevhi needs Discover run and walk; walk code not identified
+REQ-1196	OPEN			walk072b needs install, Discover and MVP builds; walk code not identified
+REQ-1197	OPEN			walk004b needs installed App run; walk code not identified
+REQ-1203	OPEN			walkc47 needs install run; walk code not identified
+REQ-1474	OPEN			move per-merge gating to serverless suites; fix the aarch64 vs x86 node binary in CI script; file not identified
+REQ-1561	OPEN			backend reds (plural hedge, Genie Code text, demo-walk routes) not reproduced locally: app/node_modules missing; file not identified
+REQ-1199	BLOCKED-AMR			owner decides whether the dashboard-host 401 row is superseded
+REQ-456/458-status	BLOCKED-AMR		app/frontend/test/ui/showcase.ui.test.mjs:407	Amr must approve changing the decided startTotals expected value (all: '1')
+REQ-059	CODED	33776e3d3	app/agent/tests/fixtures/customer_jargon_terms.json:1	customer copy gate fixture; live grep of generated pages owed
