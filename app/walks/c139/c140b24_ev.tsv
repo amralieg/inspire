@@ -32,3 +32,15 @@ REQ-1480	CODED	db081152e3455eeb19e66f779e0a92005b2292a2	app/scripts/serverless_c
 REQ-1555	CODED	8919cba40a2ae27231d1eaf73293cd44777d55d5	app/frontend/src/lib/stageDurations.js:16	stage durations sum busy time, skip idle gaps over two minutes
 REQ-182	CODED	c933518d9d414c3e6086429bb7d7ce5d46df6bc3	app/frontend/src/components/ValueEstimateLine.jsx:19	pre-existing, no new commit: no residual gap found, live walk pending
 REQ-184	CODED	c933518d9d414c3e6086429bb7d7ce5d46df6bc3	app/backend/server.js:2469	pre-existing, no new commit: 403 names job and grant, no raw JSON
+REQ-472	CODED	2cddae5ff125b0521251236bbe648cfcd4f7e0d3	app/frontend/src/pages/ResultsPage.jsx:781	pre-existing, no new commit: calculated filter; title in valueLabels.js:31
+REQ-473	CODED	7d155e008ce7c28578182bb33f44df06522d4fe9	app/frontend/src/lib/moneyParts.js:1	pre-existing, no new commit: money parts drop method, movement, by-group
+REQ-474	CODED	bf5b10a7fc4b4cacb6d76ed70cb52a8f07e88aa3	app/frontend/src/lib/valueWizard.js:52	pre-existing, no new commit: trend factor starts unticked, AI likely option
+REQ-475	CODED	bee4c40cd92eac933b8d12102ac66b0e206a4e2c	app/frontend/src/lib/valueFormula.js:54	pre-existing, no new commit: formula line per driver from its inputs
+REQ-513	CODED	b03c5f3efcf191478dceeb61cf78eddcc0ce0757	app/frontend/test/req513KeepCurrentStart.test.mjs:11	pre-existing, no new commit: owner chose current Start; test pins no picker
+REQ-514	CODED	289a5b2af61ec1af0e026be81811fec4d6f47231	app/frontend/src/lib/implementWizard.js:40	pre-existing, no new commit: App fixed, Dashboard and Alert only options
+REQ-519	CODED	a7b03a029cc29a0cbcda0cda674fadbc69a472ff	app/scripts/live_walk/walkc104w38.mjs:55	pre-existing, no new commit: surface owned by another product, none in Inspire
+REQ-547	CODED	289a5b2af61ec1af0e026be81811fec4d6f47231	app/frontend/src/lib/implementWizard.js:3101	pre-existing, no new commit: build copies sample tables itself
+REQ-549	CODED	f9f42c6cf24a58be814156ccd43da322d83f6108	app/frontend/src/lib/docgen/docModel.js:67	pre-existing, no new commit: doc model carries statement, solution, sponsor details
+REQ-555	CODED	d8d067a1254039b2b6c4efea04600da147cfa627	app/frontend/src/lib/docgen/docOptions.js:54	pre-existing, no new commit: Excel column groups; ID link in xlsxDoc.js:19
+REQ-556	CODED	74782a0314d03f6b2d8a25e82b96e5ab1c65a20f	app/installer/inspire_setup.py:2711	pre-existing, no new commit: installer grants users CAN_USE only; test pins it
+REQ-558	CODED	4eaaa10fa985912e261920ff0ca31fe43e49066e	app/backend/implementRoutes.js:3139	pre-existing, no new commit: no date column scales by given or assumed period
