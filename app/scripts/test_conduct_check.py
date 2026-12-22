@@ -295,3 +295,13 @@ def test_waiting_runs_without_result():
         {"kind": "walk_result", "run": "r3", "verdict": "RUNNING"},
     ]
     assert cc.waiting_runs_without_result(events) == ["r1", "r3"]
+
+
+def test_relays_with_install_pending():
+    events = [
+        {"kind": "relay", "walk": "a", "install_pending": True},
+        {"kind": "relay", "walk": "b", "install_pending": True},
+        {"kind": "install_done", "walk": "b"},
+        {"kind": "relay", "walk": "c", "install_pending": False},
+    ]
+    assert cc.relays_with_install_pending(events) == ["a"]
