@@ -85,3 +85,11 @@ def _beat_on_time(s):
 @check("REQ-0963")
 def _sweep_findings_acted(s):
     return [f"{n} is {st} and was not acted on" for n, st in C.sweep_actions(s["sessions"]).items() if n not in s.get("acted", [])] if "sessions" in s else []
+
+
+@check("REQ-0964")
+def _stall_summary_acted(s):
+    if "live_sessions" not in s:
+        return []
+    stalled = C.stallcheck_summary(s["live_sessions"], s["now"])["stalled"]
+    return [f"{n} is stalled and was not acted on" for n in C.sweep_unacted_stalls(stalled, s.get("acted", []))]
