@@ -158,3 +158,15 @@ REQ-365	CODED	5023844ca7	frontend/src/pages/LaunchPage.jsx:1248	Profile list bes
 REQ-366	CODED	5023844ca7	frontend/src/pages/ChoosePage.jsx:235	Start runs show profile with Download file; existing, no new commit
 REQ-370	CODED	5023844ca7	frontend/src/components/useDataTables.js:12	Tables only, metric views one line, no 40 cap; existing
 REQ-371	BLOCKED-RUN	-	frontend/src/components/RelationshipsSection.jsx:116	Later ask REQ-376 forbids Add link and Done; one click Link adds pair
+REQ-1470	CODED	974c21edc5	agent/agent/inspire_lib.py:23347	Preview validation requires VALUE_AT_STAKE_FORMULA; existing, no new commit
+REQ-1471	CODED	1e355aa4e	scripts/serverless_ci_runner.py:57	Unrunnable suites refused before any run; existing, no new commit
+REQ-1473	CODED	0fd1c2fe17	agent/agent/inspire_lib.py:23405	Date leakage guard on feature windows; existing, no new commit
+REQ-1474	CODED	12a85019a	scripts/serverless_ci.py:185	Per-merge gate on serverless via node bundle; existing, no new commit
+REQ-1475	CODED	6664814b1d	scripts/serverless_ci_runner.py:33	psycopg drop keeps v140 implement test; existing, no new commit
+REQ-1476	CODED	fd386302c2	installer/inspire_setup.py:2007	Installer grants App principal output folder; existing, no new commit
+REQ-1557	CODED	fb522824c7	agent/agent/inspire_lib.py:42102	Global dedup runs once per use case set; existing, no new commit
+REQ-1558	CODED	fb522824c7	agent/agent/inspire_lib.py:312	deep_value maps to a stage and writes progress; existing
+REQ-1560	CODED	90d9b38ddf	scripts/ci_status.py:63	Agent reads GitHub CI job verdict unauthenticated; existing, no new commit
+REQ-1561	BLOCKED-RUN	-	scripts/ci_status.py:63	Row needs a green dev CI run; CI runs are barred this task
+REQ-038	CODED	c4982acaaa	frontend/src/components/startWizard/StartWizard.jsx:361	Sample pick shows CREATE TABLE AS SELECT copy sentence, no grant button
+REQ-040	CODED	e80ada8d6d	agent/agent/app_shell/web/src/WaitingForAccess.jsx:28	Dedicated waiting-for-access page with reason; existing, no new commit
