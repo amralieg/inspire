@@ -122,3 +122,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1031_sweep_split_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "sweeps_this_tick": 1}), [])
+
+    def test_req1026_report_missing_is_flagged(self):
+        beat = {"now": NOW, "reports": [{"name": "walk800c", "state": "running", "due": "2026-12-14T11:00:00Z"}, {"name": "walk900", "state": "blocked", "due": "2026-12-14T11:00:00Z"}]}
+        self.assertEqual(len(check(beat)), 2)
+        self.assertIn("walk800c", " ".join(check(beat)))
+
+    def test_req1026_report_missing_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "reports": [{"name": "a", "state": "done", "due": "2026-12-14T11:00:00Z"}, {"name": "b", "state": "blocked", "cause": "queue", "new_due": "2026-12-14T12:00:00Z", "due": "2026-12-14T11:00:00Z"}, {"name": "c", "state": "running", "due": "2026-12-14T12:00:00Z"}]}), [])

@@ -75,7 +75,19 @@ def sweep_split(beat):
     return [f"REQ-1031 {n} sweeps ran in one tick; it must be one scout call"] if n > 1 else []
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split]
+def report_missing(beat):
+    now, out = when(beat["now"]), []
+    for r in beat.get("reports", []):
+        if "due" not in r or when(r["due"]) > now or r.get("state") == "done":
+            continue
+        if r.get("state") != "blocked":
+            out.append(f"REQ-1026 {r['name']} reported neither DONE nor BLOCKED by {r['due']}")
+        elif not (r.get("cause") and r.get("new_due")):
+            out.append(f"REQ-1026 {r['name']} is BLOCKED without a cause and one new due time")
+    return out
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout, sweep_split, report_missing]
 
 
 def check(beat):
