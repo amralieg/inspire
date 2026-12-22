@@ -131,6 +131,11 @@ class T1343(unittest.TestCase):
     def test_done_branch_without_ci_is_flagged(self):
         self.assertEqual(cc.done_without_ci(["x", "y"], {"x": "run1"}), ["y"])
 
+class T1345(unittest.TestCase):
+    def test_ended_run_needs_redispatch(self):
+        rs = [{"id": "a", "ended": True}, {"id": "b", "ended": True, "redispatched": True}, {"id": "c", "ended": False}]
+        self.assertEqual(cc.ended_not_redispatched(rs), ["a"])
+
 
 if __name__ == "__main__":
     unittest.main()

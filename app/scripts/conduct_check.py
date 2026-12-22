@@ -131,3 +131,7 @@ def beat_fill_gaps(beat, live, target=14):
 
 def done_without_ci(done_branches, ci_runs):
     return sorted(b for b in done_branches if b not in ci_runs)
+
+
+def ended_not_redispatched(runs):
+    return sorted(r["id"] for r in runs if r["ended"] and not r.get("redispatched"))
