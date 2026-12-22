@@ -45,7 +45,11 @@ def stale_relays(rows, now=None, hours=24):
     return out
 
 
-CHECKS = [open_but_done, relay_unowned, ci_without_run, stale_relays]
+def done_but_in_progress(rows):
+    return [(r["id"], "done_but_in_progress") for r in rows if r["state"] == "DONE" and re.match(r"in progress|open|blocked", r["check"], re.I)]
+
+
+CHECKS = [open_but_done, relay_unowned, ci_without_run, stale_relays, done_but_in_progress]
 
 
 def main(argv):
