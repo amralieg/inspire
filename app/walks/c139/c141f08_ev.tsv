@@ -10,3 +10,19 @@ REQ-111	CODED	9369a0e49	app/agent/agent/app_shell/web/src/styles/mission.css:3	h
 REQ-121	CODED	6cc031a74	app/frontend/src/lib/strategyDocEnabled.js:1	PDF still built when value read fails
 REQ-137	CODED	f5d5b8274	app/backend/lib/permissionError.js:4	more refusal wordings open the Permission Required dialog
 REQ-1540	CODED	6c9b23b48	app/frontend/src/lib/plainValue.js:21	plain wording, 20-word cap; wireframe layout trim pending
+REQ-441a	CODED	6c241c259	app/frontend/src/lib/valueBulkRun.jsx:59	joined runs chain behind one tail, four workers total
+REQ-441	CODED	b72d9303e	app/frontend/src/components/ValueBox.jsx:84	each box says waiting or calculating during bulk run
+REQ-442	CODED	f9381230a	app/frontend/src/lib/valueWizard.js:207	Calculate now button says why it is off or waiting
+REQ-437	CODED	dc586b4d4	app/frontend/src/components/valueWizard/StepSave.jsx:32	Save step lists every kind with include tick
+REQ-438	CODED	57a87eebd	app/frontend/src/components/ValueBox.jsx:115	no-value box stays beside score for viewers
+REQ-435	CODED	c4a172cf8	app/frontend/src/lib/valueWizard.js:218	manual value form refuses numbers below zero
+REQ-436	CODED	c3f3545ba	app/frontend/src/components/ValueEditPanel.jsx:50	each input tagged from your data or your estimate
+REQ-445	CODED	4dcffa417	app/scripts/live_walk/lifecyclePlan.mjs:10	lifecycle lane gains Genie and value-generated steps
+SELFCHECK REQ-441a a,b,c,d=yes
+SELFCHECK REQ-441 a,b,c,d=yes
+SELFCHECK REQ-442 a,b,c,d=yes
+SELFCHECK REQ-437 a,b,c,d=yes
+SELFCHECK REQ-438 a,b,c,d=yes
+SELFCHECK REQ-435 a,b,c,d=yes
+SELFCHECK REQ-436 a,b,c,d=yes
+SELFCHECK REQ-445 a,b,c,d=yes
