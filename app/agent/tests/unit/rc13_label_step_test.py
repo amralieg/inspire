@@ -59,3 +59,14 @@ def test_the_run_emits_the_fired_line_as_the_label_step_with_the_detail_kept(age
     complete = source.index('sub_step_name="Complete",\n                                                   status="ended_warning" if label_stats["fallback"] else "ended_success", message=_label_line')
     assert "keep_detail=True" in source[complete:complete + 400], "the completion keeps the FIRED line in its message"
     assert "log_name_fix_lines(self.logger, label_stats" in source, "and it is written through the logger, so it reaches the info log"
+
+
+def test_the_line_built_by_the_run_reaches_the_label_step_row(run, agent_ns):
+    stats = {"carried": 12, "affected": 12, "reasked": 0, "fallback": 0, "kept_user_named": 0}
+    line = agent_ns["data_filter_label_line"](stats, "Label A")
+    run._emit_pipeline_status(stage_name="Final Gate", step_name="Data Filter Label", sub_step_name="Complete",
+                              status="ended_success", message=line, keep_detail=True)
+    row = run.atomic_writer.calls[-1]
+    assert "12 of 12 names carried the label" in row["message"]
+    assert "FIRED" not in row["message"]
+    assert row["step_name"] == "Inspire is working on data filter label"

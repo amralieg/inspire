@@ -149,5 +149,7 @@ def exit_line(rc, out):
 def finish(rc, out):
     line = exit_line(rc, out)
     if rc != 0:
-        raise RuntimeError(line)
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", out)
+        ids = [l.split(" - ")[0].strip() for l in plain.splitlines() if re.match(r"(FAILED|ERROR) \S+::", l)]
+        raise RuntimeError(" | ".join([line] + ids))
     return line
