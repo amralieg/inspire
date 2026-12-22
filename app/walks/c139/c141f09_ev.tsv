@@ -16,3 +16,15 @@ REQ-016	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/AvatarMenu.jsx:55	tour e
 REQ-018	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:1074	business-word tour coded and tested; only live MVP walk remains
 REQ-021	BLOCKED-RUN	-	app/frontend/src/lib/tableScope.js:131	scope per table coded under REQ-119; only live walk of 45-of-46 remains
 REQ-031	PROCESS	-	app/docs/requirements/ledger.md:232	standing process rule on live testing; no product behaviour
+REQ-1151	BLOCKED-RUN	78a717e21	app/scripts/live_walk/walkbatch1.mjs:365	guard fix on branch; ask is live install and GET /api/app walk, barred
+REQ-1156	BLOCKED-RUN	-	app/scripts/live_walk/walkbatch1.mjs:365	ask is a grant plus seven-row live walk; no repo code satisfies it
+REQ-1157	BLOCKED-RUN	-	app/scripts/live_walk/walkbatch1.mjs:365	ask is a grant plus six-row Genie live walk; no repo code satisfies it
+REQ-1164	BLOCKED-RUN	-	app/scripts/live_walk/mvpChecks.mjs:15	row says walk setup order, not product; needs live run
+REQ-1168	BLOCKED-RUN	-	app/backend/implementRoutes.js:276	per-test decisions made by Opus in REQ-1184; token proof test exists
+REQ-1170	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:113	listing read coded; per-layout both-viewport walk needs installed build
+REQ-1180	BLOCKED-RUN	-	app/scripts/live_walk/walkbatch1.mjs:365	superseded duplicate of REQ-634; signed-in browser walk, barred
+REQ-1181	BLOCKED-RUN	-	app/scripts/live_walk/walkbatch1.mjs:365	wizard walk, ledger records live PASS; nothing left to code
+REQ-1184	BLOCKED-RUN	-	app/backend/implementRoutes.js:276	audit test req593a_identity enforces App-token routes; merge is coordinator work
+REQ-1189	BLOCKED-RUN	-	app/scripts/live_walk/walkbatch1.mjs:365	superseded walk-harness note of REQ-634; signed-in browser needed
+REQ-1197	BLOCKED-RUN	-	app/scripts/live_walk/mvpChecks.mjs:36	ask is wizard walk through all steps after MVP build; live run
+REQ-1198	BLOCKED-RUN	-	app/scripts/live_walk/walkpick.mjs:7	ledger records live PASS of W03 picker; no code gap found
