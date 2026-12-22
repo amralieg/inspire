@@ -200,6 +200,11 @@ def takeover_violations(state):
     return bad
 
 
+def heartbeat_table_violations(state):
+    need = ('features_done', 'features_total', 'bugs_fixed', 'bugs_total', 'eta')
+    return [f"heartbeat {h.get('at')} table lacks {', '.join(m)}" for h in state.get('heartbeat_tables', []) if (m := [k for k in need if h.get(k) in (None, '')])]
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -271,6 +276,8 @@ def main(argv=None):
         bad += [f'REQ-1282 {v}' for v in governor_07_violations(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1288 {v}' for v in takeover_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-074 {v}' for v in heartbeat_table_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

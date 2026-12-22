@@ -294,3 +294,14 @@ class Takeover1288(unittest.TestCase):
 
     def test_resolved_takeover_with_reply_passes(self):
         self.assertEqual(cli({'takeover': {'idle_builders': ['b1'], 'resolved_builders': ['b1'], 'eta_sent': True, 'eta_reply': 'AGREE'}})[0], 0)
+
+
+class Table0074(unittest.TestCase):
+    def test_heartbeat_table_missing_counts_or_eta_is_flagged(self):
+        code, out = cli({'heartbeat_tables': [{'at': '16:00', 'features_done': 3, 'features_total': 9, 'bugs_fixed': 2, 'bugs_total': 5, 'eta': None}, {'at': '16:15', 'features_done': 3, 'features_total': 9, 'bugs_fixed': 2, 'bugs_total': 5, 'eta': 'unknown'}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-074 heartbeat 16:00 table lacks eta', out)
+        self.assertNotIn('16:15', out)
+
+    def test_complete_table_passes(self):
+        self.assertEqual(cli({'heartbeat_tables': [{'at': '16:15', 'features_done': 0, 'features_total': 9, 'bugs_fixed': 0, 'bugs_total': 5, 'eta': 'unknown'}]})[0], 0)
