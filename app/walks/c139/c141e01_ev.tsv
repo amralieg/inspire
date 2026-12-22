@@ -62,3 +62,9 @@ REQ-1009	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1331	coordinator sweep lo
 REQ-1010	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1332	coordinator sweep instruction, runs in coordinator session, not repo code
 REQ-1013	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1335	walk-brief process rule; no repo script holds it, brief text only
 REQ-1014	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1336	spend and scheduling rule for coordinator, no repo code can enforce
+REQ-AUD-14	BLOCKED-RUN	-	app/docs/requirements/ledger.md:987	deck lives in Drive, not repo; no code change can satisfy it
+REQ-AUD-15	BLOCKED-RUN	-	app/docs/requirements/ledger.md:988	legal document edits, not product code; ledger says tracked only
+REQ-597	CODED	e80ada8d6d	app/frontend/src/components/PermissionRequired.jsx:139	existing Permission Required dialog; no new commit built
+REQ-598	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:32490	existing all-account-users share name; no new commit built
+REQ-602	CODED	556ba1f130	app/frontend/src/components/startWizard/ClassifyTreeStep.jsx:144	existing select-all and deselect-all; no new commit built
+REQ-603	CODED	cc52bd652d	app/frontend/src/components/startWizard/WizardJoins.jsx:54	existing automatic links request; no new commit built
