@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ATTRIBUTION, DRIVERS, DRIVER_TAG, driverFilled } from '../lib/valueDrivers';
-import CurrencySelect from './CurrencySelect.jsx';
 
 // REQ-435: the five value parts that are not in the data. Each folds until opened; its boxes are labeled from valueDrivers.json.
 const box = 'w-28 rounded-md border border-border bg-surface px-2 py-1 text-sm tabular-nums text-text-primary';
@@ -40,7 +39,7 @@ function Part({ driver, typed, setValue, currency }) {
   );
 }
 
-export default function ValueDrivers({ typed, setTyped, currency, setCurrency, currencyLocked, attribution, setAttribution }) {
+export default function ValueDrivers({ typed, setTyped, currency, attribution, setAttribution }) {
   const setValue = (driverId, inputId, v) => setTyped((prev) => ({ ...prev, [driverId]: { ...(prev[driverId] || {}), [inputId]: v } }));
   return (
     <section aria-label="Value that is not in your data" className="space-y-2">
@@ -48,8 +47,6 @@ export default function ValueDrivers({ typed, setTyped, currency, setCurrency, c
         <h3 className="text-sm font-semibold text-text-primary">Your assumptions</h3>
         <span className={tag}>{DRIVER_TAG}</span>
         <span className="flex-1" />
-        <label htmlFor="vd-currency" className="text-[12px] text-text-secondary">Currency of the amounts</label>
-        <CurrencySelect id="vd-currency" value={currency} disabled={currencyLocked} onChange={setCurrency} />
       </div>
       <ul className="space-y-1.5">
         {DRIVERS.map((d) => <Part key={d.id} driver={d} typed={typed} setValue={setValue} currency={currency} />)}
