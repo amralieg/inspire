@@ -56,7 +56,7 @@ import { followLaunch } from '../lib/launchPoll';
 import { aiWording } from '../lib/aiWording';
 import { promptCacheText, sessionRead } from '../lib/runPlanClient';
 import { pollEvery } from '../lib/visiblePoll';
-import { monitorHeading, runTitle } from '../lib/runTitle';
+import { monitorHeading, monitorMenuItems, runTitle } from '../lib/runTitle';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -471,12 +471,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // REQ-608 runs#12: a running run's Stop sits visible in the header, outlined and destructive, not in More.
   const canStop = !showcase && (runId ? runInfo : planRunId) && (isPending || isRunning) && stopAllowed;
   const heroSecondary = canStop ? { label: 'Stop this run', onClick: () => setStopOpen(true) } : null;
-  const menuItems = [];
-  if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
-  if (!showcase && (session?.session_id || sessionId)) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
-  if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
-  if (isFailed && canRunAgain && !heroPrimary) menuItems.push({ label: 'Run again', onSelect: () => { if (!again.busy) runAgain(); } });
-  if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
+  const menuItems = monitorMenuItems({ showcase, sessionId, hasSession: !!(session?.session_id || sessionId), onOpenRuns, totalCount, isFailed, isComplete, canRunAgain, hasPrimary: !!heroPrimary, busy: again.busy, runAgain, openLog: () => setLogOpen(true), openDurations: () => setDurationsOpen(true) });
 
   return (
     <div className="w-full">
