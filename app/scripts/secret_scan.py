@@ -8,6 +8,7 @@ The scan is offline and read-only; binary files and files over 20 MB are skipped
 import argparse
 import os
 import re
+import subprocess
 import sys
 
 RULES = {
@@ -15,6 +16,7 @@ RULES = {
     "jwt": re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+"),
     "bearer": re.compile(r"\bBearer\s+(?!<|\$|\{|token\b|redacted)[\w.~+/=-]{16,}", re.I),
     "private-key": re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"),
+    "local-path": re.compile(r"(?<![\w.])/(?:home|Users)/(?!(?:user|users|runner|app|me|name|username|you|someone|example|\w*<|\$|\{)(?:/|\b))[A-Za-z][\w.-]+/"),
     "cloud-key": re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bxox[abprs]-[A-Za-z0-9-]{10,}"),
 }
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -55,13 +57,30 @@ def scan_paths(paths, host_re=None, allow_email=DEFAULT_ALLOW_EMAIL):
     return hits
 
 
+def diff_hits(rev, host_re=None, allow_email=DEFAULT_ALLOW_EMAIL, cwd=None):
+    out = subprocess.run(["git", "diff", "--unified=0", "--no-color", rev, "--"], cwd=cwd, capture_output=True, text=True, check=True).stdout
+    hits, path, number = [], "", 0
+    for line in out.splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else ""
+        elif line.startswith("@@"):
+            number = int(re.search(r"\+(\d+)", line).group(1)) - 1
+        elif line.startswith("+") and path:
+            number += 1
+            hits += [(path, number, rule) for _, rule in scan_text(line[1:], host_re, allow_email) if rule == "local-path"]
+    return hits
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("paths", nargs="+")
+    ap.add_argument("paths", nargs="*")
+    ap.add_argument("--diff", metavar="REV", help="scan only the lines added since REV (the gate to chain before a push)")
     ap.add_argument("--host-re", default=None, help="regex for hosts that must never appear (e.g. the workspace host)")
     ap.add_argument("--allow-email", default=DEFAULT_ALLOW_EMAIL)
     args = ap.parse_args(argv)
-    hits = scan_paths(args.paths, args.host_re, args.allow_email)
+    if not args.paths and not args.diff:
+        ap.error("give PATH... or --diff REV")
+    hits = (diff_hits(args.diff, args.host_re, args.allow_email) if args.diff else []) + scan_paths(args.paths, args.host_re, args.allow_email)
     for path, number, rule in hits:
         print(f"{path}:{number}: {rule}")
     return 1 if hits else 0
