@@ -39146,7 +39146,14 @@ class DatabricksInspire:
                 return RuntimeError(redact_error(error))  # REQ-253: the failure leaves the batch already redacted, never as the raw exception
 
         starts = list(range(0, len(selected), size))
-        fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger)
+        stage, step = "Use Case Prioritization", "Full Text For Selected Use Cases"
+        with self._pipeline_step(stage, step, f"go/inspire is writing the full text of {inspire_plural(len(selected), 'selected use case')}") as run:
+            def progress(finished, count):
+                self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
+                                           message=f"go/inspire has written {finished} of {inspire_plural(count, 'full text batch')}",
+                                           step_id=run.step_id)
+            fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger, progress=progress)
+            run.finish("ended_success", f"go/inspire has written the full text of {inspire_plural(len(selected), 'selected use case')}")
         for start, answers in zip(starts, fetched):
             batch = selected[start:start + size]
             if isinstance(answers, Exception):
