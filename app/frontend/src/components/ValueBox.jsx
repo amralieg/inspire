@@ -35,7 +35,7 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
   if (st === 'not_estimated' && !yearly?.calculated) return { state: 'not_estimated', reason: summary?.reason || '' };
   const pick = (verb, unit, amount, calculated, stale = false) => ({ state: stale ? 'stale' : calculated ? 'calculated' : 'estimated', verb, unit, amount: Number(amount), calculated, stale });
   // REQ-440: the MVP's measured money wins over a saved or estimated value.
-  if (st === 'measured' && summary && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
+  if (st === 'measured' && summary && summary.amount != null && summary.amount !== '' && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
   if (yearly?.total && Number.isFinite(Number(yearly.total.amount))) {
     return pick(yearly.verb, yearly.total.unit, yearly.total.amount, Boolean(yearly.calculated), Boolean(yearly.stale));
   }
