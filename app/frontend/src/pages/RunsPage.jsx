@@ -16,6 +16,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
 import RunPane from '../components/RunPane';
+import RunDownloadMenu from '../components/results/RunDownloadMenu';
 
 // REQ-587 G5/G6: the runs of a session. The queue (two running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
@@ -45,7 +46,7 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, value, mvpsLive, useCases, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
+function RunRow({ run, settings, value, mvpsLive, useCases, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
   const state = stateOf(run);
@@ -56,6 +57,7 @@ function RunRow({ run, value, mvpsLive, useCases, busy, onOpen, onPick, onStart,
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{labelOf(run)}</span>
         {useCases > 0 && <span data-run-stats="" className="block text-text-secondary">{`${useCases} use case${useCases === 1 ? '' : 's'}${mvpsLive == null ? '' : ` · ${mvpsLive} MVP${mvpsLive === 1 ? '' : 's'} live`}`}</span>}
+        {state === 'done' && settings?.inspireDatabase && settings?.warehouseId && <span className="mt-1 block"><RunDownloadMenu sessionId={run.session_id} session={{ session_id: run.session_id, business_name: run.business_name }} settings={settings} label={`Download run ${run.domain || run.plan_id}`} /></span>}
         {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
         {state === 'queued' && (
           <span data-queue-actions="" className="mt-1 flex gap-1" onClick={(e) => e.stopPropagation()}>
@@ -246,7 +248,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} useCases={portfolio?.sessions?.[String(run.session_id)]?.use_cases} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
+              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} settings={settings} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} useCases={portfolio?.sessions?.[String(run.session_id)]?.use_cases} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );
