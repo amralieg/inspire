@@ -666,6 +666,11 @@ textarea::placeholder {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+.modal-panel {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+
 .dialog-enter {
   animation: dialogEnter var(--dur-base) var(--ease-out) backwards;
 }
