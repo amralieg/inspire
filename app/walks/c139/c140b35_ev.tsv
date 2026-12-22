@@ -63,3 +63,5 @@ REQ-416	BLOCKED-RUN	ea4b0a3a1	app/agent/agent/app_shell/web/src/App.jsx:315	12 s
 REQ-420	BLOCKED-RUN	ab8a514e7	app/installer/inspire_setup.py:1786	revoke and Start-page drop exist; only a reinstall with fewer catalogs walk is left
 REQ-481	BLOCKED-RUN	2cf983c25	app/frontend/src/components/ValueDisclaimer.jsx:29	disclaimer component sits on every value page; only a signed-in walk is left
 REQ-495	BLOCKED-RUN	bedcde889	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:9	confidence meter and value charts exist; only the signed-in review walk is left
+REQ-552	BLOCKED-RUN	-	app/backend/lib/valueCasePlan.js:339	tune-from-data and Settings option coded; ROI box removed by owner (REQ-780)
+REQ-568	BLOCKED-RUN	-	app/frontend/src/components/results/ResultsOverview.jsx:157	Assets page gone; Overview Story/Documents panels coded; live walk left
