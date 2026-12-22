@@ -9,6 +9,9 @@ def violations(state):
     for w in state.get("walk_results", []):
         if w.get("result") != "pass" and not w.get("sent_back_to"):
             out.append(f"REQ-0824 walk {w.get('row')} is {w.get('result')} with no builder it was sent back to")
+    for w in state.get("walk_results", []):
+        if w.get("result") == "fail" and not w.get("fix_builder"):
+            out.append(f"REQ-0828 failing walk {w.get('row')} has no fix builder dispatched")
     return out
 
 

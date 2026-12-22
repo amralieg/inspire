@@ -15,3 +15,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"walk_results": [{"row": "X", "result": "partial", "sent_back_to": "w3"}, {"row": "Y", "result": "pass"}]}
         self.assertTrue(any("REQ-0824" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req0828_failing_walk_needs_a_fix_builder(self):
+        bad = {"walk_results": [{"row": "X", "result": "fail", "sent_back_to": "w3"}]}
+        good = {"walk_results": [{"row": "X", "result": "fail", "sent_back_to": "w3", "fix_builder": "f1"}]}
+        self.assertTrue(any("REQ-0828" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
