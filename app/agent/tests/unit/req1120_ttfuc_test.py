@@ -1,0 +1,27 @@
+import os
+import sys
+import time
+
+from v130_evidence_test import _deep_responder, _obj
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "agent"))
+
+
+def test_results_record_time_to_first_use_case_against_the_345s_baseline(agent_ns):
+    obj, _ = _obj(agent_ns, "Standard", _deep_responder)
+    obj._run_started_at = time.time() - 400
+    obj._emit_use_case_card({"No": "UC-1", "Name": "first"})
+    ttfuc = obj._merge_run_outcome_into_results()["time_to_first_use_case"]
+    assert ttfuc["baseline_seconds"] == 345 and 399 < ttfuc["seconds"] < 410
+    assert ttfuc["delta_seconds"] == round(ttfuc["seconds"] - 345, 1)
+
+
+def test_no_card_means_no_time_to_first_use_case(agent_ns):
+    obj, _ = _obj(agent_ns, "Standard", _deep_responder)
+    assert "time_to_first_use_case" not in obj._merge_run_outcome_into_results()
+
+
+def test_pin_mismatch_names_the_stale_assets_path():
+    import gen_notebooks
+    assert all("stale assets path" in text and "{path}" in text for text in gen_notebooks.expected().values() if "sha256 mismatch" in text)
+    assert any("sha256 mismatch" in text for text in gen_notebooks.expected().values())
