@@ -32,6 +32,15 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_an_empty_queue_needs_no_builders(self):
         self.assertEqual(C.violations([{"t": "2026-12-14T12:35Z", "kind": "builders", "live": 2, "queued": 0}], busy=6), [])
 
+    # REQ-0960: a fix whose CI is clean is landed; a clean CI with no later merge of that fix is flagged.
+    def test_must_fail_a_clean_ci_with_no_merge_is_flagged(self):
+        events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:06Z", "kind": "ci_clean", "id": "upg9"}, {"t": "2026-12-14T13:10Z", "kind": "merge", "id": "upg9"}]
+        self.assertEqual(C.violations(events, merge_ci=True), ["upg8: CI clean at 2026-12-14T13:05Z and not merged"])
+
+    def test_must_keep_a_merged_fix_passes(self):
+        events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
+        self.assertEqual(C.violations(events, merge_ci=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
