@@ -254,3 +254,15 @@ def test_closed_without_ci_rebase_merge_walk():
         {"kind": "row_closed", "row": "bare"},
     ]
     assert cc.closed_without_ci_rebase_merge_walk(events) == ["part", "bare"]
+
+
+def test_closed_without_ui_ci_and_two_viewports():
+    events = [
+        {"kind": "ui_ci_green", "row": "ok"}, {"kind": "walk_pass", "row": "ok", "viewports": ["1440x900", "1280x800"]},
+        {"kind": "row_closed", "row": "ok"},
+        {"kind": "ui_ci_green", "row": "one"}, {"kind": "walk_pass", "row": "one", "viewports": ["1440x900"]},
+        {"kind": "row_closed", "row": "one"},
+        {"kind": "walk_pass", "row": "noci", "viewports": ["1440x900", "1280x800"]},
+        {"kind": "row_closed", "row": "noci"},
+    ]
+    assert cc.closed_without_ui_ci_and_two_viewports(events) == ["one", "noci"]
