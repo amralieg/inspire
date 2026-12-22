@@ -2211,7 +2211,7 @@ export default function ResultsPage({
                   {hasActiveFilters && (
                     <button data-variant="secondary"
                       onClick={clearAllFilters}
-                      className="text-caption text-db-red-fg hover:underline font-medium shrink-0"
+                      className="inline-flex min-h-6 items-center text-caption text-db-red-fg hover:underline font-medium shrink-0"
                     >
                       Clear
                     </button>
@@ -2370,9 +2370,9 @@ export default function ResultsPage({
                       <div data-value-shortlist="" className="flex items-center gap-3 flex-wrap px-2.5 py-2 text-caption text-text-secondary">
                         <span>{showAllUcs ? `All ${shortlisted.total} use cases` : `The ${filteredUseCases.length} most valuable of ${shortlisted.total} use cases${notCalculatedShown ? `; ${notCalculatedShown} not yet calculated` : ''}`}</span>
                         {shortlistOn && notCalculatedShown > 0 && bulkOn && mayEdit && !bulkHere?.running && (
-                          <button data-variant="secondary" type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="text-db-red-fg hover:underline font-medium">Calculate value</button>
+                          <button data-variant="secondary" type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="inline-flex min-h-6 items-center text-db-red-fg hover:underline font-medium">Calculate value</button>
                         )}
-                        <button data-variant="secondary" type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
+                        <button data-variant="secondary" type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="inline-flex min-h-6 items-center text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
                       </div>
                     )}
                     <div data-use-case-head="" className={`${ROW_GRID} max-md:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
@@ -2409,7 +2409,7 @@ export default function ResultsPage({
                     <p className="text-sm text-text-secondary">
                       {archiveView === 'archived' ? 'No archived use cases. Archive one from its card to move it here.' : 'Every use case of this run is archived.'}
                     </p>
-                    <button data-variant="secondary" type="button" onClick={() => setArchiveView(archiveView === 'archived' ? 'active' : 'archived')} className="text-xs text-db-red-fg hover:underline mt-2 font-medium">
+                    <button data-variant="secondary" type="button" onClick={() => setArchiveView(archiveView === 'archived' ? 'active' : 'archived')} className="inline-flex min-h-6 items-center text-xs text-db-red-fg hover:underline mt-2 font-medium">
                       {archiveView === 'archived' ? 'Show active use cases' : 'Show archived use cases'}
                     </button>
                   </div>
@@ -2419,7 +2419,7 @@ export default function ResultsPage({
                     <p className="text-sm text-text-secondary">No use cases match your filters.</p>
                     <button data-variant="secondary"
                       onClick={clearAllFilters}
-                      className="text-xs text-db-red-fg hover:underline mt-2 font-medium"
+                      className="inline-flex min-h-6 items-center text-xs text-db-red-fg hover:underline mt-2 font-medium"
                     >
                       Clear all filters
                     </button>
