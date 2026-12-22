@@ -278,9 +278,7 @@ def title_of(tag):
     return f"Inspire {tag}" if "-rc." not in tag else f"Inspire {tag} (release candidate)"
 
 
-def publish(args, work, sources):
-    release = work / "release"
-    files = sorted(str(release / name) for name in PUBLISHED)
+def writer_env():
     active = run(["gh", "api", "user", "--jq", ".login"], network=True).strip()
     token = run(["gh", "auth", "token", "--user", "amralieg"]).strip()
     if not token:
@@ -290,6 +288,20 @@ def publish(args, work, sources):
     if writer != "amralieg":
         raise SystemExit(f"rc_release: the amralieg token signs in as {writer or 'nobody'}")
     say(f"gh writes as {writer} for this process only; the active gh account stays {active or 'unset'}")
+    return env
+
+
+def mark_latest(args):
+    if "-rc." in args.tag:
+        raise SystemExit(f"rc_release: {args.tag} is a release candidate; only a final tag is marked latest")
+    run(["gh", "release", "edit", args.tag, "--repo", REPO, "--prerelease=false", "--latest"], env=writer_env(), network=True)
+    say(f"{args.tag} is now the latest release")
+
+
+def publish(args, work, sources):
+    release = work / "release"
+    files = sorted(str(release / name) for name in PUBLISHED)
+    env = writer_env()
     listed = run(["gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isPrerelease,isLatest"], env=env, network=True)
     existing = {r["tagName"]: r for r in json.loads(listed or "[]")}
     if args.tag not in existing:
@@ -403,6 +415,7 @@ def main():
     parser.add_argument("--defer-from", default="", help="a release tag; files with a sha256 on it wait for a server-side fill")
     parser.add_argument("--notes-file", type=pathlib.Path, default=None,
                         help="the written release notes; required for a final tag, optional for a release candidate")
+    parser.add_argument("--mark-latest", action="store_true", help="after the check, make this final tag the latest release (the owner has accepted it)")
     parser.add_argument("--target", default="", help="the full commit SHA the new tag points at; defaults to main")
     args = parser.parse_args()
     rc_settings.require_tools(S, files=("leak_scan",), commands=("net_wait",))
@@ -411,6 +424,8 @@ def main():
     for tag in (args.tag, args.compare_to, args.defer_from):
         if tag and not TAG.fullmatch(tag):
             raise SystemExit(f"rc_release: {tag} is not vN.N.N-rc.N with single digits")
+    if args.mark_latest and "-rc." in args.tag:
+        raise SystemExit(f"rc_release: --mark-latest needs a final tag, not {args.tag}")
     require_final_notes(args)
     work = W22 / (args.work or (f"{args.tag}-dry" if args.dry_run else args.tag))
     if args.skip_build:
@@ -435,6 +450,8 @@ def main():
         say("small files published; run again without --defer-from after the fill to verify and check")
         return
     check(args, work)
+    if args.mark_latest:
+        mark_latest(args)
     say(f"done: {url}")
 
 

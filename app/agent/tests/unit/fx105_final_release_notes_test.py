@@ -235,3 +235,22 @@ def test_req500_a_known_issues_or_install_heading_with_no_text_is_named(release_
     assert release.final_notes_problems(bare, "v1.6.0") == ["'## Known issues' has no text"]
     no_install = "# go/inspire v1.6.0\n\n## Changes\n\n- One change.\n\n## Known issues\n\nNone.\n\n## Install\n"
     assert release.final_notes_problems(no_install, "v1.6.0") == ["'## Install' has no text"]
+
+
+def test_req499_mark_latest_promotes_a_checked_final_tag_and_refuses_a_candidate(release_tool, monkeypatch, tmp_path):
+    release = release_tool.load("rc_release")
+    work = _work(release, TAG)
+    calls = _publish_stub(release, monkeypatch, work, [])
+    monkeypatch.setattr(release, "leak_scan", lambda *a, **k: [])
+    monkeypatch.setattr(release, "check", lambda *a, **k: calls.append("check"))
+    monkeypatch.setattr(release, "publish", lambda *a, **k: "https://example.test/r")
+    _argv(monkeypatch, TAG, "--notes-file", _notes(tmp_path, VALID), "--mark-latest")
+    release.main()
+    edit = [c for c in calls if isinstance(c, list) and c[:3] == ["gh", "release", "edit"]]
+    assert len(edit) == 1 and edit[0][3] == TAG and "--prerelease=false" in edit[0] and "--latest" in edit[0]
+    assert calls.index("check") < calls.index(edit[0])
+    calls.clear()
+    _argv(monkeypatch, RC, "--mark-latest")
+    with pytest.raises(SystemExit, match="final tag"):
+        release.main()
+    assert calls == []
