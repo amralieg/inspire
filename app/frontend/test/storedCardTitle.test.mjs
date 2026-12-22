@@ -56,3 +56,23 @@ test('a record whose typed name and generated name disagree shows the typed name
   const legacy = { id: 'N01-U02', Name: 'Correct Charging Errors to Protect Revenue', name_with_technique: 'Stop Duplicate and Mispriced Charges' };
   assert.equal(nameOfUseCase(legacy), 'Correct Charging Errors to Protect Revenue');
 });
+
+test('REQ-155 planted: a copy of the real module that reads the generated label as the title is caught by the same assertions', async () => {
+  const { mkdtempSync, readFileSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join, resolve } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const real = resolve(new URL('../src/lib/useCaseFields.js', import.meta.url).pathname);
+  const dir = mkdtempSync(join(tmpdir(), 'req155-'));
+  const text = readFileSync(real, 'utf8')
+    .replace(/from '\.\.\/\.\.\/\.\.\/shared\//g, `from '${pathToFileURL(resolve(real, '../../../../shared')).href}/`)
+    .replace(/from '\.\//g, `from '${pathToFileURL(resolve(real, '..')).href}/`)
+    .replace('return storedNameOfUseCase(uc);', 'return uc.name_with_technique || storedNameOfUseCase(uc);');
+  assert.notEqual(text, readFileSync(real, 'utf8'));
+  writeFileSync(join(dir, 'useCaseFields.js'), text);
+  const planted = await import(pathToFileURL(join(dir, 'useCaseFields.js')).href);
+  const uc = { id: 'N01-U02', Name: CLEAN, name_with_technique: JOINED };
+  assert.equal(planted.nameOfUseCase(uc), JOINED, 'the planted old rule shows the joined title');
+  assert.notEqual(planted.nameOfUseCase(uc), CLEAN);
+  assert.equal(nameOfUseCase(uc), CLEAN, 'the real module keeps the clean title');
+});
