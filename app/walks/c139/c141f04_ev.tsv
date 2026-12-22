@@ -27,3 +27,4 @@ REQ-0976	BLOCKED	-	-	-	no product code: fold a grant step into the coordinator a
 REQ-0985	BLOCKED	-	-	-	no product code: close a coordinator session after rollover, recorded DONE	-	SELFCHECK REQ-0985 blocked: process ask, no code path
 REQ-1024	BLOCKED	-	-	-	no product code: coordinator SELFWAKE scout sweep, recorded DONE	-	SELFCHECK REQ-1024 blocked: process ask, no code path
 REQ-1027	BLOCKED	-	-	-	no product code: governor directive to fill builder slots, recorded DONE	-	SELFCHECK REQ-1027 blocked: process ask, no code path
+REQ-1058	BLOCKED	-	-	-	no product code: coordinator SELFWAKE scout sweep (duplicate of REQ-1024)	-	SELFCHECK REQ-1058 blocked: process ask, no code path
