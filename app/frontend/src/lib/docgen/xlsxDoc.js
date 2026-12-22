@@ -160,7 +160,21 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
 }
 
 // REQ-656: the one-click workbook holds the 17 default columns (no raw-key dump).
-export function buildUseCasesXlsx(useCases, values, businessName, theme = null, format = 'xlsx', { appUrl = '', sessionId = '' } = {}) {
+const NORM = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+const SHOWN_KEYS = new Set(['no', 'id', 'name', 'usecase', 'businessdomain', 'domain', 'subdomain', 'inspirescore', 'qualityscore', 'priorityscore', 'priority', 'valueestimate', 'type', 'sponsor', 'tablesinvolved', 'statement', 'businessvalue', 'kpis', 'strategyalignment', 'strategypath', 'datafilters', 'bestofbest', 'bestofbestreason', 'belowbar', 'belowbarreason']);
+const flat = (v, key, out) => {
+  if (v == null || v === '') return;
+  if (Array.isArray(v)) { if (v.every((x) => x == null || typeof x !== 'object')) out[key] = v.filter((x) => x != null && x !== '').join('; '); else out[key] = JSON.stringify(v); return; }
+  if (typeof v === 'object') { for (const [k, x] of Object.entries(v)) flat(x, `${key}.${k}`, out); return; }
+  out[key] = v;
+};
+export const extraColumnsOf = (useCases) => {
+  const flats = (useCases || []).map((uc) => { const out = {}; for (const [k, v] of Object.entries(uc && typeof uc === 'object' ? uc : {})) if (!SHOWN_KEYS.has(NORM(k))) flat(v, k, out); return out; });
+  const keys = [...new Set(flats.flatMap((f) => Object.keys(f)))];
+  return keys.map((key) => ({ key, cells: flats.map((f) => (f[key] == null ? '' : f[key])) }));
+};
+
+export function buildUseCasesXlsx(useCases, values, businessName, theme = null, format = 'xlsx', { appUrl = '', sessionId = '', allColumns = false } = {}) {
   const model = { ...buildDocModel({ businessName, useCases, values, options: { languages: ['English'] } }), appUrl, sessionId: String(sessionId) };
-  return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases, [], [], format);
+  return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases, [], allColumns ? extraColumnsOf(useCases) : [], format);
 }

@@ -2440,7 +2440,7 @@ export default function ResultsPage({
                 valueText={overviewMoneyText}
                 onExcel={async (rows) => { // REQ-610: the Overview table's rows, in the order shown, as the one-click workbook
                   const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
-                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ byId: calculated.byId, totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ byId: calculated.byId, totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId, allColumns: true }));
                   Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
                   URL.revokeObjectURL(url);
                 }}
