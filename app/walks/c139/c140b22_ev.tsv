@@ -1,12 +1,12 @@
-REQ-1384	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1714	relay of builder and watcher relaunch, no product behaviour; no code change fits
-REQ-1386	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1716	walker wait report on a Discover run; no code change fits
-REQ-1390	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1720	cancelling live runs is a Databricks action, not code; no code change fits
-REQ-1391	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1721	walker wait report on a review run; no code change fits
-REQ-1393	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1723	walker wait report on a Discover run; no code change fits
-REQ-1398	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1728	harness check change needs Opus review; no product code to change
-REQ-140	CODED	47305df68	app/frontend/src/components/startWizard/CatalogGrid.jsx:137	picking a table replaces its picked ancestor; existing, no new commit
-REQ-1405	CODED	47305df68	app/frontend/src/lib/implementWizard.js:41	App output forced on unless blocked; existing, no new commit
-REQ-1409	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1740	walker status report, installs and Discover runs; no code change fits
-REQ-1411	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1742	walker status report on a running Discover; no code change fits
-REQ-1420	CODED	7b6bf17c0	app/scripts/fleet_check.py:16	flags live sessions below 14; cost and merge rate not checked
-REQ-1430	BLOCKED-RUN	37cb8d8ef	app/docs/requirements/ledger.md:1761	assets tar build ran on serverless; App zip npm step needs a run to prove
+REQ-448	CODED	e5168e3f0	app/backend/implementRoutes.js:2970	range prompt rule; no new commit, parent-fail test not run
+REQ-449	CODED	35ba5cf95	app/frontend/src/components/CalculateValueDialog.jsx:205	save path closes dialog; no new commit, parent-fail test not run
+REQ-450	CODED	8e6c7589c	app/frontend/src/components/valueWizard/usePreview.js:5	commit on release; no new commit, parent-fail test not run
+REQ-451	CODED	8e6c7589c	app/backend/implementRoutes.js:2975	currency code in prompt; unit display unverified, no new commit
+REQ-452	OPEN	35ba5cf95	none	RefineBanner.jsx absent at dev tip; no cite doing the clause
+REQ-453	CODED	86ad7a2fa	app/frontend/src/components/UseCaseNameEditor.jsx:9	pencil after last word; no new commit, parent-fail test not run
+REQ-454	CODED	e5168e3f0	app/backend/lib/valueEstimate.js:41	one pool counted once; totals at valueTotals.js:156; no new commit
+REQ-456	CODED	f8b593a78	app/backend/lib/inspireImplement.js:3408	privilege list; installer side unverified, no new commit
+REQ-457	CODED	f570f140d	app/frontend/src/components/valueWizard/MeasureSettings.jsx:5	measure settings row; first-step clause unverified, no new commit
+REQ-458	CODED	752d4c198	app/backend/implementRoutes.js:2079	USE CATALOG/SCHEMA advice; no new commit, parent-fail test not run
+REQ-462	CODED	8e6c7589c	app/frontend/src/lib/docgen/docOptions.js:68	default excel columns; no new commit, parent-fail test not run
+REQ-464	CODED	8e6c7589c	app/frontend/src/components/ValueBox.jsx:84	glow attribute while calculating; no new commit, parent-fail test not run
