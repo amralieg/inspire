@@ -17,3 +17,7 @@ def deadline_violations(lanes, past_deadline):
     if not past_deadline:
         return []
     return [l["name"] for l in lanes if not l.get("merged") and not (l.get("blocker") or "").strip()]
+
+
+def rerun_action(idle_workspaces):
+    return ("start", idle_workspaces[0]) if idle_workspaces else ("queue", None)
