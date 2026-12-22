@@ -322,6 +322,13 @@ def triage_out_no_evidence(events, _):
 CHECKS["triage_out_no_evidence"] = triage_out_no_evidence
 
 
+def parked_merge_unreturned(events, _):
+    return [f"{p['id']}: parked and never merged back" for p in events if p.get("kind") == "park"
+            and not any(x.get("kind") == "merge_back" and x.get("id") == p["id"] for x in events)]
+
+CHECKS["parked_merge_unreturned"] = parked_merge_unreturned
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

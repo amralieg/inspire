@@ -286,6 +286,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-15T13:31Z', "kind": 'triage', "id": 'REQ-291', "state": 'OUT', "reason": 'title follows the typed name', "decision": 'D-P91', "evidence": 'stored typed name'}]
         self.assertEqual(C.violations(events, triage_out_no_evidence=True), [])
 
+    def test_must_fail_D_1945(self):
+        events = [{"t": '2026-11-13T19:32Z', "kind": 'park', "id": 'rc2/int-a'}]
+        self.assertEqual(C.violations(events, parked_merge_unreturned=True), ["rc2/int-a: parked and never merged back"])
+
+    def test_must_keep_D_1945(self):
+        events = [{"t": '2026-11-13T19:32Z', "kind": 'park', "id": 'rc2/int-a'}, {"t": '2026-11-13T21:00Z', "kind": 'merge_back', "id": 'rc2/int-a'}]
+        self.assertEqual(C.violations(events, parked_merge_unreturned=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
