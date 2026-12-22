@@ -348,6 +348,13 @@ def dispatch_over_load(events, _):
 CHECKS["dispatch_over_load"] = dispatch_over_load
 
 
+def superseded_reopened(events, _):
+    old = {x.get("id") for x in events if x.get("kind") == "superseded"}
+    return [f"{x['id']}: superseded and worked again" for x in events if x.get("kind") == "build" and x.get("id") in old]
+
+CHECKS["superseded_reopened"] = superseded_reopened
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

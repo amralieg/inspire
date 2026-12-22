@@ -310,6 +310,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:40Z', "kind": 'load', "value": 35}, {"t": '2026-11-13T20:41Z', "kind": 'dispatch'}]
         self.assertEqual(C.violations(events, dispatch_over_load=True), [])
 
+    def test_must_fail_D_C1(self):
+        events = [{"t": '2026-11-15T10:15Z', "kind": 'superseded', "id": 'REQ-021', "by": 'REQ-119'}, {"t": '2026-11-15T10:30Z', "kind": 'build', "id": 'REQ-021'}]
+        self.assertEqual(C.violations(events, superseded_reopened=True), ["REQ-021: superseded and worked again"])
+
+    def test_must_keep_D_C1(self):
+        events = [{"t": '2026-11-15T10:15Z', "kind": 'superseded', "id": 'REQ-021', "by": 'REQ-119'}, {"t": '2026-11-15T10:30Z', "kind": 'build', "id": 'REQ-119'}]
+        self.assertEqual(C.violations(events, superseded_reopened=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
