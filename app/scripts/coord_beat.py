@@ -48,3 +48,7 @@ def unresolved_checks(checks):
 
 def heartbeat_line(live, target, closed):
     return "HEARTBEAT live %d/%d, closed %d, dispatch %d" % (live, target, closed, max(0, target - live))
+
+
+def relay_line(name, state, session):
+    return " ".join(p for p in ("relay:", name, state, session) if p)
