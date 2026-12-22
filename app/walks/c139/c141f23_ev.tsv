@@ -10,3 +10,4 @@ SKIP REQ-201 Medium issue deferred D-G46-7
 SKIP REQ-206 Medium issue deferred D-G46-7
 SKIP REQ-222 Low issue deferred D-G46-7
 SKIP REQ-1555 Medium issue deferred D-G46-7
+REQ-439	PRESENT	1c086dfca2	app/frontend/src/components/ValueTotalsPanel.jsx:140,164;app/frontend/src/components/ValueHow.jsx:25	app/frontend/test/ui/valueCardBoxes.ui.test.mjs;app/frontend/test/ui/c138g17ValueAggregation.ui.test.mjs	FAIL-BEFORE n/a: built earlier, test 1c086dfca2 was added to fail when a sum, total box or groups line is removed	PASS-AFTER 15 of 15 pass, 0 fail (node --test, 2 files)	SELFCHECK REQ-439 a=no(present row, no new test),b=yes,c=yes,d=yes(all-runs panel shows total and counts only, per REQ-487)
