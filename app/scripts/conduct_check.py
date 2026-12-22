@@ -9,3 +9,7 @@ def deadline_breach(deadline, now, run_ids, profiles):
     if now <= deadline or run_ids:
         return None
     return "split the walks across two profiles" if len(set(profiles)) < 2 else "run ids missing past the deadline"
+
+
+def walk_waits_on_owned_table(plan):
+    return bool(plan.get("waits_on_sp_table")) and not plan.get("discover_session_unvalued_row")

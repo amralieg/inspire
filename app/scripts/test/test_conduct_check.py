@@ -16,6 +16,12 @@ class T0983(unittest.TestCase):
         self.assertEqual(cc.deadline_breach(d, late, [], ["my-aws"]), "split the walks across two profiles")
         self.assertEqual(cc.deadline_breach(d, late, [], ["my-aws", "my-gcp"]), "run ids missing past the deadline")
 
+class T0984(unittest.TestCase):
+    def test_walk_must_use_a_discover_session_not_wait_on_the_sp_table(self):
+        self.assertTrue(cc.walk_waits_on_owned_table({"waits_on_sp_table": True}))
+        self.assertFalse(cc.walk_waits_on_owned_table({"waits_on_sp_table": True, "discover_session_unvalued_row": True}))
+        self.assertFalse(cc.walk_waits_on_owned_table({}))
+
 
 if __name__ == "__main__":
     unittest.main()
