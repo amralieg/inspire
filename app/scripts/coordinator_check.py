@@ -13,7 +13,15 @@ def green_unmerged(records):
     return [(r[0], "green_not_merged") for r in records if len(r) >= 2 and r[1] in GREEN_SIGNALS and (len(r) < 3 or not r[2])]
 
 
-CHECKS = {"green_unmerged": green_unmerged}
+WALK_CAP = 6
+
+
+def walk_cap(records):
+    live = [r for r in records if len(r) >= 2 and r[1] == "live"]
+    return [("walks", f"live_walks={len(live)}_over_{WALK_CAP}")] if len(live) > WALK_CAP else []
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap}
 
 
 def main(argv):
