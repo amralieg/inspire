@@ -9,3 +9,10 @@ def cache_request(prefix, tail):
 
 def identity_for(action):
     return "app_sp" if action == "run_job" else "user"
+
+
+INFOGRAPHIC_SECTIONS = ["what", "why", "benefit", "value"]
+
+
+def infographic_plan(include_in_pdf=None):
+    return {"sections": INFOGRAPHIC_SECTIONS, "in_pdf": True if include_in_pdf is None else bool(include_in_pdf)}
