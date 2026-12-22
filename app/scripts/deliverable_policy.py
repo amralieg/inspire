@@ -35,3 +35,7 @@ def deck_sections():
 
 def formula_visible(step):
     return True
+
+
+def saved_vs_consultant(run_cost, consultant_cost):
+    return {"saved": max(0.0, float(consultant_cost) - float(run_cost)), "consultant": float(consultant_cost)}
