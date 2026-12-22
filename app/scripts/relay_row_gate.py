@@ -107,6 +107,12 @@ def selfwake_done_unproven(r):
     return ('scout sweep' in r['title'] or 'SELFWAKE' in r['title']) and unproven(r)
 
 
+@rule("REQ-1051")
+def devbase_done_unproven(r):
+    """a closed devbase-rescore row carries the commit of the rescore"""
+    return ('devbase' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
