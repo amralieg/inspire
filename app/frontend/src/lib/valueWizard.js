@@ -135,10 +135,15 @@ export const carryAnswers = (plan, previous) => {
 };
 
 // The plan as sent: each driver's on flag follows the answers, so the server and the page agree on what is counted.
+const factorsOff = (answers) => ({
+  ...(answers.economic_factors ? { economic_factors: Object.fromEntries(Object.entries(answers.economic_factors).map(([id, a]) => [id, { ...a, on: false }])) } : {}),
+  ...(answers.economic_trend ? { economic_trend: { ...answers.economic_trend, on: false } } : {}),
+});
 export const bodyOf = (plan, answers, calculated = false) => ({
   plan: { ...plan, drivers: plan.drivers.map((d) => ({ ...d, on: Boolean(answers.drivers[d.id]?.on) })) },
   // C24 (P247): "tune values from the data" is on unless it is off, so only the off choice is sent (an absent flag means on).
-  answers: { ...answers, calculated, ...((answers.tune_from_data ?? readTuneFromData()) === false ? { tune_from_data: false } : {}) },
+  // REQ-493: the market factors belong to the revenue step, so with no revenue kind on none is sent ticked.
+  answers: { ...answers, calculated, ...(driversOn(plan, answers).some(isRevenueDriver) ? {} : factorsOff(answers)), ...((answers.tune_from_data ?? readTuneFromData()) === false ? { tune_from_data: false } : {}) },
 });
 // The answers have a stable key, so the same numbers never send a second preview.
 // The story and the confidence move no amount, so they are not part of the key (typing an owner must not ask the server again).
