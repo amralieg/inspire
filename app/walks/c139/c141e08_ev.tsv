@@ -53,3 +53,9 @@ REQ-1153	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/p
 REQ-1155	BLOCKED-RUN	a0702cbcb0ad1a47f17e0ea9cba6855afd21be99	app/frontend/src/pages/ImplementWizard.jsx:302	Ask is a walk needing the MVP App running; no code change satisfies
 REQ-1158	BLOCKED-RUN	d0c4c82ed70d9b79135ab65161b1eed56ed830b9	app/frontend/src/pages/MonitorPage.jsx:58	Ask is the owed 1280x800 walk; desktop already passed, no code gap
 REQ-1160	BLOCKED-RUN	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:19770	Ask is an alerts-list walk of existing alert code; no code change satisfies
+REQ-1247	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
+REQ-1248	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
+REQ-1249	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
+REQ-1251	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
+REQ-1252	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
+REQ-1255	BLOCKED-AMR	-	-	Coordinator handshake/refill beat, no repo code; owner decides close as process row, amr-asks item 10
