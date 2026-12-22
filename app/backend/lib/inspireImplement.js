@@ -1152,6 +1152,13 @@ function withInspireUrl(raw, base) {
   return { ...raw, outputs: linked && base ? { ...outputs, inspire_url: base } : outputs };
 }
 
+function withMvpApp(raw) {
+  if (!isPlainObject(raw) || !isPlainObject(raw.outputs) || raw.outputs[IMPLEMENT_NOTEBOOK]) return raw;
+  const has = (k) => Object.prototype.hasOwnProperty.call(raw.outputs, k);
+  if (has('app') || has('genie_space')) return raw;
+  return { ...raw, outputs: { ...raw.outputs, app: true, genie_space: true } };
+}
+
 function inspireUrlOf(outputs, needed, errors) {
   if (!needed) return '';
   const text = (textValue(outputs.inspire_url) || '').toLowerCase();
@@ -4378,6 +4385,7 @@ module.exports = {
   runPagesServed,
   inspireBaseUrl,
   withInspireUrl,
+  withMvpApp,
   IMPLEMENT_SCOPE_SESSION_CAP,
   legacyAppAccess,
   implementRegistryStatement,
