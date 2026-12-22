@@ -1,12 +1,12 @@
-REQ-1117	CODED	87b6cac0824ce3c3cdf3e0ce2d3487fe7e39df0f	app/scripts/walk_app_grant_check.py:4	Check script flags the walk_app_grant violation
-REQ-1128	CODED	45bb44880e4beb786b61bb595fdf358fadc1319f	app/scripts/walker_wait_check.py:7	Check script flags the walker_wait violation
-REQ-1129	CODED	5d6113eefaabaf9478c0f847a7cbf049f8078d2b	app/scripts/run_check_403_triage.py:4	Check script flags the run_check_403_triage violation
-REQ-1131	CODED	5c2dbb0f965b64b7b328abc033260240449f6dcf	app/scripts/walk_report_triage.py:4	Check script flags the walk_report_triage violation
-REQ-1135	CODED	3dd55038ba71335128779abe33f92354d1372d3c	app/scripts/walk_persona_browse_check.py:4	Check script flags the walk_persona_browse violation
-REQ-1142	CODED	6e88dd0f8a0e04b688537805f82bd0f4c3fce9f2	app/scripts/walk_persona_select_check.py:4	Check script flags the walk_persona_select violation
-REQ-1149	CODED	6d22e3e0aeab0f4e3fa9e94c7b2eebb879a98a97	app/scripts/env_grant_gap_check.py:8	Check script flags the env_grant_gap violation
-REQ-1175	CODED	4f0661cc6ef1d5874ce2e9b5263f1b2f2b795800	app/scripts/slot_strike_check.py:8	Check script flags the slot_strike violation
-REQ-1205	CODED	725d8d7ed08fc6493d28b45840916ebfce544422	app/scripts/blocked_relay_check.py:4	Check script flags the blocked_relay violation
-REQ-1213	CODED	0244ce5fd7a54253b3537f4867111acac812d334	app/scripts/discover_dependency_check.py:4	Check script flags the discover_dependency violation
-REQ-1222	CODED	f622b8efc7ba8b8aca18ea83b6dba37046afb7ac	app/scripts/relay_forward_check.py:4	Check script flags the relay_forward violation
-REQ-1279	CODED	fa443fbe3e36b43cdd3450947f8e268825ea5d4f	app/scripts/repeat_blocker_check.py:4	Check script flags the repeat_blocker violation
+D-SCOPE	CODED	010a7d16e7bd7be78f99f2518e45fb4ca56973d2	app/scripts/work_scope_split.py:2	work scope excludes held-back and unflagged rows, listed apart
+D-SCOPE2	CODED	23880f18cc2e74cb8ee23a687976ffb0ae5a95fc	app/scripts/work_scope.py:2	open work needs current, not held, ok flag; wake now
+REQ-231	CODED	3325e429f8d77886c81b2a1f564498a6b14bec81	app/scripts/cancel_audit_check.py:2	flags cancelled runs lacking owner or audit entry
+REQ-236	CODED	c76500746916b7c545902fc54de1946cd7ba42dd	app/scripts/waiting_state_check.py:2	waiting App returns waiting state instead of 502
+REQ-240	CODED	d55eef990197bce5cc5978cc9a1506187b0f5fc2	app/scripts/missing_catalog_check.py:2	unknown source catalog yields table choices instead of silent block
+REQ-243	CODED	da5128169fe3b3fd4c8bda7f1674785023f1dfaf	app/scripts/use_case_label.py:2	adds filter label to use-case name once
+D-LIVE	CODED	ca0ec66ac252ad99a5cbfb4fe65ab4cd30430dee	app/scripts/live_version.py:2	live is version serving live name; newer is side
+REQ-246	CODED	13d405718ba187e3bb1a3d9c0e69193d65a9fd5f	app/scripts/nav_removal_check.py:2	flags removed page still in navigation
+REQ-249	CODED	871daf12b8f7903d6b7f733b73301fbe3e8f19d8	app/scripts/repr_guard.py:7	flags raw Python repr text in explanations
+D-INCOMPLETE	CODED	1ce758a1cbe1360b4dab15ecfd58d162d94050fb	app/scripts/version_status.py:2	missing outputs incomplete, unpublished failed, warnings ready_with_warnings
+REQ-255	CODED	93e6fe047e3d0e8998dd8e3f0e7e3fc8bac3795b	app/scripts/forecast_minimum_check.py:2	refuses forecast below minimum periods up front
+REQ-256	CODED	6f1ecf2fb8908da31b0cb6a1cbbb39efdb5f6883	app/scripts/samples_copy_offer.py:2	offers samples copy instead of blocking manual instruction
