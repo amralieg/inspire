@@ -12,6 +12,7 @@ import { DraftDialog } from './Draft.jsx';
 import { OPEN_TAB, UNCHECKED_TAB, tabChoice, withRecord, withoutRecord } from './links.js';
 import { MoreMenu } from './MoreMenu.jsx';
 import { addCounts, addedParts, cap, compareValues, dayLabel, entityName, integer, kindOf, plainText, savedWords, shownUnit, unitOf } from './format.js';
+import { searchAfterKey } from './plainText.js';
 import { foundNothingText } from './zeroState.js';
 
 import { hueVars, reducedMotion } from './theme.js';
@@ -1072,7 +1073,7 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
         <SectionHelp title={meta.title} steps={[{ title: meta.title, text: 'Each row is one record that needs a decision. Use the filters to narrow the list, open a row to act on it, or select several to act on them together.' }]} />
         <div className="tbar">
           <ColumnFilterStatus filters={metas} values={columnValues} onClear={onClearColumns} />
-          <label className="search"><Icon name="search" size={14} /><input dir="auto" ref={searchBox} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the list" aria-label="Search the list" maxLength={200} /></label>
+          <label className="search"><Icon name="search" size={14} /><input dir="auto" ref={searchBox} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { const next = searchAfterKey(e.key, query); if (next !== null) { e.stopPropagation(); setQuery(next); } }} placeholder="Search the list" aria-label="Search the list" maxLength={200} /></label>
           {!tab && (tracker || mine) && <button className={`pick-i ${mine ? 'is-on' : ''}`} aria-pressed={mine} onClick={() => setMine(!mine)}><Icon name="users" size={13} />My actions</button>}
           {(data?.changes || changed) && <button className={`pick-i ${changed ? 'is-on' : ''}`} aria-pressed={changed} onClick={() => setChanged(!changed)}><Icon name="trend" size={13} />Changed since the last run</button>}
           {canModify && <button className="btn btn--pri" onClick={() => setForm({ mode: 'add' })}><Icon name="plus" size={14} />Add record</button>}
