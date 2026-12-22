@@ -53,10 +53,23 @@ def verdict(scanner, workspace, diff_base, message_base=None):
     return hits == 0, text
 
 
+def scanner_problem(scanner):
+    try:
+        source = open(scanner, encoding="utf-8").read()
+        compile(source, scanner, "exec")
+    except (OSError, UnicodeDecodeError, SyntaxError, ValueError) as e:
+        return f"leak_scan_ci: the LEAK_SCAN_PY repository secret is not the scanner ({type(e).__name__}); a repository admin sets it"
+    return "" if source.strip() else "leak_scan_ci: the LEAK_SCAN_PY repository secret is empty; a repository admin sets it"
+
+
 def main(argv):
     if len(argv) not in (4, 5):
         print(__doc__)
         return 2
+    problem = scanner_problem(argv[1])
+    if problem:
+        print(problem)
+        return 1
     passed, text = verdict(*argv[1:])
     print(text)
     return 0 if passed else 1
