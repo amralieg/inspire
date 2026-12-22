@@ -6,6 +6,6 @@ cd "$(dirname "$0")/.."
 node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
-if [ "${INSPIRE_PREMERGE_SERVERLESS:-}" = "1" ]; then
-  python3 scripts/serverless_ci.py gate --node-bundle --profiles "${INSPIRE_GATE_PROFILES:-my-aws,my-uae,my-gcp}"
+if [ "${INSPIRE_PREMERGE_SERVERLESS:-1}" != "0" ]; then
+  python3 scripts/serverless_ci.py gate --node-bundle --repo "$(git rev-parse --show-toplevel)" --profiles "${INSPIRE_GATE_PROFILES:-my-aws,my-uae,my-gcp}"
 fi
