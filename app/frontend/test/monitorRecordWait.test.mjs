@@ -26,3 +26,9 @@ test('after the wait, Check again says Inspire checks its record, never that the
   const access = monitorFailureChoices({ cannotRead: true }).find((c) => c.id === 'read');
   assert.match(access.detail, /Once you have access/);
 });
+
+test('REQ-188: a 403 that says the credential was not sent, right after a launch, waits as Starting like an unrecorded run; another 403 message does not (must-exclude)', () => {
+  assert.equal(isUnrecordedRefusal({ status: 403, body: null, message: 'Credential was not sent or was of an unsupported type for this API.' }), true);
+  assert.equal(isUnrecordedRefusal({ status: 403, body: null, message: 'User does not have View permission on job 5.' }), false);
+  assert.equal(isUnrecordedRefusal({ status: 401, body: null, message: 'Credential was not sent' }), false);
+});
