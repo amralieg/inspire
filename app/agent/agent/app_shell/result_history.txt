@@ -4652,6 +4652,8 @@ def inspire_record_denominator(key, count):
         INSPIRE_DENOMINATORS.pop(key, None)
         return None
     try:
+        if isinstance(count, (str, bytes)):
+            raise TypeError("a text is not a count")
         value = float(count)
     except (TypeError, ValueError):
         raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}") from None
