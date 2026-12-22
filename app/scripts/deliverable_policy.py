@@ -39,3 +39,12 @@ def formula_visible(step):
 
 def saved_vs_consultant(run_cost, consultant_cost):
     return {"saved": max(0.0, float(consultant_cost) - float(run_cost)), "consultant": float(consultant_cost)}
+
+
+def sort_by_value(items):
+    return sorted(items, key=lambda i: -float(i.get("value") or 0))
+
+
+def build_label(results):
+    ok = sum(1 for r in results if r == "ok")
+    return f"Build {ok} MVP" if ok else "Try again"
