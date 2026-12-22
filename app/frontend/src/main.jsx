@@ -12,6 +12,8 @@ const _discClaimerObs = new MutationObserver(() => {
 })
 _discClaimerObs.observe(document.body, { childList: true, subtree: true })
 
+try { sessionStorage.removeItem('inspire.loadReload') } catch { null }
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
