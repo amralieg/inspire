@@ -1,12 +1,12 @@
-REQ-1285	BLOCKED-RUN	-	app/backend/server.js:2406	run/check route builds permissions answer; walked rc.8 PASS, no gap found
-REQ-1293	BLOCKED-RUN	-	app/backend/server.js:3671	run-figures route exists; ledger shows walked PASS, no gap found
-REQ-1299	BLOCKED-RUN	-	app/backend/server.js:2406	Same run/check fix as REQ-1285; walked PASS
-REQ-1374	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1704	Ledger shows DONE with walk evidence; no code gap found
-REQ-1375	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1705	Cause was walk SP grants; no code change can satisfy
-REQ-1383	BLOCKED-RUN	-	app/backend/server.js:1	domains/propose 502 needs a live Discover run to reproduce
-REQ-1388	BLOCKED-RUN	-	app/frontend/src/pages/ChoosePage.jsx:385	Aside pointer fix landed; ledger shows live walk PASS
-REQ-1389	BLOCKED-RUN	-	app/backend/server.js:3671	Cold-load timing needs live profiling; no code cause found offline
-REQ-1394	BLOCKED-RUN	-	app/agent/tests/unit/r48_set_aside_test.py:1	Fix on dev eed1aafeb6 with 171 passed; no gap found
-REQ-1396	BLOCKED-RUN	-	app/dbx_generate_demo_data.py:1351	List content already joined before strip; walked PASS
-REQ-1399	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1729	Failure was walk harness fixtures; no product code change
-REQ-1400	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1730	Superseded by REQ-1407; walk fixture work only
+REQ-1456	CODED	4c1c4598d	app/scripts/ci_load_check.py:10	check flags profiles under four active CI runs; fail-first test
+REQ-1459	CODED	753a6c871	app/scripts/builder_coverage_check.py:12	check flags open feature or High rows with no builder; fail-first test
+REQ-1471	BLOCKED-RUN	-	app/scripts/serverless_ci_runner.py:99	deps_refusal already refuses npm suites on serverless; no further code possible
+REQ-1474	BLOCKED-RUN	-	app/scripts/serverless_ci.py:310	serverless gate with node bundle exists; remaining proof is a live run
+REQ-1480	CODED	ccb0f92ed	app/scripts/serverless_ci_runner.py:21	runner installs only packages the image lacks, so no repository call
+REQ-152	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Genie.jsx:517	Ask panel already stays on in agent mode; no code gap found
+REQ-1555	BLOCKED-RUN	-	app/frontend/src/components/monitor/StageDurationsDialog.jsx:18	busy-time sum ignoring gaps over IDLE_GAP_MS already implemented; no test added
+REQ-165	BLOCKED-RUN	-	app/frontend/src/lib/qualityBarWording.js:3	one wording builder exists, source-scan test guards pages
+REQ-196	CODED	4323377b9	app/frontend/public/load-recovery.js:12	reload once on asset load failure, then message with Reload
+REQ-201	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_agent.py:637	number scope explained in plain words; existing code, no new gap found
+REQ-206	BLOCKED-RUN	-	app/frontend/src/components/useModal.js:40	Escape closes the modal already; existing test covers it
+REQ-222	BLOCKED-RUN	-	app/agent/tests/unit/v146_lakebase_build_test.py:1059	test already stubs socket connect and DNS; hermetic
