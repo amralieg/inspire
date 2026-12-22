@@ -66,3 +66,5 @@ REQ-013	CODED	06404ac98a	app/agent/agent/app_shell/web/src/Page.jsx:365	Settings
 REQ-014	CODED	10deb0c788	app/agent/agent/app_shell/kinds.json:5505	tour Act on it step names the side panel and the choices; test app/agent/tests/unit/c47pin_req014_test.py
 REQ-313	CODED	8e76983d81ba7a77577a95959b60e98ffa5f3414	app/backend/lib/scopeClassify.js:286	catalog classify denial now returns 403 with Permission Required grants
 REQ-320	BLOCKED-AMR	-	-	ledger says SUPERSEDED by REQ-515; owner confirms the umbrella journey ask closes there
+REQ-422	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:1222	code and callers exist (1337,1339,1380); needs live Discover on a gateway-enforced workspace
+D-MATRIX-1A	BLOCKED-RUN	-	app/backend/lib/modelAccess.js:183	one fixture, six setups, three consumers exist; needs a serverless re-run on dev
