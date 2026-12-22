@@ -1,6 +1,12 @@
-REQ-1304	CODED	6a53984467c4b41eac8337e383033233e5d35c24	app/scripts/governor_checks.py:60	DONE report closes only rows it passed
-REQ-1315	CODED	8bffe2c47246fa155aecaadda58eb44a6c7db878	app/scripts/governor_checks.py:66	BLOCKED relay closes session, redispatches without blocker
-REQ-1320	CODED	faec5180215a34ae284b2c700e3ab089edcbfda7	app/scripts/governor_checks.py:72	WAITING relay recorded, closed, follow-up walks named
-REQ-1322	CODED	306472ad445f9e008277478057c11ebf30aaf9bf	app/scripts/governor_checks.py:78	WAITING relay must carry run id, branch, SHA
-REQ-1344	CODED	a098270ad13e5733e47587d66cae94013446bac9	app/scripts/governor_checks.py:84	DONE and WAITING relays recorded, archived, slots refilled
-REQ-1355	CODED	15d25707708b36170bcd737eac626a98eda52d73	app/scripts/governor_checks.py:94	idle sessions without adopt or close decision flagged
+REQ-521	CODED	16db5fae093c9e2d77374a74524d9ba96ab714cc	frontend/src/lib/tableScope.js:204	batches picked objects per request, deduped
+REQ-522	CODED	bba80bd78c27c09097262f2aefae64cf5a203982	frontend/src/lib/tableScope.js:202	sets Inspire access need on each object
+REQ-523	CODED	44272a759c2bb53345c571d27685f04713eb5336	scripts/retired_copy_gate.py:11	gate flags retired product wording in source
+REQ-524	CODED	f1c21dd7774e01200cb22f41bb8ea01b96959357	frontend/src/lib/useCaseFields.js:418	Value score tile alerts only when positive
+REQ-525	CODED	d0100bbb67165d89fae3794f232c7d56f048077e	frontend/src/lib/docgen/themeMode.js:2	unknown theme mode reads as light
+REQ-526	CODED	41d85c14309d8847912c3adedf1147916f29671a	frontend/src/lib/docgen/styleChoice.js:2	style list deduped, original first
+REQ-527	CODED	e62678dbe2fdaa36ef923455495398a2bb077ea0	agent/agent/app_shell/web/src/onboarding.js:32	tour waits until every question is answered
+REQ-528	CODED	77d73e8303db4538641252ed486123ccdcaf68ff	agent/agent/app_shell/server/shell_pg.py:381	missing Lakebase falls back to Delta
+REQ-529	CODED	fe0c6b0ab8872ba019ed19289465e50200be05c3	scripts/retired_copy_gate.py:6	gate fails visible Genie Code wording
+REQ-537	CODED	283fa7a9db713fe288c4c977f7c9d54012433b2d	agent/agent/app_shell/web/src/focus.js:52	wizard names its step of at most five
+REQ-538	CODED	ca7e70052edb7cbdafd3e9baec9002e0362e5d9a	frontend/src/lib/helpMeChoose.js:132	Start over clears answers, shows all use cases
+REQ-539	CODED	bf55e46cade8eea5406b7b2c517265d97bafd434	agent/agent/app_shell/server/focus_spec.py:31	validator rejects unrunnable queue filter
