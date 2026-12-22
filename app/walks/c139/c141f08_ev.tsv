@@ -1,6 +1,6 @@
-REQ-1477	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23331	Repeat-stop guard already coded; needs live preview run to prove
-REQ-1478	BLOCKED-RUN	-	app/backend/lib/inspireJobParams.js:311	Blank-name refusal already coded; needs live run proof
-REQ-1479	BLOCKED-RUN	-	app/scripts/live_walk/owned_cleanup.py:64	Created-app guard already coded; needs live walk proof
-REQ-1481	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23435	Categories/formula refusal already coded; needs live build proof
-REQ-1482	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23474	Group-by rejection check already coded; needs live run proof
-REQ-1483	BLOCKED-RUN	-	app/agent/agent/app_shell/result_history.txt:4649	None count recorded unknown already coded; needs live run proof
+REQ-1477	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23331	Coded, v215_outcome_contract_test covers it; only a live preview run can prove
+REQ-1478	BLOCKED-RUN	-	app/backend/lib/inspireJobParams.js:311	Coded, test_req1478 covers it; only a live run can prove
+REQ-1479	BLOCKED-RUN	-	app/scripts/live_walk/owned_cleanup.py:64	Coded, test_req1479 covers it; only a live walk can prove
+REQ-1481	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23435	Coded, g1481 test covers it; only a live build can prove
+REQ-1482	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:23474	Coded, test_req1482 covers it; only a live run can prove
+REQ-1483	BLOCKED-RUN	-	app/agent/agent/app_shell/result_history.txt:4649	Coded, g1469d test covers it; only a live run can prove
