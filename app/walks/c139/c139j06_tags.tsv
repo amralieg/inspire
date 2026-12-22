@@ -1,0 +1,21 @@
+REQ-1107	BLOCKED-RUN	fdf28c2e3	app/scripts/live_walk/walk879.mjs:22	needs a live walk of the unreadable-table 403 on an installed App, after a grant to the walk identity that the safety check refused
+REQ-1109	BLOCKED-AMR	-	-	governor dispatch order for live sessions; owner decision or coordinator action, no product code
+REQ-1111	BLOCKED-RUN	-	app/scripts/live_walk/walk506.mjs:5	needs walk506e run on the serverless walk runner against an installed App to prove the Mission Control shell
+REQ-1121	BLOCKED-RUN	-	app/scripts/live_walk/walk593refusal.mjs:1	needs the walk593 denied-table walk re-run on a live App with screenshots to tell script from product
+REQ-1122	BLOCKED-AMR	-	-	waits on Amr approving the read grant on the demo source schema (amr-asks Step 4), then an installer run
+REQ-1123	CODED	2819149d4	app/frontend/src/components/results/ValueMap.jsx:62	tag width measured in the real font; test req1123ValueMapTagWidth.test.mjs
+REQ-287	BLOCKED-RUN	e80ada8d6	app/agent/agent/app_shell/server/shell_facts.py:1139	needs a live Delta run to time the first-records load against the 3 s bar; Lakebase setup is a separate grant
+REQ-289	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/records.js:646	Reopen, Unassign, Clear my queue, App published; test workReopen.test.mjs
+REQ-295	CODED	e80ada8d6	app/frontend/src/lib/implementControl.js:455	published untrusted App never reads not published; test implementBuildHeader.test.mjs
+REQ-297	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/zeroState.js:15	zero-result run says it checked N records and found nothing; test zeroRunReason.test.mjs
+D-BLOCKED-1825	BLOCKED-AMR	-	-	Amr must approve in the harness the 30M-row copy walker and the grant/revoke walker the classifier refused
+REQ-315	CODED	e80ada8d6	app/backend/lib/accessRequest.js:93	table refusal falls back to schema then catalog destination; test accessRequest.test.js
+REQ-1260	BLOCKED-RUN	2cebab94c	app/backend/lib/preflightProbe.js:9	needs a live cold G21 Build MVP walk to measure preflight against the 3000 ms bar; parallel read plan at app/backend/lib/sourceAccess.js:184
+REQ-1332	BLOCKED-AMR	-	-	coordinator relay of a blocked builder report; supersede needs an owner decision
+REQ-1561	OPEN	-	-	dev CI red cannot be reproduced locally; local failures to change: app/backend/test/accessRequest.test.js:82 expects a PERMISSION_DENIED prefix that app/backend/lib/accessRequest.js strips (owner decision on which side changes), plus a CI rerun
+REQ-1171	BLOCKED-RUN	-	-	needs a live walkmvp4c run (3 vibe rebuilds, viewport walks); no verified code line, so not a CODED row
+REQ-1151	OPEN	-	-	no verified source line: the guard 78a717e21 is test-only (app/agent/tests/unit/v141_app_shell_test.py); the /api/app handler in app/agent/agent/app_shell/server must be located and cited before a live install and walk can be the only step
+REQ-1156	BLOCKED-AMR	-	-	waits on Amr approving the read grant for the new App service principal, then a live walk of 7 rows
+REQ-594j	BLOCKED-AMR	-	-	owner or persona approval of the four-pillar quality bar on a live run
+REQ-0842	BLOCKED-AMR	-	-	governor deadline to land lane/c67_mvpdeploy on dev; needs a push and session close by the coordinator
+REQ-0845	BLOCKED-AMR	-	-	governor instruction to merge datastep once c69_cmp_ds3 reports new=0; needs a push by the coordinator
