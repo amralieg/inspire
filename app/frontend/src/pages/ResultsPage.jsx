@@ -2055,7 +2055,7 @@ export default function ResultsPage({
                     onClick={() => setShowFavoritesOnly(p => !p)}
                     aria-pressed={showFavoritesOnly}
                     aria-label={showFavoritesOnly ? 'Show all use cases' : 'Show favorites only'}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
                       showFavoritesOnly
                         ? 'bg-db-red-50 text-db-red-fg border-db-red/20'
                         : 'bg-bg text-text-secondary border-border hover:border-border-strong'
@@ -2073,7 +2073,7 @@ export default function ResultsPage({
                     <button data-variant="secondary"
                       type="button"
                       onClick={() => setShowBestOfBestOnly(!showBestOfBestOnly)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
+                      className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
                         showBestOfBestOnly
                           ? 'bg-warning-bg text-warning-fg border-warning/35'
                           : 'bg-bg text-text-secondary border-border hover:border-border-strong'
