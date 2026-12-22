@@ -63,6 +63,12 @@ def report_closes(report):
     return sorted({m.group(1) for m in re.finditer(r"(REQ-[\w-]+)[^()]*\bPASS\b", report)})
 
 
+def blocked_relay(report, blocker):
+    if "BLOCKED" not in report:
+        return {}
+    return {"close": True, "redispatch_without": blocker if blocker.lower() in report.lower() else ""}
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
