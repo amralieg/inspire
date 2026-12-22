@@ -5,7 +5,7 @@ const { requireInt64Id, jsonWithInt64Ids } = require('./int64Id');
 
 const COST_TAG = 'dbx_inspire_ai_discovery_cost_saved_thousands';
 const STAKE_TAG = 'dbx_inspire_ai_provisional_value_at_stake_thousands';
-const thousands = (amount) => String(Math.round(Math.max(0, Number(amount) || 0) / 1000));
+const thousands = (amount) => (Number.isFinite(Number(amount)) ? String(Math.round(Math.max(0, Number(amount)) / 1000)) : '0');
 
 // The default rates, never a person's own: a tag belongs to the job, not to a viewer.
 function valueTagParts({ atStake = 0, counts = {} } = {}) {
