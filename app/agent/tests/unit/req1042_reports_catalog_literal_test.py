@@ -54,3 +54,22 @@ def test_unknown_non_scratch_catalog_is_caught_too():
 def test_placeholder_names_pass(tmp_path):
     (tmp_path / "ok.md").write_text(NEUTRAL_ONLY, encoding="utf-8")
     assert scan([tmp_path / "ok.md"], tmp_path) == []
+
+
+def test_premerge_cli_flags_planted_reports_catalog_and_passes_clean_repo(tmp_path, capsys):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    planted = tmp_path / "reports" / "c0" / "walk.md"
+    planted.parent.mkdir(parents=True)
+    planted.write_text(PLANTED, encoding="utf-8")
+    subprocess.run(["git", "add", "reports"], cwd=tmp_path, check=True)
+    assert lp.main(["--check-reports", str(tmp_path)]) == 1
+    assert "reports/c0/walk.md:1 (three-part name)" in capsys.readouterr().out
+    planted.write_text(NEUTRAL_ONLY, encoding="utf-8")
+    assert lp.main(["--check-reports", str(tmp_path)]) == 0
+    assert lp.main(["--check-reports", str(REPO)]) == 0
+
+
+def test_premerge_check_runs_the_reports_guard():
+    script = (APP / "scripts" / "premerge-check.sh").read_text(encoding="utf-8").splitlines()
+    runs = [l for l in script if not l.startswith("#") and "ledger_publish.py --check-reports" in l]
+    assert runs == ["python3 scripts/ledger_publish.py --check-reports .."]

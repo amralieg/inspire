@@ -208,6 +208,13 @@ def find_catalog_literals(text):
     return hits
 
 
+def report_catalog_failures(root):
+    out = subprocess.run(["git", "ls-files", "reports/"], cwd=root, capture_output=True, text=True, check=True).stdout
+    root = pathlib.Path(root)
+    return [f"{name}:{number} ({kind})" for name in out.splitlines() if name
+            for number, kind in find_catalog_literals((root / name).read_text(encoding="utf-8", errors="replace"))]
+
+
 def parse_row(line):
     """Map a ledger row onto (req, asked, ask, state, lane, evidence, acceptance).
 
@@ -456,7 +463,14 @@ def main(argv=None):
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
+    ap.add_argument("--check-reports", metavar="REPO_ROOT", help="REQ-1042: scan every tracked reports/ file under REPO_ROOT for a catalog literal and exit 1 on any")
     args = ap.parse_args(argv)
+
+    if args.check_reports:
+        found = report_catalog_failures(args.check_reports)
+        for line in found:
+            print(line)
+        return 1 if found else 0
 
     if args.check_history:
         if CUSTOMER.pattern == "(?!)":
