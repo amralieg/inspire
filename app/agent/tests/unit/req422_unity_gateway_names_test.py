@@ -205,3 +205,13 @@ def test_the_redactor_still_hides_a_data_value_that_is_not_found_and_a_command_t
                         ('file "Q3 revenue plan.csv" is not found', "Q3 revenue plan.csv")):
         text = agent_ns["inspire_redact_text"](raw, set(), "")
         assert secret not in text, text
+
+
+def test_the_run_start_probes_models_on_the_run_session_so_a_refused_roster_stops_the_run(roster):
+    spark = GatewaySpark(refuse_foundation=True, services=True, service_refusal=SERVICE_DENIED)
+    run = types.SimpleNamespace(spark=spark, logger=RecordingLogger())
+    cls = roster["DatabricksInspire"]
+    cls._detect_run_models(run)
+    assert spark.calls, "the start probe ran on the run's own session"
+    message = roster["no_usable_model_message"]()
+    assert "EXECUTE on system.ai.claude-sonnet-4-6" in message
