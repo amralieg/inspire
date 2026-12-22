@@ -1,0 +1,6 @@
+REQ-1177	BLOCKED-RUN	-	app/backend/server.js:2900	fix already on dev; only installed-build walk missing
+REQ-1179	BLOCKED-RUN	-	app/frontend/src/components/results/ResultsOverview.jsx:112	infographic listing already coded; needs installed-build walk
+REQ-1200	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	READ METADATA ask already coded; needs wizard walk
+REQ-1201	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	ALL PRIVILEGES exclusion already coded; needs live walk
+REQ-1209	BLOCKED-RUN	-	app/backend/lib/runPlans.js:557	launch answers within limit already coded; needs timed walk
+REQ-1218	BLOCKED-RUN	-	app/backend/server.js:2900	same fix as REQ-1177; needs installed-build walk
