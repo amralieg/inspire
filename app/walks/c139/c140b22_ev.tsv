@@ -1,2 +1,2 @@
-D-SL-14	BLOCKED-AMR	-	-	Amr already chose the built App as the use-case page; owner must close the row, no code
-REQ-432	CODED	d8719c206	app/backend/lib/valueYearly.js:15	extrapolate scales the sampled amount to all eligible records per year for the card
+REQ-512b	CODED	fd386302c	app/frontend/src/components/results/UseCaseRow.jsx:93	pencil rename follows the name; header total value and boxes exist; buttons now sit in a column beside, not below
+REQ-512c	CODED	fd386302c	app/frontend/src/components/results/UseCaseRow.jsx:92	row name uses NAME_TEXT_CLASS and value/score boxes sit in right columns of ROW_GRID
