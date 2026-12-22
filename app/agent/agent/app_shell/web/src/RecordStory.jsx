@@ -66,6 +66,14 @@ function Trend({ trend, once, a }) {
   );
 }
 
+function Folded({ text }) {
+  const all = String(text).trim();
+  const short = leadWords(all);
+  const rest = all.slice(short.length).trim();
+  if (!rest) return <p>{all}</p>;
+  return <><p>{short}</p><details className="st-more" data-more><summary>Read the full explanation</summary><p>{rest}</p></details></>;
+}
+
 export default function RecordStory({ story, view = {}, kind = '', money = null, queue = null, primary = null }) {
   const [still] = useState(reducedMotion);
   const a = still ? '' : 'on';
@@ -93,7 +101,7 @@ export default function RecordStory({ story, view = {}, kind = '', money = null,
       {story.trend.length > 1 && <Trend trend={story.trend} once={once} a={a} />}
       {e && <p className="st-term"><TermChip term={e.terms[0].term} kind={kind} context={head.text} /> {e.what}</p>}
       {words ? <>{words.what && <p>{words.what}</p>}{words.why && <p>{words.why}</p>}{words.do && <p className="st-do">{words.do}</p>}</>
-        : <>{view.explanation && <p>{view.explanation}</p>}{view.action && <p className="st-do">{view.action}</p>}</>}
+        : <>{view.explanation && <Folded text={view.explanation} />}{view.action && <p className="st-do">{view.action}</p>}</>}
       {sure && (
         <details className="st-sure" data-evidence>
           <summary>How sure is this?</summary>
