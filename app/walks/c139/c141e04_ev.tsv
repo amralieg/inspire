@@ -110,3 +110,9 @@ REQ-608	CODED	530cc2f82	app/frontend/src/components/startWizard/StartWizard.jsx:
 REQ-611	CODED	bfd2859ea	app/frontend/src/components/ValueTotalsPanel.jsx:243	Rename exists; ROI box removed by later owner answer REQ-780
 REQ-612	CODED	21db30d4f	app/frontend/src/lib/tableScope.js:134	Independent use-case label in Advanced already built; existing, no new commit
 REQ-635	CODED	8df4e3370	app/frontend/scripts/thirdPartyNotices.mjs:1	Notices generator exists, fpdf2 absent from tree; no new commit
+REQ-0822	CODED	41e0febf1	app/scripts/coord_conduct_check.py:8	Check flags running builders lacking a live run id
+REQ-0824	CODED	fe147c114	app/scripts/coord_conduct_check.py:11	Check flags unpassed walks not sent back to a builder
+REQ-0828	CODED	09f2140c1	app/scripts/coord_conduct_check.py:14	Check flags failing walks with no fix builder
+REQ-0829	CODED	a97f2c59f	app/scripts/coord_conduct_check.py:17	Check flags waiting builders naming no run awaited
+REQ-0830	CODED	50d0c517a	app/scripts/coord_conduct_check.py:20	Check flags freeze without family rate or new builders
+REQ-0848	CODED	ae44a0bc6	app/scripts/coord_conduct_check.py:27	Check flags stalled dev lacking dispatch list deadlines
