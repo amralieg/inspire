@@ -19,3 +19,9 @@ def beat_line(freeze, family_per_hour):
 
 def may_dispatch(freeze):
     return not freeze
+
+
+def dispatch_list(new_commits, now, deadline, rows):
+    if new_commits > 0 or now < deadline:
+        return []
+    return [{"req": r, "owner": o, "deadline": deadline} for r, o in rows]
