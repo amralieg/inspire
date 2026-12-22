@@ -26,6 +26,7 @@ import { formatWhen } from '../lib/formatWhen';
 import { plural, shown } from '../lib/plural';
 import ImplementStatusBadge from '../components/ImplementStatusBadge';
 import ImplementWizard from './ImplementWizard';
+import { defaultResultTable } from '../lib/implementWizard';
 import { AssetPanel, AssetTile, BuildControls, ConfirmDialog, NotebookPanel } from '../components/ImplementControlTower';
 import UseCaseDrawer from '../components/UseCaseDrawer';
 import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
@@ -586,6 +587,18 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
   };
   const [progressDock, setProgressDock] = useState(null);
   const pageLoading = listLoading || !railLoaded;
+  // REQ-AUD-04: the person's access is scanned once per use case when the page loads (the same preflight route the Build wizard reads), so the
+  // backend has the verdict ready before the wizard opens and no permission stop first appears mid-flow. The answer is not shown here.
+  const scannedFor = useRef('');
+  useEffect(() => {
+    if (readOnly || pageLoading || !selected?.id || !settings.inspireDatabase || !settings.warehouseId) return;
+    const key = `${sessionId}:${selected.id}`;
+    if (scannedFor.current === key) return;
+    const resultTable = defaultResultTable(settings.inspireDatabase, selected.id, sessionId);
+    if (!resultTable) return;
+    scannedFor.current = key;
+    Promise.resolve(apiFetch(`/api/inspire/implement/preflight?${qBase}&use_case_id=${encodeURIComponent(selected.id)}&result_table=${encodeURIComponent(resultTable)}`, { raise: false })).catch(() => {});
+  }, [readOnly, pageLoading, selected?.id, settings.inspireDatabase, settings.warehouseId, sessionId, qBase, apiFetch]);
   return (
     <div className={`${FRAME} py-6 space-y-4 md:flex md:flex-col md:[&>:not(:last-child)]:shrink-0 md:max-h-[calc(100dvh-3.5rem-1px)] md:has-[[data-progress-open=true]]:h-[calc(100dvh-3.5rem-1px)]`} data-implement-page="">
       <PageHeader summary={summary} loading={listLoading} query={query} onQuery={setQuery} />
