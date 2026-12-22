@@ -63,3 +63,7 @@ def sweep_actions(sessions):
 
 def sweep_call_problem(scout_calls):
     return [] if scout_calls == 1 else [f"sweep used {scout_calls} scout calls, must use 1"]
+
+
+def unacted_reports(reports, acted):
+    return [n for n, s in reports.items() if s in ("DONE", "BLOCKED") and n not in acted]
