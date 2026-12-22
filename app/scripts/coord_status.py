@@ -96,3 +96,9 @@ def place_builders(loads, allowed, over, cap=2.0):
     if loads.get(over, 0) < cap:
         out.append(over)
     return out
+
+
+def builder_done_next(report):
+    if report.get("status") != "DONE" or not report.get("sha"):
+        return []
+    return [f"merge dev {report['sha']}", "queue ci"]
