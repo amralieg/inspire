@@ -72,3 +72,11 @@ def _all_live_swept(s):
 @check("REQ-0957")
 def _sweep_on_time(s):
     return ["sweep is overdue"] if "last_sweep" in s and C.sweep_overdue(s["last_sweep"], s["now"]) else []
+
+
+@check("REQ-0962")
+def _beat_on_time(s):
+    if "beat_deadline" not in s:
+        return []
+    beat = s.get("beat_at")
+    return [] if beat is not None and beat <= s["beat_deadline"] else ["heartbeat missed its deadline"]
