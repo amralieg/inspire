@@ -5,6 +5,10 @@ import { columnKindOf } from './tableScope.js';
 
 export const actionsOf = (type) => (columnKindOf(type) === 'categorical' ? ['Row filter', 'Load groups'] : ['Row filter']);
 
+export function filtersInUse(tables, rowsOf) {
+  return tables.flatMap((table) => rowsOf(table).map((f, index) => ({ table, f, index })).filter(({ f }) => f && f.column));
+}
+
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
 export function matchesText(name, q) {

@@ -77,3 +77,11 @@ test('REQ-372: every listed column offers Row filter, text columns also offer Lo
   const hits = H372.hitRowsOf([{ table: 'c.s.t', column: 'segment', data_type: 'string' }, { table: 'c.s.t', column: 'segment_id', data_type: 'int' }], '');
   assert.deepEqual(hits.map((h) => h.actions), [['Row filter', 'Load groups'], ['Row filter']]);
 });
+
+import * as H377 from '../src/lib/columnHits.js';
+test('REQ-377: Filters in use lists only real filters, an empty or column-less entry never counts', () => {
+  const store = { 'c.s.a': [{ column: 'segment', op: '=' }, {}], 'c.s.b': [] };
+  const used = H377.filtersInUse(['c.s.a', 'c.s.b'], (t) => store[t]);
+  assert.deepEqual(used.map((u) => [u.table, u.index]), [['c.s.a', 0]]);
+  assert.deepEqual(H377.filtersInUse(['c.s.b'], (t) => store[t]), []);
+});

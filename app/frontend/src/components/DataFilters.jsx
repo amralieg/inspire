@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf, narrowByWildcard, nameParts, dottedName } from '../lib/columnHits';
+import { termOf, hitRowsOf, narrowByWildcard, nameParts, dottedName, filtersInUse } from '../lib/columnHits';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -507,7 +507,8 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   };
   const nothingPicked = !scope.entries.length;
   // Filters in use lists the row filters and row groups saved on the tables (REQ-377): the block exists only once one exists.
-  const filterCount = withFilters.reduce((n, table) => n + rowsOf(table).length, 0);
+  const inUse = filtersInUse(withFilters, rowsOf);
+  const filterCount = inUse.length;
 
   return (
     <div data-data-filters className="space-y-4 text-xs">
@@ -518,7 +519,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             <div data-filters-in-use className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold text-text-primary">Your filters ({filterCount})</p>
               <ul className="flex flex-wrap gap-1.5">
-                {withFilters.flatMap((table) => rowsOf(table).map((f, index) => (
+                {inUse.map(({ table, f, index }) => (
                   <li key={`${table}\u0000${index}`} data-filter-table={table} data-scope-condition={f.column} className={`${CHIP} max-w-full`}>
                     <span className="min-w-0 [overflow-wrap:anywhere]">{f.column}: {rowText(f)}</span>
                     <span className="min-w-0 text-text-tertiary [overflow-wrap:anywhere]">{shortName(table)}{countLine(table) && ` · ${countLine(table)}`}</span>
@@ -527,7 +528,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
                       <X size={14} />
                     </button>
                   </li>
-                )))}
+                ))}
               </ul>
               {problems.length > 0 && (
                 <ul role="alert" className="list-disc ps-4 text-error-fg">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
