@@ -167,3 +167,11 @@ class StatusFiles(unittest.TestCase):
 
     def test_keeps(self):
         self.assertEqual(cc.RULES["status_files"]({"builders": [{"id": "b", "state": "running", "status_file_checked": True}]}), [])
+
+
+class Gated(unittest.TestCase):
+    def test_flags(self):
+        self.assertEqual(cc.RULES["gated"]({"runs": [{"id": "r1", "gates_followup": True}]}), ["gated-run-unwatched r1"])
+
+    def test_keeps(self):
+        self.assertEqual(cc.RULES["gated"]({"runs": [{"id": "r1", "gates_followup": True, "watcher": "w"}, {"id": "r2"}]}), [])

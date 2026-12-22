@@ -146,6 +146,12 @@ def status_files(data):
             if b["state"] == "running" and not b.get("status_file_checked")]
 
 
+@rule("gated")
+def gated_followups(data):
+    return [f"gated-run-unwatched {r['id']}" for r in data["runs"]
+            if r.get("gates_followup") and not r.get("watcher")]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:
