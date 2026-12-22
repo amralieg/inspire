@@ -49,6 +49,8 @@ export function stepsOf(spec) {
   return steps.at(-1)?.kind === 'decide' ? steps : [];
 }
 
+export const stepLabel = (steps, index) => (Array.isArray(steps) && steps.length ? `Step ${Math.min(Math.max(index, 0), steps.length - 1) + 1} of ${steps.length}` : '');
+
 export function decideChoices(spec, allowed) {
   const list = spec?.decide?.choices ?? spec?.choices;
   const ok = new Set(allowed == null ? DEFAULT_ACTIONS : allowed);
