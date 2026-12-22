@@ -1,6 +1,6 @@
-REQ-1125	CODED	63355aad4	app/scripts/builder_sweep.py:55	lists idle clean pushed builders to close
-REQ-1138	CODED	632bc0878	app/scripts/builder_sweep.py:51	flags live builders quiet past stall limit
-REQ-1140	CODED	5b398c478	app/scripts/builder_sweep.py:72	beat prints live N over target and refill count
-REQ-1143	CODED	099520a2e	app/scripts/builder_sweep.py:77	stall check lists builders quiet for given minutes
-REQ-1144	CODED	978e4adea	app/scripts/builder_sweep.py:74	beat names dead builders to close with refill
-REQ-1145	CODED	341172e09	app/scripts/builder_sweep.py:65	refill target defaults from environment variable
+REQ-214	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:27447	scoreboard code and 31 tests exist; only a vibe run proves it
+REQ-252	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32297	unpublished-App guard exists with tests; only a live build proves it
+REQ-269	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_agent.py:945	sample-scope line exists with tests; only a live Genie ask proves it
+REQ-285	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/records.js:32	status-only bulk done code and tests exist; walk proves merges
+REQ-288	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/KindParts.jsx:239	batch undo code and tests exist; only a live walk proves it
+REQ-294	CODED	3f746ad8d	app/scripts/merge_notebook_guard.py:45	guard fails any clone with git rerere enabled
