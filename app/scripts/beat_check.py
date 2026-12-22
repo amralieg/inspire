@@ -1,0 +1,32 @@
+import json
+import re
+import sys
+from datetime import datetime
+
+MAX_GAP_MINUTES = 12
+
+
+def beats(text):
+    return [json.loads(l) for l in text.splitlines() if l.strip()]
+
+
+def stamp(b):
+    return datetime.fromisoformat(b["ts"].replace("Z", "+00:00"))
+
+
+def beat_without_sha(text):
+    return [b["ts"] for b in beats(text) if b.get("kind") == "report" and not re.search(r"\b[0-9a-f]{7,40}\b", b.get("text", ""))]
+
+
+def main(argv):
+    flags = []
+    if len(argv) > 1:
+        text = open(argv[1]).read()
+        for check in (beat_without_sha,):
+            flags += [f"{check.__name__}: {x}" for x in check(text)]
+    print("\n".join(flags))
+    return 1 if flags else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
