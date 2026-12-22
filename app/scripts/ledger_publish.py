@@ -208,6 +208,24 @@ def find_catalog_literals(text):
     return hits
 
 
+REPORT_ROOTS = ("reports/", "app/walks/")
+REPORT_SKIPPED = frozenset({".png", ".tsv"})
+
+
+def report_leaks(root):
+    """path:line (kind) for every catalog literal in a tracked report file. Under app/walks, where the walk reports live, only a line that names a scratch catalog counts."""
+    names = subprocess.run(["git", "ls-files", *REPORT_ROOTS], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines()
+    found = []
+    for name in names:
+        if pathlib.PurePosixPath(name).suffix in REPORT_SKIPPED:
+            continue
+        lines = (pathlib.Path(root) / name).read_text(encoding="utf-8", errors="replace").splitlines()
+        for number, kind in find_catalog_literals("\n".join(lines)):
+            if name.startswith("reports/") or SCRATCH_CATALOG.search(lines[number - 1]):
+                found.append(f"{name}:{number} ({kind})")
+    return found
+
+
 def parse_row(line):
     """Map a ledger row onto (req, asked, ask, state, lane, evidence, acceptance).
 
@@ -474,6 +492,7 @@ def main(argv=None):
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
+        bad += [f"{m}: catalog literal in a report" for m in report_leaks(REPO)]
         for line in bad:
             print(line)
         return 1 if bad else 0
