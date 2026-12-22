@@ -250,3 +250,13 @@ class Green0935(unittest.TestCase):
     def test_red_or_merged_pass(self):
         self.assertEqual(cc.green_unmerged([{"id": "c"}]), [])
 
+
+
+class Lanes0936(unittest.TestCase):
+    # REQ-0936: by the deadline each lane is merged or its blocker is named.
+    def test_unresolved_flagged(self):
+        self.assertEqual(cc.lanes_unresolved([{"id": "a"}, {"id": "b", "blocker": "K07"}, {"id": "c", "merged": True}], 90, 90), ["a"])
+
+    def test_before_deadline_passes(self):
+        self.assertEqual(cc.lanes_unresolved([{"id": "a"}], 10, 90), [])
+

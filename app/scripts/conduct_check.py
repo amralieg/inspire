@@ -124,3 +124,7 @@ def checkpoint_gaps(post, posted_min, deadline_min):
 def green_unmerged(lanes):
     return [l["id"] for l in lanes if l.get("green") and not l.get("merged")]
 
+
+def lanes_unresolved(lanes, now_min, deadline_min):
+    return [l["id"] for l in lanes if now_min >= deadline_min and not l.get("merged") and not l.get("blocker")]
+
