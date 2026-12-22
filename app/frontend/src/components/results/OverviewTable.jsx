@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Download } from 'lucide-react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 import { inspireScoreFromUc, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
+import { OVERVIEW_PAGE, rowWindow } from '../../lib/overviewRows';
 
 // REQ-610: the Overview lists every use case in a table with five sortable columns (ID, domain, use case, score, value) and one Excel download of the rows as sorted.
 const COLUMNS = [
@@ -17,6 +18,7 @@ const domainOf = (uc) => String(uc?._domain || uc?.['Business Domain'] || uc?.bu
 export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState({ key: 'id', dir: 'asc' });
+  const [limit, setLimit] = useState(OVERVIEW_PAGE);
   const rows = useMemo(() => (allUseCases || []).map((uc) => ({
     // REQ-569: the ID reads AIx-UCx, as in the workbook
     uc, id: displayId(trackingIdOf(uc)), domain: domainOf(uc), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc), value: valueOf ? valueOf(uc) : null,
@@ -36,13 +38,14 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
     const q = query.trim().toLowerCase();
     return q ? sorted.filter((r) => [r.id, r.domain, r.name].some((t) => String(t || '').toLowerCase().includes(q))) : sorted;
   }, [sorted, query]);
+  const page = useMemo(() => rowWindow(shown, limit), [shown, limit]);
   const flip = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'score' || key === 'value' ? 'desc' : 'asc' }));
   const fmt = (r, key) => (key === 'score' ? (r.score == null ? '-' : r.score.toFixed(1)) : key === 'value' ? (r.value == null ? '-' : (valueText ? valueText(r.value) : String(r.value))) : r[key] || '-');
   return (
     <section aria-label="Use cases table" data-overview-table="" className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-sm text-text-secondary">{shown.length === sorted.length ? `${sorted.length} use cases` : `${shown.length} of ${sorted.length} use cases`}</p>
-        <input type="search" data-overview-search="" aria-label="Search use cases" placeholder="Search use cases" value={query} onChange={(e) => setQuery(e.target.value)}
+        <input type="search" data-overview-search="" aria-label="Search use cases" placeholder="Search use cases" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(OVERVIEW_PAGE); }}
           className="min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-sm" />
         <button data-variant="secondary" type="button" data-overview-excel="" disabled={!shown.length || !onExcel} onClick={() => onExcel(shown.map((r) => r.uc))}
           className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-caption font-medium text-text-secondary transition-smooth hover:border-border-strong disabled:opacity-50">
@@ -63,13 +66,18 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
             </tr>
           </thead>
           <tbody>
-            {shown.map((r, i) => (
+            {page.rows.map((r, i) => (
               <tr key={r.id || i} data-overview-row="" className="border-b border-border">
                 {COLUMNS.map((c) => <td key={c.key} className={`px-2 py-1.5 ${c.num ? 'tabular-nums' : ''}`}>{fmt(r, c.key)}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
+        {page.hidden > 0 && (
+          <button data-variant="secondary" type="button" data-overview-more="" onClick={() => setLimit((n) => n + OVERVIEW_PAGE)} className="mt-2 rounded-lg border border-border bg-bg px-2 py-1.5 text-caption font-medium text-text-secondary">
+            Show {Math.min(OVERVIEW_PAGE, page.hidden)} more ({page.hidden} not shown)
+          </button>
+        )}
       </div>
     </section>
   );
