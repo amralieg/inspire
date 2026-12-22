@@ -1,6 +1,6 @@
-REQ-1021	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:10	Three or more read-only lookups route to scout
-REQ-1034	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:15	Reports named commits not merged, with remote check
-REQ-1035	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:32	Counts DONE features; exit 1 below minimum
-REQ-1043	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:41	Compare dispatch accepts only scratch my-* profiles
-REQ-1044	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:15	Reports which named merge commits are not ancestors
-REQ-1045	CODED	9976ce9eae603b62891ba1912e336a1e87cdf6f3	app/scripts/governor_gate.py:32	Counts DONE features; exit 1 below minimum
+REQ-049	CODED	87dca16a19f716c24ffd8cd09c5b32ed19251625	app/frontend/src/pages/ConfigPage.jsx:368	Settings now shows Feedback and Report an issue link
+REQ-051	CODED	0dc508b879f6742edb82b0f3c79edd32a010d4ec	app/scripts/ui_words_gate.py:7	Gate flags fraud words in UI source
+REQ-055	CODED	b6b0f1dbc29bd7713458ca0831abe4709be040ca	app/frontend/src/components/Header.jsx:41	Header bar forced nowrap and shrinkable
+REQ-056	CODED	24d08ec89ce16d1f43a475ef9b4158a6a2cf6bbb	app/scripts/raw_id_gate.py:6	Gate flags raw record ids interpolated in sentences
+REQ-068	CODED	831fe2210eefd18bba78795e4d8f3622077ba980	app/frontend/src/lib/measureSettings.js:48	Measure summaries pass through plainBusiness, no snake_case
+REQ-074	CODED	14a87bb2d72445fd47b1b2cbba799d6d38d392b6	app/scripts/heartbeat_gate.py:15	Gate checks heartbeat fields and 15-minute gaps
