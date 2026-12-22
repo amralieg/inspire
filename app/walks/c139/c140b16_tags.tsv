@@ -1,0 +1,9 @@
+REQ-1561	OPEN	79554441e	frontend/test/req1540ValueUnchanged.test.mjs:28	partly coded (icon size fixed); still needs the REQ-1540 guard baseline reconciled for frontend/src/lib/valueBulkRun.jsx and the stale backend/test/accessRequest.test.js:76 case resolved; python shards unchecked
+REQ-001	CODED	b43f0b5f7	frontend/src/pages/ImplementWizard.jsx:3014	Measure shows one decision per screen; live signed-in walk still owed
+REQ-002	CODED	1a6a6e12f	frontend/src/lib/implementWizard.js:55	Data and results merged into one step, Where it lives merged; live walk still owed
+REQ-004	CODED	1a6a6e12f	frontend/src/components/MoneyRuleEditor.jsx:226	Closed periods and Statuses boxes exist and draw an edge; live walk still owed
+REQ-005	CODED	e80ada8d6	agent/agent/app_shell/web/src/Records.jsx:983	row Unmerge action kept after group merge; live walk still owed
+REQ-008	CODED	647667fe1	agent/agent/app_shell/web/src/Records.jsx:741	bulk Clear my queue and Mark all as done narrow to open rows; live walk still owed
+REQ-1294	CODED	a757eab20	frontend/src/components/valueWizard/FormulaBar.jsx:26	Records counted shows Not set, never 0; live walk REQ-1317 recorded in the ledger
+REQ-1311	CODED	cfd6e555e	frontend/src/lib/apiClient.js:70	relay row; its defect is REQ-1234, fixed by this commit; walk-run cleanup is housekeeping
+D-44	BLOCKED-AMR	805e6b70d	backend/lib/apiRefusal.js:11	owner decision: whether the REQ-406 raw-refusal test (backend/test/accessRequest.test.js:76) or the REQ-041 plain-refusal rule wins
