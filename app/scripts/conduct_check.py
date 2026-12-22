@@ -139,3 +139,7 @@ def ended_not_redispatched(runs):
 
 def unrelayed_reports(reports, relays):
     return sorted(r["id"] for r in reports if r["state"] in ("DONE", "BLOCKED", "WAITING") and r["id"] not in relays)
+
+
+def decided_test_edits(changed_files, decided_tests):
+    return sorted(f for f in changed_files if f in decided_tests)

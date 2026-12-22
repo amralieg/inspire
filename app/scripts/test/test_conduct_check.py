@@ -141,6 +141,11 @@ class T1347(unittest.TestCase):
         rs = [{"id": "a", "state": "DONE"}, {"id": "b", "state": "BLOCKED"}, {"id": "c", "state": "WAITING"}, {"id": "d", "state": "RUNNING"}]
         self.assertEqual(cc.unrelayed_reports(rs, {"a"}), ["b", "c"])
 
+class TD44(unittest.TestCase):
+    def test_edit_of_a_decided_test_is_flagged(self):
+        self.assertEqual(cc.decided_test_edits(["t1.py", "src.py"], {"t1.py"}), ["t1.py"])
+        self.assertEqual(cc.decided_test_edits(["src.py"], {"t1.py"}), [])
+
 
 if __name__ == "__main__":
     unittest.main()
