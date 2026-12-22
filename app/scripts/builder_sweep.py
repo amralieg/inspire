@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import sys
+import time
 
 STALL_AFTER_S = 900
 YOUNG_LAUNCH_S = 300
@@ -46,7 +47,6 @@ def summary(builders, now, limit=1024):
 
 def main(argv=None):
     import json
-    import time
     args = argv if argv is not None else sys.argv[1:]
     data = json.load(open(args[0])) if args else json.load(sys.stdin)
     builders = data.get("builders", []) if isinstance(data, dict) else data
@@ -230,6 +230,12 @@ def beat_line(beat):
     return "beat: missing " + ", ".join(missing) if missing else "beat: complete, builders " + ", ".join(beat["builders"])
 
 
+def post_line(post, now_iso):
+    if post.get("posted_at"):
+        return f"{post['req']} posted {post['posted_at']}"
+    return due_line(post["req"], post["due"], now_iso)
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -243,6 +249,8 @@ def report(data, now):
         out.append(running_line(data["builders"], now))
     if "beat" in data:
         out.append(beat_line(data["beat"]))
+    for post in data.get("posts", []):
+        out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
 
 
