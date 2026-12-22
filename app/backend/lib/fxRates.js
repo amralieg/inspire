@@ -21,7 +21,8 @@ async function todayPerUsd(fetchImpl, codes, sourceUrl) {
 
 // The rate of each currency into the base currency (units of base per 1 unit of the currency): today's rate where the live source
 // lists it, the saved average otherwise, and no rate at all for a code neither source knows.
-async function currencyRates({ base, codes, fetchImpl = fetch, sourceUrl = process.env.INSPIRE_FX_URL || '' }) {
+async function currencyRates({ base: baseIn, codes, fetchImpl = fetch, sourceUrl = process.env.INSPIRE_FX_URL || '' }) {
+  const base = String(baseIn).toUpperCase();
   const wanted = [...new Set(codes.map((c) => String(c).toUpperCase()).filter((c) => ISO.test(c) && c !== base))];
   let live = { perUsd: {}, date: null };
   let offline = false;
