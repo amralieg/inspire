@@ -37,6 +37,14 @@ export function otherRequestLinks(links) {
   return (Array.isArray(links) ? links : []).filter((link) => link && link.url).slice(1).map(withTab);
 }
 
+export const COPY_FALLBACK_TEXT = 'Databricks could not take this request. Copy the permissions below and send them to your Databricks admin.';
+export function requestOutcome({ sent, got, asked }) {
+  if (sent?.sent) return { phase: 'sent', text: requestSentText(sent), link: null, advanced: null };
+  const found = requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got?.links || []), asked));
+  const link = found && { ...found, reason: sent?.reason || got?.reason || '' };
+  return { phase: 'refused', text: link ? '' : COPY_FALLBACK_TEXT, link, advanced: link ? null : true };
+}
+
 // c36: the line after the API took the request.
 export const requestSentText = (result) => `${accessRequestResultText(result)} through Databricks. You get an email when it is granted. Then click Try again.`;
 

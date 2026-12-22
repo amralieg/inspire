@@ -3,7 +3,7 @@ import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants, sentencesOnce } from '../lib/permissionBus';
 import CheckAccessNow from './CheckAccessNow';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
-import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
+import { groupRequestLinks, linksOfRun, otherRequestLinks, requestOutcome, statementObjects } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
 import { Loader2 } from 'lucide-react';
 
@@ -69,15 +69,11 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     } catch {
       sent = null;
     }
-    if (sent?.sent) {
-      setPhase('sent');
-      setRequestText(requestSentText(sent));
-    } else {
-      const link = requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got.links || []), asked));
-      setFormLink(link && { ...link, reason: sent?.reason || got.reason || '' });
-      setRequestText(link ? '' : 'Copy the SQL under Advanced to request this access.');
-      setPhase('refused');
-    }
+    const outcome = requestOutcome({ sent, got, asked });
+    setPhase(outcome.phase);
+    setRequestText(outcome.text);
+    setFormLink(outcome.link);
+    if (outcome.advanced) setAdvancedState(true);
     setRequesting(false);
   };
   const openPage = () => {
