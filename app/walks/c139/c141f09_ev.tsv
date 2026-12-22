@@ -89,7 +89,7 @@ SKIP REQ-0978 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
 SKIP REQ-0979 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
 SKIP REQ-0980 DONE	deferred	-	-	Very Low issue, deferred under D-G46-7
 REQ-460	CODED	b89ceae12	app/backend/implementRoutes.js:2267	existing commit, not new; test commit 30f576fe4 precedes it, not re-run here
-REQ-465	CODED	b60b2803e	app/backend/lib/inspireJobParams.js:	existing commit, not new; its test not shown to fail on parent
+REQ-465	CODED	b60b2803e	app/frontend/src/lib/docgen/xlsxDoc.js:19	existing commit, not new; ID cell hyperlink; test not re-run here
 SKIP REQ-467 SUPERSEDED	skipped	-	-	ledger: superseded by REQ-784
 REQ-452	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:236	close-banner fix already on branch; only live walk remains
 REQ-463	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:236	ledger shows live walk PASS; no code gap found
