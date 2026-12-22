@@ -178,7 +178,7 @@ TECHNICAL_CONTEXT = {
         # Temperature: 0.3-0.4 for accurate extraction of business context
         {"prompt_name": "BUSINESS_CONTEXT_WORKER_PROMPT", "model_type": "thinker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Context", "step_name": "Business Context Worker", "progress_increment": 2.0},      # Step 1: Extract business context, goals, priorities
         {"prompt_name": "GENERAL_INSTRUCTION_INTERPRETER_PROMPT", "model_type": "thinker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Generation Instructions Interpreter", "progress_increment": 1.0},
-        {"prompt_name": "FILTER_BUSINESS_TABLES_PROMPT", "model_type": "worker", "model_size": "large", "temperature": 0.2, "stage_name": "Table Filtering", "step_name": "Business Table Filter", "progress_increment": 2.0},       # Step 3: Filter business vs technical tables (precision needed)
+        {"prompt_name": "FILTER_BUSINESS_TABLES_PROMPT", "model_type": "worker", "model_size": "small", "temperature": 0.2, "stage_name": "Table Filtering", "step_name": "Business Table Filter", "progress_increment": 2.0},       # Step 3: Filter business vs technical tables (REQ-582: fast tier)
 
         # === PHASE 2: USE CASE GENERATION (PARALLEL) ===
         # Temperature: 0.25 for Pass 1 (near-deterministic exhaustive discovery), 0.5 for Pass 2 (creative gap-filling)
