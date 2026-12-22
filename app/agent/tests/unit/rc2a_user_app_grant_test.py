@@ -184,3 +184,15 @@ def test_no_app_or_no_views_means_nothing_is_granted_again(agent_ns):
     assert obj._implement_regrant_app_readers({}, {"app": {"access_mode": "user", "views": []}}, "riverside-assets") == []
     assert obj._implement_regrant_app_readers({}, {}, "riverside-assets") == []
     assert spark.statements == []
+
+
+def test_an_owner_group_is_read_from_the_app_permission_list_never_by_name(agent_ns):
+    acl = {"access_control_list": [
+        {"group_name": "data-owners", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True}]},
+        {"group_name": "finance_owners", "all_permissions": [{"permission_level": "IS_OWNER", "inherited": True}]},
+        {"group_name": "analysts", "all_permissions": [{"permission_level": "IS_OWNER"}]},
+        {"group_name": "leads", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True},
+                                                    {"permission_level": "CAN_USE", "inherited": False}]},
+        {"user_name": "maker@example.com", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True}]}]}
+    names = [p["name"] for p in agent_ns["implement_app_audience"](acl)]
+    assert names == ["analysts", "leads", "maker@example.com"], names

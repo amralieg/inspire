@@ -214,7 +214,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   async function audienceOf(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`);
     if (!resp.ok) throw I.badRequest(`Inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, 502);
-    return I.appAudience(parseExactJson((await resp.text()) || '{}')).map((p) => p.name);
+    const acl = parseExactJson((await resp.text()) || '{}');
+    return I.appGrantees(I.appAudience(acl), I.appOwnerGroups(acl));
   }
 
   // The one derivation the card, Check again and Grant share for the service principal: the live plan of each table for the

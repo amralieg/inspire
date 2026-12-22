@@ -33918,11 +33918,12 @@ def implement_app_mark_unread(files: dict, unread: dict) -> dict:
 def implement_app_audience(current) -> list:
     # The people and groups that may open an App (CAN_USE or higher). Its service principal is never one of them.
     # Unity Catalog holds no grant for the workspace-local groups: users is every account user, and admins is dropped (RC11K3-K13-01).
+    # A group that holds the App only through inheritance was never shared on it and is no grantee either (REQ-226).
     rank = {name: index for index, name in enumerate(IMPLEMENT_PERMISSION_RANK)}
     named = lambda item: IMPLEMENT_ALL_USERS if item["type"] == "group" and item["name"].lower() == "users" else item["name"]
     return [{"type": item["type"], "name": named(item)} for item in implement_acl_levels(current).values()
             if item["type"] in ("user", "group") and rank.get(item["best"], -1) >= rank["CAN_USE"]
-            and not (item["type"] == "group" and item["name"].lower() == "admins")]
+            and not (item["type"] == "group" and (item["name"].lower() == "admins" or not item["direct"]))]
 
 
 

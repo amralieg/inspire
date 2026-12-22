@@ -3558,6 +3558,17 @@ function appReadsLeft(record, tables, plans, app) {
   }).filter((t) => t.grants.length);
 }
 
+// REQ-226: the Permission Required entry for the App's own reads. The grantee is the App's service principal (`appId`, read at run
+// time) and nothing else: a statement for a group or person is dropped, never shown. The copy names the App and who can run the grant.
+function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
+  const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
+  const name = str(appName).trim();
+  const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
+  return require('./permissions').permissionRequired({ statements, principal: str(appId), name, wholeCatalogs,
+    why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${tables.join(', ')}, so the build cannot show that data. `
+      + 'The data owner or a workspace admin runs the grant.' });
+}
+
 // Every statement the dialog shows, in order. The person runs them all; the workspace refuses the ones the person may not grant.
 function appReadsGrantable(left, app) {
   return [...new Set(left.flatMap((t) => t.grants))].filter((g) => appReadGrantFor(g, app));
@@ -3566,15 +3577,35 @@ function appReadsGrantable(left, app) {
 // Who may open an App: the users and groups the App is shared with at CAN_USE or higher. Its service principal is never one.
 const PERMISSION_RANK = ['CAN_VIEW', 'CAN_READ', 'CAN_USE', 'CAN_RUN', 'CAN_MONITOR', 'CAN_MANAGE_RUN', 'CAN_EDIT', 'CAN_MANAGE', 'IS_OWNER'];
 
-function appAudience(acl) {
+function aclLevels(acl) {
   const people = new Map();
   for (const entry of Array.isArray(acl && acl.access_control_list) ? acl.access_control_list : []) {
     const name = str(entry && (entry.user_name || entry.group_name)).trim();
     if (!name || (!entry.user_name && !entry.group_name)) continue;
-    const shared = (entry.all_permissions || []).some((p) => PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()) >= PERMISSION_RANK.indexOf('CAN_USE'));
-    if (shared) people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name });
+    const levels = (entry.all_permissions || []).map((p) => [PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()), Boolean(p && p.inherited)]);
+    const seen = people.get(name.toLowerCase()) || { rank: -1, direct: -1 };
+    people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name, rank: Math.max(seen.rank, ...levels.map(([r]) => r)),
+      direct: Math.max(seen.direct, ...levels.filter(([, inherited]) => !inherited).map(([r]) => r)) });
   }
   return [...people.values()];
+}
+
+function appAudience(acl) {
+  return aclLevels(acl).filter((p) => p.rank >= PERMISSION_RANK.indexOf('CAN_USE')).map(({ type, name }) => ({ type, name }));
+}
+
+function appOwnerGroups(acl) {
+  return aclLevels(acl).filter((p) => p.type === 'group' && p.rank >= 0 && p.direct < 0).map((p) => p.name);
+}
+
+// The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
+// no grant can name: a new App is always shared with it (CAN_MANAGE). A group that holds the App only through inheritance (appOwnerGroups)
+// was never shared on it and is no grantee either (REQ-226). The notebook reads the audience the same way (implement_app_audience).
+function appGrantees(audience, owners = []) {
+  const owner = new Set((owners || []).map((n) => str(n).trim().toLowerCase()));
+  const names = (audience || []).filter((p) => !(p.type === 'group' && (str(p.name).toLowerCase() === 'admins' || owner.has(str(p.name).trim().toLowerCase()))))
+    .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
+  return [...new Set(names)];
 }
 
 // What each principal still needs on each App object, checked live. Service-principal and user-authorization Apps share this path.
@@ -4487,6 +4518,9 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
+  appOwnerGroups,
+  appGrantees,
+  appIdentityReadPermission,
   appReadsLeftFor,
   appReadsGrantableFor,
   scopeGrantStatements,

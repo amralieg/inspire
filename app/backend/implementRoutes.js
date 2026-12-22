@@ -1530,11 +1530,9 @@ function registerImplementRoutes(app, deps) {
         + 'A rebuild reads them through the App views.'] })] : [];
       return [...granted, ...rebuild].filter(Boolean);
     }
-    // The same statements the card and Check again show: the live plan's grants, never a second list.
-    const statements = [...new Set(left.flatMap((t) => t.grants))];
-    const name = app?.name || record.app_name || '';
-    const permission = PM.permissionRequired({ statements, principal: name || app?.id || record.app, wholeCatalogs,
-      why: `The App ${name} cannot read ${left.map((t) => t.table).join(', ')}, so the build cannot show that data.`.replace('App  ', 'App ') });
+    // The same statements the card and Check again show: the live plan's grants, never a second list. REQ-226: the grantee is the App's
+    // service principal read at run time; a statement for any other principal is dropped.
+    const permission = I.appIdentityReadPermission(left, app?.id || record.app, app?.name || record.app_name || '', wholeCatalogs);
     return permission ? [permission] : [];
   }
 
