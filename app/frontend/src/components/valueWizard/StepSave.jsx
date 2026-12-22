@@ -18,7 +18,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
         <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
         <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" />
       </div>
-      <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} />
+      <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} showConfidence={false} />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
         <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import ProjectionChart from '../value/ProjectionChart.jsx';
+import ConfidenceMeter from './ConfidenceMeter.jsx';
 import { moneyText, totalText } from '../../lib/valueWizard.js';
 import { ICON_COMPONENTS } from '../../lib/iconComponents.js';
 import { VERB_ICON, VERB_OF, chartSetOf, dataShareOf, ragOf, rampShares, totalFormulaOf } from '../../lib/valueModel.js';
@@ -31,7 +32,7 @@ export function DataShare({ plan, answers, yearly, className = '' }) {
   return <p data-data-share={share} data-rag={ragOf('data_share', share)} className={`flex items-center gap-1.5 text-sm text-text-secondary ${className}`}><Dot rag={ragOf('data_share', share)} />{Math.round(share * 100)}% of the inputs read from your data</p>;
 }
 
-export default function ValueCharts({ useCase, plan, answers, yearly, range, wide = false, showShare = true }) {
+export default function ValueCharts({ useCase, plan, answers, yearly, range, wide = false, showShare = true, showConfidence = true }) {
   const parts = (yearly?.parts || []).filter((p) => Number.isFinite(Number(p.amount)));
   if (!parts.length) return null;
   const currency = yearly?.total?.unit || answers?.currency;
@@ -72,6 +73,7 @@ export default function ValueCharts({ useCase, plan, answers, yearly, range, wid
   return (
     <div data-value-charts="" className="min-w-0 space-y-1.5">
       <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
+      {showConfidence && answers?.confidence && <p data-chart-confidence="" className="-ms-4 text-sm text-text-primary"><ConfidenceMeter level={answers.confidence} /></p>}
       {showShare && <DataShare plan={plan} answers={answers} yearly={yearly} />}
       <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? chartSetOf({ plan, yearly }).map((k) => (k === 'projection_bars' ? 'minmax(0, 1.6fr)' : 'minmax(0, 1fr)')).join(' ') : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
