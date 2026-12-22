@@ -1,4 +1,5 @@
 import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
+import { plainStory } from '../../lib/plainValue.js';
 import { figureText, unitOf } from '../../lib/valueWizard.js';
 
 const INPUT = 'w-20 rounded-md border border-border px-1.5 py-0.5 text-end text-sm tabular-nums';
@@ -38,7 +39,8 @@ function ParamRow({ p, currency, onValue, onOwner }) {
 
 // REQ-544: the Value story page shows the draft and the parameter table (pages 'draft' and 'params'). Controlled: story is storyOf(...), params is
 // paramsOf(...) with the owners in. onValue(id, value) and onOwner(id, text) edit the parameters. The terms and the one save are on the Terms page.
-export default function StepStory({ page, story, polish, params, currency, onValue, onOwner }) {
+export default function StepStory({ page, story: told, polish, params, currency, onValue, onOwner }) {
+  const story = plainStory(told);
   const polished = polishOk(story.text, polish) ? polish : null;
   if (page === 'draft') {
     return (
