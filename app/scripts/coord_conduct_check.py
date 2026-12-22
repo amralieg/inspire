@@ -80,6 +80,9 @@ def violations(state):
     for a in state.get("amr_asks", []):
         if a.get("marked_done") and a.get("in_script"):
             out.append(f"REQ-0996 amr-asks ask {a.get('n')} is done but still in the script")
+    for b in state.get("briefs", []):
+        if "amr must run" in b.get("text", "").lower():
+            out.append(f"REQ-0997 brief {b.get('name')} parks a step as Amr must run; do it yourself")
     return out
 
 
