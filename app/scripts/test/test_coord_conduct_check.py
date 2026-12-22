@@ -108,3 +108,8 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0990_due_walk_post_has_run_id_and_cost(self):
         self.assertTrue(any("REQ-0990" in v for v in violations({"walk_posts": [{"walk": "w", "due": True, "run_id": "r"}]})))
         self.assertEqual(violations({"walk_posts": [{"walk": "w", "due": True, "run_id": "r", "cost": 0}]}), [])
+
+    def test_req0992_live_builders_stay_under_cap(self):
+        two = [{"name": "a", "state": "running", "run_id": "r"}, {"name": "b", "state": "running", "run_id": "r"}]
+        self.assertTrue(any("REQ-0992" in v for v in violations({"max_builders": 1, "builders": two})))
+        self.assertEqual(violations({"max_builders": 2, "builders": two}), [])

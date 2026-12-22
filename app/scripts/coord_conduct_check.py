@@ -68,6 +68,10 @@ def violations(state):
     for p in state.get("walk_posts", []):
         if p.get("due") and not (p.get("run_id") and p.get("cost") is not None):
             out.append(f"REQ-0990 walk {p.get('walk')} post is due without a run id and cost so far")
+    if state.get("max_builders") is not None:
+        live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+        if len(live) > state["max_builders"]:
+            out.append(f"REQ-0992 {len(live)} builders live, above the cap of {state['max_builders']}")
     return out
 
 
