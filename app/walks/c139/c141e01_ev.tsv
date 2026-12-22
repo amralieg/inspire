@@ -80,3 +80,15 @@ REQ-139	CODED	394021285e	app/backend/server.js:2960	existing first_run empty sta
 REQ-165	CODED	0ffbc88f2f	app/frontend/src/components/results/RunOutcomeBar.jsx:48	existing shared quality-bar wording; no new commit built
 REQ-222	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:29076	weak cite, app.yaml endpoint check; no new commit built
 REQ-129	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:5755	existing FIRED label count line; no new commit built
+REQ-507	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:280	multi-clause value redesign; one story step only, rest needs live walk
+REQ-510	BLOCKED-RUN	-	app/frontend/src/index.css:642	open-ended declutter pass held for owner pick of REQ-511 designs
+REQ-511	BLOCKED-RUN	-	app/frontend/src/pages/ResultsPage.jsx:845	wireframe choice deliverable; no req511 wireframe files tracked in repo
+REQ-512	CODED	48835c40d0	app/frontend/src/pages/ResultsPage.jsx:845	six sortable column headers; row actions in UseCaseRow, bulk not verified
+REQ-512b	CODED	0b4f8ad4a1	app/frontend/src/components/results/UseCaseRow.jsx:93	rename pencil on name; header total and boxes not verified
+REQ-512f	CODED	48835c40d0	app/frontend/src/pages/ResultsPage.jsx:845	Docs header sorts by docs-made comparator; backend flag exists
+REQ-512c	BLOCKED-RUN	-	app/frontend/src/components/results/UseCaseRow.jsx:149	layout overlap only provable by live render at 1440x900
+REQ-512d	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:622	Build next absent on Review; run name box unverified, needs live view
+REQ-512e	CODED	e597d37611	app/frontend/src/components/results/UseCaseRow.jsx:39	Build MVP cell replaces status column; no new commit built
+REQ-516	CODED	0b6f56ca70	app/frontend/src/components/results/UseCaseRow.jsx:19	compact card row with side-panel details; no new commit built
+REQ-518	CODED	a5ddf529fe	app/backend/lib/accessRequest.js:34	SEC-01 table-level grant scope only; other clauses not verified
+REQ-520	CODED	24ab694dd8	app/frontend/src/pages/ChoosePage.jsx:411	1440 cap on one page only; other pages not verified
