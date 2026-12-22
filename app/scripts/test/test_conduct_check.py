@@ -231,6 +231,12 @@ class T1140(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1140", ok), [])
         self.assertEqual(cc.run("REQ-1140", {"live": None, "target": 14, "beat_posted": False, "refill_severities": ["Low"]}), ["reply lacks live N/14", "no beat posted", "refilled with Low work"])
 
+class T1143(unittest.TestCase):
+    def test_live_builders_are_handed_on_during_handover(self):
+        self.assertEqual(cc.run("REQ-1143", ["fixrun403d"], {"fixrun403d"}, True), [])
+        self.assertEqual(cc.run("REQ-1143", ["fixrun403d"], set(), True), ["fixrun403d not handed to the next coordinator"])
+        self.assertEqual(cc.run("REQ-1143", ["fixrun403d"], set(), False), [])
+
 
 if __name__ == "__main__":
     unittest.main()

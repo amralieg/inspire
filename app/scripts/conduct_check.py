@@ -270,3 +270,10 @@ def refill_reply_gaps(reply, target=14):
     return gaps
 
 CHECKS["REQ-1140"] = refill_reply_gaps
+
+def stallcheck_handover_gaps(live, handed_over, handover_pending):
+    if not handover_pending:
+        return []
+    return ["%s not handed to the next coordinator" % b for b in sorted(live) if b not in handed_over]
+
+CHECKS["REQ-1143"] = stallcheck_handover_gaps
