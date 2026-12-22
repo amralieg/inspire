@@ -70,3 +70,14 @@ def sweep_due(last_sweep, now, every_min=10):
 
 def unacted_findings(findings, actions):
     return [f for f in findings if f not in actions]
+
+
+def handoff_gaps(merged_clean, builder, evidence, now, deadline):
+    if merged_clean or now <= deadline:
+        return []
+    gaps = []
+    if builder.get("model") != "sonnet":
+        gaps.append("not handed to a Sonnet builder")
+    if not evidence:
+        gaps.append("handoff carries no evidence")
+    return gaps

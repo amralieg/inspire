@@ -74,6 +74,15 @@ class T0950(unittest.TestCase):
     def test_every_finding_needs_an_action(self):
         self.assertEqual(cc.unacted_findings(["a:DONE", "b:BLOCKED"], {"a:DONE": "merged"}), ["b:BLOCKED"])
 
+class T0953(unittest.TestCase):
+    def test_unmerged_item_past_deadline_needs_sonnet_handoff_with_evidence(self):
+        d = datetime.datetime(2026, 12, 14, 13, 0)
+        late = d + datetime.timedelta(minutes=1)
+        self.assertEqual(cc.handoff_gaps(True, {}, "", late, d), [])
+        self.assertEqual(cc.handoff_gaps(False, {}, "", d, d), [])
+        self.assertEqual(len(cc.handoff_gaps(False, {}, "", late, d)), 2)
+        self.assertEqual(cc.handoff_gaps(False, {"model": "sonnet"}, "run r1", late, d), [])
+
 
 if __name__ == "__main__":
     unittest.main()
