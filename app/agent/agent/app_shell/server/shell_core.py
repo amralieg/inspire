@@ -3207,7 +3207,12 @@ class Shell:
     def viewer_gate(self, headers: dict):
         # SEC-01 W6: before any data is served, the viewer's own token must read every table of the `sources` setting (LIMIT 0 probe, so
         # the service principal runs nothing else first). A table the viewer cannot read is named in a table-level GRANT SELECT to the viewer.
-        sources = [str(t) for t in self.settings.get("sources") or [] if str(t).strip() and self.app_uses(str(t))]
+        listed = [str(t) for t in self.settings.get("sources") or [] if str(t).strip()]
+        sources = [t for t in listed if self.app_uses(t)]
+        if not sources and listed and self.app_reads_sql():
+            # C82-MVPAPP-403: a Build MVP page reads the result table, so no page names the listed source. The App reads data, so the viewer
+            # must read every table it lists; an App whose pages read nothing, or that lists nothing, still fails closed.
+            sources = listed
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
             raise HttpError(403, "This App does not list the tables it reads, so it cannot check that you may see its data. "
@@ -3302,6 +3307,9 @@ class Shell:
             return bool(self.execute(ws, sql, [], 1, delta=True).get("rows"))
         except (QueryError, HttpError, ValueError):
             return False
+
+    def app_reads_sql(self) -> bool:
+        return any(str(d.get("sql") or "").strip() for p in self.pages for d in p.get("datasets") or [] if isinstance(d, dict))
 
     def app_uses(self, table: str) -> bool:
         read = " ".join([str(d.get("sql") or "") for p in self.pages for d in p.get("datasets") or [] if isinstance(d, dict)] +
