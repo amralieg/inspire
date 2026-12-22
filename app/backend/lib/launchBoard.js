@@ -73,7 +73,7 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
 // C67-START-SYNC-ROUTES: the one wrapper for every start route that waits on the workspace. handler is the route's own (req, res) handler, run on the board with a
 // recording res; the request waits answerMs() for it and otherwise answers 202 { state:'starting', launch_id }, which GET /api/run/launch/:launchId resolves.
 // keyOf(req) names the launch (same person and same key join the running one). A handler that throws is a 500 on the board, as Express would answer.
-function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold = false }, handler) {
+function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold = false, waitMs = null }, handler) {
   return async (req, res) => {
     const owner = ownerOf(req);
     const entry = board.start(`${owner}|${keyOf(req)}`, owner, async () => {
@@ -83,7 +83,7 @@ function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold =
       await handler(req, out);
       return { status, body };
     }, { joinDone, joinOnlyTold });
-    const result = await board.within(entry, answerMs());
+    const result = await board.within(entry, waitMs || answerMs());
     if (!result) entry.told = true;
     if (!result) return res.status(202).json(startingBody(entry));
     return res.status(result.status).json(result.body);

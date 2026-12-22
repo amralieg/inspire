@@ -9,6 +9,8 @@
 const { replyContent } = require('./appFeedback');
 const { lastJsonObject } = require('./modelJson');
 const { within } = require('./answerWithin');
+const LB = require('./launchBoard');
+const DOMAINS_ANSWER_MS = 2500;
 const { validateName, ruleText, DOMAIN_RULES, DOMAIN_TABLES_MAX: TABLES_MAX } = require('../../shared/domainRules.mjs');
 
 const PROMPT_TABLE_MAX = 300;
@@ -145,9 +147,9 @@ async function propose(deps, req) {
 }
 
 function registerScopeDomainsRoute(app, deps, { requireToken } = deps) {
-  app.post('/api/inspire/domains/propose', requireToken, async (req, res) => {
+  app.post('/api/inspire/domains/propose', requireToken, LB.answered('domains-propose', async (req, res) => {
     try { res.json(await propose(deps, req)); } catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'The domains could not be proposed.' }); }
-  });
+  }, undefined, { waitMs: DOMAINS_ANSWER_MS }));
 }
 
 module.exports = { registerScopeDomainsRoute, propose, settle, fitName, askJson, failure, text };
