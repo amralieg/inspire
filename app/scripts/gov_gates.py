@@ -66,3 +66,7 @@ def handover_complete(acks, pending):
 
 def slots_and_report(live, cap, reported, required):
     return {"start": max(0, cap - live), "missing": [r for r in required if r not in reported]}
+
+
+def sweep_due(last_run, now, interval):
+    return last_run is None or now - last_run >= interval
