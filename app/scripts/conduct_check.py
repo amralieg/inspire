@@ -218,6 +218,13 @@ def walk_after_run(events, _):
 CHECKS["walk_after_run"] = walk_after_run
 
 
+def caveat_below_fold(events, _):
+    return [f"{e['id']}: caveat row below the fold at {e.get('viewport', '?')}" for e in events
+            if e.get("kind") == "shot" and e.get("caveat_above_fold") is False]
+
+CHECKS["caveat_below_fold"] = caveat_below_fold
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

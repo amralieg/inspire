@@ -190,6 +190,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-15T10:12Z", "kind": "run_end", "id": "walk593a"}, {"t": "2026-12-15T10:20Z", "kind": "walk", "id": "walk593a", "viewport": "1440x900"}, {"t": "2026-12-15T10:25Z", "kind": "walk", "id": "walk593a", "viewport": "1280x800"}]
         self.assertEqual(C.violations(events, walk_after_run=True), [])
 
+    def test_must_fail_REQ_1162(self):
+        events = [{"t": "2026-12-15T10:16Z", "kind": "shot", "id": "R37", "viewport": "1280x800", "caveat_above_fold": False}]
+        self.assertEqual(C.violations(events, caveat_below_fold=True), ["R37: caveat row below the fold at 1280x800"])
+
+    def test_must_keep_REQ_1162(self):
+        events = [{"t": "2026-12-15T10:16Z", "kind": "shot", "id": "R37", "viewport": "1280x800", "caveat_above_fold": True}]
+        self.assertEqual(C.violations(events, caveat_below_fold=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
