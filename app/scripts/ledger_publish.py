@@ -281,6 +281,9 @@ def own_state(state, lane, evidence):
     return None
 
 
+SUPERSEDED_MARK = re.compile(r"\bSUPERSEDED \[")
+
+
 def normalize_state(parts, status=None):
     """Return the 7 row cells with exactly one state token in the State cell. Deterministic.
     status is the --kinds value (open|closed) or None. closed -> DONE unless the row says OUT or SUPERSEDED; open -> the row's own state, else OPEN;
@@ -288,6 +291,8 @@ def normalize_state(parts, status=None):
     words move to the front of Evidence, so nothing is dropped."""
     req, asked, ask, state, lane, evidence, accept = parts
     own = own_state(state, lane, evidence)
+    if SUPERSEDED_MARK.search(evidence) and status != "open":
+        own = "SUPERSEDED"
     if status == "closed":
         token = own if own in ("OUT", "SUPERSEDED") else "DONE"
     else:
