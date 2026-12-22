@@ -70,3 +70,7 @@ def beat_missing_eta(text):
 def stalled_unmessaged(builders, now_min, limit=20):
     return [b["id"] for b in builders if now_min - b["last_seen_min"] > limit and not b.get("stall_sent")]
 
+
+def handover_gaps(h):
+    return [k for k in ("go_ack", "counts_match", "old_crons_deleted") if not h.get(k)]
+

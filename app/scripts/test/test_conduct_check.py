@@ -130,3 +130,13 @@ class Stall1104(unittest.TestCase):
     def test_messaged_or_recent_pass(self):
         self.assertEqual(cc.stalled_unmessaged([{"id": "f", "last_seen_min": 0, "stall_sent": True}, {"id": "g", "last_seen_min": 20}], 29), [])
 
+
+
+class Handover1115(unittest.TestCase):
+    # REQ-1115: a handover is complete only with GO ACK, matching counts and the old crons deleted.
+    def test_missing_pieces_flagged(self):
+        self.assertEqual(cc.handover_gaps({"go_ack": True}), ["counts_match", "old_crons_deleted"])
+
+    def test_complete_passes(self):
+        self.assertEqual(cc.handover_gaps({"go_ack": True, "counts_match": True, "old_crons_deleted": True}), [])
+
