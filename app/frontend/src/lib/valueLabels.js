@@ -1,5 +1,12 @@
 import { valueChips } from './valueLedger.js';
 import { plural } from './plural.js';
+
+export const TOTAL_CAP = 2e7;
+export const cappedMoneyText = (format, unit, amount) => {
+  if (!(Number(amount) > TOTAL_CAP)) return format(unit, amount);
+  const text = format(unit, TOTAL_CAP);
+  return /M/.test(text) ? text.replace(/M(?=[^M]*$)/, '+M') : `${text}+`;
+};
 import disclaimer from '../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
 // REQ-434: one text shared with the backend answers (backend/lib/valueDisclaimer.json); no copy of the words lives here.
