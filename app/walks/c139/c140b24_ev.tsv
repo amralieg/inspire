@@ -77,3 +77,4 @@ REQ-1374	PRESENT	-	-	-	-	-	SELFCHECK REQ-1374 a=no,b=unverified,c=yes,d=unverifi
 REQ-1375	PRESENT	-	-	-	-	-	SELFCHECK REQ-1375 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-1378	PRESENT	-	-	-	-	-	SELFCHECK REQ-1378 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
 REQ-1383	PRESENT	-	app/backend (propose route, see test)	app/backend/test/req1383ProposeNo502.test.js	not shown: fix on dev before queue (05ffffcb32)	node --test req1383ProposeNo502 run	SELFCHECK REQ-1383 a=no(already on dev),b=unverified,c=yes,d=unverified(live 502 walk not done)
+REQ-1388	PRESENT	-	-	-	-	-	SELFCHECK REQ-1388 a=no,b=unverified,c=yes,d=unverified; ledger state DONE only, not re-verified (pytest absent)
