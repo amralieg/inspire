@@ -46,3 +46,15 @@ REQ-1013	BLOCKED-AMR	-	-	governor process directive, no product source implement
 REQ-1020	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
 REQ-1026	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
 REQ-1027	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
+REQ-0941	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0942	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0945	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0946	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0947	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0948	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0949	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0950	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0955	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0989	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-0951	BLOCKED-RUN	-	-	conditional order to launch a parallel walk of REQ-800 on the scratch workspace; no code change, only a live walk run is left; owner decision also needed to mark it OUT as a process directive
+REQ-0953	BLOCKED-AMR	-	-	coordinator order to merge the infographic branch or hand it to a builder (git and dispatch step, no product source); owner decision needed to mark the row OUT as a process directive
