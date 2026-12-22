@@ -24101,6 +24101,39 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
     return problems
 
 
+IMPLEMENT_PARAMETER_CHECK = "group_by check"
+
+def implement_group_by_rejection_problems(cells) -> list:
+    """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
+    group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
+    found = []
+    for label, source in cells or []:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
+                continue
+            guards = []
+            for part in ast.walk(function):
+                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Assert):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
+                    guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
+            for guard in guards:
+                for part in ast.walk(guard):
+                    if isinstance(part, ast.Compare) and any(
+                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
+                        found.append(f"{label} line {part.lineno} (in {function.name})")
+    if not found:
+        return []
+    return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
+            "function that raises, so a Grouping the person chose on the Run page stops the run with a ValueError: the person's explicit "
+            f"Grouping wins, so validate no {INSPIRE_GROUP_BY} value; read the widget into {INSPIRE_GROUP_BY} and pass it to "
+            f"{IMPLEMENT_GROUP_FUNCTION}"]
+
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
 
@@ -65789,6 +65822,7 @@ class JobLauncher:
         if cells is None:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
+                + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
