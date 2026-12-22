@@ -1,0 +1,46 @@
+import importlib.util
+import pathlib
+
+APP = pathlib.Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location("relay_rows", APP / "scripts" / "ledger_relay_rows_check.py")
+rr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rr)
+
+
+def row(req, ask):
+    return f"| {req} | 2026-12-15 | {ask} | OPEN |  | ev | check | not in RC2 scope |  | issue | Medium |"
+
+
+def test_relay_status_rows_are_flagged():
+    text = "\n".join(
+        [
+            row("REQ-1302", "builder report merge7 DONE d3793e647"),
+            row("REQ-1305", "builder report walk189o WAITING (script fault fixed)"),
+            row("REQ-1308", "builder report walkhighB WAITING <id>"),
+            row("REQ-1309", "Relay: walk593b WAITING 06d4639f5, install <id> pending"),
+            row("REQ-1311", "Relay: fix585r9 WAITING, walk run <id>, cleanup owed"),
+            row("REQ-1312", "REFILL and relays: fix608 DONE, walk189p BLOCKED"),
+        ]
+    )
+    assert [r for _, r in rr.relay_rows(text)] == [
+        "REQ-1302", "REQ-1305", "REQ-1308", "REQ-1309", "REQ-1311", "REQ-1312",
+    ]
+
+
+def test_real_defect_rows_pass():
+    text = "\n".join(
+        [
+            row("REQ-1400", "The results table drops a use case when two share a name"),
+            row("REQ-1401", "Export button stays disabled after the run is DONE state shown"),
+        ]
+    )
+    assert rr.relay_rows(text) == []
+
+
+def test_main_exit_code(tmp_path):
+    bad = tmp_path / "l.md"
+    bad.write_text(row("REQ-1", "Relay: walk1 WAITING") + "\n")
+    good = tmp_path / "g.md"
+    good.write_text(row("REQ-2", "Fix the filter") + "\n")
+    assert rr.main(["x", str(bad)]) == 1
+    assert rr.main(["x", str(good)]) == 0
