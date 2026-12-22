@@ -3701,14 +3701,15 @@ app.get('/api/inspire/value', requireToken, async (req, res) => {
 // in one statement and the rows carry session_id, which splitBySession uses to hand each run its own rows.
 async function valueRowsOf(req, warehouse_id, parsedDb, ids) {
   const latest = VT.answersSql(qualifiedInspireTable(parsedDb, '__inspire_value_answers'), ids);
-  const [answerRows, tables, useCases, specRows, ledgerRows] = await Promise.all([
+  const [answerRows, tables, useCases, specRows, ledgerRows, eliteRows] = await Promise.all([
     readValueRows(req, warehouse_id, latest.sql, latest.parameters),
     VT.readTables((sql) => readValueRows(req, warehouse_id, sql), qualifiedInspireTable(parsedDb, '__inspire_usecases'), ids),
     readValueRows(req, warehouse_id, VE.useCasesSql(qualifiedInspireTable(parsedDb, '__inspire_usecases'), ids)),
     readValueRows(req, warehouse_id, VE.latestSpecsSql(implementTableName(parsedDb.catalog, parsedDb.schema), ids)),
     readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), ids)),
+    readValueRows(req, warehouse_id, VT.eliteSql(qualifiedInspireTable(parsedDb, '__inspire_usecases'), ids)).catch(() => []),
   ]);
-  return { answerRows, tables, useCases, specRows, ledgerRows };
+  return { answerRows, tables, useCases, specRows, ledgerRows, eliteRows };
 }
 const splitBySession = (rows, sid) => Object.fromEntries(Object.entries(rows).map(([kind, list]) => [kind, list.filter((row) => String(row.session_id) === sid)]));
 
@@ -3721,7 +3722,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
   const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf, baselines: read.baselines });
   const tables = Object.fromEntries(read.tables.map((row) => [String(row.id), String(row.primary_table || '')]));
   const review = VR_REVIEW.savedReviewOf(read.answerRows, VA_ANSWERS.versionOf);
-  return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, builds: Object.fromEntries(read.specRows.map((r) => [String(r.use_case_id), r.status])), review }), estimates: estimated, specRows: read.specRows };
+  return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), eliteOf: Object.fromEntries((read.eliteRows || []).map((row) => [String(row.id), row.elite_status])), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, builds: Object.fromEntries(read.specRows.map((r) => [String(r.use_case_id), r.status])), review }), estimates: estimated, specRows: read.specRows };
 }
 
 // FX-34 (W16 D2/D3/D9): the run value of every run the Start list shows and of all of them, computed once by valueTotals. /value/totals,

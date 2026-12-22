@@ -9,6 +9,7 @@ import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
+import { expectedRoiText } from '../lib/expectedRoi';
 import { consultantSaved, consultantPrefs, consultantCounts, CONSULTANT_COPY } from '../lib/consultantSaved';
 import { ConsultantHours } from './ConsultantHours';
 
@@ -249,6 +250,18 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
   );
 }
 
+export function ExpectedRoiBox({ roi, className = '' }) {
+  const text = expectedRoiText(roi);
+  if (!text) return null;
+  return (
+    <div data-expected-roi="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border px-3 py-1.5 ${className}`}>
+      <span className="font-semibold uppercase tracking-wide text-text-secondary">Expected ROI</span>
+      <span className="text-[18px] font-extrabold tabular-nums">{text.headline}</span>
+      <span className="text-caption text-text-secondary">{text.note}</span>
+    </div>
+  );
+}
+
 // REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
 export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, plain = false, mvpsLive }) {
   const totals = value?.totals || [];
@@ -280,6 +293,7 @@ export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', c
         <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
+      {totals.length > 0 && <ExpectedRoiBox roi={value?.roi} className="mt-1 ml-0" />}
       {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );

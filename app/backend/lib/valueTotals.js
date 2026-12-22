@@ -6,7 +6,8 @@ const VP = require('./valuePlausibility');
 const OV = require('./valueOverlap');
 const { PLAN_BASIS, MAX_YEARLY_USD } = require('./valueCasePlan');
 const { sameUseCaseId, pickStoredId } = require('../../shared/useCaseId.mjs');
-const { unmergedSql } = require('./reviewFigures');
+const { unmergedSql, BELOW_BAR_ELITE_STATUSES } = require('./reviewFigures');
+const { projectionOf } = require('./valueProjection');
 const { describedColumnNames, isMissingColumnError, IMPLEMENT_ACTIVE_STATUSES, IMPLEMENT_DONE_STATUSES } = require('./inspireImplement');
 const { reviewCovers } = require('../../frontend/src/lib/valueWizard.js');
 
@@ -21,6 +22,9 @@ const answersSql = (table, sessionId) => VA.latestSql(table, sessionId);
 const sessionsSql = (sessionTable, cap) => `SELECT CAST(session_id AS STRING) AS session_id, business_name, CAST(create_at AS STRING) AS create_at FROM ${sessionTable} ORDER BY create_at DESC LIMIT ${Number(cap) + 1}`;
 
 // sid is one run id, or a list of run ids (rows then carry session_id). W3-05: merged cards are not listed on Review, so the run's count leaves them out (same rule as the Start card).
+const eliteSql = (usecasesTable, sid) => (Array.isArray(sid)
+  ? `SELECT CAST(session_id AS STRING) AS session_id, id, elite_status FROM ${usecasesTable} WHERE session_id IN (${idList(sid)})`
+  : `SELECT id, elite_status FROM ${usecasesTable} WHERE session_id = ${sid}`);
 const tablesSql = (usecasesTable, sid, has) => (Array.isArray(sid)
   ? `SELECT CAST(session_id AS STRING) AS session_id, id, primary_table FROM ${usecasesTable} WHERE session_id IN (${idList(sid)})${unmergedSql(has)}`
   : `SELECT id, primary_table FROM ${usecasesTable} WHERE session_id = ${sid}${unmergedSql(has)}`);
@@ -93,6 +97,8 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
     if (yearly.too_large || Number(amount) > MAX_YEARLY_USD * (VP.AVERAGE_PER_USD[cur] || 1)) return { status: 'not_estimated', stale: true, reason: TOO_LARGE_REASON, verb: '', amount: null, currency: '' };
     const verb = String(yearly.verb || (yearly.parts && yearly.parts[0] && yearly.parts[0].verb) || FALLBACK_VERB);
     const entry = { status: calculated ? 'calculated' : 'estimated', verb, amount: Number(amount), currency };
+    const eco = saved.answers && saved.answers.economics;
+    if (eco && typeof eco === 'object') entry.economics = { build_cost: eco.build_cost, run_cost_per_year: eco.run_cost_per_year, ramp_pct: eco.ramp_pct };
     const check = yearly.check && yearly.check.outside ? yearly.check : VP.checkOf({ currency, total: { unit: currency, amount: Number(amount) }, parts: yearly.parts || [] });
     if (check.outside) entry.check = check;
     // Shape 2 is keyed by its plan's table and parts; an older shape by its table and the money rule it saved. Neither known: counted whole.
@@ -170,6 +176,29 @@ function mvpValueOf(entries) {
   return { saved: totalOf(parts('saved')), kinds: totalOf(parts('kinds')), n_mvps: mvps.length };
 }
 
+const NO_COST_REASON = 'No build or run cost is entered for the use cases that meet the quality bar, so no return on investment is shown.';
+function roiOf(entries) {
+  const live = entries.filter((e) => Number(e.counted_amount) > 0);
+  const below = live.filter((e) => e.below_bar);
+  const meets = live.filter((e) => !e.below_bar);
+  const sums = new Map();
+  for (const e of meets) sums.set(e.currency, (sums.get(e.currency) || 0) + e.counted_amount);
+  const currency = [...sums.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c)[0] || '';
+  const same = meets.filter((e) => e.currency === currency);
+  const costed = [];
+  for (const e of same) {
+    const eco = e.economics || {};
+    let p;
+    try { p = projectionOf({ gross: { likely: e.counted_amount }, ramp_pct: eco.ramp_pct, build_cost: eco.build_cost, run_cost_per_year: eco.run_cost_per_year }); } catch (err) { continue; }
+    if (!p.gross_only) costed.push(p);
+  }
+  const excluded = { below_bar: below.length, other_currency: meets.length - same.length, no_cost: same.length - costed.length };
+  if (!costed.length) return { roi_3y: null, currency, n: 0, excluded, reason: NO_COST_REASON };
+  const value3 = costed.reduce((t, p) => t + p.gross_3y, 0);
+  const cost3 = costed.reduce((t, p) => t + p.cost_3y, 0);
+  return { roi_3y: round2((value3 - cost3) / cost3), currency, n: costed.length, value_3y: value3, cost_3y: cost3, excluded };
+}
+
 function summarize(useCases, review = null) {
   const entries = Object.values(useCases);
   const count = (status) => entries.filter((e) => e.status === status).length;
@@ -184,7 +213,7 @@ function summarize(useCases, review = null) {
   return {
     totals: totalsOf(counted), n: entries.length, n_calculated: count('calculated'), n_estimated: count('estimated'),
     n_measured: count('measured'), n_none: entries.length - count('calculated') - count('estimated') - count('measured'), by_verb: [...verbs.values()],
-    n_shared: shared, excluded, ...mvpValueOf(entries), ...(review ? { review: { ai_checked: review.ai_checked, reason: review.reason } } : {}),
+    n_shared: shared, excluded, roi: roiOf(entries), ...mvpValueOf(entries), ...(review ? { review: { ai_checked: review.ai_checked, reason: review.reason } } : {}),
   };
 }
 
@@ -213,7 +242,7 @@ function mergeRuns(runs, useCasesByRun = null) {
 // without a primary table.
 // ledger: {id: {at_stake, saved, measured}} (inspireValue.valueOfSession); a use case whose MVP measured carries its saved and non-money kinds.
 // builds: {id: latest build status} (the implement table); a build that is built or being built is an MVP of the run even before it measured a value.
-function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, builds = {}, review = null }) {
+function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, builds = {}, review = null, eliteOf = {} }) {
   const useCases = {};
   // The saved rows may hold the id in the other form (old Nx-Ux / display AIx-UCx): find them under either.
   const at = (obj, id) => obj[pickStoredId(id, Object.keys(obj))];
@@ -223,6 +252,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
   for (const id of ids) {
     const own = saved.get(pickStoredId(id, savedKeys)) || null;
     useCases[id] = useCaseOf({ id, saved: own, sharedPlan: Boolean(own && own.answers && own.answers.plan && idless.get(JSON.stringify(own.answers.plan)) > 1), estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
+    if (BELOW_BAR_ELITE_STATUSES.includes(String(at(eliteOf, id) || '').trim().toUpperCase())) useCases[id].below_bar = true;
     const mvp = at(ledger, id);
     if (mvp && mvp.measured) Object.assign(useCases[id], { mvp: true, saved: mvp.saved || [], kinds: (mvp.at_stake || []).filter((p) => p.kind !== 'money') });
     else if ([...IMPLEMENT_DONE_STATUSES, ...IMPLEMENT_ACTIVE_STATUSES].includes(at(builds, id))) useCases[id].mvp = true;
@@ -236,7 +266,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
 function runValueOf(useCases, review = null) {
   const s = summarize(useCases || {}, review);
   return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared, excluded: s.excluded,
-    saved: s.saved, kinds: s.kinds, n_mvps: s.n_mvps, ...(s.review ? { review: s.review } : {}) };
+    saved: s.saved, kinds: s.kinds, n_mvps: s.n_mvps, roi: s.roi, ...(s.review ? { review: s.review } : {}) };
 }
 
 // REQ-103: the rates the unified total uses, from fxRates.currencyRates (today's, else the saved averages); rates the user typed win.
@@ -254,4 +284,4 @@ function mergedRunValueOf(useCasesByRun) {
   return runValueOf(all);
 }
 
-module.exports = { answersSql, sessionsSql, tablesSql, readTables, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, mergedRunValueOf, NOT_ESTIMATED_REASON };
+module.exports = { eliteSql, answersSql, sessionsSql, tablesSql, readTables, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, mergedRunValueOf, NOT_ESTIMATED_REASON };

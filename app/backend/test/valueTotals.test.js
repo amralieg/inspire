@@ -277,3 +277,20 @@ test('RC11K5-K03b-06: runValueOf carries what the total leaves out, so the Revie
   const v = VT.runValueOf(cases);
   assert.ok(Array.isArray(v.excluded) && v.excluded.reduce((s, e) => s + e.n, 0) === 1, JSON.stringify(v.excluded));
 });
+
+test('REQ-611: the run value carries a 3-year return over the use cases that meet the quality bar, naming what it leaves out', () => {
+  const withEco = (id, amount, eco) => [id, '1', JSON.stringify({ shape: 2, currency: 'USD', calculated: true, plan: { basis: 'use_case', use_case_id: id }, economics: eco }),
+    JSON.stringify({ verb: 'REDUCE COST', calculated: true, estimated: false, currency: 'USD', total: { unit: 'USD', amount }, parts: [{ id: 'p', verb: 'REDUCE COST', amount }] }), '2026-11-21 10:00:00', 'u', ''];
+  const VA = require('../lib/valueAnswers');
+  const rows = [withEco('a', 1000, { build_cost: 300, run_cost_per_year: 100, ramp_pct: [100, 100, 100] }), withEco('b', 5000, { build_cost: 100 }), withEco('c', 700, {})];
+  const asRow = (r) => Object.fromEntries(['use_case_id', 'version', 'answers', 'yearly', 'saved_at', 'saved_by', 'note'].map((k, i) => [k, r[i]]));
+  const saved = new Map(rows.map((r) => [r[0], VA.versionOf(asRow(r))]));
+  const run = VT.runOf({ ids: ['a', 'b', 'c'], saved, estimates: {}, measured: {}, noTable: new Set(), tables: { a: 't', b: 't2', c: 't3' }, eliteOf: { a: 'ELITE', b: 'FALLBACK_BELOW_BAR', c: 'ELITE' } });
+  const roi = VT.runValueOf(run.use_cases).roi;
+  assert.equal(roi.n, 1);
+  assert.equal(roi.roi_3y, 4);
+  assert.deepEqual(roi.excluded, { below_bar: 1, other_currency: 0, no_cost: 1 });
+  const none = VT.runValueOf(VT.runOf({ ids: ['c'], saved, estimates: {}, measured: {}, noTable: new Set(), tables: { c: 't3' }, eliteOf: {} }).use_cases).roi;
+  assert.equal(none.roi_3y, null);
+  assert.match(none.reason, /no return on investment/);
+});
