@@ -239,6 +239,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const unread = await Promise.all(picks.map((p) => sqlRows(req.dbHost, app, warehouseId, I.tableProbeStatement(p.chosen)).then(() => false, () => true)));
     const todo = picks.filter((_p, i) => unread[i]);
     if (!todo.length) return spec;
+    const clash = I.sampleCopyCollisions(resultTable, todo.map((p) => p.chosen));
+    if (clash.length) throw new Error(I.sampleCopyCollisionMessage(clash));
     const who = await appIdentity(req, app);
     const tables = { ...((spec.data && spec.data.tables) || {}) };
     for (const { original, chosen } of todo) {

@@ -3479,7 +3479,23 @@ function builtInSampleTable(name) {
 function sampleCopyTarget(resultTable, sample) {
   const out = tableParts(resultTable);
   const from = tableParts(sample);
-  return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
+  return `${out.catalog}.${out.schema}.${from.schema}__${from.table}`;
+}
+
+function sampleCopyCollisions(resultTable, samples) {
+  const seen = new Map();
+  const clash = [];
+  for (const sample of samples) {
+    const target = sampleCopyTarget(resultTable, sample);
+    if (seen.has(target) && seen.get(target) !== sample) clash.push([seen.get(target), sample]);
+    else seen.set(target, sample);
+  }
+  return clash;
+}
+
+function sampleCopyCollisionMessage(clash) {
+  const [a, b] = clash[0];
+  return `${a} and ${b} would be copied to the same table name, so go/inspire cannot copy both in one build. Pick one of them, or copy one yourself under another name.`;
 }
 
 function builtInSampleMessage(tables) {
@@ -4348,6 +4364,8 @@ module.exports = {
   builtInSampleTable,
   builtInSampleMessage,
   sampleCopyTarget,
+  sampleCopyCollisions,
+  sampleCopyCollisionMessage,
   abacUnreadableSentence,
   ownerLabel,
   IMPLEMENT_TRAVERSE_PRIVILEGES,

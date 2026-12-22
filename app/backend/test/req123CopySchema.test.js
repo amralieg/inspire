@@ -25,7 +25,7 @@ test('REQ-123: the target schema is created before the sample is copied', async 
   const copy = sql.findIndex((s) => /^CREATE TABLE IF NOT EXISTS/.test(s));
   assert.ok(schema >= 0, `schema statement missing: ${sql.join(' | ')}`);
   assert.ok(copy > schema, 'the copy runs after the schema');
-  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
 });
 
 test('REQ-123: a refused schema create is a plain sentence without the raw SQL error', async () => {
