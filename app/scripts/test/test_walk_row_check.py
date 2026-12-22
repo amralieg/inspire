@@ -95,5 +95,11 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("walk-row-range-waiting", self.names(ledger("REQ-1207", 'walk078b WAITING walk (rows R01-R09 both viewports)', state="DONE")))
 
 
+    def test_walk_waiting_on_generated_app_flagged_and_kept(self):
+        self.assertIn("walk-waiting-on-generated-app", self.names(ledger("REQ-1214", 'walk527 relay: walk 9 WAITING on generated App')))
+        self.assertNotIn("walk-waiting-on-generated-app", self.names(ledger("REQ-1214", 'walk527 relay: walk 9 done')))
+        self.assertNotIn("walk-waiting-on-generated-app", self.names(ledger("REQ-1214", 'walk527 relay: walk 9 WAITING on generated App', state="DONE")))
+
+
 if __name__ == "__main__":
     unittest.main()
