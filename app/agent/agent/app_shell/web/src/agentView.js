@@ -82,6 +82,15 @@ export function suggestions(page, about, entity, done) {
   return [...own.slice(0, 3), ...listed].slice(0, 4);
 }
 
+export const TELL_ME_WHAT_TO_DO = 'Tell me what to do';
+
+export function agentSuggestions(page, about, entity, done) {
+  const asked = new Set((done || []).map((q) => String(q).trim().toLowerCase()));
+  const base = suggestions(page, about, entity, done);
+  if (asked.has(TELL_ME_WHAT_TO_DO.toLowerCase())) return base;
+  return [...base.slice(0, 3), TELL_ME_WHAT_TO_DO];
+}
+
 export function topFact(page, facts) {
   const kpi = (page?.kpis || [])[0];
   const value = kpi ? facts?.kpis?.[kpi.id] : '';

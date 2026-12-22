@@ -14,7 +14,7 @@ import Blocks from './AgentBlocks.jsx';
 import { BUSY_TITLE, explainBody } from './explain.js';
 import { GENIE_DEFAULT, GENIE_MIN, clampGenie, genieMax, keyWidth, rememberGenieWidth, storedGenieWidth } from './genieWidth.js';
 import { GENIE_ASK, agentIntro, genieAnswer, genieKey, genieOf, genieOn, paceText } from './genieAsk.js';
-import { AGENT_CHANGED, suggestions } from './agentView.js';
+import { AGENT_CHANGED, agentSuggestions } from './agentView.js';
 import { AGENT_ACTION_IDS } from './agentBlocks.js';
 import { AgentExtras, AgentSteps, RecordOffers, StepsDetails, confirmWrite } from './AgentParts.jsx';
 import { runWrite } from './saving.jsx';
@@ -517,7 +517,7 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
   const on = Boolean(home) && genieOn(app, key, mode?.mode);
   const entity = String(app.pages.find((p) => p.id === about?.pageId)?.records?.label_title || 'record').toLowerCase();
   const asked = thread.filter((m) => m.who === 'you').map((m) => m.text);
-  const questions = home ? (agent ? suggestions(home, null, String(home.records?.label_title || 'record').toLowerCase(), asked) : (home.questions || []).filter((q) => !asked.includes(q))) : [];
+  const questions = home ? (agent ? agentSuggestions(home, null, String(home.records?.label_title || 'record').toLowerCase(), asked) : (home.questions || []).filter((q) => !asked.includes(q))) : [];
   const answering = pages.filter((p) => genieOn(app, p.id));
   const submit = (e) => { e.preventDefault(); if (on && text.trim() && !busy) { ask(text); setText(''); } };
   const who = app.auth === 'user' ? 'with your permissions' : "with the App's permissions";
@@ -601,7 +601,7 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
       )}
       {on && about && (
         <div className="g-sugg" aria-label={`Questions about ${about.label}`}>
-          {(agent ? suggestions(home, about, entity) : recordQuestions(entity)).map((q) => <button key={q} className="sugg" onClick={() => ask(q)} disabled={busy}>{q}</button>)}
+          {(agent ? agentSuggestions(home, about, entity) : recordQuestions(entity)).map((q) => <button key={q} className="sugg" onClick={() => ask(q)} disabled={busy}>{q}</button>)}
         </div>
       )}
       {on && !about && questions.length > 0 && (thread.length === 0 || (thread.at(-1)?.state === 'failed' && thread.at(-1)?.calm)) && (
