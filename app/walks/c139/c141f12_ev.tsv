@@ -10,3 +10,7 @@ REQ-1038	CODED	7f6719ee74c0ff9709481a1be24ec40919986e15	app/scripts/selfwake_che
 REQ-1046	CODED	b1bfebaa74ddffa00cdd9755e4abff8c191b6fb4	app/scripts/builder_cap_check.py:14	flags seventh builder when burn at ceiling
 REQ-1048	CODED	4bf7a58f0679374cdf52d33736bb57514a5c36eb	app/scripts/selfwake_check.py:33	flags sweep scout that is not Haiku
 REQ-1049	CODED	c90eec6b8c24de857e05a4c13b426fffae5fe328	app/scripts/selfwake_check.py:42	flags latest sweep older than ten minutes
+D-NESTGROUP	CODED	f286d533366f3aaed3c93c9aa61ed55afe96e999	app/frontend/src/lib/runScope.js:405	refuse only when every grouping column holds one value
+REQ-263	CODED	37f2836a321679067542877a552bf06c2b544a85	app/backend/lib/groupingRule.js:70	placeholder never becomes a grouping column; runs as all
+SELFCHECK D-NESTGROUP a,b,c,d=yes (caller app/frontend/src/components/ScopeSettings.jsx:104)
+SELFCHECK REQ-263 a,b,c,d=yes (caller app/backend/implementRoutes.js:3599)
