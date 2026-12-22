@@ -1,6 +1,6 @@
-D-TEST14	BLOCKED-RUN	-	app/docs/requirements/ledger.md:514	No code can satisfy: scratch-install schedule decision, no source behaviour
-D-TRIAGE	BLOCKED-RUN	-	app/docs/requirements/ledger.md:515	No code can satisfy: triage verdicts on other rows
-D-C1	BLOCKED-RUN	-	app/inspire_lib.py:3709	No code can satisfy: 2-to-6 word rule already in prompt, nothing to change
-D-NBFREEZE	BLOCKED-RUN	-	app/docs/requirements/ledger.md:558	No code can satisfy: merge freeze is a process rule
-D-ONE-RC	BLOCKED-RUN	-	app/docs/requirements/ledger.md:562	No code can satisfy: release merge timeline, a coordinator schedule
-D-aws-04	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1924	No code can satisfy: OUT by design, instructions already there
+REQ-100	BLOCKED-RUN	-	app/frontend/src/pages/LaunchPage.jsx:1	No new code found missing; filters live in DataFilters, needs live walk
+REQ-113	BLOCKED-RUN	-	app/docs/requirements/ledger.md:315	Ledger shows DONE with install evidence; no code gap found
+REQ-140	BLOCKED-RUN	-	app/frontend/src/lib/tableScope.js:165	pickedTableNames already reads only the picked table; needs live walk
+REQ-182	BLOCKED-RUN	-	app/frontend/src/lib/useCaseFields.js:408	Name and money-rule copy already single-sourced; needs live walk
+REQ-184	BLOCKED-RUN	-	app/backend/server.js:2469	Raw JSON stripped and job named already; needs live run again
+REQ-188	BLOCKED-RUN	-	app/frontend/src/pages/MonitorPage.jsx:322	Bounded wait then refusal already exists; needs live launch
