@@ -379,6 +379,21 @@ class DoneReport1304(unittest.TestCase):
 
 
 class Followups(unittest.TestCase):
+    def test_1141_unflagged_sha_is_checked_against_origin_dev(self):
+        import subprocess
+        d = tempfile.mkdtemp()
+        g = lambda *a: subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', *a], check=True, capture_output=True, text=True).stdout.strip()
+        g('init', '-q')
+        g('commit', '-q', '--allow-empty', '-m', 'a')
+        sha = g('rev-parse', 'HEAD')
+        g('update-ref', 'refs/remotes/origin/dev', sha)
+        g('commit', '-q', '--allow-empty', '-m', 'b')
+        local = g('rev-parse', 'HEAD')
+        self.assertEqual(cli({'no_change_reports': [{'id': 'ok', 'sha': sha, 'repo': d}]})[0], 0)
+        code, out = cli({'no_change_reports': [{'id': 'bad', 'sha': local, 'repo': d}]})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1141 bad', out)
+
     def test_0972_ask_not_reported_in_next_beat_is_flagged(self):
         ask = {'id': 'ask1', 'catalog': 'c', 'sp_application_id': 'x', 'principal_checked': True}
         self.assertEqual(cli({'catalog_asks': [ask]})[0], 0)
