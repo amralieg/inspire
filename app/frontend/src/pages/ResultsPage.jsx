@@ -2335,7 +2335,7 @@ export default function ResultsPage({
               {calcAsk && <BulkCalculateDialog total={calcAsk.all.length} have={calcAsk.have.length} edited={calcAsk.edited} onCancel={() => setCalcAsk(null)}
                 onStart={(all) => { startCalc(all ? calcAsk.all : calcAsk.none); setCalcAsk(null); }} />}
               {docsRun.run && <DocsRunProgress />}
-              <ValueRunProgress sessionId={selectedSessionId} />
+              <ValueRunProgress sessionId={selectedSessionId} onOpenDialog={(id) => { const uc = builtUseCases.find((u) => trackingIdOf(u) === String(id)); if (uc) openCalc(uc); }} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}

@@ -1,5 +1,6 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SOURCE_GONE_NOTICE, autoValueItems, discoverReviewDue, runBulk, runReviewAfter, runProgress, valueWorker } from './valueBulk.js';
+import { runOpenTarget } from './valueRunOpen.js';
 import { saveAnswers } from './calculatedValue.js';
 import { runCurrencyOf } from './runCurrency.js';
 import BackgroundRunBar from '../components/BackgroundRunBar';
@@ -96,15 +97,16 @@ export function ValueBulkRunProvider({ children }) {
 
 // REQ-769, REQ-443: at the top of the use cases: the box with the total of the values finished so far and the run's bar (the docs run's BackgroundRunBar: Open, Stop, Dismiss).
 // Open takes you to the use case being calculated (or the first one not done).
-export function ValueRunProgress({ sessionId }) {
+export function ValueRunProgress({ sessionId, onOpenDialog = null }) {
   const { run, stop, dismiss } = useValueBulkRun();
   if (!run || run.sessionId !== String(sessionId ?? '') || !run.rows.length) return null; // REQ-1552: a first run of one use case shows its "n of N" too
   const { done, total, label, totals } = runProgress(run.rows);
   const open = () => {
-    const at = run.rows.find((r) => r.state === 'working') || run.rows.find((r) => r.state === 'waiting' || r.state === 'failed') || run.rows[0];
+    const at = runOpenTarget(run.rows);
     const card = [...document.querySelectorAll('[data-use-case-id]')].find((el) => el.getAttribute('data-use-case-id') === String(at.id));
     card?.scrollIntoView?.({ block: 'center' });
     card?.setAttribute('data-value-run-opened', '');
+    onOpenDialog?.(at.id);
   };
   return (
     <div data-value-run-progress="" className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-surface p-2">
