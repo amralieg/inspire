@@ -206,7 +206,7 @@ def handover_next(h):
         return "send GO"
     if not h.get("old_cron_deleted"):
         return "delete old cron"
-    return "wait for GO ACK"
+    return "handover complete" if h.get("ack") else "wait for GO ACK"
 
 
 def report(data, now):
