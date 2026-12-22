@@ -73,3 +73,19 @@ def test_req1166_already_done_without_walk():
 def test_req1167_already_done_without_commit():
     assert c.already_done_without_commit("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | no sha | a | x |") == ["REQ-9"]
     assert c.already_done_without_commit("| REQ-9 | d | DONE (ALREADY-DONE) | BUILDING | c80 | 0c3d51bab | a | x |") == []
+
+
+def test_req0815_merged_without_sha():
+    assert c.merged_without_sha("| REQ-9 | d | (builder w) fixed | BUILDING | merged dev soon |") == ["REQ-9"]
+    assert c.merged_without_sha("| REQ-9 | d | (builder w) fixed | BUILDING | merged dev 046d3992d |") == []
+
+
+def test_req0818_builder_done_without_sha():
+    assert c.builder_done_without_sha("| REQ-9 | d | (builder w) DONE | DONE | x |") == ["REQ-9"]
+    assert c.builder_done_without_sha("| REQ-9 | d | (builder w) DONE 6b8ac07ae | DONE | x |") == []
+
+
+def test_req0853_conditional_merge_without_count():
+    ask = "| REQ-9 | d | merge datastep if c69_cmp_ds3 shows new=0 | DONE | dev 303454e6f |"
+    assert c.conditional_merge_without_count(ask) == ["REQ-9"]
+    assert c.conditional_merge_without_count(ask.replace("dev 303454e6f", "CI new 4")) == []
