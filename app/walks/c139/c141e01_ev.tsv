@@ -92,3 +92,15 @@ REQ-512e	CODED	e597d37611	app/frontend/src/components/results/UseCaseRow.jsx:39	
 REQ-516	CODED	0b6f56ca70	app/frontend/src/components/results/UseCaseRow.jsx:19	compact card row with side-panel details; no new commit built
 REQ-518	CODED	a5ddf529fe	app/backend/lib/accessRequest.js:34	SEC-01 table-level grant scope only; other clauses not verified
 REQ-520	CODED	24ab694dd8	app/frontend/src/pages/ChoosePage.jsx:411	1440 cap on one page only; other pages not verified
+REQ-042	CODED	e5102bbb52	app/frontend/src/components/PermissionRequired.jsx:88	recheck handler re-queries grant state; live walk still owed
+REQ-052	CODED	87546a08c8	app/agent/agent/app_shell/web/src/KindParts.jsx:507	merge group action UI in entity matching
+REQ-057	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_actions.py:38	reopen is the closed-record action
+REQ-060	CODED	413215b0f9	app/frontend/src/lib/implementWizard.js:265	default backend is lakebase
+REQ-061	CODED	e80ada8d6d	app/agent/agent/app_shell/server/shell_actions.py:143	set_target saves the KPI target setting
+REQ-064	OPEN	-	-	no shared filter-state code found; not built this group
+REQ-065	CODED	79820d7939	app/agent/agent/app_shell/server/shell_core.py:3119	siblings lists delivered use cases
+REQ-069	OPEN	-	-	multi-part port; no single implementing line found; not built
+REQ-075	CODED	8316122051	app/frontend/src/pages/ResultsPage.jsx:78	strategy-level filter options wired into Review
+REQ-076	CODED	d49020af8a	app/frontend/src/lib/docgen/xlsxDoc.js:56	one Excel column per strategy level
+REQ-081	CODED	18ac23197e	app/agent/agent/app_shell/server/shell_core.py:2972	forecast/review route; plan-vs-actuals part not confirmed
+REQ-083	OPEN	-	-	no feedback-grant or installer-advice code found; not built
