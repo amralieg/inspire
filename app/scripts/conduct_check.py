@@ -115,6 +115,17 @@ def no_acceptance(cells):
     return [] if cells[3] == "OUT" or acceptance_of(cells) else ["no acceptance and no ask to take its place"]
 
 
+@beat_check
+def walk_scope(beat):
+    problems = []
+    for step in beat.get("walk_steps") or []:
+        if step.get("kind") == "grant":
+            problems.append(f"walk step {step.get('name')} runs a grant")
+        if step.get("kind") == "whole_schema_discover" and beat.get("discover_running"):
+            problems.append(f"walk step {step.get('name')} starts a whole-schema Discover while one runs")
+    return problems
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
