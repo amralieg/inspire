@@ -8,6 +8,7 @@ import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
 import { metricStyle } from '../lib/metricStyle';
 import { shownCheck } from '../lib/valueBulk.js';
+import { plainDeepValue } from '../lib/valuePlain.js';
 
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
 // out of date (stale), no data. Pure display: the numbers come from the server (answers, totals), never from a formula here.
@@ -162,13 +163,12 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
 // REQ-754-c27: the deep value written at discovery. Formula, each input with its source, ramp, cost and the low/expected/high range show without Calculate.
 const money = (n) => wholeText(n);
 export function DeepValue({ deep, canCalculate = false, onCalculate }) {
-  if (!deep?.formula) return null;
+  const plain = plainDeepValue(deep, money);
+  if (!plain) return null;
   return (
     <div data-deep-value="" className="mt-2 rounded-xl border border-border bg-bg-subtle p-3 text-caption text-text-secondary">
-      <p className="font-semibold text-text-primary">{deep.formula}</p>
-      <ul className="mt-1">{(deep.inputs || []).map((i) => <li key={i.name}>{i.name}: {money(i.value)} ({i.source === 'data' ? 'from the data' : 'assumption'}{i.basis ? `, ${i.basis}` : ''})</li>)}</ul>
-      <p>Ramp: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}. Cost per year: {money(deep.cost)}.</p>
-      <p>Low {money(deep.low)} / expected {money(deep.expected)} / high {money(deep.high)} per year.</p>
+      <p className="font-semibold text-text-primary">{plain.headline}</p>
+      <ul className="mt-1">{plain.lines.map((l) => <li key={l}>{l}</li>)}</ul>
       {canCalculate && onCalculate && <button data-variant="secondary" type="button" data-value-calculate-again="" onClick={(e) => { e.stopPropagation(); onCalculate(); }} className="mt-1 font-semibold underline">Calculate again</button>}
     </div>
   );
