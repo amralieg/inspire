@@ -120,3 +120,13 @@ class EtaLine(unittest.TestCase):
     def test_present_passes(self):
         self.assertFalse(cc.beat_missing_eta("x\n" + self.LINE))
 
+
+
+class Stall1104(unittest.TestCase):
+    # REQ-1104: a builder silent past the limit gets a stall message.
+    def test_silent_without_message_flagged(self):
+        self.assertEqual(cc.stalled_unmessaged([{"id": "f", "last_seen_min": 0}], 29), ["f"])
+
+    def test_messaged_or_recent_pass(self):
+        self.assertEqual(cc.stalled_unmessaged([{"id": "f", "last_seen_min": 0, "stall_sent": True}, {"id": "g", "last_seen_min": 20}], 29), [])
+
