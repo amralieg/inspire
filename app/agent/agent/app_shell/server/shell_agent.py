@@ -757,6 +757,18 @@ def genie_question(question, as_of, today) -> str:
     return explicit_question(question, inspire_parse_time(as_of).date())
 
 
+SPLIT_PHRASE = re.compile(r"\bby ((?:[a-z]+ ){0,2}[a-z]+)(?=\s*(?:[?.,;!]|$|\band\b|\bfor\b|\bin\b|\bover\b|\bduring\b))", re.I)
+
+
+def keep_split(question, said) -> str:
+    """REQ-219: the split the person named (by payment method) stays in the question asked of Genie, never dropped or swapped."""
+    asked = str(question or "")
+    for phrase in SPLIT_PHRASE.findall(str(said or "")):
+        if not set(WORD.findall(phrase.casefold())) <= set(WORD.findall(asked.casefold())):
+            asked = f"{asked.rstrip(' ?.')} by {phrase}?"
+    return asked
+
+
 def window_note(question, as_of, today) -> str:
     phrase = window_phrase(question)
     if not as_of or as_of == today or not phrase:
@@ -2193,7 +2205,7 @@ class Agent:
                 "actions": list(ACTIONS) if self.shell.decides(page) else [], "chips": chips, "statuses": list(shell_facts.ACTION_STATUSES)}
 
     def tool_ask_genie(self, turn: Turn, job: dict, args: dict) -> dict:
-        question = clean_question(args.get("question"))
+        question = keep_split(clean_question(args.get("question")), job.get("question"))
         page, ws = job["page"], job["ws"]
         space = self.shell.genie_space(page)
         as_of, today = job.get("as_of") or (None, self.shell.now().date().isoformat())

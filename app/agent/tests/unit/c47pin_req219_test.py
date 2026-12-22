@@ -16,3 +16,12 @@ def test_req219_genie_receives_the_payment_method_split_exactly_as_asked(tmp_pat
     assert turn["state"] == "done"
     assert ws.genie[0][1] == question and "payment method" in ws.genie[0][1], "Genie is asked the person's split, not another one"
     assert turn["steps"][0]["text"] == f"Asked Genie: {question}"
+
+
+def test_req219_a_split_the_model_dropped_is_put_back_before_genie_is_asked(tmp_path):
+    llm = FakeLLM([tool_call("ask_genie", {"question": "How many failed records are there?"}), said("Card 18, cash 3.")], related=topic_of)
+    s, ws, _made = agent_shell(tmp_path, ws=AgentWorkspace(llm=llm))
+    turn = ask(s, "Split the failed records by payment method")
+    assert turn["state"] == "done"
+    assert "by payment method" in ws.genie[0][1]
+    assert shell_agent.keep_split("How many failed records are there by payment method?", "split by payment method") == "How many failed records are there by payment method?"
