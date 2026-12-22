@@ -13,7 +13,7 @@ function violations(s) {
   const offer = s.slice(s.indexOf('data-wizard-page="macro:offer"'), s.indexOf('data-wizard-page="macro:series"'));
   const choices = n(offer, /data-macro-choice=/g);
   if (choices < 1 || choices > 3) out.push('choice-count');
-  if (n(offer, /<h3\b/g) !== choices && n(offer, /<h3\b/g) !== 2) out.push('one-question-per-option');
+  if (n(offer, /<h3\b/g) !== choices) out.push('one-question-per-option');
   const whats = [...offer.matchAll(/data-what-this-does="[^"]*"[^>]*><b>What this does:<\/b>([^<]*)</g)];
   if (whats.length !== n(offer, /<h3\b/g)) out.push('what-this-does-missing');
   if (whats.some((m) => m[1].trim().split(/\s+/).length > 25)) out.push('what-this-does-too-long');
