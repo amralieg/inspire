@@ -66,3 +66,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"walk_done": [{"name": "w", "build": "e31ff", "on_dev": False}]}
         self.assertTrue(any("REQ-1244" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req1245_idle_builders_closed_and_slots_refilled(self):
+        bad = {"cap": 3, "backlog": 2, "builders": [{"name": "i", "state": "idle", "run_id": "r"}]}
+        good = {"cap": 1, "backlog": 2, "builders": [{"name": "i", "state": "closed"}, {"name": "r", "state": "running", "run_id": "r"}]}
+        self.assertEqual(sum("REQ-1245" in v for v in violations(bad)), 2)
+        self.assertEqual(violations(good), [])

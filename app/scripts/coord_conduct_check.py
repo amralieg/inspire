@@ -36,6 +36,12 @@ def violations(state):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
+    live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+    for b in live:
+        if b.get("state") == "idle":
+            out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
+    if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
+        out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
     return out
 
 
