@@ -57,3 +57,4 @@ REQ-1328	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk relay note, no product code pa
 REQ-1353	BLOCKED	-	-	-	-	-	BLOCKED: ask is a heartbeat/refill conduct prompt, no product code path; a,b,c,d=n/a
 REQ-1358	BLOCKED	-	-	-	-	-	BLOCKED: ask is a walk watcher status relay, walks forbidden in this brief, no product code path; a,b,c,d=n/a
 REQ-1390	BLOCKED	-	-	-	-	-	BLOCKED: ask is cancelling stuck runs on a scratch workspace (operational, needs owner cancel), no product code path; a,b,c,d=n/a
+REQ-1402	BLOCKED	-	-	-	-	-	BLOCKED: owed item is a live re-walk with asset hash check, walks forbidden in this brief, no code defect; a,b,c,d=n/a
