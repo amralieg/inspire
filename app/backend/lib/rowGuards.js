@@ -55,4 +55,11 @@ const tableAccess = (read) => (read && read.ok && !read.error ? 'Accessible' : '
 
 const preflightRefusals = (sources) => sources.filter((s) => !s.readable).map((s) => s.name).sort();
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits, historyNameHits, tableAccess, preflightRefusals };
+
+const deployBlocked = (required, granted) => {
+  const have = new Set(granted);
+  const missing = required.filter((g) => !have.has(g)).sort();
+  return { blocked: missing.length > 0, missing };
+};
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits, historyNameHits, tableAccess, preflightRefusals, deployBlocked };
