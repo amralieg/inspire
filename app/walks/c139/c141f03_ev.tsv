@@ -37,3 +37,4 @@ REQ-0893	BLOCKED	b741fb59d9	-	-	-	-	BLOCKED: coordinator state.md timestamps plu
 REQ-0896	BLOCKED	4013880495	-	-	-	-	BLOCKED: coordinator target (3+ features closed on dev by 02:30Z); a count over other rows, no product code path
 REQ-0938	BLOCKED	643e2abb97	-	-	-	-	BLOCKED: post status messages to the Governor (REQ-608 result, REQ-800 status); coordinator communication, no product code; ledger already DONE
 REQ-0942	BLOCKED	b6493ad7a5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep 6 routine; no product code path; ledger already DONE
+REQ-0979	BLOCKED	59917b11c5	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep of live builders; no product code path; ledger already DONE
