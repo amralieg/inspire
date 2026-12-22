@@ -18,19 +18,10 @@ def _check_llm_sees_only_unlabelled(obj):
     return out
 
 
-def test_must_keep_app_labels_decide_and_only_the_unlabelled_reach_the_llm(agent_ns):
-    obj, _ = build(agent_ns, _rows(), responder=classifier({CUSTOMERS: ("BUSINESS", "MASTER")}))
-    _check_llm_sees_only_unlabelled(obj)
-    assert obj.table_classification_status[ORDERS] == "app" and obj.table_classification_status[CUSTOMERS] == "llm"
-
-
-def test_must_keep_flag_off_leaves_the_whole_scope_to_the_llm(agent_ns):
-    obj, spark = build(agent_ns, _rows(), flag=False)
-    obj._filter_business_tables(FILTER_DETAILS)
-    assert spark.label_reads() == [] and prompted(obj) == {ORDERS, CUSTOMERS, LOGS, TMP}
-
-
 def test_planted_reader_that_drops_the_app_labels_is_caught(agent_ns, monkeypatch):
+    # The must-keep (labelled tables decide, only the unlabelled reach the LLM, flag off leaves all to the LLM) is c37_applabels_test.py test_1/test_2; this file adds only the planted reader.
+    obj, _ = build(agent_ns, _rows(), responder=classifier({CUSTOMERS: ("BUSINESS", "MASTER")}))
+    _check_llm_sees_only_unlabelled(obj)  # must keep: the real reader passes
     obj, _ = build(agent_ns, _rows(), responder=classifier({}))
     monkeypatch.setattr(type(obj), "_read_app_table_labels", lambda self: None)
     try:
