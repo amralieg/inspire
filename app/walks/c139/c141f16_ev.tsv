@@ -1,12 +1,12 @@
-REQ-642	CITED	3c3b132fc	app/frontend/src/pages/LaunchPage.jsx:1700	existing on dev; no new commit, no gap found
-REQ-644	CITED	c7fccc2bb	app/frontend/src/components/startWizard/ScopeStep.jsx:32	existing on dev; no new commit, no gap found
-REQ-645	CITED	c9198e1b7	app/backend/implementRoutes.js:2784	existing on dev; embarrassing wording absent from source
-REQ-655	CITED	a691437c5	app/frontend/src/components/CalculateValueDialog.jsx:55	existing on dev; no new commit, no gap found
-REQ-656	CITED	4ae94ac39	app/frontend/src/lib/docgen/docOptions.js:68	existing 17 default columns; no new commit
-REQ-784	CITED	57ae566ac	app/frontend/src/components/ValueBulkBar.jsx:3	existing bulk calculate; no new commit
-D-BETA-3A	CITED	4c02f88a1	app/agent/agent/inspire_lib.py:37953	existing probe call; no new commit
-D-CAP-4B	CITED	4c02f88a1	app/agent/agent/inspire_lib.py:91	no per-table share cap exists; satisfied by absence
-D-INSTALL-2A	CITED	bb8a7ac20	inspire_installer.py:15	existing installer schema note; no new commit
-D-MATRIX-1A	CITED	4c02f88a1	app/agent/agent/inspire_lib.py:1322	existing first-confirmed-model resolver; no new commit
-D-NOAGENT	CITED	78804977a	app/agent/agent/app_shell/web/src/App.jsx:87	existing agent redirect; no new commit
-D-PATCH-6A	BLOCKED-RUN	bb8a7ac20	inspire_installer.py:15	customer reinstall and endpoint grant; no code can satisfy
+REQ-1275	CODED	f458ded35bcfc0dba423148a7375d8eb23dbb8cb	app/scripts/coord_conduct.py:29	flags GO messages never acknowledged
+REQ-1276	CODED	c66314fcf89841bdb5de1a18f38ca455a189a893	app/scripts/coord_conduct.py:33	flags dev fast-forward without green full CI
+REQ-1277	CODED	871ceb883866ecafc1d1e05a1c26f32d8162a414	app/scripts/coord_conduct.py:37	flags WAITING reports not relayed
+REQ-1281	CODED	4d279760b280869112c57f8d1e314286ae444f93	app/scripts/coord_conduct.py:41	flags governor asks missing status or checkpoint cause
+REQ-1289	CODED	366e0c9ed4dfb5a66bd3173b1eae1d72e37eef10	app/scripts/coord_conduct.py:45	flags missed idle close, refill, beat, ETA
+REQ-1297	CODED	a165a84fd4a0d85a208e6e20409bb061e61f69e7	app/scripts/coord_conduct.py:58	reports live shortfall and unwatched CI/MVP runs
+REQ-1301	CODED	b1b441f63da1bfe962356e56fe9f62b3b6976042	app/scripts/coord_conduct.py:62	flags merge CI or MVP run not checked
+REQ-1303	CODED	321e3e5c0ef26ed4f4b99e2be54f2b6c6cb98ae7	app/scripts/coord_conduct.py:66	reports shortfall after a refill tick
+REQ-1307	CODED	f8a5c63887355e7ee017f75cc05856535a0df43e	app/scripts/coord_conduct.py:70	reports excess live sessions after a tick
+REQ-1310	CODED	8795592367a04218c742a2a1c849eeffb657cf5d	app/scripts/coord_conduct.py:74	flags finished builders left open
+REQ-1314	CODED	6684e87a29f10c5faa60b596dbf63d0ac8c56152	app/scripts/coord_conduct.py:78	flags skipped CI or MVP status check
+REQ-1316	CODED	765231536eae05a9effedda29e5a9422e72c28d2	app/scripts/coord_conduct.py:82	lists DONE, BLOCKED, WAITING builders to close
