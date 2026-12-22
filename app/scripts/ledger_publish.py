@@ -168,6 +168,10 @@ def find_leaks(text):
     return hits
 
 
+def leak_lines(text):
+    return [n for n, line in enumerate(text.splitlines(), 1) if find_leaks(line)]
+
+
 def history_leaks(repo, rev_range):
     """REQ-336: customer names in pushed history. Return [(sha, "customer name", matched)] for the message and every added line of each
     commit in rev_range (a name later deleted still sits in history, so removed lines are not exempt from being read as added at their
