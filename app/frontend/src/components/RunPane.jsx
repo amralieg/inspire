@@ -106,7 +106,7 @@ export default function RunPane({ run, settings, value, userKey = '', onClose, o
         <section aria-label="Use case priority" data-run-priority=""><h3 className="mb-1 text-sm font-semibold text-text-primary">Use case priority</h3>
           {useCases.length ? <PriorityHeatmap useCases={useCases} domains={domains} /> : <p className="text-[12px] text-text-secondary">No use cases yet.</p>}</section>
         <section aria-label="Value" data-run-value-section=""><h3 className="mb-1 text-sm font-semibold text-text-primary">Value</h3>
-          <RunValueLine value={value} /></section>
+          <RunValueLine value={value} useCaseCount={useCases.length || undefined} /></section>
         <section aria-label="Saved discovery cost"><h3 className="mb-1 text-sm font-semibold text-text-primary">Saved discovery cost</h3><SavedCost cost={cost} /></section>
       </SidePane>
       {confirm && <DeleteDialog assets={assets} busy={busy} error={error} onClose={() => setConfirm(false)}
