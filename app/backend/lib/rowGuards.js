@@ -22,4 +22,7 @@ const resolveGrouping = (vibe, planned) => (vibe && vibe.grouping ? vibe.groupin
 
 const grantTargetLabel = (app) => (app && app.servicePrincipal ? 'the App identity ' + app.servicePrincipal : 'the App identity');
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel };
+
+const groupingForBuild = (asked, computed) => (asked && asked !== 'all' ? asked : computed);
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild };
