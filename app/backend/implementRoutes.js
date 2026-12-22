@@ -711,6 +711,11 @@ function registerImplementRoutes(app, deps) {
       const started = [];
       for (const useCaseId of safeIds) {
         const history = await loadHistory(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sidStr, useCaseId);
+        const live = history[0];
+        if (live && I.IMPLEMENT_ACTIVE_STATUSES.includes(live.status) && /^\d{1,19}$/.test(String(live.implement_run_id || '')) && !(await stalledOf(req, live))) {
+          started.push({ use_case_id: useCaseId, spec_version: live.spec_version, run_id: String(live.implement_run_id), job_run_url: null, joined: true });
+          continue;
+        }
         const plan = I.planNotebookOnly(history, await stalledOf(req, history[0]));
         const spec = I.validateImplementSpec({
           use_case_id: useCaseId,
