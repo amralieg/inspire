@@ -1,3 +1,4 @@
+import os
 import re
 import sys
 
@@ -233,7 +234,10 @@ def main(argv):
         for key, kind in hits:
             print(f"{key}\t{kind}")
         return 1 if hits else 0
-    hits = CHECKS[argv[1]](read_records(argv[2]))
+    if argv[1] == "dir":
+        hits = [(f"{name}:{key}", kind) for name, check in CHECKS.items() if os.path.exists(os.path.join(argv[2], name + ".tsv")) for key, kind in check(read_records(os.path.join(argv[2], name + ".tsv")))]
+    else:
+        hits = CHECKS[argv[1]](read_records(argv[2]))
     for key, kind in hits:
         print(f"{key}\t{kind}")
     return 1 if hits else 0
