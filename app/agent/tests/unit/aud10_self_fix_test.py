@@ -44,3 +44,15 @@ def test_req_aud_10_a_broken_read_gets_one_repair_per_dataset_and_sql(tmp_path):
     again = {KEY: "[UNRESOLVED_COLUMN.WITH_SUGGESTION] column nope cannot be resolved"}
     shell.self_fix(None, "u", page, {}, {}, again, rebuild)
     assert calls["repair"] == 1, "the same dataset and SQL is repaired once, not on every load"
+
+
+def test_req_aud_10_the_model_is_given_the_error_and_the_failing_sql(tmp_path):
+    # Amr: "ask an AI what to do and pass it the error": the real repair() hands the raw error and the old SQL to the agent.
+    shell, page, _calls, rebuild, errors = _fixed(tmp_path, "[UNRESOLVED_COLUMN.WITH_SUGGESTION] column nope cannot be resolved")
+    seen = {}
+    shell.run = lambda *a, **k: {"columns": [], "rows": [{"fixed": 1}]}
+    shell.read_tables = lambda sql: ()
+    shell.agent.repair_sql = lambda ws, who, pid, error, old, columns: (seen.update(error=error, old=old) or ("SELECT 1 AS fixed", "said"))
+    del shell.__dict__["repair"]  # use the real repair, not the stub
+    fixed = shell.self_fix(None, "u", page, {}, {}, errors, rebuild)
+    assert "column nope cannot be resolved" in seen["error"] and seen["old"] and fixed

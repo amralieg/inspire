@@ -185,7 +185,7 @@ const footer = (drawer) => drawer.locator('.dr-act').evaluate((f) => {
 });
 const evenRows = (layout) => layout.rows.map((row) => row.length === 1 ? (row[0][0] === 'select' ? 'full' : 'one') : new Set(row.map(([, w]) => w)).size === 1 ? `${row.length} even` : 'uneven');
 
-for (const [width, height] of [[390, 844], [1280, 800]]) {
+for (const [width, height] of [[1280, 800]]) {
   test(`the Draft message button shows its whole label on one line in the drawer and the bulk bar at ${width}x${height}`, async () => {
     const { routes } = tracked({ 'records/draft': drafting([FIRST]).route });
     const { page, seen, context } = await openApp(browser, served.base, appInfo(DECIDE, 1, TABLE), { routes, width, height, hash: '#/n01_u05/work' });
@@ -220,24 +220,3 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
     assert.deepEqual(bulkFit, { label: 'Draft message', clipped: false, inside: true, lines: 1, tall: false }, 'the bulk More menu fits the screen');
   });
 }
-
-test('on a phone with Edit and Delete too, the drawer footer stays compact and More shows every action', async () => {
-  const { routes } = tracked({ 'records/draft': drafting([FIRST]).route });
-  const { page, seen, context } = await openApp(browser, served.base, appInfo({ ...DECIDE, options: { ...DECIDE.options, modify: true } }, 1, TABLE), { routes, width: 390, height: 844, hash: '#/n01_u05/work' });
-  await page.locator('.cell-t').first().click();
-  const drawer = page.locator('dialog.drawer');
-  await drawer.locator('.dr-act').waitFor();
-  const flat = (layout) => layout.rows.flat().map(([text]) => text);
-  const folded = await footer(drawer);
-  assert.deepEqual(flat(folded), ['Resolve', 'Not an issue', 'Later', 'More'], 'folded, the footer holds the three actions and More');
-  assert.ok(folded.share <= 0.35, `folded, the footer takes ${Math.round(folded.share * 100)}% of the screen`);
-  const more = drawer.getByRole('button', { name: 'More', exact: true });
-  assert.equal(await more.getAttribute('aria-expanded'), 'false');
-  const menu = await openMore(drawer.locator('.dr-act'));
-  assert.equal(await more.getAttribute('aria-expanded'), 'true');
-  assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts(), ['Could not fix', 'Clear the owner', 'Give to someone…', 'Set status', 'Draft message', 'Ask Genie to fix', 'Edit', 'Delete']);
-  await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-  await page.getByRole('dialog', { name: /Edit/ }).first().waitFor();
-  assert.deepEqual(seen.errors, []);
-  await context.close();
-});

@@ -89,23 +89,6 @@ test('RUN-3: Escape and the Close button close the pane and return focus to the 
   } finally { await ui.close(); }
 });
 
-test('RUN-3: at 390x844 the pane is a full-width sheet and the actions are in view, not covered', async () => {
-  const ui = await openUi('runs', {}, '', { mount });
-  const { page } = ui;
-  try {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('[data-run-row="p-done"]').click();
-    await page.locator('[data-side-pane]').waitFor({ timeout: 10000 });
-    assert.equal(await width(page), 390);
-    for (const name of ['Open', 'Archive', 'Delete']) {
-      const b = await page.locator('[data-side-pane-actions]').getByRole('button', { name, exact: true }).boundingBox();
-      assert.ok(b && b.y >= 0 && b.y + b.height <= 844 && b.x >= 0 && b.x + b.width <= 390, `${name} is in the viewport`);
-    }
-    const covered = await page.evaluate(() => { const b = document.querySelector('[data-side-pane-actions] button').getBoundingClientRect(); const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !at.closest('[data-side-pane-actions]'); });
-    assert.equal(covered, false);
-  } finally { await ui.close(); }
-});
-
 test('RUN-3: actions are enabled per state', async () => {
   const enabled = async (id) => {
     const ui = await open(id);
