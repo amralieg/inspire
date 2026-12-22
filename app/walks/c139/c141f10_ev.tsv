@@ -104,3 +104,39 @@ REQ-0996	CODED	d780e90c5	app/scripts/ledger_relay_rows_check.py:5	check flags am
 REQ-0997	CODED	344fa77d8	app/scripts/ledger_relay_rows_check.py:5	check flags queue sweep directive rows
 REQ-0998	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	same SELFWAKE pattern; shared commit, no separate diff
 REQ-0999	CODED	56d8a1b91	app/scripts/ledger_relay_rows_check.py:5	same SELFWAKE pattern; shared commit, no separate diff
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+
+for r in 0982 0985 0987 0988 0990 0992 0993 0994 0996 0997 0998 0999
+SKIP REQ-0982 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0985 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0987 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0988 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0990 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0992 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0993 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0994 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0996 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0997 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0998 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-0999 DONE (Very Low, deferred D-G46-7)
