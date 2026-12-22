@@ -32310,6 +32310,11 @@ def implement_unpublished(asked, asset_status: dict, held: dict, spec_version) -
     delivery = implement_delivery(asked, asset_status, held, spec_version)
     return any(IMPLEMENT_UNDELIVERED_WORDS.get(item["output"]) == "published" for item in delivery["not_delivered"])
 
+IMPLEMENT_APP_NO_URL = "the App was built but has no URL, so it was not published"
+
+def implement_app_without_url(name: str, fields: dict, extra: dict) -> bool:
+    return name == "app" and not str((fields or {}).get("app_url") or "").strip() and not implement_app_hosted_id(extra)
+
 IMPLEMENT_NOT_DONE_NEXT = f"Next step: {IMPLEMENT_TRY_AGAIN}, or send a vibe that changes what it needs"
 
 def implement_final_status(asked, asset_status: dict, held: dict, spec_version, warnings) -> str:
@@ -63326,6 +63331,8 @@ class JobLauncher:
                                           **({"snapshot": True} if artifact is not None else {}),
                                           **({k: before[k] for k in ("vibes_checks", "vibes_split") if k in before}
                                              if publish is not None or retabled else {}))
+                if implement_app_without_url(name, fields, extra):
+                    asset_status[name].update(state="failed", error=IMPLEMENT_APP_NO_URL)
                 if health:
                     asset_status[name]["health"] = health
                     if health not in IMPLEMENT_APP_HEALTH_OK:
