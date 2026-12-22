@@ -34,3 +34,15 @@ D-2020	BLOCKED-AMR	-	-	coordinator process decision with no product code; owner 
 D-WALK	BLOCKED-AMR	-	-	coordinator process decision with no product code; owner confirms it is closed as a decision row
 REQ-194	BLOCKED-AMR	-	-	state DONE but ledger says OUT (D-TRIAGE: not a defect); owner decides the final state
 REQ-195	BLOCKED-AMR	-	-	state DONE but ledger says OUT (D-TRIAGE: not a defect); owner decides the final state
+REQ-0898	BLOCKED-AMR	-	-	coordinator beat-file row; no beat writer exists in the repo (git grep finds none); owner confirms it is closed as a process row
+REQ-0904	BLOCKED-AMR	-	-	coordinator beat-file row; no beat writer exists in the repo (git grep finds none); owner confirms it is closed as a process row
+REQ-0934	BLOCKED-AMR	-	-	coordinator beat-file row; no beat writer exists in the repo (git grep finds none); owner confirms it is closed as a process row
+REQ-0905	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0907	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0908	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0909	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0926	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0929	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0937	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0938	BLOCKED-AMR	-	-	coordinator process or hand-over row with no product code; owner confirms it is closed as a process row
+REQ-0928	CODED	c701cc50c	app/frontend/src/lib/runOutcome.js:100	figuresKeyOf re-keys the run-figures read on session state (used at MonitorPage.jsx:274) so a finished run never shows zero use cases; fix merged in 1aad6417b
