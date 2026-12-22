@@ -1,0 +1,51 @@
+REQ-045	OPEN		app/backend/lib/inspireImplement.js:34	no add-column vibe handler located in HEAD source (ledger cites only the rc.7 squash 87546a08); add the handler and a fail-first test in inspireImplement.js, then live-walk
+REQ-047	OPEN		app/backend/lib/inspireImplement.js:34	no remove-section vibe handler located in HEAD source; add it (nav item and page dropped) in inspireImplement.js with a fail-first test
+REQ-057	BLOCKED-RUN	cf46bdaee	app/agent/agent/app_shell/web/src/Records.jsx:450	needs a live walk of a closed record in a built MVP Plan/Everything view (root cause unknown, rc.9 walk never reached it)
+REQ-092	CODED	6df8c8cba	app/agent/agent/app_shell/web/src/App.jsx:83	App opens in Genie mode; genieFirstLoad.test.mjs 8/8 per ledger
+REQ-099	BLOCKED-RUN	1998a4bee	app/agent/agent/app_shell/web/src/Alerts.jsx:50	needs a walk of a built MVP App showing every Save busy state (q099r3 not walkable on the Inspire App)
+REQ-105	CODED	06fe82747	app/frontend/src/pages/ImplementPage.jsx:80	BuildNext is imported only by ImplementPage, no Start page import; ledger has a LIVE-PASS
+REQ-129	CODED	5b8940fd1	app/backend/lib/dataFilters.js:3	Data Filter label reaches the notebook; rc13_data_filters_test.py 37/37 per ledger; the first-pass 0 of 17 count lives in the notebook and needs a live run to re-measure
+REQ-139	CODED	a1318506b	app/backend/server.js:2910	a missing session table is the empty first-run state; firstRunMessages.test.js 4/4 per ledger
+REQ-204	BLOCKED-AMR			superseded duplicate of REQ-290; no code of its own, the coordinator or Amr closes the row
+REQ-222	CODED	65f47a393	app/agent/tests/unit/v146_lakebase_build_test.py:1059	the test no longer opens a socket or DNS lookup; test-only fix by the ledger
+REQ-223	CODED	fb1f2d437	app/agent/agent/app_shell/web/src/KindParts.jsx:239	superseded by REQ-288/289: Unmerge from Recent changes; this is the implementing code
+D-EARLYWALK	BLOCKED-AMR			process decision (install the gated candidate and start the walks early); no code; coordinator action
+D-208	OPEN		app/frontend/src/components/ValueEstimateLine.jsx:19	the decision says no 'value at stake' may remain; this line still says it, change the copy and add the failing test
+D-COPYNAME	OPEN		app/backend/lib/sourceAccess.js:1	no <schema>__<table> sample copy-name code or collision refusal located; add them in sourceAccess.js with a test
+REQ-320	BLOCKED-AMR			superseded duplicate of REQ-515 (journey walk); no code of its own
+REQ-344	CODED	e80ada8d6	app/frontend/src/lib/implementWizard.js:3121	early Build button names its defaults; ledger LIVE-PASS
+REQ-368	BLOCKED-AMR			superseded decision record (D-UI1B, D-PROF2A, D-VER3A, D-EXTRA4); no code
+REQ-369	CODED	5023844ca	app/frontend/src/components/DataFilters.jsx:539	Columns left out list under Filters in use is rendered
+REQ-390	CODED	6c0f9f9c3	app/frontend/src/pages/LaunchPage.jsx:911	profile picker keeps the loaded profile listed; ledger LIVE-PASS v154
+REQ-401	CODED	d29f5d067	app/agent/agent/app_shell/web/src/Markdown.jsx:15	markdown tables render as tables; ledger says live rendering is still unproven
+REQ-409	CODED	c1280b1f7	app/installer/inspire_setup.py:836	D-RUNAS-4B: runs keep running as the installer; the SP may set run_as to the builder
+D-GAP-1	BLOCKED-AMR			Amr must confirm the triage that set REQ-074, 170, 310, 134, 087, 154, 167, 169, 275, 309 to OUT; no code
+D-TRI-1	BLOCKED-AMR			coordinator re-triage record, already superseded; no code
+D-LEAK-1	CODED	16a55b910	app/scripts/ledger_publish.py:8	publisher takes the private names file; the history purge needs Amr's force-push consent and is closed in the ledger
+REQ-433	BLOCKED-AMR			superseded by REQ-523 (score refine removed, 4564a0253); no code left to point at
+REQ-437	BLOCKED-AMR			superseded by REQ-544 under owner decision D-G17-6 option A; no code of its own
+REQ-444	CODED	123a5867d	app/frontend/src/lib/reviewFigures.js:229	Review page redesign, DONE in the ledger
+REQ-443	BLOCKED-RUN	584296014	app/frontend/src/components/BackgroundRunBar.jsx:5	needs a live walk on an installed build of the background bulk value run: progress bar above the list, Open reopens the dialog (51f8dd3c2)
+REQ-449..451-status (FX-37 D19/D20)	BLOCKED-RUN	36d80018b	app/backend/implementRoutes.js:2996	needs a live walk on an installed build of the value planner without temperature and the grant-naming refusal (db5aab343)
+REQ-449..451-status (FX-38 D21-D24)	BLOCKED-RUN	a691437c5	app/frontend/src/components/CalculateValueDialog.jsx:191	needs a live walk of the Calculate dialog: whole counts, money format, slider headroom, Calculate now disabled with no kind (cd8c2084a)
+REQ-078/096/451-status (FX-34b)	BLOCKED-RUN	9c9dc5967	app/frontend/src/components/ValueTotalsPanel.jsx:181	needs a live walk of the run value totals panel; row is IN REVIEW
+REQ-448/454-status (FX-46 W17 D13/D19/D20)	BLOCKED-RUN	3eedfa8c8	app/backend/lib/appFeedback.js:120	needs a live walk of the case plan trying the next ready chat endpoint and the bulk skip row (3eedfa8c8)
+REQ-448/454-status (FX-48+48b W17 D42)	BLOCKED-RUN	7554f81db	app/backend/lib/valueTotals.js:63	needs a live walk that older-shape saved values show Calculate again and no sibling borrowing (df9148f85)
+REQ-478	OPEN		app/backend/lib/accessRequest.js:1	Amr wants the App service principal granted every required permission without the user acting; accessRequest.js only requests grants, so change it to grant them at install
+REQ-481	CODED	36f6ac706	app/frontend/src/lib/valueFooter.js:3	a calculated dollar amount carries the not-promised disclaimer; every dollar surface still needs a walk
+REQ-490	CODED	6c742fe4e	app/frontend/src/components/results/ResultsNav.jsx:3	Business, Use cases and Assets are tabs across the page; live PASS at 1280 and 1440 per ledger
+REQ-496b	CODED	88e8c26cd	app/frontend/src/components/valueWizard/StepSave.jsx:24	Save step fits live-size content (9edbc9336, FX-100); first row
+REQ-496b	OPEN		app/frontend/src/components/valueWizard/StepSave.jsx:24	body still overflows at 1280x800 (624 vs 512 uae) from History and review note; trim them in StepSave.jsx and CalculateValueDialog.jsx (FX-102)
+REQ-472 plan	BLOCKED-RUN	64765a236	app/backend/lib/appFeedback.js:12	needs a rerun of the case plan on aws once rc.2-m lands there (7fb100fb6, 6638eac08 already on dev)
+REQ-478	OPEN		app/frontend/src/pages/ImplementPage.jsx:80	Build step still shows the raw identity 'app-xxxx <app>' (AMBER); show a business name instead in the Build step
+REQ-485, 489	CODED	fd94050b8	app/frontend/src/components/ValueDisclaimer.jsx:4	warning icon before the disclaimer; GREEN uae and gcp per the walk row
+REQ-490	BLOCKED-RUN	6c742fe4e	app/frontend/src/components/results/ResultsNav.jsx:3	needs the Review tabs walk on the aws workspace (AMBER there)
+REQ-492, 495	BLOCKED-RUN	bedcde889	app/frontend/src/components/valueWizard/ConfidenceMeter.jsx:1	needs the formula diagram and confidence meter walk on gcp rc.2-m (NOT CHECKED); uae and aws are green
+D-aws-04	BLOCKED-AMR			OUT by design, pending Amr: whether the Build wizard should offer a click path to Generate Genie Code (REQ-457 must-exclude)
+REQ-534	BLOCKED-RUN	2beeaff74	app/agent/agent/app_shell/web/src/explainers.js:1	needs a live walk of the 38 technique explainers (on dev a415b6374, never walked)
+D-c20-01	BLOCKED-AMR			coordinator decision on REQ-544 (fold Ramp, cost, credit, confidence, market data into Assumptions, drop the Save page) stands until Amr picks otherwise
+REQ-557	OPEN		app/frontend/test/ui/c24BulkGlow.test.mjs:1	tests still missing for the resizable split (REQ-125) and use case name tag decode (REQ-340); add them beside c24BulkGlow.test.mjs
+REQ-586	BLOCKED-AMR			superseded; the two-agent split (inspire_discover, inspire_generate) was an owner structure ask handled elsewhere; no code of its own
+REQ-588	CODED	16e0d165e	app/frontend/src/components/MoneyRuleEditor.jsx:73	R1-006 money rule editor built per the ledger; the other asks of this row are superseded
+REQ-593	CODED	2cd3f1bd7	app/frontend/src/lib/docgen/agentPdf.js:692	superseded by REQ-1421/1436; the doc parity code is here (tested in req593fgDocParity.ui.test.mjs)
+REQ-594c	OPEN		app/frontend/src/lib/valueModel.js:1	add the own steps economic impact, brand perception and external factors to the value model in valueModel.js
