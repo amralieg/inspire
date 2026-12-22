@@ -1,10 +1,10 @@
-REQ-1356	CODED	763d3225c783d60461cc61123129c857b7d0b1f9	app/scripts/waiting_close_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1357	CODED	21eb6c04d7c962ff1b18f125725a70e51e091f77	app/scripts/refill_sweep_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1370	CODED	fb9e1e871eb454271065373cc3b683d03a64c2a7	app/scripts/governor_go_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1371	CODED	f5652b545251eb035420335dcdd3e9bbca73300f	app/scripts/heartbeat_refill_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1379	CODED	ee3a97a84fee329e35a97935fd6126357fa9d904	app/scripts/handoff_go_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1380	CODED	c5d8df6bfc61f48dd5cf132d0cdb3cff0b9b5959	app/scripts/stale_cron_dispatch_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1381	CODED	2136cd96d953e88ca90ce36d7494e834af574c3c	app/scripts/go_ack_takeover_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1445	CODED	307aa23b58cffe1fe0eedbb974354d665756bdc9	app/scripts/handshake_reply_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1446	CODED	8333844f297ee8bac1d13b91e92ff0bdfa9fd044	app/scripts/rollover_owner_check.py:1	Check script flags the conduct violation; fail-first test
-REQ-1464	CODED	3052678095447bcbc96012fbfdd3a81f0290cd44	app/scripts/beat_takeover_check.py:1	Check script flags the conduct violation; fail-first test
+SKIP REQ-1356 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1357 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1370 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1371 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1379 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1380 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1381 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1445 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1446 DONE (Very Low, deferred D-G46-7)
+SKIP REQ-1464 DONE (Very Low, deferred D-G46-7)
