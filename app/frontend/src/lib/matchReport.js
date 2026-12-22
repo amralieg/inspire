@@ -133,3 +133,12 @@ export async function useCasesOfFile(file) {
   if (name.endsWith('.csv')) return useCasesOfRows(parseCsv(text));
   return parseUseCaseText(text);
 }
+
+// REQ-765: the Results page lists exactly the use cases the person passed, in their order; an input with no report yet is listed as waiting.
+export function resultRowsOf(match) {
+  const reports = Array.isArray(match?.reports) ? match.reports : [];
+  const inputs = Array.isArray(match?.inputs) ? match.inputs : [];
+  const known = new Set(inputs.map((u) => u.input_no));
+  const rows = inputs.map((u) => reports.find((r) => r.input_no === u.input_no) || { input_no: u.input_no, name: u.name, description: u.description || '', pieces: [], pending: true });
+  return [...rows, ...reports.filter((r) => !known.has(r.input_no))];
+}

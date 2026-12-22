@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DECISION_TEXT, MATCH_ACCEPT, acceptView, MATCH_DECISIONS, MATCH_DROPPED_TITLE, MATCH_REVIEW_TITLE, PIECE_STATUS_TEXT, VERDICT_TEXT } from '../../lib/startWizard';
 import Button from '../ui/Button';
 import { acceptMatch, postOf, readMatch, saveDecision } from '../../lib/matchClient';
+import { resultRowsOf } from '../../lib/matchReport';
 
 const POLL_MS = 15000;
 const decisionKey = (inputNo, pieceNo) => `${inputNo}:${pieceNo}`;
@@ -79,6 +80,7 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
 
   if (!match || match.state === 'none') return null;
   const reports = match.reports || [];
+  const rows = resultRowsOf(match);
   const view = acceptView(match, accepted);
   const acceptedOf = (inputNo) => (Array.isArray(match.accepted) ? match.accepted : []).find((a) => a.input_no === inputNo) || null;
 
@@ -108,8 +110,14 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
   return (
     <section data-match-panel="" aria-label={MATCH_REVIEW_TITLE} className="mb-6 space-y-4 rounded-2xl border border-border bg-surface p-5">
       <h2 className="text-lg font-semibold text-text-primary">{MATCH_REVIEW_TITLE}</h2>
-      {!reports.length && <p className="text-sm text-text-secondary">{match.state === 'failed' ? 'The match run ended before it matched your use cases.' : 'go/inspire is still matching your use cases. This page fills in as each one finishes.'}</p>}
-      {reports.map((report) => {
+      {!rows.length && <p className="text-sm text-text-secondary">{match.state === 'failed' ? 'The match run ended before it matched your use cases.' : 'go/inspire is still matching your use cases. This page fills in as each one finishes.'}</p>}
+      {rows.map((report) => {
+        if (report.pending) return (
+          <div key={report.input_no} data-match-report={report.input_no} data-match-pending="" className="space-y-1 rounded-xl border border-border p-4">
+            <h3 className="text-base font-medium text-text-primary">{report.name}</h3>
+            <p className="text-sm text-text-secondary">{match.state === 'failed' ? 'This use case was not matched before the run ended.' : 'Still matching.'}</p>
+          </div>
+        );
         // After Accept the final verdict, confidence and dropped pieces come from the Accept step; a dropped piece is never listed as matched.
         const final = acceptedOf(report.input_no);
         const verdict = final ? final.verdict : report.verdict;
