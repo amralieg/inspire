@@ -182,7 +182,14 @@ def rollover_beat(old, new, received, go_sent):
     return [f"handed to {new} (RECEIVED, GO sent)"]
 
 
-CHECKS = ('rollover_needed', 'rollover_beat')
+TAKEOVER = ("builders", "watcher", "queue", "merge")
+
+
+def takeover_gaps(taken):
+    return [t for t in TAKEOVER if t not in taken]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps')
 
 
 def check(name, args):
