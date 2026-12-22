@@ -19625,14 +19625,15 @@ def inspire_identity_text(who, label="") -> str:
         return who
     return f"the go/inspire App (application id {who})"
 
-def inspire_read_grants(tables, who, per_schema: bool = False) -> list:
+def inspire_read_grants(tables, who, per_schema: bool = False, rows_of=None) -> list:
     who = " ".join(str(who or "").split())
     schemas = [tuple(parts[:2]) for parts in map(_implement_table_parts, tables or []) if parts]
     statements = []
     for table in tables or []:
         parts = _implement_table_parts(table)
         shared = per_schema and bool(parts) and schemas.count(tuple(parts[:2])) > 1
-        for need in implement_access_plan(table, None, who)["grants"]:
+        plan = implement_access_plan(table, rows_of(table) if rows_of else None, who)
+        for need in plan["grants"] + plan["gaps"]:
             if shared and need["level"] != "catalog":
                 need = {"privilege": "USE SCHEMA, SELECT", "level": "schema",
                         "object": f"{inspire_quote_identifier(parts[0])}.{inspire_quote_identifier(parts[1])}"}
@@ -19648,10 +19649,10 @@ def inspire_unreadable_text(tables, who, label="", reads="this run reads source 
     return (f"{head}. Ask your data owner of {'that table' if one else 'those tables'} to grant USE CATALOG, USE SCHEMA and SELECT "
             f"on {'it' if one else 'them'} to that identity")
 
-def implement_missing_tables_permission(missing: list, who: str = ""):
+def implement_missing_tables_permission(missing: list, who: str = "", rows_of=None):
     """The Permission Required entry for the tables the identity cannot read (REQ-131, REQ-260), or None when none needs a grant."""
     unreadable = [m["table"] for m in missing if m.get("reason") == IMPLEMENT_NO_READ_ACCESS]
-    grants = inspire_read_grants(unreadable, who) if unreadable and who else []
+    grants = inspire_read_grants(unreadable, who, rows_of=rows_of) if unreadable and who else []
     if not grants:
         return None
     return implement_permission_entry(who, grants, "go/inspire reads these source tables with the identity it runs as.")
@@ -37684,6 +37685,12 @@ class DatabricksInspire:
         except Exception:
             return None
 
+    def _detect_run_models(self):
+        try:
+            _apply_auto_detected_endpoints(self.logger, self.spark)
+        except Exception as _endpoint_err:
+            self.logger.warning(f"LLM endpoint auto-detection call failed non-fatally: {redact_error(_endpoint_err)}")
+
     def __init__(self, **kwargs):
         self.spark = spark
         self.dbutils = dbutils
@@ -37945,10 +37952,7 @@ class DatabricksInspire:
             self.logger.critical("CRITICAL ERROR: 'PROMPT_TEMPLATES' dictionary is not defined. Please run the cell defining it.")
             raise NameError("PROMPT_TEMPLATES not found. Please run the cell that defines the prompt dictionary.")
 
-        try:
-            _apply_auto_detected_endpoints(self.logger)
-        except Exception as _endpoint_err:
-            self.logger.warning(f"LLM endpoint auto-detection call failed non-fatally: {redact_error(_endpoint_err)}")
+        self._detect_run_models()
         try:
             probe_ai_functions(_spark_session_or_none(self.spark), self.logger, api=_workspace_api_client())
         except Exception as _ai_fn_err:
@@ -66005,7 +66009,7 @@ class JobLauncher:
         missing = [{**m, "primary": True} if primary and _implement_plain_table(m["table"]).lower() == primary else m for m in missing]
         if missing and (not primary or any(m.get("primary") for m in missing)):
             asset_status["data"] = {"state": "failed", "missing_tables": missing, "spec_version": key[2]}
-            grant = implement_missing_tables_permission(missing, self._implement_builder())
+            grant = implement_missing_tables_permission(missing, self._implement_builder(), self._implement_access_rows)
             if grant:
                 asset_status["data"]["permissions"] = [grant]
             self._implement_update(key, asset_status=asset_status)
