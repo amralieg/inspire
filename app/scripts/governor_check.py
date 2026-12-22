@@ -404,3 +404,15 @@ def refill_state_violations(live, want, files_read, required=("ci", "mvp")):
     out = [f"{live} live, want {want}"] if live < want else []
     out += [f"{name} state file not checked" for name in required if name not in set(files_read)]
     return out
+
+
+def go_after_received_violations(handovers):
+    out = []
+    for h in handovers:
+        if not h.get("received_at"):
+            out.append(f"{h['id']}: GO sent with no RECEIVED" if h.get("go_at") else f"{h['id']}: no RECEIVED")
+        elif not h.get("go_at"):
+            out.append(f"{h['id']}: RECEIVED but no GO sent")
+        elif _t(h["go_at"]) < _t(h["received_at"]):
+            out.append(f"{h['id']}: GO sent before RECEIVED")
+    return out
