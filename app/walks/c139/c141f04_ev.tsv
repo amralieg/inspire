@@ -1,12 +1,12 @@
 SKIP REQ-049 DONE Low deferred D-G46-7
 SKIP REQ-055 DONE Low deferred D-G46-7
 SKIP REQ-0843 DONE Low deferred D-G46-7
-REQ-056	CODED	742cba429	app/agent/agent/app_shell/web/src/format.js:286	sentence names never show a lettered record id
-REQ-068	CODED	54d49b7f8	app/agent/agent/app_shell/web/src/impact.js:78	Measurement gap line shows KPI name in plain words
-REQ-074	CODED	ade36f6fe	app/scripts/coordinator_conduct_check.py:203	check flags heartbeat table missing counts or ETA
-REQ-0937	CODED	e5417da41	app/scripts/coordinator_conduct_check.py:214	check flags evidence run not on serverless my-*
-REQ-0972	CODED	aefecf0197	app/scripts/coordinator_conduct_check.py:218	check flags catalog ask lacking name, SP id, principal check
-REQ-1011	CODED	569865b85	app/scripts/coordinator_conduct_check.py:222	check flags not-caused merge lacking dev CI run id, moved bar
-REQ-106	CODED	8ab2aa23c	app/scripts/coordinator_conduct_check.py:208	check flags idle or waiting agent while rows open
-REQ-1141	CODED	f2a500ec73	app/scripts/coordinator_conduct_check.py:232	check flags no-change report whose sha is not on dev
-REQ-1304	CODED	1a1272dc3	app/scripts/coordinator_conduct_check.py:236	check flags DONE walk report without screenshot or result
+REQ-056	CODED	821cd5cb83	app/agent/agent/app_shell/web/src/format.js:286	sentence names never show a lettered record id
+REQ-068	CODED	68c8906e35	app/agent/agent/app_shell/web/src/impact.js:78	Measurement gap line shows KPI name in plain words
+REQ-074	CODED	1700805345	app/scripts/coordinator_conduct_check.py:203	check flags heartbeat table missing counts or ETA
+REQ-0937	CODED	652a7f3125	app/scripts/coordinator_conduct_check.py:214	check flags evidence run not on serverless my-*
+REQ-0972	CODED	69531bec7c	app/scripts/coordinator_conduct_check.py:218	check flags catalog ask lacking name, SP id, principal check
+REQ-1011	CODED	5f1649f8e4	app/scripts/coordinator_conduct_check.py:222	check flags not-caused merge lacking dev CI run id, moved bar
+REQ-106	CODED	d2815081b6	app/scripts/coordinator_conduct_check.py:208	check flags idle or waiting agent while rows open
+REQ-1141	CODED	1b2315284e	app/scripts/coordinator_conduct_check.py:232	check flags no-change report whose sha is not on dev
+REQ-1304	CODED	26e02f696c	app/scripts/coordinator_conduct_check.py:236	check flags DONE walk report without screenshot or result
