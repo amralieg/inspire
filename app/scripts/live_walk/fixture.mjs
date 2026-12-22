@@ -46,3 +46,16 @@ export async function ownRunFolder({ host = process.env.WALK_HOST, token = curre
   await grantAppFolder({ host, token, appSp, folder: `/Workspace${folder}`, fetchImpl });
   return `/Workspace${folder}`;
 }
+
+export async function grantPersonaSelect({ host = process.env.WALK_HOST, token = currentToken(), warehouseId, persona, tables, fetchImpl = fetch }) {
+  if (!persona || !warehouseId) throw new Error('grantPersonaSelect needs --persona <walk persona> and --warehouse-id <sql warehouse>');
+  const granted = [];
+  for (const table of tables) {
+    const r = await fetchImpl(`${String(host).replace(/\/$/, '')}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ warehouse_id: warehouseId, statement: `GRANT SELECT ON TABLE ${table} TO \`${persona}\``, wait_timeout: '50s' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.status?.state !== 'SUCCEEDED') throw new Error(`the walk persona could not be given SELECT on ${table}: ${scrub(String(j.status?.error?.message || j.message || `HTTP ${r.status}`)).slice(0, 300)}`);
+    granted.push(table);
+  }
+  return { granted };
+}
