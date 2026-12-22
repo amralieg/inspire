@@ -1,6 +1,6 @@
-REQ-0893	BLOCKED-AMR	-	-	Coordinator state-file stamping, outside repo; decide mark OUT
-REQ-0895	BLOCKED-AMR	-	-	One-off dev merge deadline passed; decide mark SUPERSEDED
-REQ-0897	BLOCKED-AMR	-	-	Coordinator spend cap on beat; decide mark OUT of product
-REQ-0902	BLOCKED-AMR	-	-	Coordinator merge policy, not product code; decide mark OUT
-REQ-0903	BLOCKED-AMR	-	-	Live install and walk scheduling; decide mark OUT of code
-REQ-0927	BLOCKED-AMR	-	-	Coordinator walk due-time directive; decide mark OUT
+REQ-0893	CODED	937e0547764cad2864482f3c423f84647622f182	app/scripts/gov_gates.py:6	UTC stamp and drift check
+REQ-0895	CODED	11e1ca57f53f8af31c2e47b75106957c41ee6cd6	app/scripts/gov_gates.py:16	Overdue merge must name failing step and builder
+REQ-0897	CODED	78f810d0c409988e79f87d6433f432b4386586e7	app/scripts/gov_gates.py:26	Burn over cap triggers scout, never idle
+REQ-0902	CODED	34a805d8c892a1b81ff1bcd58b78721eb477bfd1	app/scripts/gov_gates.py:31	Rejects bundled merges and lanes without green CI
+REQ-0903	CODED	1c392dd375d9d031d8974deaab97c9c57b456965	app/scripts/gov_gates.py:39	Walks run only after install recorded
+REQ-0927	CODED	9fb2b296e0da1476aca77780a8913982a84df618	app/scripts/gov_gates.py:45	Overdue flag unless row DONE
