@@ -64,3 +64,27 @@ SKIP REQ-1342 OPEN
 SKIP REQ-1366 BUILDING
 SKIP REQ-1370 DONE
 SKIP REQ-1371 DONE
+REQ-1060	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1060 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1062	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1062 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1092	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1092 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1093	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1093 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1137	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1137 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1139	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1139 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1141	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1141 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1182	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1182 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1183	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1183 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1187	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1187 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1188	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1188 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1241	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1241 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1242	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1242 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1308	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1308 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1309	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1309 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1311	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1311 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1312	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1312 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1343	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1343 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1344	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1344 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1367	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1367 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1369	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1369 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1420	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1420 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1424	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1424 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
+REQ-1426	BLOCKED	-	-	-	-	-	SELFCHECK REQ-1426 BLOCKED: coordination relay or builder status row, no product behaviour to build or test (a,b,d=n/a); product work it cites is under its own REQ rows
