@@ -78,3 +78,9 @@ REQ-0886	CODED	321586a7e	app/scripts/conduct_check.py:15	check flags unscouted l
 REQ-0888	CODED	4146664be	app/scripts/conduct_check.py:24	check names costliest builder to pause over cap
 REQ-0889	CODED	200e6a662	app/scripts/conduct_check.py:28	check flags failures lacking fix or defect
 REQ-0890	CODED	e7960b75d	app/scripts/conduct_check.py:35	check flags notes beat older than 30 minutes
+REQ-0813	CODED	91a2b473f	app/scripts/conduct_check.py:39	check flags builder past budget and still open
+REQ-0814	CODED	bd8b21f80	app/scripts/conduct_check.py:43	check flags replacement not reusing the install
+REQ-0816	CODED	43a06cae8	app/scripts/conduct_check.py:49	check flags builders placed off allowed workers
+REQ-0817	CODED	42e58dc6d	app/scripts/conduct_check.py:53	check flags DONE sha not merged to dev
+REQ-0819	CODED	5fcae626d	app/scripts/conduct_check.py:57	check flags open rows with no owner
+REQ-0857	CODED	e9e188a63	app/scripts/conduct_check.py:66	check flags heartbeat missing RC ETA line
