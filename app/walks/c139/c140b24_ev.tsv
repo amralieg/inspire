@@ -45,17 +45,11 @@ REQ-763	BLOCKED-RUN	4e8ae20fd	app/frontend/src/components/startWizard/MatchUseCa
 REQ-764	BLOCKED-RUN	bef8cdba1	app/agent/agent/inspire_lib.py:63455	match status from verdict exists; needs live match run
 REQ-765	BLOCKED-RUN	3971d1b2e	app/frontend/src/components/InspireScoreBadge.jsx:7	match score label exists; needs live signed-in walk
 
-for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
 
-for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
 
-for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
 
-for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
 
-for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
 
-for r in REQ-1305 REQ-1308 REQ-1309 REQ-1311 REQ-1312 REQ-1313
 REQ-1305	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
 REQ-1308	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
 REQ-1309	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
@@ -63,13 +57,9 @@ REQ-1311	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mar
 REQ-1312	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
 REQ-1313	BLOCKED-AMR	0	-	status-relay log row, no product ask; owner decides mark OUT
 
-for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
 
-for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
 
-for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
 
-for r in REQ-0807 REQ-0813 REQ-0814 REQ-0816
 D-TRI-1	BLOCKED-AMR	0	-	Owner decision: mark OUT (coordinator triage log, no product ask); amr-asks item 2
 D-c20-01	BLOCKED-AMR	cc8d9c39a	app/frontend/src/components/CalculateValueDialog.jsx:279	Owner decision: keep 7-step wizard or fold into Story page; amr-asks item 1
 REQ-0807	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
@@ -77,17 +67,11 @@ REQ-0813	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask)
 REQ-0814	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
 REQ-0816	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
 
-for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
 
-for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
 
-for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
 
-for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
 
-for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
 
-for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
 REQ-1046	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
 REQ-1048	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
 REQ-1049	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
@@ -103,19 +87,12 @@ REQ-458	BLOCKED-RUN	bb8a7ac20	app/installer/inspire_setup.py:1773	USE grants and
 REQ-1385	BLOCKED-AMR	0	-	Owner decision: mark OUT (builder walk report, no product ask); amr-asks item 2
 REQ-1392	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk status log, superseded by REQ-1407); amr-asks item 2
 REQ-223	BLOCKED-RUN	87546a08c	app/agent/agent/app_shell/kinds.json:3626	Unmerge undo exists in shell; superseded row, only a live Unmerge walk proves it
-REQ-1477	BLOCKED-RUN	c466edc32	app/agent/agent/inspire_lib.py:23330	unread-settings failure stops repeat resubmits in code; only a live preview run proves it
 
-for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
 
-for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
 
-for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
 
-for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
 
-for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
 
-for r in REQ-1206 REQ-1207 REQ-1211 REQ-1214 REQ-1215 REQ-1216
 REQ-1206	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
 REQ-1207	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
 REQ-1211	BLOCKED-AMR	0	-	Owner decision: mark OUT (walk relay status log, no product ask); amr-asks item 2
