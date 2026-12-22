@@ -216,3 +216,4 @@ REQ-0895	PRESENT	22ebce31a1	c70m1 merge commits in history: 4b595f3255, 2f0c3412
 REQ-0933	BLOCKED	482fddcdfa	-	-	-	-	BLOCKED: asks the coordinator to post new milestone dates in its next beat; a coordinator message, no product code
 REQ-0939	BLOCKED	9c7cd2844f	-	-	-	-	BLOCKED: a coordinator scout sweep of live builders (SELFWAKE); an operational duty, no product code
 REQ-0977	BLOCKED	f88897f1dd	-	-	-	-	BLOCKED: coordinator SELFWAKE sweep duty (ledger DONE); an operational duty, no product code
+REQ-1022	BLOCKED	fe4ba20847	-	-	-	-	BLOCKED: coordinator SELFWAKE scout sweep duty (ledger DONE); an operational duty, no product code
