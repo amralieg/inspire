@@ -211,6 +211,11 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
         }
         if (has(m, 'use_case_story') && u.journey.length) { // REQ-751 (T-751-01): the technical section, the data journey from source tables to the decision
           para(LB('Technical architecture and data journey'), { style: 'Heading2' });
+          const flow = u.journey.map((j) => j.feature).filter(Boolean);
+          if (flow.length) {
+            const aw = 360; const bw = Math.floor((W - aw * (flow.length - 1)) / flow.length);
+            table([flow.flatMap((f, i) => (i ? ['→', f] : [f]))], flow.flatMap((f, i) => (i ? [aw, bw] : [bw])), { head: false, labelCol: false });
+          }
           table([[LB('Step'), LB('Databricks'), LB('Tables')], ...u.journey.map((j, i) => [`${i + 1}. ${j.step}`, j.feature, j.tables.join(', ')])], [4200, 2200, W - 6400], { band: true, headFill: fill });
         }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {
