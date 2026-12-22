@@ -38,3 +38,8 @@ def unchanged_since(previous, current):
 
 def builder_count_problem(live_builders, target=6):
     return [] if live_builders == target else [f"builders {live_builders}, must stay at {target}"]
+
+def closure_problem(closed, now, deadline, state_text, need=2):
+    if now < deadline or closed >= need or "why:" in state_text:
+        return []
+    return [f"{closed} of {need} features closed by deadline, no reason in state"]
