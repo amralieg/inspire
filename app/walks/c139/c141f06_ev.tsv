@@ -1,6 +1,6 @@
-REQ-0977	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
-REQ-0978	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
-REQ-0979	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
-REQ-0980	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
-REQ-0982	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
-REQ-0985	NOT-CODE	-	-	coordinator chore, ledger DONE; no repo source can implement it
+REQ-1364	CODED	9dac992b1	app/backend/lib/matchRoutes.js:72	accept run guarded per session, not per presser
+REQ-1378	BLOCKED-RUN	-	app/frontend/src/pages/ResultsPage.jsx:181	change already on dev; row needs installed-build live walk, no code change
+REQ-047	CODED	4d92b8882	app/agent/agent/inspire_lib.py:29631	multi-page remove vibe removes each named page
+REQ-050	CODED	947dccf31	app/agent/agent/app_shell/web/src/Records.jsx:1076	Escape clears the Work list search
+REQ-072	CODED	99c40c8d2	app/scripts/walk_mode_report_check.py:18	check flags walk report missing a mode result or screenshot
+REQ-082	CODED	58a679ee4	app/agent/agent/app_shell/web/src/plainText.js:145	read-access card marks one primary action
