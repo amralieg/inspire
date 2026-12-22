@@ -179,7 +179,19 @@ def selfwake_REQ1024(records):
     return sweep_gaps(records, "17:19")
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024}
+def walk_evidence_pushed(records):
+    hits = []
+    for r in records:
+        if len(r) < 4:
+            continue
+        if not re.fullmatch(r"[0-9a-f]{7,40}", r[2]):
+            hits.append((r[0], "row_evidence_not_pushed"))
+        if r[1] == "PASS" and r[3] != "DONE":
+            hits.append((r[0], "pass_row_feature_not_done"))
+    return hits
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed}
 
 
 def main(argv):
