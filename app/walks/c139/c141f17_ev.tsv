@@ -1,12 +1,12 @@
-REQ-1058	CODED	fbb9bf87f	app/scripts/governor_check.py:287	sweep must be one Haiku scout call
-REQ-1059	CODED	057204ac9	app/scripts/governor_check.py:313	merge on time, clean compare, ls-remote SHA quoted
-REQ-1063	CODED	265622d1e	app/scripts/governor_check.py:327	beat by time; one Sonnet builder on a feature row
-REQ-1065	CODED	ee70f6d01	app/scripts/governor_check.py:295	every DONE, BLOCKED or stalled session gets an action
-REQ-1066	CODED	a3b48d221	app/scripts/governor_check.py:301	each sweep schedules the next wake, no pause
-REQ-1070	CODED	899ba7744	app/scripts/governor_check.py:308	sweep covers every live builder
-REQ-1087	CODED	bedc9d1b8	app/scripts/governor_check.py:339	verified on dev by deadline, closed, slots refilled
-REQ-1088	CODED	5eafc7f68	app/scripts/governor_check.py:349	gate waiter acks, closes; slot refilled in 5 minutes
-REQ-1090	CODED	cb29d2e17	app/scripts/governor_check.py:363	RECEIVED, wait for GO before resume work
-REQ-1091	CODED	2d28bb509	app/scripts/governor_check.py:377	named row refilled first; every run id watched
-REQ-1097	CODED	0793c3369	app/scripts/governor_check.py:386	committed RC ETA sent by the deadline
-REQ-1098	CODED	5cad8c1ae	app/scripts/governor_check.py:394	silent builder needs run handed over
+REQ-1321	CODED	d5270281f6d3542b0af053588a74a7f10887ae0a	app/scripts/governor_check.py:403	check function refill_state_violations with fail-first test
+REQ-1324	CODED	cc7f60e615d85ba54852b8766583e9ccf77ce0bd	app/scripts/governor_check.py:409	check function go_after_received_violations with fail-first test
+REQ-1325	CODED	56fe3e139b93c6568ce8ac4d46172f713ff4d1bc	app/scripts/governor_check.py:421	check function handover_complete_violations with fail-first test
+REQ-1337	CODED	0ece0057597e27afec1977c766bcb50b94f95c55	app/scripts/governor_check.py:431	check function sweep_due_violations with fail-first test
+REQ-1339	CODED	e41eabd21fec394f01b7b803d447a296d4cd265e	app/scripts/governor_check.py:442	check function refill_tick_violations with fail-first test
+REQ-1348	CODED	d2a8bf4c0dfeecfecce9a35da44b99508d1f52a7	app/scripts/governor_check.py:447	check function waiting_relay_violations with fail-first test
+REQ-1349	CODED	e5d884d6f443828d31a5196fd3db97f6104eea7d	app/scripts/governor_check.py:459	check function close_then_dispatch_violations with fail-first test
+REQ-1350	CODED	1ac560af0cc6fb9749b10a3bbcce4ae88a1664e9	app/scripts/governor_check.py:468	check function finished_open_violations with fail-first test
+REQ-1351	CODED	4e5f62bcfcd90ccc6f5fed946d18cefbea60b876	app/scripts/governor_check.py:478	check function dev_green_refill_violations with fail-first test
+REQ-1352	CODED	fe1111de7e590ba467058c8fe2a4ff607b410190	app/scripts/governor_check.py:490	check function run_check_violations with fail-first test
+REQ-1353	CODED	379416973d8f1d092ef4a9419354eb2986e50097	app/scripts/governor_check.py:499	check function heartbeat_refill_live_violations with fail-first test
+REQ-1354	CODED	41fd26e92fb33444cb8663f602d9c4ace97613db	app/scripts/governor_check.py:508	check function status_file_fresh_violations with fail-first test
