@@ -65456,10 +65456,10 @@ class JobLauncher:
         return tools
 
     def _implement_result_facts(self, result_table: str, columns: list) -> dict:
-        names = {str(n).lower(): str(n) for n, _kind in inspire_table_schema(self.spark, result_table) or []}
+        names = {_implement_vibes_column_words(n): str(n) for n, _kind in inspire_table_schema(self.spark, result_table) or []}
         latest, facts = implement_latest_run_filter(result_table), {}
         for column in columns:
-            name = names.get(column.lower())
+            name = names.get(_implement_vibes_column_words(column))
             if not name:
                 facts[column.lower()] = {"exists": False}
                 continue
