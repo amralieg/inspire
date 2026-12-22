@@ -106,3 +106,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1029_sweep_overdue_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "last_sweep": "2026-12-14T11:00:00Z"}), [])
+
+    def test_req1030_sweep_not_scout_is_flagged(self):
+        beat = {"now": NOW, "sweep_model": "claude-opus-5-5"}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("opus", " ".join(check(beat)))
+
+    def test_req1030_sweep_not_scout_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "sweep_model": "claude-haiku-5-5"}), [])

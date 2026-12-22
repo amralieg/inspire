@@ -66,7 +66,11 @@ def sweep_overdue(beat):
     return [f"REQ-1029 the last scout sweep was {int(gap // 60)} min ago, over the {int(beat.get('sweep_every_min', 10))} min cadence"] if gap > 60 * int(beat.get("sweep_every_min", 10)) else []
 
 
-RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue]
+def sweep_not_scout(beat):
+    return [f"REQ-1030 the sweep ran on {beat['sweep_model']}, not the Haiku scout"] if beat.get("sweep_model") and "haiku" not in str(beat["sweep_model"]).lower() else []
+
+
+RULES = [late_rows, too_few_builders, beat_lacks_dates, green_not_merged, lane_past_deadline, queued_while_idle, unacted_done, unacted_blocked, unacted_stalled, paused_loop, sweep_overdue, sweep_not_scout]
 
 
 def check(beat):
