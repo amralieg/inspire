@@ -284,3 +284,14 @@ def test_fixed_walks_not_rerun():
         {"kind": "walk_report", "walk": "c", "status": "WAITING", "script_fault_fixed": False},
     ]
     assert cc.fixed_walks_not_rerun(events) == ["a"]
+
+
+def test_waiting_runs_without_result():
+    events = [
+        {"kind": "walk_report", "walk": "w", "status": "WAITING", "run": "r1"},
+        {"kind": "walk_report", "walk": "w", "status": "WAITING", "run": "r2"},
+        {"kind": "walk_result", "run": "r2", "verdict": "PASS"},
+        {"kind": "walk_report", "walk": "w", "status": "WAITING", "run": "r3"},
+        {"kind": "walk_result", "run": "r3", "verdict": "RUNNING"},
+    ]
+    assert cc.waiting_runs_without_result(events) == ["r1", "r3"]
