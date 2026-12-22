@@ -10,3 +10,4 @@ REQ-1307	CODED	8ecfc16ad1723632a7232cbd2160d9f32dd00266	app/scripts/coord_conduc
 REQ-1310	CODED	f1623bc48e25be7d3cef9dcab2d620c1e866a01e	app/scripts/coord_conduct.py:96	flags finished builders left open (audit CLI)
 REQ-1314	CODED	10028e4155b8acd7f3f098bbb88bf655eda8f035	app/scripts/coord_conduct.py:97	flags skipped CI or MVP status check (audit CLI)
 REQ-1316	CODED	824c19a160f07493df73a7bfc5bb1f32603d9802	app/scripts/coord_conduct.py:98	lists DONE, BLOCKED, WAITING builders to close (audit CLI)
+D-REL-1	BUILT	20ed7e45b68db55f8d33dba0b382d43839c99aaf	app/agent/release/rc_release.py:340	app/agent/tests/unit/d_rel_1_prune_old_releases_test.py	FAIL-BEFORE rc_release.py: error: unrecognized arguments: --prune-old (2 failed, 1 passed)	PASS-AFTER 100 passed (new test + fx105 + v210 release tests)	SELFCHECK D-REL-1 a,b,c,d=yes
