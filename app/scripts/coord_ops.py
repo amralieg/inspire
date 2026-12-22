@@ -67,3 +67,7 @@ def sweep_call_problem(scout_calls):
 
 def unacted_reports(reports, acted):
     return [n for n, s in reports.items() if s in ("DONE", "BLOCKED") and n not in acted]
+
+
+def sweep_overdue(last_sweep, now, period=600):
+    return now - last_sweep > period
