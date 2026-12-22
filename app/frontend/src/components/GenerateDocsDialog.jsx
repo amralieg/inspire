@@ -20,7 +20,7 @@ const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px
 const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from-primary-solid to-primary-solid-hover px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50';
 
 // REQ-503: the Strategy Docs wizard. Pages: documents, layout, include, style, columns (Excel only), review; then the files are made and saved.
-export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, runTotal, onSaved, onReadOnly, onClose }) {
+export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, runTotal, regenerate, onSaved, onReadOnly, onClose }) {
   const single = useCases.length === 1; // D8: opened for one use case: its documents are implied, so "Documents for" and "how many files" are skipped
   const [options, setOptions] = useState(() => defaultDocOptions(language, useCases.length));
   const [pageId, setPageId] = useState('documents');
@@ -66,7 +66,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
     <>
       <button data-variant="secondary" type="button" onClick={() => (at === 0 ? onClose() : setPageId(pages[at - 1]))} className={btn}>{at === 0 ? 'Cancel' : <><ArrowLeft size={14} aria-hidden /> Back</>}</button>
       {pageId === 'review'
-        ? <button data-variant="secondary" type="button" onClick={generate} disabled={!plan.length || busy} title={busy ? 'Documents are being made. Wait for them to finish or stop them first.' : undefined} className={primary}>✦ Generate {plan.length} {plan.length === 1 ? 'file' : 'files'}</button>
+        ? <button data-variant="secondary" type="button" onClick={generate} disabled={!plan.length || busy} title={busy ? 'Documents are being made. Wait for them to finish or stop them first.' : undefined} className={primary}>✦ {regenerate ? 'Re-generate' : 'Generate'} {plan.length} {plan.length === 1 ? 'file' : 'files'}</button>
         : <button data-variant="secondary" type="button" onClick={() => setPageId(pages[at + 1])} disabled={!options.kinds.length} className={primary}>Next <ArrowRight size={14} aria-hidden /></button>}
     </>
   );
