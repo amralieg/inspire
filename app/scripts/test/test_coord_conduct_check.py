@@ -174,3 +174,11 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-1327" in v for v in violations({"reports": [dict(self.FULL, status="blocked", cause=None)]})))
         self.assertTrue(any("REQ-1327" in v for v in violations({"reports": [dict(self.FULL, status="blocked", relayed_to=None)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="blocked")]}), [])
+
+    def test_req1328_waiting_relay_reaches_a_coordinator(self):
+        self.assertTrue(any("REQ-1328" in v for v in violations({"reports": [dict(self.FULL, status="waiting", relayed_to=None)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])
+
+    def test_req1329_waiting_relay_is_timestamped(self):
+        self.assertTrue(any("REQ-1329" in v for v in violations({"reports": [dict(self.FULL, status="waiting", at=None)]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])

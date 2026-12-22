@@ -116,6 +116,12 @@ def violations(state):
     for r in state.get("reports", []):
         if r.get("status") == "blocked" and not (r.get("cause") and r.get("relayed_to")):
             out.append(f"REQ-1327 blocked relay {r.get('name')} names no cause or no coordinator it went to")
+    for r in state.get("reports", []):
+        if r.get("status") == "waiting" and not r.get("relayed_to"):
+            out.append(f"REQ-1328 waiting relay {r.get('name')} was not relayed to a coordinator")
+    for r in state.get("reports", []):
+        if r.get("status") == "waiting" and not r.get("at"):
+            out.append(f"REQ-1329 waiting relay {r.get('name')} carries no timestamp")
     return out
 
 
