@@ -42,3 +42,8 @@ class Ended(unittest.TestCase):
 class Go(unittest.TestCase):
     def test_go_must_be_acknowledged(self):
         self.assertEqual(coord_conduct.unacked_go(["g1", "g2"], ["g1"]), ["g2"])
+
+
+class FastForward(unittest.TestCase):
+    def test_dev_ff_needs_full_ci(self):
+        self.assertEqual(coord_conduct.ff_without_full_ci(["m4", "m5"], ["m4"]), ["m5"])

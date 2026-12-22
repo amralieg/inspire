@@ -27,3 +27,7 @@ def ended_runs_without_dispatch(ended, dispatched):
 
 def unacked_go(received, acked):
     return sorted(set(received) - set(acked))
+
+
+def ff_without_full_ci(ff_targets, full_ci_green):
+    return sorted(t for t in ff_targets if t not in set(full_ci_green))
