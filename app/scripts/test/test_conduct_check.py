@@ -211,6 +211,12 @@ class T1104(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1104", last, now, {"fixrun403"}), [])
         self.assertEqual(cc.run("REQ-1104", last, now, set()), ["fixrun403 silent and not messaged"])
 
+class T1115(unittest.TestCase):
+    def test_handover_needs_ack_counts_and_old_crons_gone(self):
+        ok = {"received": True, "counts": 1, "handoff_counts": 1, "go_sent": True, "go_ack": True, "old_crons": []}
+        self.assertEqual(cc.run("REQ-1115", ok), [])
+        self.assertEqual(cc.run("REQ-1115", dict(ok, go_ack=False, old_crons=["c78a"])), ["no GO ACK", "old crons not deleted: c78a"])
+
 
 if __name__ == "__main__":
     unittest.main()

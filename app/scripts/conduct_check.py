@@ -240,3 +240,13 @@ def stall_message_gaps(last_output, now, messages, limit_min=20):
     return ["%s silent and not messaged" % b for b, t in sorted(last_output.items()) if is_stalled(t, now, limit_min) and b not in messages]
 
 CHECKS["REQ-1104"] = stall_message_gaps
+
+def handover_gaps(h):
+    gaps = handshake_gaps(h)
+    if not h.get("go_ack"):
+        gaps.append("no GO ACK")
+    if h.get("old_crons"):
+        gaps.append("old crons not deleted: %s" % ",".join(h["old_crons"]))
+    return gaps
+
+CHECKS["REQ-1115"] = handover_gaps
