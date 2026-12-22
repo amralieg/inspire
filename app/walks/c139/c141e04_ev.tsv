@@ -34,3 +34,15 @@ REQ-799	CODED	2481819e0b	app/frontend/src/components/startWizard/CatalogGrid.jsx
 REQ-0852	CODED	23defab18b	app/agent/agent/inspire_lib.py:25850	built App runtime packages are exactly fastapi and uvicorn
 REQ-1042	CODED	c855955ea	app/agent/tests/unit/req1042_reports_catalog_literal_test.py:1	the ask is a guard test that fails when a catalog literal appears under reports; this test is the deliverable
 REQ-1116	CODED	01e7b72f0a	app/backend/lib/inspireImplement.js:3063	App source check grant set includes READ METADATA with USE CATALOG, USE SCHEMA and SELECT
+REQ-1017	CODED	634c234e2	app/frontend/src/components/MvpValuePanel.jsx:35	the merged upgwalk work (634c234e2) is on pushed origin branches; the ask was to merge it, there is no other source
+REQ-1009	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1010	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1015	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1022	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1023	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1024	BLOCKED-AMR	-	-	coordinator sweep order (SELFWAKE REQ-0894), no product source; owner decision needed to mark the row OUT as a process directive
+REQ-1011	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
+REQ-1013	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
+REQ-1020	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
+REQ-1026	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
+REQ-1027	BLOCKED-AMR	-	-	governor process directive, no product source implements it; owner decision needed to mark the row OUT as a process directive
