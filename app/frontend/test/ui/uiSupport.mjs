@@ -513,10 +513,7 @@ export async function openRow(page, what) {
   if (await row.count()) await row.click();
 }
 
-export async function openFolded(page, what) {
-  const change = page.getByRole('button', { name: `Change ${what}`, exact: true });
-  if (await change.count()) await change.click();
-}
+export { openFolded } from './foldSupport.mjs';
 
 // Value at stake opens one part at a time (the others are one line each). Opens the part with this title: Change <title> when it is a
 // folded line, otherwise Next through the parts before it, as a person would.
