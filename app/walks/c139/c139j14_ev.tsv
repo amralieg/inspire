@@ -9,4 +9,4 @@ REQ-1468	CODED	8de38ad72	app/installer/inspire_setup.py:2156	installer revokes w
 REQ-1469	CODED	218291ac5	app/agent/agent/inspire_lib.py:33036	App principal gets CAN RUN on every Genie space; other listed failure causes unmapped
 REQ-1471	CODED	1e355aa4e	app/scripts/serverless_ci_runner.py:54	unrunnable suites refused before run; test test_req1471_serverless_unrunnable_suites.py
 REQ-1474	CODED	12a85019a	app/scripts/serverless_ci.py:83	max_retries 0; shipped aarch64 node and node_modules
-REQ-1476	CODED	fd386302c2	app/installer/inspire_setup.py:2007	install creates the person inspire_output folder for Strategy Docs
+REQ-1476	CODED	fd386302c2	app/installer/inspire_setup.py:2005	install creates the person inspire_output folder for Strategy Docs
