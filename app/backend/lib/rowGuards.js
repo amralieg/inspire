@@ -52,4 +52,7 @@ const historyNameHits = (commits, deny) => commits
 
 const tableAccess = (read) => (read && read.ok && !read.error ? 'Accessible' : 'Not accessible');
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits, historyNameHits, tableAccess };
+
+const preflightRefusals = (sources) => sources.filter((s) => !s.readable).map((s) => s.name).sort();
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits, historyNameHits, tableAccess, preflightRefusals };
