@@ -35,3 +35,7 @@ def ff_without_full_ci(ff_targets, full_ci_green):
 
 def unrelayed_waiting(waiting_reports, relayed):
     return sorted(set(waiting_reports) - set(relayed))
+
+
+def unanswered_governor(requests, answers):
+    return sorted(r["id"] for r in requests if not (answers.get(r["id"]) or {}).get("status") or (r.get("missed") and not (answers.get(r["id"]) or {}).get("cause")))

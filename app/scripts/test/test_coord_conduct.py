@@ -52,3 +52,10 @@ class FastForward(unittest.TestCase):
 class WaitingRelay(unittest.TestCase):
     def test_waiting_report_must_be_relayed(self):
         self.assertEqual(coord_conduct.unrelayed_waiting(["w22", "w23"], ["w22"]), ["w23"])
+
+
+class Governor(unittest.TestCase):
+    def test_missed_checkpoint_needs_status_and_cause(self):
+        reqs = [{"id": "a", "missed": True}, {"id": "b", "missed": True}, {"id": "c", "missed": False}]
+        ans = {"a": {"status": "s", "cause": "x"}, "b": {"status": "s"}, "c": {"status": "s"}}
+        self.assertEqual(coord_conduct.unanswered_governor(reqs, ans), ["b"])
