@@ -2,12 +2,18 @@ import re
 import subprocess
 import sys
 
+SHA = r"\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b"
 RULES = {
     "req1011": {
         "trigger": r"judged not caused|not caused by|merge",
         "needs": [("a dev CI run id", r"\brun(?:\s*id)?\s*[:#]?\s*\d{5,}"), ("the failing test line", r"\bline\s*\d+|\.\w+:\d+")],
         "when": r"judged not caused|not caused by",
         "forbid": [("moves the 3000 ms bar", r"(?:rais|lower|mov|bump|chang|relax)\w*[^.\n]{0,40}3000\s*ms")],
+    },
+    "req1141": {
+        "trigger": r"no code change",
+        "needs": [("the fix sha", SHA), ("the branch it is on", r"origin/\w+|\bdev\b")],
+        "ancestry": True,
     },
 }
 
@@ -27,7 +33,7 @@ def check(kind, text, ref=None, repo="."):
         out += ["missing " + label for label, rx in rule["needs"] if not re.search(rx, text, re.I)]
     out += [label for label, rx in rule.get("forbid", []) if re.search(rx, text, re.I)]
     if ref and rule.get("ancestry"):
-        shas = re.findall(r"\b[0-9a-f]{7,40}\b", text)
+        shas = re.findall(SHA, text)
         out += ["sha %s is not an ancestor of %s" % (s, ref) for s in shas if not ancestor(s, ref, repo)]
     return out
 
