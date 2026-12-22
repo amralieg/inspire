@@ -87,3 +87,15 @@ REQ-1409	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check
 REQ-1411	CODED	d564b103b	app/scripts/coordinator_conduct_check.py:41	walks check flags an ended walk still owing cleanup
 REQ-1420	CODED	02e78ac7a	app/scripts/coordinator_conduct_check.py:26	live check flags a refill reply short of LIVE n/14
 REQ-1430	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:20	serverless installs no npm; frontend npm ci needs a real run
+REQ-662	CODED	9b48246e135a0ef7865e3d7b2bb23567bcd8a579	app/frontend/src/lib/docgen/docOptions.js:77	infographic or Excel pick skips content page; one page per Next
+REQ-668	CODED	1be02406aee83840b222c91fce3cc5ecc7f899a0	app/frontend/src/lib/docgen/agentPdf.js:923	each domain returns separator plus summary; one card page per use case
+REQ-700-c27	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:56614	unread role-column tables flagged, retried, reported in readout
+REQ-752-c27	CODED	d8719c206a663327a9c13e75f6cc7ce7ef2343fd	app/frontend/src/pages/ImplementPage.jsx:1974	header shows score box only, no value box
+REQ-754-c27	CODED	def29ed193e22787f2b2ffe77f2c0ff692d77c4c	app/agent/agent/inspire_lib.py:50902	deep value calculated for every shortlisted use case in discovery
+REQ-755-c27	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:20	needs installed build walk; serverless installs no npm
+REQ-756	BLOCKED-RUN	-	app/backend/lib/appTableLabels.js:1	comparison needs live bench run for time, cost, recall
+REQ-757-c27	CODED	440755d600eaea12bfa083379649bd650e1b3da6	app/docs/inspire_usage_report.sql:277	assets and DBUs per product in dollar DBUs
+REQ-E2E-01	BLOCKED-RUN	-	app/scripts/package-for-workspace.sh:20	one live chain needs installed rc; MVP step blocked by REQ-1481
+REQ-BIG-01	CODED	8242c101017c325f914d248edba97e69fb8c860b	app/backend/lib/sqlStatements.js:153	inline byte limit read reruns as external links
+REQ-768	CODED	5c53184e6ce37cb2484b7f78c822008c69aedae7	app/backend/lib/valueCasePlan.js:168	proposed numbers need basis naming row count or numeric column
+REQ-770	CODED	f312095ec877a8f674ba57d6cfcac54679f1dd55	app/frontend/src/components/ValueBox.jsx:145	value Edit button reuses the name editor button style
