@@ -57,7 +57,16 @@ def walk_plan_violations(events):
     return found
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations}
+def unclosed_sessions(events):
+    closed = {e["session"] for e in events if e.get("kind") == "closed"}
+    return [
+        e["session"]
+        for e in events
+        if e.get("kind") in ("done", "close_request") and e["session"] not in closed
+    ]
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions}
 
 
 def main(path):

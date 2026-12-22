@@ -48,3 +48,13 @@ def test_walk_plan_over_cap_or_unspread_flagged_req0873():
     assert cc.walk_plan_violations(walks) == ["over_cap:7", "unspread:1"]
     ok = [{"kind": "walk", "id": str(i), "workspace": f"w{i % 3}"} for i in range(6)]
     assert cc.walk_plan_violations(ok) == []
+
+
+def test_done_session_not_closed_flagged_req0876():
+    events = [
+        {"kind": "done", "session": "featwalkA"},
+        {"kind": "close_request", "session": "cls5k2"},
+        {"kind": "done", "session": "schemawalk"},
+        {"kind": "closed", "session": "schemawalk"},
+    ]
+    assert cc.unclosed_sessions(events) == ["featwalkA", "cls5k2"]
