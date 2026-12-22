@@ -177,6 +177,8 @@ def trusted_url(url, repo):
         raise InspireTrustError(f"{text[:200]} is not on github.com or its release download host, so it is refused.")
     if host == "github.com" and not parts.path.startswith(f"/{repo}/releases/"):
         raise InspireTrustError(f"{text[:200]} is not a release file of {repo}, so it is refused.")
+    if host == "github.com" and TAG.fullmatch(RELEASE_TAG) and not parts.path.startswith(f"/{repo}/releases/download/{RELEASE_TAG}/"):
+        raise InspireTrustError(f"{text[:200]} is not a file of this installer's release {RELEASE_TAG}, so it is refused.")
     return text
 
 

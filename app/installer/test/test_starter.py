@@ -72,6 +72,17 @@ class TrustTest(StarterCase):
         followed = handler.redirect_request(request, None, 302, "Found", {}, "https://release-assets.githubusercontent.com/a/b?x=1")
         self.assertEqual(followed.full_url, "https://release-assets.githubusercontent.com/a/b?x=1")
 
+    def test_REQ_115_a_github_release_file_of_another_tag_is_refused_even_by_redirect(self):
+        other = LATEST.replace(self.ns["RELEASE_TAG"], "v1.4.0")
+        self.assertNotEqual(other, LATEST)
+        with self.assertRaises(self.ns["InspireTrustError"]):
+            self.ns["trusted_url"](f"{other}/manifest.json", "amralieg/inspire")
+        handler = self.ns["TrustedRedirects"]("amralieg/inspire")
+        with self.assertRaises(self.ns["InspireTrustError"]):
+            handler.redirect_request(urllib.request.Request(f"{LATEST}/manifest.json"), None, 302, "Found", {}, f"{other}/manifest.json")
+        followed = handler.redirect_request(urllib.request.Request(f"{LATEST}/manifest.json"), None, 302, "Found", {}, f"{LATEST}/manifest.json")
+        self.assertEqual(followed.full_url, f"{LATEST}/manifest.json")
+
     def test_a_download_whose_final_address_is_another_host_is_refused_and_leaves_no_file(self):
         def opener(url, repo, timeout):
             return support.FakeResponse(b"x", "https://evil.example.com/manifest.json")
