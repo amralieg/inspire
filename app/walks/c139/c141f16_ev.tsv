@@ -1,6 +1,6 @@
-REQ-1179	CODED	4eb81638e	app/scripts/ledger_done_check.py:35	DONE live walk must name both viewports
-REQ-1200	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	Fix already in code; only a live walk can prove it
-REQ-1201	BLOCKED-RUN	-	app/agent/agent/inspire_lib.py:32589	ALL PRIVILEGES excluded from READ METADATA; needs live walk
-REQ-1209	CODED	9c7dd3f5c	app/scripts/ledger_done_check.py:26	Flags DONE duplicates of non-DONE rows
-REQ-1218	CODED	98c94ca07	app/scripts/ledger_done_check.py:44	Flags DONE rows with no SHA, test or walk
-REQ-1225	CODED	81c3f69a4	app/scripts/decided_test_guard.py:15	Flags changed assertions in decided tests
+REQ-1264	CODED	16ba1be80	app/scripts/coord_conduct.py:5	Flags missing beat or missing merge/blocker
+REQ-1265	CODED	edda3ef0c	app/scripts/coord_conduct.py:9	Flags waiting builders without queued follow-up
+REQ-1278	CODED	7b957b65a	app/scripts/coord_conduct.py:13	Flags DONE reports not relayed
+REQ-1290	CODED	6bfc778ff	app/scripts/coord_conduct.py:17	Flags waiting rows with no remaining steps
+REQ-1295	CODED	3d8b56372	app/scripts/coord_conduct.py:21	Flags denied deletes missing from asks script
+REQ-1298	CODED	f90eb9632	app/scripts/coord_conduct.py:25	Flags ended runs with undispatched next phase
