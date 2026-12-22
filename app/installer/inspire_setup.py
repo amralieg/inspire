@@ -1857,6 +1857,19 @@ def _stop_on_unread_account_use(ctx):
                            "Then run this installer again.")
 
 
+def _stop_on_unread_app_rights(ctx, sp):
+    """REQ-456: a built App reads its result table through the App's service principal, so after the grants ran Unity Catalog must show that
+    principal holding USE SCHEMA, CREATE TABLE, MODIFY and SELECT on the Inspire schema; otherwise the install stops with the exact GRANTs."""
+    if not ctx.get("api_get") or ctx.get("NEW_APPS_CATALOG_ACCESS") == "off":
+        return
+    catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
+    missing = _unheld_grants(ctx, sp, [("schema", f"{catalog}.{schema}", p) for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT")])
+    if missing:
+        raise RuntimeError(f"A built App cannot read its result table until its service principal holds: {'; '.join(missing)}. "
+                           "A catalog owner can run them. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                           "Then run this installer again.")
+
+
 LAKEBASE_DELTA = "until then the Apps that Implement builds read Delta tables"
 LAKEBASE_POLLS = 90
 LAKEBASE_POLL_S = 10
@@ -2418,6 +2431,7 @@ def _schema_mode_access(ctx):
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
         _stop_on_unread_account_use(ctx)
+        _stop_on_unread_app_rights(ctx, sp)
 
 
 # REQ-405: the App's service principal runs Discover, so it must be able to query the chat model the agent would pick. The installer
@@ -2676,6 +2690,7 @@ def step_grant_permissions(ctx):
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
         _stop_on_unread_account_use(ctx)
+        _stop_on_unread_app_rights(ctx, sp)
     elif not new_sp_app_id:
         print("⚠️ Skipped: SP not found. Grant manually after checking /api/health.")
     elif not warehouse_id:
