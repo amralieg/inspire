@@ -1,6 +1,6 @@
-REQ-0932	CODED	0a3037b356538604560bb6dba7fc34f7dff47938	app/scripts/coord_beat.py:4	staffing_gap returns builders to start to reach six
-REQ-0933	CODED	91e481b1c829c53a1c4c3f1ed57ad2930cef5f3a	app/scripts/coord_beat.py:9	beat check requires dated milestone lines
-REQ-0935	CODED	0cb2ae3f827c33529b7ed94a5036b65c16244169	app/scripts/coord_beat.py:13	lists green unmerged lanes to merge
-REQ-0936	CODED	38d0bb0794c0604b99e34884f255230cd4b7f722	app/scripts/coord_beat.py:19	past deadline, unmerged lanes need a named blocker
-REQ-0940	CODED	54cf297452cf96f9012e21068f21afb9c3b85237	app/scripts/coord_beat.py:23	rerun starts now on idle workspace, else queues
-REQ-0943	CODED	ea5726c1cd4ebfe9b1bb4d0cde06074fa77400e5	app/scripts/coord_beat.py:33	gen labels merge when clean, others at deadline
+REQ-1340	CODED	2ee93c1736c98ef93cd45a9a86fb5cddbe606f5f	app/scripts/coord_beat.py:37	reset_asks keeps only open amr-asks items
+REQ-1341	CODED	2f7953594fbfacbde8c060d5deb07a768ad5011f	app/scripts/coord_beat.py:42	refill_plan closes finished builders, dispatches to fourteen
+REQ-1342	CODED	9ebe2f25aad1151f9e3af326f997d9d6bf16732a	app/scripts/coord_beat.py:46	flags placeholder check ids as unresolved
+REQ-1346	CODED	93896b0db5e4d3e9b2720b7e597ff6f7f2b801f5	app/scripts/coord_beat.py:50	heartbeat line reports live, closed, dispatch counts
+REQ-1348	CODED	686e695e1e9d9a5a827b1fecad4467535055a54d	app/scripts/coord_beat.py:54	relay line names builder, state, session
+REQ-1349	CODED	8dbb0a7810d9a7cae9ce4a360a6932a3a29ab640	app/scripts/coord_beat.py:58	dispatch_needed computes builders to keep fourteen live
