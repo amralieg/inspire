@@ -67,3 +67,11 @@ def test_builder_refill_short_flagged_req0914():
         {"kind": "builder_count", "at": "c", "live": 6, "on_features": 4},
     ]
     assert cc.builder_refill_short(events) == ["a", "b"]
+
+
+def test_selfwake_sweep_not_by_scout_flagged_req0915():
+    events = [
+        {"kind": "selfwake", "at": "04:09", "agent": "scout", "action": "sweep"},
+        {"kind": "selfwake", "at": "04:19", "agent": "inline", "action": "sweep"},
+    ]
+    assert cc.selfwake_not_scout(events) == ["04:19"]
