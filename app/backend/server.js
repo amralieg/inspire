@@ -4204,7 +4204,7 @@ async function wizChatModel(req, messages, maxTokens, opts) {
 async function wizReadRun(req, runId) {
   return jsonOf(dbFetch, req.dbHost, (await appOwnToken()) || req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(String(runId))}`);
 }
-const wizDeps = { requireToken, labelProgress, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
+const wizDeps = { requireToken, refuseHiddenSession, labelProgress, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
 registerWizPlanRoutes(app, wizDeps);
 registerScopeCountsRoutes(app, wizDeps);
 registerScopeDomainsRoute(app, wizDeps);

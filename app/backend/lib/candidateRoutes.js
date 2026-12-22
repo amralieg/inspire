@@ -26,7 +26,7 @@ function nameOf(history, id) {
 }
 
 function registerCandidateRoutes(app, deps) {
-  const { requireToken, executeSql, sqlResultToObjects } = deps;
+  const { requireToken, executeSql, sqlResultToObjects, refuseHiddenSession } = deps;
 
   app.get('/api/inspire/candidates', requireToken, async (req, res) => {
     try {
@@ -40,6 +40,8 @@ function registerCandidateRoutes(app, deps) {
       if (!warehouse) return fail(res, 400, 'warehouse_id is required.');
       const sessionId = str(q.session_id);
       if (!isInt64Id(sessionId)) return fail(res, 400, 'session_id must be a numeric go/inspire session id.');
+      if (typeof refuseHiddenSession !== 'function') return fail(res, 500, 'The session check is not available.');
+      if (await refuseHiddenSession(req, res, sessionId)) return;
       const table = `\`${db.catalog}\`.\`${db.schema}\`.\`__inspire_candidates\``;
       let rows;
       try {

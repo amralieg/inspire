@@ -59,7 +59,7 @@ function latestBy(rows, keyOf) {
 }
 
 function registerMatchRoutes(app, deps) {
-  const { requireToken, executeSql, sqlResultToObjects, launchRun, launchPlan, readRun } = deps;
+  const { requireToken, executeSql, sqlResultToObjects, launchRun, launchPlan, readRun, refuseHiddenSession } = deps;
 
   const run = (req, warehouse, sql, parameters = null) => executeSql(req.dbHost, req.dbToken, warehouse, sql, parameters);
   const where = (src) => {
@@ -146,6 +146,8 @@ function registerMatchRoutes(app, deps) {
       if (at.error) return fail(res, 400, at.error);
       const session = sessionOf(req.query || {});
       if (session.error) return fail(res, 400, session.error);
+      if (typeof refuseHiddenSession !== 'function') return fail(res, 500, 'The session check is not available.');
+      if (await refuseHiddenSession(req, res, session.id)) return;
       const parameters = [{ name: 'session_id', value: session.id, type: 'BIGINT' }];
       const read = async (name, columns) => {
         try {
