@@ -1297,6 +1297,34 @@ test('fifteen Apps scroll inside a list of fixed height: the wizard keeps the he
   assert.ok(Math.abs(sizes[2].content - sizes[15].content) <= 2, `the step content keeps its height: ${sizes[2].content} vs ${sizes[15].content}`);
 });
 
+test('D-FIT: at 1280x800 the place list scrolls inside its own panel and the wizard body does not scroll for it', async () => {
+  const ui = await openUi('wizard', manyApps(15));
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await toDelivery(page);
+    await toSharedAccess(page);
+    await goToStep(page, 'App placement');
+    await placeStep(page).getByRole('radio', { name: /^Add to an existing App/ }).check();
+    await placeStep(page).locator('[data-app-target]').nth(14).waitFor({ state: 'attached' });
+    const m = await page.evaluate(() => {
+      const list = document.querySelector('[data-app-list]');
+      const body = document.querySelector('[data-wizard-body]');
+      const r = list.getBoundingClientRect();
+      return { overflowY: getComputedStyle(list).overflowY, list: Math.round(r.height), scroll: list.scrollHeight, client: list.clientHeight,
+        bodyScroll: body.scrollHeight, bodyClient: body.clientHeight, bottom: Math.round(r.bottom), vh: window.innerHeight };
+    });
+    assert.ok(['auto', 'scroll'].includes(m.overflowY), `the list scrolls inside itself: ${JSON.stringify(m)}`);
+    assert.ok(m.list <= APP_LIST_CAP, `the list stays within ${APP_LIST_CAP}px: ${JSON.stringify(m)}`);
+    assert.ok(m.scroll > m.client + 100, `the other Apps are a scroll away inside the list: ${JSON.stringify(m)}`);
+    assert.ok(m.bodyScroll <= m.bodyClient + 2, `the wizard body does not scroll for the list: ${JSON.stringify(m)}`);
+    assert.ok(m.bottom <= m.vh, `the list ends inside the 800px screen: ${JSON.stringify(m)}`);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 const joinedText = (name) => `It keeps the look of ${name}, its sign-in and its data source, so everyone who opens it sees the same rows. `
   + 'For your own, choose Create new.';
 
