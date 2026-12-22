@@ -10,3 +10,15 @@ REQ-007	BLOCKED-AMR	-	-	ledger says OUT (obsolete) while state is DONE; owner de
 REQ-008	CODED	191f0af8c6	app/agent/agent/app_shell/web/src/Work.jsx:174	bulk:done on Work; Clear my queue at Records.jsx:1088
 REQ-010	CODED	413215b0f9	app/frontend/src/lib/implementWizard.js:277	Fast pages (Lakebase) label; Delta alternative on the same line
 REQ-011	BLOCKED-RUN	-	app/agent/agent/app_shell/server/shell_core.py:3128	walk of the use-case dropdown on a published MVP App; siblings list is read live here
+REQ-529	CODED	d8719c206a	app/frontend/src/lib/mvpProgress.js:11	Genie Code step is labelled Start Databricks AI; legacy job name left in genieNotebookJob.js:18 is a kept compatibility name
+REQ-539	CODED	722c7b1886	app/agent/agent/app_shell/focus_spec.schema.json:1	focus spec schema; validator in server/focus_spec.py and web/src/focusSpec.js
+REQ-540	CODED	4c02f88a10	app/agent/agent/inspire_lib.py:21604	focus designer prompt returns the focus_spec JSON
+REQ-542	CODED	f7aaf17c2f	app/agent/agent/app_shell/web/src/Focus.jsx:23	One-by-One wizard with compare modes; decision step and finish summary not individually verified
+REQ-544	CODED	7e1259f641	app/frontend/src/components/CalculateValueDialog.jsx:53	value wizard split into pages, one per kind, with story and accept
+REQ-545	CODED	3b3fba43b0	app/frontend/src/pages/ImplementPage.jsx:100	HEADER_ACTIONS is one left-aligned row under the name
+REQ-546	CODED	eb323bdcca	app/frontend/src/components/PermissionRequired.jsx:156	request box is scrollable (max-h); merge-under-parent grouping not individually verified
+REQ-547	OPEN	-	app/backend/lib/valueEstimate.js	no source line found that measures samples directly with the signed-in token; locate or build it and add a fail-first test (not built, out of time)
+REQ-548	BLOCKED-RUN	-	app/frontend/src/index.css:144	live check of the dark theme (Omnigent look) on an installed build; .dark block is here but only the original commit was found by blame
+REQ-549	CODED	36b7a28c68	app/frontend/src/lib/docgen/docxDoc.js:208	generated doc carries Sponsor, Beneficiary and use-case facts
+REQ-550	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:53	signed-in walk of the value dialog at 1440x900 and 1280x800 to prove no empty void; no source line tied to the void fix was found
+REQ-553	CODED	41b60dbc6e	app/frontend/src/components/Header.jsx:100	header shows the AI call status via useAiStatus
