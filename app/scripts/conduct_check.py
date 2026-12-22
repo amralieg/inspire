@@ -96,6 +96,15 @@ def go_orders(d):
         out.append("ETA claimed with %d of 4 features on dev" % d.get("features_on_dev", 0))
     return out
 
+@rule("walk_report")
+def walk_report(d):
+    out = []
+    for step, views in sorted(d["steps"].items()):
+        for view in ("desktop", "laptop"):
+            if views.get(view) != "PASS":
+                out.append("%s %s %s" % (step, view, views.get(view, "NOT_RUN")))
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
