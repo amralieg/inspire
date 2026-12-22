@@ -86,6 +86,16 @@ def walk_followups(d):
     return ["%s %s needs a %s follow-up" % (r["id"], r["state"], need[r["state"]]) for r in d["runs"]
             if r["state"] in need and d["followups"].get(r["id"]) != need[r["state"]]]
 
+@rule("go_orders")
+def go_orders(d):
+    out = ["%s not done within %d min of GO" % (o["action"], d.get("window", 5)) for o in d["orders"]
+           if o.get("done_at") is None or o["done_at"] - d["go_at"] > d.get("window", 5)]
+    if d.get("slots_filled", 0) < d.get("slots_needed", 4):
+        out.append("%d of %d slots filled" % (d.get("slots_filled", 0), d.get("slots_needed", 4)))
+    if d.get("eta_claimed") and d.get("features_on_dev", 0) < 4:
+        out.append("ETA claimed with %d of 4 features on dev" % d.get("features_on_dev", 0))
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
