@@ -90,3 +90,9 @@ REQ-1076	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1395	Governor str
 REQ-1089	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:1458	Governor merge-deadline directive, no code; governor must rule OUT or SUPERSEDED
 REQ-1112	CODED	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Table profiling runs deep_scan_concurrency at a time, not serially
 REQ-1120	BLOCKED-RUN	dbfb22fa8	app/agent/agent/inspire_lib.py:39926	Status note, code is REQ-1112; no code change can measure time-to-first-use-case, a live run must
+REQ-0898	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1220	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
+REQ-0899	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1221	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
+REQ-0900	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1222	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
+REQ-0904	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1226	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
+REQ-0905	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1227	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
+REQ-0906	BLOCKED-AMR	2cc83c01e	app/docs/requirements/ledger.md:1228	Coordinator heartbeat note, no repo code; Amr rules OUT or moves to heartbeat repo; no amr-asks item
