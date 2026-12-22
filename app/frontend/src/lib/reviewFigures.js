@@ -86,9 +86,10 @@ export function runAverageScore(overview, useCases) {
 
 // REQ-575: what a search finds in a run: its name, and the titles of its use cases that contain the words typed.
 export function runSearchHit(name, titles, query) {
-  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const plain = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+  const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return { match: true, titles: [] };
-  const has = (text, ...w) => w.every((word) => String(text).toLowerCase().includes(word));
+  const has = (text, ...w) => w.every((word) => plain(text).includes(word));
   const found = [...new Set(titles || [])].filter((title) => has(title, ...words));
   return { match: has(name, ...words) || found.length > 0, titles: found };
 }
