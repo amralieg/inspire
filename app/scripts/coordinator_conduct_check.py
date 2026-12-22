@@ -23,6 +23,13 @@ def unacted_sweep(items):
     return [i.get("id", "?") for i in items if i.get("paused") or (str(i.get("state", "")).upper() in ("DONE", "BLOCKED", "STALLED") and not i.get("action"))]
 
 
+def live_shortfall(text, target):
+    m = re.search(r"\bLIVE (\d+)/(\d+)\b", text)
+    if not m or int(m.group(2)) != target:
+        return target
+    return max(0, target - int(m.group(1)))
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "sweep":
         bad = unacted_sweep(json.load(open(argv[1])))
@@ -40,7 +47,13 @@ def main(argv):
         bad = merge_claims_without_sha(open(argv[1]).read().splitlines())
         print("\n".join(bad))
         return 1 if bad else 0
-    print("usage: coordinator_conduct_check.py merges FILE | beats FILE NOW MAXMIN | sweep FILE")
+    if len(argv) == 3 and argv[0] == "live":
+        short = live_shortfall(open(argv[1]).read(), int(argv[2]))
+        if short:
+            print(f"live short by {short}")
+        return 1 if short else 0
+
+    print("usage: coordinator_conduct_check.py merges FILE | beats FILE NOW MAXMIN | sweep FILE | live FILE TARGET")
     return 2
 
 

@@ -42,3 +42,15 @@ def test_a_sweep_must_act_on_every_done_blocked_or_stalled_builder_and_never_pau
     assert cc.main(["sweep", str(f)]) == 1
     f.write_text(json.dumps(items[:1] + items[3:4]))
     assert cc.main(["sweep", str(f)]) == 0
+
+
+def test_a_refill_reply_must_say_live_n_of_target_and_reach_the_target(tmp_path):
+    assert cc.live_shortfall("refilled. LIVE 14/14", 14) == 0
+    assert cc.live_shortfall("LIVE 11/14 after refill", 14) == 3
+    assert cc.live_shortfall("refilled to full", 14) == 14
+    assert cc.live_shortfall("LIVE 10/10", 14) == 14
+    f = tmp_path / "reply.txt"
+    f.write_text("LIVE 11/14")
+    assert cc.main(["live", str(f), "14"]) == 1
+    f.write_text("LIVE 14/14")
+    assert cc.main(["live", str(f), "14"]) == 0
