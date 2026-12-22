@@ -1,0 +1,24 @@
+REQ-335	CODED	16a55b910	app/scripts/ledger_publish.py:50	customer-name pattern is read from the private names file, never held in the repo; publisher refuses without it
+REQ-336	CODED	b1647cc94	app/scripts/ledger_publish.py:172	history_leaks scans commit messages and every added line of pushed history for customer names; guard test ledger_leak_gate_test.py:211
+REQ-1284	CODED	e21f599ea	app/frontend/src/components/startWizard/CatalogGrid.jsx:26	a table the person cannot read is never Accessible or tickable in the Data step grid
+REQ-037	CODED	d21cbbed3	app/frontend/src/pages/ImplementWizard.jsx:1152	appBlocked from app_unreadable refuses the build and shows the access action; line 1011 stops a refused count from blocking Next
+REQ-039	CODED	87546a08c	app/agent/agent/dbx_inspire_ai_agent.ipynb:70461	new App principal read grants are checked before deploy and an unread source raises ImplementBlocked so no 502 App ships; live redeploy check remains
+REQ-043	CODED	df7e09187	app/agent/agent/dbx_inspire_ai_agent.ipynb:62817	each use case build requests the pinned sqlglot before parsing any SQL; pin in INSPIRE_ASSET_WHEELS matches requirements.txt; Ask Genie reason rule in shell_core.genie_problems
+REQ-046	CODED	4c1b652f5	app/agent/agent/dbx_inspire_ai_agent.ipynb:23946	a build with unmet asks publishes and lists them as "published with N unmet ask" instead of holding
+REQ-048	CODED	43462743e	app/agent/agent/dbx_inspire_ai_agent.ipynb:16746	inspire_run_use_case stops a use case past its budget with a reason; line 15153 drops the global sort when the sample covers the table
+REQ-062	CODED	232c7772a	app/agent/agent/inspire_lib.py:70141	look-only rebuild keeps held settings (decisions option) and the held decision page; pin c47pin_req062_rebuild_decisions_test.py
+REQ-071	CODED	202b7719d	.github/workflows/ci.yml:236	CI leak step decodes the LEAK_SCAN_PY secret and scans; fails with an error when the secret is missing (line 231); test leak_scan_ci_test.py
+REQ-097	CODED	a1a1cc10f	app/agent/agent/inspire_lib.py:38441	the Discover run grants the App CAN_MANAGE on its run folder so the strategy document saves without the user opening the folder
+REQ-118	CODED	6bccea573	app/agent/agent/dbx_inspire_ai_agent.ipynb:41859	_key_measure_swap swaps a zero-row key measure for the nearest value with rows, or marks the KPI unmeasurable, never zero
+REQ-209	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:611	D-NOAGENT (Amr 2026-11-16) froze Agentic App work and hid the Agent link; Amr must lift the freeze before the ask can be built
+D-AGENT	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:611	Same D-NOAGENT freeze; Amr must decide whether the Agent track resumes
+REQ-245	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71592	_implement_app_audience_after_share applies the audience after the App is shared
+REQ-299	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:36721	apply_customer_goal_name carries the customer goal name into the use-case naming
+REQ-300	CODED	0e0e70ed5	app/frontend/src/components/PermissionRequired.jsx:14	ADVANCED_LINE shows the SQL grant text in the advanced section of the Permission Required dialog
+REQ-301	CODED	e80ada8d6	app/backend/lib/inspireImplement.js:3555	Implement path checks source access and raises the permission-required response
+REQ-306	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:6580	plain_unit and impact_of give plain-language units and impact in the shell SQL
+REQ-310	BLOCKED-RUN	0e0e70ed5	app/frontend/src/components/PermissionRequired.jsx:14	Needs a signed-in live walk where a use case cannot load data and the Permission Required dialog appears on a scratch App
+REQ-311	CODED	c9198e1b7	app/backend/lib/accessRequest.js:116	checkAccessRequest invokes Databricks Request for Access as the signed-in person
+REQ-313	BLOCKED-AMR	11efd99c6	app/frontend/src/components/PermissionRequired.jsx:133	Request-access button covers Inspire and build; the Agentic App clause is parked by D-NOAGENT, Amr must say if it stays out of scope
+REQ-339	CODED	be2bfcce1	app/installer/inspire_setup.py:283	assets_build_id gives each build its own assets folder
+REQ-340	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:51	inspire_usecase_name_tag builds the use-case name tag
