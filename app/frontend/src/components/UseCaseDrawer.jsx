@@ -7,14 +7,14 @@ import { FeedbackChip, StrategyChip } from './UseCaseStrategyDetail';
 import { bestOfBestLabel } from '../lib/v130UseCase';
 import QualityBarChip, { QualityBarReason } from './QualityBarChip';
 import { PlainMessage } from './TechnicalDetails';
-import { priorityPillClass, subtitleOfUseCase } from '../lib/useCaseFields';
+import { priorityPillClass, subtitleOfUseCase, scoreTileTone, SCORE_TILE_CLASS } from '../lib/useCaseFields';
 
 const typingTarget = (el) => !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
 function ScoreTile({ label, value, hint }) {
   const shown = typeof value === 'number' && Number.isFinite(value) ? value.toFixed(1) : value || 'n/a';
   return (
-    <div className="rounded-lg border border-border bg-bg px-3 py-2 min-w-0" title={hint || label}>
+    <div className={`rounded-lg border ${SCORE_TILE_CLASS[scoreTileTone(label, value)]} bg-bg px-3 py-2 min-w-0`} title={hint || label}>
       <div className="text-caption font-bold uppercase tracking-[0.16em] text-text-tertiary truncate">{label}</div>
       <div className="mt-1 text-lg font-bold tabular-nums text-text-primary truncate">{shown}</div>
     </div>

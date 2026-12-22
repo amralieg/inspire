@@ -413,3 +413,6 @@ export function cardTitlesOfUseCase(uc, index = 0) {
   const title = nameOfUseCase(uc) || `Use Case ${index + 1}`;
   return { title, subtitle: subtitleOfUseCase(uc, title) };
 }
+
+export const SCORE_TILE_CLASS = { plain: 'border-border', alert: 'border-transparent ring-2 ring-inset ring-danger' };
+export const scoreTileTone = (label, value) => (label === 'Value' && typeof value === 'number' && value > 0 ? 'alert' : 'plain');
