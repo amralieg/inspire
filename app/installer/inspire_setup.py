@@ -1800,9 +1800,10 @@ def _grant_account_users(ctx):
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
     grants = [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`",
               f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO `{NEW_APPS_ACCOUNT_USERS}`"]
-    others = _read_catalogs(ctx)
+    others = list(dict.fromkeys(ctx.get("DATA_CATALOGS") or []))
     # catalog-level USE SCHEMA inherits to every schema of the catalog and opens no data; SELECT is never granted to account users
-    grants += [f"GRANT {p} ON CATALOG `{cat}` TO `{NEW_APPS_ACCOUNT_USERS}`" for cat in others for p in ("USE CATALOG", "USE SCHEMA")]
+    grants += [f"GRANT {p} ON CATALOG `{cat}` TO `{NEW_APPS_ACCOUNT_USERS}`" for cat in others for p in ("USE CATALOG", "USE SCHEMA")
+               if not (cat == catalog and p == "USE CATALOG")]
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], grants)
     print(f"  Account users get USE SCHEMA on `{catalog}`.`{schema}` and USE CATALOG and USE SCHEMA on {_plural(len(others), 'data catalog')}, "
           f"which opens no data by itself: {len(grants) - len(failed):,} of {len(grants):,} ran {'✅' if not failed else '⚠️'}")
