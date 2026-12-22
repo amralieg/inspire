@@ -200,7 +200,13 @@ def beat_has_milestones(beat):
 def handover_next(h):
     if not h.get("rolled"):
         return "rollover" if handoff_now(h.get("compactions")) else None
-    return "wait for RECEIVED"
+    if not h.get("received"):
+        return "wait for RECEIVED"
+    if not h.get("go_sent"):
+        return "send GO"
+    if not h.get("old_cron_deleted"):
+        return "delete old cron"
+    return "wait for GO ACK"
 
 
 def report(data, now):
