@@ -117,3 +117,7 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0993_exactly_one_sweep_per_tick(self):
         self.assertTrue(any("REQ-0993" in v for v in violations({"sweeps_this_tick": 2})))
         self.assertEqual(violations({"sweeps_this_tick": 1}), [])
+
+    def test_req0994_granted_ask_is_marked_done(self):
+        self.assertTrue(any("REQ-0994" in v for v in violations({"amr_asks": [{"n": 1, "granted": True}]})))
+        self.assertEqual(violations({"amr_asks": [{"n": 1, "granted": True, "marked_done": True}]}), [])

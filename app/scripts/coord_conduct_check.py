@@ -74,6 +74,9 @@ def violations(state):
             out.append(f"REQ-0992 {len(live)} builders live, above the cap of {state['max_builders']}")
     if "sweeps_this_tick" in state and state["sweeps_this_tick"] != 1:
         out.append(f"REQ-0993 {state['sweeps_this_tick']} sweeps ran this tick; exactly one is allowed")
+    for a in state.get("amr_asks", []):
+        if a.get("granted") and not a.get("marked_done"):
+            out.append(f"REQ-0994 amr-asks ask {a.get('n')} is granted but not marked done")
     return out
 
 
