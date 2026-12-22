@@ -357,6 +357,21 @@ def superseded_reopened(events, _):
 CHECKS["superseded_reopened"] = superseded_reopened
 
 
+def walk_scope_breached(events, _):
+    out = [f"{x['t']}: walk {x.get('id')} issued a grant" for x in events if x.get("kind") == "walk_grant"]
+    running = set()
+    for x in sorted((x for x in events if x.get("kind") in ("discover", "discover_done")), key=lambda x: when(x["t"])):
+        if x["kind"] == "discover_done":
+            running.discard(x["id"])
+        else:
+            if x.get("scope") == "whole_schema" and running:
+                out.append(f"{x['id']}: whole-schema Discover started while {sorted(running)[0]} runs")
+            running.add(x["id"])
+    return out
+
+CHECKS["walk_scope_breached"] = walk_scope_breached
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

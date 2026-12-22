@@ -322,6 +322,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-15T10:15Z', "kind": 'superseded', "id": 'REQ-021', "by": 'REQ-119'}, {"t": '2026-11-15T10:30Z', "kind": 'build', "id": 'REQ-119'}]
         self.assertEqual(C.violations(events, superseded_reopened=True), [])
 
+    def test_must_fail_D_WALK(self):
+        events = [{"t": '2026-11-14T07:00Z', "kind": 'discover', "id": 'd1'}, {"t": '2026-11-14T07:01Z', "kind": 'discover', "id": 'd2', "scope": 'whole_schema'}, {"t": '2026-11-14T07:02Z', "kind": 'walk_grant', "id": 'walk42'}]
+        self.assertEqual(C.violations(events, walk_scope_breached=True), ["2026-11-14T07:02Z: walk walk42 issued a grant", "d2: whole-schema Discover started while d1 runs"])
+
+    def test_must_keep_D_WALK(self):
+        events = [{"t": '2026-11-14T07:00Z', "kind": 'discover', "id": 'd1'}, {"t": '2026-11-14T07:01Z', "kind": 'discover_done', "id": 'd1'}, {"t": '2026-11-14T07:02Z', "kind": 'discover', "id": 'd2', "scope": 'whole_schema'}]
+        self.assertEqual(C.violations(events, walk_scope_breached=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
