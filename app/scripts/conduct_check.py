@@ -1,8 +1,23 @@
 import argparse
 import json
+import re
 import sys
 
 BEAT_CHECKS = []
+LEDGER_CHECKS = []
+ROW_ID = re.compile(r"^(?:REQ|D)-[\w-]+$")
+
+
+def ledger_check(fn):
+    LEDGER_CHECKS.append(fn)
+    return fn
+
+
+def ledger_rows(lines):
+    for number, line in enumerate(lines, 1):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 7 and ROW_ID.match(cells[0]):
+            yield number, cells
 
 
 def beat_check(fn):
@@ -84,22 +99,40 @@ def predecessor_kept(beat):
     return [f"rolled-over predecessor {s.get('id')} was closed" for s in beat.get("sessions") or [] if isinstance(s, dict) and s.get("rolled_over") and s.get("closed")]
 
 
+@ledger_check
+def stale_building(cells):
+    if cells[3] == "BUILDING" and (not cells[4] or re.search(r"\b(?:gone|closed)\b", cells[4], re.I)):
+        return ["BUILDING with no live lane; re-triage it"]
+    return []
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
 
+def ledger_problems(lines):
+    return [(number, f"{cells[0]}: {p}") for number, cells in ledger_rows(lines) for fn in LEDGER_CHECKS for p in fn(cells)]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("beats")
+    parser.add_argument("beats", nargs="?")
+    parser.add_argument("--ledger")
     args = parser.parse_args(argv)
     bad = 0
-    with open(args.beats, encoding="utf-8") as handle:
-        for number, line in enumerate(handle, 1):
-            if not line.strip():
-                continue
-            for problem in beat_problems(json.loads(line)):
+    if args.beats:
+        with open(args.beats, encoding="utf-8") as handle:
+            for number, line in enumerate(handle, 1):
+                if not line.strip():
+                    continue
+                for problem in beat_problems(json.loads(line)):
+                    bad += 1
+                    print(f"{args.beats}:{number}: {problem}")
+    if args.ledger:
+        with open(args.ledger, encoding="utf-8") as handle:
+            for number, problem in ledger_problems(handle.read().splitlines()):
                 bad += 1
-                print(f"{args.beats}:{number}: {problem}")
+                print(f"{args.ledger}:{number}: {problem}")
     return 1 if bad else 0
 
 
