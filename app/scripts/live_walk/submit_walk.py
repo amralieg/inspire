@@ -1,7 +1,10 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from job_retry_guard import no_platform_retries
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 
@@ -37,7 +40,7 @@ def job_spec(name, ws, app, script, extra, classic=None):
     else:
         task["environment_key"] = "e"
         spec["environments"] = [{"environment_key": "e", "spec": {"client": "4"}}]
-    return spec
+    return no_platform_retries(spec)
 
 
 def grant_body(app_sp):

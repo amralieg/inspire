@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
+from job_retry_guard import no_platform_retries  # noqa: E402
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import NODE_BUNDLE, PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
@@ -95,7 +96,7 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
     else:
         task["environment_key"] = "ci"
         payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": list(PIP_DEPS)}}]
-    return payload
+    return no_platform_retries(payload)
 
 
 def check_payload(p, classic=False):
