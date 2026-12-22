@@ -1,4 +1,5 @@
 import base64
+import builtins
 import contextlib
 import inspect
 import io
@@ -6,6 +7,7 @@ import json
 import os
 import pathlib
 import shutil
+import sys
 import tarfile
 import tempfile
 import time
@@ -2028,6 +2030,30 @@ class GenieCodeInstallCheckTest(unittest.TestCase):
         # must-keep: whichever requests is loaded, the setup module's error classes include the ones the tests raise
         for name in ("HTTPError", "ConnectTimeout"):
             self.assertTrue(hasattr(setup.requests.exceptions, name), name)
+
+    def test_req1114_the_requests_stand_in_has_every_verb_and_load_setup_uses_it_without_requests(self):
+        stub = support.requests_stub()
+        for verb in ("get", "post", "put", "patch", "delete"):
+            with self.assertRaises(stub.exceptions.ConnectionError, msg=verb):
+                getattr(stub, verb)("http://x")
+        self.assertEqual(stub.models.Response().status_code, None)
+        saved = {k: sys.modules.pop(k) for k in [k for k in sys.modules if k == "requests" or k.startswith("requests.")]}
+        real_import = builtins.__import__
+        def deny(name, globals=None, *a, **k):
+            if name == "requests" and (globals or {}).get("__name__") == "support":
+                raise ImportError(name)
+            return real_import(name, globals, *a, **k)
+        builtins.__import__ = deny
+        try:
+            loaded = support.load_setup()
+        finally:
+            builtins.__import__ = real_import
+            sys.modules.pop("requests", None)
+            sys.modules.update(saved)
+        for verb in ("get", "post", "put", "patch", "delete"):
+            with self.assertRaises(loaded.requests.exceptions.ConnectionError, msg=verb):
+                getattr(loaded.requests, verb)("http://x")
+        self.assertTrue(issubclass(loaded.requests.exceptions.ConnectTimeout, loaded.requests.exceptions.ConnectionError))
 
     def test_a_notebook_without_the_constants_is_reported_not_raised(self):
         api, calls = self.gateway()
