@@ -44,3 +44,11 @@ REQ-549	CODED	f9f42c6cf24a58be814156ccd43da322d83f6108	app/frontend/src/lib/docg
 REQ-555	CODED	d8d067a1254039b2b6c4efea04600da147cfa627	app/frontend/src/lib/docgen/docOptions.js:54	pre-existing, no new commit: Excel column groups; ID link in xlsxDoc.js:19
 REQ-556	CODED	74782a0314d03f6b2d8a25e82b96e5ab1c65a20f	app/installer/inspire_setup.py:2711	pre-existing, no new commit: installer grants users CAN_USE only; test pins it
 REQ-558	CODED	4eaaa10fa985912e261920ff0ca31fe43e49066e	app/backend/implementRoutes.js:3139	pre-existing, no new commit: no date column scales by given or assumed period
+REQ-1385	CODED	80f4cf8b7ebc73de8582eacac57057075741a2c3	app/scripts/relay_check.py:82	relay_check rule req1385 flags the conduct report; fail-first test
+REQ-1389	CODED	c5323f989335a040455bca2ee72da1ea21ba10f1	app/scripts/relay_check.py:86	relay_check rule req1389 flags the conduct report; fail-first test
+REQ-1392	CODED	958e353196fb040fd1dfb07b15416450d6759a12	app/scripts/relay_check.py:90	relay_check rule req1392 flags the conduct report; fail-first test
+REQ-1395	CODED	c2a23de897852fd83e5e00e20a04993408547cb7	app/scripts/relay_check.py:94	relay_check rule req1395 flags the conduct report; fail-first test
+REQ-1397	CODED	277cfe9b5ceaccb94fbcaf5ed17bf677aa5d8c41	app/scripts/relay_check.py:99	relay_check rule req1397 flags the conduct report; fail-first test
+REQ-1399	CODED	c2dcfe37c95dde9db2e790bdffeca517c2be252e	app/scripts/relay_check.py:103	relay_check rule req1399 flags the conduct report; fail-first test
+REQ-1400	CODED	392f687f3fc05b623702796bf4478178c9fd7375	app/scripts/relay_check.py:107	relay_check rule req1400 flags the conduct report; fail-first test
+REQ-1403	CODED	a2d86fcde405712501ea111e68e6d8a98a18b685	app/scripts/relay_check.py:111	relay_check rule req1403 flags the conduct report; fail-first test
