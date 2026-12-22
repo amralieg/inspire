@@ -17,3 +17,9 @@ test('a group is never written as "<group> opens" (must-exclude)', () => {
   assert.doesNotMatch(I.opensAppSentence('admins', 'riverside-assets'), /^admins opens/);
   assert.doesNotMatch(I.opensAppSentence('data-eng', ''), /^data-eng opens/);
 });
+
+test('REQ-296: no principal never reads as "People in  open" (must-fail before)', () => {
+  assert.equal(I.opensAppSentence('', 'riverside-assets'),
+    'People who open the App riverside-assets read its data with their own access, so they need these grants.');
+  assert.doesNotMatch(I.opensAppSentence('  '), /People in\s+open/);
+});

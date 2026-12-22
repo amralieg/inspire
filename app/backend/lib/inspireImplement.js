@@ -4184,6 +4184,7 @@ function implementJobName(useCaseId, useCaseName, specVersion) {
 function opensAppSentence(principal, appName = '') {
   const p = str(principal).trim();
   const app = appName ? ` ${appName}` : '';
+  if (!p) return `People who open the App${app} read its data with their own access, so they need these grants.`;
   return /@/.test(p)
     ? `${p} opens the App${app} and reads its data with their own access, so they need these grants.`
     : `People in ${p} open the App${app} and read its data with their own access, so they need these grants.`;
