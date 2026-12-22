@@ -45,6 +45,8 @@ const toTen = (x) => Math.min(10, Math.max(0, x));
 
 export function inspireScoreFromUc(uc) {
   if (!uc || typeof uc !== 'object') return null;
+  const matched = scoreOf(uc, 'inspire_match_score');
+  if (matched != null) return matched;
   const stored = scoreOf(uc, 'inspire_score', 'Inspire Score');
   if (stored != null) return stored;
   const quality = scoreOf(uc, 'quality_score', 'Quality Score');
