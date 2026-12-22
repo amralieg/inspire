@@ -76,3 +76,21 @@ REQ-0807	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask)
 REQ-0813	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
 REQ-0814	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
 REQ-0816	BLOCKED-AMR	0	-	Owner decision: mark OUT (status relay, no product ask); amr-asks item 2
+
+for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
+
+for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
+
+for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
+
+for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
+
+for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
+
+for r in REQ-1046 REQ-1048 REQ-1049 REQ-1050 REQ-1051 REQ-1055
+REQ-1046	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
+REQ-1048	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
+REQ-1049	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
+REQ-1050	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
+REQ-1051	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
+REQ-1055	BLOCKED-AMR	0	-	Owner decision: mark OUT (governor directive or sweep log, no product ask); amr-asks item 2
