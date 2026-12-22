@@ -12706,6 +12706,19 @@ IMPLEMENT_RESULT_HISTORY_SOURCE = ""
 IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
 
+def implement_unbound_names(source) -> list:
+    import builtins, symtable
+    top = symtable.symtable(source, "inlined", "exec")
+    defined = {sym.get_name() for sym in top.get_symbols() if sym.is_assigned() or sym.is_imported() or sym.is_namespace()}
+    used = set()
+
+    def walk(table):
+        used.update(sym.get_name() for sym in table.get_symbols() if sym.is_global() or (table.get_type() == "module" and sym.is_referenced()))
+        for child in table.get_children():
+            walk(child)
+    walk(top)
+    return sorted(used - defined - set(dir(builtins)))
+
 # Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of result_history).
 MATCH_INPUT_TABLE = "__inspire_match_input"
 MATCH_TABLE = "__inspire_match"
@@ -61175,12 +61188,16 @@ class JobLauncher:
                   if (spec.get("grouping") or {}).get("applies") else {}),
                **({"target_kpi": implement_run_kpi(spec["target_kpi"])} if spec.get("target_kpi") else {})}
         facts = implement_app_shell_payload(inspire_notebook_asset("app_shell"))["files"]["shell_facts.py"]
+        history = (IMPLEMENT_RESULT_HISTORY_SOURCE.strip()
+                   + f"\nINSPIRE_TECHNIQUE_RECORDS = {pprint.pformat(_inspire_kinds()['technique_records'], width=120)}"
+                   + f"\nINSPIRE_THRESHOLD_LABELS = {pprint.pformat(INSPIRE_THRESHOLD_LABELS, width=120)}")
+        agent_only = implement_unbound_names("\n".join([REDACT_SOURCE, implement_shell_facts_snippet(facts), history]))
+        if agent_only:
+            raise ValueError(f"The run-start code inlined into a generated notebook reads names only the agent defines: {', '.join(agent_only)}")
         return (GENIE_RUN_CONTROLS_TEMPLATE.replace("@@REDACT@@", REDACT_SOURCE.strip())
                 .replace("@@JOB_LAUNCHER@@", self._JOB_LAUNCHER_CLASS_SOURCE.strip())
                 .replace("@@SHELL_FACTS@@", implement_shell_facts_snippet(facts))
-                .replace("@@RESULT_HISTORY@@", IMPLEMENT_RESULT_HISTORY_SOURCE.strip()
-                         + f"\nINSPIRE_TECHNIQUE_RECORDS = {pprint.pformat(_inspire_kinds()['technique_records'], width=120)}"
-                         + f"\nINSPIRE_THRESHOLD_LABELS = {pprint.pformat(INSPIRE_THRESHOLD_LABELS, width=120)}")
+                .replace("@@RESULT_HISTORY@@", history)
                 .replace("@@RUN@@", pprint.pformat(run, width=120, sort_dicts=False)))
 
     def _assemble_genie_code_notebook(self, use_case: dict, translations: dict):
