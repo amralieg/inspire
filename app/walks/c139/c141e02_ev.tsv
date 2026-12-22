@@ -80,3 +80,5 @@ D-AGENT	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:474	Amr froze Agen
 REQ-303	BLOCKED-AMR	3f70df37a	app/docs/requirements/ledger.md:595	Amr must choose: narrow 768px Start column, or the REQ-520 Caps everywhere 1440px cap he later chose
 D-SL-9A	CODED	d64db22f2	app/backend/lib/sourceAccess.js:170	Full grant set listed when the App access check cannot run; else only missing
 D-SL-10B	BLOCKED-RUN	45f8052bc	app/backend/lib/sourceAccess.js:86	App-identity reads merged (f47ddc07a); only a live Discover, build and list walk as the App SP remains
+REQ-502	CODED	71dab15a4	app/installer/inspire_setup.py:2277	Installer PATCHes the App ACL giving users group CAN_USE; test_app_users_access covers it
+REQ-503	CODED	9b48246e1	app/frontend/src/lib/docgen/docOptions.js:78	Generate docs wizard pages: documents, layout, style, Excel columns, review
