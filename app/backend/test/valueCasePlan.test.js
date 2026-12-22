@@ -257,3 +257,12 @@ test('a model filter that compares with the word null means is_not_null (!=) or 
   const sql = VCP.groupedSql({ statement: (_s, fn) => fn({}), previewFrom: (t) => t }, [], planWith('=', 'null'), 'c.s.t', 'event_date');
   assert.ok(!/'null'/i.test(JSON.stringify(sql)), 'no null word is bound as a value');
 });
+
+test('REQ-473: the saved value is over all records; a group left out by an older save no longer lowers it', () => {
+  const { shape2Yearly } = require('../lib/valueShape2');
+  const all = shape2Yearly(PLAN, ANSWERS);
+  const old = shape2Yearly(PLAN, withAnswers({ excluded_groups: ['south'] }));
+  assert.equal(all.total.amount, 35000);
+  assert.equal(old.total.amount, 35000);
+  assert.deepEqual([old.groups.covered, old.groups.of], [2, 2]);
+});

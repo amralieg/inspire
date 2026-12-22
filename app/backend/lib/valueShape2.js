@@ -4,7 +4,9 @@ const { projectionOf } = require('./valueProjection');
 const { badRequest } = require('./inspireImplement');
 
 const shape2Yearly = (plan, answers) => {
-  const got = VCP.yearlyOf(plan && typeof plan === 'object' ? plan : {}, answers && typeof answers === 'object' ? answers : {});
+  const over = (a) => (a && typeof a === 'object' ? { ...a, excluded_groups: [] } : {});
+  answers = over(answers);
+  const got = VCP.yearlyOf(plan && typeof plan === 'object' ? plan : {}, answers);
   if (got.errors) throw Object.assign(badRequest(Object.values(got.errors)[0]), { errorMap: got.errors });
   // REQ-507 L2: likely is the server total; low/high re-run the same maths with every ticked factor at its own min/max (pct is clamped to the bounds).
   const given = answers && typeof answers === 'object' ? answers : {};
