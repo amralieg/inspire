@@ -5975,7 +5975,8 @@ def ensure_name_lengths(use_cases, reask=None) -> dict:
         if " ".join(str(uc.get("user_use_case_name") or "").split()):
             stats["kept_user_named"] += 1
             continue
-        if len(data_filter_base_name(uc).split()) > USE_CASE_NAME_MAX_WORDS:
+        base_words = len(data_filter_base_name(uc).split())
+        if base_words > USE_CASE_NAME_MAX_WORDS or 0 < base_words < USE_CASE_NAME_MIN_WORDS:
             long_ucs.append(uc)
     stats["long"] = len(long_ucs)
     if long_ucs and reask is not None:
