@@ -276,3 +276,9 @@ def free_slot_violations(slots, highs):
     free = sum(max(s["cap"] - s["running"], 0) for s in slots.values())
     waiting = [h["id"] for h in highs if not h.get("assigned")]
     return [f"{free} slot(s) free and High {h} has no builder" for h in waiting[:free]]
+
+
+def independent_work_violations(rows, open_question, builders):
+    busy = {b.get("row") for b in builders if b.get("state") == "running"}
+    return [f"{r['id']}: does not depend on {open_question} and has no running builder" for r in rows
+            if r.get("state") in OPEN_STATES and open_question not in r.get("depends_on", []) and r["id"] not in busy]
