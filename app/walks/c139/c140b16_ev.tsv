@@ -163,15 +163,15 @@ REQ-053	CODED	28f80228ae54f3456a564e762f9da1eba595ceeb	app/agent/agent/app_shell
 REQ-054	CODED	9e6dd47d93aeb43a5b684a456a9ad00e3f36acc3	app/agent/agent/app_shell/web/src/saving.jsx:34	disabled Save always shows a reason
 REQ-058	CODED	235e29f3dc1a4c07ca02b19341c4d523f84b001d	app/agent/agent/app_shell/server/shell_core.py:2218	overdue items sorted due-first regardless of row order
 REQ-059	CODED	18905022997a91ea5efb669723d586ba45e4db5d	app/agent/agent/app_shell/web/src/format.js:255	discovery mode name stripped from labels, gate covers server
-REQ-141	CODED	1a6a6e12f1a7a674663ec73f824011eb5d49265a	app/frontend/src/components/MoneyRuleEditor.jsx:191	Value-at-stake wizard: periods, status, currency pickers with defaults
+REQ-141	CODED	49bcd1599575238703b7386663ffbf43b5d84e54	app/frontend/src/components/MoneyRuleEditor.jsx:230	Wizard placeholder from shared money defaults, tested by calling them
 REQ-149	CODED	acc4381255397322a8be8a5bea40403120c589dd	app/agent/agent/inspire_lib.py:29247	Lakebase precheck routes permission issue to dialog with SQL
 REQ-151	CODED	62a4e2528c607b1d90821a27f63c4e0431d7228a	app/scripts/release_flag_check.py:9	Check flags rc not marked pre-release or marked latest
-REQ-1543	CODED	714c6b914d1baaea928dfc3d9ec75330aa6c35ac	app/frontend/src/pages/MonitorPage.jsx:482	Run name shown as monitor page title
-REQ-1544	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/components/GenerateDocsPanel.jsx:29	Panel titled Strategy Docs
-REQ-1546	CODED	714c6b914d1baaea928dfc3d9ec75330aa6c35ac	app/frontend/src/components/monitor/MonitorHero.jsx:20	More menu replaced by buttons
+REQ-1543	CODED	5cc6394d224d8a07b2d59b735a328578a2a96b63	app/frontend/src/lib/runTitle.js:2	Run name heading helper called by monitor page
+REQ-1544	CODED	3d635d095dff93e9cab3239cf3df7fa38a88c81d	app/frontend/src/components/GenerateDocsPanel.jsx:30	Strategy Docs constant used by dialog and panel
+REQ-1546	CODED	7884823990a6cfedc3a9f739464747176afcc68e	app/frontend/src/lib/runTitle.js:4	Monitor buttons built by helper the page calls
 REQ-1547	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_lib.py:42110	Strict dedupe applies above 100 use cases
 REQ-1548	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_lib.py:43594	Strict score cut applies above 100 use cases
 REQ-1549	CODED	3ac03e2c08b82110adec1228ea54bf483ff0f550	app/agent/agent/inspire_lib.py:39653	Strict filters apply above 100 use cases
-REQ-1550	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/pages/ResultsPage.jsx:1719	Results tabs placed in run header
-REQ-1551	CODED	fd386302c2f562926eaa2a8538526a23a48c9766	app/frontend/src/lib/resultsView.js:5	New Value Map tab added
-REQ-171	CODED	4c02f88a10e7ce27bc257787c836fdd210c4d9b1	app/agent/agent/inspire_lib.py:54630	Filter columns appear in Excel and use case page
+REQ-1550	CODED	ffc9ca1429a99219498e61c9802d0de6ced0f576	app/frontend/src/lib/resultsView.js:28	Header tabs decided by helper the results page calls
+REQ-1551	CODED	e88fb4d9e93040ecb83cf597d932e899026c3ed4	app/frontend/src/lib/resultsView.js:29	Value Map view check called by results page
+REQ-171	CODED	60452e087e491f2b23a5cf8078dc749d854dd02e	app/frontend/src/components/UseCaseDetailBody.jsx:124	Page rows and Excel columns share one filters helper
