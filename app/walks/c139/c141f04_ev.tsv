@@ -1,12 +1,12 @@
-REQ-1252	CODED	043352ce8	app/scripts/coordinator_conduct_check.py:123	check flags a beat leaving fewer than 14 live builders
-REQ-1255	CODED	6e28d9da9	app/scripts/coordinator_conduct_check.py:128	check flags finished builders left unarchived after a beat
-REQ-1256	CODED	16ad7fc03	app/scripts/coordinator_conduct_check.py:133	check flags walk WAITING reports not relayed to coordinator
-REQ-1258	CODED	9b02ad584	app/scripts/coordinator_conduct_check.py:138	check flags green branch left unmerged after a beat
-REQ-1259	CODED	ac66f1b75	app/scripts/coordinator_conduct_check.py:143	check flags fewer than 14 ready briefs after a beat
-REQ-1261	CODED	eaae10dc4	app/scripts/coordinator_conduct_check.py:148	check flags exhausted briefs, open feature rows, no scout
-REQ-1270	CODED	e3e7a9a3b	app/scripts/coordinator_conduct_check.py:154	check flags a rollover with no RECEIVED reply
-REQ-1274	CODED	27b362142	app/scripts/coordinator_conduct_check.py:158	check flags briefs held on runs while below 14 builders
-REQ-1274	CODED	89487003f	app/scripts/coordinator_conduct_check.py:165	check flags WAITING report not relayed to successor coordinator
-REQ-1280	CODED	4c3740282	app/scripts/coordinator_conduct_check.py:172	check flags cron beat below 14 builders that dispatched nothing
-REQ-1282	CODED	ab6cf85e7	app/scripts/coordinator_conduct_check.py:178	check flags dev ff without CI, beat gap, unlogged 403
-REQ-1288	CODED	3501749bd	app/scripts/coordinator_conduct_check.py:193	check flags unresolved idle builders and unanswered ETA
+REQ-049	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/Feedback.jsx:100	browser pin test needs shell deps absent here; fail-first unprovable
+REQ-055	BLOCKED-RUN	-	app/agent/agent/app_shell/web/src/styles/shell.css:14	browser pin test needs shell deps absent here; fail-first unprovable
+REQ-056	CODED	742cba429	app/agent/agent/app_shell/web/src/format.js:286	sentence names never show a lettered record id
+REQ-068	CODED	54d49b7f8	app/agent/agent/app_shell/web/src/impact.js:78	Measurement gap line shows KPI name in plain words
+REQ-074	CODED	ade36f6fe	app/scripts/coordinator_conduct_check.py:203	check flags heartbeat table missing counts or ETA
+REQ-0843	CODED	98d95cac5	app/backend/server.js:2033	existing fix; test fails on parent (2029ms), passes now
+REQ-0937	CODED	e5417da41	app/scripts/coordinator_conduct_check.py:214	check flags evidence run not on serverless my-*
+REQ-0972	CODED	72c6dc6d3	app/scripts/coordinator_conduct_check.py:218	check flags catalog ask lacking name, SP id, principal check
+REQ-1011	CODED	569865b85	app/scripts/coordinator_conduct_check.py:222	check flags not-caused merge lacking dev CI run id, moved bar
+REQ-106	CODED	8ab2aa23c	app/scripts/coordinator_conduct_check.py:208	check flags idle or waiting agent while rows open
+REQ-1141	CODED	27e3d33ec	app/scripts/coordinator_conduct_check.py:232	check flags no-change report whose sha is not on dev
+REQ-1304	CODED	1a1272dc3	app/scripts/coordinator_conduct_check.py:236	check flags DONE walk report without screenshot or result
