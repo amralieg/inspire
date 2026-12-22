@@ -84,8 +84,8 @@ RULES = {
         "needs": [('both viewports', r'1440x900[^\n]*1280x800|1280x800[^\n]*1440x900'),('the cleanup', r'cleanup\s+done|D-33')],
     },
     "req1389": {
-        "trigger": r'cold load|\\d+(?:\\.\\d+)?\\s*s\\b[^\\n]*FAIL|FAIL[^\\n]*\\bms\\b',
-        "needs": [('the slow endpoints', r'\\b(?:GET|POST)\\s+\\S+'),('the profiling or fix builder dispatched', r'dispatched|\\bfix/\\w+')],
+        "trigger": r'cold load|\d+(?:\.\d+)?\s*s\b[^\n]*FAIL|FAIL[^\n]*\bms\b',
+        "needs": [('the slow endpoints', r'\b(?:GET|POST)\s+\S+'),('the profiling or fix builder dispatched', r'dispatched|\bfix/\w+')],
     },
     "req1392": {
         "trigger": r'WAITING[^\\n]*install',
