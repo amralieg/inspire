@@ -36,3 +36,10 @@ def test_req0941_sweep_gap():
     ok = line(kind="sweep", ts="2026-12-14T11:08:00Z") + line(kind="sweep", ts="2026-12-14T11:18:00Z")
     assert b.sweep_gap(bad) == ["X"]
     assert b.sweep_gap(ok) == []
+
+
+def test_req0942_sweep_number_skipped():
+    bad = line(kind="sweep", n=5) + line(kind="sweep", n=7)
+    ok = line(kind="sweep", n=5) + line(kind="sweep", n=6)
+    assert b.sweep_number_skipped(bad) == ["X"]
+    assert b.sweep_number_skipped(ok) == []

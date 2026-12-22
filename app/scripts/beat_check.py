@@ -35,11 +35,16 @@ def sweep_gap(text):
     return ["X" for a, c in zip(sw, sw[1:]) if (c - a).total_seconds() > MAX_GAP_MINUTES * 60]
 
 
+def sweep_number_skipped(text):
+    n = [b["n"] for b in beats(text) if b.get("kind") == "sweep"]
+    return ["X" for a, c in zip(n, n[1:]) if c != a + 1]
+
+
 def main(argv):
     flags = []
     if len(argv) > 1:
         text = open(argv[1]).read()
-        for check in (beat_without_sha, due_without_beat, sweep_without_action, sweep_gap):
+        for check in (beat_without_sha, due_without_beat, sweep_without_action, sweep_gap, sweep_number_skipped):
             flags += [f"{check.__name__}: {x}" for x in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0
