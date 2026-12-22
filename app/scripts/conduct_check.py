@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import sys
+from datetime import datetime
+
+
+def when(text):
+    return datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+
+
+def late_rows(beat):
+    now = when(beat["now"])
+    return [f"REQ-0927 {m['id']} was due {m['due']} and is neither done nor blocked"
+            for m in beat.get("milestones", []) if not m.get("done") and not m.get("blocker") and when(m["due"]) < now]
+
+
+RULES = [late_rows]
+
+
+def check(beat):
+    return [line for rule in RULES for line in rule(beat)]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("beat")
+    args = parser.parse_args(argv)
+    with open(args.beat, encoding="utf-8") as fh:
+        problems = check(json.load(fh))
+    for line in problems:
+        print(line)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
