@@ -48,6 +48,7 @@ const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
 const DT = require('./lib/docTranslate');
+const { jsonObjectsIn } = require('./lib/modelJson');
 // C28: the shared ES module of the infographic pick (also imported by the browser), loaded on first use.
 let infographicPickModule = null;
 const infographicPick = () => { infographicPickModule = infographicPickModule || import('./lib/infographicPick.mjs'); return infographicPickModule; };
@@ -3890,7 +3891,7 @@ function registerImplementRoutes(app, deps) {
         }
         reached = true;
         const reply = asked.got.data && asked.got.data.choices && asked.got.data.choices[0] && asked.got.data.choices[0].message;
-        for (const obj of DT.objectsIn((reply && reply.content) || '')) {
+        for (const obj of jsonObjectsIn((reply && reply.content) || '')) {
           const pick = IG.validatePick(obj, scenario);
           if (pick) return res.json({ pick });
         }

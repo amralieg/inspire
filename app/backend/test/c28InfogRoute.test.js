@@ -68,6 +68,17 @@ test('a reply wrapped in prose or a code fence is read; junk is asked twice then
   } finally { await s2.close(); }
 });
 
+test('a self-correcting reply with a rejected object first still yields the later valid pick', async () => {
+  const h = harness(['First try: ' + JSON.stringify({ scenario: 'nope', title: 'x' }) + ' wait, corrected: ' + JSON.stringify(GOOD)]);
+  const srv = await listen(h.made.app);
+  try {
+    const r = await post(srv, { use_case: UC });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.pick.scenario, 'funnel');
+    assert.equal(h.asked.length, 1);
+  } finally { await srv.close(); }
+});
+
 test('bad bodies are refused without asking the model, and no model gives 503', async () => {
   const h = harness([GOOD]);
   const srv = await listen(h.made.app);
