@@ -41,6 +41,7 @@ function overlayRowFlags(uc, row) {
   }
   // REQ-511 (R3 field): when the use case's documents were last made, for the Docs column.
   if (row.docs_generated_at) uc.docs_generated_at = row.docs_generated_at;
+  if (row.archived != null) uc.archived = row.archived === true || String(row.archived).toLowerCase() === 'true';
   copyV130TrackingFields(uc, row);
 }
 

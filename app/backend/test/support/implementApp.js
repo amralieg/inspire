@@ -499,8 +499,16 @@ function makeApp(overrides = {}, { mount } = {}) {
     return res.type('text/plain').send(text);
   });
   app.get('/api/workspace/list', (_req, res) => res.json({ files: [] }));
+  app.post('/api/inspire/usecase-archive', (req, res) => {
+    const { session_id, use_case_id, archived } = req.body || {};
+    state.archivedUseCases = { ...(state.archivedUseCases || {}), [String(use_case_id)]: { session_id: String(session_id), archived: archived === true } };
+    res.json({ success: true, session_id: String(session_id), use_case_id: String(use_case_id), archived: archived === true });
+  });
   app.get('/api/inspire/usecases', (_req, res) => {
-    const usecases = state.useCases || (state.useCase ? [state.useCase] : []);
+    const listed = state.useCases || (state.useCase ? [state.useCase] : []);
+    const saved = state.archivedUseCases || {};
+    const usecases = [...listed.map((u) => (saved[String(u.id)] ? { ...u, archived: saved[String(u.id)].archived } : u)),
+      ...Object.entries(saved).filter(([id]) => !listed.some((u) => String(u.id) === id)).map(([id, v]) => ({ id, No: id, session_id: v.session_id, archived: v.archived }))];
     res.json({ usecases, count: usecases.length });
   });
   app.get('/api/inspire/value', (_req, res) => res.json(state.value || { use_cases: {}, run: { at_stake: [], saved: [], mvps_measured: 0 } }));

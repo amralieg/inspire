@@ -69,6 +69,8 @@ const SAMPLES = [
   // D-C52-20 (REQ-023): was rule 'managers' with body {}; the person who launched the session may rename its use cases, others stay manager-only.
   { key: 'POST /api/inspire/usecase-name', rule: 'launcher', method: 'POST', path: '/api/inspire/usecase-name',
     body: { inspire_database: DB, warehouse_id: WH, session_id: '1001', use_case_id: 'N01-U01', name: 'Renamed' }, launcher: { session: '1001' } },
+  { key: 'POST /api/inspire/usecase-archive', rule: 'launcher', method: 'POST', path: '/api/inspire/usecase-archive',
+    body: { inspire_database: DB, warehouse_id: WH, session_id: '1001', use_case_id: 'N01-U01', archived: true }, launcher: { session: '1001' } },
   { key: 'POST /api/inspire/macro/series', rule: 'any', method: 'POST', path: '/api/inspire/macro/series', body: {} },
   { key: 'POST /api/inspire/feedback', rule: 'any', method: 'POST', path: '/api/inspire/feedback', body: {} },
   { key: 'POST /api/inspire/docs/save', rule: 'owners', method: 'POST', path: '/api/inspire/docs/save', body: { inspire_database: DB, warehouse_id: WH, session_id: '1001' } },

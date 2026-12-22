@@ -135,7 +135,7 @@ import { cardAssetLinks, liveAppRenameStale, renameRestyleSpec, trackBuildSubmit
 import UiPageHeader from '../components/ui/PageHeader';
 import DemoNote from '../components/DemoNote';
 import { readOnlyReason } from '../lib/showcase';
-import { ARCHIVE_VIEWS, archiveKeyOf, inArchiveView, loadArchiveMap, toggledArchive } from '../lib/useCaseArchive';
+import { ARCHIVE_VIEWS, archiveKeyOf, archiveRequestOf, inArchiveView, isArchivedUseCase, loadArchiveMap, toggledArchive } from '../lib/useCaseArchive';
 import QualityGateDrops from '../components/QualityGateDrops';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
@@ -284,16 +284,9 @@ export default function ResultsPage({
     });
   }, [showcase]);
 
-  // Archive: browser localStorage, keyed by run and use case id; archived use cases leave the Active list
   const [archiveView, setArchiveView] = useState('active');
   const [archived, setArchived] = useState(loadArchiveMap);
-  // Archiving or unarchiving moves the card to the other view, so the open key is cleared (a stale key made the next row click close instead of open)
-  // A demo session is read-only (RC7-A-01): archive is refused with the demo wording before it changes state or storage.
-  const toggleArchive = useCallback((key) => {
-    if (showcase) { refuseInDemo(); return; }
-    setArchived((prev) => toggledArchive(prev, key));
-    setExpandedUseCase(null);
-  }, [showcase]);
+  const [pendingArchive, setPendingArchive] = useState({});
 
   const [feedbackState, setFeedbackState] = useState({ available: null, latest: [], message: '' });
   const [feedbackRefresh, setFeedbackRefresh] = useState(0);
@@ -474,6 +467,26 @@ export default function ResultsPage({
       await refreshUsecasesForSession(selectedSessionId);
     },
     [apiPostJson, inspireDb, warehouseId, selectedSessionId, refreshUsecasesForSession]
+  );
+
+  const archiveUseCase = useCallback(
+    async (uc) => {
+      if (showcase) { refuseInDemo(); return; }
+      const key = archiveKeyOf(selectedSessionId, uc);
+      const next = !isArchivedUseCase(uc, archived, key, pendingArchive);
+      setPendingArchive((prev) => ({ ...prev, [key]: next }));
+      setExpandedUseCase(null);
+      setArchived((prev) => (Boolean(prev[key]) === next ? prev : toggledArchive(prev, key)));
+      try {
+        await apiPostJson('/api/inspire/usecase-archive', archiveRequestOf({ inspireDb, warehouseId, sessionId: selectedSessionId, uc, archived: next }));
+        await refreshUsecasesForSession(selectedSessionId);
+      } catch {
+        return;
+      } finally {
+        setPendingArchive((prev) => { const rest = { ...prev }; delete rest[key]; return rest; });
+      }
+    },
+    [showcase, archived, pendingArchive, apiPostJson, inspireDb, warehouseId, selectedSessionId, refreshUsecasesForSession]
   );
 
   const refreshResultsJsonForSession = useCallback(
@@ -808,7 +821,7 @@ export default function ResultsPage({
   }
   const starredCount = builtUseCases.filter((uc) => uc?._v130?.bestOfBest).length;
 
-  const isArchivedUc = (uc) => Boolean(archived[archiveKeyOf(selectedSessionId, uc)]);
+  const isArchivedUc = (uc) => isArchivedUseCase(uc, archived, archiveKeyOf(selectedSessionId, uc), pendingArchive);
   const archivedCount = builtUseCases.filter(isArchivedUc).length;
   const archiveCounts = { active: builtUseCases.length - archivedCount, archived: archivedCount };
   filteredUseCases = filteredUseCases.filter((uc) => inArchiveView(archiveView, isArchivedUc(uc)));
@@ -1376,7 +1389,7 @@ export default function ResultsPage({
       assetUseCaseId: tid || '',
       assetFlags: assetFlags && tid ? (assetFlags[tid] || {}) : null,
       isArchived: isArchivedUc(uc),
-      onToggleArchive: selectedSessionId && archiveKeyOf(selectedSessionId, uc) ? () => toggleArchive(archiveKeyOf(selectedSessionId, uc)) : undefined,
+      onToggleArchive: selectedSessionId && archiveKeyOf(selectedSessionId, uc) ? () => archiveUseCase(uc) : undefined,
       ...detailPropsFor(uc),
     };
   };

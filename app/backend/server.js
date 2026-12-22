@@ -59,6 +59,7 @@ const withRates = async (value, specRows = []) => {
 const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
+const { parseArchived, archiveStatement, archivedOfRow } = require('./lib/useCaseArchiveState');
 const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, isTransientSqlFailure } = require('./lib/sqlStatements');
 const { raceLaunchCheck, launchCheckMs, previewCheckMs } = require('./lib/launchDeadline');
 const RCJ = require('./lib/runCheckJobs');
@@ -3975,6 +3976,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
       row.No = row.id || '';
       row.original_name = row.use_case || row.Name || '';
       row.Name = row.user_use_case_name || row.original_name;
+      row.archived = archivedOfRow(row);
       row.docs_generated_at = row.docs_generated_at || null;
       row.short_name = row.short_name || row.use_case || '';
       row['Business Domain'] = row.business_domain || '';
@@ -4062,6 +4064,30 @@ app.post('/api/inspire/usecase-name', requireToken, async (req, res) => {
     await executeSql(req.dbHost, req.dbToken, warehouse_id, stmt.sql, stmt.parameters);
     console.log(`   ✏️ use case name: session=${sidStr}, use_case=${id}, ${name ? 'renamed' : 'cleared'}`);
     res.json({ success: true, session_id: sidStr, use_case_id: id, name });
+  } catch (err) {
+    PM_ERROR.sendFailure(res, 500, err.message);
+  }
+});
+
+app.post('/api/inspire/usecase-archive', requireToken, async (req, res) => {
+  try {
+    const { inspire_database, warehouse_id, session_id, use_case_id, archived: rawArchived } = req.body || {};
+    if (!inspire_database || !warehouse_id) {
+      return res.status(400).json({ error: 'inspire_database and warehouse_id are required.' });
+    }
+    const sidStr = int64Id(session_id);
+    if (!sidStr) return res.status(400).json({ error: 'session_id must be a numeric go/inspire session id.' });
+    const id = String(use_case_id ?? '').trim();
+    if (!/^[a-zA-Z0-9_.\-]+$/.test(id)) return res.status(400).json({ error: USE_CASE_ID_SHAPE });
+    const parsedDb = splitInspireDatabase(inspire_database);
+    if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
+    const { archived, error } = parseArchived(rawArchived);
+    if (error) return res.status(400).json({ error });
+    const table = `\`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_usecases\``;
+    await ensureTableColumns(req.dbHost, req.dbToken, warehouse_id, table, [['user_archived', 'BOOLEAN']]);
+    const stmt = archiveStatement(table, sidStr, id, archived);
+    await executeSql(req.dbHost, req.dbToken, warehouse_id, stmt.sql, stmt.parameters);
+    res.json({ success: true, session_id: sidStr, use_case_id: id, archived });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }

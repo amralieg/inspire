@@ -36,3 +36,19 @@ export function toggledArchive(map, key, storage = globalThis.localStorage) {
 export function inArchiveView(view, archived) {
   return view === 'archived' ? Boolean(archived) : !archived;
 }
+
+export function isArchivedUseCase(uc, map, key, pending = {}) {
+  if (key && Object.prototype.hasOwnProperty.call(pending, key)) return Boolean(pending[key]);
+  if (uc && uc.archived != null) return Boolean(uc.archived);
+  return Boolean(key && map && map[key]);
+}
+
+export function archiveRequestOf({ inspireDb, warehouseId, sessionId, uc, archived }) {
+  return {
+    inspire_database: inspireDb,
+    warehouse_id: warehouseId,
+    session_id: String(sessionId),
+    use_case_id: String(uc?.No ?? ''),
+    archived: Boolean(archived),
+  };
+}
