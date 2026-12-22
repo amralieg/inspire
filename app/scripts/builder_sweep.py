@@ -2,12 +2,15 @@
 import sys
 
 STALL_AFTER_S = 900
+YOUNG_LAUNCH_S = 300
 
 
 def status(builder, now):
     state = str(builder.get("state") or "").upper()
     if state in ("DONE", "BLOCKED", "WAITING"):
         return state
+    if now - float(builder.get("started") or 0) < YOUNG_LAUNCH_S:
+        return "LIVE"
     return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
 
 
