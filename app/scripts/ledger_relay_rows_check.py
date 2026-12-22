@@ -2,7 +2,7 @@ import re
 import sys
 
 RELAY_ASK = re.compile(
-    r"^(?:builder report\b|relays?:|refill\b|heartbeat\b|status:)",
+    r"^(?:builder report\b|relays?:|refill\b|heartbeat\b|status:|session-rollover:|governor \d+\b|c\d+ (?:go ack|to c\d+\b))",
     re.I,
 )
 ROW = re.compile(r"^\| (REQ|D)-\S+ \| ")
