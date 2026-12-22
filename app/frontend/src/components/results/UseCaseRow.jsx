@@ -10,6 +10,7 @@ import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
 import { bestOfBestLabel, valueEstimateOf } from '../../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, kindChipStyle } from '../../lib/useCaseKind';
 import PendingChips from './PendingChips';
+import { BTN_PRIMARY, BTN_OUTLINE, docsButtonClass } from '../../lib/rowButtons';
 import DomainIcon from '../DomainIcon';
 import { SharedFindingNote } from '../../pages/RunsPage';
 import { shownYearly } from '../../lib/valueWizard';
@@ -23,10 +24,7 @@ export const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
 export const ROW_STEP = 15; // rows that become full per task (about 5 ms each, 75 ms), so no task of a 600 row list passes 1 s even on a CPU six times slower (60 rows ran 1.4 s to 1.9 s there)
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Strategy Docs, and the score beside the value box.
 
-const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
 // Dark mode keeps the light red under white text (white on the dark-mode primary is 3.3:1).
-const BTN_PRIMARY = `${BTN} border-primary-solid bg-primary-solid text-white hover:bg-primary-solid-hover`;
-const BTN_OUTLINE = `${BTN} border-border bg-surface text-text-primary hover:bg-bg-subtle`;
 const BTN_LINK = 'inline-flex min-h-6 w-full items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap text-text-secondary underline-offset-2 hover:text-text-primary hover:underline disabled:opacity-60';
 const CHIP = 'inline-flex items-center gap-1 text-caption font-semibold px-2 py-0.5 rounded-md border shrink-0 leading-none';
 
@@ -132,7 +130,7 @@ function UseCaseRow({
         </button>
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
           {/* results#17: Strategy Docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
-          <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
+          <button data-variant="primary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${docsButtonClass()} max-w-[144px]`}>
             <FileText size={14} aria-hidden />{docsLabel}
           </button>
           {assetLinks.length === 1 && (
