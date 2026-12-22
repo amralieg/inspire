@@ -238,6 +238,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-12-15T12:00Z', "kind": 'waiting', "id": 'walk620f'}, {"t": '2026-12-15T12:01Z', "kind": 'record', "id": 'walk620f'}, {"t": '2026-12-15T12:02Z', "kind": 'close', "id": 'walk620f'}, {"t": '2026-12-15T12:03Z', "kind": 'followup', "id": 'walk620f'}]
         self.assertEqual(C.violations(events, waiting_relay_unfinished=True), [])
 
+    def test_must_fail_REQ_1344(self):
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}]
+        self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), ["walkaud03b: archived and no refill after"])
+
+    def test_must_keep_REQ_1344(self):
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
+        self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -271,6 +271,19 @@ def waiting_relay_unfinished(events, _):
 CHECKS["waiting_relay_unfinished"] = waiting_relay_unfinished
 
 
+def relay_not_archived_or_refilled(events, _):
+    out = []
+    for r in (x for x in events if x.get("kind") in ("done_relay", "waiting_relay")):
+        archived = [x for x in events if x.get("kind") == "archive" and x.get("id") == r["id"]]
+        if not archived:
+            out.append(f"{r['id']}: relayed and not archived")
+        elif not any(x.get("kind") == "refill" and when(x["t"]) >= when(archived[0]["t"]) for x in events):
+            out.append(f"{r['id']}: archived and no refill after")
+    return out
+
+CHECKS["relay_not_archived_or_refilled"] = relay_not_archived_or_refilled
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
