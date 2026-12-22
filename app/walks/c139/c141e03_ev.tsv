@@ -22,3 +22,15 @@ REQ-450	CODED	6077093e2a	app/frontend/src/components/valueWizard/usePreview.js:5
 REQ-451	CODED	1147b58c81	app/frontend/src/components/value/StepStory.jsx:6	every typed number shows its unit
 REQ-452	CODED	4564a02539	app/frontend/src/components/ValueBox.jsx:7	refine banner removed end to end by REQ-523, so closing the dialog cannot flood it; the short-summary fix 35ba5cf95e was deleted with it
 REQ-453	CODED	35ba5cf95e	app/frontend/src/components/UseCaseNameEditor.jsx:9	rename pencil follows the last word of the name
+REQ-769	CODED	17c99c875a	app/frontend/src/lib/valueBulk.js:28	n of N calculated and growing total for bulk value
+REQ-771	CODED	7c645a6038	app/frontend/src/components/ValueEditPanel.jsx:6	value Edit opens current number and how it was derived
+REQ-772	CODED	e316078ba	app/frontend/src/components/valueWizard/FormulaBar.jsx:6	wizard redesign fits every step at both viewports (commit also REQ-776/782)
+REQ-773	CODED	e32e44dff6	app/frontend/src/components/valueWizard/FormulaBar.jsx:6	formula boxes under the title on every step
+REQ-774	CODED	6cb9111d81	app/frontend/src/components/value/StepMacro.jsx:126	public data macro step shown when plan has no economic factors
+REQ-776	CODED	e32e44dff6	app/frontend/src/components/valueWizard/FormulaBar.jsx:6	top boxes jump to their step to edit
+REQ-777	CODED	7c645a6038	app/frontend/src/components/ValueEditPanel.jsx:6	edit shows existing formula, accept, recalculate or enter manually
+REQ-779	CODED	4564a02539	app/frontend/src/components/ValueBox.jsx:7	value box sized to match the score box
+REQ-781	CODED	35ea7809e9	app/frontend/src/components/CurrencySelect.jsx:4	currency picker for value numbers
+REQ-783	CODED	35ea7809e9	app/frontend/src/components/CurrencySelect.jsx:4	searchable top-50 currency list
+REQ-784	CODED	fd386302c2	app/frontend/src/components/ValueBulkBar.jsx:2	Calculate value for ticked use cases restored
+REQ-785	CODED	db605e58fb	app/frontend/src/lib/classifyTree.js:137	Stop and let me choose settles unsorted nodes so Next unlocks
