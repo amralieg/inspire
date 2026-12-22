@@ -183,3 +183,7 @@ def past_due(done_at, due, now):
 
 def due_line(req, due, now):
     return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
+
+
+def below_floor(builders, now, floor=6):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
