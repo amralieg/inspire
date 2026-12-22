@@ -93,3 +93,9 @@ class TickExcess(unittest.TestCase):
 class Unclosed(unittest.TestCase):
     def test_finished_builders_must_be_closed(self):
         self.assertEqual(coord_conduct.unclosed_finished(["b1", "b2"], ["b1"]), ["b2"])
+
+
+class StatusChecked(unittest.TestCase):
+    def test_ci_and_mvp_status_must_both_be_checked(self):
+        self.assertEqual(coord_conduct.status_unchecked(True, False), ["MVP"])
+        self.assertEqual(coord_conduct.status_unchecked(True, True), [])

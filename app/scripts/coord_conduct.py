@@ -72,3 +72,7 @@ def tick_excess(live_after_tick, target):
 
 def unclosed_finished(finished, closed):
     return sorted(set(finished) - set(closed))
+
+
+def status_unchecked(ci_checked, mvp_checked):
+    return [n for n, ok in (("CI", ci_checked), ("MVP", mvp_checked)) if not ok]
