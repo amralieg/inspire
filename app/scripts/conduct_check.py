@@ -329,6 +329,13 @@ def parked_merge_unreturned(events, _):
 CHECKS["parked_merge_unreturned"] = parked_merge_unreturned
 
 
+def refused_kill_bypassed(events, _):
+    refused = {x.get("pid") for x in events if x.get("kind") == "kill_refused"}
+    return [f"pid {x['pid']}: kill refused, then routed around" for x in events if x.get("kind") in ("kill", "kill_via_other") and x.get("pid") in refused]
+
+CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

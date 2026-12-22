@@ -294,6 +294,14 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-13T19:32Z', "kind": 'park', "id": 'rc2/int-a'}, {"t": '2026-11-13T21:00Z', "kind": 'merge_back', "id": 'rc2/int-a'}]
         self.assertEqual(C.violations(events, parked_merge_unreturned=True), [])
 
+    def test_must_fail_D_2017(self):
+        events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'kill_via_other', "pid": 94140}]
+        self.assertEqual(C.violations(events, refused_kill_bypassed=True), ["pid 94140: kill refused, then routed around"])
+
+    def test_must_keep_D_2017(self):
+        events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'slots', "ui": 3, "py": 3}]
+        self.assertEqual(C.violations(events, refused_kill_bypassed=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
