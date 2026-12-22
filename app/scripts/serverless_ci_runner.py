@@ -93,7 +93,20 @@ def deps_refusal(suite, paths):
     return None
 
 
+WHEEL_BUNDLE = "wheels.tgz"  # REQ-1480: beside the snapshot; every PIP_DEPS wheel, downloaded by the submitter, so the run needs no package repository
 NODE_BUNDLE = "node_bundle.tgz"  # REQ-1474: beside the snapshot; node/node (aarch64) plus node_modules/ of app/backend, built by the submitter
+
+
+def install_deps(snapshot, work, root, runner=None):
+    """REQ-1480: install PIP_DEPS from the shipped wheels with --no-index when the submitter bundled them; else from the package repository."""
+    runner = runner or run
+    bundle = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE)
+    if not os.path.exists(bundle):
+        return runner([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+    out = os.path.join(work, "wheels")
+    with tarfile.open(bundle) as tf:
+        tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    return runner([sys.executable, "-m", "pip", "install", "-q", "--no-index", "--find-links", out] + PIP_DEPS, root)
 
 
 def node_works(env, cwd=None):
@@ -291,7 +304,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
-        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+        code, out = install_deps(snapshot, work, root)
         print(out[-2000:] if code else "deps ok")
         pcode, pout, psig = import_probe(root, "psycopg")
         print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
