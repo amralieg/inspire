@@ -5,6 +5,7 @@ import { PlainMessage } from './TechnicalDetails';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { runCurrencyOf } from '../lib/runCurrency';
 import DrawerShell from './DrawerShell';
+import { canAcceptAndSave } from '../lib/valueFooter';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
 import { moneyText } from './ValueBox';
@@ -207,11 +208,6 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       setError(messageOf(err));
     } finally { setBusy(false); }
   };
-  const approve = (storyAns) => {
-    const final = { ...answers, story: { ...answers.story, ...storyAns } };
-    setAnswers(final);
-    return save(final);
-  };
   // REQ-442, RC6-B-05: Calculate now works on every step. Before the case plan is in, it asks for the plan with the scope so far (the recommended
   // one when none is picked), waits for it with the footer showing progress, then saves the plan defaults as a Provisional estimate.
   const askPlan = (sc) => {
@@ -311,7 +307,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true, adjustments: yearly?.adjustments }) : null;
   const params = ready ? paramsOf(plan, answers, yearly) : null;
   const includeDocs = include ?? answers?.story?.include_in_docs !== false;
-  const acceptAndSave = () => { const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
+  const acceptAndSave = () => { if (!canAcceptAndSave({ accepted, busy })) return; const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
   const body = () => {
     if (page === 'data') {
       if (factsState.status === 'error') {
@@ -431,7 +427,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           {trail.length > 0 && !(last && busy) && <button data-variant="secondary" type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
             done ? <button data-variant="secondary" type="button" onClick={onClose} className={primary}>Close</button>
-              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
+              : <button data-variant="secondary" type="button" disabled={!canAcceptAndSave({ accepted, busy })} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
           ) : (
             <>
               <button data-variant="secondary" type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
