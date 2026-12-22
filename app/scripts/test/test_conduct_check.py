@@ -161,6 +161,11 @@ class T1362(unittest.TestCase):
         self.assertEqual(cc.ci_submit_gaps("b", {"b"}, "r"), [])
         self.assertEqual(len(cc.ci_submit_gaps("b", set(), None)), 2)
 
+class T1363(unittest.TestCase):
+    def test_redispatch_names_build_run_app_and_row(self):
+        self.assertEqual(cc.walk_redispatch_gaps({"build_run": "r", "app": "a", "row": "R02"}), [])
+        self.assertEqual(cc.walk_redispatch_gaps({"row": "R02"}), ["build_run", "app"])
+
 
 if __name__ == "__main__":
     unittest.main()
