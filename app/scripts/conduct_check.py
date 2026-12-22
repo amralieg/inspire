@@ -523,3 +523,15 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
+
+
+def refused_walk_gaps(refused, asks_text, row_states, redispatched):
+    gaps = []
+    for r in refused:
+        if r.lower() not in asks_text.lower():
+            gaps.append("%s not in amr-asks" % r)
+        if row_states.get(r) in ("DONE", "SUPERSEDED"):
+            gaps.append("%s closed without approval" % r)
+        if r in redispatched:
+            gaps.append("%s re-dispatched after refusal" % r)
+    return gaps

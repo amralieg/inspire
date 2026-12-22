@@ -355,6 +355,11 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
+class TBlocked1825(unittest.TestCase):
+    def test_refused_walker_stays_open_listed_and_not_worked_around(self):
+        self.assertEqual(cc.refused_walk_gaps(["REQ-048"], "Step 3: approve REQ-048 walker", {"REQ-048": "OPEN"}, set()), [])
+        self.assertEqual(len(cc.refused_walk_gaps(["REQ-048"], "Step 1", {"REQ-048": "DONE"}, {"REQ-048"})), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
