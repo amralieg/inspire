@@ -86,3 +86,8 @@ test('RC6-BLD-05: viewerRows and tableRows give one row per viewer and shown nam
       'admins|amr_cat._inspire.uc_out_reasons', 'users|amr_cat._inspire.uc_out_reasons']);
   assert.equal(tableRows(reads).filter((r) => appReadsName(r.table).startsWith('this use case')).length, 1);
 });
+
+test('REQ-300: a statement shared by two grants is copied once and a blank statement is never copied', () => {
+  const text = copyText([{ statements: [GRANT, '  '] }, { statements: [`${GRANT};`] }]);
+  assert.equal(text, `${GRANT};`);
+});

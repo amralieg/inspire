@@ -79,7 +79,8 @@ export function copyStepsText(permissions) {
 }
 
 export function copyText(permissions) {
-  return (permissions || []).flatMap((p) => (p?.statements || []).map((s) => (String(s).endsWith(';') ? s : `${s};`))).join('\n');
+  const lines = (permissions || []).flatMap((p) => (p?.statements || []).map((s) => String(s).trim()).filter(Boolean).map((s) => (s.endsWith(';') ? s : `${s};`)));
+  return [...new Set(lines)].join('\n');
 }
 
 // RC6-B-10: the missing grant of one catalog is its own statements only, never the statements of the other partial catalogs.
