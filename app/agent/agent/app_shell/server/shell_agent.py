@@ -957,7 +957,12 @@ def counted_line(genie: list, question: str = "", scope=None) -> str:
         return sample_line(scope)
     named = FROM_TABLE.search(str(last.get("sql") or ""))
     label = plain_name(named.group(1).replace("`", "")) if named else ""
-    return f"Counted over the whole {label} table." if label else "Counted over the whole table."
+    line = f"Counted over the whole {label} table." if label else "Counted over the whole table."
+    return f"{line} {WORK_SCOPE_LINE}" if scope.get("work") and not OPEN_FILTER.search(str(last.get("sql") or "")) else line
+
+
+OPEN_FILTER = re.compile(r"\baction_status\b", re.I)
+WORK_SCOPE_LINE = "The Work list counts only open records (New or In progress, not held back, checked), so the two numbers can differ."
 
 
 ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b", re.I)
