@@ -4,6 +4,7 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
+import importlib.util
 import os
 import platform
 import re
@@ -27,6 +28,18 @@ SUITE_ROOT = {
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
+
+PIP_IMPORTS = {"pytest-timeout": "pytest_timeout", "python-pptx": "pptx", "psycopg": "psycopg", "databricks-sdk": "databricks.sdk", "matplotlib": "matplotlib"}
+
+
+def missing_deps(deps, importable=None):
+    importable = importable or (lambda mod: importlib.util.find_spec(mod.split(".")[0]) is not None)
+    out = []
+    for dep in deps:
+        name = re.split(r"[\[=<>]", dep, 1)[0]
+        if not importable(PIP_IMPORTS.get(name, name)):
+            out.append(dep)
+    return out
 
 
 def drop_mentioning(root, files, module):
@@ -292,7 +305,8 @@ def main(sha, suite, shard, files_globs, snapshot):
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
-        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+        need = missing_deps(PIP_DEPS)
+        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + need, root) if need else (0, "")
         print(out[-2000:] if code else "deps ok")
         pcode, pout, psig = import_probe(root, "psycopg")
         print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
