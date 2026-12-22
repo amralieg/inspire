@@ -20,7 +20,7 @@ import { counted } from '../lib/plural';
 import { aiSeesAggregates, discoveryTypeOf } from '../lib/discoveryType';
 import {
   mergeSteps, monitorFailureChoices, runEnded, monitorSendText, pollFailure, quietLine, runElapsedMs, runEndedBadly, runFailureText, runStopped, viewerLine,
-  sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, unrecordedWaitOver,
+  sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, recordWaitMsFor, unrecordedWaitOver,
 } from '../lib/monitorState';
 import ChoiceList from '../components/ChoiceList';
 import { copyText } from '../lib/clipboard';
@@ -65,7 +65,7 @@ const PHASE_TERMINATED = 'TERMINATED';
 const MONITOR_NO_PROGRESS = 'go/inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
 const MONITOR_NO_RUN_OPEN = 'No run is open here. Start a run or open one from Start to see it here.';
 
-export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
+export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], launchedHere = false, onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
   const { databricksHost, token, warehouseId, inspireDatabase, showcase = '' } = settings;
 
   // Run-level state
@@ -186,7 +186,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             // Not a refusal of access: the run is not in the launch record yet. Starting until the record or the session shows.
             if (unrecordedSinceRef.current == null) unrecordedSinceRef.current = Date.now();
             setRecordWaiting(true);
-            if (unrecordedWaitOver(unrecordedSinceRef.current, Date.now())) {
+            if (unrecordedWaitOver(unrecordedSinceRef.current, Date.now(), recordWaitMsFor(launchedHere))) {
               setRunUnrecorded(true);
               setRunReadError(e.message);
               stopWhenNoSession = true;

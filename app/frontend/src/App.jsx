@@ -660,6 +660,7 @@ export default function App() {
               runId={inDemo ? null : runId}
               launchNotes={!inDemo && runId != null && launchNotes.runId === runId ? launchNotes.notes : []}
               launchDetails={!inDemo && runId != null && launchNotes.runId === runId ? launchNotes.details || [] : []}
+              launchedHere={!inDemo && runId != null && launchNotes.runId === runId}
               onComplete={() => nav('results')}
               onResultsSession={inDemo ? noop : onResultsSession}
               onOpenImplement={openImplement}
