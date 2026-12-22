@@ -10,3 +10,4 @@ REQ-1011	CODED	569865b85	app/scripts/coordinator_conduct_check.py:222	check flag
 REQ-106	CODED	8ab2aa23c	app/scripts/coordinator_conduct_check.py:208	check flags idle or waiting agent while rows open
 REQ-1141	CODED	f2a500ec73	app/scripts/coordinator_conduct_check.py:232	check flags no-change report whose sha is not on dev
 REQ-1304	CODED	1a1272dc3	app/scripts/coordinator_conduct_check.py:236	check flags DONE walk report without screenshot or result
+REQ-005	PRESENT	efecfe55fb	app/agent/agent/app_shell/web/src/Records.jsx:983	app/agent/agent/app_shell/web/test/c139g16_req005.test.mjs	FAIL-BEFORE plant Unmerge button off in Records.jsx: fail 2 pass 0; plant undoBatchOf returns empty: fail 1 pass 1	PASS-AFTER pass 2 fail 0 (re-run on this branch)	SELFCHECK REQ-005 a,b,c,d=yes
