@@ -14,6 +14,13 @@ class Budget(unittest.TestCase):
         self.assertEqual(nb.violations(5_000_000, 5_090_000), [])
         self.assertEqual(nb.violations(5_000_000, 4_000_000), [])
 
+    def test_freeze_blocks_any_growth_near_the_cap(self):
+        self.assertEqual(len(nb.violations(5_992_206, 5_992_300)), 1)
+        self.assertEqual(nb.violations(5_992_206, 5_992_000), [])
+
+    def test_over_the_cap_is_flagged_even_when_shrinking(self):
+        self.assertEqual(len(nb.violations(6_200_000, 6_100_000)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

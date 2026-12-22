@@ -4,13 +4,20 @@ import sys
 
 NOTEBOOK = "app/agent/agent/dbx_inspire_ai_agent.ipynb"
 GROWTH_BUDGET = 100_000
+FREEZE_AT = 5_990_000
+CAP = 6_000_000
 
 
 def violations(base_size, new_size, budget=GROWTH_BUDGET):
     grew = new_size - base_size
+    found = []
     if grew > budget:
-        return [f"notebook grew {grew} bytes, over the {budget} byte budget"]
-    return []
+        found.append(f"notebook grew {grew} bytes, over the {budget} byte budget")
+    if new_size > CAP:
+        found.append(f"notebook is {new_size} bytes, over the {CAP} byte cap")
+    elif base_size >= FREEZE_AT and grew > 0:
+        found.append(f"notebook is frozen at {base_size} bytes until it shrinks, and grew {grew}")
+    return found
 
 
 def size_at(repo, rev):
