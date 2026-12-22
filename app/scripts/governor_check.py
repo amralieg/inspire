@@ -389,3 +389,12 @@ def eta_violations(eta_sent_at, due, eta):
     if eta.get("at"):
         return []
     return [] if eta.get("unknown") and eta.get("missing_input") else ["ETA is neither a time nor unknown with its missing input"]
+
+
+def stallcheck_violations(builders, now, silent_min=15):
+    out = []
+    for b in builders:
+        idle = int((_t(now) - _t(b["last_edit"])).total_seconds() // 60)
+        if idle > silent_min and not b.get("handed_over"):
+            out.append(f"{b['id']}: no edits for {idle} min and its run not handed over")
+    return out
