@@ -1,12 +1,12 @@
-REQ-183	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:32296	implement_short_reason names cause; 8 tests pass
-REQ-185	CODED	d732f0911	app/agent/agent/inspire_lib.py:29166	audience view grants via implement_audience_grant_why; 4 tests pass
-REQ-191	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:1314	column_filters honoured by list queries; 19 tests pass
-REQ-193	CODED	b6beea75a	app/agent/agent/inspire_lib.py:13976	one-model grouping defaults; 30 tests pass
-REQ-216	CODED	4f5eabbf4	app/agent/agent/app_shell/server/shell_agent.py:760	window_note rewrites stale window; 10 tests pass
-REQ-219	CODED	c1f067f2c	app/agent/agent/app_shell/server/shell_agent.py:119	agent keeps narrowing words; Genie gets split; 2 tests pass
-REQ-229	CODED	e80ada8d6	app/agent/agent/app_shell/server/shell_sql.py:2242	contract_problems checks list queries; v144 contract tests pass
-REQ-235	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:71603	side App reads versioned views; 5 tests pass
-REQ-238	CODED	e80ada8d6	app/agent/agent/inspire_lib.py:5421	versioned views count as use case tables; 23 tests pass
-REQ-242	CODED	59a27f48d	app/agent/agent/inspire_lib.py:5631	use_case_data_filters carries samples path filters; 2 tests pass
-REQ-244	CODED	308b4abd0	app/agent/agent/inspire_lib.py:5634	numeric bound filters listed; 2 tests pass
-REQ-254	BLOCKED-RUN	-	app/agent/tests/unit/rc14_list_drop_test.py:1	full-suite reds need CI run; superseded by REQ-070
+REQ-183	CODED	-	app/agent/agent/inspire_lib.py:32296	fix in e80ada8d6; no parent-fail proof (squash)
+REQ-185	CODED	-	app/agent/agent/inspire_lib.py:29166	test 1ef949246 only; fix commit not isolated; no parent-fail proof
+REQ-191	CODED	-	app/agent/agent/app_shell/server/shell_sql.py:1314	fix in e80ada8d6 era; no parent-fail proof
+REQ-193	CODED	-	app/agent/agent/inspire_lib.py:13976	fix in e80ada8d6; no parent-fail proof (squash)
+REQ-216	CODED	-	app/agent/agent/inspire_lib.py:29285	fix 4d9911d91; its hunk reverted makes optional-flag test fail
+REQ-219	CODED	-	app/agent/agent/app_shell/server/shell_agent.py:119	prompt rule only, FakeLLM test; Genie-instruction trace unproven
+REQ-229	CODED	-	app/agent/agent/app_shell/server/shell_sql.py:2242	v144 contract tests; v166/v197 not located; no parent-fail proof
+REQ-235	CODED	-	app/agent/agent/inspire_lib.py:71603	fix in rc2 squash; no parent-fail proof
+REQ-238	CODED	-	app/agent/agent/inspire_lib.py:5421	fix in rc2 squash; 23 tests pass; no parent-fail proof
+REQ-242	CODED	-	app/agent/agent/inspire_lib.py:5631	test-only commit 59a27f48d; fix earlier; no parent-fail proof
+REQ-244	CODED	-	app/agent/agent/inspire_lib.py:5634	test-only commit 308b4abd0; fix earlier; no parent-fail proof
+SKIP REQ-254	SUPERSEDED	-	-	ledger: superseded by REQ-070
