@@ -91,6 +91,11 @@ def relay_id_without_public_row(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"has no public ledger row", row["text"]) is not None
 
 
+@rule("unwalked-req-pair")
+def unwalked_req_pair(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"REQ-\d+(/\d+)+ not walked", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):
