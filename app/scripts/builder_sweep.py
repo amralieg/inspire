@@ -86,3 +86,9 @@ HANDOFF_COMPACTIONS = 5
 
 def handoff_now(compactions):
     return int(compactions or 0) >= HANDOFF_COMPACTIONS
+
+
+def relay(builder, now, to):
+    if status(builder, now) != "BLOCKED":
+        return None
+    return f"relay to {to}: {builder.get('id')} BLOCKED"
