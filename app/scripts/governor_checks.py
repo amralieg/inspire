@@ -91,6 +91,10 @@ def relay_chores(reports):
     return out + (["refill"] if out else [])
 
 
+def idle_unadopted(sessions, limit_s=900):
+    return [s["name"] for s in sessions if s.get("idle_s", 0) > limit_s and s.get("decision") not in ("adopt", "close")]
+
+
 if __name__ == "__main__":
     r = feature_deadline(sys.argv[1], sys.argv[2])
     print("\n".join(r["done"]))
