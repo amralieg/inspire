@@ -105,6 +105,15 @@ def walk_report(d):
                 out.append("%s %s %s" % (step, view, views.get(view, "NOT_RUN")))
     return out
 
+@rule("ttfuc_rerun")
+def ttfuc_rerun(d):
+    out = []
+    if d["state"] == "FAILED" and not d.get("rerun_submitted"):
+        out.append("failed run has no rerun")
+    if d.get("measured") is not None and d["measured"] > d.get("baseline", 345):
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], d.get("baseline", 345)))
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
