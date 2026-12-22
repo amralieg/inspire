@@ -275,6 +275,8 @@ def relay_not_archived_or_refilled(events, _):
     out = []
     for r in (x for x in events if x.get("kind") in ("done_relay", "waiting_relay")):
         archived = [x for x in events if x.get("kind") == "archive" and x.get("id") == r["id"]]
+        if not any(x.get("kind") == "record" and x.get("id") == r["id"] for x in events):
+            out.append(f"{r['id']}: relayed and not recorded")
         if not archived:
             out.append(f"{r['id']}: relayed and not archived")
         elif not any(x.get("kind") == "refill" and when(x["t"]) >= when(archived[0]["t"]) for x in events):

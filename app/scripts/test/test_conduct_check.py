@@ -239,11 +239,15 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, waiting_relay_unfinished=True), [])
 
     def test_must_fail_REQ_1344(self):
-        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}]
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:01Z', "kind": 'record', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}]
         self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), ["walkaud03b: archived and no refill after"])
 
+    def test_must_fail_REQ_1344_unrecorded(self):
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'waiting_relay', "id": 'fiximplookup2'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'fiximplookup2'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
+        self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), ["fiximplookup2: relayed and not recorded"])
+
     def test_must_keep_REQ_1344(self):
-        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:01Z', "kind": 'record', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
         self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), [])
 
     def test_must_fail_REQ_1355(self):
