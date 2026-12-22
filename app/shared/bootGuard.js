@@ -55,9 +55,10 @@
     if (!reloadOnce()) showMessage();
   }
 
-  // A module request the browser aborted or refused. The entry script's error event fires with the script as target.
+  // A module, preload or stylesheet request the browser aborted or refused. The error event fires with that element as target.
   window.addEventListener('error', function (event) {
-    if (event.target && event.target.tagName === 'SCRIPT') fail();
+    var target = event.target;
+    if (target && (target.tagName === 'SCRIPT' || (target.tagName === 'LINK' && /modulepreload|stylesheet/.test(target.rel || '')))) fail();
   }, true);
   // Vite's chunk-load failure. Before mount it recovers like any boot failure. After mount it reloads once, as before.
   window.addEventListener('vite:preloadError', function (event) {

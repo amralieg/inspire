@@ -22,3 +22,24 @@ test('every CSP Inspire emits for an App page allows the guard by hash, and no o
     assert.ok(!scriptSrc.includes("'unsafe-inline'"), 'no unsafe-inline');
   }
 });
+
+function runGuard(failed) {
+  const vm = require('node:vm');
+  const listeners = {};
+  const reloads = [];
+  const root = { hasChildNodes: () => false, appendChild() {} };
+  const window = { addEventListener: (type, fn) => { listeners[type] = fn; }, location: { reload: () => reloads.push(1) }, setInterval: () => 0, clearInterval() {} };
+  const sandbox = { window, document: { getElementById: () => root, body: root, createElement: () => ({ style: {}, setAttribute() {}, addEventListener() {}, appendChild() {} }) },
+    performance: { getEntriesByType: () => [] }, sessionStorage: { getItem: () => null, setItem() {} }, Date };
+  vm.runInNewContext(GUARD, sandbox);
+  listeners.error({ target: failed });
+  return reloads.length;
+}
+
+test('REQ-196: a failed modulepreload or stylesheet link before the app mounts reloads once, and an unrelated element does not', () => {
+  assert.equal(runGuard({ tagName: 'LINK', rel: 'modulepreload' }), 1);
+  assert.equal(runGuard({ tagName: 'LINK', rel: 'stylesheet' }), 1);
+  assert.equal(runGuard({ tagName: 'SCRIPT' }), 1);
+  assert.equal(runGuard({ tagName: 'IMG' }), 0);
+  assert.equal(runGuard({ tagName: 'LINK', rel: 'icon' }), 0);
+});
