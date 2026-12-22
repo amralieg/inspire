@@ -54,3 +54,14 @@ test('the Review header MVPs live count reads the run figures the Overview reads
   const page = readFileSync(join(SRC, 'pages', 'ResultsPage.jsx'), 'utf8');
   assert.match(page, /const runMvpsLive = mvpsLiveCount\(/); // 541f69668 (RC11KF-K11-01): the Overview tiles count the same states
 });
+
+test('REQ-165 planted: a temp source tree with a hand-written count sentence is caught by the same scan, the real tree is clean', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(), 'req165-'));
+  writeFileSync(join(dir, 'Planted.jsx'), 'export const line = (found, meets) => `${meets} of ${found} use cases meet the quality bar`;\n');
+  const caught = sources(dir).filter((path) => HAND_WRITTEN.test(readFileSync(path, 'utf8')));
+  assert.equal(caught.length, 1);
+  const real = sources(SRC).filter((path) => path !== OWN && path !== STRIPS_OLD).filter((path) => HAND_WRITTEN.test(readFileSync(path, 'utf8')));
+  assert.deepEqual(real, []);
+});
