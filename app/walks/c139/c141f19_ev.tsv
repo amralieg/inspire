@@ -17,3 +17,4 @@ REQ-1559	CODED	b7e306e95b66263a52980acaf6cf13cddf2e56a0	app/frontend/src/compone
 SELFCHECK REQ-1559 a,b,c,d=yes
 D-C74-1	BLOCKED	-	-	-	-	-	no product code: coordinator process decision (agents run grant/install steps; amr-asks.sh policy) lives in global CLAUDE.md section 1, ledger state DONE, not in RC2 scope
 D-aws-04	BLOCKED	-	-	-	-	-	ledger state OUT by design pending owner (REQ-457 must-exclude wizard notebook choice); no code change allowed without owner decision
+REQ-108	BLOCKED	-	-	-	-	-	ledger says OUT/superseded by v1.5.4-rc.1; acceptance is a live happy-path walk (walks not allowed in this brief); tag clause is owned by REQ-079
