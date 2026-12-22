@@ -93,3 +93,7 @@ def relay(builder, now, to):
     if state not in ("BLOCKED", "WAITING"):
         return None
     return f"relay to {to}: {builder.get('id')} {state}" + (f" (fix {builder['fix'][:9]})" if builder.get("fix") else "")
+
+
+def relay_all(builders, now, to):
+    return [m for m in (relay(b, now, to) for b in builders) if m]
