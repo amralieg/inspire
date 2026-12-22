@@ -1,6 +1,6 @@
-REQ-0959	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1280	coordinator builder-count rule; no product code can satisfy; proved by session census
-REQ-0962	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1283	coordinator reporting deadline; no product code exists; proved by heartbeat log
-REQ-0963	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1284	coordinator builder sweep action; no product code; proved by sweep run
-REQ-0964	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1285	coordinator builder sweep action; no product code; proved by sweep run
-REQ-0965	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1286	coordinator builder sweep action; no product code; proved by sweep run
-REQ-0968	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1289	coordinator status deadline for REQ-425; no product code; proved by status report
+REQ-1380	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1710	coordinator handoff message; no product code exists; proved by handoff log
+REQ-1381	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1711	coordinator handoff acknowledgement; no product code; proved by rollover record
+REQ-1445	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1776	coordinator handshake reply; no product code; proved by handoff log
+REQ-1446	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1777	coordinator handoff acknowledgement; no product code; proved by heartbeat log
+REQ-1463	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1794	coordinator resume and cron recreation; no product code; proved by heartbeat
+REQ-1464	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1795	coordinator handoff acknowledgement; no product code; proved by beat log
