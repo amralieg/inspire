@@ -42,3 +42,4 @@ REQ-0870	BLOCKED	5016340f036254f74a2d05121e63d6679f8e365a	n/a	n/a	n/a	n/a	BLOCKE
 REQ-0906	BLOCKED	b36a2a0d5592783965ed56e1bf6fb6f433f0a1a0	n/a	n/a	n/a	n/a	BLOCKED REQ-0906: coordinator wake-up note; no product ask
 REQ-0907	BLOCKED	59de221c66e83f61d9c1bf761cf860184f3241a4	n/a	n/a	n/a	n/a	BLOCKED REQ-0907: session rollover note, already DONE in ledger; no product code
 REQ-0909	BLOCKED	09b2932c1b8ba34526c77704dbe961711374b789	n/a	n/a	n/a	n/a	BLOCKED REQ-0909: handover acknowledgement, already DONE in ledger; no product code
+REQ-0952	BLOCKED	6d29181f7864ba10f9716af3fbbca71d1d724960	n/a	n/a	n/a	n/a	BLOCKED REQ-0952: deadline directive on REQ-425 and REQ-608, which own the fixes; no own product change
