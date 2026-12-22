@@ -113,10 +113,13 @@ function planMessages({ table, columns, useCase = null, rows = null }) {
     `Drivers and inputs: ${DEF.drivers.map((d) => `${d.id} (${d.inputs.map((i) => `${i.id}:${i.kind}`).join(', ')})`).join('; ')}`,
     'For time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.',
     'Every count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.',
+    'Build each driver as a formula over what was read: the Rows count and the kinds of data listed below. Its why says which record count or column each input comes from, so the person can relate the number to their data.',
     'Plan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user\'s own input always wins.',
   ].join('\n');
   const numeric = columns.filter((c) => NUMERIC.test(String(c.data_type))).map(nameOf);
-  const facts = `${Number(rows) > 0 ? `\nRows: ${Number(rows).toLocaleString('en-US')}` : ''}${numeric.length ? `\nNumeric columns: ${numeric.join(', ')}` : ''}`;
+  const dateCount = VY.dateColumnsOf(columns).length;
+  const kinds = `${numeric.length} numeric, ${dateCount} date, ${columns.length - numeric.length - dateCount} text or other`;
+  const facts = `${Number(rows) > 0 ? `\nRows: ${Number(rows).toLocaleString('en-US')}` : ''}\nKinds of data: ${kinds} columns${numeric.length ? `\nNumeric columns: ${numeric.join(', ')}` : ''}`;
   const user = `Table: ${table}${facts}\nColumns: ${columns.map((c) => `${nameOf(c)} ${c.data_type}`).join(', ')}${useCaseText(useCase)}`;
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
