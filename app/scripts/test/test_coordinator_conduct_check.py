@@ -1,6 +1,6 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
+from coordinator_conduct_check import heartbeat_gaps, main, rc_cut_blockers, selfwake_violations, escalation_missing, wipe_unlogged, next_beat_violations, devbase_violations, burn_violations
 
 
 class HeartbeatCadence(unittest.TestCase):
@@ -75,3 +75,14 @@ class NextBeat(unittest.TestCase):
 class Wipe(unittest.TestCase):
     def test_a_wipe_without_log_and_issue_row_is_flagged(self):
         self.assertEqual(len(wipe_unlogged({'wipes': [{'id': 'w10', 'logged': True}, {'id': 'w11', 'logged': True, 'issue_row': True}]})), 1)
+
+
+class Escalation(unittest.TestCase):
+    def test_a_late_task_without_the_opus_handover_is_flagged(self):
+        s = {'now': '2026-12-14T16:00Z', 'tasks': [{'id': 'walk800b', 'due': '2026-12-14T15:45Z', 'reason_recorded': True}]}
+        self.assertEqual(len(escalation_missing(s)), 3)
+
+    def test_a_done_pushed_task_or_a_full_handover_passes(self):
+        s = {'now': '2026-12-14T16:00Z', 'tasks': [{'id': 'a', 'due': '2026-12-14T15:45Z', 'done': True, 'ls_remote': True},
+             {'id': 'b', 'due': '2026-12-14T15:45Z', 'reason_recorded': True, 'closed': True, 'opus_builder': True, 'evidence_attached': True}]}
+        self.assertEqual(escalation_missing(s), [])

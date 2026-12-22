@@ -69,6 +69,17 @@ def wipe_unlogged(state):
     return [f"wipe {w.get('id')} lacks a log line or an issue row" for w in state.get('wipes', []) if not (w.get('logged') and w.get('issue_row'))]
 
 
+def escalation_missing(state):
+    now = state.get('now', '')
+    out = []
+    for t in state.get('tasks', []):
+        if t.get('due', '') < now and not (t.get('done') and t.get('ls_remote')):
+            for need in ('reason_recorded', 'closed', 'opus_builder', 'evidence_attached'):
+                if not t.get(need):
+                    out.append(f"{t.get('id')} past {t.get('due')} without {need}")
+    return out
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -100,6 +111,8 @@ def main(argv=None):
         bad += [f'REQ-1055 {v}' for v in next_beat_violations(load_beats(args.beats))]
     if args.state:
         bad += [f'REQ-0986 {v}' for v in wipe_unlogged(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-0991 REQ-1000 {v}' for v in escalation_missing(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0
