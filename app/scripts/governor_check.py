@@ -503,3 +503,14 @@ def heartbeat_refill_live_violations(sweep, want=14):
     if sweep.get("live", 0) < want and sweep.get("queued", 0) > 0:
         out.append(f"{sweep.get('live', 0)} live, want {want}, {sweep['queued']} queued")
     return out
+
+
+def status_file_fresh_violations(files, now, max_age_min=30):
+    out = []
+    for name in ("ci", "mvp"):
+        f = files.get(name)
+        if not f or not f.get("updated_at"):
+            out.append(f"{name} status file missing")
+        elif (_t(now) - _t(f["updated_at"])).total_seconds() > max_age_min * 60:
+            out.append(f"{name} status file older than {max_age_min} min")
+    return out
