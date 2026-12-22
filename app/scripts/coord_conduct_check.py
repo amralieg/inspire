@@ -12,6 +12,9 @@ def violations(state):
     for w in state.get("walk_results", []):
         if w.get("result") == "fail" and not w.get("fix_builder"):
             out.append(f"REQ-0828 failing walk {w.get('row')} has no fix builder dispatched")
+    for b in state.get("builders", []):
+        if b.get("state") == "waiting" and not b.get("waiting_on"):
+            out.append(f"REQ-0829 builder {b.get('name')} is waiting without naming the build or run it waits on")
     return out
 
 

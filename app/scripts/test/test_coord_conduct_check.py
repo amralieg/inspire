@@ -21,3 +21,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"walk_results": [{"row": "X", "result": "fail", "sent_back_to": "w3", "fix_builder": "f1"}]}
         self.assertTrue(any("REQ-0828" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
+
+    def test_req0829_waiting_builder_names_what_it_waits_on(self):
+        bad = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1"}]}
+        good = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}]}
+        self.assertTrue(any("REQ-0829" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
