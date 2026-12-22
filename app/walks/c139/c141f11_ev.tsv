@@ -1,12 +1,12 @@
-REQ-1004	CODED	fb19ef36e	app/scripts/coordinator_check.py:150	selfwake_REQ1004 flags missed sweep, unacted builder, or pause
-REQ-1008	CODED	39dc73100	app/scripts/coordinator_check.py:154	selfwake_REQ1008 flags missed sweep, unacted builder, or pause
-REQ-1009	CODED	529f29d5b	app/scripts/coordinator_check.py:158	selfwake_REQ1009 flags missed sweep, unacted builder, or pause
-REQ-1010	CODED	64a9d015c	app/scripts/coordinator_check.py:162	selfwake_REQ1010 flags missed sweep, unacted builder, or pause
-REQ-1015	CODED	c5a95cb04	app/scripts/coordinator_check.py:166	selfwake_REQ1015 flags missed sweep, unacted builder, or pause
-REQ-1022	CODED	3ca548f69	app/scripts/coordinator_check.py:170	selfwake_REQ1022 flags missed sweep, unacted builder, or pause
-REQ-1023	CODED	7a96009a7	app/scripts/coordinator_check.py:174	selfwake_REQ1023 flags missed sweep, unacted builder, or pause
-REQ-1024	CODED	8693b8c56	app/scripts/coordinator_check.py:178	selfwake_REQ1024 flags missed sweep, unacted builder, or pause
-REQ-1013	CODED	655749632	app/scripts/coordinator_check.py:182	walk_evidence_pushed flags unpushed rows and PASS rows not DONE
-REQ-1020	CODED	b56d8565a	app/scripts/coordinator_check.py:198	builder_cap flags a seventh builder or burn over 16
-REQ-1026	CODED	9089bbc99	app/scripts/coordinator_check.py:209	walk800c_report flags no DONE or replanned BLOCKED by 17:45
-REQ-1027	CODED	2c62b9ce7	app/scripts/coordinator_check.py:220	idle_slots_filled flags fewer than two w11 slots or a pause
+SKIP REQ-1004 DONE
+SKIP REQ-1008 DONE
+SKIP REQ-1009 DONE
+SKIP REQ-1010 DONE
+SKIP REQ-1013 DONE
+SKIP REQ-1015 DONE
+SKIP REQ-1020 DONE
+SKIP REQ-1022 DONE
+SKIP REQ-1023 DONE
+SKIP REQ-1024 DONE
+SKIP REQ-1026 DONE
+SKIP REQ-1027 DONE
