@@ -93,6 +93,7 @@ export function nextSharingTables(rows, focusId, count = NEXT_STEP_COUNT) {
 }
 
 export function moneyText({ currency, amount }) {
+  if (!Number.isFinite(Number(amount))) return '';
   const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(amount);
   return currency ? `${currency} ${short}` : short;
 }
