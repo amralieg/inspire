@@ -56,3 +56,9 @@ REQ-496b	BLOCKED-RUN	2a02c037e4	app/frontend/src/components/valueWizard/StepSave
 REQ-557	CODED	ac54ebcac8	app/backend/test/c24NameTag.test.js:1	name tag decode test; pane split and glow tests also on branch
 REQ-594c	CODED	f652505120	app/backend/lib/valueDrivers.json:132	brand perception and external factor kinds; 5 tests pass
 REQ-594e	CODED	2a02c037e4	app/frontend/src/components/valueWizard/StepSave.jsx:55	accept tick below terms gates save; pinned by c47pin_REQ-594e
+REQ-1004	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1326	coordinator sweep log, no product code exists; repo grep empty
+REQ-1008	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1330	coordinator sweep log, no product code exists; repo grep empty
+REQ-1009	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1331	coordinator sweep log, no product code exists; repo grep empty
+REQ-1010	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1332	coordinator sweep instruction, runs in coordinator session, not repo code
+REQ-1013	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1335	walk-brief process rule; no repo script holds it, brief text only
+REQ-1014	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1336	spend and scheduling rule for coordinator, no repo code can enforce
