@@ -40,6 +40,12 @@ def governor_relay_open(r):
     return r['title'].startswith('Governor') and r['state'] == 'OPEN' and 'In Progress' in r['rest']
 
 
+@rule("REQ-1343")
+def ci_row_open(r):
+    """a CI run row in progress is not OPEN"""
+    return bool(re.search(r'\bCI\b', r['title'])) and r['state'] == 'OPEN' and 'In Progress' in r['rest']
+
+
 # RULES-END
 
 
