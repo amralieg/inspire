@@ -49,4 +49,7 @@ const historyNameHits = (commits, deny) => commits
   .filter((c) => deny.some((n) => (c.message + '\n' + c.diff).toLowerCase().includes(n.toLowerCase())))
   .map((c) => c.sha);
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits, historyNameHits };
+
+const tableAccess = (read) => (read && read.ok && !read.error ? 'Accessible' : 'Not accessible');
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel, groupingForBuild, cleanGenieAnswer, headersMatch, repairKeepsGrouping, nameHits, historyNameHits, tableAccess };
