@@ -805,8 +805,12 @@ def genie_code_install_check(api, notebook_text, person):
             f"notebook and you run it. To let Inspire build MVPs, {k['GENIE_CODE_ADMIN_FIX']}")
 
 
+REFUSED_APP_SCOPES = ("unity-catalog",)
+
+
 def inspire_app_scopes(notebook_text):
-    return list(dict.fromkeys(app_user_scopes(notebook_text) + list(INSPIRE_APP_OWN_SCOPES)))
+    wanted = app_user_scopes(notebook_text) + list(INSPIRE_APP_OWN_SCOPES)
+    return list(dict.fromkeys(s for s in wanted if s not in REFUSED_APP_SCOPES))
 
 
 def _merged_scopes(existing, wanted):
