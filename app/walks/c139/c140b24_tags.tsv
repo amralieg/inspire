@@ -1,0 +1,9 @@
+REQ-384	CODED	d5371804c	app/frontend/src/lib/columnHits.js:6	hitRowsOf flat list, called at DataFilters.jsx:493; browser test present
+REQ-392	CODED	78804977a	app/agent/agent/app_shell/web/src/App.jsx:82	railOf offers no agent section; avatar menu has no Agent entry; test c139g28_req392
+REQ-393	CODED	7c7a72e2d	app/agent/agent/app_shell/web/src/links.js:78	canonicalHash sends a deep link to agent to a real section; test c139g28_req393
+REQ-397	CODED	7b83345f6	app/agent/agent/app_shell/web/src/Records.jsx:398	three actions in the open, More for the rest; test req397RecordPanel
+REQ-398	CODED	7b83345f6	app/agent/agent/app_shell/web/src/Records.jsx:405	panel closes after a saved done, Undo at Work.jsx:62-63; test work.test.mjs
+REQ-399	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/App.jsx:256	in-place Explain does not open Genie; test req399ExplainInPlace
+D-UGW-5A	CODED	512886a47	app/installer/inspire_setup.py:464	gateway limit page and rate-limit warning at :496-499; launch re-check at backend/server.js:3026
+REQ-1230	CODED	c5f8fcc29	app/frontend/test/ui/support/uiFlowProbe.js:111	horizontal-overlap condition present; test req1230Probe.ui.test.mjs
+REQ-1556	CODED	714c6b914	app/frontend/src/lib/runPhases.js:44	stageLabel gives one label; test req1556StageLabel.test.mjs
