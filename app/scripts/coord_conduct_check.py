@@ -27,6 +27,9 @@ def violations(state):
             out.append("REQ-0848 dev has no new commits at the deadline and no dispatch list with a deadline per item")
     for i in sorted(set(state.get("referenced_ids", [])) - set(state.get("ledger_ids", []))):
         out.append(f"REQ-1224 {i} is referenced but has no row text in the ledger")
+    for a in state.get("scratch_apps", []):
+        if a.get("state") == "up" and a.get("delete_denied") and not a.get("amr_asks_step"):
+            out.append(f"REQ-1226 scratch app {a.get('name')} is left up, delete denied, and has no amr-asks step")
     return out
 
 

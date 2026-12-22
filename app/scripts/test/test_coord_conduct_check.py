@@ -48,3 +48,9 @@ class CoordConductCheck(unittest.TestCase):
         good = {"referenced_ids": ["REQ-1"], "ledger_ids": ["REQ-1", "REQ-2"]}
         self.assertEqual([v.split()[1] for v in violations(bad) if "REQ-1224" in v], ["REQ-C65-005"])
         self.assertEqual(violations(good), [])
+
+    def test_req1226_undeletable_scratch_app_needs_an_amr_asks_step(self):
+        bad = {"scratch_apps": [{"name": "a", "state": "up", "delete_denied": True}]}
+        good = {"scratch_apps": [{"name": "a", "state": "up", "delete_denied": True, "amr_asks_step": 6}, {"name": "b", "state": "deleted"}]}
+        self.assertTrue(any("REQ-1226" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
