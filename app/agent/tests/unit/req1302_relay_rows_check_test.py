@@ -109,3 +109,8 @@ def test_selfwake_flagged():
 def test_walk_membership_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0992", "REQ-608 R03 is in walk800b with the same deadline"))] == ["REQ-0992"]
     assert rr.relay_rows(row("REQ-9001", "REQ-608 R03 button stays red")) == []
+
+
+def test_grant_done_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0994", "Grant done: unblock REQ-UPG-01 now"))] == ["REQ-0994"]
+    assert rr.relay_rows(row("REQ-9001", "Grant dialog shows done twice")) == []
