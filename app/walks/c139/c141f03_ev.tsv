@@ -1,12 +1,12 @@
-REQ-1132	CODED	e9c11b4a68040d6ae0251c82b5fb545756793b22	app/scripts/conduct_check.py:173	idle sessions not closed are flagged
-REQ-1133	CODED	e579b6ea79eca4f9b577fecb03d3953d74d275f4	app/scripts/conduct_check.py:181	DONE reports never merged are flagged
-REQ-1136	CODED	edaeac4a1f777ca3b2e6499b191aa9c4da128bd0	app/scripts/conduct_check.py:189	builders created under spend guard are flagged
-REQ-115	CODED	53535dc4ed625c4b284440528fe3ddff0a6f2fb6	inspire_installer.py:180	installer refuses GitHub files of any other release tag
-REQ-1158	CODED	d3c4e1150c10cf3d83fec70b2da2f83ebfa537e6	app/scripts/conduct_check.py:197	walks missing either viewport are flagged
-REQ-1160	CODED	a7653b9b3ee50c062797e0a55ba008a99ca3666a	app/scripts/conduct_check.py:204	waiting walks without resume are flagged
-REQ-1161	CODED	5dd2f25850b2a3535aaf34c49caa22e885838519	app/scripts/conduct_check.py:211	ended runs not walked at both viewports flagged
-REQ-1162	CODED	d0e3b0ea26d983b13412748874233d96f010e641	app/scripts/conduct_check.py:221	caveat rows below the fold are flagged
-REQ-1165	CODED	45ed15388b37360c3f6ec869b6453067579ae595	app/scripts/conduct_check.py:228	installer waits without dispatched continuation flagged
-REQ-1166	CODED	c99ddfb07dc33dc5c5f3275b47d01fad297d5efd	app/scripts/conduct_check.py:235	ALREADY-DONE reports without both-viewport walks flagged
-REQ-1167	CODED	24e42ef582eb0fb6ae49d0f2fce53a1c462d612c	app/scripts/conduct_check.py:245	reported REQs without both-viewport walks flagged
-REQ-117	CODED	df0ac06defb51c92ffe43fc1bf208fa3267d53bb	inspire_installer.py:389	online install refuses any base but its own release
+REQ-1315	CODED	b66282ca55ec1279f3a709fed5ce1f024f35e6a6	app/scripts/conduct_check.py:256	blocked walks not closed and redispatched are flagged
+REQ-1320	CODED	c0ac9c9ba93fadd9caefdb772d070461a0ddad90	app/scripts/conduct_check.py:267	waiting relays missing record, close or follow-up flagged
+REQ-1344	CODED	2cd5321cb5b8c41a32c3086b85c4126ec715c839	app/scripts/conduct_check.py:274	relays not archived then refilled are flagged
+REQ-1355	CODED	8e5a0820909beed995415b3ce12c690350010cfd	app/scripts/conduct_check.py:287	idle sessions not adopted, closed, or ETA missing flagged
+REQ-176	CODED	b29919103f4d1a9b0370176d941726e91077a80a	app/scripts/conduct_check.py:299	pushes under a local-merge approval are flagged
+REQ-194	CODED	7700f5130e644664995b1e6173e1d717565bfa6f	app/scripts/conduct_check.py:306	OUT triage without a reason is flagged
+REQ-195	CODED	ec00580066d9b0296ccaeecde98fd99e04a0fec5	app/scripts/conduct_check.py:312	OUT triage without a decision id is flagged
+REQ-291	CODED	2c6e3a321283d1b27eee13976add1ce84b4a9a05	app/scripts/conduct_check.py:319	OUT triage without evidence is flagged
+D-1945	CODED	f1b8fb8ce25f4e15b6d383041b1f307b36438889	app/scripts/conduct_check.py:325	parked merges never merged back are flagged
+D-2017	CODED	6a2895365303622eec0da18205476bb8cb521be9	app/scripts/conduct_check.py:332	refused kills routed around are flagged
+D-2020	CODED	663791487ba036e3a11f8ee615c70f66f4af9d4c	app/scripts/conduct_check.py:339	dispatch while load held after crash guard flagged
+D-C1	CODED	778557bda15b9fca0d06b1522cba000b530b5a33	app/scripts/conduct_check.py:351	superseded rows worked again are flagged
