@@ -20,3 +20,12 @@ class ConductCheck(unittest.TestCase):
             {"id": "B", "due": "2026-12-14T11:00:00Z", "blocker": "CI queue"},
             {"id": "C", "due": "2026-12-14T12:00:00Z"}]}
         self.assertEqual(check(beat), [])
+
+    def test_req0932_fewer_live_builders_than_wanted_with_open_rows_is_flagged(self):
+        beat = {"now": NOW, "builders": [{"state": "live"}] * 4 + [{"state": "done"}], "open_rows": 9}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("4 builders live", check(beat)[0])
+
+    def test_req0932_six_live_builders_or_no_open_work_passes(self):
+        self.assertEqual(check({"now": NOW, "builders": [{"state": "live"}] * 6, "open_rows": 9}), [])
+        self.assertEqual(check({"now": NOW, "builders": [], "open_rows": 0}), [])

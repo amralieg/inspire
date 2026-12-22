@@ -15,7 +15,13 @@ def late_rows(beat):
             for m in beat.get("milestones", []) if not m.get("done") and not m.get("blocker") and when(m["due"]) < now]
 
 
-RULES = [late_rows]
+def too_few_builders(beat):
+    live = sum(1 for b in beat.get("builders", []) if b.get("state") == "live")
+    want, open_rows = int(beat.get("builders_wanted", 6)), int(beat.get("open_rows", 0))
+    return [f"REQ-0932 {live} builders live, {want} wanted, {open_rows} rows open"] if live < want and open_rows > live else []
+
+
+RULES = [late_rows, too_few_builders]
 
 
 def check(beat):
