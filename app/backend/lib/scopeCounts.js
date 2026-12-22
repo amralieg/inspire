@@ -3,6 +3,7 @@
 //   Reads information_schema only (names, never data rows), skips the system and __ catalogs and the information_schema schemas.
 //   Answers { catalogs: [{ name, schemas, tables }] }, sorted by name; a readable catalog with no schema answers 0 and 0.
 const { within } = require('./answerWithin');
+const { notInspireOwnSql, OWN_SCHEMA_PATTERN } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const text = (v) => String(v == null ? '' : v).trim();
 const skipped = (name) => !name || name.toLowerCase() === 'system' || name.startsWith('__');
 
@@ -11,8 +12,8 @@ const skipped = (name) => !name || name.toLowerCase() === 'system' || name.start
 async function readCounts(query, budget, stopped = {}) {
   const bound = (p) => (budget ? within(p, budget).catch((e) => { if (e.message !== 'budget') throw e; stopped.late = true; return null; }) : p);
   const [catalogs, schemas, tables] = await Promise.all(['SELECT catalog_name FROM system.information_schema.catalogs',
-    "SELECT catalog_name, COUNT(*) AS n FROM system.information_schema.schemata WHERE schema_name <> 'information_schema' GROUP BY catalog_name",
-    "SELECT table_catalog, COUNT(*) AS n FROM system.information_schema.tables WHERE table_schema <> 'information_schema' GROUP BY table_catalog"].map((sql) => bound(query(sql))));
+    `SELECT catalog_name, COUNT(*) AS n FROM system.information_schema.schemata WHERE schema_name <> 'information_schema' AND lower(schema_name) NOT RLIKE '${OWN_SCHEMA_PATTERN}' GROUP BY catalog_name`,
+    `SELECT table_catalog, COUNT(*) AS n FROM system.information_schema.tables WHERE table_schema <> 'information_schema' AND ${notInspireOwnSql('table_name', 'table_schema')} GROUP BY table_catalog`].map((sql) => bound(query(sql))));
   const by = (rows, key) => (rows ? new Map(rows.map((r) => [text(r[key]), Number(r.n) || 0])) : null);
   const s = by(schemas, 'catalog_name');
   const t = by(tables, 'table_catalog');
