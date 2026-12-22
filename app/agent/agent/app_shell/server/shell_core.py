@@ -2215,7 +2215,7 @@ def my_work_view(rows: list) -> dict:
     team_secs = shell_sql.as_number(team_median.get("secs"))
     hours = lambda value: None if value is None else round(max(value, 0) / 3600, 2)
     outcomes = {r.get("what"): whole(r.get("n")) for r in by.get("outcome", [])}
-    overdue = by.get("overdue", [])
+    overdue = sorted(by.get("overdue", []), key=lambda r: (str(r.get("at") or "9999"), str(r.get("k") or "")))
     return {"team": {"closed": {kind: team.get(status, 0) for status, kind in shell_sql.MY_WORK_CLOSES},
                      "total": sum(team.get(status, 0) for status, _kind in shell_sql.MY_WORK_CLOSES),
                      "people": whole((by.get("people") or [{}])[0].get("n")),
