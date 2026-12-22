@@ -1,2 +1,2 @@
-REQ-094	BLOCKED-AMR	-	app/frontend/src/pages/ChoosePage.jsx:110	Owner must confirm REQ-094 is superseded by REQ-304 (Demo on its own row below No data)
-REQ-110	CODED	9ef850ef4	app/agent/agent/app_shell/web/src/Page.jsx:391	Settings footer renders FeedbackSettings; nav has none; guard test c138g24_req110 exists
+REQ-392	CODED	8a794e0eb	app/agent/agent/app_shell/web/src/Layouts.jsx:25	pageSections builds the left menu with no agent entry; guard test c139g28_req392 exists
+REQ-397	CODED	d453fb501	app/agent/agent/app_shell/web/src/Records.jsx:491	record panel row has one primary, quick close, snooze and a More menu; one note box
