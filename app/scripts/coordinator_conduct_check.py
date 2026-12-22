@@ -140,6 +140,11 @@ def green_unmerged_at_beat(state):
             if state.get('beat_done') and b.get('ci_clean') and not b.get('merged')]
 
 
+def ready_brief_gap(state):
+    have, need = state.get('ready_briefs', 0), state.get('ready_briefs_target', 14)
+    return [f"{have} ready briefs held, target {need}"] if state.get('beat_done') and have < need else []
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -195,6 +200,8 @@ def main(argv=None):
         bad += [f'REQ-1256 {v}' for v in unrelayed_waiting_reports(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1258 {v}' for v in green_unmerged_at_beat(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1259 {v}' for v in ready_brief_gap(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

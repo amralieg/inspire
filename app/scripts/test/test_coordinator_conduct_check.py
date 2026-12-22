@@ -7,7 +7,7 @@ import contextlib, io, json as _json
 
 def cli(state):
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
-        _json.dump({'features_closed': 2, 'live_builders': 14, 'builder_target': 14, **state}, f)
+        _json.dump({'features_closed': 2, 'live_builders': 14, 'builder_target': 14, 'ready_briefs': 14, **state}, f)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = main(['--state', f.name])
@@ -198,3 +198,13 @@ class Merge1258(unittest.TestCase):
 
     def test_merged_and_red_branches_pass(self):
         self.assertEqual(cli({'beat_done': True, 'branches': [{'name': 'a', 'ci_clean': True, 'merged': True}, {'name': 'b', 'ci_clean': False}]})[0], 0)
+
+
+class Briefs1259(unittest.TestCase):
+    def test_fewer_than_fourteen_ready_briefs_after_a_beat_is_flagged(self):
+        code, out = cli({'beat_done': True, 'ready_briefs': 6})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1259 6 ready briefs held, target 14', out)
+
+    def test_fourteen_ready_briefs_pass(self):
+        self.assertEqual(cli({'beat_done': True, 'ready_briefs': 14})[0], 0)
