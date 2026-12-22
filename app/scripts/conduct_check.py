@@ -81,3 +81,7 @@ def handoff_gaps(merged_clean, builder, evidence, now, deadline):
     if not evidence:
         gaps.append("handoff carries no evidence")
     return gaps
+
+
+def paused_work(builders):
+    return sorted(b["id"] for b in builders if b["state"] in ("PAUSED", "STOPPED"))

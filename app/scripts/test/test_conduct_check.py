@@ -83,6 +83,10 @@ class T0953(unittest.TestCase):
         self.assertEqual(len(cc.handoff_gaps(False, {}, "", late, d)), 2)
         self.assertEqual(cc.handoff_gaps(False, {"model": "sonnet"}, "run r1", late, d), [])
 
+class T0955(unittest.TestCase):
+    def test_paused_or_stopped_builders_violate_never_pause(self):
+        self.assertEqual(cc.paused_work([{"id": "a", "state": "PAUSED"}, {"id": "b", "state": "RUNNING"}, {"id": "c", "state": "STOPPED"}]), ["a", "c"])
+
 
 if __name__ == "__main__":
     unittest.main()
