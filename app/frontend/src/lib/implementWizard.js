@@ -524,6 +524,7 @@ export function withAppPage(spec, id, on) {
 // REQ-322 (D-GENIE322): one plain line on the App card, so the Genie Agent ticked with it has a reason.
 export const APP_GENIE_NOTE = 'Ask answers questions on your data through a Genie Agent, built with it.';
 export const GENIE_FOR_APP_NOTE = "The App's own agent answers Ask. A Genie Agent is optional, and the App's agent can also use it for data.";
+export const genieNoteFor = (spec) => (spec?.outputs?.app && spec?.outputs?.genie_space ? GENIE_FOR_APP_NOTE : '');
 export const APP_NEXT_NOTE = 'You pick where it goes on the next step.';
 export const RESULT_TABLE_MOVE_NOTE = 'Moving the table later copies its history to the new table and keeps the old one.';
 export const MERGE_OUTPUTS = ['dashboard', 'genie_space', 'app'];

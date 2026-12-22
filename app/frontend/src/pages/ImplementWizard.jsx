@@ -235,6 +235,7 @@ import {
   withHoldout,
   withHoldoutPercent,
   outputBlocks,
+  genieNoteFor,
   appAccessRefusalOf,
   appInputsKey,
   droppedOutputs,
@@ -1993,6 +1994,7 @@ export default function ImplementWizard({
                               {item.blurb}
                             </span>
                             {cannot && on && <span className="block text-xs mt-1 text-error-fg">It cannot be built, so turn it off.</span>}
+                            {item.id === 'genie_space' && genieNoteFor(spec) && <span data-genie-note="" className="block text-xs mt-1 text-text-secondary">{genieNoteFor(spec)}</span>}
                             <span className="block mt-1"><Recommended best={best.output} id={item.id} /></span>
                           </span>
                           {on && <Check size={16} aria-hidden data-option-check="" className="shrink-0 text-db-red-fg" />}

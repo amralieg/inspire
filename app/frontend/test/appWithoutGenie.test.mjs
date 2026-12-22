@@ -42,3 +42,10 @@ test('removing the Genie Agent of an App is not blocked by the App', () => {
   const rule = assetUninstall('genie_space', latest, null, '');
   assert.equal(rule.blocked, undefined, 'no "uninstall the App first" block');
 });
+
+test('REQ-322: a Genie Agent ticked next to the App shows the reason line, and no line without the App', async () => {
+  const { genieNoteFor } = await import('../src/lib/implementWizard.js');
+  assert.equal(genieNoteFor({ outputs: { app: true, genie_space: true } }), GENIE_FOR_APP_NOTE);
+  assert.equal(genieNoteFor({ outputs: { app: false, genie_space: true } }), '');
+  assert.equal(genieNoteFor({ outputs: { app: true, genie_space: false } }), '');
+});
