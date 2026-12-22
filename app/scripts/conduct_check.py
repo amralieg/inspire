@@ -63,6 +63,13 @@ def refill_unchecked(events, keys):
 CHECKS["refill_unchecked"] = refill_unchecked
 
 
+def refill_short(events, want):
+    return [f"refill at {e['t']} left {e.get('live', 0)} live, want {want}" for e in events if e.get("kind") == "refill" and e.get("live", 0) < want]
+
+
+CHECKS["refill_short"] = refill_short
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
