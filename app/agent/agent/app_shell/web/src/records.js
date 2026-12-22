@@ -719,3 +719,9 @@ export function approvalValues(decision, reason = '') {
   }
   return { error: 'Not an approval decision.' };
 }
+
+export function noteBoxes(kind, closing) {
+  if (kind === 'dismissed') return ['dismiss_reason'];
+  if (closing && kind === 'done') return ['realized_note'];
+  return ['action_note'];
+}

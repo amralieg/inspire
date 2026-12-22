@@ -39,7 +39,7 @@ import { recordName, recordSentenceName,
   REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID, patchesOf, patchRows,
 } from './records.js';
 import { SectionHelp } from './SectionHelp.jsx';
-import { approvalValues, isAwaitingApproval } from './records.js';
+import { approvalValues, isAwaitingApproval, noteBoxes } from './records.js';
 import { moneyKindOf, moneyLabel } from './impact.js';
 import RecordStory from './RecordStory.jsx';
 import { FocusStack } from './Focus.jsx';
@@ -234,7 +234,7 @@ function ActionPanel({ action, owners, pageId, reason, owner, closing, unit, kin
         <OwnerList id={`owners-${pageId}`} owners={owners} />
         <label className="in"><span>Status</span><ChoiceSelect name={CHOICE_COLUMN} choices={action.choices} value={form.choice} status={form.status} onChange={(id) => setForm((f) => pickChoice(f, action.choices, id))} /></label>
         <label className="in"><span>Due</span><input type="date" name="action_due" value={form.due} onChange={set('due')} /></label>
-        <label className="in in--wide"><span>Note</span><textarea dir="auto" name="action_note" rows={2} value={form.note} onChange={set('note')} /></label>
+        {noteBoxes(statusKind(form.status), closing).includes('action_note') && <label className="in in--wide"><span>Note</span><textarea dir="auto" name="action_note" rows={2} value={form.note} onChange={set('note')} /></label>}
         {closing && statusKind(form.status) === 'done' && (
           <>
             <label className="in"><span>{cap(savedWords(unit, kind))}<small> · optional</small></span>
