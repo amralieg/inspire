@@ -6,7 +6,7 @@ ci = base.ci
 
 def _run(result):
     lines = []
-    ci.gate(base.SHA, ".", ["my-aws"], ["backend"], {"my-aws": base.GateApi(result)}, poll=0, out=lines.append)
+    ci.gate(base.SHA, ".", ["my-aws"], ["backend"], {"my-aws": base.GateApi(result)}, poll=0, note=lines.append)
     return [l for l in lines if l.startswith("STATUS")]
 
 

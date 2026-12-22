@@ -300,7 +300,8 @@ def refill(runs, cap, apis, created):
                 r["res"] = "submit failed: %s" % e
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False, clock=time.monotonic, env=os.environ):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False, clock=time.monotonic, env=os.environ, note=None):
+    note = note or (lambda m: print(m, file=sys.stderr))
     jobs, runs = gate_jobs(suites), []
     refused = spend_guard(len(jobs), env)
     if refused:
@@ -313,7 +314,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-bundle"] if node_bundle else []))
         runs.append({"suite": suite, "profile": prof, "args": args, "run_id": None, "res": None, "retries": 0, "seen": None, "queued": True})
     refill(runs, cap, apis, created)
-    out("GO-ACK sha=%s runs=%d" % (sha[:8], len(runs)))
+    note("GO-ACK sha=%s runs=%d" % (sha[:8], len(runs)))
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
         for r in runs:
@@ -337,10 +338,10 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
                 if done:
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
         if any(r["res"] is None for r in runs):
-            out("HEARTBEAT live=%d queued=%d done=%d" % (sum(1 for r in runs if r["res"] is None and not r["queued"]), sum(1 for r in runs if r["queued"]), sum(1 for r in runs if r["res"] is not None)))
+            note("HEARTBEAT live=%d queued=%d done=%d" % (sum(1 for r in runs if r["res"] is None and not r["queued"]), sum(1 for r in runs if r["queued"]), sum(1 for r in runs if r["res"] is not None)))
             for r in runs:
                 if r["res"] is None and not r["queued"]:
-                    out("WAITING %s %s@%s" % (r["suite"], r["run_id"], r["profile"]))
+                    note("WAITING %s %s@%s" % (r["suite"], r["run_id"], r["profile"]))
             time.sleep(poll)
     rc = 0
     for suite in suites:
@@ -350,12 +351,12 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
         out("%s %s sha=%s runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8],
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
                                        "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad)))
-    out("STATUS passed=%d failed=%d causes=%s" % (sum(1 for r in runs if r["res"] == "SUCCESS"), sum(1 for r in runs if r["res"] != "SUCCESS"), ";".join("%s@%s:%s" % (r["run_id"], r["profile"], r["res"]) for r in runs if r["res"] != "SUCCESS") or "none"))
+    note("STATUS passed=%d failed=%d causes=%s" % (sum(1 for r in runs if r["res"] == "SUCCESS"), sum(1 for r in runs if r["res"] != "SUCCESS"), ";".join("%s@%s:%s" % (r["run_id"], r["profile"], r["res"]) for r in runs if r["res"] != "SUCCESS") or "none"))
     owed = [x for x in GATE_SUITES if x not in suites]
     if not rc and owed:
-        out("FULL-CI-OWED sha=%s missing=%s" % (sha[:8], ",".join(owed)))
+        note("FULL-CI-OWED sha=%s missing=%s" % (sha[:8], ",".join(owed)))
     elif not rc:
-        out("MERGE-READY sha=%s suites=%s" % (sha[:8], ",".join(suites)))
+        note("MERGE-READY sha=%s suites=%s" % (sha[:8], ",".join(suites)))
     return 1 if rc else 0
 
 
