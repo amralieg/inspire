@@ -1,0 +1,6 @@
+REQ-0855	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1180	Merge needs CI and push; no repo source implements it
+REQ-0858	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1183	Decide: counter script lives outside repo; add it to repo?
+REQ-0863	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1188	Needs a dev CI run; CI is forbidden here
+REQ-0864	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1189	Decide: scout routing is coordinator behaviour; enforce by repo gate?
+REQ-0865	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1190	Decide: builder-spawn freeze is coordinator policy; enforce by repo gate?
+REQ-0867	BLOCKED-AMR	-	app/docs/requirements/ledger.md:1192	Duplicate of REQ-0864; same decision on repo gate
