@@ -421,7 +421,7 @@ INSPIRE_APP_MARKS = ("INSPIRE_", "Inspire AI", "go/inspire")
 
 
 def _other_app_problem(api, app_name, current):
-    if str(current.get("description") or "").startswith(app_description("")):
+    if re.match(r"go/inspire(\s|$)", str(current.get("description") or "")):
         return None
     deployed = current.get("active_deployment") or {}
     source = (deployed.get("deployment_artifacts") or {}).get("source_code_path") or deployed.get("source_code_path")
