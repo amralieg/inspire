@@ -24,3 +24,10 @@ def grant_plan(tables, user_can_grant):
 
 def profile_tables(selected, all_tables):
     return [t for t in all_tables if t in set(selected)]
+
+
+THEME_SECTIONS = ["Problem/Opportunity", "Solution", "Benefits", "Value"]
+
+
+def deck_sections():
+    return THEME_SECTIONS + ["Business value disclaimer"]
