@@ -145,6 +145,12 @@ def ready_brief_gap(state):
     return [f"{have} ready briefs held, target {need}"] if state.get('beat_done') and have < need else []
 
 
+def exhausted_briefs_unscouted(state):
+    if state.get('ready_briefs', 1) == 0 and state.get('open_feature_rows', 0) > 0 and not state.get('scout_dispatched'):
+        return [f"briefs exhausted with {state.get('open_feature_rows')} open feature rows and no scout sent to find more"]
+    return []
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -202,6 +208,8 @@ def main(argv=None):
         bad += [f'REQ-1258 {v}' for v in green_unmerged_at_beat(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1259 {v}' for v in ready_brief_gap(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1261 {v}' for v in exhausted_briefs_unscouted(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

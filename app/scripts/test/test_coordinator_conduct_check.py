@@ -208,3 +208,13 @@ class Briefs1259(unittest.TestCase):
 
     def test_fourteen_ready_briefs_pass(self):
         self.assertEqual(cli({'beat_done': True, 'ready_briefs': 14})[0], 0)
+
+
+class Exhausted1261(unittest.TestCase):
+    def test_no_briefs_left_with_open_feature_rows_and_no_scout_is_flagged(self):
+        code, out = cli({'ready_briefs': 0, 'open_feature_rows': 7})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1261 briefs exhausted with 7 open feature rows and no scout sent to find more', out)
+
+    def test_a_dispatched_scout_passes(self):
+        self.assertEqual(cli({'ready_briefs': 0, 'open_feature_rows': 7, 'scout_dispatched': True})[0], 0)
