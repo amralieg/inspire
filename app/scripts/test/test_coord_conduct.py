@@ -154,3 +154,11 @@ class Cli1289(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(out["deadline_misses"], ['idle sessions still open', 'below the live target'])
         self.assertNotIn("deadline_misses", run_cli({})[1])
+
+
+class Cli1297(unittest.TestCase):
+    def test_cli_flags_refill_gaps(self):
+        rc, out = run_cli({'live': 13, 'target': 14, 'running_runs': ['ci', 'mvp'], 'watchers': ['mvp']})
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["refill_gaps"], {'short': 1, 'unwatched': ['ci']})
+        self.assertNotIn("refill_gaps", run_cli({})[1])

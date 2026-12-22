@@ -89,6 +89,7 @@ def audit(s):
     out["unrelayed_waiting"] = unrelayed_waiting(s.get("waiting_reports", []), s.get("relayed", []))
     out["unanswered_governor"] = unanswered_governor(s.get("requests", []), s.get("answers", {}))
     out["deadline_misses"] = deadline_misses(s.get("idle_open", False), s.get("live", 0), s.get("target", 0), s.get("beat_posted", True), s.get("eta_answered", True))
+    out["refill_gaps"] = {k: v for k, v in refill_gaps(s.get("live", 0), s.get("target", 0), s.get("running_runs", []), s.get("watchers", [])).items() if v}
     return {k: v for k, v in out.items() if v}
 
 
