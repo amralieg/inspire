@@ -43357,6 +43357,19 @@ Start your response with the CSV header line: use_case_id,domain
         return self._parse_dedup_response(response_raw, use_cases, context_label, rank=rank)
 
     def _deduplicate_use_cases(self, all_use_cases: list, rank=None) -> list:
+        """REQ-1557: the global dedup runs once per set of use cases. Use cases the global dedup already compared with each other in this
+        run (self._dedup_reviewed_keys, set only when its one-shot call succeeded) are not sent again: the elite pass hands it a subset of
+        the survivors, which holds no duplicate pair the first call left. A use case the dedup never saw is still reviewed."""
+        reviewed = getattr(self, "_dedup_reviewed_keys", None)
+        reviewed_cards = getattr(self, "_dedup_reviewed_cards", None) or {}
+        # the same card (a rename such as "Shortening long use case names" keeps the dict) or the same title and table
+        if reviewed and all_use_cases and all(id(uc) in reviewed_cards or use_case_key(uc) in reviewed for uc in all_use_cases):
+            self.logger.info(f"[DEDUP-ONCE FIRED] {inspire_plural(len(all_use_cases), 'use case')} already went through the global dedup in this "
+                             f"run; the review is not run again")
+            return all_use_cases
+        return self._deduplicate_use_cases_run(all_use_cases, rank=rank)
+
+    def _deduplicate_use_cases_run(self, all_use_cases: list, rank=None) -> list:
         """
         Global deduplication: attempts to deduplicate ALL use cases in one LLM call
         using the thinker model (highest-capability model) for best cross-domain
@@ -43425,6 +43438,9 @@ Start your response with the CSV header line: use_case_id,domain
                 unique_use_cases = self._request_dedup("Deduplicate_Global", prompt_vars, all_use_cases, "Global Deduplication",
                                                        rank=rank, start_from_model=thinker_endpoint)
                 self.logger.info(f"✅ Received and parsed the global dedup response")
+                # only the cards the dedup KEPT count as reviewed: a dropped card that comes back later was never kept apart from its twin
+                self._dedup_reviewed_keys = set(getattr(self, "_dedup_reviewed_keys", None) or ()) | {use_case_key(uc) for uc in unique_use_cases}
+                self._dedup_reviewed_cards = {**(getattr(self, "_dedup_reviewed_cards", None) or {}), **{id(uc): uc for uc in unique_use_cases}}  # the dicts are held so an id is never reused
                 return unique_use_cases
 
             except Exception as e:
@@ -47192,6 +47208,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _run_core(self):
         import time
         self._run_start_time = time.time()
+        self._dedup_reviewed_keys, self._dedup_reviewed_cards = set(), {}  # REQ-1557: "already reviewed" never outlives one run
         self._run_started_at = time.time()
         self.budget_partial = None
         self.coverage_ledger = None
