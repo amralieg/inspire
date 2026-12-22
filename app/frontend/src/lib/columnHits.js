@@ -18,3 +18,11 @@ export function hitRowsOf(rows, q) {
   }).sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.table < b.table ? -1 : a.table > b.table ? 1 : 0));
   return hits.map((hit, i) => ({ ...hit, first: i === 0 || hits[i - 1].key !== hit.key }));
 }
+
+// One result row as the dotted name <..>.table.column (REQ-385): `head` is <..> when collapsed, else catalog.schema.
+// The text a person reads is `${head}.${table}.${column}`.
+export const prefixOf = (table) => table.split('.').slice(0, -1).join('.');
+export const COLLAPSED_HEAD = '<..>';
+export function nameParts(table, column, collapsed) {
+  return { head: collapsed ? COLLAPSED_HEAD : prefixOf(table), table: table.split('.').pop(), column };
+}
