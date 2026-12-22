@@ -10,3 +10,9 @@ test('a Genie answer column names its aggregate in words, never with the SQL fun
   assert.equal(answerLabel('category'), 'Category');
   assert.equal(answerLabel(undefined), undefined);
 });
+
+test('REQ-053: an upper-case SQL alias reads in plain words with its aggregate named', () => {
+  assert.equal(answerLabel('SUM INCREMENTAL VALUE'), 'Total incremental value');
+  assert.equal(answerLabel('AVG_ROI'), 'Average roi');
+  assert.equal(answerLabel('REGION'), 'Region');
+});

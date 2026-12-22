@@ -267,7 +267,8 @@ export function plainWords(text) {
 const AGGREGATE_WORDS = { sum: 'Total', avg: 'Average', count: 'Count', min: 'Lowest', max: 'Highest' };
 
 export function answerLabel(name) {
-  const call = /^(\w+)\((.*)\)$/.exec(String(name ?? '').trim());
+  const raw = String(name ?? '').trim();
+  const call = /^(\w+)\((.*)\)$/.exec(raw) || (/^[A-Z0-9_ ]+$/.test(raw) ? /^(\w+?)[_ ](.+)$/.exec(raw) : null);
   const word = call && AGGREGATE_WORDS[call[1].toLowerCase()];
   if (!word) return plainWords(name);
   return `${word} ${String(plainWords(call[2]) ?? '').toLowerCase()}`;
