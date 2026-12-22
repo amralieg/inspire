@@ -71,3 +71,13 @@ def test_non_merge_commit_passes(tmp_path):
     repo = _repo(tmp_path)
     _git(repo, "reset", "-q", "--hard", "lane2")
     assert guard.main(["--repo", str(repo), NB]) == 0
+
+
+def test_req294_merge_guard_fails_when_rerere_is_on(tmp_path, capsys):
+    repo = _repo(tmp_path)
+    _git(repo, "merge", "-q", "--no-ff", "-m", "m2", "lane2")
+    _git(repo, "config", "rerere.enabled", "true")
+    assert guard.main(["--repo", str(repo), NB]) == 1
+    assert "rerere" in capsys.readouterr().out
+    _git(repo, "config", "rerere.enabled", "false")
+    assert guard.main(["--repo", str(repo), NB]) == 0

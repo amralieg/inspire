@@ -42,6 +42,11 @@ def dropped(repo, rev, paths, allowed=frozenset()):
     return found
 
 
+def rerere_on(repo):
+    r = subprocess.run(["git", "-C", repo, "config", "--type=bool", "--get", "rerere.enabled"], capture_output=True, text=True)
+    return r.stdout.strip() == "true"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=".")
@@ -55,6 +60,9 @@ def main(argv=None):
         print(f"MERGE DROPPED {path} (added by parent {parent}): {line.strip()[:160]}")
     if found:
         print(f"{len(found)} parent-added notebook line(s) missing from the merge")
+    if rerere_on(a.repo):
+        print("MERGE RERERE ON: git rerere replays recorded resolutions and hides conflict hunks; set rerere.enabled false")
+        return 1
     return 1 if found else 0
 
 
