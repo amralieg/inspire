@@ -10,3 +10,15 @@ REQ-023	CODED	2b25e8aa7	app/frontend/src/lib/useCaseFields.js:402	name list now 
 REQ-025	BLOCKED-RUN	-	app/frontend/src/components/results/RunHeader.jsx:28	needs a run with built MVPs and an Overview walk showing total at stake and saved across them; I did not verify the saved-across-MVPs figure exists in code
 REQ-026	BLOCKED-RUN	89804749b	app/frontend/src/pages/ChoosePage.jsx:687	Go to Build button exists; needs a live walk with an MVP building to see the spinner and running count
 REQ-027	CODED	a0702cbcb	app/frontend/src/components/PortfolioCards.jsx:56	Across all runs section with at stake total; rc.8 walk PASS recorded
+REQ-555	CODED	587b852e0	app/frontend/src/lib/docgen/xlsxDoc.js:27	Excel ID column is a HYPERLINK to the use case; ticked column groups at xlsxDoc.js:131
+REQ-556	CODED	521137c0d	app/installer/inspire_setup.py:2552	installer grants the users group CAN_USE only (also :2716 on the App); app/installer/test/test_app_users_access.py asserts it
+REQ-558	CODED	2695d8fec	app/backend/lib/groupingProfile.js:296	no date column gives a count with no days and the caller scales by the assumed period, so the value wizard no longer sticks
+REQ-559	CODED	4bc7fb374	app/frontend/src/components/GenerateDocsPanel.jsx:19	each saved file has View in place, Download and Go to asset; the agent PDF and PPTX with the value page build on agentModel.js
+REQ-560	CODED	8efa746d7	app/backend/lib/showcase.js:143	shipped demo holds value reads and generated documents; stale recordings fail the check
+REQ-561	CODED	7c5d725b2	app/frontend/src/lib/docgen/agentModel.js:330	value story page content beside each card, business lines without table or column ids
+REQ-562	CODED	5911f2fef	app/frontend/src/components/results/UseCaseRow.jsx:57	once documents exist the button offers to make them again; the label reads Update Strategy Docs, not the Re-generate wording in the ask
+REQ-567	BLOCKED-RUN	-	app/frontend/src/components/GenerateDocsDialog.jsx:32	needs a live walk changing each generate-docs option and checking the document follows; I found no commit naming REQ-567, so the line is the options dialog, not proof of this row
+REQ-568	CODED	0ffbc88f2	app/frontend/src/components/results/ResultsOverview.jsx:159	Overview with Story and Documents left panel replaces the Assets page
+REQ-569	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:53410	AIx-UCx and the older Nx-Ux ids order and resolve together; the id format itself comes from the agent prompt (inspire_lib.py:48139), consistency everywhere not checked
+REQ-570	CODED	ec0a7e63e	app/frontend/src/lib/docgen/docOptions.js:9	overall documents are Excel, PDF and PowerPoint; infographic is per use case only
+REQ-571	CODED	fb454e99d	app/backend/lib/infographicPick.mjs:1	per use case infographic pick; orientation and style choices at GenerateDocsPages.jsx:161
