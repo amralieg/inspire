@@ -372,3 +372,12 @@ def handshake_violations(events):
     if kinds.index("received") > first_go:
         out.append("GO arrived before RECEIVED was sent")
     return out
+
+
+def go_refill_violations(refills, first_row, run_ids, watcher_runs):
+    out = []
+    if not refills or refills[0] != first_row:
+        out.append(f"first refill is {refills[0] if refills else 'none'}, not {first_row}")
+    missing = [r for r in run_ids if r not in set(watcher_runs)]
+    out += [f"run {r}: not in the relaunched watcher" for r in missing]
+    return out
