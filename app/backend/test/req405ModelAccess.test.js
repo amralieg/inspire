@@ -99,6 +99,7 @@ test('serving endpoints that all refuse do not block a run while the Unity Gatew
     calls.push([method, path]);
     if (method === 'GET' && path === '/api/2.0/serving-endpoints') return listed(endpoints);
     if (method === 'GET' && path === '/ai-gateway/codex/v1/models') return { ok: true, status: 200, data: { models: [{ slug: 'gpt-5' }] } };
+    if (method === 'POST' && path === '/serving-endpoints/gpt-5/invocations') return { ok: true, status: 200, data: {} };
     return { ok: false, status: 403, data: {} };
   };
   assert.equal(await modelAccessPermission({ call, principal: PRINCIPAL }), null);

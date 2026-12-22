@@ -159,13 +159,22 @@ function permissionFor(principal, denied, enforced, setup) {
 // The Unity Gateway serves models the agent can also pick (the roster includes its routes). A gateway that lists a model means the
 // run is not blocked by the serving endpoints alone.
 const GATEWAY_MODELS = '/ai-gateway/codex/v1/models';
-// The first model the Unity Gateway lists (Codex route: models[].slug; Anthropic route: data[].id), or '' when it lists none, and the status it answered.
-async function gatewaySlug(call) {
+// D-INSTALL-2A: each model the Unity Gateway lists (Codex route: models[].slug; Anthropic route: data[].id) gets a live chat call on the
+// route and name the run uses (invokeChatModel, the agent's _llm_chat_route). Returns the first that answers, the refused and the inconclusive.
+async function gatewayProbe(call) {
   const listed = await call('GET', GATEWAY_MODELS);
-  if (!listed.ok) return { slug: '', status: listed.status };
+  if (!listed.ok) return { slug: '', status: listed.status, refused: [], inconclusive: [] };
   const rows = [...(listed.data.models || []), ...(listed.data.data || [])];
-  const first = rows.find((m) => m && (m.slug || m.id));
-  return { slug: first ? String(first.slug || first.id) : '', status: listed.status };
+  const slugs = [...new Set(rows.map((m) => m && String(m.slug || m.id || '')).filter(Boolean))].slice(0, CANDIDATE_LIMIT);
+  const refused = [];
+  const inconclusive = [];
+  for (const slug of slugs) {
+    const answer = await invokeChatModel(call, slug, PROBE);
+    if (answer.ok) return { slug, status: listed.status, refused, inconclusive };
+    if (answer.status === 403) refused.push(slug);
+    else inconclusive.push({ name: slug, status: answer.status });
+  }
+  return { slug: '', status: listed.status, refused, inconclusive };
 }
 
 // `call(method, path, body)` resolves to { ok, status, data }, the shape jsonOf gives. Returns null when the run may start.
@@ -202,10 +211,14 @@ async function planModelAccess({ call, principal }) {
     const limited = inconclusive.filter((r) => r.status === 429).map((r) => r.name);
     return open(limited.length ? 'rate limit' : 'unknown', limited);
   }
-  const gateway = await gatewaySlug(call);
+  const gateway = await gatewayProbe(call);
   if (gateway.slug) return { blocked: false, callable: gateway.slug, permission: null, setup: 'gateway-only', limited: [] };
   if (gateway.status === 429) return open('rate limit');
-  const setup = listed.status === 403 || gateway.status === 403 || denied.length ? 'denied' : 'none';
+  if (gateway.inconclusive.length) {
+    const limited = gateway.inconclusive.filter((r) => r.status === 429).map((r) => r.name);
+    return open(limited.length ? 'rate limit' : 'unknown', limited);
+  }
+  const setup = listed.status === 403 || gateway.status === 403 || denied.length || gateway.refused.length ? 'denied' : 'none';
   return { blocked: true, callable: null, permission: permissionFor(principal, denied, enforced, setup), setup, limited: [] };
 }
 
