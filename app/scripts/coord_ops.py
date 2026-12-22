@@ -35,3 +35,6 @@ def handover_problems(go_ack, old_counts, new_counts, old_crons):
 
 def unchanged_since(previous, current):
     return sorted(name for name, stamp in current.items() if previous.get(name) == stamp)
+
+def builder_count_problem(live_builders, target=6):
+    return [] if live_builders == target else [f"builders {live_builders}, must stay at {target}"]
