@@ -67,3 +67,8 @@ def _summary_size(s):
 @check("REQ-0956")
 def _all_live_swept(s):
     return [f"{n} is live and was not swept" for n in C.unswept(s["live"], s.get("swept", []))] if "live" in s else []
+
+
+@check("REQ-0957")
+def _sweep_on_time(s):
+    return ["sweep is overdue"] if "last_sweep" in s and C.sweep_overdue(s["last_sweep"], s["now"]) else []
