@@ -2016,7 +2016,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     // REQ-0843: one budget covers the whole expand (SHOW SCHEMAS, then the state probe), as the catalog list does; REQ-0844: a SHOW SCHEMAS past it is cancelled.
     const deadline = Date.now() + pickerBudgetMs();
     if (warehouseId) {
-      const sqlRows = await answeredOrCancelled((signal) => listSchemasSql(req.dbHost, token, warehouseId, catalog, signal), pickerBudgetMs(), []);
+      const sqlRows = await answeredOrCancelled((signal) => listSchemasSql(req.dbHost, token, warehouseId, catalog, signal), Math.max(deadline - Date.now(), 0), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
