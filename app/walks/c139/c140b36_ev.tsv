@@ -117,3 +117,15 @@ REQ-1030	CODED	7214edd463ad8d3088466d57c4a89ad76bc0ce32	app/scripts/conduct_chec
 REQ-1031	CODED	9f7d4070b5a189ba46367a2c6249edb94f808e3c	app/scripts/conduct_check.py:73	conduct_check flags more than one sweep per tick
 REQ-1032	CODED	17dca50cfaa8e01396387c9c53e95cc021612ce1	app/scripts/conduct_check.py:102	conduct_check flags first beat late or missing
 REQ-1033	CODED	5737029eb968f452da7363de0ad4b54e7fbee84b	app/scripts/conduct_check.py:109	conduct_check flags deadline moved past final due
+REQ-1435	CODED	4a99d173f8e86f79d457d5c9d0c7decfd2b55e4a	app/scripts/conduct_check.py:114	conduct_check flags rerun still waiting after gating runs ended
+REQ-1436	CODED	f96e56d70046c2e443691eaa317bc3bd85fafbaf	app/scripts/conduct_check.py:118	conduct_check flags ownerless running run
+REQ-1438	CODED	3d48b42c285b71bb8c642d4609d0693c132c1f44	app/scripts/conduct_check.py:122	conduct_check flags REAL CI failure with no fix dispatched
+REQ-1439	CODED	3842fc85f9730a3da079ff15c3a2daf817d27876	app/scripts/conduct_check.py:126	conduct_check flags pending cleanup with no run live
+REQ-1443	CODED	3fc42a433406915e3a5ab3070d32ba6474b4f56d	app/scripts/conduct_check.py:130	conduct_check flags DONE branch lacking CI, review or merge
+REQ-1444	CODED	1e184d72c4629414a27b9b4a6a0b6e58b4e93a5e	app/scripts/conduct_check.py:134	conduct_check flags running coordinator with no recent activity
+REQ-1456	CODED	cbf278f7a93834d8b30fafb742fd7a972c33afce	app/scripts/conduct_check.py:140	conduct_check flags profile under four active CI jobs
+REQ-1459	CODED	6ac647772d0ff67ab2bc66f1089370844c9c9b7b	app/scripts/conduct_check.py:145	conduct_check flags builders below open features and High issues
+REQ-1334	CODED	28471055cda66bfc5ef5418da27dd1f2125903fb	app/scripts/conduct_check.py:153	conduct_check flags partial relay with unqueued remainder
+REQ-1480	CODED	a1953cc71da9e1d7895a3270926a8a7d792a667a	app/scripts/serverless_ci.py:97	CI env installs from wheelhouse with no package repository
+REQ-1555	CODED	714c6b914d1baaea928dfc3d9ec75330aa6c35ac	app/frontend/src/components/monitor/StageDurationsDialog.jsx:22	stage time counts only gaps under idle limit; existing code
+REQ-344	CODED	e80ada8d6dc58f1a82ede9353bc2e7840179f988	app/frontend/src/pages/ImplementWizard.jsx:2531	early Build button names kept defaults beforehand; existing code
