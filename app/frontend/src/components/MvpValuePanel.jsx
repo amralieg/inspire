@@ -15,6 +15,8 @@ import { makeApiPutJson } from '../lib/apiClient';
 // the same value box, the same Calculate value dialog, the same reads (answers and totals). No formula here; the numbers are the server's.
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle';
 
+export const VALUE_ASK = 'Press Calculate value to work it out; the value wizard opens, and the number shows here with an Edit button.';
+
 export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPostJson, measure }) {
   const id = trackingIdOf(uc);
   const { inspireDatabase, warehouseId } = settings;
@@ -46,6 +48,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
         {!loading && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
         {none && <ValueBox canCalculate onCalculate={() => setCalc(true)} status="none" />}
         {none && <p data-value-none="" className="min-w-0 flex-1 text-[12px] text-text-secondary">No value yet</p>}
+        {none && <p data-value-ask="" className="w-full text-[12px] text-text-secondary">{VALUE_ASK}</p>}
         {editable && <button data-variant="secondary" type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
         {status === 'measured' && <p className="min-w-0 flex-1 text-[12px] text-text-secondary">This amount is measured by the MVP, so it cannot be edited here.</p>}
       </div>
