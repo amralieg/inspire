@@ -24,6 +24,21 @@ def merge_overdue(data):
             if l["due"] < data["now"] and not l.get("merged") and not l.get("reason")]
 
 
+@rule("issues")
+def issue_counts(data):
+    seen, out = {}, []
+    for r in data["rows"]:
+        if str(r["class"]).strip().lower() != "issue":
+            continue
+        if r["class"] != "Issue":
+            out.append(f"non-canonical-class {r['id']} {r['class']}")
+        seen[r["severity"]] = seen.get(r["severity"], 0) + 1
+    want = data.get("reported")
+    if want is not None and want != seen:
+        out.append(f"count-mismatch reported={want} actual={seen}")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] not in RULES:

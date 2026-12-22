@@ -23,3 +23,16 @@ class Merge(unittest.TestCase):
         d = {"now": 100, "lanes": [{"id": "a", "due": 50, "merged": True}, {"id": "b", "due": 50, "reason": "blocked"},
                                    {"id": "c", "due": 150}]}
         self.assertEqual(cc.RULES["merge"](d), [])
+
+
+class Issues(unittest.TestCase):
+    def test_flags_lowercase_class_and_undercount(self):
+        d = {"rows": [{"id": "i1", "class": "issue", "severity": "Critical"},
+                      {"id": "i2", "class": "Issue", "severity": "High"}], "reported": {"High": 1}}
+        out = cc.RULES["issues"](d)
+        self.assertIn("non-canonical-class i1 issue", out)
+        self.assertIn("count-mismatch reported={'High': 1} actual={'Critical': 1, 'High': 1}", out)
+
+    def test_keeps_matching(self):
+        d = {"rows": [{"id": "i2", "class": "Issue", "severity": "High"}], "reported": {"High": 1}}
+        self.assertEqual(cc.RULES["issues"](d), [])
