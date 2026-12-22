@@ -275,7 +275,7 @@ function Shell({ app, onRefreshSiblings }) {
             <span className="mark-t"><b>{app.title}</b></span>
           </div>
           <Switcher pages={shown} page={page} hub={hub} summaries={summaries} onPick={go} onOpen={() => { loadHub(); onRefreshSiblings?.(); }} siblings={app.siblings || []} />
-          <span className="sp" />
+          <div className="top-r">
           {page && !admin && (
             <div className="mode-switch" role="group" aria-label="How to work" data-mode-switch>
               <button type="button" className="mode-b" data-mode="screen" aria-pressed={!genieFull} onClick={showScreen}>Screen</button>
@@ -284,6 +284,7 @@ function Shell({ app, onRefreshSiblings }) {
           )}
           <span className="top-value" data-top-value>{page && !admin && <ValueChip page={page} />}</span>
           <AvatarMenu user={app.user} chrome={chrome} page={page} app={app} sections={sectionsHere} section={section} onSection={goSection} counts={railCounts.page === page?.id ? railCounts : {}} onTour={takeTour} canTour={!!page?.tour && !admin} />
+          </div>
         </header>
         <div className="body">
           <main className="main" tabIndex={-1}>
