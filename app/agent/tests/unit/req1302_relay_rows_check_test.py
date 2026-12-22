@@ -104,3 +104,8 @@ def test_governor_strike_flagged():
 def test_selfwake_flagged():
     assert [r for _, r in rr.relay_rows(row("REQ-0987", "SELFWAKE (REQ-0894) sweep of live builders; never pause"))] == ["REQ-0987"]
     assert rr.relay_rows(row("REQ-9001", "The settings page lacks a wake option for selfwake users")) == []
+
+
+def test_walk_membership_flagged():
+    assert [r for _, r in rr.relay_rows(row("REQ-0992", "REQ-608 R03 is in walk800b with the same deadline"))] == ["REQ-0992"]
+    assert rr.relay_rows(row("REQ-9001", "REQ-608 R03 button stays red")) == []
