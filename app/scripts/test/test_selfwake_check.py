@@ -7,10 +7,10 @@ import unittest
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "selfwake_check.py"
 
 
-def run(text):
+def run(text, *args):
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as fh:
         fh.write(text)
-    return subprocess.run([sys.executable, str(SCRIPT), fh.name], capture_output=True, text=True)
+    return subprocess.run([sys.executable, str(SCRIPT), fh.name, *args], capture_output=True, text=True)
 
 
 def sweep(at="17:40Z", **kw):
@@ -55,6 +55,12 @@ class Selfwake(unittest.TestCase):
 
     def test_haiku_scout(self):
         self.bad(sweep(model="opus"), "needs haiku")
+
+    def test_latest_sweep_fresh(self):
+        self.assertEqual(run(sweep("17:40Z"), "--now", "17:48Z").returncode, 0)
+        r = run(sweep("17:40Z"), "--now", "18:05Z")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("latest sweep is over 10 min", r.stdout)
 
 
 if __name__ == "__main__":
