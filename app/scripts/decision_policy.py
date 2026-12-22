@@ -27,3 +27,7 @@ def ai_function(probe_ok):
 
 def share_cap(table):
     return None
+
+
+def missed_tables(business_set, elected):
+    return sorted(set(business_set) - set(elected))
