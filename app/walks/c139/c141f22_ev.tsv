@@ -18,3 +18,7 @@ D-PARITY	CODED	9c75fbe3b3d9b5b59de8ddfe435ec0a705e49548	app/scripts/parity_fixtu
 D-REDACT	CODED	156c2b94a40b5662ee9fb6e3dc8d06c2ea4912dc	app/scripts/redact_owner_check.py:12	flags redaction sentinel used outside the redaction owner
 REQ-1444	CODED	016d76c76bbcc5fdeedde8a07f40f836b1c1e53d	app/scripts/stale_session_check.py:18	flags running session idle past 30 minutes
 REQ-1420	CODED	3b1c5ffeb9d13fed81c2054db8c8033cd1d852af	app/scripts/live_count_check.py:7	flags live builders below target, names refill count
+REQ-443	CODED	0b7b27ec7dc48b16ee341ef5454e5148fd0b6fc2	app/frontend/src/lib/valueBulkRun.jsx:109	Open on the run bar now reopens the live dialog
+REQ-1341	CODED	8a5d7063d019ec2606c88a5496aa5c2fb49e0581	app/scripts/finished_builder_check.py:5	flags DONE/BLOCKED/WAITING builders left open
+REQ-1292	CODED	27d72ad232713174a830a7eaee50a655d31bf142	app/scripts/merge_ready_check.py:5	flags green-CI branch not yet landed
+REQ-1463	CODED	f6f3111ce31839bdb013efe937dcb72cb67a876e	app/scripts/heartbeat_check.py:5	flags coordinator with no live heartbeat cron
