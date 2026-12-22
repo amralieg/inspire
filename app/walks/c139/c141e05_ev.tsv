@@ -120,3 +120,15 @@ REQ-434	CODED	2cf983c25	app/frontend/src/components/ValueDisclaimer.jsx:10	discl
 REQ-435	CODED	d9df6bc36	app/backend/lib/valueDrivers.json:14	labor cost driver in value formula; Edit value panel input editable
 REQ-442	CODED	e60bb8d69	app/frontend/src/components/CalculateValueDialog.jsx:236	calculateNow saves current answers from any wizard step
 REQ-441a	CODED	e7219e651	app/frontend/src/lib/valueBulk.js:6	bulk value run uses four parallel workers
+REQ-404	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:31170	other page broken: named as warning, own page still published
+REQ-430	BLOCKED-RUN	-	app/frontend/test/ui/uiSupport.mjs:517	does not reproduce on dev; needs suite run, forbidden here; instant count latent risk
+REQ-449-status	CODED	3b0120f59	app/frontend/src/components/CalculateValueDialog.jsx:205	after save the dialog closes via onClose
+REQ-450-status	CODED	6077093e2	app/frontend/src/components/valueWizard/Ask.jsx:19	slider value commits on release, not while dragging
+REQ-451-status	CODED	35ba5cf95	app/frontend/src/lib/valueWizard.js:39	unitOf gives every wizard number its unit
+REQ-452-status	BLOCKED-RUN	-	app/frontend/src/components/CalculateValueDialog.jsx:205	ledger ask truncated at 'N nea'; no refine banner in src to prove
+REQ-453-status	CODED	f312095ec	app/frontend/src/components/UseCaseNameEditor.jsx:10	rename pencil inline after the use case name
+REQ-459-status	CODED	a4599b87a	app/backend/lib/useCaseAssets.js:17	only yes/no asset flags remain; DBU route and billing read gone
+REQ-456/458-status	CODED	a0702cbcb	app/installer/inspire_setup.py:1723	installer grants USE CATALOG to account users; stops with exact GRANT
+REQ-457/453-status	CODED	06fe82747	app/frontend/src/pages/ImplementPage.jsx:525	measure step opens the value wizard from Build wizard
+REQ-460-status	CODED	b89ceae12	app/frontend/src/pages/ImplementPage.jsx:2054	uninstall confirm names use cases sharing the App
+REQ-488	CODED	4512f59e1	app/frontend/src/pages/RunsPage.jsx:81	each run card shows red-themed run value box
