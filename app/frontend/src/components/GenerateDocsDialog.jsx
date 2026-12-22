@@ -9,7 +9,7 @@ import { infographicSvg } from '../lib/docgen/docSvg.js';
 import { buildAgentModel } from '../lib/docgen/agentModel.js';
 import { DOC_STYLES, resolveTheme } from '../lib/docgen/docStyles.js';
 import { useDocsRun } from '../lib/docsRun.jsx';
-import { trackingIdOf } from '../lib/useCaseFields.js';
+import { docNamesOf } from '../lib/useCaseFields.js';
 
 const SUBTITLES = {
   lay_pptx: 'Pick how the slides look.', lay_pdf: 'Pick how the PDF looks.', lay_docx: 'Pick how the Word file looks.', lay_infographic: 'Pick an infographic style.',
@@ -51,7 +51,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
     return Object.fromEntries(DOC_STYLES.filter((s) => s.design).map((s) => [s.id, pageOne(infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views))]));
   }, [pageId, businessName, useCases, values, summary, foundations, options]);
 
-  const names = useCases.map((uc) => String(uc.Name || uc.name || uc.use_case || trackingIdOf(uc)));
+  const names = docNamesOf(useCases);
 
   // REQ-525: the files are made by the app-level run (lib/docsRun), so they keep going when this dialog is hidden; its panel shows the progress.
   const generate = () => {

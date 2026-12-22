@@ -404,6 +404,8 @@ export function storedNameOfUseCase(uc) {
     .map((v) => displayCleanText(v)).find(Boolean) || '';
 }
 
+export const docNamesOf = (useCases) => (useCases || []).map((uc) => String(storedNameOfUseCase(uc) || trackingIdOf(uc)));
+
 // The title is the stored name, always (REQ-175, decision 10B: the technique goes in the subtitle). name_with_technique is
 // never the title: older records hold "<Name> using <technique>" there, and a stale copy can hold the name twice (REQ-155).
 export function nameOfUseCase(uc) {
