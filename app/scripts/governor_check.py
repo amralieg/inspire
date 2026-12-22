@@ -242,3 +242,14 @@ def waiting_builder_violations(builders):
         if not b.get("follow_up"):
             out.append(f"{b['id']}: waiting with no follow-up when the run ends")
     return out
+
+
+def freeze_violations(freeze_from, unfreeze, created, beats):
+    start = _t(freeze_from)
+    end = _t(unfreeze) if unfreeze else None
+    inside = lambda at: _t(at) >= start and (end is None or _t(at) < end)
+    out = [f"{c['id']}: created {c['at']} during the budget freeze" for c in created if inside(c["at"])]
+    for b in beats:
+        if inside(b["at"]) and not (b.get("freeze") is True and b.get("family_rate") is not None):
+            out.append(f"beat {b['at']}: freeze or family $/h missing")
+    return out
