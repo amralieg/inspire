@@ -127,6 +127,10 @@ class T1335(unittest.TestCase):
         self.assertEqual(cc.beat_fill_gaps({"features": 3, "rc_eta": "14:00"}, 14), [])
         self.assertEqual(len(cc.beat_fill_gaps({}, 12)), 3)
 
+class T1343(unittest.TestCase):
+    def test_done_branch_without_ci_is_flagged(self):
+        self.assertEqual(cc.done_without_ci(["x", "y"], {"x": "run1"}), ["y"])
+
 
 if __name__ == "__main__":
     unittest.main()

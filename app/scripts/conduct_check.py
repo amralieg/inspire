@@ -127,3 +127,7 @@ def beat_fill_gaps(beat, live, target=14):
     if not beat.get("rc_eta"):
         gaps.append("beat lacks RC ETA")
     return gaps
+
+
+def done_without_ci(done_branches, ci_runs):
+    return sorted(b for b in done_branches if b not in ci_runs)
