@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from coord_ops import refill_pick
+from coord_ops import refill_pick, burn_problem
 
 
 class Req1014(unittest.TestCase):
