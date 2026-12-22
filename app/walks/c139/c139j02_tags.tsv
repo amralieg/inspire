@@ -1,0 +1,21 @@
+REQ-1530	OPEN	-	-	root cause of dev CI never green is unknown; needs the failing test list from a CI run, then a source or stale-test fix in the named suites
+REQ-070	OPEN	-	-	needs the red list (7 backend tests, v120 guard, monitorSession, ops Runs tab, askgenie timeout, wizardDraft, showcaseBundles) from a suite run, then fixes in app/backend and app/frontend
+REQ-109	BLOCKED-AMR	-	app/frontend/src/pages/ImplementWizard.jsx:2519	owner decides whether the copy step before Start (this row) or direct read of samples tables (REQ-547) wins
+REQ-179	OPEN	-	-	no code line names the lost lane behaviours; needs a per-merge line-presence check run to find which behaviours are missing from app/agent/agent/inspire_lib.py or the notebook
+REQ-186	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:26219	implement_vibes_as_is_ask keeps every element on a rebuild as is
+REQ-210	CODED	3fc902049	app/agent/agent/inspire_lib.py:5385	scope_publish_rename renames every candidate spelling to the live view name
+REQ-211	CODED	4c02f88a1	app/agent/agent/inspire_lib.py:71530	_implement_app_read_grants records only grants the audience still lacks
+REQ-217	CODED	e80ada8d6	app/frontend/src/components/PermissionRequired.jsx:139	Permission Required dialog with working Close
+D-OPTGRANT	CODED	e80ada8d6	app/frontend/src/lib/permissionBus.js:46	optional grant stays in the dialog with Copy, labelled optional
+REQ-221	CODED	a0702cbcb	app/frontend/src/pages/ImplementWizard.jsx:1639	wizard body is a bounded flex child again
+D-SCOPE	CODED	dc69cad58	app/agent/agent/app_shell/web/src/records.js:22	OPEN_STATUSES defines the Work scope
+D-SCOPE2	CODED	e80ada8d6	app/agent/agent/app_shell/web/src/links.js:27	Could not be checked filter for non-ok rows
+REQ-1121	BLOCKED-RUN	747df273e	app/frontend/src/components/RequestAccessBar.jsx:81	signed-in denied-table walk at 1440x900 and 1280x800 on a scratch App must run
+REQ-1441	OPEN	-	-	needs a walk script that opens the generated dashboard, Genie space and alert (R03-R06); script location not in the repo
+REQ-1164	BLOCKED-RUN	4c02f88a1	app/agent/agent/inspire_lib.py:8870	walk must revoke the grant before run start on a live workspace and check tables_unreadable
+REQ-1175	BLOCKED-AMR	-	-	governor confirms 14 live sessions and the W03 run id; coordinator process, no repo code
+REQ-1197	BLOCKED-RUN	a0702cbcb	app/frontend/src/pages/ImplementWizard.jsx:1639	signed-in walk through all wizard steps to the measure editor and an MVP build on a live App must run
+REQ-0841	BLOCKED-AMR	-	-	owner decides to supersede as duplicate of REQ-1410
+REQ-1202	BLOCKED-AMR	-	-	owner picks the REQ-506 wireframe; REQ-431 and REQ-527/543 also need live walks
+REQ-1205	BLOCKED-AMR	-	-	owner decides on REQ-102 (picker removed by REQ-473) and REQ-189 harness
+REQ-1306	OPEN	-	inspire_installer.py	no handling for a build over 50 MB; change inspire_installer.py to import it through a volume, then a live install must run
