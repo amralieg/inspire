@@ -11511,6 +11511,8 @@ GENIE_FAMILY_SPECS = {
                       "returns rows on the real tables, and writes one row per measure and entity; nothing is registered")},
 }
 
+GENIE_ONE_VALUE_RULE = ("- when a readiness check fails because the measure or driver the use case names holds one value in the data, print that data fact first: "
+                       "the column, the value and the row count, never the row scope as the cause")
 GENIE_REFERENCE_WINDOW_RULE = ("- the reference window is every row dated before the scored window, never a fixed number of days "
                                "before as_of_date, so `reference_rows` counts the history the data holds: the scored window covers the "
                                "newest days up to as_of_date that one decision cycle reviews, and starts no earlier than the day after the "
@@ -59568,6 +59570,7 @@ class JobLauncher:
                             else "and every listed column; ")
                          + f"when it cannot, skip that table, still write the decision list, and print: "
                          f"\"{INSPIRE_COMPANION_SKIP_TEXT.format(suffix=suffix)}<why>\"")
+        lines.append(GENIE_ONE_VALUE_RULE)
         if family == "B":
             lines.append(GENIE_REFERENCE_WINDOW_RULE)
         if family == "F":
