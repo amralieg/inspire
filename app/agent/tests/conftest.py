@@ -200,3 +200,13 @@ def rebind_models(ns, listing, host="https://example.workspace.cloud.databricks.
     """Re-run discovery in `ns` against an injected inventory and return the bound roster."""
     ns["discover_and_bind_roles"](w=FakeWorkspaceClient(listing, host=host), force=True, **kw)
     return ns["TECHNICAL_CONTEXT"]["models"]
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_network():
+    spec = importlib.util.spec_from_file_location("no_network", os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts", "no_network.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    restore = module.install()
+    yield
+    restore()
