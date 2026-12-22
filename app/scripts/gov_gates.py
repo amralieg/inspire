@@ -26,3 +26,11 @@ def merge_deadline(deadline, now, on_dev, failing_step=None, fix_builder=None):
 def burn_beat(spend_usd, hours, cap=16.0):
     rate = spend_usd / hours if hours else 0.0
     return {"rate": rate, "action": "scout" if rate > cap else "continue"}
+
+
+def lane_merge_ok(lanes, ci_green):
+    if len(lanes) != 1:
+        return False, "one lane per merge, got %d" % len(lanes)
+    if not ci_green.get(lanes[0]):
+        return False, "lane %s has no green CI" % lanes[0]
+    return True, "ok"
