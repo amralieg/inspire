@@ -1,12 +1,12 @@
-D-RFA-2A	BLOCKED-RUN	-	app/frontend/src/pages/ImplementPage.jsx:1514	Request access card already coded; no gap found, live walk owed
-D-RUNAS-4B	BLOCKED-RUN	-	app/backend/lib/genieNotebookJob.js:60	Shared installer-run job already coded; proof needs live install
-D-SL-10B	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:87	Reads already use App service principal token; proof needs live run
-D-SL-3A	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Decision parks REQ-209; nothing to build
-D-SL-9A	BLOCKED-RUN	-	app/backend/lib/sourceAccess.js:168	Offer lists only lacking grants; full set when check fails; coded
-D-SQUASH	CODED	3bf98e626	app/scripts/squash_check.py:10	Check flags non-squash history, private names, tree mismatch
-REQ-047	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Generated-App nav removal needs live vibe run, forbidden here
-REQ-050	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Ledger records DONE with live walk; no gap found
-REQ-072	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Walk of every App mode needs live published Apps, forbidden here
-REQ-0813	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Log entry of a closed builder; no code can satisfy it
-REQ-0814	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Log entry of a closed builder; no code can satisfy it
-REQ-0816	BLOCKED-RUN	-	app/docs/requirements/ledger.md:1	Governor placement note; coordinator action, no product code
+REQ-0906	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-0915	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-0916	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-0917	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-0939	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-1003	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-1016	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-1025	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-1057	CODED	9419469c7	app/scripts/selfwake_check.py:10	Flags sweep gaps over 15 minutes; shared check
+REQ-0914	BLOCKED-RUN	-	app/scripts/builder_cap_check.py:6	One-time relay to refill builders; no code can satisfy it
+REQ-0959	CODED	25de1b9a4	app/scripts/builder_cap_check.py:6	Flags builders over ceiling and refills at ceiling
+REQ-1014	CODED	25de1b9a4	app/scripts/builder_cap_check.py:6	Flags burn at 16 per hour and refills at ceiling
