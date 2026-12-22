@@ -1,6 +1,7 @@
 // REQ-521: the Request Access button at the top of the Start picker, and the result line per object after a send.
 import { useState } from 'react';
 import { canReadNow, requestAccessFor } from '../lib/accessRequest';
+import { otherRequestLinks, requestFormLink } from '../lib/accessRequestText';
 import { splitTechnical } from '../lib/plainText';
 import RequestSteps from './RequestSteps';
 import CheckAccessNow from './CheckAccessNow';
@@ -62,14 +63,17 @@ export default function RequestAccessBar({ objects, onSent }) {
     const got = await canReadNow(picked).catch(() => null);
     setReadNow((had) => new Set([...had, ...(got?.results || []).filter((r) => r.readable).map((r) => r.full_name)]));
   };
-  const refused = results.find((r) => !r.sent && r.url);
+  const refusedRows = results.filter((r) => !r.sent && r.url).filter((r, i, all) => all.findIndex((o) => o.full_name === r.full_name) === i);
+  const refused = requestFormLink(refusedRows);
+  const pageOf = (r) => otherRequestLinks(refusedRows).find((l) => l.full_name === r.full_name && l.for === r.for);
+  const openPage = (url) => window.open(url, '_blank');
   const tryAgain = (picked, primary) => <button data-variant="secondary" type="button" onClick={() => recheck(picked)} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
   if (!objects.length && !results.length && !failure) return null;
   return (
     <div className="mb-3 space-y-1">
       <div className="flex flex-wrap gap-2">
       {refused && (
-        <button data-variant="secondary" type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
+        <button data-variant="secondary" type="button" onClick={() => openPage(refused.url)} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
       )}
       {!refused && objects.length > 0 && (
         <button data-variant="secondary"
@@ -91,6 +95,7 @@ export default function RequestAccessBar({ objects, onSent }) {
           <div data-access-request-row={r.full_name} className="flex flex-wrap items-center gap-2">
             <p data-access-request-object={r.full_name} data-access-request-for={r.for || 'person'} className={`text-xs ${r.sent || can ? 'text-success-fg' : 'text-warning-fg'}`}>{can ? `You can read ${r.full_name} now` : lineOf(r)}</p>
             {!can && tryAgain([r])}
+            {!can && pageOf(r) && <button data-variant="secondary" type="button" data-access-request-page={r.full_name} aria-label={`Open the Permissions page of ${r.full_name}`} onClick={() => openPage(pageOf(r).url)} className="text-xs underline text-text-primary">Open its Permissions page</button>}
           </div>
           {!r.sent && Array.isArray(r.statements) && r.statements.length > 0 && <CopyBlock name={r.full_name} statements={r.statements} />}
         </div>
