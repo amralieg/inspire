@@ -100,8 +100,8 @@ export function liveImpact(run, fallback = null) {
 }
 
 export function stakeLabel(impact) {
-  if (!impact) return 'At stake';
-  return impact.kind === 'money' ? 'Value at stake' : `${capital(impact.unit || impact.kind)} at stake`;
+  if (!isMap(impact)) return 'At stake';
+  return !pyTruthy(impact.kind) && !pyTruthy(impact.unit) || impact.kind === 'money' ? 'Value at stake' : `${capital(impact.unit || impact.kind)} at stake`;
 }
 
 export function stakeWords(impact) {
