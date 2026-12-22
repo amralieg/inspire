@@ -34,10 +34,10 @@ test('REQ-1217: the real read plan has a table read and a file read in flight to
   assert.ok(together >= 2, `only ${together} kind of read in flight at once`);
 });
 
-test('REQ-1217: the serial read plan is caught by the same check (must fail)', async () => {
+// Self-check of the detector only: it can say no. The guard on ucReads itself is the must-keep above (a serial readPlan fails it, shown by mutation in app/walks/c139/c139g10.md).
+test('REQ-1217: the overlap detector rejects a serial plan (detector self-check)', async () => {
   const together = await overlapSeen((f) => serialPlan(f, REQ(), reads));
   assert.equal(together, 1, 'the planted serial plan never overlaps');
-  assert.ok(!(together >= 2), 'the overlap check rejects it');
 });
 
 // A start route over a handler that takes 600 ms, with the page's bound at 100 ms.
@@ -45,10 +45,11 @@ const slowHandler = async (req, res) => { await sleep(600); res.status(200).json
 const fakeRes = () => { const r = { code: null, body: null, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; } }; return r; };
 const hit = async (route) => { const res = fakeRes(); const t = Date.now(); await route({ headers: { 'x-forwarded-email': 'a@example.com' }, body: { n: 1 }, query: {} }, res); return { res, ms: Date.now() - t }; };
 
-test('REQ-1217: a slow start route answers 202 starting inside the bound and a second press joins it (must keep)', async () => {
-  process.env.INSPIRE_LAUNCH_ANSWER_MS = '100';
+// The real LB.answered over a handler that takes 600 ms, with the answer bound set by the caller. Asserts what the page needs: 202 starting inside the bound, a second press joins.
+async function pageIsNotHeld(boundMs, name) {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = String(boundMs);
   try {
-    const route = LB.answered('req1217-c139g10', slowHandler);
+    const route = LB.answered(name, slowHandler);
     const first = await hit(route);
     assert.ok(first.ms < 400, `held ${first.ms} ms`);
     assert.equal(first.res.code, 202);
@@ -56,10 +57,12 @@ test('REQ-1217: a slow start route answers 202 starting inside the bound and a s
     const again = await hit(route);
     assert.equal(again.res.body.launch_id, first.res.body.launch_id, 'the second press joins the running launch');
   } finally { delete process.env.INSPIRE_LAUNCH_ANSWER_MS; LB.board.clear(); }
+}
+
+test('REQ-1217: a slow start route answers 202 starting inside the bound and a second press joins it (must keep)', async () => {
+  await pageIsNotHeld(100, 'req1217-keep');
 });
 
-test('REQ-1217: a route that awaits its own work is held past the bound (must fail, planted)', async () => {
-  const held = await hit(async (req, res) => slowHandler(req, res));
-  assert.ok(held.ms >= 500, 'the planted route holds the page for the whole workspace wait');
-  assert.notEqual(held.res.code, 202);
+test('REQ-1217: the same assertions fail on the real LB.answered when it waits for the work (answer bound above the handler time) (must fail)', async () => {
+  await assert.rejects(() => pageIsNotHeld(5000, 'req1217-planted'), /held \d+ ms|202/);
 });
