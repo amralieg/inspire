@@ -115,3 +115,14 @@ def test_shown_builders_under_target_flagged_req0929():
 def test_go_without_ack_flagged_req1464():
     events = [{"kind": "go", "id": "a"}, {"kind": "go", "id": "b"}, {"kind": "go_ack", "id": "b"}]
     assert cc.go_unacked(events) == ["a"]
+
+
+def test_merge_of_parked_branch_flagged_d1945():
+    events = [
+        {"kind": "park", "branch": "int-a"},
+        {"kind": "merge", "branch": "int-a"},
+        {"kind": "park", "branch": "int-b"},
+        {"kind": "unpark", "branch": "int-b"},
+        {"kind": "merge", "branch": "int-b"},
+    ]
+    assert cc.parked_merges(events) == ["int-a"]

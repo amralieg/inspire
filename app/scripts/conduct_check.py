@@ -113,7 +113,21 @@ def go_unacked(events):
     return [e["id"] for e in events if e.get("kind") == "go" and e["id"] not in acked]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short, "REQ-0915": selfwake_not_scout, "REQ-0916": selfwake_halts_work, "REQ-0917": selfwake_gaps, "REQ-0926": incomplete_run_posts, "REQ-0929": shown_under_target, "REQ-1464": go_unacked}
+def parked_merges(events):
+    parked = set()
+    found = []
+    for e in events:
+        kind = e.get("kind")
+        if kind == "park":
+            parked.add(e["branch"])
+        elif kind == "unpark":
+            parked.discard(e["branch"])
+        elif kind == "merge" and e["branch"] in parked:
+            found.append(e["branch"])
+    return found
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short, "REQ-0915": selfwake_not_scout, "REQ-0916": selfwake_halts_work, "REQ-0917": selfwake_gaps, "REQ-0926": incomplete_run_posts, "REQ-0929": shown_under_target, "REQ-1464": go_unacked, "D-1945": parked_merges}
 
 
 def main(path):
