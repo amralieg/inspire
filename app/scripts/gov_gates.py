@@ -54,3 +54,7 @@ def refill_count(live, target=14):
 
 def stale_state_files(mtimes, now, max_age):
     return sorted(p for p, t in mtimes.items() if now - t > max_age)
+
+
+def go_reply(messages):
+    return "GO" if "RECEIVED" in messages else None
