@@ -259,6 +259,9 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 
 .uc .pcard { display: flex; gap: 14px; align-items: center; margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 10px 14px; }
 .uc h4 { font-size: __F_heading__; margin: 0 0 6px; }
+.uc .tech { margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 8px 14px; }
+.uc .tech h4 { margin: 0 0 6px; } .uc .tech .flow { display: flex; align-items: stretch; gap: 6px; } .uc .tech .arw { flex: none; align-self: center; font-size: __F_small__; }
+.uc .tech .nd { flex: 1 1 0; min-width: 0; box-sizing: border-box; border: 1px solid #__C_sand2__; border-radius: 8px; padding: 4px 8px; font-size: __F_label__; } .uc .tech .nd b { display: block; font-size: __F_small__; } .uc .tech .nd i { display: block; font-style: normal; opacity: 0.8; }
 .uc .pcard h4 { margin: 0; flex: none; } .uc .pcard table.proj { flex: 1 1 auto; width: auto; }
 .uc .how { flex: 1 1 50%; min-width: 0; border-__S__: 1px solid #__C_sand2__; padding-__S__: 14px; }
 .uc .how h5 { margin: 0 0 4px; } .uc .how .hf { font-size: __F_small__; line-height: 1.35; margin-bottom: 5px; color: #__C_body2__; }
@@ -697,11 +700,16 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const projH = proj.length || facs.length ? 30 + Math.max(F.heading * 1.2, proj.length ? F.heading * 1.2 + 4 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0, facH) : 0;
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
+  const jr = drop < 2 ? (v.journey || []).slice(0, 5) : [];
+  const jw = jr.length ? Math.floor((CARD_IN - 28 - (jr.length - 1) * 18) / jr.length) - 18 : 0;
+  const jTables = (j) => (j.tables || []).slice(0, 3).join(', ');
+  const techHtml = jr.length ? `<div class="tech" data-tech=""><h4>${esc(T('doc_tech_title'))}</h4><div class="flow">${jr.map((j, i) => `${i ? '<span class="arw">&rarr;</span>' : ''}<div class="nd"><b${b.dir(j.step)}>${b.text(j.step)}</b><i>${b.html(j.feature || '')}</i><i dir="ltr">${esc(jTables(j))}</i></div>`).join('')}</div></div>` : '';
+  const techH = jr.length ? 16 + 10 + F.heading * 1.2 + 6 + Math.max(...jr.map((j) => textH(j.step, F.small, jw, 1.3, { bold: true }) + textH(j.feature || ' ', F.label, jw, 1.3) + textH(jTables(j) || ' ', F.label, jw, 1.3))) + 14 : 0;
   const chH = [150, 100, 60, 60][Math.min(drop, 3)]; // REQ-593f: the charts shrink (150, 100, 60 px), then one chart stays, before they go
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH })).join('')}</div>`, h: chH + 14 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot]; // REQ-593g-2: the projection is never dropped, a crowded page cuts its lists instead
+  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), { html: projHtml, h: projH }, { html: techHtml, h: techH }, foot]; // REQ-593g-2: the projection is never dropped, a crowded page cuts its lists instead
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,
