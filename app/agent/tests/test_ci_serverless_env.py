@@ -89,7 +89,7 @@ def test_broken_node_is_skipped_and_working_node_found(tmp_path):
 
 def test_runner_wires_auth_provide_tier_and_finish():
     src = (CI / "suite_runner.py").read_text()
-    for needle in ("with_credentials", "provide(env)", "tier_ids(have)", "suite_lib.finish(p.returncode"):
+    for needle in ("with_credentials", "provide(env)", "tier_ids(have)", "suite_lib.finish(rc"):
         assert needle in src
     assert "rc=%d" not in src
 
@@ -137,3 +137,41 @@ def test_the_existence_check_catches_a_renamed_test_and_keeps_good_ids():
     bogus = [("node", file + "::test_no_such_test_exists"), ("node", "app/agent/tests/unit/no_such_file.py::test_x")]
     assert _unresolved(bogus, root) == [b[1] for b in bogus]
     assert _unresolved([good], root) == []
+
+
+def test_job_has_three_parallel_shard_tasks_with_4h_timeout():
+    job = mkjob.build_job("/nb/r", "run", "/wd")
+    tasks = job["tasks"]
+    assert [t["task_key"] for t in tasks] == ["shard0", "shard1", "shard2"]
+    assert all(t["timeout_seconds"] == 14400 and "depends_on" not in t for t in tasks)
+    params = [t["notebook_task"]["base_parameters"] for t in tasks]
+    assert [p["shard"] for p in params] == ["0", "1", "2"] and all(p["shards"] == "3" and p["workdir"] == "/wd" for p in params)
+    assert len(job["environments"]) == 1
+
+
+def test_shards_cover_every_test_file_once_and_none_is_empty():
+    root = Path(__file__).resolve().parents[3]
+    parts = [suite_lib.shard_files(root, i, 3) for i in range(3)]
+    flat = [f for p in parts for f in p]
+    assert all(parts) and len(flat) == len(set(flat))
+    assert flat and sorted(flat) == sorted(suite_lib.shard_files(root, 0, 1))
+    assert "app/agent/tests/test_ci_serverless_env.py" in flat
+
+
+def test_output_is_on_disk_before_the_process_ends(tmp_path):
+    import threading
+    import time
+    out = tmp_path / "o.txt"
+    seen = []
+    code = "import time;print('first',flush=True);time.sleep(1.5);print('last')"
+    t = threading.Thread(target=lambda: seen.append(suite_lib.stream([sys.executable, "-c", code], out)))
+    t.start()
+    time.sleep(0.8)
+    early = out.read_text()
+    t.join()
+    assert early == "first\n" and seen[0] == (0, "first\nlast\n")
+
+
+def test_pytest_args_take_only_the_shard_files():
+    args = suite_lib.pytest_args([], ["a_test.py"])
+    assert args[-1] == "a_test.py" and "app/agent/tests" not in args

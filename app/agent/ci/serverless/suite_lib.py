@@ -93,11 +93,27 @@ def tier_ids(have, path=TIER_PATH):
     return ids
 
 
-def pytest_args(deselect):
+def shard_files(root, shard, shards):
+    tests = Path(root) / "app/agent/tests"
+    found = sorted(str(p.relative_to(root)) for p in tests.rglob("*.py") if p.name.startswith("test_") or p.name.endswith("_test.py"))
+    return [f for i, f in enumerate(found) if i % shards == shard]
+
+
+def stream(cmd, path, **kw):
+    lines = []
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw) as proc, open(path, "w") as sink:
+        for line in proc.stdout:
+            sink.write(line)
+            sink.flush()
+            lines.append(line)
+    return proc.returncode, "".join(lines)
+
+
+def pytest_args(deselect, files=None):
     args = ["-q", "-p", "no:cacheprovider", "--timeout=600", "-rfE", "--tb=line"]
     for tid in deselect:
         args += ["--deselect", tid]
-    return args + ["app/agent/tests"]
+    return args + (files or ["app/agent/tests"])
 
 
 def counts(out):
