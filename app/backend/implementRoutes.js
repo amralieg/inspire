@@ -993,7 +993,7 @@ function registerImplementRoutes(app, deps) {
       let done = 0;
       onProgress({ done, total });
       // RC7W-W1b-02: a read still running at the time budget is left to finish unused; its tables come back as `pending` and the answer is partial.
-      const per = (statement) => Promise.all(chunks.map((c, i) => within(sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names)), budget).catch((err) => {
+      const per = (statement) => Promise.all(chunks.map((c, i) => within(I.readPickedTable(c.names[0], () => sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names))), budget).catch((err) => {
         if (err.message !== 'budget') throw err;
         late.add(i);
         return [];
@@ -1029,8 +1029,8 @@ function registerImplementRoutes(app, deps) {
       if (MV.isMetricViewType(looked.type)) return res.json({ tables: {}, suggestions: [], metric_views: [table] });
       const chunks = RL.scopeChunks(scope);
       const reads = await I.readPickedTable(table, () => Promise.all([
-        Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, RL.scopeColumnsStatement(c.catalog, c.names)))),
-        Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, RL.scopeKeysStatement(c.catalog, c.names)))),
+        Promise.all(chunks.map((c) => I.readPickedTable(c.names[0], () => sqlRows(req.dbHost, token, warehouseId, RL.scopeColumnsStatement(c.catalog, c.names))))),
+        Promise.all(chunks.map((c) => I.readPickedTable(c.names[0], () => sqlRows(req.dbHost, token, warehouseId, RL.scopeKeysStatement(c.catalog, c.names))))),
         sqlRows(req.dbHost, token, warehouseId, RL.declaredKeysStatement(table)),
         sqlRows(req.dbHost, token, warehouseId, RL.declaredIntoStatement(table)),
       ]));
