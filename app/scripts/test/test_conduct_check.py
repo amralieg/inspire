@@ -217,6 +217,14 @@ class T1115(unittest.TestCase):
         self.assertEqual(cc.run("REQ-1115", ok), [])
         self.assertEqual(cc.run("REQ-1115", dict(ok, go_ack=False, old_crons=["c78a"])), ["no GO ACK", "old crons not deleted: c78a"])
 
+class T1118(unittest.TestCase):
+    def test_stallcheck_cadence(self):
+        t = datetime.datetime(2026, 12, 15, 0, 0)
+        m = lambda n: t + datetime.timedelta(minutes=n)
+        self.assertEqual(cc.run("REQ-1118", [m(0), m(10), m(20)], m(25)), [])
+        self.assertEqual(cc.run("REQ-1118", [m(0), m(40)], m(45)), ["stallcheck missed between 00:00 and 00:40"])
+        self.assertEqual(cc.run("REQ-1118", [m(0)], m(60)), ["stallcheck overdue"])
+
 
 if __name__ == "__main__":
     unittest.main()

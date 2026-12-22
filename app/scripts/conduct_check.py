@@ -250,3 +250,12 @@ def handover_gaps(h):
     return gaps
 
 CHECKS["REQ-1115"] = handover_gaps
+
+def stallcheck_gaps(check_times, now, every_min=10):
+    times = sorted(check_times)
+    gaps = ["stallcheck missed between %s and %s" % (a.strftime("%H:%M"), b.strftime("%H:%M")) for a, b in zip(times, times[1:]) if b - a > datetime.timedelta(minutes=every_min * 1.5)]
+    if not times or now - times[-1] > datetime.timedelta(minutes=every_min * 1.5):
+        gaps.append("stallcheck overdue")
+    return gaps
+
+CHECKS["REQ-1118"] = stallcheck_gaps
