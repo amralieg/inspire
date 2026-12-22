@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import ValueEstimateLine from './ValueEstimateLine';
 import { moneyText as boxMoneyText } from './ValueBox';
@@ -132,6 +132,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
   // C24 (REQ-078): a built use case nudges to the next highest-value unbuilt one, picked by the one ranking (buildNextOf).
   const another = useMemo(() => (rows && live ? buildNextOf(rows) : null), [rows, live]);
   const [builds, setBuilds] = useState({});
+  const pressed = useRef(new Set());
   if (!live || error) return null;
   const nudge = onOpen && another?.unbuilt > 0 && another.next[0] ? (
     <section aria-label="Build another" data-build-another="" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
@@ -157,6 +158,8 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
   };
 
   const buildNow = async (row) => {
+    if (pressed.current.has(row.id)) return;
+    pressed.current.add(row.id);
     patch(row.id, { busy: true, error: '', refusal: null });
     try {
       const context = await apiFetch(`/api/inspire/implement/context?${scope()}&use_case_id=${encodeURIComponent(focusId)}`);
@@ -191,6 +194,8 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
     } catch (e) {
       const refusal = e.body?.app_unreadable || null;
       patch(row.id, { busy: false, refusal, error: refusal ? '' : e.message });
+    } finally {
+      pressed.current.delete(row.id);
     }
   };
 
