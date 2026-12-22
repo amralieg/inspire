@@ -14,7 +14,8 @@ export function totalFormulaOf({ plan, answers, yearly }) {
   // C86-VALUE-RECORDS0: the plan's groups arrive only after Next; until then the volume is the rows the chosen scope counted (the server's number), never 0.
   const scoped = groups.length ? null : num(answers?.scope?.rows_after);
   // An unknown count (no groups, no scoped rows yet) is null, never 0: the box reads "Not set" until the server's number is in.
-  const volume = scoped ?? (groups.length ? groups.reduce((s, g) => s + (num(g.records_per_year) || 0), 0) : null);
+  const counted = groups.map((g) => num(g.records_per_year)).filter((n) => n !== null);
+  const volume = scoped ?? (counted.length ? counted.reduce((s, n) => s + n, 0) : null);
   const unit = groups.length ? `${noun}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}` : `${noun}s in scope`;
   const label = volume === null ? 'Not set' : `${countText(volume)} ${unit}`;
   const terms = [{ id: 'volume', label, unit, value: volume, source: groups.length || scoped !== null ? 'data' : 'assumption' }];
