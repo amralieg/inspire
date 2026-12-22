@@ -22,3 +22,5 @@ REQ-443	CODED	0b7b27ec7dc48b16ee341ef5454e5148fd0b6fc2	app/frontend/src/lib/valu
 REQ-1341	CODED	8a5d7063d019ec2606c88a5496aa5c2fb49e0581	app/scripts/finished_builder_check.py:5	flags DONE/BLOCKED/WAITING builders left open
 REQ-1292	CODED	27d72ad232713174a830a7eaee50a655d31bf142	app/scripts/merge_ready_check.py:5	flags green-CI branch not yet landed
 REQ-1463	CODED	f6f3111ce31839bdb013efe937dcb72cb67a876e	app/scripts/heartbeat_check.py:5	flags coordinator with no live heartbeat cron
+REQ-BIG-01	CODED	8242c101017c325f914d248edba97e69fb8c860b	app/backend/lib/sqlStatements.js:156	Over-cap inline read reruns as EXTERNAL_LINKS; test fails on parent.
+SELFCHECK REQ-BIG-01 a,b,c,d=yes
