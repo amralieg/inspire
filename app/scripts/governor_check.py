@@ -141,3 +141,12 @@ def beat_cost_violations(beat, cap=16.0, builders=6):
         out.append(f"burn {beat.get('burn')} is over ${cap}/h with {builders} builders")
     out += [f"{c['id']}: closed with no SHA on dev" for c in beat.get("closed", []) if not c.get("sha")]
     return out
+
+
+def burn_pause_violations(beat, cap=16.0):
+    if beat.get("burn") is None:
+        return ["beat shows no burn"]
+    if beat["burn"] <= cap:
+        return []
+    paused = beat.get("paused")
+    return [] if paused in beat.get("builder_ids", []) else [f"burn {beat['burn']} over ${cap}/h and no builder named as paused"]
