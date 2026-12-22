@@ -146,3 +146,4 @@ REQ-1441	NOT-CODED	-	app/scripts/live_walk/walk634.mjs	R03-R06 walk script not w
 SELFCHECK REQ-1548 a,b,c,d=yes
 SELFCHECK REQ-1442 a,b,c,d=yes
 SELFCHECK REQ-0961 a,b,c,d=yes
+REQ-009	PRESENT	fd94a82fe2	app/frontend/src/lib/implementWizard.js:48 via app/frontend/src/pages/ImplementWizard.jsx:623	app/frontend/test/ui/REQ-009_wizardSplitDeliverWhere.test.mjs	FAIL-BEFORE planted fold (app_place on What): x REQ-009: Standard build keeps What before Look, placement only on Look	PASS-AFTER ok 3/3 REQ-009 cases	SELFCHECK REQ-009 a=planted-mutation (split predates parent),b,c,d=yes
