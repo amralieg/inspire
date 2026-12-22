@@ -6174,7 +6174,7 @@ _TRANSIENT_ERROR_KINDS = frozenset({"timeout", "throttled", "server"})
 WORKSPACE_TRANSIENT_MARKERS = ("internal_error", "internalerror", "temporarilyunavailable", "toomanyrequests",
                                "deadlineexceeded", "connectionerror")
 _THROTTLE_ERROR_MARKERS = ("throttl", "rate limit", "rate_limit", "too many requests", "quota", "request_limit_exceeded", "too_many_requests",
-                           "resource exhausted", "resource_exhausted", "capacity", "overload")
+                           "resource exhausted", "resource_exhausted", "capacity", "overload", "busy right now")
 _TIMEOUT_ERROR_MARKERS = ("timeout", "timed out", "deadline", "time limit")
 _SERVER_ERROR_MARKERS = ("internal server", "internal error", "internal_error", "service unavailable", "bad gateway", "gateway timeout",
                          "temporarily unavailable", "temporarily_unavailable", "statuscode.unavailable",
