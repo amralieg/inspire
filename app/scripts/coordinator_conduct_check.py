@@ -190,6 +190,16 @@ def governor_07_violations(state):
     return bad
 
 
+def takeover_violations(state):
+    t = state.get('takeover')
+    if not t:
+        return []
+    bad = [f"idle builder {b} neither merged nor closed at takeover" for b in t.get('idle_builders', []) if b not in t.get('resolved_builders', [])]
+    if t.get('eta_sent') and not t.get('eta_reply'):
+        bad.append('governor ETA has no AGREE or counter reply')
+    return bad
+
+
 def load_beats(path):
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -259,6 +269,8 @@ def main(argv=None):
         bad += [f'REQ-1280 {v}' for v in beat_without_dispatch(load_state(args.state))]
     if args.state:
         bad += [f'REQ-1282 {v}' for v in governor_07_violations(load_state(args.state))]
+    if args.state:
+        bad += [f'REQ-1288 {v}' for v in takeover_violations(load_state(args.state))]
     for line in bad:
         print(line)
     return 1 if bad else 0

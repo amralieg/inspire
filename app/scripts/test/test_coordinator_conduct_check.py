@@ -282,3 +282,15 @@ class Governor1282(unittest.TestCase):
             'beat_times': ['2026-12-15T16:00:00+00:00', '2026-12-15T16:30:00+00:00'],
             'non_admin_403s': [{'path': '/api/y', 'logged': True}],
         })[0], 0)
+
+
+class Takeover1288(unittest.TestCase):
+    def test_unresolved_idle_builders_and_unanswered_eta_are_flagged(self):
+        code, out = cli({'takeover': {'idle_builders': ['b1', 'b2'], 'resolved_builders': ['b1'], 'eta_sent': True, 'eta_reply': None}})
+        self.assertEqual(code, 1)
+        self.assertIn('REQ-1288 idle builder b2 neither merged nor closed at takeover', out)
+        self.assertIn('REQ-1288 governor ETA has no AGREE or counter reply', out)
+        self.assertNotIn('builder b1', out)
+
+    def test_resolved_takeover_with_reply_passes(self):
+        self.assertEqual(cli({'takeover': {'idle_builders': ['b1'], 'resolved_builders': ['b1'], 'eta_sent': True, 'eta_reply': 'AGREE'}})[0], 0)
