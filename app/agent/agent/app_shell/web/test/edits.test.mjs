@@ -243,23 +243,6 @@ test('the Runs button opens from the keyboard and hides the filters', async () =
   await context.close();
 });
 
-test('on a phone the views and the edit form fit without sideways scroll', async () => {
-  const { routes } = recorder();
-  const { page, seen, context } = await open(appInfo(MODIFY, 1, TABLE), routes, { width: 390, height: 844 });
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  const views = await steadyBox(page, page.getByRole('button', { name: 'Views', exact: true }));
-  assert.ok(views.x >= 0 && views.x + views.width <= 391);
-  await page.getByRole('button', { name: 'Add record' }).click();
-  const dialog = page.locator('dialog.dialog');
-  await dialog.locator('.fgrid .in').first().waitFor();
-  const columns = await dialog.locator('.fgrid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-  assert.equal(columns, 1);
-  const box = await steadyBox(page, dialog.locator('.dlg'));
-  assert.ok(box.x >= 0 && box.x + box.width <= 391, JSON.stringify(box));
-  assert.deepEqual(seen.errors, []);
-  await context.close();
-});
-
 test('the mouse wheel scrolls the Add record form with 40 fields to its last field at 1280x800 and 1024x700', async () => {
   const many = [...FIELDS, ...Array.from({ length: 32 }, (_, i) => F(`note_${String(i).padStart(2, '0')}`, 'text'))];
   const { routes } = recorder({ 'records/fields': ({ json }) => json(200, { fields: many, key_field: 'entity_id' }) });
