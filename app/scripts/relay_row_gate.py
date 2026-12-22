@@ -131,6 +131,12 @@ def heartbeat_done_unproven(r):
     return (r['title'].strip(' "()').upper().endswith('HEARTBEAT') or 'HEARTBEAT' in r['title']) and unproven(r)
 
 
+@rule("REQ-1071")
+def heartbeat2_done_unproven(r):
+    """a closed heartbeat row carries the commit of its beat"""
+    return (r['title'].strip(' "()').upper().endswith('HEARTBEAT') or 'HEARTBEAT' in r['title']) and unproven(r)
+
+
 # RULES-END
 
 
