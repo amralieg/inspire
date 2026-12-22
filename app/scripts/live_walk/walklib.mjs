@@ -76,8 +76,8 @@ export async function settle(page, ms = 1500) {
   await page.waitForTimeout(ms);
 }
 
-export function unpassedSteps(rows) {
-  const steps = new Map();
+export function unpassedSteps(rows, expected = []) {
+  const steps = new Map(expected.map((step) => [step, {}]));
   for (const row of rows) {
     if (!row.viewport) continue;
     const step = row.step || row.screen || String(row.id).replace(/_(desktop|laptop|wide)(_(light|dark))?$/, '');
@@ -93,7 +93,7 @@ export function unpassedSteps(rows) {
 export function results(out, meta) {
   mkdirSync(`${out}/shots`, { recursive: true });
   const r = { ...meta, app: APP, started: new Date().toISOString(), rows: [] };
-  r.save = () => { r.finished = new Date().toISOString(); r.unpassed = unpassedSteps(r.rows); if (r.unpassed.length) console.error(`${r.unpassed.length} walk step views not passed: ` + r.unpassed.map((u) => `${u.step} ${u.viewport} ${u.rag}`).join(', ')); const { save, ...rest } = r; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
+  r.save = () => { r.finished = new Date().toISOString(); r.unpassed = unpassedSteps(r.rows, r.steps || []); if (r.unpassed.length) console.error(`${r.unpassed.length} walk step views not passed: ` + r.unpassed.map((u) => `${u.step} ${u.viewport} ${u.rag}`).join(', ')); const { save, ...rest } = r; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
   return r;
 }
 
