@@ -376,3 +376,12 @@ class DoneReport1304(unittest.TestCase):
 
     def test_report_with_evidence_passes(self):
         self.assertEqual(cli({'done_reports': [{'id': 'walk617h', 'req': 'REQ-617', 'screenshot': 's.png', 'result': 'PASS'}]})[0], 0)
+
+
+class Followups(unittest.TestCase):
+    def test_0972_ask_not_reported_in_next_beat_is_flagged(self):
+        ask = {'id': 'ask1', 'catalog': 'c', 'sp_application_id': 'x', 'principal_checked': True}
+        self.assertEqual(cli({'catalog_asks': [ask]})[0], 0)
+        code, out = cli({'catalog_asks': [{**ask, 'reported_next_beat': False}]})
+        self.assertEqual(code, 1)
+        self.assertIn('next-beat report', out)
