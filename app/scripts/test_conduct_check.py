@@ -274,3 +274,13 @@ def test_merge_done_without_green_ci():
         {"kind": "ci_result", "sha": "a1", "state": "green"}, {"kind": "ci_result", "sha": "b2", "state": "red"},
     ]
     assert cc.merge_done_without_green_ci(events) == ["b2", "c3"]
+
+
+def test_fixed_walks_not_rerun():
+    events = [
+        {"kind": "walk_report", "walk": "a", "status": "WAITING", "script_fault_fixed": True},
+        {"kind": "walk_report", "walk": "b", "status": "WAITING", "script_fault_fixed": True},
+        {"kind": "walk_started", "walk": "b"},
+        {"kind": "walk_report", "walk": "c", "status": "WAITING", "script_fault_fixed": False},
+    ]
+    assert cc.fixed_walks_not_rerun(events) == ["a"]
