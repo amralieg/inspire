@@ -4,6 +4,9 @@ import { isInspireOwnName } from './inspireOwnObjects.js';
 import { compareMeetsQualityBarFirst, nameOfUseCase, subtitleOfUseCase } from './useCaseFields.js';
 import { placeholderWords } from './placeholderWords.js';
 import { briefList, plural } from './plural.js';
+import { joinSentences } from './sentences.js';
+
+export const noticeText = (...parts) => joinSentences(...parts.flat());
 import { wholeText } from './targetKpi.js';
 import { PERSONAL_KEY_REASON, personalColumn } from './personalColumns.js';
 import { specVibeAsks, vibeConflicts, vibeRefusalText, vibeRefusals } from './vibeLimits.js';
@@ -342,9 +345,10 @@ export function editedWidgets(latest) {
   return widgets && typeof widgets === 'object' && !Array.isArray(widgets) ? widgets : {};
 }
 
-export function sentSpec(spec, offer, built = null, targets = null, scope = {}, edited = null, wholeGroups = '') {
+export function sentSpec(spec, offer, built = null, targets = null, scope = {}, edited = null, wholeGroups = '', accessScope = null) {
   const chosen = withVibeChoice(specWithBackend(withFirstRunSaved(spec, edited, wholeGroups), offer), built);
-  const out = withKpiTarget(chosen, kpiTargetOf(chosen));
+  const priced = withKpiTarget(chosen, kpiTargetOf(chosen));
+  const out = accessScope && priced.outputs?.app && !appAccessShown(accessScope) && priced.outputs.app_access === 'user' ? withAppAccess(priced, 'sp') : priced;
   if (!joinsApp(out)) return out;
   const joined = withJoinedApp(out, targets);
   const { app_charts: _charts, app_pages: _pages, ...outputs } = joined.outputs;

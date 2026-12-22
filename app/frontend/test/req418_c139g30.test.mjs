@@ -29,3 +29,13 @@ test('REQ-418 must-fail: an implementWizard whose appAccessShown always says yes
   assert.equal(mutant.wizardSteps('mvp', spec, plain).find((s) => s.id === 'where').panels.includes('app_access'), true, 'the planted wizard shows the step');
   assert.equal(showsIdentity(plain), false, 'the real wizard does not');
 });
+
+test('REQ-418: the spec sent for a plain first build runs the App as the service principal; a policied source or an edit keeps the choice', async () => {
+  const { sentSpec, defaultSpecFromUseCase, withAppAccess } = await import('../src/lib/implementWizard.js');
+  const base = withAppAccess(defaultSpecFromUseCase({ id: 'UC-1', name: 'Predict churn' }, {}), 'user');
+  base.outputs.app = true;
+  const sent = (scope) => sentSpec(base, null, null, null, {}, null, '', scope).outputs.app_access;
+  assert.equal(sent({ policied: false, editing: false }), 'sp');
+  assert.equal(sent({ policied: true, editing: false }), 'user');
+  assert.equal(sent({ policied: false, editing: true }), 'user');
+});
