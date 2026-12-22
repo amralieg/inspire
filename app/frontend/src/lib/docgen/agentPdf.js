@@ -1093,14 +1093,14 @@ function vectorPdfSink() {
     close: () => worker?.terminate(),
     // The pages posted reach the worker only when the current task ends, so the layout loop ends one every few pages (a message task: no timer delay).
     flush: () => worker && new Promise((resolve) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); resolve(); }; ch.port2.postMessage(0); }),
-    async done(pages) {
+    async done(pages, title = '') {
       if (worker) {
-        worker.postMessage({ done: true });
+        worker.postMessage({ done: true, title });
         try { return await bytes; } catch (e) { console.warn(`The PDF is written without its worker: ${e.message}`); } finally { worker.terminate(); }
       }
       const { pageWriter } = await import('./pdfWorker.js');
       const writer = pageWriter(); pages.forEach(writer.add);
-      return (await writer.done()).bytes;
+      return (await writer.done(title)).bytes;
     },
   };
 }
@@ -1137,7 +1137,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
         if (pages.length % 64 === 0) await pdf.flush();
       }
     } catch (e) { pdf.close(); throw e; } finally { layout.done?.(); }
-    vector = await pdf.done(pages);
+    vector = await pdf.done(pages, m.T('pdf_title'));
     if (vector.length <= maxBytes) return vector;
   } else {
     pdf?.close();
@@ -1147,7 +1147,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     const links = svgs.map(() => []);
     const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
     try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }
-    raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl);
+    raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl, m.T('pdf_title'));
     if (raster.length <= maxBytes) return raster;
   }
   const n = (args.useCases || []).length;

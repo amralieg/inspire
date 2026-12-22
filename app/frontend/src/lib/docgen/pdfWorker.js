@@ -11,7 +11,7 @@ export function pageWriter() {
   const opsOf = (op) => (op.t === 'image' ? svgToOps(op.svg, op).ops : op.t === 'ops' ? op.ops : [op]);
   return {
     add: (page) => { queue = queue.then(() => pdf.page({ ...page, ops: page.ops.flatMap(opsOf) })); },
-    done: () => queue.then(() => pdf.done()),
+    done: (title) => queue.then(() => pdf.done(title)),
   };
 }
 
@@ -19,7 +19,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlob
   const writer = pageWriter();
   globalThis.onmessage = ({ data }) => {
     if (data.page) { writer.add(data.page); return; }
-    writer.done().then(({ bytes }) => globalThis.postMessage({ bytes }, [bytes.buffer]), (e) => globalThis.postMessage({ error: String(e?.message || e) }));
+    writer.done(data.title).then(({ bytes }) => globalThis.postMessage({ bytes }, [bytes.buffer]), (e) => globalThis.postMessage({ error: String(e?.message || e) }));
   };
   globalThis.postMessage({ ready: true });
 }

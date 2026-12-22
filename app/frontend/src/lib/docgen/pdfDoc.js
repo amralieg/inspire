@@ -24,13 +24,20 @@ function indexedParts(bytes) {
 }
 
 // The file from its objects (each an array of strings or bytes): header, objects, cross-reference table, trailer. Object 1 is the catalog.
-function assemble(objs) {
+export const pdfInfo = (title) => {
+  const s = String(title ?? '').slice(0, 200);
+  let hex = '';
+  for (let i = 0; i < s.length; i += 1) hex += s.charCodeAt(i).toString(16).padStart(4, '0');
+  return `<< /Title <FEFF${hex.toUpperCase()}> /Producer (go/inspire) >>`;
+};
+function assemble(objs, title = '') {
+  const info = String(title ?? '').trim() ? objs.push([enc.encode(pdfInfo(title.trim()))]) : 0;
   const out = [enc.encode('%PDF-1.4\n')]; const offs = []; let len = out[0].length;
   objs.forEach((parts, i) => {
     offs.push(len); const head = enc.encode(`${i + 1} 0 obj\n`); const tail = enc.encode('\nendobj\n');
     for (const p of [head, ...parts, tail]) { out.push(p); len += p.length; }
   });
-  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${len}\n%%EOF\n`;
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R${info ? ` /Info ${info} 0 R` : ''} >>\nstartxref\n${len}\n%%EOF\n`;
   out.push(enc.encode(xref));
   const all = new Uint8Array(out.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of out) { all.set(p, o); o += p.length; }
   return all;
@@ -76,7 +83,7 @@ async function unicodeFonts(images) {
 // REQ-623: a page's link boxes (px, top-left origin) as PDF link annotations.
 const annots = (links, hPx) => (links?.length ? ` /Annots [${links.map((l) => `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${[l.x, hPx - l.y - l.h, l.x + l.w, hPx - l.y].map((v) => +(v * 0.75).toFixed(2)).join(' ')}] /A << /S /URI /URI (${winAnsi(l.url).text}) >> >>`).join(' ')}]` : '');
 
-async function directPdf(images, rtl = false) {
+async function directPdf(images, rtl = false, title = '') {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = []; // each: array of Uint8Array pieces
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
@@ -107,18 +114,18 @@ async function directPdf(images, rtl = false) {
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
   });
-  return assemble(objs);
+  return assemble(objs, title);
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
-export async function pdfFromImages(images, scale = 1, texts = [], links = [], rtl = false) {
+export async function pdfFromImages(images, scale = 1, texts = [], links = [], rtl = false, title = '') {
   const kinds = images.map((img) => {
     if (!img.dataUrl) return null;
     if (img.type === 'image/jpeg') return { jpeg: fromUrl(img.dataUrl) };
     return indexedParts(fromUrl(img.dataUrl));
   });
   if (images.length && kinds.every(Boolean)) {
-    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i], links: links[i] })), rtl);
+    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i], links: links[i] })), rtl, title);
   }
   let doc = null;
   for (const [i, img] of images.entries()) {
@@ -133,6 +140,7 @@ export async function pdfFromImages(images, scale = 1, texts = [], links = [], r
     lines.forEach((l, k) => doc.text(l, TEXT_X, TEXT_TOP + k * step, { renderingMode: 'invisible' }));
   }
   if (!doc) doc = new jsPDF();
+  if (title) doc.setProperties({ title });
   return new Uint8Array(doc.output('arraybuffer'));
 }
 
@@ -244,9 +252,9 @@ export function vectorPdfWriter() {
     const states = [...alphas].map(([a, i]) => `/G${i} << /ca ${a} /CA ${a} >>`).join(' ');
     kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(page.w)} ${pt(page.h)}] /Contents ${content} 0 R${annots(page.links, page.h)} /Resources << /Font << ${fontRes} >> /XObject << ${xobjs.join(' ')} >> /ExtGState << ${states} >> >> >>`));
   };
-  const done = () => {
+  const done = (title = '') => {
     objs[1] = [enc.encode(`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] >>`)];
-    return { bytes: assemble(objs), lost };
+    return { bytes: assemble(objs, title), lost };
   };
   return { page, done };
 }
