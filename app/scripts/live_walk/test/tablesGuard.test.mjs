@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tablesProblem } from '../tablesGuard.mjs';
+import { tablesProblem, pickTablesTitle } from '../tablesGuard.mjs';
 test('one table is refused, two are accepted', () => {
   assert.match(tablesProblem(['c.s.a']), /at least 2 tables/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
@@ -47,4 +47,10 @@ test('C93-INSTALL-NOREADGRANT review4: only the walk\'s own CAT.SCH and TABLES r
 test('--tables with short names (a.b.c,orders,events) is refused by name, not a 20 s click timeout (c104w72r3)', () => {
   assert.match(tablesProblem(['c.s.customers', 'orders', 'events']), /full catalog\.schema\.table names; not full: orders, events/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
+});
+test('REQ-1169: the W03 row title counts the tables the walk ticks, never a hardcoded number', () => {
+  assert.equal(pickTablesTitle(['c.s.a', 'c.s.b']), 'Wizard: Data step, Let me choose, pick 2 tables');
+  assert.equal(pickTablesTitle(['c.s.a', 'c.s.b', 'c.s.c', 'c.s.d', 'c.s.e', 'c.s.f']), 'Wizard: Data step, Let me choose, pick 6 tables');
+  assert.equal(pickTablesTitle(['c.s.a']), 'Wizard: Data step, Let me choose, pick 1 table');
+  for (const f of ['journey.mjs', 'walk125.mjs']) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /pick 4 tables/);
 });
