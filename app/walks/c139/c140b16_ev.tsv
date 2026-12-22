@@ -125,3 +125,9 @@ REQ-1213	CODED	f16129fa7e35972f2e54cd83feef6003007d2358	app/scripts/ledger_condu
 REQ-1222	CODED	42de2de2bd7fadfe8810e8dbe14d836d64509b3c	app/scripts/ledger_conduct_check.py:23	check flags superseded rows lacking result branch
 REQ-1279	CODED	1aa3886f2715f316effeb034548a0ae648ef1fec	app/scripts/ledger_conduct_check.py:27	check flags DONE rows with no evidence
 REQ-1286	CODED	dc3b67764078d6b41f81344d64998326fbbddabc	app/scripts/ledger_conduct_check.py:31	check flags relay rows naming no coordinator
+REQ-1160	CODED	4de445a496ab6f81a40c8fe972cbf67183adcd0d	app/scripts/ledger_conduct_check.py:35	check flags WAITING reports left OPEN
+REQ-1161	CODED	ad897fcff73b754d221045638c0b16440fb28cd9	app/scripts/ledger_conduct_check.py:39	check flags WAITING reports without next lane
+REQ-1162	CODED	e3b36be0f25228e7097f386c5502c9e9a9bb2a6a	app/scripts/ledger_conduct_check.py:43	check flags DONE reports left OPEN
+REQ-1165	CODED	9561ed847983ef0cf301bac806cf7eaf58c19f69	app/scripts/ledger_conduct_check.py:47	check flags WAITING reports without acceptance check
+REQ-1166	CODED	9b2899fd48b14ed58264458019925465b0589f09	app/scripts/ledger_conduct_check.py:51	check flags ALREADY-DONE reports without walk check
+REQ-1167	CODED	a8c4acae4a3fae260084115384138c18852322c3	app/scripts/ledger_conduct_check.py:55	check flags ALREADY-DONE reports without commit
