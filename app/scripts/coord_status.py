@@ -236,7 +236,11 @@ def handover_complete(go_acked, old_crons_left, taken):
     return bool(go_acked) and not old_crons_left and not takeover_gaps(taken)
 
 
-CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat', 'handoff_actions', 'handover_complete')
+def relay_waiting(reports, coordinator):
+    return [(r["session"], coordinator) for r in reports if r.get("status") == "WAITING"]
+
+
+CHECKS = ('rollover_needed', 'rollover_beat', 'takeover_gaps', 'unacked_governance', 'prove_or_close', 'governor_gaps', 'refill_dispatch', 'merge_beat', 'quiet_beat', 'handoff_actions', 'handover_complete', 'relay_waiting')
 
 
 def check(name, args):
