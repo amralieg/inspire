@@ -39911,18 +39911,32 @@ class DatabricksInspire:
                                         + (1 if discovery_ai_sees_aggregates(discovery_type) else 0))
             try:
                 covered = self._profile_joined_datasets(deep, loader, profiled, columns_by_table, evidence)
-                for index, (c, s, t) in enumerate(profiled, 1):
-                    if (c, s, t) not in covered:
-                        tags = {}
-                        if loader is not None:
-                            tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
-                        profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
-                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
-                            on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
-                        if profile is not None:
-                            evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
-                    if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
-                        self._evidence_progress(f"profiled {implement_number_text(index)} of {inspire_plural(len(profiled), 'table')}")
+                def profile_one(c, s, t):
+                    tags = {}
+                    if loader is not None:
+                        tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
+                    return self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
+                        scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
+                        on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
+
+                # REQ-1112: the per-table reads run deep_scan_concurrency at a time (DeepEvidence is lock-guarded and budgeted);
+                # results are taken in table order, so progress and the first raised error match the serial loop.
+                workers = max(1, int(TECHNICAL_CONTEXT["runtime"].get("deep_scan_concurrency") or 1))
+                pending = [key for key in profiled if key not in covered]
+                with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="deep-profile") as pool:
+                    futures = {key: pool.submit(profile_one, *key) for key in pending}
+                    try:
+                        for index, (c, s, t) in enumerate(profiled, 1):
+                            if (c, s, t) in futures:
+                                profile = futures[(c, s, t)].result()
+                                if profile is not None:
+                                    evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
+                            if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
+                                self._evidence_progress(f"profiled {implement_number_text(index)} of {inspire_plural(len(profiled), 'table')}")
+                    except BaseException:
+                        for future in futures.values():
+                            future.cancel()
+                        raise
                 for index, (child, child_col, parent, parent_col) in enumerate(joins, 1):
                     if index > 1 and (index - 1) % DEEP_EVIDENCE_PROGRESS_JOINS == 0:
                         self._evidence_progress(f"checked {implement_number_text(index - 1)} of {inspire_plural(len(joins), 'join')}")
