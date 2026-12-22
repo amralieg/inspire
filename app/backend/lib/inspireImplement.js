@@ -3332,7 +3332,7 @@ function grantSql(need, who) {
 
 function accessPlan(name, rows, principal = '', options = {}) {
   const who = str(principal).trim();
-  const needs = options.needs || IMPLEMENT_READ_NEEDS;
+  const needs = options.needs || IMPLEMENT_SOURCE_NEEDS;
   let t;
   try {
     t = tableParts(name);
@@ -3642,7 +3642,7 @@ function appReadsLeftFor(record, principals, rows, aliasesOf = {}) {
     const grants = [];
     const owners = [];
     for (const principal of principals) {
-      const plan = accessPlan(t.table, rows[i], principal, { needs: IMPLEMENT_SOURCE_NEEDS, aliases: aliasesOf[principal] || [] });
+      const plan = accessPlan(t.table, rows[i], principal, { aliases: aliasesOf[principal] || [] });
       const order = (g) => IMPLEMENT_SOURCE_NEEDS.findIndex(([privilege]) => privilege === g.privilege);
       for (const need of [...plan.grants, ...plan.gaps].sort((a, b) => order(a) - order(b))) {
         const sql = grantSql(need, principal);
@@ -3662,7 +3662,7 @@ function appReadsGrantableFor(left, principals, only = null) {
 
 // The statements the build gives a principal on one App object: the offer both the notebook and the backend derive from the same needs list.
 function scopeGrantStatements(object, who) {
-  return accessPlan(object, null, who, { needs: IMPLEMENT_SOURCE_NEEDS }).grants.map((need) => grantSql(need, who));
+  return accessPlan(object, null, who).grants.map((need) => grantSql(need, who));
 }
 
 function appReadsUpdateStatement(table, row, left) {

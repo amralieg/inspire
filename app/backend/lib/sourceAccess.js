@@ -216,7 +216,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     // already holds, C47-CUJ-C-F03). The reads themselves stay the App's (REQ-418).
     const rows = await Promise.all(shareable.map((t) => grantRowsOf(req, P.forwardedTokenOf(req), app, warehouseId, t)));
     // The live policy refusal is the truth for READ METADATA: it is asked for even where the grant rows say it is held.
-    const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: I.IMPLEMENT_SOURCE_NEEDS,
+    const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, {
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
@@ -280,8 +280,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     if (!shareable.length || !who.id) return { grants: [], gaps: [] };
     const appTok = await appTokenOf(req);
     const rows = await Promise.all(shareable.map((t) => grantRowsOf(req, token, appTok, warehouseId, t)));
-    const needs = [...I.IMPLEMENT_READ_NEEDS, ...I.IMPLEMENT_ABAC_READ_NEEDS];
-    const plans = shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs }));
+    const plans = shareable.map((t, i) => I.accessPlan(t, rows[i], who.id));
     return {
       grants: [...new Set(plans.flatMap((p) => p.grants.map((g) => I.grantSql(g, who.id))))],
       gaps: shareable.flatMap((table, i) => (plans[i].gaps.length
@@ -356,7 +355,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     }
     const rows = await Promise.all(record.tables.map((t) => accessRowsOf(req, token, warehouseId, t.table)));
     const tables = record.tables.map((t) => t.table);
-    return I.appReadsLeft(record, tables, tables.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: I.IMPLEMENT_SOURCE_NEEDS })), who.id);
+    return I.appReadsLeft(record, tables, tables.map((t, i) => I.accessPlan(t, rows[i], who.id)), who.id);
   }
 
   // The service principal of the App Inspire built, read from the platform's App record with the person's own token. It is

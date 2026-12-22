@@ -2078,10 +2078,9 @@ function registerImplementRoutes(app, deps) {
     const pending = await mapLimit(tables, HISTORY_ROW_CONCURRENCY, async (table) => {
       // REQ-456, REQ-458: SELECT opens nothing without USE CATALOG and USE SCHEMA, so the builder gets both first; a refused USE grant
       // is the person's to leave (account users may already hold it), only the SELECT decides the wait.
-      const t = I.tableParts(table);
-      const [useCatalog, useSchema] = [['USE CATALOG', 'catalog', t.catalog], ['USE SCHEMA', 'schema', `${t.catalog}.${t.schema}`]];
-      const grants = [useCatalog, useSchema, ['SELECT', 'table', table]].map(([privilege, level, object]) => I.grantSql({ privilege, level, object }, builder));
-      const failed = token ? (await runPersonGrants(req, token, warehouseId, grants)).failed.filter((f) => f.startsWith(grants[2])) : ['no sign-in'];
+      const grants = I.scopeGrantStatements(table, builder);
+      const select = grants.find((g) => g.startsWith('GRANT SELECT ')) || '';
+      const failed = token ? (await runPersonGrants(req, token, warehouseId, grants)).failed.filter((f) => select && f.startsWith(select)) : ['no sign-in'];
       if (!failed.length) return null;
       const rows = await accessRowsOf(req, await appTokenOf(req), warehouseId, table).catch(() => []);
       return { table, owner: (I.accessPlan(table, rows).gaps[0] || {}).owner || '' };
