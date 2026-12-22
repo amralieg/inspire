@@ -68,11 +68,20 @@ def conditional_merge_without_count(text):
     return [r[0] for r in rows(text) if re.search(r"merge .* if \S+ shows new=0", " ".join(r)) and not re.search(r"\bnew \d+\b", " ".join(r))]
 
 
+def suite_report_without_fix(text):
+    out = []
+    for r in rows(text):
+        line = " ".join(r)
+        if re.search(r"\d+ (?:failed|failures)|\d+ failure", line) and not re.search(r"SUPERSEDED|\bOUT\b|\b[0-9a-f]{9,}\b.*(?:SUCCESS|PASS)|DONE \[", line):
+            out.append(r[0])
+    return out
+
+
 def main(argv):
     flags = live_sessions(int(argv[1])) if len(argv) > 1 and argv[1].isdigit() else []
     if len(argv) > 1 and not argv[1].isdigit():
         text = open(argv[1]).read()
-        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count):
+        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix):
             flags += [f"{check.__name__}: {r}" for r in check(text)]
     print("\n".join(flags))
     return 1 if flags else 0

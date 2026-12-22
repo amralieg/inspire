@@ -89,3 +89,10 @@ def test_req0853_conditional_merge_without_count():
     ask = "| REQ-9 | d | merge datastep if c69_cmp_ds3 shows new=0 | DONE | dev 303454e6f |"
     assert c.conditional_merge_without_count(ask) == ["REQ-9"]
     assert c.conditional_merge_without_count(ask.replace("dev 303454e6f", "CI new 4")) == []
+
+
+def test_suite_report_without_fix():
+    red = "| REQ-9 | d | (coordinator) suite on int2 abc: 21 failures | OPEN | x |"
+    assert c.suite_report_without_fix(red) == ["REQ-9"]
+    assert c.suite_report_without_fix(red.replace("OPEN", "SUPERSEDED by REQ-70")) == []
+    assert c.suite_report_without_fix(red.replace("| x |", "| DONE [dev 5a28e0cb7a; test SUCCESS] |")) == []
