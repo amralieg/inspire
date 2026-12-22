@@ -202,3 +202,11 @@ class ConductCheck(unittest.TestCase):
 
     def test_req1443_done_branch_unmerged_passes_when_compliant(self):
         self.assertEqual(check({"now": NOW, "branches": [{"name": "fix/x", "state": "done", "ci": True, "reviewed": True, "merged": True}]}), [])
+
+    def test_req1444_coordinator_silent_is_flagged(self):
+        beat = {"now": NOW, "coordinators": [{"name": "C92", "state": "running", "last_activity": "2026-12-14T09:00:00Z"}]}
+        self.assertEqual(len(check(beat)), 1)
+        self.assertIn("C92", " ".join(check(beat)))
+
+    def test_req1444_coordinator_silent_passes_when_compliant(self):
+        self.assertEqual(check({"now": NOW, "coordinators": [{"name": "C93", "state": "running", "last_activity": "2026-12-14T11:00:00Z"}]}), [])
