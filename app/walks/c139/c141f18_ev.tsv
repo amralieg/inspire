@@ -1,6 +1,6 @@
-REQ-312	CODED	272a382bba84c8517226392317d3a915619177a9	app/scripts/check_asset_pins.py:8	Flags missing or changed pinned notebook assets by name
-REQ-319	CODED	d19a5dd238d1b5b9de4671434bedefc3ac71419a	app/scripts/check_undefined_calls.py:6	Flags called names a generated notebook never defines
-REQ-334	CODED	c5d4a950b69469ba3ca33b9ce2040e723e9dcc80	app/installer/inspire_setup.py:813	Drops refused unity-catalog scope from requested App scopes
-REQ-070	CODED	2fac8fed184eef746d8358d07faed94365a0dd95	app/scripts/dev_green_gate.py:5	Names every red suite; exits nonzero unless dev green
-REQ-160	CODED	486da03f59e6a9ac65e1e519805fce2d4c161742	app/scripts/install_readiness.py:6	Listing install blockers for a release; empty means ready
-REQ-179	CODED	7af643d3e28b59132944ea303fa50e40e1352422	app/scripts/merge_line_presence.py:5	Flags lane lines missing after a merge
+REQ-1019	CODED	0f2dfa10a9b6632b30ee669d35201b52d8d311f0	app/scripts/ledger_row_check.py:17	Flags a required ledger row that is missing or not DONE
+REQ-1021	CODED	b21d61f7a1b4234ef28ac2e480258578c28050e7	app/scripts/lookup_batch_check.py:8	Flags inline batches of 3+ lookups that should go to scout
+REQ-1034	CODED	2274ac2caaf3215c7138545208e94b01e0193ede	app/scripts/merge_evidence_check.py:4	Flags merges late or lacking a remote SHA
+REQ-1035	CODED	ae8230cb8dc1edb78103277290a3b942babdc870	app/scripts/feature_done_check.py:7	Flags a window with no newly DONE ledger row
+REQ-1043	CODED	8dd521990a2b8dad03c0a5cbd5828bd009b3ad0e	app/scripts/compare_dispatch_check.py:4	Flags no compare sent to scratch workspace after deadline
+REQ-1044	CODED	81c187dff9e55ee32c1fe798886aa8b2330050ae	app/scripts/merge_or_red_check.py:4	Flags SHAs neither merged nor given a quoted red
