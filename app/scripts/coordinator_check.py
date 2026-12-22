@@ -191,7 +191,22 @@ def walk_evidence_pushed(records):
     return hits
 
 
-CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed}
+MAX_BUILDERS = 6
+BURN_CEILING = 16
+
+
+def builder_cap(records):
+    hits = []
+    live = [r for r in records if len(r) >= 2 and r[0] == "builder"]
+    if len(live) > MAX_BUILDERS:
+        hits.append(("builders", f"builders_{len(live)}_over_{MAX_BUILDERS}"))
+    for r in records:
+        if len(r) >= 2 and r[0] == "burn" and float(r[1]) > BURN_CEILING:
+            hits.append(("burn", f"burn_{r[1]}_over_{BURN_CEILING}_per_hour"))
+    return hits
+
+
+CHECKS = {"green_unmerged": green_unmerged, "walk_cap": walk_cap, "closes_by_deadline": deadline_check, "beat_1840": beat_1840, "merge_1930": merge_1930, "feature_1930": feature_1930, "red_decision": red_decision, "failed_runs_classified": failed_runs_classified, "walk_REQ1130": walk_REQ1130, "walk_REQ1134": walk_REQ1134, "walk_REQ1152": walk_REQ1152, "walk_REQ1153": walk_REQ1153, "walk_REQ1155": walk_REQ1155, "walk_REQ1183": walk_REQ1183, "walk_REQ1139": walk_REQ1139, "selfwake_REQ1004": selfwake_REQ1004, "selfwake_REQ1008": selfwake_REQ1008, "selfwake_REQ1009": selfwake_REQ1009, "selfwake_REQ1010": selfwake_REQ1010, "selfwake_REQ1015": selfwake_REQ1015, "selfwake_REQ1022": selfwake_REQ1022, "selfwake_REQ1023": selfwake_REQ1023, "selfwake_REQ1024": selfwake_REQ1024, "walk_evidence_pushed": walk_evidence_pushed, "builder_cap": builder_cap}
 
 
 def main(argv):
