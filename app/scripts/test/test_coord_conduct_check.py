@@ -129,3 +129,9 @@ class CoordConductCheck(unittest.TestCase):
     def test_req0997_no_step_parked_for_amr_to_run(self):
         self.assertTrue(any("REQ-0997" in v for v in violations({"briefs": [{"name": "b", "text": "Step 2: Amr must run X"}]})))
         self.assertEqual(violations({"briefs": [{"name": "b", "text": "Step 2: run X"}]}), [])
+
+    FULL = {"name": "r", "status": "done", "sha": "a", "ci": "green", "run_id": "x", "build": "b", "relayed_to": "c", "at": "t", "cause": "c", "fix_ci": "green", "fault_fixed": True, "defect_row": "R", "cleanup_listed": True}
+
+    def test_req1302_done_report_carries_a_ci_result(self):
+        self.assertTrue(any("REQ-1302" in v for v in violations({"reports": [dict(self.FULL, ci=None)]})))
+        self.assertEqual(violations({"reports": [self.FULL]}), [])

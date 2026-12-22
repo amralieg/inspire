@@ -83,6 +83,9 @@ def violations(state):
     for b in state.get("briefs", []):
         if "amr must run" in b.get("text", "").lower():
             out.append(f"REQ-0997 brief {b.get('name')} parks a step as Amr must run; do it yourself")
+    for r in state.get("reports", []):
+        if r.get("status") == "done" and r.get("sha") and r.get("ci") not in ("green", "failed"):
+            out.append(f"REQ-1302 done report {r.get('name')} gives a commit with no CI result")
     return out
 
 
