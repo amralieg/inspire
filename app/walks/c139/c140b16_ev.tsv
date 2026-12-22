@@ -131,3 +131,9 @@ REQ-1162	CODED	e3b36be0f25228e7097f386c5502c9e9a9bb2a6a	app/scripts/ledger_condu
 REQ-1165	CODED	9561ed847983ef0cf301bac806cf7eaf58c19f69	app/scripts/ledger_conduct_check.py:47	check flags WAITING reports without acceptance check
 REQ-1166	CODED	9b2899fd48b14ed58264458019925465b0589f09	app/scripts/ledger_conduct_check.py:51	check flags ALREADY-DONE reports without walk check
 REQ-1167	CODED	a8c4acae4a3fae260084115384138c18852322c3	app/scripts/ledger_conduct_check.py:55	check flags ALREADY-DONE reports without commit
+REQ-0934	CODED	34927ad308209cd73c79d196bfee52d69036ab22	app/scripts/beat_check.py:17	beat check flags report beat with no SHA
+REQ-0938	CODED	912c1ee98b7ac6c08df5fa262fa470b1de7330de	app/scripts/beat_check.py:21	beat check flags due item with no beat
+REQ-0939	CODED	2103fc4718bc6d2de771ce4a041ba76435d72c0d	app/scripts/beat_check.py:29	beat check flags sweep that acted on nothing
+REQ-0941	CODED	1f117dfc87c391e5d8be6e88ebc121cc6141ff55	app/scripts/beat_check.py:33	beat check flags sweep gap over 12 minutes
+REQ-0942	CODED	6d529afca4109d0322b083d38f69dff71d1f8c51	app/scripts/beat_check.py:38	beat check flags skipped sweep number
+REQ-0945	CODED	53a16cea7890bdd57c66aa138ad53b06283df511	app/scripts/beat_check.py:43	beat check flags sweep with no time
