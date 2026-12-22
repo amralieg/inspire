@@ -52,6 +52,14 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(len(C.violations(events, rewalk=["REQ-800"])), 2)
         self.assertEqual(C.violations([{"t": "2026-12-14T13:00Z", "kind": "install", "id": "REQ-800"}], rewalk=["REQ-800"]), [])
 
+    def test_must_fail_REQ_1301(self):
+        events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci"}]
+        self.assertEqual(C.violations(events, refill_unchecked=["merge6-ci", "mvp-run"]), ["refill at 19:38Z: mvp-run not checked"])
+
+    def test_must_keep_REQ_1301(self):
+        events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "mvp-run"}]
+        self.assertEqual(C.violations(events, refill_unchecked=["merge6-ci", "mvp-run"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()

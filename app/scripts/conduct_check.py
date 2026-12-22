@@ -46,9 +46,27 @@ def unwalked_after_merge(events, ids):
     return out
 
 
-def violations(events, dues=(), busy=0, merge_ci=False, rewalk=()):
-    return (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
+CHECKS = {}
+
+
+def refill_unchecked(events, keys):
+    fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
+    out = []
+    for i, start in enumerate(fires):
+        end = fires[i + 1] if i + 1 < len(fires) else datetime.max
+        for key in keys:
+            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end for e in events):
+                out.append(f"refill at {start:%H:%MZ}: {key} not checked")
+    return out
+
+
+CHECKS["refill_unchecked"] = refill_unchecked
+
+
+def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
+    base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
+    return base + [v for key, arg in extra.items() for v in CHECKS[key](events, arg)]
 
 
 def strike_line(events, dues):
