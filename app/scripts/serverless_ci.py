@@ -34,6 +34,7 @@ GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
 GATE_PY_SHARDS = 4
 GATE_RESUBMITS = 1
 GATE_STALL_S = 1500
+GATE_MAX_LIVE_ENV = "INSPIRE_CI_MAX_LIVE"
 GATE_MAX_RUNS_ENV = "INSPIRE_CI_MAX_RUNS"
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
@@ -287,19 +288,31 @@ def _resubmit(r, apis, created):
     r["run_id"], r["seen"] = submit(r["args"], apis[r["profile"]], created=created), None
 
 
+def refill(runs, cap, apis, created):
+    for r in runs:
+        if sum(1 for x in runs if x["res"] is None and not x["queued"]) >= cap:
+            return
+        if r["queued"]:
+            r["queued"] = False
+            try:
+                r["run_id"] = submit(r["args"], apis[r["profile"]], created=created)
+            except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
+                r["res"] = "submit failed: %s" % e
+
+
 def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_bundle=False, clock=time.monotonic, env=os.environ):
     jobs, runs = gate_jobs(suites), []
     refused = spend_guard(len(jobs), env)
     if refused:
         out(refused)
         return 1
+    cap = str(env.get(GATE_MAX_LIVE_ENV, "")).strip()
+    cap = int(cap) if cap.isdigit() and int(cap) > 0 and not no_wait else len(jobs)
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-bundle"] if node_bundle else []))
-        try:
-            runs.append({"suite": suite, "profile": prof, "args": args, "run_id": submit(args, apis[prof], created=created), "res": None, "retries": 0, "seen": None})
-        except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
-            runs.append({"suite": suite, "profile": prof, "args": args, "run_id": None, "res": "submit failed: %s" % e, "retries": 0, "seen": None})
+        runs.append({"suite": suite, "profile": prof, "args": args, "run_id": None, "res": None, "retries": 0, "seen": None, "queued": True})
+    refill(runs, cap, apis, created)
     out("GO-ACK sha=%s runs=%d" % (sha[:8], len(runs)))
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
@@ -307,8 +320,9 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_b
             out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
         return 0 if all(r["run_id"] for r in runs) else 1
     while any(r["res"] is None for r in runs):
+        refill(runs, cap, apis, created)
         for r in runs:
-            if r["res"] is None:
+            if r["res"] is None and not r["queued"]:
                 done, ok, st = poll_state(apis[r["profile"]], r["run_id"])
                 if st.get("life_cycle_state") == "INTERNAL_ERROR" and r["retries"] < GATE_RESUBMITS:
                     _resubmit(r, apis, created)
