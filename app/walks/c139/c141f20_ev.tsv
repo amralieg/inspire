@@ -1,6 +1,12 @@
-REQ-262	CODED	5917359a5f691891ee626915a34510bdb36f9db7	app/scripts/coord_beat.py:62	reds_to_reopen counts red suites only on final head
-REQ-0847	CODED	eebe7a20010c703dde17a36445bc3ababf466457	app/scripts/ledger_publish.py:172	leak_lines names each leaking line for the gate
-REQ-0850	CODED	b369a3fcaa246c717d82238da2492498eaca1c1a	app/scripts/coord_beat.py:66	next_high_issue picks first open unowned High row
-REQ-0851	CODED	726d6ea6835e27e70fac1ed7d9eca2192355d57c	app/scripts/coord_beat.py:73	walk_block_reason blocks walks on failed build or install
-REQ-0874	CODED	4c511f90277896cbf5343182edb19371a097c3e0	app/installer/inspire_setup.py:1794	picked data catalogs deduped, one read grant each
-REQ-0961	CODED	b29a2ee598edd8028d538f289f8e95ceff3ea10c	app/scripts/coord_beat.py:77	issues_missing_severity flags logged issues lacking severity
+REQ-043	BLOCKED-RUN	-	app/inspire_lib.py:12313	sqlglot pin set; only a live Genie build proves it; Ask Genie off rejected at :28922
+REQ-046	CODED	bfc02665b	app/inspire_lib.py:63414	existing: publishes met parts, warns listing each unmet ask; no new commit
+REQ-048	CODED	bfc02665b	app/inspire_lib.py:13894	existing: over-budget run stops with reason; no new commit
+REQ-062	CODED	bfc02665b	app/inspire_lib.py:70172	existing: rebuild redeploys the held decision-list pages; no new commit
+REQ-071	CODED	dbd775ff5	.github/workflows/ci.yml:231	existing: leak step errors when LEAK_SCAN_PY secret missing; no new commit
+REQ-080	BLOCKED-RUN	-	app/inspire_lib.py:13894	fix on dev; proof needs a live 10M-row fixture build, no code gap found
+REQ-097	CODED	a1a1cc10f	app/backend/lib/inspireJobParams.js:216	existing: App principal passed so strategy document always saves; no new commit
+REQ-109	BLOCKED-RUN	-	app/frontend/src/components/startWizard/StartWizard.jsx:152	D-c23-01 measures samples directly, no copy route; live Discover proves it
+REQ-118	CODED	bfc02665b	app/inspire_lib.py:40594	existing: zero-row key measure swapped to measurable value; no new commit
+REQ-186	BLOCKED-RUN	-	app/inspire_lib.py:63414	needs live rebuild-as-is walk to show zero unmet asks
+REQ-204	CODED	bfc02665b	app/inspire_lib.py:70172	existing: as-is rebuild redeploys held pages without Genie; no new commit
+REQ-205	BLOCKED-RUN	-	app/frontend/test/ui/req205DemoReplays.ui.test.mjs:2	needs frontend suite run on current head; no code gap found
