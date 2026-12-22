@@ -19,4 +19,7 @@ const moneyReconciles = (appRows, genieByCurrency) => {
 
 const resolveGrouping = (vibe, planned) => (vibe && vibe.grouping ? vibe.grouping : planned);
 
-module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping };
+
+const grantTargetLabel = (app) => (app && app.servicePrincipal ? 'the App identity ' + app.servicePrincipal : 'the App identity');
+
+module.exports = { lifecycleLeftovers, moneyByCurrency, moneyReconciles, resolveGrouping, grantTargetLabel };
