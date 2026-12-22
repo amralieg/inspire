@@ -1,6 +1,6 @@
-REQ-1321	CODED	9dcf8cfd05e6c6b6788ee38ef343c0540b0f78d2	app/scripts/gov_gates.py:51	refill live sessions to the target and name stale state file
-REQ-1324	CODED	c102d5a4bda7c8c3f2cc9b4aff3a0df7fcc981de	app/scripts/gov_gates.py:59	send GO only after the peer's RECEIVED is seen
-REQ-1325	CODED	6944faefba5248bd994c6375e2b656d3e5823cd3	app/scripts/gov_gates.py:63	declare handover complete only after GO ack with no pending 
-REQ-1326	CODED	c61590657c1a1fd10bacc767ea433aa7cbe8509d	app/scripts/gov_gates.py:67	refill free slots and list report items missing at the due m
-REQ-1337	CODED	f69f41f52fa6152d352293aa616efdce7847ed7e	app/scripts/gov_gates.py:71	run the heartbeat sweep only when its interval has elapsed
-REQ-1339	CODED	5ee74a272cc7aad2161a379e17e289035705b317	app/scripts/gov_gates.py:75	cap refill starts by queued work so no idle session is creat
+REQ-1435	CODED	58f6a80768db1efdfd86bfdd9cb237fef56372a8	app/scripts/gov_gates.py:79	hold a walk until blocking builds end and queue cleanup
+REQ-1436	CODED	206310fee7bf5bc31df732347455d85336b6629a	app/scripts/gov_gates.py:84	flag build runs left running that no row expects
+REQ-1438	CODED	33a08abb3c61ae4971cf5ad2dcc4e537c6e6ca1a	app/scripts/gov_gates.py:88	classify a CI failure as clean, real drift or timing flake
+REQ-1439	CODED	c13c48639976028e20b4df2840dd3902c39865fd	app/scripts/gov_gates.py:98	release each queued walk only when the builds it needs have ended
+REQ-1443	CODED	abcf90d59d52df2645ea3dccead9c29c0a8979ed	app/scripts/gov_gates.py:102	list the rebase steps still missing before a row can close
+REQ-1444	CODED	3d6da0d9d9a378cc5d2e980e99a07028e7d0d0b5	app/scripts/gov_gates.py:106	flag running sessions silent past the limit so the creator replaces them
