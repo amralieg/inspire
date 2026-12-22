@@ -970,8 +970,15 @@ def asks_one(question) -> bool:
     return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
+RELAY_LINE = re.compile(r"^[ \t]*(?:[*_>#-]+[ \t]*)?Asked Genie:[^\n]*(?:\n|$)", re.I | re.M)
+
+
+def drop_relay_lines(text) -> str:
+    return RELAY_LINE.sub("", str(text or "")).lstrip("\n")
+
+
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(text, genie)
+    text = drop_tables(drop_relay_lines(text), genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
         text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text

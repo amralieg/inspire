@@ -193,3 +193,11 @@ def test_a_raw_tab_separated_dump_of_the_genie_rows_is_never_shown_after_the_tab
 def test_a_tab_separated_block_stays_when_there_are_no_genie_rows_to_show():
     text = f"Copy this.\n\n{TAB_DUMP}"
     assert shell_agent.drop_tables(text, []) == text and shell_agent.drop_tables(text) == text
+
+
+def test_an_answer_that_opens_with_the_asked_genie_relay_line_never_shows_it():
+    """REQ-330 (3): the relay wording belongs to the step log, so finish_text drops it even when the model repeats it in its answer."""
+    said_text = "Asked Genie: For franchises in the region, what is the revenue per sale?\n\nProduct A is furthest below the peer median."
+    out = shell_agent.finish_text(said_text, "Gap?")
+    assert "Asked Genie" not in out, out
+    assert "Product A is furthest below the peer median." in out
