@@ -24,7 +24,7 @@ function normalised(p) {
   return `/${parts.join('/')}`;
 }
 
-const hasEmptySegment = (p) => String(p == null ? '' : p).includes('//');
+const hasEmptySegment = (p) => /\/\/|\/Users\/(?:undefined|null|NaN)?\s*(?:\/|$)|\/Users\/(?:undefined|null|NaN)(?:\/|$)/.test(String(p == null ? '' : p));
 
 function docFileProblem({ generationPath, folder, name, bytes }) {
   if (hasEmptySegment(generationPath) || hasEmptySegment(folder)) return problem(400, 'The folder path has an empty part, for example no user name after /Users/. Sign in again or pick the folder again.');

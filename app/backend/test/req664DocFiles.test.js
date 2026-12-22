@@ -20,3 +20,13 @@ test('REQ-664: a user name with dots and plus signs saves a pptx', () => {
   const gen = '/Workspace/Users/first.last+tag@example.com/inspire_out';
   assert.equal(ask(gen, `${gen}/acme`), null);
 });
+
+test('REQ-664: a user segment that is missing, undefined or null is refused with the named error', () => {
+  for (const gen of ['/Workspace/Users/', '/Workspace/Users/undefined/inspire_out', '/Workspace/Users/null/inspire_out', '/Users/ /out']) {
+    const p = ask(gen, `${gen}/acme`);
+    assert.ok(p, `refused ${gen}`);
+    assert.equal(p.status, 400);
+    assert.match(p.error, /empty|user/i);
+  }
+  assert.equal(ask('/Workspace/Users/nullable@example.com/out', '/Workspace/Users/nullable@example.com/out/acme'), null);
+});
