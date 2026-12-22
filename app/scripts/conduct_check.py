@@ -44,6 +44,29 @@ def merge_gate(beat):
     return []
 
 
+IDLE_LIMIT_MIN = 30
+
+
+@beat_check
+def fleet_rules(beat):
+    problems = []
+    live = 0
+    for s in beat.get("sessions") or []:
+        if not isinstance(s, dict):
+            continue
+        if s.get("state") == "idle" and s.get("idle_min", 0) > IDLE_LIMIT_MIN and not s.get("closed"):
+            problems.append(f"session {s.get('id')} idle {s['idle_min']} min and not closed")
+        if s.get("role") == "builder" and s.get("state") == "live":
+            live += 1
+    target = beat.get("builders_target")
+    if target is not None and live < target:
+        problems.append(f"{live} live builders, target {target}")
+    for plan in beat.get("fix_plans_due") or []:
+        if not plan.get("posted"):
+            problems.append(f"fix plan for {plan.get('for')} not posted")
+    return problems
+
+
 def beat_problems(beat):
     return [p for fn in BEAT_CHECKS for p in fn(beat)]
 
