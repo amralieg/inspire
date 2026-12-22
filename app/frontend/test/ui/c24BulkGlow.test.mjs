@@ -42,3 +42,10 @@ test('the Review list passes the bulk run working rows to the value box', () => 
   assert.match(page, /calculating:\s*Boolean\(tid && bulkWorking\.has\(tid\)\)/);
   assert.match(page, /bulkWorking = useMemo\(\(\) => new Set\([^\n]*state === 'working'/);
 });
+
+test('REQ-464: a box that cannot be clicked or has no data still glows while the bulk run calculates it', () => {
+  for (const props of [{ status: 'no_data' }, { status: 'not_estimated' }, { canCalculate: false }, { canCalculate: true, readOnly: true }]) {
+    assert.match(box({ ...props, calculating: true }), /data-value-calculating="on"/, JSON.stringify(props));
+    assert.doesNotMatch(box({ ...props, calculating: false }), /data-value-calculating/);
+  }
+});

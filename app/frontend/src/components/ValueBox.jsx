@@ -95,12 +95,12 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     return undefined;
   }, [m.amount]);
   if (m.state === 'no_data') {
-    return <div data-value-box="" data-value-box-state="no_data" className={`${SZ} border-border bg-bg-subtle text-text-tertiary`}><span className="px-2 text-caption">No data to count</span></div>;
+    return <div data-value-box="" data-value-box-state="no_data" {...glow} className={`${SZ} border-border bg-bg-subtle text-text-tertiary`}><span className="px-2 text-caption">No data to count</span></div>;
   }
   if (m.state === 'not_estimated') {
     const why = m.reason || 'This use case has no estimate of its own yet.';
     if (!canCalculate || readOnly) {
-      return <div data-value-box="" data-value-box-state="not_estimated" title={why} className={`${SZ} border-border bg-bg-subtle text-text-secondary`}><span className="px-2 text-caption">Not estimated</span></div>;
+      return <div data-value-box="" data-value-box-state="not_estimated" {...glow} title={why} className={`${SZ} border-border bg-bg-subtle text-text-secondary`}><span className="px-2 text-caption">Not estimated</span></div>;
     }
     return (
       <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
@@ -111,7 +111,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     );
   }
   if (m.state === 'none') {
-    if (!canCalculate || readOnly) return null;
+    if ((!canCalculate || readOnly) && !calculating) return null;
+    if (!canCalculate || readOnly) return <div data-value-box="" data-value-box-state="none" {...glow} className={`${SZ} border-border bg-bg-subtle text-text-secondary`}><span className="px-2 text-caption">Calculating</span></div>;
     const button = (
       <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${OUTLINE}`}>
