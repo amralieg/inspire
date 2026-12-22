@@ -4,6 +4,7 @@ import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kin
 import Recommended from './Recommended';
 import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
+import { styleChoices } from '../lib/docgen/styleChoice.js';
 import { DOCUMENT_LANGUAGE_CHOICES } from '../constants/documentLanguages.js';
 import { plural } from '../lib/plural.js';
 
@@ -233,7 +234,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
           <p className="mt-1 text-xs text-text-secondary">Applies to PDF and PowerPoint files; Word is always white. Excel sheets stay light.</p>
         </div>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style">
-          {DOC_STYLES.map((s) => (
+          {styleChoices(DOC_STYLES).map((s) => (
             <button data-variant="secondary" key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>
               {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[4/3] w-full rounded border bg-white border-border" />}
               <span className="flex gap-1" aria-hidden>{s.accents.map((c, i) => <span key={i} className="h-2.5 w-5 rounded-full" style={{ background: c }} />)}</span>
