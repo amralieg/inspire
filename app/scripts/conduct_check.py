@@ -66,7 +66,20 @@ def unclosed_sessions(events):
     ]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions}
+BUILDER_TARGET = 6
+FEATURE_BUILDERS = 4
+
+
+def builder_refill_short(events):
+    return [
+        e["at"]
+        for e in events
+        if e.get("kind") == "builder_count"
+        and (e["live"] < BUILDER_TARGET or e["on_features"] < FEATURE_BUILDERS)
+    ]
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short}
 
 
 def main(path):

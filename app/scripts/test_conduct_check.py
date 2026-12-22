@@ -58,3 +58,12 @@ def test_done_session_not_closed_flagged_req0876():
         {"kind": "closed", "session": "schemawalk"},
     ]
     assert cc.unclosed_sessions(events) == ["featwalkA", "cls5k2"]
+
+
+def test_builder_refill_short_flagged_req0914():
+    events = [
+        {"kind": "builder_count", "at": "a", "live": 5, "on_features": 4},
+        {"kind": "builder_count", "at": "b", "live": 6, "on_features": 3},
+        {"kind": "builder_count", "at": "c", "live": 6, "on_features": 4},
+    ]
+    assert cc.builder_refill_short(events) == ["a", "b"]
