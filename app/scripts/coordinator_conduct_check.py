@@ -216,7 +216,7 @@ def local_evidence_runs(state):
 
 
 def ask_missing_principal(state):
-    return [f"ask {a.get('id')} lacks {', '.join(m)}" for a in state.get('catalog_asks', []) if (m := [k for k in ('catalog', 'sp_application_id', 'principal_checked') if not a.get(k)])]
+    return [f"ask {a.get('id')} lacks {', '.join(m)}" for a in state.get('catalog_asks', []) if (m := [k for k in ('catalog', 'sp_application_id', 'principal_checked') if not a.get(k)] + (['next-beat report'] if a.get('reported_next_beat') is False else []))]
 
 
 def not_caused_merge_violations(state):
