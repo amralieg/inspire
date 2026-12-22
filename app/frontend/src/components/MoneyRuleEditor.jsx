@@ -3,7 +3,7 @@ import { draftOf, ruleOf, ruleSentence } from '../../../agent/agent/app_shell/we
 import '../../../agent/agent/app_shell/web/src/styles/moneyRule.css';
 import { compileExpression } from '../../../agent/agent/app_shell/web/src/moneyValue.js';
 import { moneyPartsOf } from '../lib/moneyParts.js';
-import { ALL_PERIODS, DEFAULT_CURRENCY, MONEY_CURRENCY_CHOICES, WINDOW_CHOICES } from '../lib/moneyDefaults.js';
+import { ALL_PERIODS, DEFAULT_CURRENCY, MONEY_CURRENCY_CHOICES, WINDOW_CHOICES, windowChoiceOf } from '../lib/moneyDefaults.js';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
 import { PlainMessage } from './TechnicalDetails.jsx';
 import { joinSentences } from '../lib/sentences';
@@ -223,7 +223,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
       left={(
         <>
           <label className="block">Closed periods to total
-            <input dir="auto" className="block mt-1 w-40" list="money-window-choices" value={draft.window} placeholder={ALL_PERIODS} onChange={(e) => setDraftPart({ window: e.target.value.trim() })} data-money-window />
+            <input dir="auto" className="block mt-1 w-40" list="money-window-choices" value={draft.window} placeholder={ALL_PERIODS} onChange={(e) => setDraftPart({ window: e.target.value.trim() })} onBlur={(e) => setDraftPart({ window: windowChoiceOf(e.target.value) })} data-money-window />
           </label>
           <datalist id="money-window-choices">{WINDOW_CHOICES.map((n) => <option key={n} value={n} />)}</datalist>
           <label className="block">Statuses that count, comma-separated (empty for every status)

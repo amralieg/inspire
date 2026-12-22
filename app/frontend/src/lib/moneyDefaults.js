@@ -11,6 +11,10 @@ export const LOCALES = {
 };
 export const WINDOW_CHOICES = ['3', '6', '12', '24'];
 export const ALL_PERIODS = 'All closed periods';
+export const windowChoiceOf = (text) => {
+  const digits = String(text ?? '').match(/\d+/);
+  return digits ? String(Number(digits[0])) : '';
+};
 
 export const METHOD_NAMES = { rule: 'The amount the rule computes', fixed: 'A fixed amount for each record', column: 'A value from a data column', equation: 'An equation over columns', describe: 'Described in words' };
 export const DIRECTION_NAMES = { losses: 'Losses only', gains: 'Gains only', net: 'Losses and gains, netted' };
