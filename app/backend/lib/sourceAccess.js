@@ -4,6 +4,7 @@ const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
 const { permissionRequired } = require('./permissions');
+const { SCOPE_REFUSED } = require('./apiRefusal');
 
 // REQ-418: the ABAC policy read (the same read REQ-417 checks READ METADATA with) says whether a table has a row filter or a column mask.
 // Documented shape (Unity Catalog, "List policies"): { policies: [{ policy_type, row_filter, column_mask, ... }], next_page_token }, with
@@ -151,7 +152,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
           if (I.builtInSampleTable(table)) return { unreadable: false, policied: false };
           const body = await resp.text().catch(() => '');
           logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table} (HTTP ${resp.status}): ${redactSecrets(body).slice(0, 300)}`);
-          return { unreadable: true, policied: false };
+          return { unreadable: (resp.status === 401 || resp.status === 403) && !SCOPE_REFUSED.test(body), policied: false };
         }
         const body = parseExactJson((await resp.text()) || '{}');
         if ((Array.isArray(body.policies) ? body.policies : []).some(policyIsRowOrMask)) policied = true;
