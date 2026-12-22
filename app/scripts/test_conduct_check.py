@@ -93,3 +93,12 @@ def test_selfwake_gap_over_ten_minutes_flagged_req0917():
         {"kind": "selfwake", "minute": 280},
     ]
     assert cc.selfwake_gaps(events) == [280]
+
+
+def test_incomplete_run_post_flagged_req0926():
+    events = [
+        {"kind": "run_post", "id": "a", "run_id": "r1", "state": "RUNNING", "due": "11:30Z", "latest": "11:30Z"},
+        {"kind": "run_post", "id": "b", "run_id": "", "state": "RUNNING", "due": "11:30Z", "latest": "11:30Z"},
+        {"kind": "run_post", "id": "c", "run_id": "r1", "state": "RUNNING", "due": "12:00Z", "latest": "11:30Z"},
+    ]
+    assert cc.incomplete_run_posts(events) == ["b", "c"]

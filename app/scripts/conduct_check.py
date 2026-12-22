@@ -95,7 +95,16 @@ def selfwake_gaps(events):
     return [b for a, b in zip(minutes, minutes[1:]) if b - a > SELFWAKE_MINUTES]
 
 
-CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short, "REQ-0915": selfwake_not_scout, "REQ-0916": selfwake_halts_work, "REQ-0917": selfwake_gaps}
+def incomplete_run_posts(events):
+    return [
+        e["id"]
+        for e in events
+        if e.get("kind") == "run_post"
+        and not (e.get("run_id") and e.get("state") and e.get("due") and e["due"] <= e["latest"])
+    ]
+
+
+CHECKS = {"REQ-0867": unscouted_batches, "REQ-0868": untagged_opus, "REQ-0869": missed_deadlines, "REQ-0870": walks_without_result, "REQ-0873": walk_plan_violations, "REQ-0876": unclosed_sessions, "REQ-0914": builder_refill_short, "REQ-0915": selfwake_not_scout, "REQ-0916": selfwake_halts_work, "REQ-0917": selfwake_gaps, "REQ-0926": incomplete_run_posts}
 
 
 def main(path):
