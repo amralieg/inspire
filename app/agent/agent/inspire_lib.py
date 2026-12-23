@@ -23248,16 +23248,49 @@ def _implement_binds_at_module(tree, name: str) -> bool:
                for part in ast.walk(node))
 
 
+def _implement_widget_read(node) -> bool:
+    # REQ-329: the only value the group_by variable may hold is the widget's own: dbutils.widgets.get("group_by") or inspire_widget("group_by"),
+    # inside str() or .strip(), so the Grouping the person asked for is the Grouping the run uses.
+    if not isinstance(node, ast.Call):
+        return False
+    first = node.args[0] if node.args else None
+    if isinstance(first, ast.Constant) and first.value == INSPIRE_GROUP_BY and _implement_called_name(node) in ("get", "inspire_widget"):
+        return True
+    if isinstance(node.func, ast.Attribute) and node.func.attr == "strip":
+        return _implement_widget_read(node.func.value)
+    if isinstance(node.func, ast.Name) and node.func.id == "str" and len(node.args) == 1:
+        return _implement_widget_read(node.args[0])
+    return False
+
+
+def _implement_group_by_substitutes(tree) -> list:
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
+            targets, value = [node.target], node.value
+        elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor)):
+            targets, value = [node.target], None
+        else:
+            continue
+        names = [part for target in targets for part in ast.walk(target) if isinstance(part, ast.Name) and part.id == INSPIRE_GROUP_BY]
+        if names and not _implement_widget_read(value):
+            found.append(node.lineno)
+    return found
+
+
 def implement_grouping_problems(cells, grouping) -> list:
     if not (grouping or {}).get("applies"):
         return []
-    defined, calls, unread, unset, partitioned = [], 0, [], [], False
+    defined, calls, unread, unset, partitioned, swapped = [], 0, [], [], False, []
     module_sets = any(_implement_binds_at_module(tree, INSPIRE_GROUP_BY)
                       for tree in (_implement_cell_tree(source) for _label, source in cells or []) if tree is not None)
     for label, source in cells or []:
         tree = _implement_cell_tree(source)
         if tree is None:
             continue
+        swapped += [f"{label} line {line}" for line in _implement_group_by_substitutes(tree)]
         owners = _implement_scopes(tree)
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == IMPLEMENT_GROUP_FUNCTION:
@@ -23293,6 +23326,10 @@ def implement_grouping_problems(cells, grouping) -> list:
                         f"variable, but the function around the call never sets it: inside that function read the {INSPIRE_GROUP_BY} "
                         f"widget into the variable, `{INSPIRE_GROUP_BY} = dbutils.widgets.get(\"{INSPIRE_GROUP_BY}\")`, then pass "
                         f"{INSPIRE_GROUP_BY}={INSPIRE_GROUP_BY}; a variable set in another function is not visible there")
+    if swapped:
+        problems.append(f"{', '.join(swapped)} set{'s' if len(swapped) == 1 else ''} the {INSPIRE_GROUP_BY} variable to something other than "
+                        f"the widget's value: the Grouping the person chose must be the one the run uses, so `{INSPIRE_GROUP_BY} = "
+                        f"dbutils.widgets.get(\"{INSPIRE_GROUP_BY}\")` is the only thing that sets it, with no fallback, default or list of columns")
     if calls and not partitioned:
         problems.append(f"no baseline, statistic, threshold, rank or model is partitioned by {INSPIRE_GROUP_COLUMN}, so every record "
                         "is still compared with every other record: partition the step that works out what is normal with "
