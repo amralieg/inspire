@@ -4,4 +4,10 @@ REQ-053	CODE-OK	app/agent/agent/app_shell/web/test/agent.test.mjs	-	code on dev 
 REQ-054	CODE-OK	app/agent/agent/app_shell/web/test/saveHints.test.mjs	-	Scenario/Scenarios/Plan override use missingWhy; browser test not runnable on w19 (no chromium). ISSUE: PlanVersions ReasonForm Save disabled with no title (Low)
 REQ-058	CODE-OK	app/agent/agent/app_shell/web/test/view.test.mjs	-	overdueFirst (records.js) single call site Records.jsx:716 serves every tab; browser tests view/sections not runnable on w19 (no chromium)
 REQ-059	CODE-OK	app/agent/tests/unit/customer_jargon_test.py	-	code on dev; 15/15 pass now; phrase appears only in negative tests (v220, jargonGate); claim push rate-limited
-REQ-054-ReasonForm	FIXED	(see commit)	app_shell/web/src/PlanVersions.jsx, test/reasonFormHint.test.mjs	fail-before 1 fail, pass-after 2/2 (SSR test)
+REQ-054-ReasonForm	FIXED	20aa2e2240	app_shell/web/src/PlanVersions.jsx, test/reasonFormHint.test.mjs	fail-before 1 fail, pass-after 2/2 (SSR test)
+REQ-086	CODE-OK	app/agent/agent/app_shell/web/src/Layouts.jsx	-	Layouts.jsx:99 hides the to-do count when the plan card shows it (todoCountShown); browser test not runnable on w19
+REQ-091	CODE-OK	app/frontend/test/ui/c47pin_REQ-091.test.mjs	-	filter logic and checkbox render tests 3/3 pass now; 2 browser cases need chromium (absent on w19); NEEDS-WALK build-without-App fixture
+REQ-092	NEEDS-WALK	app/agent/agent/app_shell/web/test/genieFirstLoad.test.mjs	-	code+8 browser tests on dev; not runnable on w19 (no chromium); walk: open a built MVP App, Genie panel open on first load with progress
+REQ-099	NEEDS-WALK	app/agent/agent/app_shell/web/src/saving.jsx	-	SaveButton and ReasonForm/MoneyRule use Saving busy state on dev (REQ-232); walk a built MVP App Save
+REQ-105	CODE-OK	app/frontend/test/ui/req511Review.ui.test.mjs	-	BuildNext imported only outside the Start/Home page (grep); live-pass recorded on ledger
+REQ-129	CODE-OK	app/agent/tests/unit/rc13_data_filters_test.py	-	code on dev; 37/37 pass now
