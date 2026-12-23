@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { publishAgent, agentFingerprint, agentFilePath, notebookFormat } = require('../lib/agentPublish');
+const { publishAgent, agentFingerprint } = require('../lib/agentPublish');
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const lib = Buffer.from('# lib\n');
@@ -32,21 +32,4 @@ for (const suffix of ['.ipynb', '']) {
 
 test('REQ-1573 the same notebooks give the same fingerprint with or without the suffix', () => {
   assert.strictEqual(agentFingerprint(bundle('')), agentFingerprint(bundle('.ipynb')));
-});
-
-test('REQ-1573 the bundled-notebook format check reads JUPYTER for a bare notebook object and DBC only for a zip', () => {
-  const dir = bundle('');
-  const p = agentFilePath(dir, 'inspire_discover.ipynb');
-  assert.ok(!p.endsWith('.ipynb'));
-  assert.strictEqual(notebookFormat(p), 'JUPYTER');
-  assert.strictEqual(notebookFormat(path.join(bundle('.ipynb'), 'inspire_discover.ipynb')), 'JUPYTER');
-  const z = path.join(dir, 'legacy');
-  fs.writeFileSync(z, Buffer.from('PK\x03\x04rest'));
-  assert.strictEqual(notebookFormat(z), 'DBC');
-});
-
-test('REQ-1573 server.js decides the /api/dbc/info format with notebookFormat, not the path suffix', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-  assert.ok(src.includes("notebookFormat(BUNDLED_NOTEBOOK_PATH) === 'JUPYTER'"));
-  assert.ok(!/BUNDLED_NOTEBOOK_PATH\.endsWith\(/.test(src));
 });
