@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ConsultantSavedBox } from '../components/ValueTotalsPanel';
+import ValueDisclaimer from '../components/ValueDisclaimer';
 import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
 import {
   CheckCircle2,
@@ -629,6 +630,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
             empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
+            {consultantPrefs().enabled && liveUseCases.length > 0 && <ValueDisclaimer />}
             <ConsultantSavedBox got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
