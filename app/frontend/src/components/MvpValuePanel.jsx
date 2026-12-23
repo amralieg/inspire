@@ -6,6 +6,7 @@ import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { trackingIdOf } from '../lib/useCaseFields';
 import { useValueRead } from '../lib/useValueLedger';
 import { valueQuery } from '../lib/valueLedger';
+import { shownYearly } from '../lib/valueWizard';
 import { makeApiPutJson } from '../lib/apiClient';
 
 // REQ-440: the use case value inside the Build MVP Measure step. One saved value per use case, shared with the card and the run totals:
@@ -28,7 +29,8 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
   const totals = useValueRead(apiFetch, `/api/inspire/value/totals?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}`, tick);
   const summary = totals?.use_cases?.[id] || null;
   if (!totals) return null;
-  const saved = calculated.byId[id] || null;
+  const savedRaw = calculated.byId[id] || null;
+  const saved = savedRaw && { ...savedRaw, yearly: shownYearly(summary?.status === 'estimated' && savedRaw.yearly ? { ...savedRaw.yearly, calculated: false } : savedRaw.yearly, savedRaw.answers?.plan?.review) };
   const status = summary?.status || (saved ? (saved.yearly?.calculated ? 'calculated' : 'estimated') : 'none');
   // FX-52 (D51): Inspire's own estimate, an out-of-date one or none at all is not a value the person calculated: ask them to.
   const none = !saved && ['none', 'estimated', 'not_estimated'].includes(status);
