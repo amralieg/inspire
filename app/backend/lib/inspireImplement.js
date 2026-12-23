@@ -1401,7 +1401,7 @@ function implementChangeSummary(previous, current, assets = {}, built = null, ha
     keep_unmanaged: deselected.filter((n) => removed[n] !== 'delete' && assets[n]),
     undecided,
     schedule: classes.includes('initial') || classes.includes('schedule') || refill,
-    nothing_to_do: previous != null && classes.length === 0,
+    nothing_to_do: previous != null && classes.length === 0 && !(build.length && Object.keys(assets).length),
   };
 }
 
