@@ -173,13 +173,40 @@ def tree_paths(repo, sha):
 
 
 DEPS_FORMAT = 5
-ENV_MACHINE = {"3": "aarch64"}
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64"), "aarch64": ("node-linux-arm64", "arm64")}
+PROBE_SOURCE = "# Databricks notebook source\nimport platform\ndbutils.notebook.exit(platform.machine())\n"
+PROBE_TIMEOUT_S = 900
 
 
-def node_target(machine=None):
-    """REQ-1587: the npm node package and npm --cpu value matching the serverless image's machine (aarch64 on environment 3)."""
-    return NODE_TARGET[machine or ENV_MACHINE[ENV_VERSION]]
+def node_target(machine):
+    if machine not in NODE_TARGET:
+        raise ValueError("no node build for machine %r" % (machine,))
+    return NODE_TARGET[machine]
+
+
+def target_machine(api, base, created=None, poll=20):
+    mark = "%s/machine/env%s-" % (base, ENV_VERSION)
+    for m in NODE_TARGET:
+        if api.exists(mark + m):
+            return m
+    nb = base + "/runner/machine_probe"
+    with tempfile.TemporaryDirectory() as td:
+        local = os.path.join(td, "probe.py")
+        with open(local, "w") as f:
+            f.write(PROBE_SOURCE)
+        api.import_notebook(nb, local)
+    run_id = api.post("/api/2.2/jobs/runs/submit", {
+        "run_name": "inspire-ci machine probe", "timeout_seconds": PROBE_TIMEOUT_S,
+        "tasks": [{"task_key": "probe", "max_retries": 0, "environment_key": "ci", "notebook_task": {"notebook_path": nb, "source": "WORKSPACE"}}],
+        "environments": [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION}}]})["run_id"]
+    if created is not None:
+        created.track("run", run_id, cancel_run(api))
+    ok, st = wait(api, run_id, poll)
+    tasks = api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id).get("tasks", [])
+    machine = ((api.get("/api/2.2/jobs/runs/get-output?run_id=%s" % tasks[0]["run_id"]).get("notebook_output") or {}).get("result") or "").strip() if ok and tasks else ""
+    node_target(machine)
+    api.mkdirs(mark + machine)
+    return machine
 
 
 def _git_show(repo, sha, path):
@@ -187,9 +214,9 @@ def _git_show(repo, sha, path):
     return p.stdout if p.returncode == 0 else None
 
 
-def deps_key(repo, sha, suite):
+def deps_key(repo, sha, suite, machine):
     h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
-                                         platform.system(), ENV_MACHINE[ENV_VERSION])).encode())
+                                         platform.system(), machine)).encode())
     for d in DEPS_DIRS[suite]:
         for f in ("package.json", "package-lock.json"):
             h.update(b"\0" + (_git_show(repo, sha, "%s/%s" % (d, f)) or b""))
@@ -268,7 +295,8 @@ def bundle_browser_libs(browsers, arch="arm64", fetch=fetch_deb_libs):
                 queue.append(dst)
 
 
-def build_deps(repo, sha, suite, dest):
+def build_deps(repo, sha, suite, dest, machine):
+    target = node_target(machine)
     with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
         for d in DEPS_DIRS[suite]:
             os.makedirs(os.path.join(td, d))
@@ -277,13 +305,13 @@ def build_deps(repo, sha, suite, dest):
                 if body is not None:
                     with open(os.path.join(td, d, f), "wb") as out:
                         out.write(body)
-            subprocess.run(["npm", "ci", "--no-audit", "--no-fund", "--os=linux", "--cpu=" + node_target()[1]], cwd=os.path.join(td, d), check=True)
+            subprocess.run(["npm", "ci", "--no-audit", "--no-fund", "--os=linux", "--cpu=" + target[1]], cwd=os.path.join(td, d), check=True)
             if os.path.isdir(os.path.join(td, d, "node_modules", "playwright")):
-                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + node_target()[1])
+                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + target[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
-        bundle_browser_libs(os.path.join(td, BROWSERS_DIR), node_target()[1])
+        bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[1])
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
-        pkg = node_target()[0]
+        pkg = target[0]
         ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")
         subprocess.run(["npm", "pack", "%s@%s" % (pkg, ver), "--silent"], cwd=td_node, check=True)
         with tarfile.open(os.path.join(td_node, "%s-%s.tgz" % (pkg, ver))) as nt:
@@ -296,8 +324,8 @@ def build_deps(repo, sha, suite, dest):
                 tf.add(os.path.join(td, name), arcname=name)
 
 
-def upload_deps(api, base, repo, sha, suite, builder=build_deps):
-    remote = "%s/deps/%s" % (base, deps_key(repo, sha, suite))
+def upload_deps(api, base, repo, sha, suite, machine, builder=build_deps):
+    remote = "%s/deps/%s" % (base, deps_key(repo, sha, suite, machine))
     manifest_path = remote + "/manifest.json"
     if api.exists(manifest_path):
         return manifest_path
@@ -305,7 +333,7 @@ def upload_deps(api, base, repo, sha, suite, builder=build_deps):
     with tempfile.TemporaryDirectory() as td:
         bundle, parts = os.path.join(td, "deps.tgz"), os.path.join(td, "parts")
         os.makedirs(parts)
-        builder(repo, sha, suite, bundle)
+        builder(repo, sha, suite, bundle, machine)
         manifest = split_parts(bundle, parts)
         for p in manifest["parts"]:
             local = os.path.join(parts, p["name"])
@@ -339,7 +367,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
-    deps = upload_deps(api, base, args.repo, args.sha, args.suite, deps_builder) if node_deps else ""
+    deps = upload_deps(api, base, args.repo, args.sha, args.suite, target_machine(api, base, created), deps_builder) if node_deps else ""
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))

@@ -653,10 +653,13 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
     assert ws.cancelled == [1] and rc.CREATED.items == []
 
 
+MACHINE_MARK = "/Workspace/Users/someone@example.com/inspire_ci/machine/env3-"
+
+
 class WorkspaceApi(FakeApi):
     def __init__(self, root, have=()):
         super().__init__()
-        self.root, self.have_paths, self.sizes = root, set(have), {}
+        self.root, self.have_paths, self.sizes = root, set(have) | {MACHINE_MARK + "aarch64"}, {}
 
     def exists(self, path):
         return path in self.have_paths
@@ -677,7 +680,7 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
     blob = bytes(range(256)) * (120 * 1024 * 1024 // 256)
     tree = TREE + ["app/frontend/test/ui/a.test.mjs", "app/frontend/package.json"]
 
-    def builder(repo, sha, suite, dest):
+    def builder(repo, sha, suite, dest, machine):
         with open(dest, "wb") as f:
             f.write(blob)
 
@@ -706,10 +709,10 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), cached,
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=lambda *a: pytest.fail("cached: must not rebuild"))
     assert not [p for p in cached.sizes if "/deps/" in p]
-    key = ci.deps_key(".", SHA, "frontend")
+    key = ci.deps_key(".", SHA, "frontend", "aarch64")
     ci.DEPS_FORMAT += 1
     try:
-        assert ci.deps_key(".", SHA, "frontend") != key
+        assert ci.deps_key(".", SHA, "frontend", "aarch64") != key
     finally:
         ci.DEPS_FORMAT -= 1
     assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps
@@ -743,11 +746,92 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
 
 
-def test_req1587_node_bundle_matches_the_serverless_machine():
-    assert ci.ENV_MACHINE[ci.ENV_VERSION] == "aarch64"
-    assert ci.node_target() == ("node-linux-arm64", "arm64")
-    assert ci.node_target("x86_64") == ("node-linux-x64", "x64")
-    assert ci.node_target("aarch64") == ("node-linux-arm64", "arm64")
+class ProbeApi(WorkspaceApi):
+    def __init__(self, root, machine, ok=True):
+        super().__init__(root)
+        self.have_paths, self.machine, self.ok = set(), machine, ok
+
+    def mkdirs(self, path):
+        super().mkdirs(path)
+        self.have_paths.add(path)
+
+    def get(self, path):
+        if "get-output" in path:
+            return {"notebook_output": {"result": self.machine + "\n"}}
+        st = {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS" if self.ok else "FAILED"}
+        return {"state": st, "tasks": [{"run_id": 7}]} if "runs/get?run_id=4242" in path else {"state": st}
+
+
+@pytest.mark.parametrize("machine,cpu", [("x86_64", "x64"), ("aarch64", "arm64")])
+def test_req1587_the_node_bundle_architecture_is_read_from_the_target_compute_and_cached(tmp_path, machine, cpu):
+    tree = TREE + ["app/backend/test/a.test.js", "app/backend/package.json", "app/frontend/package.json"]
+    seen = []
+    args = ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--node-deps"])
+    api = ProbeApi(str(tmp_path / "ws"), machine)
+    ci.submit(args, api, archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree,
+              deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
+    probe = api.posts[0][1]
+    assert probe["environments"][0]["spec"]["environment_version"] == ci.ENV_VERSION and "new_cluster" not in probe["tasks"][0]
+    assert seen == [machine] and ci.node_target(machine)[1] == cpu
+    assert api.posts[-1][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"].split("/deps/")[1].split("/")[0] == ci.deps_key(".", SHA, "backend", machine)
+    assert ci.deps_key(".", SHA, "backend", "x86_64") != ci.deps_key(".", SHA, "backend", "aarch64")
+    ci.submit(args, api, archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree,
+              deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
+    assert [b["run_name"] for _, b in api.posts].count("inspire-ci machine probe") == 1 and seen == [machine, machine]
+
+
+def test_req1587_a_failed_or_unknown_machine_probe_refuses_before_any_bundle(tmp_path):
+    for api in (ProbeApi(str(tmp_path / "a"), "aarch64", ok=False), ProbeApi(str(tmp_path / "b"), "riscv64")):
+        with pytest.raises(ValueError, match="no node build"):
+            ci.target_machine(api, "/Workspace/Users/someone@example.com/inspire_ci", poll=0)
+        assert not [p for p in api.have_paths if "/machine/" in p]
+
+
+NODE_BUILTINS = {"assert", "buffer", "child_process", "crypto", "dns", "events", "fs", "http", "https", "module", "net", "os", "path", "perf_hooks",
+                 "process", "querystring", "readline", "stream", "string_decoder", "timers", "tty", "url", "util", "vm", "worker_threads", "zlib"}
+
+
+def _node_imports(path):
+    import re
+    with open(path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    specs = re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text)
+    rel = [x for x in specs if x.startswith(".")]
+    static = re.findall(r"""(?:\bfrom\s*|^\s*import\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text, re.M)
+    bare = [x for x in static if not x.startswith((".", "/", "node:")) and x.split("/")[0] not in NODE_BUILTINS]
+    return rel, bare
+
+
+def _package_dir(repo, path):
+    d = os.path.dirname(path)
+    while d.startswith(repo) and d != repo:
+        if os.path.isfile(os.path.join(d, "package.json")):
+            return os.path.relpath(d, repo)
+        d = os.path.dirname(d)
+    return None
+
+
+def test_req1587_every_package_a_node_suite_imports_is_in_its_deps_bundle():
+    import glob as g
+    import serverless_ci_runner as r
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    for suite, dirs in r.DEPS_DIRS.items():
+        root, pats = r.SUITE_ROOT[suite]
+        queue = [f for pat in pats for f in g.glob(os.path.join(repo, root, "**", pat), recursive=True)]
+        seen, missing = set(), {}
+        while queue:
+            f = os.path.realpath(queue.pop())
+            if f in seen or not os.path.isfile(f):
+                continue
+            seen.add(f)
+            rels, bare = _node_imports(f)
+            pkg = _package_dir(repo, f)
+            if bare and pkg not in dirs:
+                missing.setdefault(pkg, "%s needs %s" % (os.path.relpath(f, repo), bare[0]))
+            for rel in rels:
+                t = os.path.normpath(os.path.join(os.path.dirname(f), rel.split("?")[0]))
+                queue += [t] + [t + ext for ext in (".js", ".mjs", ".jsx", "/index.js")]
+        assert not missing, "%s imports %s, absent from DEPS_DIRS[%r]" % (suite, missing, suite)
 
 
 def test_req1587_frontend_deps_bundle_includes_backend_modules():
