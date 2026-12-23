@@ -48,3 +48,4 @@ REQ-1457	PLANT-OK	v140_implement_test.py::test_halert2	none	earlier plant by b03
 REQ-1197	NEEDS-WALK	-	none	no test exists (Opus REJECT); walk REQ-004 measure editor 8 wizard steps, REQ-022 after MVP build
 REQ-1260	NEEDS-WALK	-	none	no test; timed preflight under 3000 ms both viewports
 REQ-1389	NEEDS-WALK	-	none	no test; cold-load server profiling on live App
+QUEUE-EMPTY cbe07d913
