@@ -341,6 +341,17 @@ def test_the_latest_changes_join_the_page_of_rows_without_reading_the_list_a_sec
     s.close()
 
 
+def test_the_default_due_first_page_reads_the_list_once_and_joins_the_latest_changes_on_its_page_alias(tmp_path):
+    s, ws, _page = _state_shell(tmp_path, FactsWarehouse(_ready_facts()))
+    status, _out = call(s, "POST", "records", body={"page": "n01_u05", "sort": {"key": "rank", "dir": "asc"}, "limit": 25})
+    assert status == 200
+    (rows, _p), = [(sql, p) for sql, p, _l in ws.sql if "`loss_desk_out_run_changes` AS t" in sql and "LIMIT 25" in sql]
+    latest = rows.split(" l AS (", 1)[1].split(") SELECT ", 1)[0]
+    assert "IN (SELECT" not in latest and "FROM s" not in latest, latest
+    assert rows.count(" FROM s") == 1 and "LEFT JOIN l AS l ON l.`_inspire_lk` = s.`_inspire_key`" in rows
+    s.close()
+
+
 PINNED = {"closes": shell_facts.closes_facts("main.pricing.loss_desk_out" + shell_facts.CLOSES_SUFFIX)}
 
 
