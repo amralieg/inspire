@@ -14,6 +14,7 @@ VENDORED = {"psycopg/__init__.py": b"psycopg", "psycopg_binary/_psycopg.cpython-
 PACKAGES = ["psycopg==3.3.6", "psycopg-binary==3.3.6", "sqlglot==30.11.0"]
 LAKEBASE_FILES = dict(SHELL_FILES, **VENDORED, **{"requirements.txt": ""})
 DELTA_FILES = dict(SHELL_FILES, **{"requirements.txt": ""})
+SERVER_REQUIREMENTS = {"requirements.txt": "fastapi\nuvicorn\n"}
 PG = "churn_desk.n01_u01__t_aaaa1111"
 BACKEND = {"kind": "lakebase", "pipeline_id": "pipe-1", "datasets": {},
            "tables": {"main.inspire.churn_out": {"pg": PG, "columns": [{"name": "value", "type": "DOUBLE", "type_text": "DOUBLE"}]}}}
@@ -202,7 +203,7 @@ def test_a_lakebase_app_is_created_with_its_database_grants_its_service_principa
     assert calls[1][2]["resources"] == [WAREHOUSE, agent_ns["implement_app_postgres_resource"]()]
     assert inst.lakebase_grants == ["sp-1"]
     # SEC-01 W6: the App's settings list the source tables its pages read directly.
-    assert _uploaded(inst) == dict(_as_uploaded(LAKEBASE_FILES), **{"inspire_app.json": json.dumps({"sources": ["main.s.orders"]}, indent=2)})
+    assert _uploaded(inst) == dict(_as_uploaded(LAKEBASE_FILES), **SERVER_REQUIREMENTS, **{"inspire_app.json": json.dumps({"sources": ["main.s.orders"]}, indent=2)})
     assert not any(c[0] == "PATCH" for c in calls), "an App created with its database needs no second update"
 
 
@@ -231,7 +232,7 @@ def test_an_app_whose_service_principal_cannot_read_lakebase_deploys_on_delta_an
     fields = inst._implement_deploy_app(context, "churn-desk", LAKEBASE_FILES, READS, poll_s=0, lakebase=_lakebase())
     reason = "the App could not be given access to its Lakebase tables: PERMISSION_DENIED: role is missing"
     assert fields["_asset"] == {"backend": "delta", **SP_READS} and fields["_warnings"] == [FALLBACK.format(reason)]
-    assert _uploaded(inst) == DELTA_FILES, "the App never deploys files that read Lakebase it cannot open"
+    assert _uploaded(inst) == dict(DELTA_FILES, **SERVER_REQUIREMENTS), "the App never deploys files that read Lakebase it cannot open"
     assert _lines(inst, "WARNING") and f"[IMPLEMENT-LAKEBASE] N01-U01: {APP_LABEL}: it reads Delta tables" in _lines(inst, "WARNING")[0]
 
 
@@ -242,7 +243,7 @@ def test_an_app_the_workspace_will_not_give_a_database_deploys_on_delta_and_says
     assert [c[0] for c in calls].count("PATCH") == 1 and calls[3][2]["resources"][-1]["name"] == "postgres"
     assert fields["_asset"] == {"backend": "delta", **SP_READS} and inst.lakebase_grants == []
     assert fields["_warnings"] == [FALLBACK.format("Inspire could not give the App its Lakebase database as a resource")]
-    assert _uploaded(inst) == DELTA_FILES
+    assert _uploaded(inst) == dict(DELTA_FILES, **SERVER_REQUIREMENTS)
 
 
 def test_an_existing_delta_app_switched_to_lakebase_gets_its_database_before_it_deploys(agent_ns, sdk_stub):
@@ -263,7 +264,7 @@ def test_an_app_that_does_not_start_with_the_lakebase_packages_is_deployed_again
     fields = inst._implement_deploy_app(context, "churn-desk", LAKEBASE_FILES, READS, poll_s=0, lakebase=_lakebase())
     assert sum(c[:2] == ("POST", "/api/2.0/apps/churn-desk/deployments") for c in calls) == 2
     assert fields["_asset"] == {"backend": "delta", **SP_READS} and fields["app_health"].startswith("passed churn-desk dep2")
-    assert _uploaded(inst) == dict(_as_uploaded(VENDORED), **DELTA_FILES), \
+    assert _uploaded(inst) == dict(_as_uploaded(VENDORED), **dict(DELTA_FILES, **SERVER_REQUIREMENTS)), \
         "the packages the first attempt copied stay in the folder, and the App on Delta never imports them"
     assert len(fields["_warnings"]) == 1 and fields["_warnings"][0].startswith(FALLBACK.format(
         "the App did not start with the Lakebase packages psycopg==3.3.6, psycopg-binary==3.3.6, sqlglot==30.11.0: ")[:150])
