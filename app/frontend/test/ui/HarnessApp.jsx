@@ -46,7 +46,7 @@ function MonitorHarness({ run }) {
   const [runId, setRunId] = useState(run === 'none' || bare ? null : '777');
   return (
     <ThemeProvider><ValueBulkRunProvider>
-      <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} onComplete={() => {}}
+      <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} onComplete={() => {}} onGenerateData={() => {}}
         onResultsSession={() => {}} onOpenImplement={() => {}} onOpenRuns={() => { window.__runsOpened = true; }} onRunAgain={(_sid, rid) => setRunId(String(rid))} />
     </ValueBulkRunProvider></ThemeProvider>
   );

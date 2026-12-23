@@ -516,7 +516,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                   {outcome.emptyTables.slice(0, 10).join(', ')}
                   {outcome.emptyTables.length > 10 ? ` and ${outcome.emptyTables.length - 10} more` : ''}.{' '}
                   {onGenerateData
-                    ? <button type="button" onClick={onGenerateData} className="font-semibold underline">Add sample rows on the Generate data page</button>
+                    ? <button type="button" onClick={onGenerateData} className="inline-flex min-h-6 items-center font-semibold underline">Add sample rows on the Generate data page</button>
                     : 'Add sample rows on the Generate data page'}, then run again.
                 </p>
               )}
