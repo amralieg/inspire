@@ -36417,7 +36417,7 @@ class InspireCandidateLedger:
         if state in self.TERMINAL:
             cand["alive"] = False
 
-    def propose(self, use_cases, stage="Use Case Generation"):
+    def propose(self, use_cases, stage="Use Cases Generation"):
         """Every generated candidate gets a row. candidate_id = hash of the dedup signature plus a tie-break index among candidates that
         share it (ordered by No), so twins get different ids and a retry gets the same ids."""
         import hashlib
@@ -59368,7 +59368,7 @@ Only include entries for subdomains that need renaming. Start your response with
             shown.append(sig)
             self.__dict__.setdefault("_card_ids", set()).add(str(row.get('stream_id') or row.get('No') or ''))
         self._emit_pipeline_status(
-            stage_name="Use Case Generation",
+            stage_name="Use Cases Generation",
             step_name=f"Use case {row.get('No', 'UNKNOWN')}",
             sub_step_name=str(row.get('Name', ''))[:120],
             message=f"Use case discovered: {row.get('No', 'UNKNOWN')}",
