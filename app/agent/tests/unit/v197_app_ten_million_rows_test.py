@@ -337,7 +337,7 @@ def test_the_latest_changes_join_the_page_of_rows_without_reading_the_list_a_sec
     (rows, _p), = [(sql, p) for sql, p, _l in ws.sql if "`loss_desk_out_run_changes` AS t" in sql and "LIMIT 25" in sql]
     latest = rows.split(" l AS (", 1)[1].split(") SELECT ", 1)[0]
     assert "IN (SELECT" not in latest and "FROM s" not in latest, latest
-    assert rows.count(" FROM s") == 1 and "LEFT JOIN l AS l ON l.`_inspire_lk` = k.`_inspire_key`" in rows
+    assert rows.count(" FROM s") == 1 and "LEFT JOIN l AS l ON l.`_inspire_lk` = s.`_inspire_key`" in rows
     s.close()
 
 
