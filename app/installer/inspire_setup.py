@@ -312,13 +312,13 @@ def installer_data_catalog_env(data_catalogs, all_picked=False):
 GRANTED_CATALOGS_ENV = "INSPIRE_GRANTED_CATALOGS"
 
 
-def granted_catalog_env(data_catalogs, inspire_catalog):
+def granted_catalog_env(data_catalogs, inspire_catalog, schema_mode=False):
     """INSPIRE_GRANTED_CATALOGS (REQ-420): the catalogs this install gives the App read grants on, the installer's own record.
 
     A later run reads it from the deployed app.yaml, so it revokes only what an Inspire install granted on a catalog that is no longer picked.
     Written for the All pick too, where INSPIRE_DATA_CATALOGS is left out.
     """
-    names = [str(n) for n in (data_catalogs or []) if str(n).strip() and n != inspire_catalog]
+    names = [str(n) for n in (data_catalogs or []) if str(n).strip() and (schema_mode or n != inspire_catalog)]
     return {GRANTED_CATALOGS_ENV: json.dumps(names)} if names else {}
 
 
@@ -1397,7 +1397,7 @@ def step_create_app_and_find_sp(ctx):
         builder_id = ""
         print(f"  ⚠️ Could not create the {BUILDER_SP_NAME} service principal (an admin creates it): {_error_words(exc)}")
     data_env = {**installer_data_catalog_env(ctx.get("DATA_CATALOGS"), ctx.get("DATA_ALL_PICKED", False)),
-                **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog)}
+                **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog, ctx.get("SCHEMA_MODE"))}
     def write_yaml(env):
         return write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
                                      ctx.get("TEST_TAG"), {**env, **data_env} or None)
