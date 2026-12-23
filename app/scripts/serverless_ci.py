@@ -173,7 +173,7 @@ def tree_paths(repo, sha):
 
 
 DEPS_FORMAT = 5
-NODE_TARGET = {"x86_64": ("node-linux-x64", "x64"), "aarch64": ("node-linux-arm64", "arm64")}
+NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 PROBE_SOURCE = "# Databricks notebook source\nimport platform\ndbutils.notebook.exit(platform.machine())\n"
 PROBE_TIMEOUT_S = 900
 
@@ -229,7 +229,7 @@ GLIBC_LIBS = ("linux-vdso", "ld-linux", "libc.so", "libm.so", "libdl.so", "libpt
 CHROME_DEB_SEEDS = ("libatk1.0-0t64", "libatk-bridge2.0-0t64", "libatspi2.0-0t64", "libcups2t64", "libxkbcommon0", "libxcomposite1", "libxdamage1", "libxfixes3", "libxrandr2",
                     "libgbm1", "libpango-1.0-0", "libcairo2", "libasound2t64", "libdrm2", "libnss3", "libnspr4", "libx11-6", "libxcb1", "libxext6", "libdbus-1-3", "libglib2.0-0t64")
 DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "debconf", "dpkg", "perl-base", "zlib1g")
-UBUNTU_PORTS = "http://ports.ubuntu.com/ubuntu-ports"
+UBUNTU_MIRROR = {"amd64": "http://archive.ubuntu.com/ubuntu", "arm64": "http://ports.ubuntu.com/ubuntu-ports"}
 DEB_SUITES = ("noble", "noble-updates")
 BROWSER_EXES = ("chrome", "headless_shell")
 
@@ -241,7 +241,7 @@ def deb_index(arch, opener=None):
     index = {}
     for suite in DEB_SUITES:
         for comp in ("main", "universe"):
-            for stanza in gzip.decompress(opener("%s/dists/%s/%s/binary-%s/Packages.gz" % (UBUNTU_PORTS, suite, comp, arch))).decode().split("\n\n"):
+            for stanza in gzip.decompress(opener("%s/dists/%s/%s/binary-%s/Packages.gz" % (UBUNTU_MIRROR[arch], suite, comp, arch))).decode().split("\n\n"):
                 f = dict(re.findall(r"^([A-Za-z-]+): (.*)$", stanza, re.M))
                 if "Package" in f and "Filename" in f:
                     index[f["Package"]] = f
@@ -260,7 +260,7 @@ def fetch_deb_libs(dest, arch, opener=None, index=None):
         seen.add(name)
         deb = os.path.join(dest, name + ".deb")
         with open(deb, "wb") as out:
-            out.write(opener("%s/%s" % (UBUNTU_PORTS, index[name]["Filename"])))
+            out.write(opener("%s/%s" % (UBUNTU_MIRROR[arch], index[name]["Filename"])))
         subprocess.run(["dpkg-deb", "-x", deb, dest], check=True)
         os.remove(deb)
         for dep in re.split(r"\s*,\s*", index[name].get("Depends", "")):
@@ -273,7 +273,7 @@ def needed_libs(path):
     return re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", subprocess.run(["readelf", "-d", path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout)
 
 
-def bundle_browser_libs(browsers, arch="arm64", fetch=fetch_deb_libs):
+def bundle_browser_libs(browsers, arch, fetch=fetch_deb_libs):
     if not os.path.isdir(browsers):
         return
     libdir = os.path.join(browsers, "lib")
@@ -309,7 +309,7 @@ def build_deps(repo, sha, suite, dest, machine):
             if os.path.isdir(os.path.join(td, d, "node_modules", "playwright")):
                 env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + target[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
-        bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[1])
+        bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[2])
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
         pkg = target[0]
         ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")

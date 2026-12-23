@@ -762,8 +762,9 @@ class ProbeApi(WorkspaceApi):
         return {"state": st, "tasks": [{"run_id": 7}]} if "runs/get?run_id=4242" in path else {"state": st}
 
 
-@pytest.mark.parametrize("machine,cpu", [("x86_64", "x64"), ("aarch64", "arm64")])
-def test_req1587_the_node_bundle_architecture_is_read_from_the_target_compute_and_cached(tmp_path, machine, cpu):
+@pytest.mark.parametrize("machine,cpu,deb,mirror", [("x86_64", "x64", "amd64", "http://archive.ubuntu.com/"), ("aarch64", "arm64", "arm64", "http://ports.ubuntu.com/")])
+def test_req1587_the_node_bundle_architecture_is_read_from_the_target_compute_and_cached(tmp_path, machine, cpu, deb, mirror):
+    import gzip
     tree = TREE + ["app/backend/test/a.test.js", "app/backend/package.json", "app/frontend/package.json"]
     seen = []
     args = ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--node-deps"])
@@ -772,7 +773,10 @@ def test_req1587_the_node_bundle_architecture_is_read_from_the_target_compute_an
               deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
     probe = api.posts[0][1]
     assert probe["environments"][0]["spec"]["environment_version"] == ci.ENV_VERSION and "new_cluster" not in probe["tasks"][0]
-    assert seen == [machine] and ci.node_target(machine)[1] == cpu
+    assert seen == [machine] and ci.node_target(machine)[1] == cpu and ci.node_target(machine)[2] == deb
+    urls = []
+    ci.deb_index(deb, lambda u: (urls.append(u), gzip.compress(b""))[1])
+    assert urls and all(u.startswith(mirror) and "binary-%s/" % deb in u for u in urls)
     assert api.posts[-1][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"].split("/deps/")[1].split("/")[0] == ci.deps_key(".", SHA, "backend", machine)
     assert ci.deps_key(".", SHA, "backend", "x86_64") != ci.deps_key(".", SHA, "backend", "aarch64")
     ci.submit(args, api, archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree,
