@@ -26,3 +26,17 @@ test('after the wait, Check again says Inspire checks its record, never that the
   const access = monitorFailureChoices({ cannotRead: true }).find((c) => c.id === 'read');
   assert.match(access.detail, /Once you have access/);
 });
+
+test('REQ-1555 stage duration is busy time: a long idle gap between saves is not counted, work under a minute reads under a minute', async () => {
+  const { stageDurationsOf } = await import('../src/lib/monitorState.js');
+  const at = (min, sec = 0) => new Date(Date.UTC(2026, 11, 20, 10, min, sec)).toISOString();
+  const steps = [
+    { stage_name: 'Review', last_updated: at(0, 0) }, { stage_name: 'Review', last_updated: at(0, 20) },
+    { stage_name: 'Review', last_updated: at(47, 0) }, { stage_name: 'Review', last_updated: at(47, 30) },
+    { stage_name: 'Build', last_updated: at(1, 0) },
+  ];
+  const got = Object.fromEntries(stageDurationsOf(steps).map((r) => [r.name, r.ms]));
+  assert.equal(got.Review, 50000);
+  assert.equal(got.Build, 0);
+  assert.deepEqual(stageDurationsOf(null), []);
+});

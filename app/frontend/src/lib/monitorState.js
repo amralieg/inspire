@@ -184,3 +184,26 @@ export function monitorSendText({ label = '', detail = '', details: more = [], r
   const about = [runId && `Run ${runId}`, sessionId && `session ${sessionId}`].filter(Boolean).join(', ');
   return sendText([label && `${label}${about ? ` (${about})` : ''}`, plain].filter(Boolean).join(': '), [...details, ...more, runUrl].filter(Boolean));
 }
+
+export const STAGE_IDLE_GAP_MS = 120000;
+
+export function stageDurationsOf(steps) {
+  const stages = new Map();
+  for (const s of Array.isArray(steps) ? steps : []) {
+    const at = Date.parse(s.last_updated);
+    if (Number.isNaN(at)) continue;
+    const name = s.stage_name || 'Pipeline';
+    const stage = stages.get(name) || [];
+    stage.push(at);
+    stages.set(name, stage);
+  }
+  return [...stages.entries()].map(([name, times]) => {
+    times.sort((a, b) => a - b);
+    let ms = 0;
+    for (let i = 1; i < times.length; i += 1) {
+      const gap = times[i] - times[i - 1];
+      if (gap <= STAGE_IDLE_GAP_MS) ms += gap;
+    }
+    return { name, first: times[0], ms };
+  }).sort((a, b) => a.first - b.first).map(({ name, ms }) => ({ name, ms }));
+}

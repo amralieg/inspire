@@ -2,19 +2,7 @@ import { useMemo } from 'react';
 import ModalDialog from '../ModalDialog';
 import { formatDuration } from '../../lib/formatWhen';
 import { aiWording } from '../../lib/aiWording';
-
-// REQ-511 Monitor C (F186): how long each stage took, from the first and last time its steps were saved.
-export function stageDurationsOf(steps) {
-  const spans = new Map();
-  for (const s of Array.isArray(steps) ? steps : []) {
-    const at = Date.parse(s.last_updated);
-    if (Number.isNaN(at)) continue;
-    const name = s.stage_name || 'Pipeline';
-    const span = spans.get(name) || { first: at, last: at };
-    spans.set(name, { first: Math.min(span.first, at), last: Math.max(span.last, at) });
-  }
-  return [...spans.entries()].sort((a, b) => a[1].first - b[1].first).map(([name, span]) => ({ name, ms: span.last - span.first }));
-}
+import { stageDurationsOf } from '../../lib/monitorState';
 
 export default function StageDurationsDialog({ steps, elapsed, onClose }) {
   const rows = useMemo(() => stageDurationsOf(steps), [steps]);
