@@ -811,3 +811,8 @@ def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
         else:
             with pytest.raises(RuntimeError, match="older than"):
                 r.require_node(env)
+
+
+def test_req1587_backend_deps_bundle_includes_frontend_modules():
+    import serverless_ci_runner as r
+    assert "app/frontend" in r.DEPS_DIRS["backend"]
