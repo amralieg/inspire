@@ -174,6 +174,16 @@ def test_plan_never_deletes_an_unticked_output_unless_asked(agent_ns):
     assert plan["delete"] == ["dashboard"] and plan["keep_unmanaged"] == []
 
 
+def test_req1565_add_the_app_plans_the_app_build_whether_the_spec_had_it_off_or_on_without_an_asset(agent_ns):
+    validate = agent_ns["validate_implement_spec"]
+    on = validate(dict(VALID, outputs=dict(VALID["outputs"], app=True, dashboard=True)))[0]
+    off = validate(dict(VALID, outputs=dict(VALID["outputs"], app=False, dashboard=True)))[0]
+    assets = {"dashboard": "d1", "preview_run_id": 9}
+    assert "app" in agent_ns["implement_plan"](on, on, assets, has_built_notebook=True)["build"]
+    assert "app" in agent_ns["implement_plan"](off, on, assets, has_built_notebook=True)["build"]
+    assert "app" not in agent_ns["implement_plan"](on, on, dict(assets, app="a1"), has_built_notebook=True)["build"]
+
+
 def test_outputs_only_edit_builds_the_new_output_without_rebuilding(agent_ns):
     validate = agent_ns["validate_implement_spec"]
     before = validate(dict(VALID, outputs={"dashboard": True}))[0]
