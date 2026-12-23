@@ -1,2 +1,3 @@
 REQ-199	BLOCKED	push denied: GitHub identity amr-ali_data has no write access to amralieg/inspire (claim and lane pushes rejected)	-	no code touched
 HANDOVER	REQ-199	3a6ee13d0	no code written; push denied for amr-ali_data, needs write access to amralieg/inspire first
+REQ-199	CODE-OK	app/agent/tests/unit/rc2_vibe_grouping_status_test.py	-	24 pass on dev; planted regression in notebook implement_apply_vibe_grouping fails 3 tests; restored 24 pass. Live walk still owed (NEEDS-WALK: rebuild with Use Global grouping vibe, check default is all)
