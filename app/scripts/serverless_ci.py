@@ -10,6 +10,7 @@ The repo is private and no token may reach a job, so the submitter uploads `git 
 (skipped when the SHA folder already exists) and the runner notebook copies it to a run-local folder.
 """
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -185,6 +186,22 @@ def deps_key(repo, sha, suite):
     return h.hexdigest()[:24]
 
 
+GLIBC_LIBS = ("linux-vdso", "ld-linux", "libc.so", "libm.so", "libdl.so", "libpthread.so", "librt.so", "libresolv.so")
+
+
+def bundle_browser_libs(browsers):
+    if not os.path.isdir(browsers):
+        return
+    libdir = os.path.join(browsers, "lib")
+    os.makedirs(libdir, exist_ok=True)
+    for exe in glob.glob(os.path.join(browsers, "*", "*", "chrome*")):
+        if not os.access(exe, os.X_OK) or os.path.isdir(exe):
+            continue
+        for m in re.finditer(r"^\s*(\S+) => (/\S+)", subprocess.run(["ldd", exe], stdout=subprocess.PIPE, text=True).stdout, re.M):
+            if not m.group(1).startswith(GLIBC_LIBS) and not os.path.exists(os.path.join(libdir, m.group(1))):
+                shutil.copy(m.group(2), os.path.join(libdir, m.group(1)))
+
+
 def build_deps(repo, sha, suite, dest):
     with tempfile.TemporaryDirectory() as td:
         for d in DEPS_DIRS[suite]:
@@ -198,6 +215,7 @@ def build_deps(repo, sha, suite, dest):
             if os.path.isdir(os.path.join(td, d, "node_modules", "playwright")):
                 env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR))
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
+        bundle_browser_libs(os.path.join(td, BROWSERS_DIR))
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
         with tarfile.open(dest, "w:gz") as tf:
             for name in ("bin", "lib"):

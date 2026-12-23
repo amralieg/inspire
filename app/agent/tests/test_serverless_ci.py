@@ -716,7 +716,7 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
     src = tmp_path / "src" / r.NODE_DIR / "bin"
     src.mkdir(parents=True)
     (src / "node").write_text("#!/bin/sh\n")
-    (tmp_path / "src" / r.BROWSERS_DIR).mkdir()
+    (tmp_path / "src" / r.BROWSERS_DIR / "lib").mkdir(parents=True)
     tgz = tmp_path / "deps.tgz"
     with tarfile.open(tgz, "w:gz") as tf:
         tf.add(str(tmp_path / "src"), arcname=".")
@@ -730,6 +730,7 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
     env = r.install_bundle(str(ws / "manifest.json"), str(root), str(work))
     assert env["PATH"].split(os.pathsep)[0] == str(root / r.NODE_DIR / "bin") and (root / r.NODE_DIR / "bin" / "node").exists()
     assert env["PLAYWRIGHT_BROWSERS_PATH"] == str(root / r.BROWSERS_DIR)
+    assert env["LD_LIBRARY_PATH"].split(os.pathsep)[0] == str(root / r.BROWSERS_DIR / "lib")
     for suite in ("shell", "frontend", "backend"):
         assert r.node_refusal(suite, lambda name: None, bundled=True) is None
     assert r.deps_refusal("backend", TREE + ["app/backend/package.json"], bundled=True) is None

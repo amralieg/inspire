@@ -158,6 +158,8 @@ def install_bundle(manifest_path, root, work):
     env = dict(os.environ, PATH=os.path.join(root, NODE_DIR, "bin") + os.pathsep + os.environ.get("PATH", ""))
     if os.path.isdir(os.path.join(root, BROWSERS_DIR)):
         env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(root, BROWSERS_DIR)
+        if os.path.isdir(os.path.join(root, BROWSERS_DIR, "lib")):
+            env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(root, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
     return env
 
 
