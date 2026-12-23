@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -172,7 +172,14 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 2
+DEPS_FORMAT = 5
+NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
+
+
+def node_target(machine):
+    if machine not in NODE_TARGET:
+        raise ValueError("no node build for machine %r" % (machine,))
+    return NODE_TARGET[machine]
 
 
 def _git_show(repo, sha, path):
@@ -180,9 +187,9 @@ def _git_show(repo, sha, path):
     return p.stdout if p.returncode == 0 else None
 
 
-def deps_key(repo, sha, suite):
+def deps_key(repo, sha, suite, machine):
     h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
-                                         platform.system(), platform.machine())).encode())
+                                         platform.system(), machine)).encode())
     for d in DEPS_DIRS[suite]:
         for f in ("package.json", "package-lock.json"):
             h.update(b"\0" + (_git_show(repo, sha, "%s/%s" % (d, f)) or b""))
@@ -192,21 +199,78 @@ def deps_key(repo, sha, suite):
 GLIBC_LIBS = ("linux-vdso", "ld-linux", "libc.so", "libm.so", "libdl.so", "libpthread.so", "librt.so", "libresolv.so")
 
 
-def bundle_browser_libs(browsers):
+CHROME_DEB_SEEDS = ("libatk1.0-0t64", "libatk-bridge2.0-0t64", "libatspi2.0-0t64", "libcups2t64", "libxkbcommon0", "libxcomposite1", "libxdamage1", "libxfixes3", "libxrandr2",
+                    "libgbm1", "libpango-1.0-0", "libcairo2", "libasound2t64", "libdrm2", "libnss3", "libnspr4", "libx11-6", "libxcb1", "libxext6", "libdbus-1-3", "libglib2.0-0t64")
+DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "debconf", "dpkg", "perl-base", "zlib1g")
+UBUNTU_MIRROR = {"amd64": "http://archive.ubuntu.com/ubuntu", "arm64": "http://ports.ubuntu.com/ubuntu-ports"}
+DEB_SUITES = ("noble", "noble-updates")
+BROWSER_EXES = ("chrome", "headless_shell")
+
+
+def deb_index(arch, opener=None):
+    import gzip
+    import urllib.request
+    opener = opener or (lambda u: urllib.request.urlopen(u, timeout=120).read())
+    index = {}
+    for suite in DEB_SUITES:
+        for comp in ("main", "universe"):
+            for stanza in gzip.decompress(opener("%s/dists/%s/%s/binary-%s/Packages.gz" % (UBUNTU_MIRROR[arch], suite, comp, arch))).decode().split("\n\n"):
+                f = dict(re.findall(r"^([A-Za-z-]+): (.*)$", stanza, re.M))
+                if "Package" in f and "Filename" in f:
+                    index[f["Package"]] = f
+    return index
+
+
+def fetch_deb_libs(dest, arch, opener=None, index=None):
+    import urllib.request
+    opener = opener or (lambda u: urllib.request.urlopen(u, timeout=300).read())
+    index = index or deb_index(arch)
+    seen, queue = set(), list(CHROME_DEB_SEEDS)
+    while queue:
+        name = queue.pop()
+        if name in seen or name in DEB_SKIP or name not in index:
+            continue
+        seen.add(name)
+        deb = os.path.join(dest, name + ".deb")
+        with open(deb, "wb") as out:
+            out.write(opener("%s/%s" % (UBUNTU_MIRROR[arch], index[name]["Filename"])))
+        subprocess.run(["dpkg-deb", "-x", deb, dest], check=True)
+        os.remove(deb)
+        for dep in re.split(r"\s*,\s*", index[name].get("Depends", "")):
+            m = re.match(r"([a-z0-9][a-z0-9+.-]*)", dep.split("|")[0].strip())
+            if m:
+                queue.append(m.group(1))
+
+
+def needed_libs(path):
+    return re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", subprocess.run(["readelf", "-d", path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout)
+
+
+def bundle_browser_libs(browsers, arch, fetch=fetch_deb_libs):
     if not os.path.isdir(browsers):
         return
     libdir = os.path.join(browsers, "lib")
     os.makedirs(libdir, exist_ok=True)
-    for exe in glob.glob(os.path.join(browsers, "*", "*", "chrome*")):
-        if not os.access(exe, os.X_OK) or os.path.isdir(exe):
-            continue
-        for m in re.finditer(r"^\s*(\S+) => (/\S+)", subprocess.run(["ldd", exe], stdout=subprocess.PIPE, text=True).stdout, re.M):
-            if not m.group(1).startswith(GLIBC_LIBS) and not os.path.exists(os.path.join(libdir, m.group(1))):
-                shutil.copy(m.group(2), os.path.join(libdir, m.group(1)))
+    with tempfile.TemporaryDirectory() as pool_dir:
+        fetch(pool_dir, arch)
+        pool = {}
+        for root, _, names in os.walk(pool_dir):
+            for n in names:
+                if ".so" in n and os.path.isfile(os.path.join(root, n)):
+                    pool.setdefault(n, os.path.join(root, n))
+        queue = [e for e in glob.glob(os.path.join(browsers, "*", "*", "*")) if os.path.basename(e).startswith(BROWSER_EXES) and os.access(e, os.X_OK) and not os.path.isdir(e)]
+        while queue:
+            for lib in needed_libs(queue.pop()):
+                dst = os.path.join(libdir, lib)
+                if lib.startswith(GLIBC_LIBS) or lib not in pool or os.path.exists(dst):
+                    continue
+                shutil.copy(os.path.realpath(pool[lib]), dst)
+                queue.append(dst)
 
 
-def build_deps(repo, sha, suite, dest):
-    with tempfile.TemporaryDirectory() as td:
+def build_deps(repo, sha, suite, dest, machine):
+    target = node_target(machine)
+    with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
         for d in DEPS_DIRS[suite]:
             os.makedirs(os.path.join(td, d))
             for f in ("package.json", "package-lock.json"):
@@ -214,21 +278,27 @@ def build_deps(repo, sha, suite, dest):
                 if body is not None:
                     with open(os.path.join(td, d, f), "wb") as out:
                         out.write(body)
-            subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=os.path.join(td, d), check=True)
+            subprocess.run(["npm", "ci", "--no-audit", "--no-fund", "--os=linux", "--cpu=" + target[1]], cwd=os.path.join(td, d), check=True)
             if os.path.isdir(os.path.join(td, d, "node_modules", "playwright")):
-                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR))
+                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + target[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
-        bundle_browser_libs(os.path.join(td, BROWSERS_DIR))
+        bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[2])
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
+        pkg = target[0]
+        ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")
+        subprocess.run(["npm", "pack", "%s@%s" % (pkg, ver), "--silent"], cwd=td_node, check=True)
+        with tarfile.open(os.path.join(td_node, "%s-%s.tgz" % (pkg, ver))) as nt:
+            nt.extract("package/bin/node", td_node)
         with tarfile.open(dest, "w:gz") as tf:
             for name in ("bin", "lib"):
-                tf.add(os.path.join(prefix, name), arcname="%s/%s" % (NODE_DIR, name))
+                tf.add(os.path.join(prefix, name), arcname="%s/%s" % (NODE_DIR, name), filter=lambda i: None if i.name == NODE_DIR + "/bin/node" else i)
+            tf.add(os.path.join(td_node, "package", "bin", "node"), arcname="%s/bin/node" % NODE_DIR)
             for name in sorted(os.listdir(td)):
                 tf.add(os.path.join(td, name), arcname=name)
 
 
-def upload_deps(api, base, repo, sha, suite, builder=build_deps):
-    remote = "%s/deps/%s" % (base, deps_key(repo, sha, suite))
+def upload_deps(api, base, repo, sha, suite, machine, builder=build_deps):
+    remote = "%s/deps/%s" % (base, deps_key(repo, sha, suite, machine))
     manifest_path = remote + "/manifest.json"
     if api.exists(manifest_path):
         return manifest_path
@@ -236,7 +306,7 @@ def upload_deps(api, base, repo, sha, suite, builder=build_deps):
     with tempfile.TemporaryDirectory() as td:
         bundle, parts = os.path.join(td, "deps.tgz"), os.path.join(td, "parts")
         os.makedirs(parts)
-        builder(repo, sha, suite, bundle)
+        builder(repo, sha, suite, bundle, machine)
         manifest = split_parts(bundle, parts)
         for p in manifest["parts"]:
             local = os.path.join(parts, p["name"])
@@ -270,7 +340,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
-    deps = upload_deps(api, base, args.repo, args.sha, args.suite, deps_builder) if node_deps else ""
+    deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))
