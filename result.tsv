@@ -1,7 +1,0 @@
-REQ-1567	FIXED	8918911ccc	inspireJobParams.js rc_release.py releaseLabel.test.js	releaseLabel test rc.10/rc.11 fail on dev (2 pass 1 fail), pass after (3/3); rc.10 moved from bad list to good list (matches Opus FIX-OK on 1574)
-REQ-1293	NEEDS-WALK	valueAnswersRoutes.test.js	none	code and tests on dev; rc.11 walk owed (open run-figures and value answers on a fresh workspace without session table, expect 200)
-REQ-1457	NEEDS-WALK	c133h09_req1457.test.js	none	refusal and alert-plan code on dev; must-keep leg (remove non-workspace recipient, MVP build creates alert) needs live walk
-REQ-1225	NEEDS-WALK	c22Ui6.ui.test.mjs w65A11y.ui.test.mjs	none	Opus C148 TEST-OK-WALK-OWED; walk results#15 and W65 value map on rc.11
-REQ-1260	NEEDS-WALK	-	none	timed live walk: open use case, Start Use Case MVP with Genie, preflight under 3000 ms at both viewports; last walk failed
-REQ-1389	NEEDS-WALK	-	none	cold loads 4.3-4.8 s vs 3000 ms; needs server profiling on a live App (GET sessions, run-figures, value/case-plan), not reproducible locally
-REQ-1431	NEEDS-WALK	-	none	generate-genie 409 loop; PASS recorded at e10cf4eb5; rc.11 timed walk to confirm Start routes complete without 409
