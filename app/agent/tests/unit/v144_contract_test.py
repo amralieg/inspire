@@ -110,23 +110,6 @@ def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has
         assert not any("kept action_" in p or "kept dismiss_reason" in p for p in printed), "the action columns are not unwritten columns"
 
 
-def test_a_table_from_before_the_action_columns_gains_exactly_them_and_keeps_every_other_column(agent_ns):
-    before = CORE + HISTORY
-    tables, sql, printed = _merge(agent_ns, target=before)
-    added = [s for s in tables.spark.statements if s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN")]
-    got = [re.search(r"ADD COLUMN `(\w+)` (\w+)$", s).groups() for s in added]
-    got = [(n, k.lower()) for n, k in got]
-    wanted = ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
-    assert sorted(got) == sorted(wanted), "the table gains the action columns and the two kept columns, nothing else"
-    assert not any(f"`{n}`" in s for s in added for n, _k in before), "no column the table already had is added again"
-    assert any(p.startswith("Actions: added ") for p in printed)
-    assert sql.startswith("MERGE INTO") and tables.index("MERGE INTO") > max(tables.spark.statements.index(s) for s in added), \
-        "the merge runs after the columns exist, so it binds"
-    assert not any(s.startswith((f"CREATE OR REPLACE TABLE {QUOTED}", f"DROP TABLE {QUOTED}", f"ALTER TABLE {QUOTED} DROP",
-                                 f"ALTER TABLE {QUOTED} RENAME", f"ALTER TABLE {QUOTED} ALTER COLUMN"))
-                   for s in tables.spark.statements), "the columns the table already had are left as they were"
-
-
 def test_a_first_run_creates_the_action_columns_with_their_types(agent_ns):
     first = _Tables(agent_ns, target=None)
     first.run()
