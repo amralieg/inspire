@@ -5036,11 +5036,32 @@ SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader 
 SNAPSHOT_BIGINT = {"ordinal_position", "position_in_unique_constraint"}
 PERSON_READS_AGAIN = "open the Data step again and Launch"
 
+GENERATED_SNAPSHOT = "generated-by-this-run"
+SNAPSHOT_SCOPE_COLUMNS = {"schemata": ("schema_name", ""), "referential_constraints": ("constraint_schema", ""), "tables": ("table_schema", "table_name"), "columns": ("table_schema", "table_name"),
+                          "table_constraints": ("table_schema", "table_name"), "key_column_usage": ("table_schema", "table_name"), "table_tags": ("schema_name", "table_name"), "column_tags": ("schema_name", "table_name")}
+
+def generated_snapshot_items():
+    names = sorted(READABLE_TABLES["names"] or [])
+    by_schema = {}
+    for name in names:
+        catalog, schema, table = name.split(".", 2)
+        by_schema.setdefault((catalog, schema), set()).add(table)
+    items = []
+    for (catalog, schema), tables in by_schema.items():
+        for view, (_, cols) in SNAPSHOT_VIEWS.items():
+            schema_col, table_col = SNAPSHOT_SCOPE_COLUMNS[view]
+            where = f"lower({schema_col}) = {scope_literal(schema)}" + (f" AND lower({table_col}) IN ({', '.join(scope_literal(t) for t in sorted(tables))})" if table_col else "")
+            for row in _spark_session_or_none().sql(f"SELECT {', '.join(cols)} FROM {inspire_quote_identifier(catalog)}.information_schema.{view} WHERE {where}").collect():
+                items.append({"view": view, **{c: row[c] if row[c] is None or c in SNAPSHOT_BIGINT else str(row[c]) for c in cols}})
+    return items
+
 def parse_metadata_snapshot(path):
     """The snapshot file as {"catalogs": {catalog: {view: {"columns": [[name, type]], "rows": [[...]]}}}}; "" = none handed over (None)."""
     path = str(path or "").strip()
     if not path:
         return None
+    if path == GENERATED_SNAPSHOT:
+        return snapshot_of_items(generated_snapshot_items())
     try:
         with open(path, "rb") as raw:
             gzipped = raw.read(2) == b"\x1f\x8b"
@@ -5049,6 +5070,9 @@ def parse_metadata_snapshot(path):
             objects = [json.loads(line) for line in handle if line.strip()]
     except Exception as error:
         raise ValueError(f"the details of your tables, read as you, could not be opened; {PERSON_READS_AGAIN}") from error
+    return snapshot_of_items(objects)
+
+def snapshot_of_items(objects):
     catalogs = {}
     for item in objects:
         view = str(item.get("view") or "").lower()
@@ -12699,7 +12723,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "bde91e292c8492fba8622baa0ce3a4767805e5f0e966121319a7efbb4487f6d0", "size": 2057180}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "980a1c4b6528b561a636dd65b179dc2d8c4f3cc1a9e38505a51fc4c055e46400", "size": 2057320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -44372,7 +44396,7 @@ Start your response with the CSV header line: use_case_id,domain
         try:
             evidence = loader.get_metadata_evidence(tables) or {}
         except Exception as e:
-            self.logger.error(f"[ELITE] metadata evidence unavailable ({redact_error(e)}); "
+            self.logger.warning(f"[ELITE] metadata evidence unavailable ({redact_error(e)}); "
                               f"no candidate can pass verification")
             return {}
         evidence = {str(k).lower(): v for k, v in evidence.items() if isinstance(v, dict)}

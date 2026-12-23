@@ -56,6 +56,7 @@ const IMPLEMENT_INSPIRE_CLIENT_PARAM = 'inspire_app_client_id';
 const READABLE_TABLES_PARAM = '20_readable_tables';
 // REQ-593a (C47-S01): 21_metadata_snapshot is the path of the metadata the App read as the person at launch; job-only like 20_readable_tables.
 const METADATA_SNAPSHOT_PARAM = '21_metadata_snapshot';
+const GENERATED_SNAPSHOT = 'generated-by-this-run';
 const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM, READABLE_TABLES_PARAM, METADATA_SNAPSHOT_PARAM];
 const INSPIRE_ASSETS_PARAM = 'inspire_assets_path';
 const INSPIRE_TEST_TAG = 'dbx_inspire_ai_test';
@@ -342,7 +343,7 @@ function withInspireInstallParams(params) {
 }
 
 /** Static + task-value parameters for demo pipeline task 2 (Inspire discovery). */
-function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateTaskKey = 'generate_demo_data', discoveryType = DISCOVERY_TYPE_DEFAULT, generationPath = '' }) {
+function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateTaskKey = 'generate_demo_data', discoveryType = DISCOVERY_TYPE_DEFAULT, generationPath = '', currencyParams = {} }) {
   const tk = generateTaskKey;
   const raw = {
     '15_operation': 'Discover Use Cases',
@@ -360,7 +361,10 @@ function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateT
     '12_documents_languages': 'English',
     '13_generate_genie_code_for': GENIE_CODE_DEFAULT_COUNT,
     '14_session_id': sessionId,
+    ...currencyParams,
   };
+  raw[READABLE_TABLES_PARAM] = `{{tasks.${tk}.values.readable_tables}}`;
+  raw[METADATA_SNAPSHOT_PARAM] = GENERATED_SNAPSHOT;
   return sanitizeInspireNotebookJobParams(raw);
 }
 
@@ -653,8 +657,20 @@ async function spillLargeParams(params, execute, newRef = () => require('crypto'
   return kept;
 }
 
+async function readSpilledParams(params, execute) {
+  const ref = String((params && params.inspire_params_ref) || '').trim();
+  const { inspire_params_ref: _gone, ...rest } = params || {};
+  if (!ref) return rest;
+  const table = quoted(rest['02_inspire_database'], PARAMS_TABLE);
+  if (!table) return rest;
+  const result = await execute(`SELECT params FROM ${table} WHERE ref = :ref`, [{ name: 'ref', value: ref, type: 'STRING' }]);
+  const cell = result && result.result && result.result.data_array && result.result.data_array[0] && result.result.data_array[0][0];
+  return cell ? { ...rest, ...JSON.parse(cell) } : rest;
+}
+
 module.exports = {
   spillLargeParams,
+  readSpilledParams,
   AGENT_NOTEBOOKS,
   agentNotebookFor,
   isInspireDefaultNotebook,

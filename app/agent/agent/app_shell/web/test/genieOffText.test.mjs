@@ -27,3 +27,10 @@ test('every Genie-off text site goes through plainOffNote', () => {
   assert.match(src('AskMode.jsx'), /plainOffNote\(genieOf\(app, page\.id\)\.note\)/);
   assert.doesNotMatch(genie, /\{(info|mode)\??\.note\}/);
 });
+
+test('REQ-044: the Ask the data card in the kind layouts also goes through plainOffNote', () => {
+  const kind = src('KindLayouts.jsx');
+  assert.match(kind, /plainOffNote\(chat\.info\.note\)/);
+  assert.match(kind, /plainOffNote\(genie\.mode\?\.note\)/);
+  assert.doesNotMatch(kind, /chat\.info\.note \|\|/);
+});

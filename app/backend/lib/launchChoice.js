@@ -43,17 +43,29 @@ function sessionLaunchProblem(sessionId, { fresh, launcher, person, manager }) {
 
 const RUN_ENDED = ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'];
 
+const INSPIRE_TASK_KEYS = ['inspire_notebook', 'inspire_discovery'];
+const TEMPLATE = /\{\{[^}]*\}\}/;
+
+function inspireTaskOf(run) {
+  const tasks = (Array.isArray(run?.tasks) ? run.tasks : []).filter((t) => t && t.notebook_task && t.notebook_task.notebook_path);
+  return tasks.find((t) => INSPIRE_TASK_KEYS.includes(t.task_key)) || tasks[0];
+}
+
+const sourceSessionOf = (run) => str(inspireTaskOf(run)?.notebook_task?.base_parameters?.['14_session_id']);
+
 function runAgainOf(run, runId, sessionId) {
   const label = `Run ${str(runId)}`;
   const life = str(run?.state?.life_cycle_state);
   if (!RUN_ENDED.includes(life)) return { problem: `${label} has not ended yet, so it cannot run again; wait for it to end or cancel it` };
   if (str(run?.state?.result_state) === 'SUCCESS') return { problem: `${label} ended well, so there is nothing to run again; start a new run from Start instead` };
-  const task = (Array.isArray(run?.tasks) ? run.tasks : []).find((t) => t && t.notebook_task && t.notebook_task.notebook_path);
+  const task = inspireTaskOf(run);
   if (!task) return { problem: `${label} names no notebook, so go/inspire cannot tell what to run again; start a new run from Start instead` };
   const base = task.notebook_task.base_parameters;
-  const params = base && typeof base === 'object' && !Array.isArray(base) ? { ...base } : {};
+  const resolved = task.resolved_values?.notebook_task?.base_parameters;
+  const params = base && typeof base === 'object' && !Array.isArray(base) ? { ...base, ...(resolved && typeof resolved === 'object' ? resolved : {}) } : {};
+  if (Object.values(params).some((v) => TEMPLATE.test(String(v)))) return { problem: `${label} holds settings that Databricks never resolved, so go/inspire cannot run it again; start a new run from Start instead` };
   if (!str(params['00_business_name'])) return { problem: `${label} has no business name in its settings, so go/inspire cannot run it again; start a new run from Start instead` };
   return { params: { ...params, '14_session_id': str(sessionId) }, notebook_path: str(task.notebook_task.notebook_path), cluster_id: str(task.existing_cluster_id) };
 }
 
-module.exports = { LAUNCH_OPERATIONS, IMPLEMENT_ONLY_PARAMS, ownLaunch, launchParamsProblem, sessionLaunchProblem, runAgainOf };
+module.exports = { LAUNCH_OPERATIONS, IMPLEMENT_ONLY_PARAMS, ownLaunch, launchParamsProblem, sessionLaunchProblem, runAgainOf, sourceSessionOf };

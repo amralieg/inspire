@@ -38,6 +38,7 @@ const {
   agentNotebookFor,
   isInspireDefaultNotebook,
   spillLargeParams,
+  readSpilledParams,
   withReadableTables,
   withMetadataSnapshot,
   withAppPrincipal,
@@ -2348,6 +2349,12 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
         ensureInspireNotebookPublished: ensureNotebookPublished,
         resolveWorkspaceNotebookObjectPath,
         launchedBy: RP.forwardedPerson(req.headers),
+        recordRun: async (run) => {
+          const launchedBy = run.launchedBy || '';
+          const openedSession = Boolean(launchedBy) && await sessionIsNew(req.dbHost, req.dbToken, run.inspireDatabase, run.sessionId);
+          return recordLaunchOrStop(req.dbHost, req.dbToken, { runId: run.runId, jobId: run.jobId, runType: 'discovery', inspireDatabase: run.inspireDatabase, sessionId: run.sessionId,
+            openedSession, launchedBy: launchedBy || LAUNCHER_UNKNOWN, outputFolder: output.folder || writes.folders[0] || '', outputChecked: output.checked || '', currency: run.currency }, req.dbToken);
+        },
       },
     );
 
@@ -2486,8 +2493,20 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
+    const run = parseExactJson(await response.text());
+    const again = LC.runAgainOf(run, req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
+    again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
+    const names = profileTableNames();
+    const link = names && BP.linksOfSessionsStatement(names.links, names.profiles, again.params['02_inspire_database'], [LC.sourceSessionOf(run)]);
+    if (link) {
+      try {
+        const [row] = await launchSql(req.dbHost, link, req.dbToken);
+        if (row && BP.isProfileId(row.profile_id)) again.profileId = String(row.profile_id);
+      } catch (err) {
+        if (!isMissingTableError(err)) console.warn(`run again: the business profile of run ${req.params.runId} could not be read: ${err.message}`);
+      }
+    }
     return launchAnswered(req, res, `again:${req.params.runId}`, again, { joinDone: false, tag: sessionId }); // C69-DOUBLE-LAUNCH: not keyed by the session id the page makes per press
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
