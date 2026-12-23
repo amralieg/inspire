@@ -657,8 +657,20 @@ async function spillLargeParams(params, execute, newRef = () => require('crypto'
   return kept;
 }
 
+async function readSpilledParams(params, execute) {
+  const ref = String((params && params.inspire_params_ref) || '').trim();
+  const { inspire_params_ref: _gone, ...rest } = params || {};
+  if (!ref) return rest;
+  const table = quoted(rest['02_inspire_database'], PARAMS_TABLE);
+  if (!table) return rest;
+  const result = await execute(`SELECT params FROM ${table} WHERE ref = :ref`, [{ name: 'ref', value: ref, type: 'STRING' }]);
+  const cell = result && result.result && result.result.data_array && result.result.data_array[0] && result.result.data_array[0][0];
+  return cell ? { ...rest, ...JSON.parse(cell) } : rest;
+}
+
 module.exports = {
   spillLargeParams,
+  readSpilledParams,
   AGENT_NOTEBOOKS,
   agentNotebookFor,
   isInspireDefaultNotebook,

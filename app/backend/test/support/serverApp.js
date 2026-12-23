@@ -419,7 +419,7 @@ async function stubFetch(url, opts = {}) {
     const job = state.runJobs[id] || {};
     const run = typeof state.runStates[id] === 'object' ? state.runStates[id] : { life_cycle_state: state.runStates[id] };
     return json({ run_id: Number(id), state: { life_cycle_state: run.life_cycle_state, result_state: run.result_state }, execution_duration: run.execution_duration,
-      tasks: (run.tasks || job.tasks || []).map((t) => ({ task_key: t.task_key, cluster_instance: t.cluster_instance, notebook_task: t.notebook_task, run_id: t.run_id, state: t.state })) });
+      tasks: (run.tasks || job.tasks || []).map((t) => ({ task_key: t.task_key, cluster_instance: t.cluster_instance, notebook_task: t.notebook_task, resolved_values: t.resolved_values, run_id: t.run_id, state: t.state })) });
   }
   if (u.pathname === '/api/2.1/jobs/runs/get-output' && state.runOutputs) {
     const out = state.runOutputs[u.searchParams.get('run_id')];

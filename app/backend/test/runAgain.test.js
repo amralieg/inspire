@@ -145,3 +145,49 @@ test('the refusal carries the platform reason: its message, redacted and capped,
   const denied = apiRefusalText('read that file', 403, JSON.stringify({ message: 'User does not have READ on the folder.' }));
   assert.equal(denied, 'go/inspire could not read that file: User does not have READ on the folder. Your sign-in or the App lacks a permission it needs. Ask an App manager to check the grants, then try again.');
 });
+
+test('Run again on a two-task demo run launches the discovery task with its resolved values (REQ-1592)', async () => {
+  const { runId, before } = await failedLaunch();
+  const gen = { task_key: 'generate_demo_data', run_id: 901, notebook_task: { notebook_path: '/g', base_parameters: { business_name: 'Demo', user_description: 'sample data' } } };
+  const templated = { ...PARAMS, '00_business_name': '{{tasks.generate_demo_data.values.display_name}}',
+    '01_uc_metadata': '{{tasks.generate_demo_data.values.uc_metadata}}', '08_generation_instructions': '{{tasks.generate_demo_data.values.user_description}}' };
+  const disc = { task_key: 'inspire_discovery', run_id: 902, notebook_task: { notebook_path: '/Workspace/x', base_parameters: templated },
+    resolved_values: { notebook_task: { base_parameters: { ...templated, '00_business_name': 'Sample Co', '01_uc_metadata': 'main.b.c', '08_generation_instructions': 'sample data' } } } };
+  S.state.runStates[runId] = { life_cycle_state: 'TERMINATED', result_state: 'FAILED', tasks: [gen, disc] };
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  assert.equal(creates().length, before + 1);
+  const sent = S.state.createdJob.tasks[0].notebook_task.base_parameters;
+  assert.equal(sent['00_business_name'], 'Sample Co');
+  assert.equal(sent['01_uc_metadata'], 'main.b.c');
+  assert.equal(sent['08_generation_instructions'], 'sample data');
+  assert.ok(!JSON.stringify(sent).includes('{{'));
+});
+
+test('Run again refuses a run whose settings Databricks never resolved (REQ-1592)', () => {
+  const task = { task_key: 'inspire_discovery', notebook_task: { notebook_path: '/n', base_parameters: { '00_business_name': '{{tasks.g.values.display_name}}' } } };
+  assert.match(LC.runAgainOf({ state: { life_cycle_state: 'TERMINATED', result_state: 'FAILED' }, tasks: [task] }, '9', '2').problem, /never resolved/);
+});
+
+test('Run again on a spilled run passes the spilled params back to the launch (REQ-1594)', async () => {
+  const { runId } = await failedLaunch();
+  S.state.runStates[runId] = { life_cycle_state: 'TERMINATED', result_state: 'FAILED', tasks: [{ task_key: 'inspire_notebook',
+    notebook_task: { notebook_path: '/Workspace/x', base_parameters: { ...PARAMS, inspire_params_ref: 'ref-1' } } }] };
+  S.state.sqlHook = (sql, body) => (/SELECT params FROM .*__inspire_launch_params/.test(sql) && (body.parameters || []).some((p) => p.value === 'ref-1')
+    ? { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'params' }] } }, result: { data_array: [[JSON.stringify({ '08_generation_instructions': 'spilled text' })]] } } : null);
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  const sent = S.state.createdJob.tasks[0].notebook_task.base_parameters;
+  assert.equal(sent['08_generation_instructions'], 'spilled text');
+  assert.equal(sent.inspire_params_ref, undefined);
+});
+
+test('Run again keeps the business profile of the source session on the new session (REQ-1595)', async () => {
+  const { runId } = await failedLaunch();
+  const PROFILE = '3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+  S.state.profiles.push({ profile_id: PROFILE, name: 'Acme profile', business_name: 'Acme', spec_json: '{}', created_by: ME, updated_by: ME, updated_at: '2026-11-16T09:00:00Z' });
+  S.state.profileLinks.push({ inspire_database: S.APP_DB.toLowerCase(), session_id: '7100', profile_id: PROFILE, linked_at: '1' });
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  assert.ok(S.state.profileLinks.some((l) => l.session_id === '7200' && l.profile_id === PROFILE), JSON.stringify(S.state.profileLinks));
+});
