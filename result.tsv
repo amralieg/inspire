@@ -13,3 +13,15 @@ REQ-061	CODE-OK	c47pin_req061_test.py	-	green now (KPI target save); NEEDS-WALK 
 REQ-064	CODE-OK	req064TopBarWorkFilter.test.mjs	-	green now (top bar and Work filter share state); no planted-regression run
 REQ-065	CODE-OK	v261_siblings_test.py	-	green now (use cases dropdown stays fresh after sibling rebuild); no planted-regression run
 REQ-069	CODE-OK	c47pin_req069.test.mjs	-	green 3/3 now; cursor-work port, NEEDS-WALK Work tabs and Settings Views
+REQ-072	NEEDS-WALK	-	-	33-kind App mode walk, no REQ-id test exists
+REQ-076	CODE-OK	rc14_documents_test.py	-	green now (Excel strategy-level columns); no planted-regression run
+REQ-081	CODE-OK	c47pin_req081_test.py	-	green now; NEEDS-WALK plan vs actuals page
+REQ-082	CODE-OK	appReads.test.js+appAccess.test.mjs+waitingOwner.test.mjs	-	green 25+8 now; NEEDS-WALK one access action
+REQ-083	CODE-OK	c2_groups_read_once_test.py	-	green now; no planted-regression run
+REQ-085	CODE-OK	c47pin_req085.test.js	-	green now; no planted-regression run
+REQ-100	CODE-OK	rc13_data_filters_test.py	-	green now; implement.ui.test not run
+REQ-116	CODE-OK	rc14_money_reporting_currency_test.py+valueEstimateCurrency.test.mjs	-	green now; no planted-regression run
+REQ-120	CODE-OK	rc14_genie_round_timing_test.py	-	green now; no planted-regression run
+REQ-123	CODE-OK	req123CopySchema.test.js	-	green now; no planted-regression run
+REQ-140	CODE-OK	pickedScope.test.mjs+c52I43UntestedBugs.test.mjs+launchPickedTable.ui.test.mjs	-	green 14+3 now; no planted-regression run
+REQ-144	CODE-OK	renameSelectAll.ui.test.mjs	-	green now; no planted-regression run
