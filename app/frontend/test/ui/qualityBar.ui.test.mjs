@@ -177,6 +177,17 @@ test('the Monitor shows an amber Completed with a warning when no use case meets
   }
 });
 
+test('REQ-1223: the Monitor Add-sample-rows link is a target at least 24 px tall', async () => {
+  const ui = await openUi('monitor', { results: NONE_MEET, useCases: [] }, '&run=none', { mount: monitorBackend(NONE_MEET) });
+  try {
+    const link = ui.page.locator('[data-testid="monitor-empty-tables"]').getByRole('button', { name: 'Add sample rows on the Generate data page' });
+    await link.waitFor({ timeout: 10000 });
+    assert.ok((await link.boundingBox()).height >= 24);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('the Monitor warns, never fails, when every table the run read is empty, and says no use case can be grounded in rows', async () => {
   const allEmpty = { ...NONE_MEET, quality_bar: { ...NONE_MEET.quality_bar, all_tables_empty: true } };
   const ui = await openUi('monitor', { results: allEmpty, useCases: [] }, '&run=none', { mount: monitorBackend(allEmpty) });
