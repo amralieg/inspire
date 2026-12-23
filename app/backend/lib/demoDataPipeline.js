@@ -341,7 +341,7 @@ async function triggerDemoDataPipeline(
   }
   const { run_id: runId } = await runResp.json();
   rememberViewer(runId, viewer);
-  const launch = false ? await recordRun({ runId, jobId, inspireDatabase: inspireDb, sessionId: sid, launchedBy, currency: currencyParams.currency }) : {};
+  const launch = recordRun ? await recordRun({ runId, jobId, inspireDatabase: inspireDb, sessionId: sid, launchedBy, currency: currencyParams.currency }) : {};
 
   return {
     session_id: sid,
