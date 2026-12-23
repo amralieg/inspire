@@ -25,3 +25,18 @@ REQ-120	CODE-OK	rc14_genie_round_timing_test.py	-	green now; no planted-regressi
 REQ-123	CODE-OK	req123CopySchema.test.js	-	green now; no planted-regression run
 REQ-140	CODE-OK	pickedScope.test.mjs+c52I43UntestedBugs.test.mjs+launchPickedTable.ui.test.mjs	-	green 14+3 now; no planted-regression run
 REQ-144	CODE-OK	renameSelectAll.ui.test.mjs	-	green now; no planted-regression run
+REQ-052	CODE-OK	unmergeUndo.test.mjs+req257_accept_vs_merge.test.mjs	-	supersedes earlier NEEDS-WALK: unmerge tests green 3/3 now
+REQ-182	CODE-OK	rc2_names_agree_test.py+rc14_list_drop_test.py+rc14_card_note_test.py	-	green 25 now; outside range, no planted-regression run
+REQ-184	CODE-OK	runAgain.test.js+routeOutputAndRuns.test.js	-	green now
+REQ-187	CODE-OK	rc2_zero_alert_acceptance_test.py	-	green now
+REQ-188	CODE-OK	launchRecordCredential+launchRecordWrite+resultsReadFailure tests	-	green now
+REQ-196	CODE-OK	req205DemoReplays.ui.test.mjs	-	green now
+REQ-201	NEEDS-WALK	-	-	no row-specific test; already LIVE-PASS 04482f2f4, plain-words Genie answers
+REQ-206	CODE-OK	permissionDialogLine+modalClose+modalWizard tests	-	green now
+REQ-211	CODE-OK	rc2_fix_read_access_card_test.py	-	green now
+REQ-217	CODE-OK	buildNext.ui.test.mjs	-	green now
+REQ-231	CODE-OK	implementRoutes+p57LaunchRecordBound+implementControl tests	-	green now
+REQ-236	CODE-OK	rc2_fix_records_waiting_test.py+v144_app_data_test.py	-	green now
+REQ-240	CODE-OK	implementWizard.test.js+p59MissingSourcePick.ui.test.mjs	-	green now
+REQ-243	CODE-OK	req243_label_routing_test.py	-	green now
+REQ-246	CODE-OK	app_section_removal_test.py	-	green now
