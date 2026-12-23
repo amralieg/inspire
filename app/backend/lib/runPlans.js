@@ -23,6 +23,7 @@ const TABLE = '__inspire_run_plans';
 const STEP_TABLE = '__inspire_step';
 const LEDGER = '__inspire_step_ledger';
 const LINE = '- RUN PLAN: ';
+const planIdOf = (params) => { const hit = String((params && params['08_generation_instructions']) || '').split('\n').find((l) => l.startsWith(LINE)); return hit ? hit.slice(LINE.length).trim() : ''; };
 const IMPLEMENT_TABLE = '__inspire_implement';
 const FINISHED = ['done', 'failed', 'cancelled'];
 const LABELS = { running: 'Running', queued: 'Enqueued', done: 'Completed', archived: 'Archived', failed: 'Failed', cancelled: 'Cancelled', deferred: 'Deferred', planned: 'Planned' };
@@ -584,4 +585,4 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   return { plans, startTimer, ctxOf };
 }
 
-module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };
+module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, planIdOf, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };
