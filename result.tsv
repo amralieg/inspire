@@ -18,3 +18,20 @@ REQ-1298	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the 
 REQ-1302	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
 REQ-1305	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
 REQ-1308	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1309	NEEDS-WALK	-	-	walk relay note, no code defect
+REQ-1311	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1313	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1323	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1327	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1328	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1329	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1330	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1331	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1334	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1335	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1343	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1345	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1358	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1359	NEEDS-WALK	-	-	relay or progress note of a walk, fix or merge; no code defect in the row
+REQ-1336	BLOCKED	-	-	assets tar blocked by pythonhosted egress firewall, environment not code
+QUEUE-EMPTY 7597207bca
