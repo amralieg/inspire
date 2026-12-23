@@ -13,7 +13,7 @@ export function MvpDialog({ firstOpen, onDone }) {
   const [busy, setBusy] = useState(false);
   const accept = async () => {
     setBusy(true);
-    try { await acknowledgeMvp(); } catch { /* the notice shows again next time */ }
+    try { await acknowledgeMvp(); } catch { }
     onDone();
   };
   useEffect(() => {
