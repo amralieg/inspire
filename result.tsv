@@ -69,3 +69,17 @@ REQ-0876	PROCESS	-	none	session-close bookkeeping
 REQ-1231	PROCESS	-	none	walk harness cannot sign in to the workspace UI; product only links out
 REQ-1241	NEEDS-WALK	-	none	fix commit 31b6fa11e is a result doc only; walk demo replay Review under 60 s at both viewports
 REQ-1244	NEEDS-WALK	-	none	wizard B01-B05 walked on another build; walk V01/V02 on current dev both viewports
+REQ-1245	PROCESS	-	none	Governor 06 directive (idle builders, refill), no product owed
+REQ-1250	PROCESS	-	none	C83 take-list directive, no product owed
+REQ-1262	BLOCKED	-	none	ISSUE: deployment wait not ported because a decided test asserts the literal; needs Opus-approved test change
+REQ-1264	PROCESS	-	none	Governor 07 beat/merge directive
+REQ-1265	PROCESS	-	none	builder WAITING reports, follow-up walks owed
+REQ-1290	PROCESS	-	none	builder WAITING MVP run; walk and cleanup deletes owed
+REQ-1295	PROCESS	-	none	walk done; cleanup deletes denied: ASK delete scratch App
+REQ-1298	PROCESS	-	none	walk189n WAITING status
+REQ-1302	PROCESS	-	none	merge7 done d3793e647 report
+REQ-1305	PROCESS	-	none	walk189o WAITING status
+REQ-1308	PROCESS	-	none	walkhighB WAITING status
+REQ-1309	PROCESS	-	none	walk593b relay: REQ-1152/1122 PASS, install pending
+REQ-441	PROCESS	-	none	row is DONE with live walk PASS; nothing owed
+REQ-466	NEEDS-WALK	-	none	Excel pick-drop columns: download the workbook on an installed build and check the dropped columns
