@@ -1,5 +1,4 @@
 REQ-329	CODE-OK	app/agent/tests/unit/v329_grouping_wins_test.py	app/agent/tests/unit/v329_grouping_wins_test.py	dev has 84bc0c25b+a7c9e335d; test 8 pass; planted removal of substitute check fails it
-QUEUE-EMPTY 49d7825c8
 REQ-386	CODE-OK	app/frontend/test/pendingBuildBaseline.test.mjs	src 0	9 pass on dev; planted pending:false fails 4
 REQ-375	NEEDS-WALK	ImplementPage.jsx:1167	src 0	setDrawer(null) on build start is on dev; its test (implementTower 51/51, Opus C149) is on train ae4f511ce3d not dev; click Try again from a drawer
 REQ-356	CODE-OK	app/frontend/test/progressFollowsVersion.test.mjs	src 0	4 pass on dev; planted payload-version mismatch fails 1
@@ -8,3 +7,6 @@ REQ-345	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev;
 REQ-324	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
 REQ-323	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted pending:false fails it
 REQ-322	CODE-OK	app/frontend/test/ui/journeyFriction.ui.test.mjs	src 0	5 pass on dev (REQ-322 case); planted regression not located in time, so the failing side is unproven
+REQ-165	CODE-OK	app/agent/tests/unit/rc2_quality_bar_guard_test.py	src 0	13 pass on dev (guard + wording); planted regression not run
+REQ-296	CODE-OK	app/backend/test/audienceSentence.test.js	src 0	3 pass on dev; planted wording change fails 1
+REQ-283	CODE-OK	app/frontend/test/c47pin_REQ-283.test.mjs	src 0	3 pass on dev; planted wholeCatalogs filter removal fails 1
