@@ -24,3 +24,15 @@ test('the App service principal case keeps its grant and the copy names the App 
   assert.match(got.why, /App identity, not a group/);
   assert.match(got.why, /data owner or a workspace admin runs the grant/);
 });
+
+test('the App audience grantees drop the admins group, map users to account users, and keep a group that only contains "admins"', () => {
+  const audience = [
+    { type: 'group', name: 'admins' },
+    { type: 'group', name: 'Admins' },
+    { type: 'group', name: 'users' },
+    { type: 'group', name: 'platform-admins' },
+    { type: 'user', name: 'ana@example.com' },
+    { type: 'user', name: 'ana@example.com' },
+  ];
+  assert.deepEqual(I.appGrantees(audience), [I.IMPLEMENT_ALL_USERS, 'platform-admins', 'ana@example.com']);
+});
