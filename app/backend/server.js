@@ -130,6 +130,7 @@ const { createPlaceSql, quotedIdent } = require('../frontend/src/lib/tableName.j
 
 const app = express();
 app.use(crossSiteGuard);
+app.use(require('./lib/serverTiming').serverTiming);
 const routePolicy = RP.createRoutePolicy({
   enforce: () => policyEnforced(),
   appName: () => String(process.env.DATABRICKS_APP_NAME || '').trim(),
