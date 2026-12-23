@@ -16019,6 +16019,7 @@ class AIAgent:
         except Exception as e:
             if ailog is not None:
                 ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
+                AILOG_RECORDER.record_exhausted(ailog.request, prompt, e, endpoint_hint=endpoint)
             self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
                               {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
