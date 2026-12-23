@@ -185,6 +185,17 @@ def test_a_file_that_only_names_the_module_in_a_string_is_not_dropped(tmp_path):
     assert kept == ["test_str.py"] and dropped == ["test_lazy.py", "test_from.py"]
 
 
+def test_a_file_that_imports_a_dropped_test_module_is_dropped_too(tmp_path):
+    """D-G50-3: my-gcp pytest aborted (rc=-6) collecting req528_auto_storage_test, which reaches psycopg only through v146 and v145 test modules."""
+    (tmp_path / "v145_pg_test.py").write_text("import psycopg\n")
+    (tmp_path / "v146_build_test.py").write_text("from v145_pg_test import shell_pg\n")
+    (tmp_path / "req528_test.py").write_text("import pytest\nfrom v146_build_test import X\n")
+    (tmp_path / "other_test.py").write_text("import os\nimport v1450_other\n")
+    files = ["v145_pg_test.py", "v146_build_test.py", "req528_test.py", "other_test.py"]
+    kept, dropped = ci.drop_mentioning(str(tmp_path), files, "psycopg")
+    assert kept == ["other_test.py"] and dropped == ["v145_pg_test.py", "v146_build_test.py", "req528_test.py"]
+
+
 def test_a_test_file_that_only_names_the_module_in_a_string_is_kept(tmp_path):
     """REQ-1475: v140_implement_test.py holds 'psycopg[binary]==3.2.1' in a string; the name-based drop must not discard files that never import the module."""
     (tmp_path / "test_str.py").write_text('REQS = "psycopg[binary]==3.2.1\\nfastapi"\n')
