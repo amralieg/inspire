@@ -120,7 +120,7 @@ import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
-import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress } from '../lib/valueBulk';
+import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress, valueTotalSettling } from '../lib/valueBulk';
 import { valueShortlist } from '../lib/valueShortlist';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
@@ -1485,7 +1485,7 @@ export default function ResultsPage({
       {!embedded && results && (
         <RunHeader tabs={<ResultsTabs view={view} onView={showView} useCaseCount={archiveCounts.active} className="justify-start" />} title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
-          badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
+          badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings} live={valueTotalSettling({ isProgressive, bulkRun: bulkRun.run, sessionId: selectedSessionId })}
           stats={[['Avg go/inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], waitingTyped ? ['Use cases', `${waitingTyped} waiting for Accept`] : ['Value calculated', `${qualityBarCounts.valued} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
           value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
       )}

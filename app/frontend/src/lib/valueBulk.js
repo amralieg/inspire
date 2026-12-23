@@ -27,6 +27,9 @@ export const splitByValue = (ucs, saved) => {
   return { have, none: ucs.filter((uc) => !have.includes(uc)), edited: have.filter((uc) => saved[trackingIdOf(uc)].answers?.manual || saved[trackingIdOf(uc)].yearly?.manual).length };
 };
 
+export const valueTotalSettling = ({ isProgressive = false, bulkRun = null, sessionId = '' } = {}) =>
+  Boolean(isProgressive || (bulkRun && bulkRun.running && String(bulkRun.sessionId) === String(sessionId ?? '')));
+
 // RC11D-A2e-01: the reason of each use case the run could not value, by id (the row shows it beside Calculate value).
 export const failedReasons = (rows) => Object.fromEntries(rows.filter((r) => r.state === 'failed' || r.state === 'skipped').map((r) => [r.id, r.message || r.reason]));
 

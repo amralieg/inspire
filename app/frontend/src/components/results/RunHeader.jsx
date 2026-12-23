@@ -20,7 +20,7 @@ function Tile({ metric }) {
   return <span data-metric-tile={metric} className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${s.tile}`}><s.icon size={14} className={s.fg} aria-hidden /></span>;
 }
 
-function ValueCard({ value, why, setWhy }) {
+function ValueCard({ value, why, setWhy, live }) {
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
     <div aria-label={RUN_VALUE_LABEL} role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('runValue').box}`}>
@@ -29,6 +29,7 @@ function ValueCard({ value, why, setWhy }) {
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}
+        {live && <span data-run-value-live-note="" className="block">Provisional: still changing while values are worked out</span>}
       </span>
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" separate />
       <CountNotes run={value || {}} />
@@ -66,7 +67,7 @@ function ConsultantCard({ counts }) {
   );
 }
 
-export default function RunHeader({ tabs, title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings }) {
+export default function RunHeader({ tabs, title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings, live }) {
   const showConsultant = consultantPrefs().enabled && counts?.mvps !== null; // c35: no figure until the MVP count has loaded, so it never reads low then jumps
   const [why, setWhy] = useState(false);
   return (
@@ -97,7 +98,7 @@ export default function RunHeader({ tabs, title, business, dateText, badge, onCh
         </dl>
       </div>
       <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
-        <ValueCard value={value} why={why} setWhy={setWhy} />
+        <ValueCard value={value} why={why} setWhy={setWhy} live={live} />
         {showConsultant && <ConsultantCard counts={counts} />}
       </div>
     </section>
