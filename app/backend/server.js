@@ -26,6 +26,7 @@ const { unreachableMessage } = require('./lib/unreachable');
 const { resolveInspireAppServicePrincipalId, ownServicePrincipalId } = require('./lib/inspireSpGrants');
 const {
   inspireReleaseLabel,
+  inspireReleaseDisplayLabel,
   inspireJobEnvironments,
   inspireJobTags,
   inspireTaskCompute,
@@ -1681,6 +1682,7 @@ app.get('/api/defaults', appRequiresToken, async (req, res) => {
   const envSkipsSetupWizard = !!(platformAuth && fullHost && DEFAULT_WAREHOUSE_ID && DEFAULT_INSPIRE_DB);
   res.json({
     agentVersion: inspireReleaseLabel(),
+    releaseLabel: inspireReleaseDisplayLabel(),
     databricksHost: fullHost || '',
     warehouseId: DEFAULT_WAREHOUSE_ID,
     inspireDatabase: DEFAULT_INSPIRE_DB,

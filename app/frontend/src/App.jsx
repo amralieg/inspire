@@ -248,7 +248,8 @@ export default function App() {
       try {
         // 1. Fetch server-side defaults (always available, no auth needed)
         const defaults = (await bootRead('/api/defaults')) || {};
-        setReleaseTag(typeof defaults.agentVersion === 'string' ? defaults.agentVersion.trim() : '');
+        const shown = typeof defaults.releaseLabel === 'string' && defaults.releaseLabel.trim() ? defaults.releaseLabel : defaults.agentVersion;
+        setReleaseTag(typeof shown === 'string' ? shown.trim() : '');
 
         // 2. Build initial settings: server defaults > localStorage cache > empty
         const resolved = {
