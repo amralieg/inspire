@@ -10,7 +10,7 @@ import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
   const unit = yearly?.total?.unit;
   return (
-    <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
+    <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-0.5">
       <StepQuestion question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
       <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
