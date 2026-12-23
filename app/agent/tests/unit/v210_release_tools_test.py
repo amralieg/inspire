@@ -1,3 +1,4 @@
+import pathlib
 import io
 import json
 import os
@@ -182,9 +183,19 @@ def test_the_install_tools_build_their_client_with_the_long_timeout_not_the_defa
 def test_a_release_candidate_tag_needs_single_digits(release_tool):
     install = release_tool.load("rc_install")
     assert install.default_app("v1.4.0-rc.7") == "scratch-app"
-    for tag in ("v1.4.0-rc.10", "v1.4.10-rc.1", "v1.4.0"):
+    assert install.default_app("v1.6.2-rc.12") == "scratch-app"
+    for tag in ("v1.6.2-rc.x", "v1.4.10-rc.1", "v1.4.0"):
         with pytest.raises(SystemExit):
             install.default_app(tag)
+
+
+def test_rc_release_and_the_shell_script_accept_a_two_digit_rc_number(release_tool):
+    release = release_tool.load("rc_release")
+    assert release.TAG.fullmatch("v1.6.2-rc.12") and not release.TAG.fullmatch("v1.6.2-rc.x")
+    line = next(l for l in (pathlib.Path(release_tool.release) / "kinds_rc.sh").read_text(encoding="utf-8").splitlines() if l.startswith('[[ "$TAG" =~'))
+    pattern = line.split("=~ ", 1)[1].split(" ]]", 1)[0]
+    for tag, ok in (("v1.6.2-rc.12", 0), ("v1.6.2-rc.7", 0), ("v1.6.2-rc.x", 1)):
+        assert subprocess.run(["bash", "-c", f'[[ "$1" =~ {pattern} ]]', "_", tag]).returncode == ok, tag
 
 
 def _release(folder, member_text):
@@ -260,7 +271,7 @@ def test_the_leak_scan_reads_a_compressed_json_payload_as_its_strings_not_its_es
 
 
 @pytest.mark.parametrize("argv, message", [
-    (["v1.4.0-rc.10", "app", "agent"], "is not vN.N.N-rc.N with single digits"),
+    (["v1.4.0-rc.x", "app", "agent"], "is not vN.N.N-rc.N with single digits"),
     (["v1.4.0-rc.7", "app", "agent", "--compare-to", "v0.10.0"], "is not vN.N.N-rc.N with single digits"),
     (["v1.4.0-rc.7", "app", "agent", "--target", "abc123"], "is not a full commit SHA"),
     (["v1.4.0-rc.7", "app", "agent"], "only --skip-build runs without it"),
@@ -402,7 +413,7 @@ def test_kinds_rc_parses(release_tool):
 
 @pytest.mark.parametrize("args, message", [
     ([], "usage:"),
-    (["abc", "v1.4.0-rc.10"], "is not vN.N.N-rc.N with single digits"),
+    (["abc", "v1.4.0-rc.x"], "is not vN.N.N-rc.N with single digits"),
     (["abc", "v1.4.0"], "is not vN.N.N-rc.N with single digits"),
     (["abc", "v1.4.0-rc.7", "--publish"], "unknown flag --publish"),
 ])
