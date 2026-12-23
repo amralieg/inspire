@@ -135,3 +135,24 @@ def test_a_built_page_spec_carries_its_kind_id_and_the_answer_reads_one_pair_and
     answer = shell_agent.finish_text("There is 1 duplicate pair to act on.", key_numbers=PROFILE_KPI, listed=1,
                                      nouns=shell_agent.unit_nouns(page))
     assert answer.endswith("1 pair listed here; the page KPI Duplicate active passenger profiles counts 2 profiles.")
+
+
+LONG_ANSWER = (
+    "Based on the data, the duplicate profile count is two across the current rows of the picked runs, and both of them sit in the East region today. "
+    "It is worth noting that the pair was matched by a very similar name and address, which the matching rules treat as a strong signal. "
+    "Hopefully this helps, and let me know if you would like anything else.\n\n"
+    "- Staffing fell there during the last quarter because several long standing team members moved to other regions and were not replaced.\n"
+    "- Stock is oldest there, with many items sitting unsold on shelves for several months beyond the normal turnover window.\n"
+    "- The pair has a consent conflict, so one of the two records should be reviewed by a person before any merge is applied.\n"
+    "- A fourth point that adds nothing new to the answer but makes it longer than it needs to be for a first reply.\n"
+    "- A fifth point of the same kind."
+)
+
+
+def test_the_first_genie_agent_answer_is_very_short_even_when_the_model_writes_a_long_one_REQ_1233(tmp_path):
+    assert len(LONG_ANSWER) > 700
+    s, _ws, _made = agent_shell(tmp_path, ws=ThreeRows(text=LONG_ANSWER))
+    status, msg = call(s, "GET", "genie/message", query={"page": "n01_u05", "conversation_id": "c1", "message_id": "m1"})
+    assert status == 200
+    assert len(msg["text"]) <= 400, (len(msg["text"]), msg["text"])
+    assert "Hopefully" not in msg["text"] and "A fifth point" not in msg["text"]
