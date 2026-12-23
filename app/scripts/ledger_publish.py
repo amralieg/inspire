@@ -300,6 +300,19 @@ def normalize_state(parts, status=None):
     return [req, asked, ask, token, lane, evidence, accept]
 
 
+def cell_count_failures(ledger_text):
+    """One message per REQ or D row whose cell count differs from the table header's, naming the id and the count."""
+    width, bad = None, []
+    for line in ledger_text.splitlines():
+        if width is None and line.startswith("| REQ | "):
+            width = len(line[2:-2].split(" | "))
+        elif width and re.match(r"^\| (REQ|D)-", line):
+            cells = line[2:-2].split(" | ")
+            if len(cells) != width:
+                bad.append(f"{cells[0]}: {len(cells)} cells, expected {width}")
+    return bad
+
+
 def state_failures(ledger_text):
     """One message per table row whose State cell (4th cell) does not hold exactly one state token."""
     bad = []
@@ -474,6 +487,7 @@ def main(argv=None):
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in cell_count_failures(published)]
         for line in bad:
             print(line)
         return 1 if bad else 0
@@ -485,6 +499,9 @@ def main(argv=None):
         ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before publishing")
     rc2, handoff = read_scope(args.scope)
     text = pathlib.Path(args.ledger).read_text(encoding="utf-8")
+    wrong = cell_count_failures(text)
+    if wrong:
+        raise SystemExit("working copy rows with a wrong cell count: " + "; ".join(wrong[:20]))
     markdown, counts = build(text, rc2, handoff, read_kinds(args.kinds) if args.kinds else None)
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
