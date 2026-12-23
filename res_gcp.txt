@@ -3,3 +3,4 @@ REPO (fix) with PLATFORM trigger (psycopg import abort on the my-gcp image; no m
 SHA cc86fd83ec08675776de8d0cf7a2a50e3d9f48ac on lane/c154-gcp (remote verified)
 proof run-id on my-gcp: 735058150578246 (shard 1/4 traceback, failing before fix); 689195180056489 (shard 2/4, same). NOT yet re-run after the fix on my-gcp. Fail-first test checked by direct call only (pytest is not installed on this box).
 GCP-RERUN 1/4 645057220549477 FAILED | nocounts | no
+GCP-RERUN 2/4 418065229928564 FAILED | {} | no
