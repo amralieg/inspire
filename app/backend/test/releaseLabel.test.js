@@ -11,11 +11,12 @@ test('the App shows the installed release tag, rc number included', () => {
   assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.5.3-rc.2' }), 'v1.5.3-rc.2');
   assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.5.3-rc.1' }), 'v1.5.3-rc.1');
   assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.5.3' }), 'v1.5.3');
+  assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.6.2-rc.11' }), 'v1.6.2-rc.11');
 });
 
 test('without a tag, or with one that is not a release tag, the App shows the package version', () => {
   assert.equal(inspireReleaseLabel({}), INSPIRE_AGENT_VERSION);
-  for (const bad of ['', '  ', '1.5.3', 'v1.5.3-rc.10', 'v1.5.3-rc.2-dry', 'v1.5.3; rm -rf', 'v1.5.3-beta.1', 'v1.5.10']) {
+  for (const bad of ['', '  ', '1.5.3', 'v1.5.3-rc.2-dry', 'v1.5.3; rm -rf', 'v1.5.3-beta.1', 'v1.5.10']) {
     assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: bad }), INSPIRE_AGENT_VERSION, `tag ${JSON.stringify(bad)}`);
   }
 });
