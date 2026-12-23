@@ -1,3 +1,6 @@
 ALL	BLOCKED	push denied	-	git push to amralieg/inspire as amr-ali_data returns "Permission denied" (read/fetch works); claims and lane branch cannot be pushed, worktree is not persisted
 STOPPED none claimed
 HANDOVER	none (REQ-040 not started)	3a6ee13d0	push denied for amr-ali_data; no code written; start at REQ-040 once push works
+ALL	BLOCKED	push denied (re-checked 23 Dec)	-	git push claim/c150/REQ-040 to origin still fails with access rights error; no claims possible, no code written
+STOPPED none claimed
+REQ-040	CODE-OK	waitingForAccess.test.mjs+waitingView.test.mjs	-	green 4/4 now; title planted to wrong text fails 2/4; live revoke-grant walk still needed (NEEDS-WALK for DONE)
