@@ -172,7 +172,14 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 2
+DEPS_FORMAT = 3
+ENV_MACHINE = {"3": "aarch64"}
+NODE_TARGET = {"x86_64": ("node-linux-x64", "x64"), "aarch64": ("node-linux-arm64", "arm64")}
+
+
+def node_target(machine=None):
+    """REQ-1587: the npm node package and npm --cpu value matching the serverless image's machine (aarch64 on environment 3)."""
+    return NODE_TARGET[machine or ENV_MACHINE[ENV_VERSION]]
 
 
 def _git_show(repo, sha, path):
@@ -182,7 +189,7 @@ def _git_show(repo, sha, path):
 
 def deps_key(repo, sha, suite):
     h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
-                                         platform.system(), platform.machine())).encode())
+                                         platform.system(), ENV_MACHINE[ENV_VERSION])).encode())
     for d in DEPS_DIRS[suite]:
         for f in ("package.json", "package-lock.json"):
             h.update(b"\0" + (_git_show(repo, sha, "%s/%s" % (d, f)) or b""))
@@ -206,7 +213,7 @@ def bundle_browser_libs(browsers):
 
 
 def build_deps(repo, sha, suite, dest):
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
         for d in DEPS_DIRS[suite]:
             os.makedirs(os.path.join(td, d))
             for f in ("package.json", "package-lock.json"):
@@ -214,15 +221,21 @@ def build_deps(repo, sha, suite, dest):
                 if body is not None:
                     with open(os.path.join(td, d, f), "wb") as out:
                         out.write(body)
-            subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=os.path.join(td, d), check=True)
+            subprocess.run(["npm", "ci", "--no-audit", "--no-fund", "--os=linux", "--cpu=" + node_target()[1]], cwd=os.path.join(td, d), check=True)
             if os.path.isdir(os.path.join(td, d, "node_modules", "playwright")):
-                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR))
+                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + node_target()[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
         bundle_browser_libs(os.path.join(td, BROWSERS_DIR))
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
+        pkg = node_target()[0]
+        ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")
+        subprocess.run(["npm", "pack", "%s@%s" % (pkg, ver), "--silent"], cwd=td_node, check=True)
+        with tarfile.open(os.path.join(td_node, "%s-%s.tgz" % (pkg, ver))) as nt:
+            nt.extract("package/bin/node", td_node)
         with tarfile.open(dest, "w:gz") as tf:
             for name in ("bin", "lib"):
-                tf.add(os.path.join(prefix, name), arcname="%s/%s" % (NODE_DIR, name))
+                tf.add(os.path.join(prefix, name), arcname="%s/%s" % (NODE_DIR, name), filter=lambda i: None if i.name == NODE_DIR + "/bin/node" else i)
+            tf.add(os.path.join(td_node, "package", "bin", "node"), arcname="%s/bin/node" % NODE_DIR)
             for name in sorted(os.listdir(td)):
                 tf.add(os.path.join(td, name), arcname=name)
 

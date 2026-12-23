@@ -741,3 +741,10 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
         assert r.node_refusal(suite, lambda name: None, bundled=True) is None
     assert r.deps_refusal("backend", TREE + ["app/backend/package.json"], bundled=True) is None
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
+
+
+def test_req1587_node_bundle_matches_the_serverless_machine():
+    assert ci.ENV_MACHINE[ci.ENV_VERSION] == "aarch64"
+    assert ci.node_target() == ("node-linux-arm64", "arm64")
+    assert ci.node_target("x86_64") == ("node-linux-x64", "x64")
+    assert ci.node_target("aarch64") == ("node-linux-arm64", "arm64")
