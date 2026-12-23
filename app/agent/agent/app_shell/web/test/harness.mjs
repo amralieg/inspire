@@ -82,7 +82,7 @@ export function appInfo(overrides = {}, pages = 1, pageChanges = {}, example = '
   };
   const out = execFileSync('python3', ['-c', APP_INFO, join(REPO, 'agent', 'app_shell', 'server'), join(REPO, 'agent', 'app_shell', example),
     JSON.stringify(settings), String(pages), JSON.stringify(pageChanges)], { encoding: 'utf8' });
-  return JSON.parse(out);
+  return { ...JSON.parse(out), mvp_acknowledged: true };
 }
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2025, 10 + i, 1)).toISOString().slice(0, 10));
