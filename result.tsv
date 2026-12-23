@@ -4,3 +4,6 @@ HANDOVER	none (REQ-040 not started)	3a6ee13d0	push denied for amr-ali_data; no c
 ALL	BLOCKED	push denied (re-checked 23 Dec)	-	git push claim/c150/REQ-040 to origin still fails with access rights error; no claims possible, no code written
 STOPPED none claimed
 REQ-040	CODE-OK	waitingForAccess.test.mjs+waitingView.test.mjs	-	green 4/4 now; title planted to wrong text fails 2/4; live revoke-grant walk still needed (NEEDS-WALK for DONE)
+REQ-042	CODE-OK	waitingView.test.mjs	-	Check again recovers page (test passes 4/4, fails when title planted wrong); no-Build-button-beside-refusal not asserted; NEEDS-WALK refusal then grant then Check again
+REQ-045	CODE-OK	c47pin_req045_add_column_test.py	-	behaviour test green now (widened select keeps column, blocks nothing); no planted-regression run; NEEDS-WALK add-column vibe on installed build
+REQ-047	CODE-OK	c47pin_req047_remove_section_test.py	-	behaviour test green now (remove page/section resolves); no planted-regression run; row already LIVE-PASS RW3
