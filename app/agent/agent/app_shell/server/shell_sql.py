@@ -3907,7 +3907,8 @@ def list_request(page: dict, data: dict, context: dict, now: datetime.datetime =
         raise ValueError(f"due_within goes with a window and takes a whole number of days from 0 to {CAPS['due_within_days']}")
     allowed = list_columns(page) + (list(ACTION_SORTS) if context["actions"] else [])
     overdue_tab = data.get("focus") == "overdue"
-    due_first = (data.get("due_first") is not False and not sort or bool(data.get("due_first")) or overdue_tab) and bool(context["actions"])
+    implied = data.get("due_first") is None and not sort and _staked(context)
+    due_first = (implied or bool(data.get("due_first")) or overdue_tab) and bool(context["actions"])
     now = now or datetime.datetime.now(datetime.timezone.utc)
     ranked = not sort and (bool(window) or due_first)
     return dict(_list_request(page, data, context, allowed), window=window, ranked=ranked, due_first=due_first, today=now.date().isoformat(),
@@ -4848,10 +4849,14 @@ def _window_extra(context: dict) -> list:
         if context.get("checked") else [])
 
 
+def _staked(context: dict) -> bool:
+    return bool(context.get("money")) or MONEY_COLUMN in (context.get("types") or {})
+
+
 def _stake(context: dict, prefix: str = "") -> str:
     if context.get("money"):
         return f"{prefix}{quote(MONEY_SORT)}"
-    return f"{prefix}{quote(MONEY_COLUMN)}" if MONEY_COLUMN in (context.get("types") or {}) else "CAST(NULL AS DOUBLE)"
+    return f"{prefix}{quote(MONEY_COLUMN)}" if _staked(context) else "CAST(NULL AS DOUBLE)"
 
 
 def _ai_value(name: str) -> str:

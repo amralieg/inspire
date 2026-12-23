@@ -2506,7 +2506,7 @@ class Shell:
 
     def mvp_store(self, headers: dict):
         page = next((p for p in self.pages if p.get("result_table")), None)
-        if page is None or not self.warehouse or self.settings_blocked():
+        if page is None or not self.warehouse or self.settings_blocked() or not (self.env.get("DATABRICKS_CLIENT_ID") or self.inside):
             return None
         try:
             return page, self.decision_writer(self.workspace(headers)[0])
