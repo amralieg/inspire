@@ -829,7 +829,7 @@ function registerImplementRoutes(app, deps) {
       const stops = sessionStopsReader(req);
       const deferred = [];
       const [notebook] = await Promise.all([
-        latestGenieRunOf(req, sid).then((run) => ({ run, error: '' }), (err) => ({ run: null, error: err.message })),
+        latestGenieRunOf(req, sid).then((run) => ({ run, error: '' }), (err) => ({ run: null, error: GC.plainWhy(err.message) })),
         mapLimit(latest, HISTORY_ROW_CONCURRENCY, async (row) => { row.stalled = await stalledOf(req, row, stops, deferred); }),
         latestRunsOf(req, warehouseId, latest, (id) => versionsByUc[id]),
       ]);
