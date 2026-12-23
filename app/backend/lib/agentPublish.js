@@ -31,19 +31,35 @@ function agentFilePath(dir, file) {
 
 /** The preview facts of a shipped notebook. The file is always a Jupyter notebook; where the installer wrote it as agent_notebooks/<name>.ipynb.json the path no longer ends in .ipynb, so the name decides, never the path. */
 function notebookInfo(filePath, name) {
-  const nb = parseExactJson(fs.readFileSync(filePath, 'utf8'));
-  const cells = nb.cells || [];
-  const kernel = nb.metadata?.kernelspec?.language || 'python';
+  const cells = notebookCells(fs.readFileSync(filePath));
+  const kernel = cells.language;
   return {
     file: name, size: fs.statSync(filePath).size, format: 'JUPYTER', entry_count: 1,
     notebooks: [{ name, language: kernel, cell_count: cells.length, code_cells: cells.filter((c) => c.cell_type === 'code').length, markdown_cells: cells.filter((c) => c.cell_type === 'markdown').length }],
   };
 }
 
+const SOURCE_HEAD = '# Databricks notebook source';
+const SOURCE_SPLIT = /\n# COMMAND ----------\n/;
+const isSourceNotebook = (buf) => buf.toString('utf8', 0, SOURCE_HEAD.length) === SOURCE_HEAD;
+
+function notebookCells(buf) {
+  const text = buf.toString('utf8');
+  if (!isSourceNotebook(buf)) {
+    const nb = parseExactJson(text);
+    return Object.assign(nb.cells || [], { language: nb.metadata?.kernelspec?.language || 'python' });
+  }
+  const cells = text.slice(SOURCE_HEAD.length).split(SOURCE_SPLIT).map((chunk) => {
+    const md = /^\s*# MAGIC %md/.test(chunk);
+    return { cell_type: md ? 'markdown' : 'code', source: chunk.replace(/^\n/, '') };
+  });
+  return Object.assign(cells, { language: 'python' });
+}
+
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 function pinsOf(notebookBuf) {
-  const code = (JSON.parse(notebookBuf.toString('utf8')).cells || [])
+  const code = notebookCells(notebookBuf)
     .filter((c) => c.cell_type === 'code').map((c) => [].concat(c.source || []).join('')).join('\n');
   return [...code.matchAll(PIN_RE)].map((m) => m[1]);
 }
@@ -81,7 +97,8 @@ async function publishAgent({ dbFetch, host, token, folder, dir = APP_DIR }) {
   const mk = await dbFetch(host, token, '/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: folder }) });
   if (!mk.ok) throw new Error(`Publish failed creating ${folder}: ${await mk.text()}`);
   for (const n of NOTEBOOK_NAMES) {
-    await importOne(dbFetch, host, token, { path: `${folder}/${n}`, format: 'JUPYTER', language: 'PYTHON', content: files[`${n}.ipynb`].toString('base64') });
+    const buf = files[`${n}.ipynb`];
+    await importOne(dbFetch, host, token, { path: `${folder}/${n}`, format: isSourceNotebook(buf) ? 'SOURCE' : 'JUPYTER', language: 'PYTHON', content: buf.toString('base64') });
   }
   await importOne(dbFetch, host, token, { path: `${folder}/${AGENT_LIB}`, format: 'AUTO', content: files[AGENT_LIB].toString('base64') });
   return { path: `${folder}/${AGENT_NOTEBOOKS.discover}` };
