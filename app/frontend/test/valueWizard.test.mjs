@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { factorsOf } from '../src/lib/valueFormula.js';
-import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf } from '../src/lib/valueWizard.js';
+import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf, recordsOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
   assert.deepEqual(sliderRange('pct', 60), { min: 0, max: 100, step: 1 });
@@ -68,4 +68,13 @@ test('RC11K5-K03b-01: the opening spinner says what it reads for, and the likely
   assert.match(dialog, /data-wizard-page="data"[\s\S]{0,1500}data-likely-value/, 'the anchor shows on the opening Data page');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 60), 'Likely value (AI): $450K; this use case earns 60% of it');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 100), 'Likely value (AI): $450K');
+});
+
+test('ISS-C86-02: records a year is null when no group was counted, never 0, and honours excluded groups', () => {
+  assert.equal(recordsOf({ case_noun: 'record' }, { excluded_groups: [] }), null);
+  assert.equal(recordsOf({ groups: [] }, {}), null);
+  const plan = { groups: [{ g: 'A', records_per_year: 3000 }, { g: 'B', records_per_year: 9000 }] };
+  assert.equal(recordsOf(plan, { excluded_groups: [] }), 12000);
+  assert.equal(recordsOf(plan, { excluded_groups: ['B'] }), 3000);
+  assert.match(readFileSync(new URL('../src/components/valueWizard/Steps.jsx', import.meta.url), 'utf8'), /recordsOf\(plan, answers\) === null \? 'Not set'/);
 });
