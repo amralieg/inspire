@@ -163,6 +163,16 @@ test('REQ-769: three use cases finishing with 100, 250, 400 read 1 of 3 / 100, 2
   assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$750']);
 });
 
+// REQ-441-status: a use case the server skips (422) is not counted in the bar's "n of N calculated".
+test('runProgress: a server-skipped (422) row is left out of both done and total', async () => {
+  let rows = [];
+  const worker = async (it) => { if (it.id === 'U2') throw Object.assign(new Error('cannot estimate'), { status: 422 }); return { yearly: { total: { unit: 'USD', amount: 10 } } }; };
+  await runBulk({ items: ids(3), worker, onUpdate: (r) => { rows = r; } });
+  assert.equal(rows.find((r) => r.id === 'U2').state, 'skipped');
+  assert.equal(runProgress(rows).label, '2 of 2 calculated');
+  assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$20']);
+});
+
 // REQ-784: the ticked use cases split by value for the Calculate value dialog.
 test('splitByValue: calculated ones are "have", the rest "none"; a typed (manual) value counts as edited', () => {
   const ok = (extra = {}) => ({ yearly: { total: { unit: 'USD', amount: 1 }, calculated: true }, answers: { shape: 2, calculated: true, ...extra } });
