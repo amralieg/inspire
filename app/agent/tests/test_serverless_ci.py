@@ -243,7 +243,9 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
     for suite in ("shell", "frontend"):
-        assert "GitHub-CI-only" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
+        assert "--node-deps" in runner.node_refusal(suite, lambda name: "/usr/bin/" + name)
+    for text in (runner.node_refusal("shell", lambda name: "/usr/bin/" + name), runner.node_refusal("backend", lambda name: None)):
+        assert "GitHub" not in text and "--node-deps" in text
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
@@ -282,7 +284,7 @@ def test_a_refused_suite_is_refused_before_submit():
     """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
     for suite in ("shell", "frontend"):
         api = FakeApi()
-        with pytest.raises(ValueError, match="GitHub-CI-only"):
+        with pytest.raises(ValueError, match="--node-deps"):
             ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                       archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
         assert api.posts == [] and api.calls == []
@@ -429,7 +431,7 @@ def test_gate_reports_a_github_ci_only_suite_as_that_suites_fail_and_still_runs_
     apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
     rc, lines = _gate(apis)
     assert rc == 1 and [l.split()[:2] for l in lines] == [["PASS", "py"], ["PASS", "backend"], ["FAIL", "shell"], ["FAIL", "frontend"]]
-    assert "GitHub-CI-only" in lines[2] and "GitHub-CI-only" in lines[3]
+    assert "--node-deps" in lines[2] and "--node-deps" in lines[3]
 
 
 def test_gate_submit_failure_is_that_suites_fail_and_the_rest_still_run():
@@ -497,7 +499,7 @@ def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_
     backend_pkgs = TREE + ["app/backend/package.json"]
     for suite, tree in (("shell", TREE), ("frontend", TREE), ("backend", backend_pkgs)):
         api = FakeApi()
-        with pytest.raises(ValueError, match="GitHub-CI-only"):
+        with pytest.raises(ValueError, match="--node-deps"):
             ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
                       archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
         assert api.posts == [] and api.calls == []
@@ -682,7 +684,7 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
             f.write(blob)
 
     for suite in ("shell", "frontend"):
-        with pytest.raises(ValueError, match="GitHub-CI-only"):
+        with pytest.raises(ValueError, match="--node-deps"):
             ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), FakeApi(), archiver=lambda *a: None, lister=lambda r, s: tree)
     api = WorkspaceApi(str(tmp_path / "ws"))
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), api,

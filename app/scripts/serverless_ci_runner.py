@@ -90,10 +90,10 @@ def node_refusal(suite, which=shutil.which, bundled=False):
     if bundled:
         return None
     if suite in ("shell", "frontend"):
-        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
-                "use the GitHub CI job of this commit as its proof" % suite)
+        return ("suite %s needs npm ci and playwright, and serverless installs no packages at run time; "
+                "rerun the same command with --node-deps of serverless_ci.py, which ships node, the packages and the browsers" % suite)
     if suite == "backend" and not which("node"):
-        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
+        return "suite backend needs node, which this serverless image does not provide; rerun the same command with --node-deps of serverless_ci.py"
     return None
 
 
