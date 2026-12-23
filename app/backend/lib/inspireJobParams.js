@@ -13,6 +13,11 @@ function inspireReleaseLabel(env = process.env) {
   const tag = String(env.INSPIRE_RELEASE_TAG || '').trim();
   return INSPIRE_RELEASE_TAG_PATTERN.test(tag) ? tag : INSPIRE_AGENT_VERSION;
 }
+const INSPIRE_LEGACY_RELEASE_TAG_PATTERN = /^v\d\.\d\.\d(-rc\.(\d|10|11))?$/;
+function inspireReleaseDisplayLabel(env = process.env) {
+  const tag = String(env.INSPIRE_RELEASE_TAG || '').trim();
+  return INSPIRE_LEGACY_RELEASE_TAG_PATTERN.test(tag) ? tag : inspireReleaseLabel(env);
+}
 const INSPIRE_ENVIRONMENT_KEY = 'Default';
 const INSPIRE_ENVIRONMENT_VERSION = '4';
 
@@ -655,6 +660,7 @@ module.exports = {
   isInspireDefaultNotebook,
   INSPIRE_AGENT_VERSION,
   inspireReleaseLabel,
+  inspireReleaseDisplayLabel,
   parseTableScopeText,
   INSPIRE_ENVIRONMENT_VERSION,
   INSPIRE_NOTEBOOK_WIDGET_KEYS,
