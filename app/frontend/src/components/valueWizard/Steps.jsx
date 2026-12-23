@@ -23,7 +23,7 @@ export function StepData({ plan, answers }) {
       <div className="flex flex-wrap items-center gap-4">
         <div className="rounded-lg border border-ok/30 bg-ok-bg px-4 py-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-ok-fg">From your data</p>
-          <p data-records-per-year="" className="text-2xl font-extrabold tabular-nums text-ok-fg">{countText(recordsOf(plan, answers))} <span className="text-sm font-normal">{plan.case_noun}s a year</span></p>
+          <p data-records-per-year="" className="text-2xl font-extrabold tabular-nums text-ok-fg">{recordsOf(plan, answers) === null ? 'Not set' : countText(recordsOf(plan, answers))} <span className="text-sm font-normal">{plan.case_noun}s a year</span></p>
         </div>
       </div>
       <div aria-label="How value is built" className="flex flex-wrap items-center gap-2 text-sm">
