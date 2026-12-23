@@ -626,3 +626,29 @@ test('T-RUN-20: after a card click the Showing chip is inside the viewport (the 
     assert.ok(await chip(page).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }), 'chip in view');
   } finally { await ui.close?.(); }
 });
+
+test('REQ-1442 REQ-616: Value across all runs closes by toggle, X and Escape', async () => {
+  const ui = await openUi('app', REVIEW_STATE, '', { mount: rc10Mount });
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
+    const panel = page.locator('[data-value-all-panel]');
+    const opener = page.getByRole('button', { name: 'Value across all runs', exact: true });
+    await opener.waitFor({ timeout: 20000 });
+    await opener.click();
+    await panel.waitFor({ timeout: 20000 });
+    await opener.click();
+    await panel.waitFor({ state: 'detached', timeout: 5000 });
+    await opener.click();
+    await panel.waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Close value across all runs' }).click();
+    await panel.waitFor({ state: 'detached', timeout: 5000 });
+    await opener.click();
+    await panel.waitFor({ timeout: 20000 });
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'detached', timeout: 5000 });
+  } finally {
+    await ui.close();
+  }
+});
