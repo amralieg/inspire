@@ -20,9 +20,15 @@ function pinsOf(notebookBuf) {
   return [...code.matchAll(PIN_RE)].map((m) => m[1]);
 }
 
+function agentFilePath(dir, f) {
+  const p = path.join(dir, f);
+  const bare = path.join(dir, f.replace(/\.ipynb$/, ''));
+  return f.endsWith('.ipynb') && !fs.existsSync(p) && fs.existsSync(bare) ? bare : p;
+}
+
 function readAgent(dir = APP_DIR) {
   const files = {};
-  for (const f of AGENT_FILES) files[f] = fs.readFileSync(path.join(dir, f));
+  for (const f of AGENT_FILES) files[f] = fs.readFileSync(agentFilePath(dir, f));
   return files;
 }
 
@@ -66,4 +72,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { agentFilePath, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
