@@ -26,15 +26,16 @@ function Tile({ metric }) {
   return <span data-metric-tile={metric} className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${s.tile}`}><s.icon size={14} className={s.fg} aria-hidden /></span>;
 }
 
-function ValueCard({ value, why, setWhy }) {
-  const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
+function ValueCard({ value, why, setWhy, live }) {
+  const calculated = !live && Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
-    <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('value').box}`}>
+    <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" data-metric="value" {...(live ? { 'data-run-value-live': '' } : {})} className={`${CARD} ${metricStyle('value').box}`}>
       <span className={`${CAP} flex items-center gap-2`}><Tile metric="value" />Business value at stake · per year</span>
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral /></span>
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
+        {live && <span data-run-value-live-note="" className="block">Still changing while values are worked out</span>}
       </span>
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" />
       <CountNotes run={value || {}} />
@@ -95,7 +96,7 @@ function ConsultantCard({ counts }) {
   );
 }
 
-export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi, sessionId, session, settings }) {
+export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi, sessionId, session, settings, live = false }) {
   const showConsultant = consultantPrefs().enabled;
   const [why, setWhy] = useState(false);
   return (
@@ -123,7 +124,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
         </dl>
       </div>
       <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-        <ValueCard value={value} why={why} setWhy={setWhy} />
+        <ValueCard value={value} why={why} setWhy={setWhy} live={live} />
         <RoiCard roi={roi} />
         {showConsultant && <ConsultantCard counts={counts} />}
       </div>

@@ -13,6 +13,11 @@ export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => {
   return id && !saved[id]?.yearly ? [{ id, name: nameOfUseCase(uc), table: tableOfUseCase(uc) }] : [];
 });
 
+// REQ-1571: the run total keeps moving while use cases are valued one by one and until the whole-run review is saved (runBulk resolves after it),
+// even on a run with final results. It is provisional for as long as this session's value run is going.
+export const valueTotalSettling = ({ isProgressive = false, bulkRun = null, sessionId = '' } = {}) =>
+  Boolean(isProgressive || (bulkRun && bulkRun.running && String(bulkRun.sessionId) === String(sessionId ?? '')));
+
 // RC11D-A2e-01: the reason of each use case the run could not value, by id (the row shows it beside Calculate value).
 export const failedReasons = (rows) => Object.fromEntries(rows.filter((r) => r.state === 'failed' || r.state === 'skipped').map((r) => [r.id, r.message || r.reason]));
 
