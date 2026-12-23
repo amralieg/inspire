@@ -2897,7 +2897,27 @@ async function labelTablesNow(req, params, onProgress) {
   }, { onProgress });
 }
 
-async function launchDiscover(req, res, { params, notebook_path, cluster_id, profileId = '' }) {
+const launchFlights = new Map();
+
+// REQ-0860: a second press while the same person's launch of the same session is still in flight is that launch: one run, one answer for both.
+async function launchDiscover(req, res, args) {
+  const session = String((args.params || {})['14_session_id'] || '').trim();
+  if (!session) return launchDiscoverOnce(req, res, args);
+  const key = `${RP.forwardedPerson(req.headers) || ''}|${session}`;
+  let flight = launchFlights.get(key);
+  if (!flight) {
+    flight = new Promise((resolve) => {
+      const answer = { req, locals: res.locals, status(code) { this.code = code; return this; }, json(body) { resolve({ code: this.code || 200, body }); return this; } };
+      launchDiscoverOnce(req, answer, args).catch((err) => resolve({ code: 500, body: { error: err.message } }));
+    });
+    launchFlights.set(key, flight);
+    flight.finally(() => launchFlights.delete(key));
+  }
+  const { code, body } = await flight;
+  return res.status(code).json(body);
+}
+
+async function launchDiscoverOnce(req, res, { params, notebook_path, cluster_id, profileId = '' }) {
   try {
     const refused = LC.launchParamsProblem(params) || await launchSessionProblem(req, params);
     if (refused) return res.status(403).json(RP.refusalBody(req.policyKey, 'launcher', `${refused}.`));

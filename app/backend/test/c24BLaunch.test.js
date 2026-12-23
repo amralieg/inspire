@@ -44,3 +44,26 @@ test('T-DIS-11: a launch record holding the raw proxy user id never shows as "St
   assert.equal(read.status, 200, read.text);
   assert.doesNotMatch(String(read.data.started_by || ''), /[0-9a-f]{8}-[0-9a-f]{4}-/);
 });
+
+test('REQ-0860: a second press of Start while the first launch is in flight joins it: one run, the same run id for both answers', async () => {
+  S.reset({ notebookPresent: true, runStates: { 951: 'PENDING', 952: 'PENDING' } });
+  S.state.nextRunId = 951;
+  S.state.delayFetch = (u) => (u.pathname === '/api/2.1/jobs/run-now' ? 300 : 0);
+  const press = () => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams('9051') });
+  const [first, second] = await Promise.all([press(), press()]);
+  assert.equal(first.status, 200, first.text);
+  assert.equal(second.status, 200, second.text);
+  assert.equal(String(first.data.run_id), '951');
+  assert.equal(String(second.data.run_id), '951', 'the second press is the first run, not a new one');
+  assert.equal(S.state.nextRunId, 952, 'exactly one job run was started');
+});
+
+test('REQ-0860: a press after the first launch has answered starts a new run (must-exclude: no stale join)', async () => {
+  S.reset({ notebookPresent: true, runStates: { 961: 'PENDING', 962: 'PENDING' } });
+  S.state.nextRunId = 961;
+  const press = () => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams('9061') });
+  const first = await press();
+  const second = await press();
+  assert.equal(String(first.data.run_id), '961');
+  assert.equal(String(second.data.run_id), '962');
+});
