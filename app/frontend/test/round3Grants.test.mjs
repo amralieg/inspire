@@ -19,3 +19,11 @@ test('picking Its own schema raises its CREATE SCHEMA entry; the build does not 
   assert.equal(ownSchemaPickPermission('inspire', { permission: entry }), null, 'picking the Inspire schema raises nothing');
   assert.equal(ownSchemaPickPermission('own', { place: 'inspire' }), null, 'no entry from the route, nothing to raise');
 });
+
+test('REQ-082: the access card has one primary action that fits the rights: grant when the person can, else See the grant; Check again stays secondary', async () => {
+  const { appReadsPrimary } = await import('../src/lib/implementWizard.js');
+  assert.equal(appReadsPrimary({ ...READS, canGrant: true }).id, 'grant');
+  assert.equal(appReadsPrimary({ ...READS, canGrant: false }).id, 'copy');
+  assert.equal(appReadsPrimary(READS).id, 'copy');
+  assert.notEqual(appReadsPrimary({ ...READS, canGrant: true }).id, 'check');
+});

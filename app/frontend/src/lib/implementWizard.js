@@ -3040,6 +3040,11 @@ export function appReadsChoices(reads) {
   ];
 }
 
+export function appReadsPrimary(reads) {
+  const choices = appReadsChoices(reads);
+  return choices.find((c) => c.id === (reads?.canGrant === true ? 'grant' : 'copy'));
+}
+
 export const PROTECTION_SQL_LABEL = 'Copy SQL';
 export const PROTECTION_ACCESS_LABEL = 'Change who uses the App';
 
