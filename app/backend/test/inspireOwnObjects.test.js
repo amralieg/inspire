@@ -67,3 +67,24 @@ test('column search and relationships read Inspire-free tables only, by table an
   assert.match(keys.sql, /NOT \(lower\(kcu\.table_name\) RLIKE '\^__\?inspire_/, 'the relationships key read hides Inspire tables');
   assert.match(keys.sql, /lower\(kcu\.table_schema\) RLIKE '\^_inspire_'/, 'the relationships key read hides Inspire schemas');
 });
+
+test('Find suitable data reads the table and column lists of a catalog without Inspire tables and schemas (REQ-387)', async () => {
+  const { registerWizPlanRoutes } = require('../lib/wizPlanRoutes');
+  const routes = {};
+  const seen = [];
+  registerWizPlanRoutes({ get() {}, post(p, ...h) { routes[p] = h; } }, {
+    requireToken: (_q, _s, n) => n(),
+    executeSql: async (_h, _t, _w, sql) => { seen.push(sql); return []; },
+    sqlResultToObjects: (rows) => rows,
+    chatModel: async () => ({ got: { ok: false } }),
+    launchRun: async () => ({ status: 500, body: {} }),
+    readRun: async () => ({ ok: false }),
+    now: () => new Date('2026-11-28T10:00:00Z'),
+  });
+  const req = { body: { warehouse_id: 'wh1', catalogs: ['open'], business_name: 'Example Co' }, dbHost: 'h', dbToken: 't', headers: { 'x-forwarded-email': 'p@example.com' } };
+  const res = { status() { return this; }, json() { return this; } };
+  await routes['/api/inspire/plan/sort'].at(-1)(req, res);
+  const reads = seen.filter((s) => /information_schema\.(tables|columns)/i.test(s));
+  assert.equal(reads.length, 2, JSON.stringify(seen));
+  for (const sql of reads) assert.ok(sql.includes(notInspireOwnSql('table_name', 'table_schema')), `hides Inspire objects: ${sql}`);
+});
