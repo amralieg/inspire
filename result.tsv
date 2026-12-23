@@ -1,2 +1,4 @@
 REQ-329	CODE-OK	app/agent/tests/unit/v329_grouping_wins_test.py	app/agent/tests/unit/v329_grouping_wins_test.py	dev has 84bc0c25b+a7c9e335d; test 8 pass; planted removal of substitute check fails it
 QUEUE-EMPTY 49d7825c8
+REQ-386	CODE-OK	app/frontend/test/pendingBuildBaseline.test.mjs	src 0	9 pass on dev; planted pending:false fails 4
+REQ-375	NEEDS-WALK	ImplementPage.jsx:1167	src 0	setDrawer(null) on build start is on dev; its test (implementTower 51/51, Opus C149) is on train ae4f511ce3d not dev; click Try again from a drawer
