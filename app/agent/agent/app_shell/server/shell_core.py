@@ -174,7 +174,7 @@ def waiting_for_access_body(error, owners=()) -> dict:
     return {"state": "waiting_for_access", "message": WAITING_FOR_ACCESS, "tables": tables, "owners": list(owners), "detail": str(error)}
 ACCESS_CARD_ROUTES = ("page", "defaults", "runs", "filters")
 ACCESS_STEPS = ("diagnose", "check", "copy", "grant")
-VIEWER_CHECK_EXEMPT = ("access", "access-request", "access-request/check")
+VIEWER_CHECK_EXEMPT = ("access", "access-request", "access-request/check", "mvp/ack")
 VIEWER_READ_TTL_S = 30
 ACCESS_READS = (("USE CATALOG", "CATALOG", 1), ("USE SCHEMA", "SCHEMA", 2), ("SELECT", "TABLE", 3))
 
@@ -2350,6 +2350,44 @@ SCIM_ME_PATH = "/api/2.0/preview/scim/v2/Me"
 VIEWER_TTL_S = 60
 
 
+MVP_ACK_FILE = "inspire_mvp_ack.json"
+
+
+def mvp_person(headers: dict) -> str:
+    return str((headers or {}).get("x-forwarded-email") or (headers or {}).get("x-forwarded-user") or "").strip().lower()
+
+
+class MvpAcks:
+    def __init__(self, path: str):
+        self.path, self.lock = path, threading.Lock()
+
+    def read(self) -> dict:
+        try:
+            with open(self.path, encoding="utf-8") as handle:
+                data = json.load(handle)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def has(self, person: str) -> bool:
+        return bool(person) and person in self.read()
+
+    def add(self, person: str, when: str) -> bool:
+        if not person:
+            return False
+        with self.lock:
+            data = self.read()
+            data.setdefault(person, when)
+            tmp = f"{self.path}.{uuid.uuid4().hex}.tmp"
+            try:
+                with open(tmp, "w", encoding="utf-8") as handle:
+                    json.dump(data, handle)
+                os.replace(tmp, self.path)
+            except OSError:
+                return False
+        return True
+
+
 class Shell:
     def __init__(self, root: str, env=None, sp_factory=sp_workspace_factory, user_factory=user_workspace_factory, clock=time.time,
                  timer=time.monotonic, lakebase_factory=shell_pg.Lakebase, strict: bool = False, writer_factory=None):
@@ -2360,6 +2398,7 @@ class Shell:
         self.sp_factory, self.user_factory, self.writer_factory = sp_factory, user_factory, writer_factory
         self._sp, self._writer = None, None
         self.clock, self.timer = clock, timer
+        self.mvp_acks = MvpAcks(self.env.get("INSPIRE_MVP_ACK_FILE") or os.path.join(self.env.get("TMPDIR") or "/tmp", MVP_ACK_FILE))
         self.strict = strict
         self.backend = self.settings.get("backend") or {"kind": "delta"}
         self.derived = {p["id"]: shell_pg.derived_copies(p, self.backend) for p in self.pages}
@@ -2930,6 +2969,11 @@ class Shell:
                     return 403, refused
             if route == ("GET", "app"):
                 return 200, self.app_info(headers)
+            if route == ("GET", "mvp/ack"):
+                return 200, {"acknowledged": self.mvp_acks.has(mvp_person(headers))}
+            if route == ("POST", "mvp/ack"):
+                person = mvp_person(headers)
+                return 200, {"acknowledged": self.mvp_acks.add(person, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock()))) if data.get("acknowledged") else self.mvp_acks.has(person)}
             notice = self.set_aside.get(str(query.get("page") or data.get("page") or ""))
             if notice is not None:
                 # A page set aside answers its notice on every route that names it. A read gets the notice as its answer; a write is
@@ -3141,6 +3185,7 @@ class Shell:
             "options": {k: self.option(k) for k in OPTIONS}, "experience": self.experience(), "screens": {k: self.screen(k) for k in SCREENS + REMOVED_SCREENS},
             "image_export": s["auth"] == "sp", "genie": genie, "inside": self.inside,
             "user": {"email": headers.get("x-forwarded-email") or "", "name": headers.get("x-forwarded-preferred-username") or ""},
+            "mvp_acknowledged": self.mvp_acks.has(mvp_person(headers)),
             "is_owner": self.is_owner(headers), "pages": pages, "built_at": s.get("built_at") or "", "backend": self.backend_status(),
             "alerts": {k: v for k, v in (s.get("alerts") or {}).items() if k in self.by_id},
             "alerts_home": f"{host}{ALERTS_HOME}" if host else "", "alerting": self.alerts.status(), "held_meaning": shell_sql.HELD_MEANING,

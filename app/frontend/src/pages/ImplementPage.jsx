@@ -85,6 +85,7 @@ import { linkedUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { valuedLine } from '../lib/buildNext';
 import { raisePermissions } from '../lib/permissionBus';
 import BusyNote from '../components/BusyNote';
+import { useMvpGate } from '../components/MvpAgreementDialog';
 
 const OUTPUT_ICONS = { notebook: NotebookPen, dashboard: LayoutDashboard, genie_space: GenieLogo, app: AppWindow, alert: BellRing };
 const OUTPUT_NAMES = OUTPUT_LABELS;
@@ -926,6 +927,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const yearlyRead = useValueRead(apiFetch, `/api/inspire/value/yearly?${qBase}`, refreshKey);
   const hasMvp = Boolean(item.latest);
   const viewId = useId();
+  const mvpGate = useMvpGate();
   const logRef = useRef(null);
   const [status, setStatus] = useState(null);
   const [drawer, setDrawer] = useState(null);
@@ -1982,9 +1984,12 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </div>
         <div className={HEADER_ACTIONS}>
           {readOnly ? (built && onOpenDemoMvp && (
-            <Button type="button" data-demo-open-mvp={useCaseId} onClick={onOpenDemoMvp} size="sm">
+            <>
+            <Button type="button" data-demo-open-mvp={useCaseId} onClick={mvpGate.gate(onOpenDemoMvp)} size="sm">
               <ArrowRight size={14} /> Open MVP
             </Button>
+            {mvpGate.dialog}
+            </>
           )) : built ? (
             <>
               {/* REQ-608 value#11: a Ready MVP's next step is one filled primary first in the row; the rest are secondary. */}

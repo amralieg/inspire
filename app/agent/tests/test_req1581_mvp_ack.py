@@ -1,0 +1,40 @@
+import copy
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SERVER = os.path.join(os.path.dirname(HERE), "agent", "app_shell", "server")
+for path in (os.path.join(HERE, "unit"), SERVER):
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+import shell_core  # noqa: E402
+from v141_app_shell_test import SETTINGS, FakeWorkspace, app_dir, call  # noqa: E402
+
+TOKEN = "x-forwarded-access-token"
+ENV = {"DATABRICKS_WAREHOUSE_ID": "wh1", "DATABRICKS_HOST": "dbc-1.example.com", "DATABRICKS_CLIENT_ID": "sp-1"}
+
+
+def make(tmp_path, name="a"):
+    (tmp_path / name).mkdir(exist_ok=True)
+    env = dict(ENV, INSPIRE_MVP_ACK_FILE=str(tmp_path / "ack.json"))
+    return shell_core.Shell(app_dir(tmp_path / name, dict(copy.deepcopy(SETTINGS), sources=["main.pricing.loss_desk_out"])), env=env,
+                            sp_factory=lambda: FakeWorkspace(), user_factory=lambda host, token: FakeWorkspace())
+
+
+def test_new_user_sees_the_notice_and_a_repeat_user_does_not(tmp_path):
+    shell = make(tmp_path)
+    ana, ben = {"x-forwarded-email": "Ana@example.com", TOKEN: "t"}, {"x-forwarded-email": "ben@example.com", TOKEN: "t"}
+    assert call(shell, "GET", "app", headers=ana)[1]["mvp_acknowledged"] is False
+    assert call(shell, "POST", "mvp/ack", headers=ana, body={"acknowledged": True}) == (200, {"acknowledged": True})
+    assert call(shell, "GET", "app", headers={"x-forwarded-email": "ana@example.com", TOKEN: "t"})[1]["mvp_acknowledged"] is True
+    assert call(shell, "GET", "app", headers=ben)[1]["mvp_acknowledged"] is False
+    assert call(make(tmp_path, "b"), "GET", "mvp/ack", headers=ana)[1] == {"acknowledged": True}
+
+
+def test_forwarded_user_header_identifies_and_no_identity_is_never_acknowledged(tmp_path):
+    shell = make(tmp_path)
+    assert call(shell, "POST", "mvp/ack", headers={"x-forwarded-user": "u-7"}, body={"acknowledged": True})[1]["acknowledged"] is True
+    assert call(shell, "GET", "mvp/ack", headers={"x-forwarded-user": "u-7"})[1]["acknowledged"] is True
+    assert call(shell, "POST", "mvp/ack", headers={}, body={"acknowledged": True})[1]["acknowledged"] is False
+    assert call(shell, "GET", "mvp/ack", headers={})[1]["acknowledged"] is False

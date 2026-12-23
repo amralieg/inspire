@@ -28,6 +28,7 @@ import logo from './databricks-logo.png?inline';
 import { shellDirection } from './direction.js';
 import { markTourSeen, tourDue, tourKey } from './tourStart.js';
 import Onboarding from './Onboarding.jsx';
+import { MvpBadge, MvpDialog } from './MvpNotice.jsx';
 import { helpAllowsTour, onboardDue } from './onboarding.js';
 import { HelpContext } from './SectionHelp.jsx';
 import { styleOfPage } from './kinds.js';
@@ -87,6 +88,7 @@ const HOME_ROUTES = ['', 'home', 'overview'];
 const OLD_SECTION = /^(#\/[^/?]+)\/(?:inbox|agent)(?=[?]|$)/;
 
 function Shell({ app, onRefreshSiblings }) {
+  const [mvp, setMvp] = useState(app.mvp_acknowledged ? '' : 'first');
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem(THEME_KEY) || app.theme; } catch { return app.theme; }
   });
@@ -274,6 +276,7 @@ function Shell({ app, onRefreshSiblings }) {
             <span className="mark-tile logo"><img src={logo} alt="" width="22" height="22" /></span>
             <span className="mark-t"><b>{app.title}</b></span>
           </div>
+          <MvpBadge onOpen={() => setMvp('read')} />
           <Switcher pages={shown} page={page} hub={hub} summaries={summaries} onPick={go} onOpen={() => { loadHub(); onRefreshSiblings?.(); }} siblings={app.siblings || []} />
           <span className="sp" />
           {page && !admin && (
@@ -313,6 +316,7 @@ function Shell({ app, onRefreshSiblings }) {
           </main>
         </div>
         <Onboarding />
+        {mvp && <MvpDialog firstOpen={mvp === 'first'} onDone={() => setMvp('')} />}
         {page && (helping || touring === page.id) && page.tour && (
           <Suspense fallback={null}>
             <Tour key={`${page.id}:${page.tour.version}:${helping ? 'help' : 'tour'}`} tour={page.tour} help={helping} facts={tourFacts[page.id]} queue={isQueue(page)}
