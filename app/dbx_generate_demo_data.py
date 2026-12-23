@@ -1302,6 +1302,29 @@ def _listed_chat_models(host, token, http):
     return sorted(dict.fromkeys(names), key=_chat_model_order)
 
 
+GATEWAY_MODEL_PREFIX = "system.ai."
+GATEWAY_MODEL_LISTS = ("/ai-gateway/codex/v1/models", "/ai-gateway/anthropic/v1/models")
+GATEWAY_CHAT_PATH = "/ai-gateway/mlflow/v1/chat/completions"
+
+
+def _gateway_chat_models(host, token, http):
+    names = []
+    for path in GATEWAY_MODEL_LISTS:
+        try:
+            resp = http.get(f"{host}{path}", headers={"Authorization": f"Bearer {token}"}, timeout=60)
+            answer = resp.json() if resp.status_code < 400 else {}
+        except Exception:
+            continue
+        rows = [m.get("slug") for m in (answer.get("models") or []) if isinstance(m, dict)]
+        rows += [m.get("id") for m in (answer.get("data") or []) if isinstance(m, dict)]
+        names += [str(n) for n in rows if str(n or "").startswith(GATEWAY_MODEL_PREFIX)]
+    return sorted(dict.fromkeys(names), key=_chat_model_order)
+
+
+def _gateway_name(name):
+    return GATEWAY_MODEL_PREFIX + name[len("databricks-"):] if name.startswith("databricks-") and len(name) > 11 else ""
+
+
 def _busy_wait(attempt, retry_after=""):
     try:
         asked = float(str(retry_after or "").strip())
@@ -1328,18 +1351,28 @@ def _post_chat(http, url, headers, payload, sleep=time.sleep):
 def _complete_with_chat_model(host, token, prompt, preferred="", http=None, sleep=time.sleep):
     if http is None:
         import requests as http
-    listed = _listed_chat_models(host, token, http)
-    models = list(dict.fromkeys(([preferred] if preferred else []) + listed))
+    try:
+        listed = _listed_chat_models(host, token, http)
+    except RuntimeError:
+        listed = []
+    gateway = _gateway_chat_models(host, token, http)
+    models = []
+    for name in ([preferred] if preferred else []) + listed:
+        if _gateway_name(name) in gateway:
+            models.append(_gateway_name(name))
+        models.append(name)
+    models = list(dict.fromkeys(models + gateway))
     if not models:
         raise RuntimeError("No chat model is served to this run: the workspace lists no ready serving endpoint for chat "
                            f"({CHAT_TASK}). Ask a workspace admin to enable a Foundation Model API chat model, or name a "
                            "chat endpoint in the chat_model widget.")
     url = f"{host}/serving-endpoints/chat/completions"
+    gateway_url = f"{host}{GATEWAY_CHAT_PATH}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     tried = []
     for model in models:
         for max_tokens in CHAT_TOKEN_STEPS:
-            resp = _post_chat(http, url, headers, {"model": model, "messages": [{"role": "user", "content": prompt}],
+            resp = _post_chat(http, gateway_url if model.startswith(GATEWAY_MODEL_PREFIX) else url, headers, {"model": model, "messages": [{"role": "user", "content": prompt}],
                                                    "max_tokens": max_tokens}, sleep)
             if resp.status_code == 400 and "token" in resp.text.lower() and max_tokens != CHAT_TOKEN_STEPS[-1]:
                 continue
