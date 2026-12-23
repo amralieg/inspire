@@ -651,3 +651,86 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
             assert rid == 1
             raise SystemExit(143)  # SIGTERM turned into SystemExit by exit_on_sigterm
     assert ws.cancelled == [1] and rc.CREATED.items == []
+
+
+class WorkspaceApi(FakeApi):
+    def __init__(self, root, have=()):
+        super().__init__()
+        self.root, self.have_paths, self.sizes = root, set(have), {}
+
+    def exists(self, path):
+        return path in self.have_paths
+
+    def upload(self, path, local):
+        self.calls.append(("upload", path))
+        self.sizes[path] = os.path.getsize(local)
+        dest = os.path.join(self.root, path.lstrip("/"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(local, "rb") as src, open(dest, "wb") as out:
+            out.write(src.read())
+
+
+def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_import_cap(tmp_path):
+    import hashlib
+    import json
+    cap = 50 * 1024 * 1024
+    blob = bytes(range(256)) * (120 * 1024 * 1024 // 256)
+    tree = TREE + ["app/frontend/test/ui/a.test.mjs", "app/frontend/package.json"]
+
+    def builder(repo, sha, suite, dest):
+        with open(dest, "wb") as f:
+            f.write(blob)
+
+    for suite in ("shell", "frontend"):
+        with pytest.raises(ValueError, match="GitHub-CI-only"):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), FakeApi(), archiver=lambda *a: None, lister=lambda r, s: tree)
+    api = WorkspaceApi(str(tmp_path / "ws"))
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), api,
+              archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=builder)
+    deps = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    parts = [p for p in api.sizes if p.startswith(os.path.dirname(deps) + "/part-")]
+    assert len(parts) >= 3 and all(0 < api.sizes[p] <= cap for p in parts) and all(v <= cap for v in api.sizes.values()) and max(api.sizes.values()) < len(blob)
+    uploads = [c[1] for c in api.calls if c[0] == "upload"]
+    assert uploads[-1] == deps and deps.endswith("/manifest.json") and deps in api.sizes
+    local_manifest = os.path.join(api.root, deps.lstrip("/"))
+    manifest = json.load(open(local_manifest))
+    r = _runner()
+    out = r.join_parts(manifest, os.path.dirname(local_manifest), str(tmp_path / "joined"))
+    assert hashlib.sha256(open(out, "rb").read()).hexdigest() == hashlib.sha256(blob).hexdigest()
+    first = os.path.join(os.path.dirname(local_manifest), manifest["parts"][1]["name"])
+    with open(first, "r+b") as f:
+        f.write(b"\xff")
+    with pytest.raises(RuntimeError, match="does not match"):
+        r.join_parts(manifest, os.path.dirname(local_manifest), str(tmp_path / "bad"))
+    cached = WorkspaceApi(str(tmp_path / "ws2"), have=[deps])
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), cached,
+              archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=lambda *a: pytest.fail("cached: must not rebuild"))
+    assert not [p for p in cached.sizes if "/deps/" in p]
+    assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps
+
+
+def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusals(tmp_path):
+    import json
+    import tarfile
+    r = _runner()
+    src = tmp_path / "src" / r.NODE_DIR / "bin"
+    src.mkdir(parents=True)
+    (src / "node").write_text("#!/bin/sh\n")
+    (tmp_path / "src" / r.BROWSERS_DIR).mkdir()
+    tgz = tmp_path / "deps.tgz"
+    with tarfile.open(tgz, "w:gz") as tf:
+        tf.add(str(tmp_path / "src"), arcname=".")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    manifest = r.split_parts(str(tgz), str(ws), part_bytes=64)
+    assert len(manifest["parts"]) > 1
+    (ws / "manifest.json").write_text(json.dumps(manifest))
+    root, work = tmp_path / "root", tmp_path / "work"
+    root.mkdir(), work.mkdir()
+    env = r.install_bundle(str(ws / "manifest.json"), str(root), str(work))
+    assert env["PATH"].split(os.pathsep)[0] == str(root / r.NODE_DIR / "bin") and (root / r.NODE_DIR / "bin" / "node").exists()
+    assert env["PLAYWRIGHT_BROWSERS_PATH"] == str(root / r.BROWSERS_DIR)
+    for suite in ("shell", "frontend", "backend"):
+        assert r.node_refusal(suite, lambda name: None, bundled=True) is None
+    assert r.deps_refusal("backend", TREE + ["app/backend/package.json"], bundled=True) is None
+    assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]

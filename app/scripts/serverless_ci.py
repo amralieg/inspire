@@ -10,11 +10,15 @@ The repo is private and no token may reach a job, so the submitter uploads `git 
 (skipped when the SHA folder already exists) and the runner notebook copies it to a run-local folder.
 """
 import argparse
+import hashlib
 import json
 import os
+import platform
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -23,7 +27,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -54,6 +58,7 @@ def parse_args(argv=None):
     ap.add_argument("--repo", default=".", help="git checkout that holds the SHA")
     ap.add_argument("--timeout", type=int, default=None, help="run timeout in seconds (default: suite_timeout(suite), D-GATES)")
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
+    ap.add_argument("--node-deps", action="store_true", help="REQ-1568: build node, the suite's packages and browsers here, upload them in parts under the import cap")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     args = ap.parse_args(argv)
@@ -68,7 +73,7 @@ def parse_args(argv=None):
     return args
 
 
-def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None):
+def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None, deps=""):
     """The runs/submit body: serverless (environment spec, no cluster) unless `classic` (node_type_id, spark_version) asks for an
     ephemeral job cluster capped at CLASSIC_MAX_WORKERS (REQ-761-c27); SHA pinned in name and parameters."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
@@ -82,7 +87,7 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
         "notebook_task": {
             "notebook_path": notebook_path,
             "source": "WORKSPACE",
-            "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path},
+            "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path, "deps": deps},
         },
     }
     payload = {"run_name": "inspire-ci %s %d/%d %s" % (suite, i, n, sha[:8]), "timeout_seconds": timeout, "tasks": [task]}
@@ -166,13 +171,72 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
+def _git_show(repo, sha, path):
+    p = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (sha, path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return p.stdout if p.returncode == 0 else None
+
+
+def deps_key(repo, sha, suite):
+    h = hashlib.sha256(("%s|%s|%s|%s" % (suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
+                                         platform.system(), platform.machine())).encode())
+    for d in DEPS_DIRS[suite]:
+        for f in ("package.json", "package-lock.json"):
+            h.update(b"\0" + (_git_show(repo, sha, "%s/%s" % (d, f)) or b""))
+    return h.hexdigest()[:24]
+
+
+def build_deps(repo, sha, suite, dest):
+    with tempfile.TemporaryDirectory() as td:
+        for d in DEPS_DIRS[suite]:
+            os.makedirs(os.path.join(td, d))
+            for f in ("package.json", "package-lock.json"):
+                body = _git_show(repo, sha, "%s/%s" % (d, f))
+                if body is not None:
+                    with open(os.path.join(td, d, f), "wb") as out:
+                        out.write(body)
+            subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=os.path.join(td, d), check=True)
+            if os.path.isdir(os.path.join(td, d, "node_modules", "playwright")):
+                env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR))
+                subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
+        prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
+        with tarfile.open(dest, "w:gz") as tf:
+            for name in ("bin", "lib"):
+                tf.add(os.path.join(prefix, name), arcname="%s/%s" % (NODE_DIR, name))
+            for name in sorted(os.listdir(td)):
+                tf.add(os.path.join(td, name), arcname=name)
+
+
+def upload_deps(api, base, repo, sha, suite, builder=build_deps):
+    remote = "%s/deps/%s" % (base, deps_key(repo, sha, suite))
+    manifest_path = remote + "/manifest.json"
+    if api.exists(manifest_path):
+        return manifest_path
+    api.mkdirs(remote)
+    with tempfile.TemporaryDirectory() as td:
+        bundle, parts = os.path.join(td, "deps.tgz"), os.path.join(td, "parts")
+        os.makedirs(parts)
+        builder(repo, sha, suite, bundle)
+        manifest = split_parts(bundle, parts)
+        for p in manifest["parts"]:
+            local = os.path.join(parts, p["name"])
+            if os.path.getsize(local) > IMPORT_CAP:
+                raise ValueError("deps part %s is over the %d byte import cap" % (p["name"], IMPORT_CAP))
+            api.upload("%s/%s" % (remote, p["name"]), local)
+        local = os.path.join(td, "manifest.json")
+        with open(local, "w") as f:
+            json.dump(manifest, f)
+        api.upload(manifest_path, local)
+    return manifest_path
+
+
 def cancel_run(api):
     """Deleter for a submitted run (walk_teardown.cancel_when_live): an ended run is left alone, a live or unknown one is cancelled."""
     return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
 
 
-def submit(args, api, archiver=archive, lister=tree_paths, created=None):
-    preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files)
+def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=build_deps):
+    node_deps = getattr(args, "node_deps", False) and args.suite in DEPS_DIRS
+    preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
     snap_dir = "%s/snap/%s" % (base, args.sha)
@@ -185,9 +249,10 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None):
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
+    deps = upload_deps(api, base, args.repo, args.sha, args.suite, deps_builder) if node_deps else ""
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
-    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic), bool(classic))
+    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
         created.track("run", run_id, cancel_run(api))
@@ -236,18 +301,18 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
     return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     with Created(lambda m: print(m, file=sys.stderr)) as created:
-        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created)
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps)
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False):
     jobs, runs = gate_jobs(suites), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
-        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
+        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []))
         try:
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
@@ -283,6 +348,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--profiles", default=",".join(GATE_PROFILES))
     ap.add_argument("--suites", default=",".join(GATE_SUITES))
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
+    ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell and frontend in parts")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -293,7 +359,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait)
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps)
 
 
 def main(argv=None, api=None):

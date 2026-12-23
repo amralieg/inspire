@@ -4,6 +4,9 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
+import hashlib
+import itertools
+import json
 import os
 import platform
 import re
@@ -24,6 +27,15 @@ SUITE_ROOT = {
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
+DEPS_DIRS = {"backend": ("app/backend",), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend",)}
+NODE_CMD = {
+    "backend": ("app", (), ("node", "--test")),
+    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=120000")),
+    "frontend": ("app/frontend", (), ("node", "--test", "--test-global-setup=test/ui/prebundle.mjs")),
+}
+IMPORT_CAP = 50 * 1024 * 1024
+PART_BYTES = 32 * 1024 * 1024
+NODE_DIR, BROWSERS_DIR = ".ci-node", ".ci-pw"
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
@@ -72,9 +84,11 @@ def dropped_error(dropped, module, detail, named):
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
-def node_refusal(suite, which=shutil.which):
+def node_refusal(suite, which=shutil.which, bundled=False):
     """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
     (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
+    if bundled:
+        return None
     if suite in ("shell", "frontend"):
         return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
                 "use the GitHub CI job of this commit as its proof" % suite)
@@ -83,14 +97,68 @@ def node_refusal(suite, which=shutil.which):
     return None
 
 
-def deps_refusal(suite, paths):
+def deps_refusal(suite, paths, bundled=False):
     """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
     died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
+    if bundled:
+        return None
     pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
     if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
         return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
                 "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
     return None
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def split_parts(path, out_dir, part_bytes=None):
+    part_bytes = part_bytes or PART_BYTES
+    parts = []
+    with open(path, "rb") as f:
+        for k in itertools.count():
+            block = f.read(part_bytes)
+            if not block:
+                break
+            name = "part-%03d.bin" % k
+            with open(os.path.join(out_dir, name), "wb") as out:
+                out.write(block)
+            parts.append({"name": name, "size": len(block), "sha256": hashlib.sha256(block).hexdigest()})
+    return {"sha256": sha256_file(path), "size": os.path.getsize(path), "parts": parts}
+
+
+def join_parts(manifest, part_dir, dest):
+    whole = hashlib.sha256()
+    with open(dest, "wb") as out:
+        for p in manifest["parts"]:
+            src = os.path.join(part_dir, p["name"])
+            with open(src, "rb") as f:
+                block = f.read()
+            if len(block) != p["size"] or hashlib.sha256(block).hexdigest() != p["sha256"]:
+                raise RuntimeError("deps bundle part %s does not match its manifest" % p["name"])
+            whole.update(block)
+            out.write(block)
+    if whole.hexdigest() != manifest["sha256"]:
+        raise RuntimeError("deps bundle does not match its manifest sha256")
+    return dest
+
+
+def install_bundle(manifest_path, root, work):
+    with open(manifest_path) as f:
+        manifest = json.load(f)
+    local = join_parts(manifest, os.path.dirname(manifest_path), os.path.join(work, "deps.tgz"))
+    with tarfile.open(local) as tf:
+        tf.extractall(root)
+    os.remove(local)
+    env = dict(os.environ, PATH=os.path.join(root, NODE_DIR, "bin") + os.pathsep + os.environ.get("PATH", ""))
+    if os.path.isdir(os.path.join(root, BROWSERS_DIR)):
+        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(root, BROWSERS_DIR)
+    return env
 
 
 def parse_shard(text):
@@ -133,15 +201,15 @@ def collect(root, suite, files_globs=""):
     return select_paths(found, suite, files_globs)
 
 
-def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
+def preflight(suite, shard, paths, files_globs="", bundled=False):  # paths None: static refusals only
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
     message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
-    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
+    refusal = node_refusal(suite, which=lambda name: name, bundled=bundled)  # the submitter cannot see the image: only the static refusals apply
     if refusal:
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths)
+    refusal = deps_refusal(suite, paths, bundled)
     if refusal:
         raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
@@ -238,7 +306,7 @@ def init_git(root):
     return True
 
 
-def main(sha, suite, shard, files_globs, snapshot):
+def main(sha, suite, shard, files_globs, snapshot, deps=""):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -249,12 +317,15 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
+    node_env = install_bundle(deps, root, work) if deps else None
+    if node_env:
+        print("deps bundle %s installed" % deps)
+    refusal = node_refusal(suite, (lambda name: shutil.which(name, path=node_env["PATH"])) if node_env else shutil.which, bool(node_env))
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     backend = os.path.join(root, "app", "backend")
     seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
-    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
+    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen], bool(node_env))
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
@@ -290,9 +361,13 @@ def main(sha, suite, shard, files_globs, snapshot):
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
             detail = "pytest died on signal rc=%d" % code
     else:
-        cwd = os.path.join(root, "app")
-        rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        sub, pre, cmd = NODE_CMD[use]
+        cwd = os.path.join(root, sub)
+        env = test_host_env(node_env or dict(os.environ))
+        code, out = run(list(pre), cwd, env) if pre else (0, "")
+        if code:
+            raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
+        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
@@ -309,8 +384,8 @@ def main(sha, suite, shard, files_globs, snapshot):
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
-    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821
