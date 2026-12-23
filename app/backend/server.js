@@ -2172,7 +2172,7 @@ app.get('/api/dbc/info', (req, res) => {
       return res.status(404).json({ error: 'Bundled notebook file not found.' });
     }
 
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
+    const isIpynb = require('./lib/agentPublish').notebookFormat(BUNDLED_NOTEBOOK_PATH) === 'JUPYTER';
 
     if (isIpynb) {
       // JUPYTER notebook — parse ipynb JSON

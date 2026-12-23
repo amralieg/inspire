@@ -26,6 +26,13 @@ function agentFilePath(dir, f) {
   return f.endsWith('.ipynb') && !fs.existsSync(p) && fs.existsSync(bare) ? bare : p;
 }
 
+function notebookFormat(p) {
+  const fd = fs.openSync(p, 'r');
+  const head = Buffer.alloc(2);
+  try { fs.readSync(fd, head, 0, 2, 0); } finally { fs.closeSync(fd); }
+  return head.toString('latin1') === 'PK' ? 'DBC' : 'JUPYTER';
+}
+
 function readAgent(dir = APP_DIR) {
   const files = {};
   for (const f of AGENT_FILES) files[f] = fs.readFileSync(agentFilePath(dir, f));
@@ -72,4 +79,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { agentFilePath, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { agentFilePath, notebookFormat, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
