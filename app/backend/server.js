@@ -2801,6 +2801,7 @@ async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: 
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
+  if (known === undefined) isManager(req).catch(() => {});
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
@@ -2875,6 +2876,7 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   if (!sessions.length) return sessions;
   const ids = [...new Set(sessions.map((s) => String(s.session_id)).filter((id) => /^\d+$/.test(id)))];
   if (!ids.length) return [];
+  isManager(req).catch(() => {});
   const [scopeRows, launchers] = await Promise.all([
     executeSql(req.dbHost, await appOwnToken(), warehouseId,
       `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects),
@@ -3648,10 +3650,12 @@ async function baselinesOf(req, warehouse_id, specRows) {
 // With a session_id it answers that run; without one it answers every run (runs by session id) and the total over them.
 // `read` holds rows already read for this run ({useCases, specRows, ledgerRows}); without it the run reads its own.
 async function estimatesOfSession(req, warehouse_id, parsedDb, sid, read = null) {
-  const useCases = read ? read.useCases : await readValueRows(req, warehouse_id, VE.useCasesSql(qualifiedInspireTable(parsedDb, '__inspire_usecases'), sid));
-  const specRows = read ? read.specRows : await readValueRows(req, warehouse_id, VE.latestSpecsSql(implementTableName(parsedDb.catalog, parsedDb.schema), sid));
+  const [useCases, specRows, ledgerRows] = read ? [read.useCases, read.specRows, read.ledgerRows] : await Promise.all([
+    readValueRows(req, warehouse_id, VE.useCasesSql(qualifiedInspireTable(parsedDb, '__inspire_usecases'), sid)),
+    readValueRows(req, warehouse_id, VE.latestSpecsSql(implementTableName(parsedDb.catalog, parsedDb.schema), sid)),
+    readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), sid))]);
   const specs = new Map(specRows.map((row) => [String(row.use_case_id), VE.parseSpec(row.spec)]));
-  const measured = valueOfSession(read ? read.ledgerRows : await readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), sid))).use_cases;
+  const measured = valueOfSession(ledgerRows).use_cases;
   const baselines = read && read.baselines ? read.baselines : await baselinesOf(req, warehouse_id, specRows);
   const baselineOf = async (resultTable, useCaseId) => {
     const row = baselines.get(`${plainTable(resultTable)}|${useCaseId}`);
@@ -3670,11 +3674,12 @@ app.get('/api/inspire/value/estimates', requireToken, async (req, res) => {
     if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
     if (session_id === undefined || session_id === '') {
       // The same runs the Start list shows: the latest SESSION_LIST_CAP, newest first.
+      const values = runValuesOf(req, warehouse_id, parsedDb);
+      values.catch(() => {});
       const { rows, truncated, first_run } = await visibleSessionList(req, warehouse_id, parsedDb);
       const sids = rows.slice(0, SESSION_LIST_CAP).map((row) => String(row.session_id)).filter((sid) => !invalidSessionId(sid));
-      const answers = await Promise.all(sids.map((sid) => estimatesOfSession(req, warehouse_id, parsedDb, sid)));
+      const [answers, { all, byRun }] = await Promise.all([Promise.all(sids.map((sid) => estimatesOfSession(req, warehouse_id, parsedDb, sid))), values]);
       const runs = Object.fromEntries(sids.map((sid, i) => [sid, answers[i]]));
-      const { all, byRun } = await runValuesOf(req, warehouse_id, parsedDb);
       return res.json({ runs, totals: VE.mergeTotals(answers.map((answer) => answer.totals)), run_value: all, run_values: byRun, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
@@ -3755,10 +3760,10 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const counted = valid.filter((row) => !(row.business_rank > 1)).map((row) => String(row.session_id));
   // G17: the Start list shows every run, so the runs past the cap carry their run value too (more_runs), and the run cards add up to `all`.
   const sids = [...new Set(valid.map((row) => String(row.session_id)))];
-  const read = sids.length ? await valueRowsOf(req, warehouse_id, parsedDb, sids) : null;
   // K16-01: the Table Scope of every run in one read and one basis memo, so the measured values of N runs do not send N+ statements.
-  const scopeTexts = new Map();
-  if (sids.length) for (const row of await readValueRows(req, warehouse_id, `SELECT session_id, table_scope FROM ${qualifiedInspireTable(parsedDb, '__inspire_session')} WHERE session_id IN (${sids.join(', ')})`)) scopeTexts.set(String(row.session_id), row.table_scope);
+  const [read, scopeRows] = sids.length ? await Promise.all([valueRowsOf(req, warehouse_id, parsedDb, sids),
+    readValueRows(req, warehouse_id, `SELECT session_id, table_scope FROM ${qualifiedInspireTable(parsedDb, '__inspire_session')} WHERE session_id IN (${sids.join(', ')})`)]) : [null, []];
+  const scopeTexts = new Map(scopeRows.map((row) => [String(row.session_id), row.table_scope]));
   const basisOf = new Map();
   const baselines = read ? await baselinesOf(req, warehouse_id, read.specRows) : new Map();
   const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, { ...splitBySession(read, sid), scopeTexts, basisOf, baselines })));

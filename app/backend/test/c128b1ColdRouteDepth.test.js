@@ -81,3 +81,23 @@ test('sessions: the App ACL is read once beside the session list, and the listed
   assert.equal(reads(trace, /permissions\/apps/), 1, detail);
   assert.ok(trace.depth() <= 4 && trace.calls() <= 15, `rounds ${trace.depth()}, calls ${trace.calls()}\n${detail}`);
 });
+
+test('h1389o: the value page and the use case lists wait in at most 4 rounds with the same calls (estimates 12, totals 6, portfolio and use cases 5 rounds before)', async () => {
+  const routes = [[`/api/inspire/value/estimates?${Q}`, 25], [`/api/inspire/value/totals?${Q}`, 12], [`/api/inspire/portfolio?${Q}`, 9],
+    [`/api/inspire/usecases?${Q}&all_sessions=1&limit=400`, 7], [`/api/inspire/usecases?${Q}&session_id=6001`, 8], [`/api/inspire/value/estimates?${Q}&session_id=6001`, 10],
+    [`/api/inspire/value?${Q}&session_id=6001`, 6], [`/api/inspire/run-figures?${Q}&session_id=6001`, 7]];
+  for (const [path, calls] of routes) {
+    const { got, trace } = await traced(path);
+    assert.equal(got.status, 200, `${path}\n${got.text}`);
+    const detail = trace.log.map((e) => `${e.depth} ${e.label}`).join('\n');
+    assert.ok(trace.depth() <= 4 && trace.calls() <= calls, `${path}: rounds ${trace.depth()}, calls ${trace.calls()}\n${detail}`);
+  }
+});
+
+test('h1389o: a request that already names the pinned database and warehouse reads the session scope without waiting on the App ACL', async () => {
+  const { trace } = await traced(`/api/inspire/usecases?${Q}&session_id=6001`);
+  const scope = trace.log.find((e) => /catalogs, schemas_str, tables_str/.test(e.label));
+  const acl = trace.log.find((e) => /permissions\/apps/.test(e.label));
+  assert.equal(scope.depth, 1, trace.log.map((e) => `${e.depth} ${e.label}`).join('\n'));
+  assert.ok(!acl || acl.depth >= scope.depth, 'the ACL is read beside, not before, the scope');
+});
