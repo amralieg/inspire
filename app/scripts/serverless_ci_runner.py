@@ -318,9 +318,17 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def move_bundle_out(env, root, work):
+    """The repo root holds only the repo: node and the browsers live beside it, and the env paths follow them."""
+    for name in (NODE_DIR, BROWSERS_DIR):
+        if os.path.isdir(os.path.join(root, name)):
+            shutil.move(os.path.join(root, name), os.path.join(work, name))
+    return {k: v.replace(os.path.join(root, NODE_DIR), os.path.join(work, NODE_DIR)).replace(os.path.join(root, BROWSERS_DIR), os.path.join(work, BROWSERS_DIR)) for k, v in env.items()}
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
-    for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", "snapshot"]):
         code, out = run(cmd, root)
         if code:
             print("git setup failed: " + out[-500:])
@@ -340,7 +348,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     deps = pick_deps(deps) if deps else ""
-    node_env = install_bundle(deps, root, work) if deps else None
+    node_env = move_bundle_out(install_bundle(deps, root, work), root, work) if deps else None
     if node_env:
         print("deps bundle %s installed" % deps)
         print(require_node(node_env))
