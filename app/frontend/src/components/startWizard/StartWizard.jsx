@@ -147,9 +147,6 @@ function CheckLines({ lines }) {
   return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
 }
 
-// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
-const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
-const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
 
 // REQ-793: each schema's count is asked once (shared by every tick) and at most 6 at a time: 100 ticked schemas sent about 5,000 unbounded calls before.
 const COUNT_LIMIT = createLimiter(6);
@@ -358,7 +355,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
   const stillChecking = checked.pending.length ? `Still checking ${checked.pending.join(', ')}. Next and Start stay off until the check completes.` : '';
-  const dataChecks = [...(stillChecking ? [stillChecking] : []), ...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const dataChecks = [...(stillChecking ? [stillChecking] : []), ...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines];
   const late = ['tree', 'links', 'filters', 'domains', 'review'].includes(step.id) ? checked.unreadable.filter((t) => !(draft.leftOut || []).includes(t)) : []; // REQ-AUD-04
   const body = (() => {
     switch (step.id) {
