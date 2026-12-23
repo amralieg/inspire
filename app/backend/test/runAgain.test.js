@@ -191,3 +191,32 @@ test('Run again keeps the business profile of the source session on the new sess
   assert.equal(again.status, 200, again.text.slice(0, 300));
   assert.ok(S.state.profileLinks.some((l) => l.session_id === '7200' && l.profile_id === PROFILE), JSON.stringify(S.state.profileLinks));
 });
+
+const cancelledDemo = () => {
+  const gen = { task_key: 'generate_demo_data', run_id: 901, notebook_task: { notebook_path: '/g', base_parameters: {} } };
+  const templated = { ...PARAMS, '00_business_name': '{{tasks.generate_demo_data.values.display_name}}', '01_uc_metadata': '{{tasks.generate_demo_data.values.uc_metadata}}' };
+  const disc = { task_key: 'inspire_discovery', run_id: 902, notebook_task: { notebook_path: '/Workspace/x', base_parameters: templated } };
+  return { life_cycle_state: 'TERMINATED', result_state: 'CANCELED', tasks: [gen, disc] };
+};
+
+test('Run again on a cancelled demo run resolves the template settings from the demo task output (REQ-1592)', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.runStates[runId] = cancelledDemo();
+  S.state.runOutputs = { 901: { notebook_output: { result: JSON.stringify({ display_name: 'Sample Co', uc_metadata: 'main.b.c' }) } } };
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  assert.equal(creates().length, before + 1);
+  const sent = S.state.createdJob.tasks[0].notebook_task.base_parameters;
+  assert.equal(sent['00_business_name'], 'Sample Co');
+  assert.equal(sent['01_uc_metadata'], 'main.b.c');
+});
+
+test('Run again on a cancelled demo run whose value cannot be read still gives the 409 and starts no job (must-keep)', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.runStates[runId] = cancelledDemo();
+  S.state.runOutputs = { 901: { notebook_output: { result: JSON.stringify({ display_name: 'Sample Co' }) } } };
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 409, again.text.slice(0, 300));
+  assert.match(again.data.error, /never resolved/);
+  assert.equal(creates().length, before);
+});

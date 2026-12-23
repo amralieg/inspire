@@ -53,7 +53,31 @@ function inspireTaskOf(run) {
 
 const sourceSessionOf = (run) => str(inspireTaskOf(run)?.notebook_task?.base_parameters?.['14_session_id']);
 
-function runAgainOf(run, runId, sessionId) {
+const TASK_VALUE = /\{\{\s*tasks\.([^.}\s]+)\.values\.([^}\s]+)\s*\}\}/g;
+
+function templateParamsOf(run) {
+  const task = inspireTaskOf(run);
+  const base = task?.notebook_task?.base_parameters;
+  const resolved = task?.resolved_values?.notebook_task?.base_parameters;
+  const params = base && typeof base === 'object' && !Array.isArray(base) ? { ...base, ...(resolved && typeof resolved === 'object' ? resolved : {}) } : {};
+  return Object.values(params).map(String).filter((v) => TEMPLATE.test(v));
+}
+
+function referencedTasksOf(run) {
+  const keys = new Set();
+  for (const v of templateParamsOf(run)) for (const m of v.matchAll(TASK_VALUE)) keys.add(m[1]);
+  return [...keys];
+}
+
+function fillTemplates(params, taskValues) {
+  const out = {};
+  for (const [k, v] of Object.entries(params)) {
+    out[k] = typeof v === 'string' ? v.replace(TASK_VALUE, (whole, t, key) => (taskValues?.[t] && Object.hasOwn(taskValues[t], key) ? str(taskValues[t][key]) : whole)) : v;
+  }
+  return out;
+}
+
+function runAgainOf(run, runId, sessionId, taskValues) {
   const label = `Run ${str(runId)}`;
   const life = str(run?.state?.life_cycle_state);
   if (!RUN_ENDED.includes(life)) return { problem: `${label} has not ended yet, so it cannot run again; wait for it to end or cancel it` };
@@ -62,10 +86,11 @@ function runAgainOf(run, runId, sessionId) {
   if (!task) return { problem: `${label} names no notebook, so go/inspire cannot tell what to run again; start a new run from Start instead` };
   const base = task.notebook_task.base_parameters;
   const resolved = task.resolved_values?.notebook_task?.base_parameters;
-  const params = base && typeof base === 'object' && !Array.isArray(base) ? { ...base, ...(resolved && typeof resolved === 'object' ? resolved : {}) } : {};
+  const merged = base && typeof base === 'object' && !Array.isArray(base) ? { ...base, ...(resolved && typeof resolved === 'object' ? resolved : {}) } : {};
+  const params = taskValues ? fillTemplates(merged, taskValues) : merged;
   if (Object.values(params).some((v) => TEMPLATE.test(String(v)))) return { problem: `${label} holds settings that Databricks never resolved, so go/inspire cannot run it again; start a new run from Start instead` };
   if (!str(params['00_business_name'])) return { problem: `${label} has no business name in its settings, so go/inspire cannot run it again; start a new run from Start instead` };
   return { params: { ...params, '14_session_id': str(sessionId) }, notebook_path: str(task.notebook_task.notebook_path), cluster_id: str(task.existing_cluster_id) };
 }
 
-module.exports = { LAUNCH_OPERATIONS, IMPLEMENT_ONLY_PARAMS, ownLaunch, launchParamsProblem, sessionLaunchProblem, runAgainOf, sourceSessionOf };
+module.exports = { LAUNCH_OPERATIONS, IMPLEMENT_ONLY_PARAMS, ownLaunch, launchParamsProblem, sessionLaunchProblem, runAgainOf, referencedTasksOf, sourceSessionOf };

@@ -2486,6 +2486,21 @@ async function refuseRunAgain(req, res, response) {
   return PM_ERROR.sendFailure(res, 403, message, { permissions: [permission] });
 }
 
+async function taskValuesOfRun(req, run) {
+  const values = {};
+  for (const taskKey of LC.referencedTasksOf(run)) {
+    const taskRun = (run.tasks || []).find((t) => t && t.task_key === taskKey);
+    if (!taskRun || !taskRun.run_id) continue;
+    try {
+      const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(taskRun.run_id)}`);
+      if (!response.ok) continue;
+      const result = JSON.parse(String(((await response.json()).notebook_output || {}).result || ''));
+      if (result && typeof result === 'object' && !Array.isArray(result)) values[taskKey] = result;
+    } catch (_) { }
+  }
+  return values;
+}
+
 // REQ-418: the old run is read as the App's service principal, the same identity every launch uses, so the run is read and run again the same way for everyone.
 app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   const sessionId = String((req.body || {}).session_id || '').trim();
@@ -2494,7 +2509,7 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
     const run = parseExactJson(await response.text());
-    const again = LC.runAgainOf(run, req.params.runId, sessionId);
+    const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run));
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
     const names = profileTableNames();
