@@ -13143,7 +13143,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c2f7866925a0a7dbe4c9d32601dfa6c30d5861d350e63c27439128ce0a17b50b", "size": 2044620}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "91acbfd728f895247ef489c21e0207a127435c9fb549c133ec5e6114695c07dd", "size": 299555}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "85733d924e02bf409a5e100c4ba4283f1457edd9eb747f76716a5cbf6b35067b", "size": 2044616}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "91acbfd728f895247ef489c21e0207a127435c9fb549c133ec5e6114695c07dd", "size": 299555}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -20145,7 +20145,7 @@ def implement_retable_cells(exported: str, swaps, owned_titles) -> tuple:
     notebook = json.loads(exported)
     code = []
     for cell in notebook.get("cells") or []:
-        if cell.get("cell_type") != "code" or implement_cell_title(cell) in owned_titles:
+        if not isinstance(cell, dict) or cell.get("cell_type") != "code" or implement_cell_title(cell) in owned_titles:
             continue
         text = implement_cell_text(cell)
         for swap in swaps:
@@ -65818,7 +65818,7 @@ class JobLauncher:
             return []
         told = []
         for index, cell in enumerate(notebook["cells"], 1):
-            if cell.get("cell_type") != "code" or implement_cell_title(cell) in self._IMPLEMENT_INSPIRE_CELLS:
+            if not isinstance(cell, dict) or cell.get("cell_type") != "code" or implement_cell_title(cell) in self._IMPLEMENT_INSPIRE_CELLS:
                 continue
             fixed, dropped = implement_drop_scope_filters(implement_cell_text(cell), row_scope, row_columns)
             if not dropped:
@@ -65844,7 +65844,7 @@ class JobLauncher:
             self.logger.warning(f"[IMPLEMENT-CELLS] {path} could not be read {purpose}: {redact_error(error)}")
             return None
         return [(f"cell {index}", implement_cell_text(cell)) for index, cell in enumerate(notebook.get("cells") or [], 1)
-                if cell.get("cell_type") == "code" and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
+                if isinstance(cell, dict) and cell.get("cell_type") == "code" and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
 
     def _implement_grouping(self, use_case: dict, spec: dict, key: tuple, cache: dict) -> dict:
         uc_id = str(key[1])
@@ -67470,7 +67470,7 @@ class JobLauncher:
 
     def _implement_cell_texts(self, exported: str) -> list:
         notebook = json.loads(exported)
-        return [implement_cell_text(cell) for cell in notebook.get("cells") or [] if cell.get("cell_type") == "code"
+        return [implement_cell_text(cell) for cell in notebook.get("cells") or [] if isinstance(cell, dict) and cell.get("cell_type") == "code"
                 and implement_cell_title(cell) not in self._IMPLEMENT_INSPIRE_CELLS]
 
     def _implement_notebook_before_text(self, uc_id: str, exported):

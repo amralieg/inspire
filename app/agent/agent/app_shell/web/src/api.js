@@ -141,7 +141,7 @@ export const actRecords = async (body) => {
   const { rows, ...rest } = body;
   const sent = { request_id: requestId(), ...rest };
   // REQ-257: asking for the written rows rides a header, so the act body keeps the contract shape.
-  const extra = rows === true ? { [ROWS_HEADER]: '1' } : null;
+  const extra = rows !== false ? { [ROWS_HEADER]: '1' } : null;
   if (VALUE_NAMED_ACTIONS.includes(sent.action)) delete sent.action;
   try {
     return await json('POST', 'records/act', sent, extra);
