@@ -1,0 +1,5 @@
+ROOT CAUSE: psycopg aborts (SIGABRT in libpq load, py3.12.3 aarch64 serverless) on my-gcp; runner's drop_mentioning only dropped files importing psycopg directly, so req528_auto_storage_test (via v146_lakebase_build_test -> v145_lakebase_test -> psycopg) was collected and killed the shard
+REPO (fix) with PLATFORM trigger (psycopg import abort on the my-gcp image; no minimal import job run, not proven in isolation)
+SHA cc86fd83ec08675776de8d0cf7a2a50e3d9f48ac on lane/c154-gcp (remote verified)
+proof run-id on my-gcp: 735058150578246 (shard 1/4 traceback, failing before fix); 689195180056489 (shard 2/4, same). NOT yet re-run after the fix on my-gcp. Fail-first test checked by direct call only (pytest is not installed on this box).
+GCP-RERUN 1/4 645057220549477 FAILED | nocounts | no
