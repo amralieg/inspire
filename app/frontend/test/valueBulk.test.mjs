@@ -213,3 +213,9 @@ test('REQ-472: a bulk save is marked auto, so a later stale or review-less read 
   assert.equal(puts[0].origin, 'auto');
   assert.deepEqual(autoOf(ucs(['A']), { A: { yearly: { total: { amount: 25700 } }, answers: puts[0] } }), ['A'], 'its review has no model: it is reviewed again');
 });
+
+test('REQ-449: a saved value with no origin mark is never re-queued, a discover value is (the value dialog open or close sends no PUT)', () => {
+  const row = (answers) => ({ yearly: { total: { unit: 'USD', amount: 200000 }, stale: true }, answers: { shape: 2, ...answers } });
+  assert.equal(needsAutoValue(row({ plan: { review: { approved: true, model: 'm' } } })), false);
+  assert.equal(needsAutoValue(row({ origin: 'discover', plan: { review: { approved: true, model: 'm' } } })), true);
+});
