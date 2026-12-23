@@ -1,0 +1,128 @@
+REQ-1283	CODE-OK	app/backend/test/req1283LakebaseNonAdmin.test.js	none	clean 3/3 pass; planted refusal in implementRoutes.js lakebase route: 2 fail
+REQ-1228	CODE-OK	app/agent/tests/unit/v141_app_shell_http_test.py	none	clean 6/6 pass; planted /api/app 500 in shell_core.py: 1 fail
+REQ-1568	BLOCKED	-	none	builders cannot start serverless jobs; node bundles exceed 50MiB import cap (Opus C148 BLOCKED-OK)
+REQ-1217	NEEDS-WALK	-	none	timed walk on rc.11 of runplans/launch, run/check, domains/propose under 3000 ms, both viewports
+HANDOVER	REQ-1572,REQ-1164	3a6ee13d0	none	1572: fix only on train ae4f511, not on dev. 1164: v180_source_access 13/13 clean, planted-regression run not done. Push denied
+REQ-1164	NEEDS-WALK	app/agent/tests/unit/v180_source_access_test.py	none	13/13 pass clean but planting empty tables_unreadable at inspire_lib.py:8870 still passes 13/13: test does not guard it (needs a guard or walk: revoke before Start, both viewports)
+REQ-1572	BLOCKED	-	none	fix only on train ae4f511 not dev; push to amralieg/inspire denied for this worker identity (amr-ali_data), cannot claim or push
+REQ-1572	CODE-OK	train ae4f511 mvpUncalculated.ui 5/5	none	fix on train/rc12-r2 (Opus FIX-OK), not yet on dev; coordinator merge carries it
+REQ-1164	CODE-OK	app/agent/tests/unit/v180_source_access_test.py	none	clean 13/13; planted tables_unreadable=[] in notebook line 9194: 1 fail (earlier plant hit lib, test loads notebook). Walk still owed
+REQ-1153	NEEDS-WALK	-	none	Build wizard both viewports, MVP for REQ-054/062
+REQ-1155	NEEDS-WALK	-	none	after MVP App up and /api/app 200, walk REQ-008/057/058/064/069
+REQ-1158	NEEDS-WALK	-	none	W03-W09 at 1280x800
+REQ-1160	NEEDS-WALK	-	none	alerts list + __inspire_step Alert, R05/R01/R02
+REQ-1161	NEEDS-WALK	-	none	data_access.tables_unreadable names customers, walk593a both viewports
+REQ-1162	NEEDS-WALK	-	none	R37 done both viewports; close on ledger evidence; caveat row below fold
+REQ-1165	NEEDS-WALK	-	none	install new scratch App, wizard skipped, MVP, R01/R02 both viewports
+REQ-1166	CODE-OK	-	none	already on dev c7841cd1b per ledger; REQ-004 walk both viewports owed
+REQ-1167	CODE-OK	-	none	already on dev c7841cd1b per ledger; REQ-095/096 walk owed
+REQ-1172	CODE-OK	-	none	backend/test/genieCodeCheck.test.js on train ae4f511 pre 12/14 post 14/14 (ledger); merge via train
+REQ-1173	NEEDS-WALK	-	none	MVP started, R01/R02 both viewports
+REQ-1174	NEEDS-WALK	-	none	code done per ledger; CI + walk of stays-closed flag owed
+REQ-1176	NEEDS-WALK	-	none	code done per ledger (1909->1887 words); rebase check, CI and walk owed
+REQ-1178	CODE-OK	-	none	already on dev; buildValueEstimate.ui + valueEstimateRule on CI and both-viewport walk owed
+REQ-1183	NEEDS-WALK	-	none	REQ-078 rows on installed App both viewports
+REQ-1187	CODE-OK	-	none	C74-INSTSETUP-DECIDED resolved on dev by c9f1706a9; test inspireSetup.test.js; issue can close
+REQ-1188	NEEDS-WALK	-	none	REQ-072 layout rows both viewports on installed App
+REQ-1191	CODE-OK	-	none	process rule, no product code; nothing to fix
+REQ-1193	CODE-OK	-	none	duplicate of REQ-1187: resolved by c9f1706a9 on dev, inspireSetup.test.js
+REQ-1194	NEEDS-WALK	-	none	REQ-078 value estimates/totals, four screens both viewports
+REQ-1195	SKIP	-	none	claimed by another lane
+REQ-1196	SKIP	-	none	claimed by another lane
+REQ-1203	SKIP	-	none	claimed by another lane
+REQ-1204	SKIP	-	none	claimed by another lane
+REQ-1206	SKIP	-	none	claimed by another lane
+REQ-1207	SKIP	-	none	claimed by another lane
+REQ-1211	SKIP	-	none	claimed by another lane
+REQ-1214	SKIP	-	none	claimed by another lane
+REQ-1215	SKIP	-	none	claimed by another lane
+REQ-1216	SKIP	-	none	claimed by another lane
+REQ-1224	SKIP	-	none	claimed by another lane
+REQ-1226	SKIP	-	none	claimed by another lane
+REQ-080	PLANT-OK	v197_app_ten_million_rows_test.py	none	plant: runs_compare_sql floor min(ran)->0 in shell_sql.py: fail 1/69; pass 69/69 after revert; c47pin_req080 2/2
+REQ-232	PLANT-OK	web/test/money.test.mjs	none	plant: Money.jsx SaveButton disabled={false}: fail 2/14; pass 14/14 after revert and rebuild
+REQ-261	PLANT-OK	implementScopeRows+buildDiagnostics tests	none	plant: analysisMinimumRows own+1 and cloudOf always unknown: fail 5/31; pass 31/31 after revert
+REQ-369	PLANT-OK	frontend test/ui/req369ReadLeftOut.test.mjs	none	plant: tableScope.js columns slice(0,1): fail 1/2; pass 2/2 after revert
+REQ-532	PLANT-OK	web/test/story.test.mjs	none	plant: freshness.js gain phrase 'that could save': fail 1/9; pass 9/9 after revert
+REQ-1457	PLANT-OK	v140_implement_test.py::test_halert2	none	earlier plant by b03 in loader notebook: 1 failed; not re-run
+REQ-1197	NEEDS-WALK	-	none	no test exists (Opus REJECT); walk REQ-004 measure editor 8 wizard steps, REQ-022 after MVP build
+REQ-1260	NEEDS-WALK	-	none	no test; timed preflight under 3000 ms both viewports
+REQ-1389	NEEDS-WALK	-	none	no test; cold-load server profiling on live App
+REQ-452	PROCESS	-	none	refine banner feature removed by REQ-523 (valueDialogUx header); nothing owed; ledger row DONE
+REQ-595e	CODE-OK	app/backend/test/buildDiagnostics.test.js	none	report detail on dev; plant cloudOf=unknown fails (with REQ-261 run 5/31)
+REQ-0830	PROCESS	-	none	build freeze status note, no product owed
+REQ-0838	PROCESS	-	none	question awaiting an answer from Amr; no code
+REQ-0842	PROCESS	-	none	merge-queue status note, no product owed
+REQ-0845	PROCESS	-	none	coordinator watcher status (dev SHA check), no product owed
+REQ-0846	PROCESS	-	none	coordinator watcher status (dev SHA check), no product owed
+REQ-0848	PROCESS	-	none	coordinator dev-commit status, no product owed
+REQ-0849	PROCESS	-	none	walk install failed on old dev 0cf32b90e; re-walk owed after merge; no code
+REQ-0866	PROCESS	-	none	coordinator walk-lane status list, no product owed
+REQ-0867	PROCESS	-	none	same as REQ-0864 status note
+REQ-0868	PROCESS	-	none	brief scope note (C65-CLS5K fix only)
+REQ-0869	PROCESS	-	none	compare run status
+REQ-0870	PROCESS	-	none	live runs awaiting coordinator read
+REQ-0872	PROCESS	-	none	walk harness widget-name bug; install half green; no product owed
+REQ-0873	PROCESS	-	none	handover status note C69 to C70
+REQ-0875	NEEDS-WALK	-	none	2d28ddd25 is on dev; walk S09/S12 latency on an installed build
+REQ-0876	PROCESS	-	none	session-close bookkeeping
+REQ-1231	PROCESS	-	none	walk harness cannot sign in to the workspace UI; product only links out
+REQ-1241	NEEDS-WALK	-	none	fix commit 31b6fa11e is a result doc only; walk demo replay Review under 60 s at both viewports
+REQ-1244	NEEDS-WALK	-	none	wizard B01-B05 walked on another build; walk V01/V02 on current dev both viewports
+REQ-1245	PROCESS	-	none	Governor 06 directive (idle builders, refill), no product owed
+REQ-1250	PROCESS	-	none	C83 take-list directive, no product owed
+REQ-1262	BLOCKED	-	none	ISSUE: deployment wait not ported because a decided test asserts the literal; needs Opus-approved test change
+REQ-1264	PROCESS	-	none	Governor 07 beat/merge directive
+REQ-1265	PROCESS	-	none	builder WAITING reports, follow-up walks owed
+REQ-1290	PROCESS	-	none	builder WAITING MVP run; walk and cleanup deletes owed
+REQ-1295	PROCESS	-	none	walk done; cleanup deletes denied: ASK delete scratch App
+REQ-1298	PROCESS	-	none	walk189n WAITING status
+REQ-1302	PROCESS	-	none	merge7 done d3793e647 report
+REQ-1305	PROCESS	-	none	walk189o WAITING status
+REQ-1308	PROCESS	-	none	walkhighB WAITING status
+REQ-1309	PROCESS	-	none	walk593b relay: REQ-1152/1122 PASS, install pending
+REQ-441	PROCESS	-	none	row is DONE with live walk PASS; nothing owed
+REQ-466	NEEDS-WALK	-	none	Excel pick-drop columns: download the workbook on an installed build and check the dropped columns
+REQ-0915	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-0916	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-0917	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1058	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1059	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1065	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1255	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1256	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1258	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1259	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1261	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1270	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1274	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1584	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1280	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1282	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1288	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1292	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1318	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1326	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1340	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1341	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1342	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1346	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1366	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1377	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1463	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1187	PLANT-OK	app/installer/test/test_redact.py	none	plant inspire_installer.py `if ctx is None`->`if False`: fails 1/10, then 10/10 (covers REQ-1193)
+REQ-1193	PLANT-OK	app/installer/test/test_redact.py	none	same plant as REQ-1187: fails 1/10, then 10/10
+REQ-595e	PLANT-OK	app/backend/test/buildDiagnostics.test.js	none	cloudOf plant fails; recorded with REQ-261 run 5/31
+REQ-1295	ASK	-	noneASK delete scratch App (destructive; not done)
+REQ-1166	PLANT-OK	app/frontend/test/ui/req004MoneyFieldsVisible.ui.test.mjs	none	plant MoneyRuleEditor.jsx:226 style border:0: fail 1/1, then 1/1 (REQ-004)
+REQ-1167	PLANT-OK	app/frontend/test/ui/valueRunKinds.ui.test.mjs;c32AllRunsValueOnce.ui.test.mjs	none	plant RunMetrics.jsx:41 label -> "-": fail 1/3 then 3/3 (REQ-096); plant ValueTotalsPanel.jsx:167 panel attrs removed: fail 3/3 then 3/3 (REQ-095)
+REQ-1178	PLANT-OK	app/frontend/test/ui/valueEstimateRule.test.mjs	none	plant ValueEstimateLine.jsx Estimated->Est: fail 2/15 then 15/15 (REQ-078)
+REQ-1172	NEEDS-WALK	-	none	fix on train ae4f511 only, not on dev; cannot plant on dev (ledger: genieCodeCheck 12/14 -> 14/14)
+REQ-1233	PLANT-OK	app/agent/tests/unit/v222_genie_answer_shape_test.py	none	plant shell_agent.py:52-53 LEAD_SENTENCES/ANSWER_BULLETS=9: fail 3/49 then 49/49
+REQ-1285	PLANT-NOFAIL	app/frontend/test/ui/d1Req587Shell.ui.test.mjs	none	plant StartWizard.jsx:140 raisePermissions off: 19/19 pass; test has no 403 case, and fails 1/19 on clean dev. Needs fail-first 403 test (not written)
+REQ-330	PROCESS	-	none	fix merged dev e885ca4e7 per ledger; not planted this round (queue cap)
+REQ-070	PROCESS	-	none	stale decided-test values updated on dev 3500b5d58 per ledger (D-C102-4); suite status needs CI, not planted
+REQ-109	NEEDS-WALK	-	none	Opus C148 rejected PROVEN lines: RC5-DIS-09 shows 'Value cannot be measured'; walk samples.* copy before Start
+REQ-1123	NEEDS-WALK	-	none	Opus C148 REJECT: tag width fix 2819149d4b0 needs walk593g (revoke before start)
+REQ-1223	NEEDS-WALK	-	none	FIX-OK 1cbf5bd0e, req1223 probe test exists; live walk owed
+QUEUE-EMPTY
