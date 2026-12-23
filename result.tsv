@@ -7,3 +7,9 @@ REQ-040	CODE-OK	waitingForAccess.test.mjs+waitingView.test.mjs	-	green 4/4 now; 
 REQ-042	CODE-OK	waitingView.test.mjs	-	Check again recovers page (test passes 4/4, fails when title planted wrong); no-Build-button-beside-refusal not asserted; NEEDS-WALK refusal then grant then Check again
 REQ-045	CODE-OK	c47pin_req045_add_column_test.py	-	behaviour test green now (widened select keeps column, blocks nothing); no planted-regression run; NEEDS-WALK add-column vibe on installed build
 REQ-047	CODE-OK	c47pin_req047_remove_section_test.py	-	behaviour test green now (remove page/section resolves); no planted-regression run; row already LIVE-PASS RW3
+REQ-052	NEEDS-WALK	-	-	only test is frontend c47I43Untested (generic); merge/unmerge actions need live click on entity matching
+REQ-057	CODE-OK	c47_i46_reopen.test.mjs	-	reopen tests green 3/3 now; row says root cause unknown, NEEDS-WALK closed record in Everything
+REQ-061	CODE-OK	c47pin_req061_test.py	-	green now (KPI target save); NEEDS-WALK set target and see gap on installed build
+REQ-064	CODE-OK	req064TopBarWorkFilter.test.mjs	-	green now (top bar and Work filter share state); no planted-regression run
+REQ-065	CODE-OK	v261_siblings_test.py	-	green now (use cases dropdown stays fresh after sibling rebuild); no planted-regression run
+REQ-069	CODE-OK	c47pin_req069.test.mjs	-	green 3/3 now; cursor-work port, NEEDS-WALK Work tabs and Settings Views
