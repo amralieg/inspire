@@ -63,6 +63,8 @@ test('REQ-1597: the sample-data start hands the generate task the chat model the
   assert.equal(generate.chat_model, 'app-chat-model');
 });
 
+test.after(() => require('./support/serverApp').stopServer());
+
 async function demoStartAnswer(world, extra = {}) {
   const S = require('./support/serverApp');
   S.reset({ notebookPresent: true, managers: ['boss@example.com'], importOk: true, folders: { '/Shared': { writers: '*' } }, ...world });
