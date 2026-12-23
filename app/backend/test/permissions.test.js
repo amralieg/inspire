@@ -145,3 +145,10 @@ test('A9: a permission for the App principal carries the App name, so the dialog
     if (was[1] === undefined) delete process.env.DATABRICKS_APP_NAME;
   }
 });
+
+test('REQ-1562: a file path or volume path never yields a catalog GRANT', () => {
+  for (const path of ['/Volumes/main/s/v/strategy.pdf', '/Shared/strategy.json', 'dbfs:/x/y.csv']) {
+    assert.deepEqual(readStatementsFor([path], APP), [], path);
+  }
+  assert.equal(PM.readStatementsFor(['/Volumes/main/s/v/strategy.pdf', 'main.s.a'], APP).filter((s) => s.includes('/')).length, 0);
+});
