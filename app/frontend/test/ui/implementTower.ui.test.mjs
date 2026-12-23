@@ -1064,6 +1064,28 @@ test('a rolled back output shows the checklist of the version it rolled back to,
   }
 });
 
+test('a roll back started from an asset drawer closes the drawer and leaves the Build progress panel with a reachable Close (REQ-375)', async () => {
+  const ui = await openTower({ ...STATE, history: HISTORY });
+  const { page, made } = ui;
+  try {
+    await pick(page, 'dashboard');
+    const row = panel(page).getByRole('region', { name: 'Versions' }).locator('[data-version="2"]');
+    await row.getByRole('button', { name: 'Roll back to version 2', exact: true }).click();
+    await row.getByRole('group', { name: 'Confirm the roll back to version 2' }).getByRole('button', { name: 'Roll back', exact: true }).click();
+    await until(() => made.jobs.length === 1, 'the roll back');
+    await page.locator('[data-mvp-progress]').first().waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[data-mvp-panel]').count(), 0, 'the asset drawer closed when the build started');
+    const close = page.locator('[data-mvp-progress]').getByRole('button', { name: 'Close', exact: true });
+    await close.waitFor({ timeout: 5000 });
+    assert.equal(await close.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el === top || el.contains(top); }), true, 'Close of the progress panel is the topmost element, not covered');
+    await close.click();
+    await page.locator('[data-mvp-progress]').waitFor({ state: 'detached' });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('a roll back of a dashboard that no longer exists says Genie builds a new one, and while it runs it shows the build steps, not a roll back', async () => {
   const noChart = { ...V3_ASSETS, [CHART]: undefined };
   const lost = versionRow(3, {
