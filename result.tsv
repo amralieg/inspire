@@ -3,3 +3,6 @@ REQ-1395	FIXED	854ca808d	app/backend/test/sec02_at2_session_routes.test.js, supp
 REQ-1441	NEEDS-WALK	-	-	timed live walk on rc.11: open generated App dashboard, Genie, alert (R03-R06); no test can prove it
 REQ-1573	FIXED	5e27a72b1	app/backend/lib/agentPublish.js, test/req1573NoSuffixNotebook.test.js	publisher accepts suffixless notebook: 2 fail on dev source, 9/9 pass after (dev already routes /api/dbc/info as JUPYTER; second commit reverted)
 REQ-1439	NEEDS-WALK	-	-	live walk: click build, then chip answer in generated App (B01, B01b)
+REQ-1438	NEEDS-WALK	-	-	CI triage record: confirm the latest dev CI run is green; no code change
+REQ-1436	NEEDS-WALK	-	-	live walk: Open MVP data renders after the build ends
+REQ-1569	BLOCKED	app/agent/tests/unit/c33_match_test.py	-	req277(143), req1534, v143 (needs sqlglot, env-only) pass; c33_match phase_1 order test fails 3/3: code runs a MatchTables narrowing call on MATCH_PIECES_PROMPT before BREAKDOWN, test expects BREAKDOWN,PIECES x2. ISSUE: stale decided test, needs Opus-approved expected-value update
