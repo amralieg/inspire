@@ -753,3 +753,44 @@ def test_req1587_node_bundle_matches_the_serverless_machine():
 def test_req1587_frontend_deps_bundle_includes_backend_modules():
     import serverless_ci_runner as r
     assert "app/backend" in r.DEPS_DIRS["frontend"]
+
+
+def test_req1587_browser_libs_come_from_the_target_arch_not_the_submitter(tmp_path, monkeypatch):
+    br = tmp_path / "pw"
+    exe = br / "chromium_headless_shell-1" / "chrome-linux"
+    exe.mkdir(parents=True)
+    chrome = exe / "chrome-headless-shell"
+    chrome.write_text("x")
+    chrome.chmod(0o755)
+    seen = {}
+
+    def fetch(dest, arch):
+        seen["arch"] = arch
+        for n in ("libatk-1.0.so.0", "libglue.so.0"):
+            (tmp_path / "pool").mkdir(exist_ok=True)
+            open(os.path.join(dest, n), "w").write(n)
+
+    needs = {str(chrome): ["libatk-1.0.so.0", "libc.so.6"], str(br / "lib" / "libatk-1.0.so.0"): ["libglue.so.0", "libm.so.6"]}
+    monkeypatch.setattr(ci, "needed_libs", lambda p: needs.get(p, []))
+    ci.bundle_browser_libs(str(br), "arm64", fetch)
+    assert seen["arch"] == "arm64"
+    assert sorted(os.listdir(br / "lib")) == ["libatk-1.0.so.0", "libglue.so.0"]
+
+
+def test_req1587_deb_index_and_fetch_resolve_depends_for_arch(tmp_path):
+    import gzip
+    import subprocess
+    pk = "Package: libatk1.0-0t64\nFilename: pool/a.deb\nDepends: libc6 (>= 2.4), libglue1 | other\n\nPackage: libglue1\nFilename: pool/g.deb\n\nPackage: libc6\nFilename: pool/c.deb\n"
+    urls = []
+    idx = ci.deb_index("arm64", lambda u: (urls.append(u), gzip.compress(pk.encode()))[1])
+    assert all("binary-arm64" in u for u in urls) and set(idx) == {"libatk1.0-0t64", "libglue1", "libc6"}
+    got = []
+    real = subprocess.run
+    subprocess.run = lambda *a, **k: got.append(a[0][-2:])
+    try:
+        ci.CHROME_DEB_SEEDS, old = ("libatk1.0-0t64",), ci.CHROME_DEB_SEEDS
+        ci.fetch_deb_libs(str(tmp_path), "arm64", lambda u: b"deb", idx)
+    finally:
+        subprocess.run = real
+        ci.CHROME_DEB_SEEDS = old
+    assert len(got) == 2
