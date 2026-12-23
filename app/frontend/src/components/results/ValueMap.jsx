@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
+import { canvasMeasure, fitTip } from '../../lib/tipFit';
 import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
 
@@ -76,13 +77,14 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
           );
         })}
         {tipP && (() => {
-          const tw = Math.min(360, 14 + label(tipP).length * 6.4);
+          const family = typeof document !== 'undefined' ? getComputedStyle(document.body).fontFamily : 'sans-serif';
+          const { text: tipText, width: tw } = fitTip(label(tipP), canvasMeasure(`12px ${family}`), PLOT_W);
           const tx = Math.min(W - R - tw, Math.max(L, x(tipP.score) - tw / 2));
           const ty = Math.max(2, y(tipP.amount) - 44);
           return (
             <g pointerEvents="none">
               <rect x={tx} y={ty} width={tw} height="26" rx="6" fill="var(--color-text-primary)" />
-              <text x={tx + 7} y={ty + 17} fontSize="12" fill="var(--color-surface)">{label(tipP)}</text>
+              <text x={tx + 7} y={ty + 17} fontSize="12" fill="var(--color-surface)">{tipText}</text>
             </g>
           );
         })()}
