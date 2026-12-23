@@ -2278,14 +2278,13 @@ const { board: launchBoard, launcherKey } = LB;
  * Body: { description, business_name, inspire_database?, cluster_id?, session_id?, plant_kind_signals? }
  */
 const NO_DEMO_CHAT_MODEL = 'Sample data needs a chat model, and none is served to this App. Serve a Databricks-hosted chat model, a provisioned throughput endpoint or a Unity Gateway route, grant the App access to it, or send chat_model with the name of one you can use.';
-// The first chat model the signed-in person's workspace serves, ranked as the other chat routes rank it; '' when the workspace serves none.
+// The first chat model the signed-in person's workspace serves, ranked as the other chat routes rank it; null when the list was read and names none, '' when it was not readable.
 async function demoChatModelName(req) {
   try {
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, req.dbToken, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-    const appName = String(process.env.DATABRICKS_APP_NAME || '').trim();
-    const found = appName ? await call('GET', `/api/2.0/apps/${encodeURIComponent(appName)}`).catch(() => null) : null;
-    const { names } = await appChatModels(call, (found && found.ok && found.data) || {}, {});
-    return (names && names[0]) || '';
+    const { names, listed } = await appChatModels(call, {}, {});
+    if (names && names[0]) return names[0];
+    return listed && listed.ok ? null : '';
   } catch (err) {
     return '';
   }
@@ -2330,7 +2329,7 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
     if (output.refused) return res.status(output.refused.status).json(writeRefusalBody(req.policyKey, output.refused));
 
     const chatModel = String(askedChatModel || '').trim() || (await demoChatModelName(req));
-    if (!chatModel) {
+    if (chatModel === null) {
       return res.status(424).json({ error: NO_DEMO_CHAT_MODEL, code: 'no_chat_model' });
     }
 

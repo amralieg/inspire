@@ -63,15 +63,41 @@ test('REQ-1597: the sample-data start hands the generate task the chat model the
   assert.equal(generate.chat_model, 'app-chat-model');
 });
 
-test('REQ-1597: the start route answers 424 no_chat_model when neither the serving endpoints nor the gateway name a chat model', async () => {
+async function demoStartAnswer(world, extra = {}) {
   const S = require('./support/serverApp');
-  S.reset({ notebookPresent: true, managers: ['boss@example.com'], modelRateLimited: true });
-  const got = await S.request('POST', '/api/demo-data/start', { person: 'boss@example.com', body: { business_name: 'Acme', description: 'a bakery', inspire_database: 'main._inspire' } });
+  S.reset({ notebookPresent: true, managers: ['boss@example.com'], importOk: true, folders: { '/Shared': { writers: '*' } }, ...world });
+  const got = await S.request('POST', '/api/demo-data/start', { person: 'boss@example.com', body: { business_name: 'Example Org', description: 'A sample business', inspire_database: S.APP_DB, ...extra } });
   let done = got;
   for (let i = 0; i < 50 && done.status === 202; i += 1) {
     await new Promise((r) => setTimeout(r, 100));
     done = await S.request('GET', `/api/run/launch/${got.data.launch_id}`, { person: 'boss@example.com' });
   }
+  return { done, job: S.state.createdJob };
+}
+
+const emptyModels = (u) => (u.pathname === '/api/2.0/serving-endpoints' ? { data: { endpoints: [] } } : u.pathname.startsWith('/ai-gateway/') && u.pathname.endsWith('/models') ? { data: {} } : null);
+
+test('REQ-1597: the start route answers 424 no_chat_model when the serving endpoints were read and neither they nor the gateway name a chat model', async () => {
+  const { done } = await demoStartAnswer({ respond: emptyModels });
   assert.equal(done.status, 424, done.text);
   assert.equal(done.data.code, 'no_chat_model');
+});
+
+test('REQ-1597: a rate-limited serving-endpoints list is not a refusal; the generate task picks its own model', async () => {
+  const { done, job } = await demoStartAnswer({ modelRateLimited: true });
+  assert.notEqual(done.status, 424, done.text);
+  const generate = job.tasks.find((task) => task.task_key === 'generate_demo_data').notebook_task.base_parameters;
+  assert.equal(generate.chat_model, '');
+});
+
+test('REQ-1597: a refused serving-endpoints list is not a refusal', async () => {
+  const listDenied = (u) => (u.pathname === '/api/2.0/serving-endpoints' ? { status: 403, data: { error_code: 'PERMISSION_DENIED' } } : u.pathname.startsWith('/ai-gateway/') && u.pathname.endsWith('/models') ? { data: {} } : null);
+  const { done } = await demoStartAnswer({ respond: listDenied });
+  assert.notEqual(done.status, 424, done.text);
+});
+
+test('REQ-1597: the chat model named in the request wins over the workspace list', async () => {
+  const { done, job } = await demoStartAnswer({ respond: emptyModels }, { chat_model: 'my-chat-model' });
+  assert.notEqual(done.status, 424, done.text);
+  assert.equal(job.tasks.find((task) => task.task_key === 'generate_demo_data').notebook_task.base_parameters.chat_model, 'my-chat-model');
 });
