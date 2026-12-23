@@ -57,3 +57,15 @@ REQ-0845	PROCESS	-	none	coordinator watcher status (dev SHA check), no product o
 REQ-0846	PROCESS	-	none	coordinator watcher status (dev SHA check), no product owed
 REQ-0848	PROCESS	-	none	coordinator dev-commit status, no product owed
 REQ-0849	PROCESS	-	none	walk install failed on old dev 0cf32b90e; re-walk owed after merge; no code
+REQ-0866	PROCESS	-	none	coordinator walk-lane status list, no product owed
+REQ-0867	PROCESS	-	none	same as REQ-0864 status note
+REQ-0868	PROCESS	-	none	brief scope note (C65-CLS5K fix only)
+REQ-0869	PROCESS	-	none	compare run status
+REQ-0870	PROCESS	-	none	live runs awaiting coordinator read
+REQ-0872	PROCESS	-	none	walk harness widget-name bug; install half green; no product owed
+REQ-0873	PROCESS	-	none	handover status note C69 to C70
+REQ-0875	NEEDS-WALK	-	none	2d28ddd25 is on dev; walk S09/S12 latency on an installed build
+REQ-0876	PROCESS	-	none	session-close bookkeeping
+REQ-1231	PROCESS	-	none	walk harness cannot sign in to the workspace UI; product only links out
+REQ-1241	NEEDS-WALK	-	none	fix commit 31b6fa11e is a result doc only; walk demo replay Review under 60 s at both viewports
+REQ-1244	NEEDS-WALK	-	none	wizard B01-B05 walked on another build; walk V01/V02 on current dev both viewports
