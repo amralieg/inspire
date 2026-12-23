@@ -67,6 +67,11 @@ test('REQ-1597: the start route answers 424 no_chat_model when neither the servi
   const S = require('./support/serverApp');
   S.reset({ notebookPresent: true, managers: ['boss@example.com'], modelRateLimited: true });
   const got = await S.request('POST', '/api/demo-data/start', { person: 'boss@example.com', body: { business_name: 'Acme', description: 'a bakery', inspire_database: 'main._inspire' } });
-  assert.equal(got.status, 424, got.text);
-  assert.equal(got.data.code, 'no_chat_model');
+  let done = got;
+  for (let i = 0; i < 50 && done.status === 202; i += 1) {
+    await new Promise((r) => setTimeout(r, 100));
+    done = await S.request('GET', `/api/run/launch/${got.data.launch_id}`, { person: 'boss@example.com' });
+  }
+  assert.equal(done.status, 424, done.text);
+  assert.equal(done.data.code, 'no_chat_model');
 });
