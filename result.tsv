@@ -1,0 +1,2 @@
+REQ-199	BLOCKED	push denied: GitHub identity amr-ali_data has no write access to amralieg/inspire (claim and lane pushes rejected)	-	no code touched
+HANDOVER	REQ-199	3a6ee13d0	no code written; push denied for amr-ali_data, needs write access to amralieg/inspire first
