@@ -3,3 +3,7 @@ REQ-1228	CODE-OK	app/agent/tests/unit/v141_app_shell_http_test.py	none	clean 6/6
 REQ-1568	BLOCKED	-	none	builders cannot start serverless jobs; node bundles exceed 50MiB import cap (Opus C148 BLOCKED-OK)
 REQ-1217	NEEDS-WALK	-	none	timed walk on rc.11 of runplans/launch, run/check, domains/propose under 3000 ms, both viewports
 HANDOVER	REQ-1572,REQ-1164	3a6ee13d0	none	1572: fix only on train ae4f511, not on dev. 1164: v180_source_access 13/13 clean, planted-regression run not done. Push denied
+REQ-1164	NEEDS-WALK	app/agent/tests/unit/v180_source_access_test.py	none	13/13 pass clean but planting empty tables_unreadable at inspire_lib.py:8870 still passes 13/13: test does not guard it (needs a guard or walk: revoke before Start, both viewports)
+REQ-1572	BLOCKED	-	none	fix only on train ae4f511 not dev; push to amralieg/inspire denied for this worker identity (amr-ali_data), cannot claim or push
+REQ-1572	CODE-OK	train ae4f511 mvpUncalculated.ui 5/5	none	fix on train/rc12-r2 (Opus FIX-OK), not yet on dev; coordinator merge carries it
+REQ-1164	CODE-OK	app/agent/tests/unit/v180_source_access_test.py	none	clean 13/13; planted tables_unreadable=[] in notebook line 9194: 1 fail (earlier plant hit lib, test loads notebook). Walk still owed
