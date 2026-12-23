@@ -192,6 +192,7 @@ class _EngineSpark:
     def __init__(self, duckdb, sqlglot):
         self.duckdb, self.sqlglot = duckdb, sqlglot
         self.db = duckdb.connect()
+        self.db.execute("CREATE OR REPLACE MACRO timestamp_micros(us) AS make_timestamp(us)::TIMESTAMPTZ")
         self.db.execute("ATTACH ':memory:' AS m")
         self.db.execute("CREATE SCHEMA m.inspire")
         self.props = {}
@@ -212,6 +213,12 @@ class _EngineSpark:
                 raise RuntimeError("[TABLE_OR_VIEW_NOT_FOUND] the table cannot be found")
             return _Frame([{"col_name": r["column_name"], "data_type": self.KINDS.get(r["column_type"], r["column_type"].lower())}
                            for r in found])
+        if text.startswith("DESCRIBE HISTORY "):
+            return _Frame([{"version": 0, "timestamp": "2026-01-01 00:00:00"}])
+        setprops = re.match(r"ALTER TABLE \S+ SET TBLPROPERTIES \((.*)\)$", text)
+        if setprops:
+            self.props.update(re.findall(r"'([^']*)' = '([^']*)'", setprops.group(1)))
+            return _Frame([])
         if text.startswith("SHOW TBLPROPERTIES"):
             return _Frame([{"key": k, "value": v} for k, v in self.props.items()])
         clone = re.match(r"CREATE OR REPLACE TABLE (\S+) DEEP CLONE (\S+)$", text)
