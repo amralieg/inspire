@@ -45,6 +45,12 @@ function pinsOf(notebookBuf) {
   return [...code.matchAll(PIN_RE)].map((m) => m[1]);
 }
 
+function agentFilePath(dir, f) {
+  const p = path.join(dir, f);
+  const bare = path.join(dir, f.replace(/\.ipynb$/, ''));
+  return f.endsWith('.ipynb') && !fs.existsSync(p) && fs.existsSync(bare) ? bare : p;
+}
+
 function readAgent(dir = APP_DIR) {
   const files = {};
   for (const f of AGENT_FILES) files[f] = fs.readFileSync(agentFilePath(dir, f));
