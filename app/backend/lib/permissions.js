@@ -40,7 +40,7 @@ function folderPermission(folder, principal) {
 function readStatements(name, principal, needs = IMPLEMENT_READ_NEEDS) {
   const who = String(principal || '').trim();
   const parts = String(name || '').replace(/`/g, '').split('.');
-  if (!who || parts.length < 1 || parts.length > 3 || parts.some((p) => !p)) return [];
+  if (!who || parts.length < 1 || parts.length > 3 || parts.some((p) => !p || /[\/:]/.test(p))) return [];
   const [catalog, schema, table] = parts;
   const objects = { catalog: [catalog], schema: schema && [catalog, schema], table: table && [catalog, schema, table] };
   // PERMISSION_DIALOG: these statements go to the Permission Required dialog, which copies them (REQ-131, REQ-260)
