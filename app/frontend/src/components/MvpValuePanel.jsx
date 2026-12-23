@@ -31,7 +31,8 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
   const totals = useValueRead(apiFetch, `/api/inspire/value/totals?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}`, tick);
   const summary = totals?.use_cases?.[id] || null;
   if (!totals) return null;
-  const saved = calculated.byId[id] || null;
+  const savedRaw = calculated.byId[id] || null;
+  const saved = savedRaw && { ...savedRaw, yearly: shownYearly(summary?.status === 'estimated' && savedRaw.yearly ? { ...savedRaw.yearly, calculated: false } : savedRaw.yearly, savedRaw.answers?.plan?.review) };
   const answered = calculated.savedOf(id); // REQ-UPG-01 (D-C73-2): saved answers without a yearly still seed the dialog and earn Edit
   const status = (summary?.status !== 'none' && summary?.status) || (saved ? (saved.yearly?.calculated ? 'calculated' : 'estimated') : 'none'); // REQ-UPG-01: totals say none for upgraded saved answers; the box shows the saved value, so the status follows it
   // FX-52 (D51): Inspire's own estimate, an out-of-date one or none at all is not a value the person calculated: ask them to.
