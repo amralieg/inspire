@@ -665,7 +665,7 @@ async function readSpilledParams(params, execute) {
   if (!table) return rest;
   const result = await execute(`SELECT params FROM ${table} WHERE ref = :ref`, [{ name: 'ref', value: ref, type: 'STRING' }]);
   const cell = result && result.result && result.result.data_array && result.result.data_array[0] && result.result.data_array[0][0];
-  return cell ? { ...rest, ...JSON.parse(cell) } : rest;
+  return cell ? { ...rest, ...parseExactJson(cell) } : rest;
 }
 
 module.exports = {
