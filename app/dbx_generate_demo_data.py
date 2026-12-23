@@ -1637,6 +1637,7 @@ def _set_task_value(key, value):
 
 
 _set_task_value("uc_metadata", uc_metadata)
+_set_task_value("readable_tables", json.dumps(sorted({t.replace("`", "").strip().lower() for t in tables})))
 _set_task_value("display_name", display_name)
 _set_task_value("business_name", business_name)
 _set_task_value("catalog", inspire_catalog)

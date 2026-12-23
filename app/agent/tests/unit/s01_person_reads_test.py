@@ -226,3 +226,25 @@ def test_snapshot_bigint_columns_read_as_int_from_string_rows(ns, tmp_path):
         names = [c[0] for c in views[view]["columns"]]
         values = [r[names.index(column)] for r in views[view]["rows"]]
         assert values and all(v is None or type(v) is int for v in values), (view, column, values)
+
+
+class _GeneratedSpark:
+    def __init__(self):
+        self.statements = []
+
+    def sql(self, query, args=None):
+        self.statements.append(query)
+        view = re.search(r"information_schema\.(\w+)", query).group(1)
+        rows = [r for r in ROWS if r["view"] == view]
+        return types.SimpleNamespace(collect=lambda: [{k: v for k, v in r.items() if k != "view"} | {c: None for c in re.search(r"SELECT (.*) FROM", query).group(1).split(", ") if c not in r} for r in rows])
+
+
+def test_a_sample_data_run_reads_the_details_of_the_tables_its_own_step_made(ns):
+    spark = _GeneratedSpark()
+    ns["spark"] = spark
+    ns["READABLE_TABLES"]["names"] = {"cat.sch.a", "cat.sch.b"}
+    snapshot = ns["parse_metadata_snapshot"](ns["GENERATED_SNAPSHOT"])
+    assert {s.split("information_schema.")[1].split()[0] for s in spark.statements} == set(ns["SNAPSHOT_VIEWS"])
+    assert len(snapshot["catalogs"]["cat"]["tables"]["rows"]) == 2
+    ns["PERSON_READS"]["snapshot"] = snapshot
+    ns["person_reads_required"](LOG)
