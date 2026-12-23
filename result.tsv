@@ -118,4 +118,11 @@ REQ-1166	PLANT-OK	app/frontend/test/ui/req004MoneyFieldsVisible.ui.test.mjs	none
 REQ-1167	PLANT-OK	app/frontend/test/ui/valueRunKinds.ui.test.mjs;c32AllRunsValueOnce.ui.test.mjs	none	plant RunMetrics.jsx:41 label -> "-": fail 1/3 then 3/3 (REQ-096); plant ValueTotalsPanel.jsx:167 panel attrs removed: fail 3/3 then 3/3 (REQ-095)
 REQ-1178	PLANT-OK	app/frontend/test/ui/valueEstimateRule.test.mjs	none	plant ValueEstimateLine.jsx Estimated->Est: fail 2/15 then 15/15 (REQ-078)
 REQ-1172	NEEDS-WALK	-	none	fix on train ae4f511 only, not on dev; cannot plant on dev (ledger: genieCodeCheck 12/14 -> 14/14)
+REQ-1233	PLANT-OK	app/agent/tests/unit/v222_genie_answer_shape_test.py	none	plant shell_agent.py:52-53 LEAD_SENTENCES/ANSWER_BULLETS=9: fail 3/49 then 49/49
+REQ-1285	PLANT-NOFAIL	app/frontend/test/ui/d1Req587Shell.ui.test.mjs	none	plant StartWizard.jsx:140 raisePermissions off: 19/19 pass; test has no 403 case, and fails 1/19 on clean dev. Needs fail-first 403 test (not written)
+REQ-330	PROCESS	-	none	fix merged dev e885ca4e7 per ledger; not planted this round (queue cap)
+REQ-070	PROCESS	-	none	stale decided-test values updated on dev 3500b5d58 per ledger (D-C102-4); suite status needs CI, not planted
+REQ-109	NEEDS-WALK	-	none	Opus C148 rejected PROVEN lines: RC5-DIS-09 shows 'Value cannot be measured'; walk samples.* copy before Start
+REQ-1123	NEEDS-WALK	-	none	Opus C148 REJECT: tag width fix 2819149d4b0 needs walk593g (revoke before start)
+REQ-1223	NEEDS-WALK	-	none	FIX-OK 1cbf5bd0e, req1223 probe test exists; live walk owed
 QUEUE-EMPTY
