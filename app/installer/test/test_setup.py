@@ -242,6 +242,17 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual([c for c in calls if c[0] in ("DELETE", "PATCH", "PUT") or (c[0] == "POST" and c[1] != "/api/2.0/workspace/mkdirs")],
                              [], name)
 
+    def test_req1564_an_unknown_install_catalog_names_create_catalog_and_the_grant(self):
+        w = Workspace()
+        w.catalogs = types.SimpleNamespace(get=lambda name: (_ for _ in ()).throw(RuntimeError(f"CATALOG_DOES_NOT_EXIST: Catalog '{name}' does not exist.")))
+        api, calls = recording(app_exists())
+        steps, error, _ = self.run_install(context(api, w=w))
+        self.assertEqual(steps, [])
+        self.assertIn("catalog `main` does not exist", error)
+        self.assertIn("CREATE CATALOG `main`", error)
+        self.assertIn("GRANT CREATE CATALOG ON METASTORE TO `someone@example.com`", error)
+        self.assertNotIn("could not be read", error)
+
     def test_a_new_app_needs_the_apps_api_and_an_owner_or_metastore_admin_can_grant(self):
         def no_app(method, path, body):
             if path == "/api/2.0/apps/inspire-ai":

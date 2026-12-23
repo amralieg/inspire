@@ -966,9 +966,16 @@ def _customer_catalog(ctx):
     return bool(ctx.get("SCHEMA_MODE")) or ctx.get("CATALOG") in (ctx.get("DATA_CATALOGS") or [])
 
 
+def _not_found(exc):
+    return type(exc).__name__ == "NotFound" or "NOT_FOUND" in str(exc) or "DOES_NOT_EXIST" in str(exc) or "does not exist" in str(exc)
+
+
 def _rights_unread(exc, ctx):
     """The ask is about Inspire's own catalog, so the target is bound to ctx["CATALOG"] and never a customer catalog."""
     name, person = ctx["CATALOG"], ctx["USER_EMAIL"]
+    if _not_found(exc):
+        return (f"catalog `{name}` does not exist, and you did not pick one that does. A metastore admin runs CREATE CATALOG `{name}`, or "
+                f"GRANT CREATE CATALOG ON METASTORE TO `{person}` so you can create it, then run this installer again. Or pick an existing catalog in {W_CAT}")
     if getattr(getattr(exc, "response", None), "status_code", None) == 403:
         if _customer_catalog(ctx):
             return (f"you cannot see who holds what on catalog `{name}` (HTTP 403). A catalog owner can run "
@@ -2669,7 +2676,7 @@ def _create_catalog_problems(ctx):
         w.catalogs.get(INSPIRE_CATALOG)
         return [f"A catalog named `{INSPIRE_CATALOG}` already exists and you cannot use it. Ask its owner for USE CATALOG, or pick another catalog in {W_CAT}."]
     except Exception as exc:
-        if not (type(exc).__name__ == "NotFound" or "NOT_FOUND" in str(exc) or "does not exist" in str(exc)):
+        if not _not_found(exc):
             return [f"A catalog named `{INSPIRE_CATALOG}` already exists and you cannot use it. Ask its owner for USE CATALOG, or pick another catalog in {W_CAT}."]
     ask = (f"You cannot create catalog `{INSPIRE_CATALOG}`. A metastore admin runs: GRANT CREATE CATALOG ON METASTORE TO `{person}`; "
            f"or pick an existing catalog in {W_CAT}.")
