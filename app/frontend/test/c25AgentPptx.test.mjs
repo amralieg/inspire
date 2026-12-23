@@ -267,3 +267,11 @@ test('RC11K3-K12-02: the guide, glossary and value slides print their labels and
   for (const whole of ['Inspire Score, from 0 to 10', 'Total value per year', 'A business area that groups related use cases']) assert.ok(all.includes(whole), `${whole} is whole on a slide`);
   for (const cut of ['from 0.', 'value per.', 'area that.']) assert.ok(!all.includes(cut), `no cut text "${cut}"`);
 });
+
+test('REQ-593g: each use case slide has the use case ID in its title', () => {
+  const outline = agentPptxSlides(ARGS);
+  for (const uc of UCS) {
+    const slide = outline.find((s) => s.key === displayId(uc.No));
+    assert.ok(slide.title.includes(displayId(uc.No)), `${uc.No} slide title "${slide.title}" carries its ID`);
+  }
+});

@@ -323,7 +323,7 @@ function ucHead(d, s, v, room) { // room: words left of the 60-word slide once t
 // the value story, and for a valued use case the value box, the Value by year chart and the projection (Year 1-3 by Low, Likely, High).
 function useCaseSlide(d, m, v) {
   const T = m.T; const val = v.value; const valued = val.amount !== null;
-  const s = d.new(m.layout === 'standard' ? 'uc_card' : 'uc_info', v.title, { key: v.id });
+  const s = d.new(m.layout === 'standard' ? 'uc_card' : 'uc_info', `${v.id} · ${v.title}`, { key: v.id });
   // DOC-02 (T-593-D6): the short card; the facts, the long value texts, the estimate note and the projection table are in the speaker notes.
   const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
