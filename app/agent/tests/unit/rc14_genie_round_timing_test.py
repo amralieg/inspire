@@ -82,3 +82,49 @@ def test_a_slow_genie_stage_is_capped_at_its_budget_across_rounds(agent_ns, monk
         inst._implement_genie_loop(context, runner, "Dashboard", "write it", deploy)
     assert len(runner.bounds) == 2, f"a third round started after the stage budget: {runner.bounds}"
     assert runner.bounds[1] <= budget - 30 * 60, f"round 2 must get only the time left: {runner.bounds}"
+
+
+def _build_budget_run(agent_ns, monkeypatch, stage_minutes, stages):
+    import time as real_time
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+
+    class StageRunner(_FakeRunner):
+        timeout_s = agent_ns["GENIE_CODE_TIMEOUT_S"]
+
+        def __init__(self):
+            super().__init__([{"exit": 0}] * 12)
+            self.bounds = []
+
+        def run(self, prompt, work_dir, schema=None, label=""):
+            self.bounds.append(self.timeout_s)
+            clock[0] += stage_minutes * 60
+            return super().run(prompt, work_dir, schema, label)
+
+    inst = _flow_inspire(agent_ns, [])
+    inst.logger = MagicMock()
+    inst._implement_emit = MagicMock(return_value=None)
+    context = {"uc_id": "N01-U01", "key": (5150, "N01-U01", 1)}
+    runner, outcomes = StageRunner(), []
+    for label in stages:
+        try:
+            outcomes.append(inst._implement_genie_loop(context, runner, label, "write it", lambda work: (_ for _ in ()).throw(RuntimeError("preview failed"))))
+        except agent_ns["ImplementGenieExhausted"] as error:
+            outcomes.append(str(error))
+    return runner, outcomes
+
+
+def test_REQ_1576_the_stages_of_one_mvp_build_share_one_budget_and_the_last_ones_end_with_a_named_error(agent_ns, monkeypatch):
+    """REQ-1576: four stages that each use their 40 min stage budget ran the one use case MVP build for 100 min. All stages of a
+    build now share IMPLEMENT_BUILD_BUDGET_S; a stage that starts with the budget used ends with a named error and starts no round."""
+    assert agent_ns["IMPLEMENT_BUILD_BUDGET_S"] <= 90 * 60
+    runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent", "App", "Alert"])
+    assert len(runner.bounds) * 25 <= agent_ns["IMPLEMENT_BUILD_BUDGET_S"] // 60 + 25, f"rounds kept starting past the build budget: {runner.bounds}"
+    assert len(outcomes) == 4 and all(isinstance(o, str) for o in outcomes)
+    assert "budget of this MVP build" in outcomes[-1], outcomes[-1]
+
+
+def test_REQ_1576_a_build_inside_its_budget_still_gets_every_round_of_every_stage(agent_ns, monkeypatch):
+    runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 1, ["Dashboard", "Genie Agent", "App", "Alert"])
+    assert len(runner.bounds) == 4 * 3 and not any("budget of this MVP build" in o for o in outcomes), (runner.bounds, outcomes)

@@ -228,6 +228,7 @@ test('a strategy or use case file the App cannot read refuses the run, and one t
       unreadable: ['/Workspace/Users/someone/strategy.json'] }]);
     const volumeHidden = await launch(url, { ...tables, '10_strategic_context': ' /Volumes/hr/p/v/strategy.json' });
     assert.deepEqual(volumeHidden.data.unreadable, ['/Volumes/hr/p/v/strategy.json']);
+    assert.equal(volumeHidden.data.permissions, undefined, 'REQ-1562: a refused file path carries no GRANT statements');
     const useCases = await launch(url, { '01_uc_metadata': '/Volumes/hr/p/v/use_cases.json' });
     assert.deepEqual(useCases.data.unreadable, ['/Volumes/hr/p/v/use_cases.json']);
     assert.deepEqual(launched(workspace), []);
