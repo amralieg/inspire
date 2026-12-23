@@ -8,7 +8,7 @@ const APP_SPEC = { outputs: { app: true, app_placement: 'domain', merge: {} } };
 test('the MVP wizard has at most 10 steps, with the App and every scope step on', () => {
   const steps = wizardSteps('mvp', APP_SPEC, WITH_APP_AND_SCOPE);
   // REQ-457: How to build is the first step; Measure is no longer a step (its settings are asked in the value dialog on the last step).
-  assert.deepEqual(steps.map((s) => s.label), ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'Where it lives', 'Review & build']);
+  assert.deepEqual(steps.map((s) => s.label), ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'What people can do', 'Where it lives', 'Review & build']);
   assert.ok(steps.length <= WIZARD_STEPS_MAX, `${steps.length} steps`);
   assert.equal(WIZARD_STEPS_MAX, 10);
 });
@@ -26,9 +26,9 @@ test('Where it lives holds every App panel in order: place, pages, access, featu
   const steps = wizardSteps('mvp', APP_SPEC, WITH_APP_AND_SCOPE);
   const where = steps.find((s) => s.id === 'where');
   // REQ-418 (D-SL-11): the identity choice is shown only for a policied source; this scope has none, so it is not in the step.
-  assert.deepEqual(where.panels, ['app_place', 'app_pages', 'app_features', 'app_experience', 'app_storage', 'app_look']);
+  assert.deepEqual(where.panels, ['app_place', 'app_pages', 'app_experience', 'app_storage', 'app_look']);
   const policied = wizardSteps('mvp', APP_SPEC, { ...WITH_APP_AND_SCOPE, policied: true }).find((s) => s.id === 'where');
-  assert.deepEqual(policied.panels, ['app_place', 'app_pages', 'app_access', 'app_features', 'app_experience', 'app_storage', 'app_look'], 'a policied source shows the identity choice in order (REQ-001 / D-EXP)');
+  assert.deepEqual(policied.panels, ['app_place', 'app_pages', 'app_access', 'app_experience', 'app_storage', 'app_look'], 'a policied source shows the identity choice in order (REQ-001 / D-EXP)');
   assert.equal(steps.some((s) => s.id === 'app' || s.id === 'app_storage' || s.id === 'app_look'), false, 'no separate App, SQL warehouse for the App or App look step (must-exclude)');
 });
 
