@@ -98,3 +98,16 @@ def test_req1588_an_unreachable_workspace_never_breaks_the_page_and_the_ack_stay
     assert call(shell, "GET", "app", headers=ana)[1]["mvp_acknowledged"] is False
     assert call(shell, "POST", "mvp/ack", headers=ana, body={"acknowledged": True}) == (200, {"acknowledged": True})
     assert call(shell, "GET", "app", headers=ana)[1]["mvp_acknowledged"] is True
+
+
+def test_req1588_unset_host_and_warehouse_never_make_mvp_has_or_mvp_store_raise(tmp_path):
+    (tmp_path / "n").mkdir()
+    env = {"INSPIRE_MVP_ACK_FILE": str(tmp_path / "ack.json")}
+    shell = shell_core.Shell(app_dir(tmp_path / "n", dict(copy.deepcopy(SETTINGS), sources=["main.pricing.loss_desk_out"]),
+                                     pages=[dict(PAGE, result_table="main.pricing.loss_desk_out")]), env=env,
+                             sp_factory=lambda: FakeWorkspace(), user_factory=lambda host, token: FakeWorkspace())
+    ana = {"x-forwarded-email": "ana@example.com", TOKEN: "t"}
+    assert shell.mvp_store(ana) is None
+    assert shell.mvp_has(ana) is False
+    assert call(shell, "POST", "mvp/ack", headers=ana, body={"acknowledged": True}) == (200, {"acknowledged": True})
+    assert shell.mvp_has(ana) is True
