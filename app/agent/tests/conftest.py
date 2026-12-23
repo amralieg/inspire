@@ -20,6 +20,11 @@ ISOLATED_DATABRICKS_CONFIG = os.path.join(tempfile.mkdtemp(prefix="inspire-tests
 open(ISOLATED_DATABRICKS_CONFIG, "w").close()
 os.environ["DATABRICKS_CONFIG_FILE"] = ISOLATED_DATABRICKS_CONFIG
 
+import _pgimpl  # noqa: E402
+
+if _pgimpl.needs_python_impl(os.environ):
+    os.environ["PSYCOPG_IMPL"] = "python"
+
 import _agentload  # noqa: E402
 import _nbload  # noqa: E402
 
