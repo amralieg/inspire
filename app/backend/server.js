@@ -774,7 +774,7 @@ async function fetchInspireSessionWidgetRow(host, token, warehouseId, catalog, s
   const widgetColsV08 = `${widgetColsBase}, enriched_business_context, enriched_strategic_goals, enriched_business_priorities, enriched_strategic_initiative, enriched_value_chain, enriched_revenue_model, generation_instructions_section`;
   const widgetColsV13 = `${widgetColsV08}, discovery_type, strategic_context`;
   const widgetColsV14 = `${widgetColsV13}, table_scope`;
-  const baseCols = `session_id, processing_status, completed_percent, create_at, last_updated, completed_on, inspire_json, results_json`;
+  const baseCols = `session_id, processing_status, completed_percent, create_at, last_updated, completed_on`;
   const columnSets = [widgetColsV14, widgetColsV13, widgetColsV08, widgetColsBase];
   for (let i = 0; i < columnSets.length; i++) {
     const sql = `SELECT ${baseCols}, ${columnSets[i]} FROM ${table} WHERE session_id = ${sessionIdStr} LIMIT 1`;
