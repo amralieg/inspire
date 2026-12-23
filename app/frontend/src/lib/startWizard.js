@@ -151,3 +151,6 @@ export const planStartable = (runPlan) => Boolean(runPlan && Array.isArray(runPl
 
 // P6: every run of the plan goes to the plan store with its Run Now flag; the unticked ones are saved as deferred.
 export const launchRunsOf = (runPlan) => (runPlan && Array.isArray(runPlan.runs) ? runPlan.runs : []).map((r) => ({ selected: r.selected !== false, plan: r.plan }));
+
+export const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
+export const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));

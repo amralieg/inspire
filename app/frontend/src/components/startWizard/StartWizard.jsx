@@ -14,7 +14,7 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, SAMPLES_NOTICE, inSamples, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
@@ -127,10 +127,6 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on) {
 function CheckLines({ lines }) {
   return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
 }
-
-// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
-const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
-const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
 
 // RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
 function useTableCount(apiFetch, warehouseId, picks) {
@@ -298,7 +294,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;
-      case 'tree': case 'domains': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
+      case 'tree': case 'domains': return <>{step.id === 'tree' && inSamples(draft.chosen) && <PlainMessage text={SAMPLES_NOTICE} role="status" data-wiz-samples="" className="mb-3 text-sm text-warning-fg" />}<GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} /></>;
       case 'review': return (
         <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} onEditStep={onEditStep} summary={lp.summary}>
           <GuidedStep key="runs" id="runs" props={{ ...stepProps, draft: guidedDraft, onReady: readyFor('runs') }} />

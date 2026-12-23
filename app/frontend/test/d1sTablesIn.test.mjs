@@ -23,3 +23,13 @@ test('tablesIn drops tables under an excluded schema, catalog or the table itsel
   assert.deepEqual(tablesIn(tree, [{ node: 'b' }, { node: 'a.s2.t3' }]).map((t) => t.name), ['a.s1.t1', 'a.s1.t2']);
   assert.deepEqual(tablesIn(null, null), []);
 });
+
+test('REQ-038: a samples pick shows the CREATE TABLE AS SELECT copy sentence on the pick step, not only later', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { SAMPLES_NOTICE, inSamples } = await import('../src/lib/startWizard.js');
+  assert.match(SAMPLES_NOTICE, /CREATE TABLE \.\.\. AS SELECT/);
+  assert.equal(inSamples(['samples.bakehouse.sales_transactions']), true);
+  assert.equal(inSamples(['main.sales']), false);
+  const src = readFileSync(new URL('../src/components/startWizard/StartWizard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /step\.id === 'tree' && inSamples\(draft\.chosen\)/);
+});
