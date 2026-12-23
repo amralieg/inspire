@@ -677,7 +677,7 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
     blob = bytes(range(256)) * (120 * 1024 * 1024 // 256)
     tree = TREE + ["app/frontend/test/ui/a.test.mjs", "app/frontend/package.json"]
 
-    def builder(repo, sha, suite, dest):
+    def builder(repo, sha, suite, dest, machine):
         with open(dest, "wb") as f:
             f.write(blob)
 
@@ -687,7 +687,8 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
     api = WorkspaceApi(str(tmp_path / "ws"))
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), api,
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=builder)
-    deps = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    deps_map = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    deps = ci.pick_deps(deps_map, "aarch64")
     parts = [p for p in api.sizes if p.startswith(os.path.dirname(deps) + "/part-")]
     assert len(parts) >= 3 and all(0 < api.sizes[p] <= cap for p in parts) and all(v <= cap for v in api.sizes.values()) and max(api.sizes.values()) < len(blob)
     uploads = [c[1] for c in api.calls if c[0] == "upload"]
@@ -702,17 +703,17 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
         f.write(b"\xff")
     with pytest.raises(RuntimeError, match="does not match"):
         r.join_parts(manifest, os.path.dirname(local_manifest), str(tmp_path / "bad"))
-    cached = WorkspaceApi(str(tmp_path / "ws2"), have=[deps])
+    cached = WorkspaceApi(str(tmp_path / "ws2"), have=[ci.pick_deps(deps_map, m) for m in ci.NODE_TARGET])
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), cached,
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=lambda *a: pytest.fail("cached: must not rebuild"))
     assert not [p for p in cached.sizes if "/deps/" in p]
-    key = ci.deps_key(".", SHA, "frontend")
+    key = ci.deps_key(".", SHA, "frontend", "aarch64")
     ci.DEPS_FORMAT += 1
     try:
-        assert ci.deps_key(".", SHA, "frontend") != key
+        assert ci.deps_key(".", SHA, "frontend", "aarch64") != key
     finally:
         ci.DEPS_FORMAT -= 1
-    assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps
+    assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps_map
 
 
 def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusals(tmp_path):
@@ -741,3 +742,146 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
         assert r.node_refusal(suite, lambda name: None, bundled=True) is None
     assert r.deps_refusal("backend", TREE + ["app/backend/package.json"], bundled=True) is None
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
+
+
+@pytest.mark.parametrize("machine,cpu,deb,mirror", [("x86_64", "x64", "amd64", "http://archive.ubuntu.com/"), ("aarch64", "arm64", "arm64", "http://ports.ubuntu.com/")])
+def test_req1587_every_machine_gets_its_own_bundle_and_the_runner_picks_the_one_it_runs_on(tmp_path, machine, cpu, deb, mirror):
+    import gzip
+    tree = TREE + ["app/backend/test/a.test.js", "app/backend/package.json", "app/frontend/package.json"]
+    seen = []
+    api = WorkspaceApi(str(tmp_path / "ws"))
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--node-deps"]), api, archiver=lambda r, s, d: open(d, "w").close(),
+              lister=lambda r, s: tree, deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
+    deps = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    assert sorted(seen) == sorted(ci.NODE_TARGET) and len(api.posts) == 1
+    assert ci.pick_deps(deps, machine).split("/deps/")[1].split("/")[0] == ci.deps_key(".", SHA, "backend", machine)
+    assert ci.deps_key(".", SHA, "backend", "x86_64") != ci.deps_key(".", SHA, "backend", "aarch64")
+    assert ci.node_target(machine)[1:] == (cpu, deb)
+    urls = []
+    ci.deb_index(deb, lambda u: (urls.append(u), gzip.compress(b""))[1])
+    assert urls and all(u.startswith(mirror) and "binary-%s/" % deb in u for u in urls)
+
+
+def test_req1587_the_runner_refuses_a_machine_with_no_bundle_instead_of_exec_format_error(monkeypatch):
+    import serverless_ci_runner as r
+    monkeypatch.setattr(r.platform, "machine", lambda: "x86_64")
+    assert r.pick_deps("x86_64=/a/manifest.json,aarch64=/b/manifest.json") == "/a/manifest.json"
+    with pytest.raises(RuntimeError, match="no deps bundle for this machine riscv64"):
+        r.pick_deps("x86_64=/a/manifest.json", "riscv64")
+    with pytest.raises(ValueError, match="no node build"):
+        ci.node_target("riscv64")
+
+
+NODE_BUILTINS = {"assert", "buffer", "child_process", "crypto", "dns", "events", "fs", "http", "https", "module", "net", "os", "path", "perf_hooks",
+                 "process", "querystring", "readline", "stream", "string_decoder", "timers", "tty", "url", "util", "vm", "worker_threads", "zlib"}
+
+
+def _node_imports(path):
+    import re
+    with open(path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    specs = re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text)
+    rel = [x for x in specs if x.startswith(".")]
+    static = re.findall(r"""(?:\bfrom\s*|^\s*import\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text, re.M)
+    bare = [x for x in static if not x.startswith((".", "/", "node:")) and x.split("/")[0] not in NODE_BUILTINS]
+    return rel, bare
+
+
+def _package_dir(repo, path):
+    d = os.path.dirname(path)
+    while d.startswith(repo) and d != repo:
+        if os.path.isfile(os.path.join(d, "package.json")):
+            return os.path.relpath(d, repo)
+        d = os.path.dirname(d)
+    return None
+
+
+def test_req1587_every_package_a_node_suite_imports_is_in_its_deps_bundle():
+    import glob as g
+    import serverless_ci_runner as r
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    for suite, dirs in r.DEPS_DIRS.items():
+        root, pats = r.SUITE_ROOT[suite]
+        queue = [f for pat in pats for f in g.glob(os.path.join(repo, root, "**", pat), recursive=True)]
+        seen, missing = set(), {}
+        while queue:
+            f = os.path.realpath(queue.pop())
+            if f in seen or not os.path.isfile(f):
+                continue
+            seen.add(f)
+            rels, bare = _node_imports(f)
+            pkg = _package_dir(repo, f)
+            if bare and pkg not in dirs:
+                missing.setdefault(pkg, "%s needs %s" % (os.path.relpath(f, repo), bare[0]))
+            for rel in rels:
+                t = os.path.normpath(os.path.join(os.path.dirname(f), rel.split("?")[0]))
+                queue += [t] + [t + ext for ext in (".js", ".mjs", ".jsx", "/index.js")]
+        assert not missing, "%s imports %s, absent from DEPS_DIRS[%r]" % (suite, missing, suite)
+
+
+def test_req1587_frontend_deps_bundle_includes_backend_modules():
+    import serverless_ci_runner as r
+    assert "app/backend" in r.DEPS_DIRS["frontend"]
+
+
+def test_req1587_browser_libs_come_from_the_target_arch_not_the_submitter(tmp_path, monkeypatch):
+    br = tmp_path / "pw"
+    exe = br / "chromium_headless_shell-1234" / "chrome-linux"
+    exe.mkdir(parents=True)
+    chrome = exe / "headless_shell"
+    chrome.write_text("x")
+    chrome.chmod(0o755)
+    seen = {}
+
+    def fetch(dest, arch):
+        seen["arch"] = arch
+        for n in ("libatk-1.0.so.0", "libglue.so.0"):
+            (tmp_path / "pool").mkdir(exist_ok=True)
+            open(os.path.join(dest, n), "w").write(n)
+
+    needs = {str(chrome): ["libatk-1.0.so.0", "libc.so.6"], str(br / "lib" / "libatk-1.0.so.0"): ["libglue.so.0", "libm.so.6"]}
+    monkeypatch.setattr(ci, "needed_libs", lambda p: needs.get(p, []))
+    ci.bundle_browser_libs(str(br), "arm64", fetch)
+    assert seen["arch"] == "arm64"
+    assert sorted(os.listdir(br / "lib")) == ["libatk-1.0.so.0", "libglue.so.0"]
+
+
+def test_req1587_deb_index_and_fetch_resolve_depends_for_arch(tmp_path):
+    import gzip
+    import subprocess
+    pk = "Package: libatk1.0-0t64\nFilename: pool/a.deb\nDepends: libc6 (>= 2.4), libglue1 | other\n\nPackage: libglue1\nFilename: pool/g.deb\n\nPackage: libc6\nFilename: pool/c.deb\n"
+    urls = []
+    idx = ci.deb_index("arm64", lambda u: (urls.append(u), gzip.compress(pk.encode()))[1])
+    assert all("binary-arm64" in u for u in urls) and set(idx) == {"libatk1.0-0t64", "libglue1", "libc6"}
+    got = []
+    real = subprocess.run
+    subprocess.run = lambda *a, **k: got.append(a[0][-2:])
+    try:
+        ci.CHROME_DEB_SEEDS, old = ("libatk1.0-0t64",), ci.CHROME_DEB_SEEDS
+        ci.fetch_deb_libs(str(tmp_path), "arm64", lambda u: b"deb", idx)
+    finally:
+        subprocess.run = real
+        ci.CHROME_DEB_SEEDS = old
+    assert len(got) == 2
+
+
+def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
+    import stat
+    r = _runner()
+    for ver, ok in (("v22.1.0", False), ("v24.22.1", True)):
+        d = tmp_path / ver
+        d.mkdir()
+        n = d / "node"
+        n.write_text("#!/bin/sh\necho %s\n" % ver)
+        n.chmod(n.stat().st_mode | stat.S_IXUSR)
+        env = {"PATH": str(d)}
+        if ok:
+            assert ver in r.require_node(env)
+        else:
+            with pytest.raises(RuntimeError, match="older than"):
+                r.require_node(env)
+
+
+def test_req1587_backend_deps_bundle_includes_frontend_modules():
+    import serverless_ci_runner as r
+    assert "app/frontend" in r.DEPS_DIRS["backend"]
