@@ -757,9 +757,9 @@ def test_req1587_frontend_deps_bundle_includes_backend_modules():
 
 def test_req1587_browser_libs_come_from_the_target_arch_not_the_submitter(tmp_path, monkeypatch):
     br = tmp_path / "pw"
-    exe = br / "chromium_headless_shell-1" / "chrome-linux"
+    exe = br / "chromium_headless_shell-1234" / "chrome-linux"
     exe.mkdir(parents=True)
-    chrome = exe / "chrome-headless-shell"
+    chrome = exe / "headless_shell"
     chrome.write_text("x")
     chrome.chmod(0o755)
     seen = {}
@@ -794,3 +794,20 @@ def test_req1587_deb_index_and_fetch_resolve_depends_for_arch(tmp_path):
         subprocess.run = real
         ci.CHROME_DEB_SEEDS = old
     assert len(got) == 2
+
+
+def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
+    import stat
+    r = _runner()
+    for ver, ok in (("v22.1.0", False), ("v24.22.1", True)):
+        d = tmp_path / ver
+        d.mkdir()
+        n = d / "node"
+        n.write_text("#!/bin/sh\necho %s\n" % ver)
+        n.chmod(n.stat().st_mode | stat.S_IXUSR)
+        env = {"PATH": str(d)}
+        if ok:
+            assert ver in r.require_node(env)
+        else:
+            with pytest.raises(RuntimeError, match="older than"):
+                r.require_node(env)

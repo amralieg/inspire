@@ -163,6 +163,18 @@ def install_bundle(manifest_path, root, work):
     return env
 
 
+MIN_NODE_MAJOR = 24
+
+
+def require_node(env):
+    exe = shutil.which("node", path=env["PATH"])
+    ver = subprocess.run([exe, "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env).stdout.strip()
+    m = re.match(r"v(\d+)\.", ver)
+    if not m or int(m.group(1)) < MIN_NODE_MAJOR:
+        raise RuntimeError("REFUSED node %s at %s is older than v%d (--test-global-setup needs it)" % (ver or "unknown", exe, MIN_NODE_MAJOR))
+    return "node %s at %s" % (ver, exe)
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -322,6 +334,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     node_env = install_bundle(deps, root, work) if deps else None
     if node_env:
         print("deps bundle %s installed" % deps)
+        print(require_node(node_env))
     refusal = node_refusal(suite, (lambda name: shutil.which(name, path=node_env["PATH"])) if node_env else shutil.which, bool(node_env))
     if refusal:
         raise RuntimeError("REFUSED " + refusal)

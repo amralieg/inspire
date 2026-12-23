@@ -172,7 +172,7 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 4
+DEPS_FORMAT = 5
 ENV_MACHINE = {"3": "aarch64"}
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64"), "aarch64": ("node-linux-arm64", "arm64")}
 
@@ -204,6 +204,7 @@ CHROME_DEB_SEEDS = ("libatk1.0-0t64", "libatk-bridge2.0-0t64", "libatspi2.0-0t64
 DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "debconf", "dpkg", "perl-base", "zlib1g")
 UBUNTU_PORTS = "http://ports.ubuntu.com/ubuntu-ports"
 DEB_SUITES = ("noble", "noble-updates")
+BROWSER_EXES = ("chrome", "headless_shell")
 
 
 def deb_index(arch, opener=None):
@@ -257,7 +258,7 @@ def bundle_browser_libs(browsers, arch="arm64", fetch=fetch_deb_libs):
             for n in names:
                 if ".so" in n and os.path.isfile(os.path.join(root, n)):
                     pool.setdefault(n, os.path.join(root, n))
-        queue = [e for e in glob.glob(os.path.join(browsers, "*", "*", "chrome*")) if os.access(e, os.X_OK) and not os.path.isdir(e)]
+        queue = [e for e in glob.glob(os.path.join(browsers, "*", "*", "*")) if os.path.basename(e).startswith(BROWSER_EXES) and os.access(e, os.X_OK) and not os.path.isdir(e)]
         while queue:
             for lib in needed_libs(queue.pop()):
                 dst = os.path.join(libdir, lib)
