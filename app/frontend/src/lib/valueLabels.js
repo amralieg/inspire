@@ -20,6 +20,8 @@ export const VALUE_LABELS = {
 export const STATUS_LABELS = { estimated: 'Provisional estimate', calculated: 'Reviewed calculation' };
 export const statusLabel = (calculated) => (calculated ? STATUS_LABELS.calculated : STATUS_LABELS.estimated);
 export const statusLabelOf = (key) => STATUS_LABELS[key] || key;
+export const reviewedOf = (yearly, summary) => Boolean(yearly?.calculated)
+  && !(summary?.status === 'estimated' && Number(summary.amount) === Number(yearly?.total?.amount));
 // "3 reviewed calculations · 2 provisional estimates"
 export const statusCounts = (nCalculated, nEstimated) => `${nCalculated} ${STATUS_LABELS.calculated.toLowerCase()}${Number(nCalculated) === 1 ? '' : 's'} · ${nEstimated} ${STATUS_LABELS.estimated.toLowerCase()}${Number(nEstimated) === 1 ? '' : 's'}`;
 

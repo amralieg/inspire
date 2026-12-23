@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { valueChips } from '../lib/valueLedger';
-import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
+import { VALUE_DISCLAIMER, reviewedOf, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
 
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
@@ -29,7 +29,7 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
   // REQ-440: the MVP's measured money wins over a saved or estimated value.
   if (st === 'measured' && summary && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
   if (yearly?.total && Number.isFinite(Number(yearly.total.amount))) {
-    return pick(yearly.verb, yearly.total.unit, yearly.total.amount, Boolean(yearly.calculated), Boolean(yearly.stale));
+    return pick(yearly.verb, yearly.total.unit, yearly.total.amount, reviewedOf(yearly, summary), Boolean(yearly.stale));
   }
   const first = Array.isArray(yearly?.entries) ? valueChips(yearly.entries, 1).shown[0] : null;
   if (first) return pick(yearly.verb, first.unit, first.amount, false);
