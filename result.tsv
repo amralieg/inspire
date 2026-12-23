@@ -48,4 +48,12 @@ REQ-1457	PLANT-OK	v140_implement_test.py::test_halert2	none	earlier plant by b03
 REQ-1197	NEEDS-WALK	-	none	no test exists (Opus REJECT); walk REQ-004 measure editor 8 wizard steps, REQ-022 after MVP build
 REQ-1260	NEEDS-WALK	-	none	no test; timed preflight under 3000 ms both viewports
 REQ-1389	NEEDS-WALK	-	none	no test; cold-load server profiling on live App
-QUEUE-EMPTY cbe07d913
+REQ-452	PROCESS	-	none	refine banner feature removed by REQ-523 (valueDialogUx header); nothing owed; ledger row DONE
+REQ-595e	CODE-OK	app/backend/test/buildDiagnostics.test.js	none	report detail on dev; plant cloudOf=unknown fails (with REQ-261 run 5/31)
+REQ-0830	PROCESS	-	none	build freeze status note, no product owed
+REQ-0838	PROCESS	-	none	question awaiting an answer from Amr; no code
+REQ-0842	PROCESS	-	none	merge-queue status note, no product owed
+REQ-0845	PROCESS	-	none	coordinator watcher status (dev SHA check), no product owed
+REQ-0846	PROCESS	-	none	coordinator watcher status (dev SHA check), no product owed
+REQ-0848	PROCESS	-	none	coordinator dev-commit status, no product owed
+REQ-0849	PROCESS	-	none	walk install failed on old dev 0cf32b90e; re-walk owed after merge; no code
