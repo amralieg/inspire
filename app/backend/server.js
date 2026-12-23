@@ -2488,12 +2488,7 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
     const run = parseExactJson(await response.text());
-    const outputs = {};
-    for (const { task_key, run_id } of LC.templateTaskRunIds(run)) {
-      const out = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(run_id)}`);
-      try { outputs[task_key] = out.ok ? JSON.parse(String((await out.json()).notebook_output?.result || '{}')) : {}; } catch (_) { outputs[task_key] = {}; }
-    }
-    const again = LC.runAgainOf(run, req.params.runId, sessionId, outputs);
+    const again = LC.runAgainOf(run, req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
     const names = profileTableNames();
