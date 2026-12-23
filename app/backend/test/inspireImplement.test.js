@@ -340,6 +340,15 @@ test('an unticked output must be decided before submit, and an unchanged spec is
   assert.doesNotThrow(() => refuseUnchanged(changed));
 });
 
+test('REQ-1565: a built MVP whose spec has the App on but whose build recorded no App is a build, not an unchanged spec', () => {
+  const plan = planSubmission([row(1, 'ready', { dashboard_id: 'd1', genie_space_id: 'g1' })], spec({ based_on_version: 1 }).spec);
+  assert.deepEqual(plan.summary.build, ['app']);
+  assert.ok(plan.summary.build.includes('app'), 'the missing App is to be built');
+  assert.equal(plan.summary.nothing_to_do, false);
+  assert.equal(plan.unchanged, false);
+  assert.doesNotThrow(() => refuseUnchanged(plan));
+});
+
 test('assets carry from failed versions and stop at a delete', () => {
   const history = [
     { spec_version: 3, dashboard_id: null, genie_space_id: 'g3', app_name: null, asset_status: { dashboard: { state: 'deleted' } } },
