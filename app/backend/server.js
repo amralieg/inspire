@@ -82,7 +82,7 @@ const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
 const { registerScopeCountsRoutes } = require('./lib/scopeCounts');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
-const { registerRunPlanRoutes } = require('./lib/runPlans');
+const { registerRunPlanRoutes, planIdOf } = require('./lib/runPlans');
 const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
 const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
@@ -3190,7 +3190,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     // C49-UPG-02: the snapshot is written once the pinned notebook folder and the run checks passed (beforeJob), so a refused launch writes nothing there.
     const snapshot = !params['20_readable_tables'] ? null : async () => {
       const snapshotPath = await snapshotForLaunch({ host: req.dbHost, warehouseId: (await requestedInspireDb(req)).warehouseId, personToken: personTokenOf(req), scope: params['01_uc_metadata'],
-        folder: discoverWrites(params, notebook_path || cachedNotebookPath || DEFAULT_NOTEBOOK_PATH).folders[0], session: params['14_session_id'], executeSql, dbFetch })
+        folder: discoverWrites(params, notebook_path || cachedNotebookPath || DEFAULT_NOTEBOOK_PATH).folders[0], session: params['14_session_id'], plan: planIdOf(params), executeSql, dbFetch })
         .catch((err) => { console.warn(`metadata snapshot: ${err.message || err}`); return ''; });
       if (!snapshotPath) throw Object.assign(new Error(SNAPSHOT_FAILED_MESSAGE), { statusCode: 502 });
       withMetadataSnapshot(params, snapshotPath);
