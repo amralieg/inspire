@@ -706,6 +706,12 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), cached,
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=lambda *a: pytest.fail("cached: must not rebuild"))
     assert not [p for p in cached.sizes if "/deps/" in p]
+    key = ci.deps_key(".", SHA, "frontend")
+    ci.DEPS_FORMAT += 1
+    try:
+        assert ci.deps_key(".", SHA, "frontend") != key
+    finally:
+        ci.DEPS_FORMAT -= 1
     assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps
 
 

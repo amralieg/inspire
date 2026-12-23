@@ -172,13 +172,16 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
+DEPS_FORMAT = 2
+
+
 def _git_show(repo, sha, path):
     p = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (sha, path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     return p.stdout if p.returncode == 0 else None
 
 
 def deps_key(repo, sha, suite):
-    h = hashlib.sha256(("%s|%s|%s|%s" % (suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
+    h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
                                          platform.system(), platform.machine())).encode())
     for d in DEPS_DIRS[suite]:
         for f in ("package.json", "package-lock.json"):
