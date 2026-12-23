@@ -18873,6 +18873,7 @@ GENIE_FLAT_CHART_NOTE = (" A chart that ranks nothing can be fixed two ways: cha
 GENIE_CODE_TIMEOUT_S = 45 * 60
 IMPLEMENT_STAGE_BUDGET_S = 40 * 60  # REQ-120: all Genie rounds of one build stage share this; round 2+ get only the time left
 IMPLEMENT_STAGE_MIN_ROUND_S = 120
+IMPLEMENT_BUILD_BUDGET_S = 90 * 60
 GENIE_CODE_REQUEST_RETRIES = 10
 GENIE_CODE_TRANSPORT_RETRIES = 3
 GENIE_CODE_TRANSPORT_BACKOFF_S = (20, 60, 120)
@@ -65087,10 +65088,13 @@ class JobLauncher:
         context.setdefault("round_vibes", {}).pop(name, None)
         round_no, resumed, busy_rounds = 0, 0, 0
         stage_started, round_cap = time.time(), getattr(runner, "timeout_s", None)
+        build_started = context.setdefault("build_started", stage_started)
         while round_no < rounds:
-            left = IMPLEMENT_STAGE_BUDGET_S - (time.time() - stage_started)
-            if round_no and left < IMPLEMENT_STAGE_MIN_ROUND_S:
-                self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} {label}: {IMPLEMENT_STAGE_BUDGET_S / 60:.0f} min stage budget used after round {round_no}")
+            build_left = IMPLEMENT_BUILD_BUDGET_S - (time.time() - build_started)
+            left = min(IMPLEMENT_STAGE_BUDGET_S - (time.time() - stage_started), build_left)
+            if (round_no or build_left < IMPLEMENT_STAGE_MIN_ROUND_S) and left < IMPLEMENT_STAGE_MIN_ROUND_S:
+                self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} {label}: {IMPLEMENT_STAGE_BUDGET_S / 60:.0f} min stage budget or {IMPLEMENT_BUILD_BUDGET_S / 60:.0f} min build budget used after round {round_no}")
+                last_error = last_error or f"the {IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used by the stages before"
                 break
             round_no += 1
             work = self._implement_work_dir(uc_id, f"{label.lower().replace(' ', '_')}_{round_no}")

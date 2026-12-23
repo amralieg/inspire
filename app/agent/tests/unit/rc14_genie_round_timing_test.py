@@ -116,8 +116,6 @@ def _build_budget_run(agent_ns, monkeypatch, stage_minutes, stages):
 
 
 def test_REQ_1576_the_stages_of_one_mvp_build_share_one_budget_and_the_last_ones_end_with_a_named_error(agent_ns, monkeypatch):
-    """REQ-1576: four stages that each use their 40 min stage budget ran the one use case MVP build for 100 min. All stages of a
-    build now share IMPLEMENT_BUILD_BUDGET_S; a stage that starts with the budget used ends with a named error and starts no round."""
     assert agent_ns["IMPLEMENT_BUILD_BUDGET_S"] <= 90 * 60
     runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent", "App", "Alert"])
     assert len(runner.bounds) * 25 <= agent_ns["IMPLEMENT_BUILD_BUDGET_S"] // 60 + 25, f"rounds kept starting past the build budget: {runner.bounds}"
