@@ -16,6 +16,8 @@ const {
 const { DEMO_GENERATED_TABLES, DEMO_KIND_SIGNAL_TABLES, demoSchemaError, demoTablesPlanned } = require('../../frontend/src/lib/demoData.js');
 const { DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } = require('../../frontend/src/lib/discoveryType.js');
 
+const JC = require('./jobCurrency');
+
 const GENERATE_NOTEBOOK_NAME = 'dbx_generate_demo_data';
 
 function generateNotebookDest(inspireNotebookPath) {
@@ -178,6 +180,7 @@ function demoPipelineSpec(values, { generateNotebookPath, inspireNotebookPath, c
     sessionId: values.sid,
     discoveryType: values.discovery,
     generationPath: values.generationPath,
+    currencyParams: values.currencyParams,
   });
   const tasks = [
     {
@@ -236,6 +239,7 @@ async function triggerDemoDataPipeline(
     ensureInspireNotebookPublished,
     resolveWorkspaceNotebookObjectPath,
     launchedBy = '',
+    recordRun = null,
   },
 ) {
   const desc = String(description || '').trim();
@@ -274,6 +278,7 @@ async function triggerDemoDataPipeline(
   const resolvedClusterId = await resolvePipelineClusterId(dbFetch, host, token, cluster_id);
   const clusterSpec = inspireTaskCompute(resolvedClusterId);
 
+  const currencyParams = await JC.discoverCurrencyParams({});
   const { tasks, inspireParams } = demoPipelineSpec(
     {
       description: desc,
@@ -287,6 +292,7 @@ async function triggerDemoDataPipeline(
       plantKindSignals: plantKindSignals ? 'yes' : 'no',
       discovery,
       generationPath,
+      currencyParams,
     },
     { generateNotebookPath, inspireNotebookPath, clusterSpec },
   );
@@ -332,6 +338,7 @@ async function triggerDemoDataPipeline(
   }
   const { run_id: runId } = await runResp.json();
   rememberViewer(runId, viewer);
+  const launch = recordRun ? await recordRun({ runId, jobId, inspireDatabase: inspireDb, sessionId: sid, launchedBy, currency: currencyParams.currency }) : {};
 
   return {
     session_id: sid,
@@ -340,6 +347,8 @@ async function triggerDemoDataPipeline(
     job_run_url: databricksJobRunUrl(host, jobId, runId),
     viewer_granted: viewer.granted,
     ...(viewer.note ? { viewer_note: viewer.note } : {}),
+    ...(launch.warning ? { launch_warning: launch.warning } : {}),
+    launcher_recorded: Boolean(launch.recorded),
     pipeline: {
       step1_notebook: generateNotebookPath,
       step2_notebook: inspireNotebookPath,

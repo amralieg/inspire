@@ -2348,6 +2348,12 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
         ensureInspireNotebookPublished: ensureNotebookPublished,
         resolveWorkspaceNotebookObjectPath,
         launchedBy: RP.forwardedPerson(req.headers),
+        recordRun: async (run) => {
+          const launchedBy = run.launchedBy || '';
+          const openedSession = Boolean(launchedBy) && await sessionIsNew(req.dbHost, req.dbToken, run.inspireDatabase, run.sessionId);
+          return recordLaunchOrStop(req.dbHost, req.dbToken, { runId: run.runId, jobId: run.jobId, runType: 'discovery', inspireDatabase: run.inspireDatabase, sessionId: run.sessionId,
+            openedSession, launchedBy: launchedBy || LAUNCHER_UNKNOWN, outputFolder: output.folder || writes.folders[0] || '', outputChecked: output.checked || '', currency: run.currency }, req.dbToken);
+        },
       },
     );
 

@@ -5036,11 +5036,33 @@ SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader 
 SNAPSHOT_BIGINT = {"ordinal_position", "position_in_unique_constraint"}
 PERSON_READS_AGAIN = "open the Data step again and Launch"
 
+GENERATED_SNAPSHOT = "generated-by-this-run"
+SNAPSHOT_SCOPE_COLUMNS = {"schemata": ("schema_name", ""), "referential_constraints": ("constraint_schema", ""), "tables": ("table_schema", "table_name"), "columns": ("table_schema", "table_name"),
+                          "table_constraints": ("table_schema", "table_name"), "key_column_usage": ("table_schema", "table_name"), "table_tags": ("schema_name", "table_name"), "column_tags": ("schema_name", "table_name")}
+
+def generated_snapshot_items():
+    """The demo run's own tables were made by this run's step 1 (the person's run reads nothing of theirs): their details come from the run's own listing of those tables."""
+    names = sorted(READABLE_TABLES["names"] or [])
+    by_schema = {}
+    for name in names:
+        catalog, schema, table = name.split(".", 2)
+        by_schema.setdefault((catalog, schema), set()).add(table)
+    items = []
+    for (catalog, schema), tables in by_schema.items():
+        for view, (_, cols) in SNAPSHOT_VIEWS.items():
+            schema_col, table_col = SNAPSHOT_SCOPE_COLUMNS[view]
+            where = f"lower({schema_col}) = {scope_literal(schema)}" + (f" AND lower({table_col}) IN ({', '.join(scope_literal(t) for t in sorted(tables))})" if table_col else "")
+            for row in _spark_session_or_none().sql(f"SELECT {', '.join(cols)} FROM {inspire_quote_identifier(catalog)}.information_schema.{view} WHERE {where}").collect():
+                items.append({"view": view, **{c: row[c] if row[c] is None or c in SNAPSHOT_BIGINT else str(row[c]) for c in cols}})
+    return items
+
 def parse_metadata_snapshot(path):
     """The snapshot file as {"catalogs": {catalog: {view: {"columns": [[name, type]], "rows": [[...]]}}}}; "" = none handed over (None)."""
     path = str(path or "").strip()
     if not path:
         return None
+    if path == GENERATED_SNAPSHOT:
+        return snapshot_of_items(generated_snapshot_items())
     try:
         with open(path, "rb") as raw:
             gzipped = raw.read(2) == b"\x1f\x8b"
@@ -5049,6 +5071,9 @@ def parse_metadata_snapshot(path):
             objects = [json.loads(line) for line in handle if line.strip()]
     except Exception as error:
         raise ValueError(f"the details of your tables, read as you, could not be opened; {PERSON_READS_AGAIN}") from error
+    return snapshot_of_items(objects)
+
+def snapshot_of_items(objects):
     catalogs = {}
     for item in objects:
         view = str(item.get("view") or "").lower()
