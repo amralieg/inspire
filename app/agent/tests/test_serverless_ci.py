@@ -653,13 +653,10 @@ def test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wa
     assert ws.cancelled == [1] and rc.CREATED.items == []
 
 
-MACHINE_MARK = "/Workspace/Users/someone@example.com/inspire_ci/machine/env3-"
-
-
 class WorkspaceApi(FakeApi):
     def __init__(self, root, have=()):
         super().__init__()
-        self.root, self.have_paths, self.sizes = root, set(have) | {MACHINE_MARK + "aarch64"}, {}
+        self.root, self.have_paths, self.sizes = root, set(have), {}
 
     def exists(self, path):
         return path in self.have_paths
@@ -690,7 +687,8 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
     api = WorkspaceApi(str(tmp_path / "ws"))
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), api,
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=builder)
-    deps = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    deps_map = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    deps = ci.pick_deps(deps_map, "aarch64")
     parts = [p for p in api.sizes if p.startswith(os.path.dirname(deps) + "/part-")]
     assert len(parts) >= 3 and all(0 < api.sizes[p] <= cap for p in parts) and all(v <= cap for v in api.sizes.values()) and max(api.sizes.values()) < len(blob)
     uploads = [c[1] for c in api.calls if c[0] == "upload"]
@@ -705,7 +703,7 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
         f.write(b"\xff")
     with pytest.raises(RuntimeError, match="does not match"):
         r.join_parts(manifest, os.path.dirname(local_manifest), str(tmp_path / "bad"))
-    cached = WorkspaceApi(str(tmp_path / "ws2"), have=[deps])
+    cached = WorkspaceApi(str(tmp_path / "ws2"), have=[ci.pick_deps(deps_map, m) for m in ci.NODE_TARGET])
     ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps"]), cached,
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=lambda *a: pytest.fail("cached: must not rebuild"))
     assert not [p for p in cached.sizes if "/deps/" in p]
@@ -715,7 +713,7 @@ def test_req1568_node_suites_ship_their_deps_in_parts_each_under_the_50_mib_impo
         assert ci.deps_key(".", SHA, "frontend", "aarch64") != key
     finally:
         ci.DEPS_FORMAT -= 1
-    assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps
+    assert cached.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"] == deps_map
 
 
 def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusals(tmp_path):
@@ -746,49 +744,32 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
 
 
-class ProbeApi(WorkspaceApi):
-    def __init__(self, root, machine, ok=True):
-        super().__init__(root)
-        self.have_paths, self.machine, self.ok = set(), machine, ok
-
-    def mkdirs(self, path):
-        super().mkdirs(path)
-        self.have_paths.add(path)
-
-    def get(self, path):
-        if "get-output" in path:
-            return {"notebook_output": {"result": self.machine + "\n"}}
-        st = {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS" if self.ok else "FAILED"}
-        return {"state": st, "tasks": [{"run_id": 7}]} if "runs/get?run_id=4242" in path else {"state": st}
-
-
 @pytest.mark.parametrize("machine,cpu,deb,mirror", [("x86_64", "x64", "amd64", "http://archive.ubuntu.com/"), ("aarch64", "arm64", "arm64", "http://ports.ubuntu.com/")])
-def test_req1587_the_node_bundle_architecture_is_read_from_the_target_compute_and_cached(tmp_path, machine, cpu, deb, mirror):
+def test_req1587_every_machine_gets_its_own_bundle_and_the_runner_picks_the_one_it_runs_on(tmp_path, machine, cpu, deb, mirror):
     import gzip
     tree = TREE + ["app/backend/test/a.test.js", "app/backend/package.json", "app/frontend/package.json"]
     seen = []
-    args = ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--node-deps"])
-    api = ProbeApi(str(tmp_path / "ws"), machine)
-    ci.submit(args, api, archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree,
-              deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
-    probe = api.posts[0][1]
-    assert probe["environments"][0]["spec"]["environment_version"] == ci.ENV_VERSION and "new_cluster" not in probe["tasks"][0]
-    assert seen == [machine] and ci.node_target(machine)[1] == cpu and ci.node_target(machine)[2] == deb
+    api = WorkspaceApi(str(tmp_path / "ws"))
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--node-deps"]), api, archiver=lambda r, s, d: open(d, "w").close(),
+              lister=lambda r, s: tree, deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
+    deps = api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    assert sorted(seen) == sorted(ci.NODE_TARGET) and len(api.posts) == 1
+    assert ci.pick_deps(deps, machine).split("/deps/")[1].split("/")[0] == ci.deps_key(".", SHA, "backend", machine)
+    assert ci.deps_key(".", SHA, "backend", "x86_64") != ci.deps_key(".", SHA, "backend", "aarch64")
+    assert ci.node_target(machine)[1:] == (cpu, deb)
     urls = []
     ci.deb_index(deb, lambda u: (urls.append(u), gzip.compress(b""))[1])
     assert urls and all(u.startswith(mirror) and "binary-%s/" % deb in u for u in urls)
-    assert api.posts[-1][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"].split("/deps/")[1].split("/")[0] == ci.deps_key(".", SHA, "backend", machine)
-    assert ci.deps_key(".", SHA, "backend", "x86_64") != ci.deps_key(".", SHA, "backend", "aarch64")
-    ci.submit(args, api, archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree,
-              deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
-    assert [b["run_name"] for _, b in api.posts].count("inspire-ci machine probe") == 1 and seen == [machine, machine]
 
 
-def test_req1587_a_failed_or_unknown_machine_probe_refuses_before_any_bundle(tmp_path):
-    for api in (ProbeApi(str(tmp_path / "a"), "aarch64", ok=False), ProbeApi(str(tmp_path / "b"), "riscv64")):
-        with pytest.raises(ValueError, match="no node build"):
-            ci.target_machine(api, "/Workspace/Users/someone@example.com/inspire_ci", poll=0)
-        assert not [p for p in api.have_paths if "/machine/" in p]
+def test_req1587_the_runner_refuses_a_machine_with_no_bundle_instead_of_exec_format_error(monkeypatch):
+    import serverless_ci_runner as r
+    monkeypatch.setattr(r.platform, "machine", lambda: "x86_64")
+    assert r.pick_deps("x86_64=/a/manifest.json,aarch64=/b/manifest.json") == "/a/manifest.json"
+    with pytest.raises(RuntimeError, match="no deps bundle for this machine riscv64"):
+        r.pick_deps("x86_64=/a/manifest.json", "riscv64")
+    with pytest.raises(ValueError, match="no node build"):
+        ci.node_target("riscv64")
 
 
 NODE_BUILTINS = {"assert", "buffer", "child_process", "crypto", "dns", "events", "fs", "http", "https", "module", "net", "os", "path", "perf_hooks",

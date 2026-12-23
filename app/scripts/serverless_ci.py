@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -174,39 +174,12 @@ def tree_paths(repo, sha):
 
 DEPS_FORMAT = 5
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
-PROBE_SOURCE = "# Databricks notebook source\nimport platform\ndbutils.notebook.exit(platform.machine())\n"
-PROBE_TIMEOUT_S = 900
 
 
 def node_target(machine):
     if machine not in NODE_TARGET:
         raise ValueError("no node build for machine %r" % (machine,))
     return NODE_TARGET[machine]
-
-
-def target_machine(api, base, created=None, poll=20):
-    mark = "%s/machine/env%s-" % (base, ENV_VERSION)
-    for m in NODE_TARGET:
-        if api.exists(mark + m):
-            return m
-    nb = base + "/runner/machine_probe"
-    with tempfile.TemporaryDirectory() as td:
-        local = os.path.join(td, "probe.py")
-        with open(local, "w") as f:
-            f.write(PROBE_SOURCE)
-        api.import_notebook(nb, local)
-    run_id = api.post("/api/2.2/jobs/runs/submit", {
-        "run_name": "inspire-ci machine probe", "timeout_seconds": PROBE_TIMEOUT_S,
-        "tasks": [{"task_key": "probe", "max_retries": 0, "environment_key": "ci", "notebook_task": {"notebook_path": nb, "source": "WORKSPACE"}}],
-        "environments": [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION}}]})["run_id"]
-    if created is not None:
-        created.track("run", run_id, cancel_run(api))
-    ok, st = wait(api, run_id, poll)
-    tasks = api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id).get("tasks", [])
-    machine = ((api.get("/api/2.2/jobs/runs/get-output?run_id=%s" % tasks[0]["run_id"]).get("notebook_output") or {}).get("result") or "").strip() if ok and tasks else ""
-    node_target(machine)
-    api.mkdirs(mark + machine)
-    return machine
 
 
 def _git_show(repo, sha, path):
@@ -367,7 +340,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
-    deps = upload_deps(api, base, args.repo, args.sha, args.suite, target_machine(api, base, created), deps_builder) if node_deps else ""
+    deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))

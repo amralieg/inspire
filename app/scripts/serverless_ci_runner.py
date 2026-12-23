@@ -148,6 +148,14 @@ def join_parts(manifest, part_dir, dest):
     return dest
 
 
+def pick_deps(deps, machine=None):
+    machine = machine or platform.machine()
+    bundles = dict(e.split("=", 1) for e in deps.split(","))
+    if machine not in bundles:
+        raise RuntimeError("no deps bundle for this machine %s (bundles: %s)" % (machine, ", ".join(sorted(bundles))))
+    return bundles[machine]
+
+
 def install_bundle(manifest_path, root, work):
     with open(manifest_path) as f:
         manifest = json.load(f)
@@ -331,6 +339,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
+    deps = pick_deps(deps) if deps else ""
     node_env = install_bundle(deps, root, work) if deps else None
     if node_env:
         print("deps bundle %s installed" % deps)
