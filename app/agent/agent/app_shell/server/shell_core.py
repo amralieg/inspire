@@ -2510,7 +2510,7 @@ class Shell:
             return None
         try:
             return page, self.decision_writer(self.workspace(headers)[0])
-        except (HttpError, QueryError):
+        except Exception:
             return None
 
     def mvp_has(self, headers: dict) -> bool:
@@ -2525,7 +2525,7 @@ class Shell:
             except QueryError as error:
                 if NO_TABLE.search(str(error)):
                     return self.mvp_acks.has(person)
-            except HttpError:
+            except Exception:
                 pass
         return self.mvp_acks.has(person)
 
@@ -2546,7 +2546,7 @@ class Shell:
                     self.execute(writer, shell_sql.mvp_acks_create_sql(page), [], 1, delta=True)
                     self.execute(writer, sql, params, 1, delta=True)
                 return True
-            except (QueryError, HttpError):
+            except Exception:
                 pass
         return self.mvp_acks.add(person, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock())))
 
