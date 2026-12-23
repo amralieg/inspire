@@ -104,8 +104,8 @@ def deps_refusal(suite, paths, bundled=False):
         return None
     pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
     if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
-                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
+        return ("suite backend needs app/backend packages and serverless installs none at run time (MODULE_NOT_FOUND); "
+                "rerun the same command with --node-deps of serverless_ci.py")
     return None
 
 

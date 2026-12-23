@@ -201,7 +201,7 @@ Wizard (`backend/test`): `implementWizard.test.js` (label `Agentic App` in the d
 
 Gates: `embed.py check --build`, `cmp` of the notebook copy and the app shell bundle after each App-shell or notebook edit, notebook size under 6,000,000 bytes.
 
-Suites run through `suite_slot.py` with at most 3 files per run. Full suites are not run locally (repo rule: full suites on GitHub CI).
+Suites run through `suite_slot.py` with at most 3 files per run. Full suites are not run locally (repo rule: full suites on Databricks serverless through `serverless_ci.py`).
 
 ## 11. Phases
 

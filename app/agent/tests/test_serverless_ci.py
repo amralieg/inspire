@@ -1,4 +1,5 @@
 """REQ-1456: serverless_ci.py submits a SHA-pinned serverless run (no cluster) through a fake CLI layer, no network."""
+import re
 import importlib.util
 import os
 
@@ -484,11 +485,11 @@ def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
     r = _runner()
     tree = TREE + ["app/backend/package.json"]
     msg = r.deps_refusal("backend", tree)
-    assert msg and "GitHub-CI-only" in msg and "app/backend" in msg
+    assert msg and "--node-deps" in msg and "app/backend" in msg
     assert r.deps_refusal("backend", tree + ["app/backend/node_modules/express/index.js"]) is None  # packages present: run
     assert r.deps_refusal("backend", TREE) is None and r.deps_refusal("py", tree) is None
     api = FakeApi()
-    with pytest.raises(ValueError, match="GitHub-CI-only"):
+    with pytest.raises(ValueError, match="--node-deps"):
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
                   archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
     assert api.posts == [] and api.calls == []
@@ -887,3 +888,16 @@ def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
 def test_req1587_backend_deps_bundle_includes_frontend_modules():
     import serverless_ci_runner as r
     assert "app/frontend" in r.DEPS_DIRS["backend"]
+
+
+def _proof_text_violations(text):
+    return [l for l in text.splitlines() if re.search(r"use the GitHub CI job|GitHub-CI-only", l)]
+
+
+def test_no_serverless_ci_text_sends_agents_to_github_ci():
+    """D-G43-12: GitHub CI is barred, so no refusal may name it as proof; every refusal names --node-deps (D-G51-1)."""
+    for name in ("serverless_ci_runner.py", "serverless_ci.py"):
+        with open(os.path.join(SCRIPTS, name)) as f:
+            assert _proof_text_violations(f.read()) == [], name
+    assert _proof_text_violations('x = "suite shell needs npm; use the GitHub CI job of this commit as its proof"')
+    assert not _proof_text_violations('x = "rerun the same command with --node-deps of serverless_ci.py"')
