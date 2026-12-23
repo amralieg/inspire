@@ -355,7 +355,7 @@ export const APP_OPTION_KEYS = Object.keys(APP_OPTION_DEFAULTS);
 export const APP_EXPERIENCE_DEFAULT = 'ui';
 export const APP_EXPERIENCE_QUESTION = 'How people start in the App';
 export const APP_EXPERIENCE_CHOICES = [
-  { id: 'agentic', label: 'Agentic', blurb: 'The App opens on the Agent page: a briefing of the records that matter most, and a box to ask or act. Every task the classic pages allow can be done there.' },
+  { id: 'agentic', label: 'Agentic', blurb: 'The App opens on the Agent page: a briefing of the records that matter most, and a box to ask or act. Every task the classic pages allow can be done there. It answers data questions through the Genie Agent, so keep the Genie Agent ticked.' },
   { id: 'ui', label: 'Classic UI (default)', blurb: 'The App opens on the dashboard and the decision list, as before. The Agent page is not shown.' },
   { id: 'both', label: 'Both', blurb: 'The App keeps its classic pages and does not open on the Agent page.' },
 ];
