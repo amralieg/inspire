@@ -69,3 +69,12 @@ test('GI-6b: the Review header Avg score and every score box use the metric styl
   assert.ok(!/border-border-strong bg-surface/.test(badge) && /metricStyle\('score'\)/.test(badge) && /Gauge/.test(badge), 'the score box is blue with the gauge icon');
   assert.ok(/finished:\s*\{ label: 'Finished'/.test(read('pages/ChoosePage.jsx')), 'the finished chip');
 });
+
+test('REQ-624: the Excel Summary carries the go/inspire name', async () => {
+  const model = buildDocModel({ businessName: 'Acme', useCases: [{ id: 'AI1-UC1', name: 'Predict churn', domain: 'Sales', score: 8.2 }], values: {}, options: { languages: ['English'] } });
+  const blob = await buildXlsx({ ...model, nova: { bytes: null } }, ['name']);
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const strings = await zip.file('xl/sharedStrings.xml').async('string');
+  assert.ok(strings.includes('>go/inspire<'), 'the Summary title is the go/inspire name');
+});
