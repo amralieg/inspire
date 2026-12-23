@@ -885,3 +885,9 @@ def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
 def test_req1587_backend_deps_bundle_includes_frontend_modules():
     import serverless_ci_runner as r
     assert "app/frontend" in r.DEPS_DIRS["backend"]
+
+
+def test_d_g50_3_suite_timeouts_follow_twice_the_p95_and_stay_above_the_per_test_timeout():
+    import serverless_ci as ci
+    assert {s: ci.suite_timeout(s) for s in ("backend", "installer", "frontend", "shell", "py")} == {"backend": 1200, "installer": 1200, "frontend": 1296, "shell": 3934, "py": 5400}
+    assert all(ci.suite_timeout(s) > ci.TEST_TIMEOUT for s in ci.SUITES)
