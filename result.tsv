@@ -2,3 +2,19 @@ REQ-199	BLOCKED	push denied: GitHub identity amr-ali_data has no write access to
 HANDOVER	REQ-199	3a6ee13d0	no code written; push denied for amr-ali_data, needs write access to amralieg/inspire first
 REQ-199	CODE-OK	app/agent/tests/unit/rc2_vibe_grouping_status_test.py	-	24 pass on dev; planted regression in notebook implement_apply_vibe_grouping fails 3 tests; restored 24 pass. Live walk still owed (NEEDS-WALK: rebuild with Use Global grouping vibe, check default is all)
 QUEUE-EMPTY a64f52300
+REQ-1294	FIXED	48830aea56	valueWizard.js Steps.jsx valueWizard.test.mjs	ISS-C86-02 test fails 7pass/1fail on old valueWizard.js, 8 pass after; walk owed
+REQ-1242	FIXED	ac25d85a60	shell_sql.py rc2_fix_cards_projection_test.py	reads_table misses 3 of 5 name forms, reads_table_fit passes all 5 (direct call); embed regen owed at merge, test loads embedded shell
+REQ-1231	BLOCKED	-	-	walk harness SP bearer cannot open workspace UI; no product code defect
+REQ-1262	BLOCKED	-	-	ISSUE installer wait is a decided-test literal, not ported; no assertion change allowed
+REQ-1241	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1244	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1245	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1250	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1264	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1265	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1290	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1295	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1298	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1302	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1305	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
+REQ-1308	NEEDS-WALK	-	-	progress note of a walk or merge, no code defect in the row; closes when its walk/CI result is read
