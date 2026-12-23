@@ -215,7 +215,7 @@ const { publishAgent, agentFingerprint, agentFolderOf } = require('./lib/agentPu
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
-const BUNDLED_NOTEBOOK_PATH = path.join(APP_DIR, BUNDLED_NOTEBOOK_FILE);
+const BUNDLED_NOTEBOOK_PATH = require('./lib/agentPublish').agentFilePath(APP_DIR, BUNDLED_NOTEBOOK_FILE);
 const IS_IPYNB = true;
 
 // ═══════════════════════════════════════════════════
@@ -2172,7 +2172,7 @@ app.get('/api/dbc/info', (req, res) => {
       return res.status(404).json({ error: 'Bundled notebook file not found.' });
     }
 
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
+    const isIpynb = require('./lib/agentPublish').notebookFormat(BUNDLED_NOTEBOOK_PATH) === 'JUPYTER';
 
     if (isIpynb) {
       // JUPYTER notebook — parse ipynb JSON
