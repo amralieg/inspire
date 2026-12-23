@@ -93,3 +93,12 @@ test('REQ-465: the ID column cell is a HYPERLINK to the use case page, plain tex
   assert.match(await sheet({ appUrl: 'https://x.example/app', sessionId: 's1' }), /HYPERLINK\("https:\/\/x\.example\/app\/#\/review\/s1\/AI1-U1","AI1-U1"\)/);
   assert.doesNotMatch(await sheet({}), /HYPERLINK/);
 });
+
+test('REQ-624: the Excel Summary carries the go/inspire name', async () => {
+  const model = buildDocModel({ businessName: 'Acme', useCases: [{ id: 'AI1-UC1', name: 'Predict churn', domain: 'Sales', score: 8.2 }], values: {}, options: { languages: ['English'] } });
+  const blob = await buildXlsx({ ...model, nova: { bytes: null } }, ['name']);
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const strings = await zip.file('xl/sharedStrings.xml').async('string');
+  assert.ok(strings.includes('>go/inspire<'), 'the Summary title is the go/inspire name');
+});
