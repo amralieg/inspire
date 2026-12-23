@@ -1,0 +1,40 @@
+REQ-1573	FIXED	12f31fcb4	app/backend/lib/agentPublish.js,app/backend/test/req1573NoSuffixNotebook.test.js	pre: 2 of 3 fail (ENOENT bare name); post: 3/3 pass, c68AgentSidecar+c51 pass; upgrade walk still owed
+REQ-1123	CODE-OK	app/frontend/test/req1123ValueMapTagWidth.test.mjs	-	3/3 green on dev; planted estimateWidth in placeTags: 1 pass 2 fail; c148 tooltip patch rejected (wrong defect, dup helper)
+REQ-248	CODE-OK	app/backend/test/exactJsonSites.test.js	-	fix 070b11ac1 already on dev (cherry-pick empty); green; planted JSON.parse at implementRoutes:1879: 1 of 3 fail
+REQ-1283	CODE-OK	app/backend/test/req1283NonAdminLakebase.test.js	app/backend/test/req1283NonAdminLakebase.test.js (commit e6fa973fd, local)	test-only c148 case, green on dev; non-admin walk owed
+REQ-369	NEEDS-WALK	app/frontend/test/ui/dataFilter{ColumnRows,ColumnsOnly,Search}.ui.test.mjs	-	18/18 green; no planted regression run; click: untick Read on a column, reload, see it under Columns left out
+REQ-426	CODE-OK	app/agent/agent/app_shell/web/test/{sections,modes,bidi}.test.mjs	-	67/67 green here after npm ci+build (no SDK needed); planted regression not run
+REQ-328	BLOCKED	-	-	c148 fix edits decided expected values (buildWizardSteps, wizardFoldSteps) without an Opus D-row; shell suite 67/67 on 3 files only
+REQ-109	BLOCKED	-	-	c148 fix flips decided test RC5-DIS-09; needs a D-row first
+REQ-210	BLOCKED	app/agent/tests/unit/rc2_fix_versioned_views_test.py	-	candidate-name half green (14/14 with candidate_leak); no test or code path found for the "-v2" App name or 502 window; needs a new test plus a named producer of -v2
+REQ-1573	HANDOVER	12f31fcb4	-	commit is local only, push denied
+REQ-1283	HANDOVER	e6fa973fd	-	commit is local only, push denied
+REQ-1228	HANDOVER	-	-	v141_app_shell_http+v143+req277 193/193 green here (no commit)
+REQ-1146	NEEDS-WALK	d170f2642	app/agent/tests/unit/v169_dashboard_chart_kinds_test.py	cherry-picked c148 empty-MULTI test (D-1146); v169 45/45 green; walk: bind a MULTI filter empty, dashboard shows all rows
+REQ-1419	CODE-OK	459a8aa1a	app/backend/test/req1419NonLauncherMissingLedger.test.js	c148 test cherry-picked, 5/5 green on dev code; second half (probe retry) Low, not changed
+REQ-1574	SKIPPED	-	-	claimed by another lane
+REQ-1565	SKIPPED	-	-	claimed by another lane
+QUEUE-EMPTY 459a8aa1a
+REQ-0830	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0838	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0842	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0845	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0846	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0848	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0849	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0855	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0863	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0864	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0865	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0866	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0867	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0868	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0869	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0870	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0873	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0875	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0876	BLOCKED	-	-	governor/coordinator directive or process report; no product code to fix or test
+REQ-0859	NEEDS-WALK	-	-	needs a 2-Discover trigger run on a live build to close
+REQ-0860	CODE-OK	app/backend/test/c24BLaunch.test.js	-	3/3 green on dev
+REQ-0861	NEEDS-WALK	-	-	mvpperm needs a schema-mode reinstall walk; launch session_id covered by c24BLaunch
+REQ-0872	CODE-OK	app/installer/test/test_req521_installer.py	-	product handles 99_advanced widget and legacy 02_; defect was in the external install_sha.py harness
