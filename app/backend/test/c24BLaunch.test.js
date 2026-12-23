@@ -49,21 +49,23 @@ test('REQ-0860: a second press of Start while the first launch is in flight join
   S.reset({ notebookPresent: true, runStates: { 951: 'PENDING', 952: 'PENDING' } });
   S.state.nextRunId = 951;
   S.state.delayFetch = (u) => (u.pathname === '/api/2.1/jobs/run-now' ? 300 : 0);
-  const press = () => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams('9051') });
-  const [first, second] = await Promise.all([press(), press()]);
+  const press = (sid) => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams(sid) });
+  const [first, second] = await Promise.all([press('9051'), press('9052')]);
   assert.equal(first.status, 200, first.text);
   assert.equal(second.status, 200, second.text);
   assert.equal(String(first.data.run_id), '951');
   assert.equal(String(second.data.run_id), '951', 'the second press is the first run, not a new one');
   assert.equal(S.state.nextRunId, 952, 'exactly one job run was started');
+  assert.equal(first.data.session_id, '9051');
+  assert.equal(second.data.session_id, '9051', 'the joined press follows the first press session, not the new id its own page made');
 });
 
 test('REQ-0860: a press after the first launch has answered starts a new run (must-exclude: no stale join)', async () => {
   S.reset({ notebookPresent: true, runStates: { 961: 'PENDING', 962: 'PENDING' } });
   S.state.nextRunId = 961;
-  const press = () => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams('9061') });
-  const first = await press();
-  const second = await press();
+  const press = (sid) => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams(sid) });
+  const first = await press('9061');
+  const second = await press('9062');
   assert.equal(String(first.data.run_id), '961');
   assert.equal(String(second.data.run_id), '962');
 });

@@ -960,7 +960,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         }), { label: 'The launch' });
         clearWizardDraft(draftKey);
         update('inspireDatabase', finalParams['02_inspire_database']);
-        onLaunched?.(finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
+        onLaunched?.(data.session_id || finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
           Array.isArray(data.warning_details) ? data.warning_details : []);
       } catch (err) {
         setLaunchError(parseApiErrorMessage(err.message));
