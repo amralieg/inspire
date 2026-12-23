@@ -163,6 +163,25 @@ test('an owner reads how the money is worked out, changes an assumption with a n
   await context.close();
 });
 
+test('REQ-232: the assumption Save shows a spinner and Saving… while the save is open and cannot be pressed twice', async () => {
+  const seen = {};
+  const { page, seen: app, context } = await openApp(browser, served.base, INFO(), { width: 1440, routes: { ...routes(seen), 'money/assumption': () => new Promise(() => {}) }, hash: '#/n01_u05/dashboard' });
+  await page.goto(`${served.base}#/n01_u05/dashboard`);
+  const card = page.getByRole('region', { name: 'How the value at stake is worked out' });
+  await card.waitFor();
+  await card.getByRole('button', { name: 'Change Keep' }).click();
+  await card.locator('input[name="assumption_KEEP"]').fill('40');
+  const save = card.locator('form.edit button[type="submit"]');
+  await save.click();
+  await page.waitForTimeout(400);
+  const state = await save.evaluate((b) => ({ spinner: !!b.querySelector('.saving-ring'), text: b.textContent.trim(), disabled: b.disabled }));
+  assert.equal(state.spinner, true, 'the assumption Save shows a spinner while it saves');
+  assert.match(state.text, /Saving…/);
+  assert.equal(state.disabled, true, 'the assumption Save cannot be pressed twice');
+  assert.deepEqual(app.errors, []);
+  await context.close();
+});
+
 test('the money card asks Genie with its rule, its tiers and each assumption as it stands, folded or open', async () => {
   const seen = {};
   const explain = [];
