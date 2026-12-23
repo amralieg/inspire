@@ -69,6 +69,8 @@ function resolveTemplates(params, run, outputs) {
   return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === 'string' ? v.replace(TEMPLATE, (_, key, name) => valueOf(key, name)) : v]));
 }
 
+const sourceSessionOf = (run) => str(inspireTaskOf(run)?.notebook_task?.base_parameters?.['14_session_id']);
+
 function runAgainOf(run, runId, sessionId, outputs = {}) {
   const label = `Run ${str(runId)}`;
   const life = str(run?.state?.life_cycle_state);
@@ -82,4 +84,4 @@ function runAgainOf(run, runId, sessionId, outputs = {}) {
   return { params: { ...params, '14_session_id': str(sessionId) }, notebook_path: str(task.notebook_task.notebook_path), cluster_id: str(task.existing_cluster_id) };
 }
 
-module.exports = { LAUNCH_OPERATIONS, IMPLEMENT_ONLY_PARAMS, ownLaunch, launchParamsProblem, sessionLaunchProblem, runAgainOf, templateTaskRunIds };
+module.exports = { LAUNCH_OPERATIONS, IMPLEMENT_ONLY_PARAMS, ownLaunch, launchParamsProblem, sessionLaunchProblem, runAgainOf, templateTaskRunIds, sourceSessionOf };

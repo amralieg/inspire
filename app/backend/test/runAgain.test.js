@@ -175,3 +175,13 @@ test('Run again on a spilled run passes the spilled params back to the launch (R
   assert.equal(sent['08_generation_instructions'], 'spilled text');
   assert.equal(sent.inspire_params_ref, undefined);
 });
+
+test('Run again keeps the business profile of the source session on the new session (REQ-1595)', async () => {
+  const { runId } = await failedLaunch();
+  const PROFILE = '3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+  S.state.profiles.push({ profile_id: PROFILE, name: 'Acme profile', business_name: 'Acme', spec_json: '{}', created_by: ME, updated_by: ME, updated_at: '2026-11-16T09:00:00Z' });
+  S.state.profileLinks.push({ inspire_database: S.APP_DB.toLowerCase(), session_id: '7100', profile_id: PROFILE, linked_at: '1' });
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  assert.ok(S.state.profileLinks.some((l) => l.session_id === '7200' && l.profile_id === PROFILE), JSON.stringify(S.state.profileLinks));
+});

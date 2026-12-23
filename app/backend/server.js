@@ -2496,6 +2496,16 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
     const again = LC.runAgainOf(run, req.params.runId, sessionId, outputs);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
+    const names = profileTableNames();
+    const link = names && BP.linksOfSessionsStatement(names.links, names.profiles, again.params['02_inspire_database'], [LC.sourceSessionOf(run)]);
+    if (link) {
+      try {
+        const [row] = await launchSql(req.dbHost, link, req.dbToken);
+        if (row && BP.isProfileId(row.profile_id)) again.profileId = String(row.profile_id);
+      } catch (err) {
+        if (!isMissingTableError(err)) console.warn(`run again: the business profile of run ${req.params.runId} could not be read: ${err.message}`);
+      }
+    }
     return launchAnswered(req, res, `again:${req.params.runId}`, again, { joinDone: false, tag: sessionId }); // C69-DOUBLE-LAUNCH: not keyed by the session id the page makes per press
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
