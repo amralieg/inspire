@@ -27,7 +27,7 @@ SUITE_ROOT = {
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
-DEPS_DIRS = {"backend": ("app/backend",), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend",)}
+DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
     "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=120000")),
@@ -148,6 +148,14 @@ def join_parts(manifest, part_dir, dest):
     return dest
 
 
+def pick_deps(deps, machine=None):
+    machine = machine or platform.machine()
+    bundles = dict(e.split("=", 1) for e in deps.split(","))
+    if machine not in bundles:
+        raise RuntimeError("no deps bundle for this machine %s (bundles: %s)" % (machine, ", ".join(sorted(bundles))))
+    return bundles[machine]
+
+
 def install_bundle(manifest_path, root, work):
     with open(manifest_path) as f:
         manifest = json.load(f)
@@ -161,6 +169,18 @@ def install_bundle(manifest_path, root, work):
         if os.path.isdir(os.path.join(root, BROWSERS_DIR, "lib")):
             env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(root, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
     return env
+
+
+MIN_NODE_MAJOR = 24
+
+
+def require_node(env):
+    exe = shutil.which("node", path=env["PATH"])
+    ver = subprocess.run([exe, "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env).stdout.strip()
+    m = re.match(r"v(\d+)\.", ver)
+    if not m or int(m.group(1)) < MIN_NODE_MAJOR:
+        raise RuntimeError("REFUSED node %s at %s is older than v%d (--test-global-setup needs it)" % (ver or "unknown", exe, MIN_NODE_MAJOR))
+    return "node %s at %s" % (ver, exe)
 
 
 def parse_shard(text):
@@ -319,9 +339,11 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
+    deps = pick_deps(deps) if deps else ""
     node_env = install_bundle(deps, root, work) if deps else None
     if node_env:
         print("deps bundle %s installed" % deps)
+        print(require_node(node_env))
     refusal = node_refusal(suite, (lambda name: shutil.which(name, path=node_env["PATH"])) if node_env else shutil.which, bool(node_env))
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
