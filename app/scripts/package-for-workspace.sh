@@ -61,7 +61,20 @@ find "$STAGE" -name '.DS_Store' -delete
 
 rm -f "$OUT"
 echo "==> Zipping to $OUT"
-(cd "$STAGE" && zip -r -X -q "$OUT" .)
+if command -v zip >/dev/null 2>&1; then
+  (cd "$STAGE" && zip -r -X -q "$OUT" .)
+else
+  python3 - "$STAGE" "$OUT" <<'PY'
+import os, sys, zipfile
+root, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for d, dirs, files in os.walk(root):
+        dirs.sort()
+        for f in sorted(files):
+            full = os.path.join(d, f)
+            z.write(full, os.path.relpath(full, root))
+PY
+fi
 
 echo "==> Checking the zip installs and runs with no internet and fits the 10MB workspace import limit"
 if ! node "$APP_ROOT/scripts/offline-gate.js" "$OUT"; then
