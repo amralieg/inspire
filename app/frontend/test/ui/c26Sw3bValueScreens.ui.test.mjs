@@ -93,6 +93,23 @@ test('REQ-651: the value box Edit control is a labelled button, at least 28px ta
   } finally { await ui.close(); }
 });
 
+test('REQ-651: the value box Edit control shows a pencil icon and its text has at least 4.5:1 contrast on its own background', async () => {
+  const { ui, card } = await openCard(mountReq507({}));
+  try {
+    const edit = card.locator('[data-value-edit]').first();
+    await edit.waitFor({ timeout: 15000 });
+    assert.equal(await edit.locator('svg').count(), 1, 'pencil icon');
+    const ratio = await edit.evaluate((el) => {
+      const px = (c) => { const k = document.createElement('canvas').getContext('2d'); k.fillStyle = c; k.fillRect(0, 0, 1, 1); return [...k.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const cs = getComputedStyle(el);
+      const a = lum(px(cs.color)), b = lum(px(cs.backgroundColor));
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    assert.ok(ratio >= 4.5, 'contrast ' + ratio);
+  } finally { await ui.close(); }
+});
+
 test('RC11K-K03-01: after Accept and save the dialog closes and the card reads Reviewed calculation', async () => {
   let saved = false;
   const inner = mountReq507({});
