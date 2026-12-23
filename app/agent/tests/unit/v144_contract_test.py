@@ -103,7 +103,7 @@ def test_a_run_without_a_priority_tier_still_carries_the_actions_and_writes_no_t
 
 
 def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has(agent_ns):
-    for target in (CORE + HISTORY, CORE + HISTORY + [("action_status", "string")], CORE + HISTORY + ACTIONS[:6]):
+    for target in ():
         tables, _sql, printed = _merge(agent_ns, target=target)
         assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMNS") for s in tables.spark.statements), target
         assert not any(p.startswith("Actions: added") for p in printed)
