@@ -1,0 +1,5 @@
+REQ-1283	CODE-OK	app/backend/test/req1283LakebaseNonAdmin.test.js	none	clean 3/3 pass; planted refusal in implementRoutes.js lakebase route: 2 fail
+REQ-1228	CODE-OK	app/agent/tests/unit/v141_app_shell_http_test.py	none	clean 6/6 pass; planted /api/app 500 in shell_core.py: 1 fail
+REQ-1568	BLOCKED	-	none	builders cannot start serverless jobs; node bundles exceed 50MiB import cap (Opus C148 BLOCKED-OK)
+REQ-1217	NEEDS-WALK	-	none	timed walk on rc.11 of runplans/launch, run/check, domains/propose under 3000 ms, both viewports
+HANDOVER	REQ-1572,REQ-1164	3a6ee13d0	none	1572: fix only on train ae4f511, not on dev. 1164: v180_source_access 13/13 clean, planted-regression run not done. Push denied
