@@ -47,6 +47,25 @@ function latestBy(rows, keyOf) {
   return [...best.values()];
 }
 
+function matchCasesOf(given) {
+  const cases = (Array.isArray(given) ? given : []).map((u, i) => ({ input_no: i + 1, name: str(u && u.name).slice(0, NAME_MAX), description: str(u && u.description).slice(0, DESCRIPTION_MAX) }));
+  if (!cases.length) return { error: 'Add at least one use case to match.' };
+  if (cases.length > MATCH_INPUT_MAX) return { error: `Match at most ${MATCH_INPUT_MAX} use cases in one run; this has ${cases.length}.` };
+  const blank = cases.find((u) => !u.name);
+  return blank ? { error: `Use case ${blank.input_no} has no name.` } : { cases };
+}
+
+async function saveMatchInputs(exec, db, sessionId, cases) {
+  const table = tableOf(db, '__inspire_match_input');
+  await exec(INPUT_DDL(table));
+  const parameters = [{ name: 'session_id', value: String(sessionId), type: 'BIGINT' }];
+  const values = cases.map((u) => {
+    parameters.push({ name: `n${u.input_no}`, value: u.name, type: 'STRING' }, { name: `d${u.input_no}`, value: u.description, type: 'STRING' });
+    return `(:session_id, ${u.input_no}, :n${u.input_no}, :d${u.input_no}, current_timestamp())`;
+  });
+  await exec(`INSERT INTO ${table} (session_id, input_no, name, description, event_at) VALUES ${values.join(', ')}`, parameters);
+}
+
 function registerMatchRoutes(app, deps) {
   const { requireToken, executeSql, sqlResultToObjects, launchRun, readRun } = deps;
 
@@ -80,21 +99,10 @@ function registerMatchRoutes(app, deps) {
       if (at.error) return fail(res, 400, at.error);
       const business = str(body.business_name);
       if (!business) return fail(res, 400, 'business_name is required.');
-      const given = Array.isArray(body.use_cases) ? body.use_cases : [];
-      if (!given.length) return fail(res, 400, 'Add at least one use case to match.');
-      if (given.length > MATCH_INPUT_MAX) return fail(res, 400, `Match at most ${MATCH_INPUT_MAX} use cases in one run; this has ${given.length}.`);
-      const cases = given.map((u, i) => ({ input_no: i + 1, name: str(u && u.name).slice(0, NAME_MAX), description: str(u && u.description).slice(0, DESCRIPTION_MAX) }));
-      const blank = cases.find((u) => !u.name);
-      if (blank) return fail(res, 400, `Use case ${blank.input_no} has no name.`);
+      const normal = matchCasesOf(body.use_cases);
+      if (normal.error) return fail(res, 400, normal.error);
       const sessionId = newSessionId();
-      const table = tableOf(at.db, '__inspire_match_input');
-      await run(req, at.warehouse, INPUT_DDL(table));
-      const parameters = [{ name: 'session_id', value: sessionId, type: 'BIGINT' }];
-      const values = cases.map((u) => {
-        parameters.push({ name: `n${u.input_no}`, value: u.name, type: 'STRING' }, { name: `d${u.input_no}`, value: u.description, type: 'STRING' });
-        return `(:session_id, ${u.input_no}, :n${u.input_no}, :d${u.input_no}, current_timestamp())`;
-      });
-      await run(req, at.warehouse, `INSERT INTO ${table} (session_id, input_no, name, description, event_at) VALUES ${values.join(', ')}`, parameters);
+      await saveMatchInputs((sql, parameters) => run(req, at.warehouse, sql, parameters), at.db, sessionId, normal.cases);
       const params = launchParams(body.params, at.db, sessionId, 'match', business);
       const out = await launchRun(req, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id });
       return launched(res, out, sessionId);
@@ -197,4 +205,4 @@ function registerMatchRoutes(app, deps) {
   });
 }
 
-module.exports = { registerMatchRoutes };
+module.exports = { registerMatchRoutes, matchCasesOf, saveMatchInputs };

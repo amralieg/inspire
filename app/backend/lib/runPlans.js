@@ -13,6 +13,7 @@ const { isMissingColumnError } = require('./inspireImplement');
 const { parseExactJson } = require('./exactJson');
 const { isMissingTableError } = require('./inspireFeedback');
 const { plural } = require('./plural');
+const { matchCasesOf, saveMatchInputs } = require('./matchRoutes');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
 const MAX_RUNNING = 2;
@@ -246,6 +247,11 @@ function createRunPlans(deps) {
     if (new Set(runs.map((r) => r.plan.session_id)).size !== 1) throw fail(400, 'All runs of one launch belong to one session.');
     const table = await ensure(ctx);
     remember(ctx);
+    if (runs.some((r) => r.plan.run_type === 'Match')) {
+      const normal = matchCasesOf(ctx.useCases);
+      if (normal.error) throw fail(400, normal.error);
+      await saveMatchInputs((statement, parameters) => sql(ctx, null, statement, parameters), ctx.inspireDatabase, runs[0].plan.session_id, normal.cases);
+    }
     const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId });
     // One statement for every run: a plan row per statement made a 17-run launch wait minutes before any job started.
     await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES ${runs.map((_, i) => `(:plan_id${i}, :session_id${i}, :plan_json${i}, :status${i}, CAST(NULL AS BIGINT), current_timestamp(), :owner${i}, :launch_json${i})`).join(', ')}`,
@@ -375,7 +381,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
-      notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
+      notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id), useCases: b.use_cases }));
   }));
   app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
