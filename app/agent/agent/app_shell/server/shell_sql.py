@@ -5881,6 +5881,30 @@ def thread_events_query(page: dict, person: str) -> tuple:
             f"ORDER BY `changed_at` ASC, `event_id` ASC LIMIT {THREAD_CAPS['events']}", params.items)
 
 
+MVP_ACK_SUFFIX = "_mvp_acks"
+
+
+def mvp_acks_table(page: dict) -> str:
+    return sibling_table(page, MVP_ACK_SUFFIX)
+
+
+def mvp_acks_create_sql(page: dict) -> str:
+    return f"CREATE TABLE IF NOT EXISTS {mvp_acks_table(page)} (`person` STRING, `acknowledged_at` TIMESTAMP) USING DELTA"
+
+
+def mvp_ack_write(page: dict, person: str) -> tuple:
+    params = _Params()
+    cell = params.add(person)
+    table = mvp_acks_table(page)
+    return (f"INSERT INTO {table} (`person`, `acknowledged_at`) SELECT {cell}, current_timestamp() "
+            f"WHERE NOT EXISTS (SELECT 1 FROM {table} WHERE `person` = {cell})", params.items)
+
+
+def mvp_ack_query(page: dict, person: str) -> tuple:
+    params = _Params()
+    return f"SELECT `person` FROM {mvp_acks_table(page)} WHERE `person` = {params.add(person)} LIMIT 1", params.items
+
+
 def threads_of(rows: list) -> list:
     """Group a person's saved turns into threads: newest thread first, each with its title (the first question) and its turns."""
     grouped = {}

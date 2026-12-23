@@ -232,3 +232,5 @@ export function saveDataUrl(url, name) {
   a.click();
   a.remove();
 }
+
+export const acknowledgeMvp = () => json('POST', 'mvp/ack', { acknowledged: true });

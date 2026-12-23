@@ -1,0 +1,10 @@
+{
+  "title": "This is an MVP",
+  "body": "This app was generated automatically as a minimum viable product so you can validate the use case. It is not for production use: it has not been reviewed for security, performance, data quality or support. Do not rely on its results for business decisions.",
+  "checkbox": "I understand this is an MVP for validating the use case, not for production use.",
+  "openLabel": "Open app",
+  "cancelLabel": "Cancel",
+  "continueLabel": "Continue",
+  "closeLabel": "Close",
+  "badge": "MVP"
+}

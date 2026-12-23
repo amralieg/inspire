@@ -10,6 +10,7 @@ import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
 import { bestOfBestLabel, valueEstimateOf } from '../../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, kindChipStyle } from '../../lib/useCaseKind';
 import PendingChips from './PendingChips';
+import { useMvpGate } from '../MvpAgreementDialog';
 import DomainIcon from '../DomainIcon';
 import { SharedFindingNote } from '../../pages/RunsPage';
 import { shownYearly } from '../../lib/valueWizard';
@@ -35,7 +36,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
   const kind = status?.kind;
   if (kind === 'mvp' && status.group === 'in_progress') return { label: 'Building…', busy: true, run: onOpenMvp || null };
   if (kind === 'mvp' && status.group === 'failed') return { label: 'Rebuild MVP', run: onImplement || null };
-  if (kind === 'mvp') return { label: 'Open MVP', run: onOpenMvp || onImplement || null, primary: true };
+  if (kind === 'mvp') return { label: 'Open MVP', run: onOpenMvp || onImplement || null, primary: true, opensMvp: true };
   return { label: 'Build MVP', run: onImplement || null, red: true };
 }
 
@@ -56,7 +57,9 @@ function UseCaseRow({
   const kind = v130?.kind || null;
   // REQ-562: once documents exist the same button offers to make them again.
   const docsLabel = docsMade ? 'Update Strategy Docs' : 'Strategy Docs';
+  const mvpGate = useMvpGate();
   const build = buildCell(implementStatus, { onImplement, onOpenMvp });
+  const runBuild = build.opensMvp && build.run ? mvpGate.gate(build.run) : build.run;
   const BuildIcon = build.busy ? Loader2 : build.primary ? ArrowRight : Sparkles;
   // The Calculate box is replaced by the value box once a value is saved, so the dialog hands focus back to the row, which stays.
   const rowRef = useRef(null);
@@ -127,9 +130,10 @@ function UseCaseRow({
         </>
       </div>
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
+        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); runBuild?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
+        {mvpGate.dialog && <span onClick={(e) => e.stopPropagation()}>{mvpGate.dialog}</span>}
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
           {/* results#17: Strategy Docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
           <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
