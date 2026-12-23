@@ -93,6 +93,30 @@ def deps_refusal(suite, paths):
     return None
 
 
+NODE_BUNDLE = "node_bundle.tgz"  # REQ-1474: beside the snapshot; node/node (aarch64) plus node_modules/ of app/backend, built by the submitter
+
+
+def node_works(env, cwd=None):
+    code, _ = run(["node", "--version"], cwd or os.getcwd(), env)
+    return code == 0
+
+
+def use_node_bundle(snapshot, work, backend, env):
+    """REQ-1474: extract the shipped node and node_modules (no download, no install) and put that node first on PATH.
+    Returns the env to run node with, or None when there is no bundle or its node does not start."""
+    bundle = os.path.join(os.path.dirname(snapshot), NODE_BUNDLE)
+    if not os.path.exists(bundle):
+        return None
+    out = os.path.join(work, "bundle")
+    with tarfile.open(bundle) as tf:
+        tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    shutil.copytree(os.path.join(out, "node_modules"), os.path.join(backend, "node_modules"), symlinks=True, dirs_exist_ok=True)
+    bindir = os.path.join(out, "node")
+    os.chmod(os.path.join(bindir, "node"), 0o755)
+    env = dict(env, PATH=bindir + os.pathsep + env.get("PATH", ""))
+    return env if node_works(env, work) else None
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -133,7 +157,7 @@ def collect(root, suite, files_globs=""):
     return select_paths(found, suite, files_globs)
 
 
-def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
+def preflight(suite, shard, paths, files_globs="", bundled=False):  # paths None: static refusals only; bundled: the submitter ships node_modules
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
     message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
     refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
@@ -141,7 +165,7 @@ def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusa
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths)
+    refusal = None if bundled else deps_refusal(suite, paths)
     if refusal:
         raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
@@ -249,14 +273,18 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
     backend = os.path.join(root, "app", "backend")
-    seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
-    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
-    if refusal:
-        raise RuntimeError("REFUSED " + refusal)
+    node_env = use_node_bundle(snapshot, work, backend, os.environ) if suite == "backend" else None
+    if node_env:
+        print("node bundle in use: " + run(["node", "--version"], root, node_env)[1].strip())
+    else:
+        refusal = node_refusal(suite)
+        if refusal:
+            raise RuntimeError("REFUSED " + refusal)
+        seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
+        refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
+        if refusal:
+            raise RuntimeError("REFUSED " + refusal)
     use = suite
     mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
@@ -292,7 +320,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     else:
         cwd = os.path.join(root, "app")
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
-        code, out = run(["node", "--test"] + rel, cwd)
+        code, out = run(["node", "--test"] + rel, cwd, node_env)
     text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))

@@ -105,9 +105,9 @@ def test_the_builders_check_runs_on_the_layout_inspire_sets(agent_ns, tmp_path):
     assert "sits in the charts section" not in out, "with asks the builder's check leaves the ask match to go/inspire's check"
 
 
-def _page_file(ns, tmp_path, page, turn):
+def _page_file(ns, tmp_path, page, turn, flat_rows=None):
     inst, _calls = _output_inspire(ns, tmp_path)
-    inst._implement_run_query_check = lambda sql, require_rows=False, limit=20: [dict(t) for t in TRUTH]
+    inst._implement_run_query_check = lambda sql, require_rows=False, limit=20: [dict(t) for t in (flat_rows or TRUTH)]
     inst._implement_latest_run_rows = lambda table: list(TRUTH)
     shell_sql_module = _app_shell(ns, tmp_path)[1]["shell_sql"]
     context = dict(_output_context(ns), asset_status={}, app_layout="network_explorer")

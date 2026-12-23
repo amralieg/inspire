@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
-import { noteRunCurrencies } from '../lib/runCurrency';
+import { noteRunCurrencies, runCurrencyOf } from '../lib/runCurrency';
 import {
   Loader2,
   AlertCircle,
@@ -116,6 +116,7 @@ import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
+import { moneyText } from '../lib/valueWizard';
 import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
@@ -830,6 +831,9 @@ export default function ResultsPage({
     const id = trackingIdOf(uc);
     return boxModel({ yearly: calculated.byId[id]?.yearly || measuredYearly?.use_cases?.[id] || null, summary: valueTotals?.use_cases?.[id] ?? null }).amount ?? null;
   };
+  // REQ-610: the Overview table reads the same amounts as the workbook and shows them in the run's own currency; both are stable between renders so the table's rows memoise.
+  const overviewValueOf = useCallback(valueAmountOf, [calculated.byId, measuredYearly, valueTotals]); // eslint-disable-line react-hooks/exhaustive-deps
+  const overviewMoneyText = useCallback((amount) => moneyText(runCurrencyOf(selectedSessionId, null), amount), [selectedSessionId]);
   const COLUMN_COMPARE = {
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
@@ -2432,6 +2436,14 @@ export default function ResultsPage({
                 onPanel={setOverviewPanel}
                 outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} />}
                 allUseCases={builtUseCases}
+                valueOf={overviewValueOf}
+                valueText={overviewMoneyText}
+                onExcel={async (rows) => { // REQ-610: the Overview table's rows, in the order shown, as the one-click workbook
+                  const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ byId: calculated.byId, totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                  Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
+                  URL.revokeObjectURL(url);
+                }}
                 pendingArtifacts={pendingArtifacts}
                 docsMadeIds={docsMadeIds}
                 artifactsRootFiles={artifactsRootFiles}

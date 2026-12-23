@@ -2323,6 +2323,13 @@ def same_setting(setting: dict, one, other) -> bool:
     return left is not None and right is not None and abs(left - right) <= 1e-12
 
 
+def flat_chart_texts(chart: dict, rows: list) -> list:
+    """REQ-1106: the finding for a chart whose groups all share one value (one text per flat measure), shared by the App check and by
+    go/inspire's page check, which reads it in the same round as the layout findings."""
+    return [f"chart {chart['id']} gives every group the same {label} ({value}) at the default filters, so it ranks nothing; "
+            f"chart a measure that differs across the groups" for label, value in flat_measures(chart, rows)]
+
+
 def flat_measures(chart: dict, rows: list) -> list:
     if chart.get("type") == "scatter" or (chart.get("x") or {}).get("kind") == "time" or len(rows) < 2:
         return []
@@ -5003,9 +5010,7 @@ class Shell:
                             found.append((CHECK_NOTE, f"{where}: chart {item['id']} is zero for every group because its rule finds no "
                                                       f"exception in the scope, so the zero result is accepted (zero-state panel not built)"))
                         else:
-                            design([f"{where}: chart {item['id']} gives every group the same {label} ({value}) at the default "
-                                    f"filters, so it ranks nothing; chart a measure that differs across the groups"
-                                    for label, value in flat_measures(item, rows)])
+                            design([f"{where}: {text}" for text in flat_chart_texts(item, rows)])
             charted = data["charts"]
             design([f"{where}: {p}" for p in shell_sql.concentration_problems(
                 page, self.check_concentration(page, defaults, probe, {i: len(r.get("rows") or []) for i, r in charted.items()}))])

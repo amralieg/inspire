@@ -3246,11 +3246,13 @@ def kpi_split_query(page: dict, ident: str, filter_ident: str, values: dict, lim
     return chart_query(dict(page, charts=[chart]), "split", values)
 
 
-def chart_query(page: dict, ident: str, values: dict) -> tuple:
+def chart_query(page: dict, ident: str, values: dict, params=None) -> tuple:
+    """The App's chart read at these filter values; `params` may be LiteralParams to write the values into the text."""
     chart = _item(page, "charts", ident)
     money = any(y.get("format") == "currency" for y in chart["y"])
     dataset = _dataset(page, chart["dataset"])
-    sql, params = (money_source(page, chart["dataset"], dataset) if money else future_source(page, chart["dataset"], dataset)), _Params()
+    sql = money_source(page, chart["dataset"], dataset) if money else future_source(page, chart["dataset"], dataset)
+    params = _Params() if params is None else params
     where = _where(page, chart["dataset"], values, params)
     ys = ", ".join(f"{money_expression(page, chart['dataset'], y['expression']) if money else y['expression']} AS y{i}"
                    for i, y in enumerate(chart["y"]))
