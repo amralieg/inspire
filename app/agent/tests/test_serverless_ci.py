@@ -238,7 +238,7 @@ def test_submit_posts_the_classic_cluster_when_asked():
 
 
 def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
-    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are GitHub-CI-only
+    # REQ-1471: a serverless run died with FileNotFoundError 'npm'; serverless installs nothing at run time, so these suites are refused with --node-deps
     import importlib.util
     spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
     runner = importlib.util.module_from_spec(spec)
@@ -282,7 +282,7 @@ def test_files_globs_in_the_forms_callers_use_select_the_file():
 
 
 def test_a_refused_suite_is_refused_before_submit():
-    """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
+    """REQ-1471 class (d): shell and frontend are refused with --node-deps; the submit must not create a run to learn that."""
     for suite in ("shell", "frontend"):
         api = FakeApi()
         with pytest.raises(ValueError, match="--node-deps"):
