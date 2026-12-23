@@ -38,6 +38,7 @@ const {
   agentNotebookFor,
   isInspireDefaultNotebook,
   spillLargeParams,
+  readSpilledParams,
   withReadableTables,
   withMetadataSnapshot,
   withAppPrincipal,
@@ -2486,8 +2487,15 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
+    const run = parseExactJson(await response.text());
+    const outputs = {};
+    for (const { task_key, run_id } of LC.templateTaskRunIds(run)) {
+      const out = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(run_id)}`);
+      try { outputs[task_key] = out.ok ? JSON.parse(String((await out.json()).notebook_output?.result || '{}')) : {}; } catch (_) { outputs[task_key] = {}; }
+    }
+    const again = LC.runAgainOf(run, req.params.runId, sessionId, outputs);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
+    again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
     return launchAnswered(req, res, `again:${req.params.runId}`, again, { joinDone: false, tag: sessionId }); // C69-DOUBLE-LAUNCH: not keyed by the session id the page makes per press
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;

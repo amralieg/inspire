@@ -145,3 +145,33 @@ test('the refusal carries the platform reason: its message, redacted and capped,
   const denied = apiRefusalText('read that file', 403, JSON.stringify({ message: 'User does not have READ on the folder.' }));
   assert.equal(denied, 'go/inspire could not read that file: User does not have READ on the folder. Your sign-in or the App lacks a permission it needs. Ask an App manager to check the grants, then try again.');
 });
+
+test('Run again on a two-task demo run launches the discovery task with its template values resolved (REQ-1592)', async () => {
+  const { runId, before } = await failedLaunch();
+  const gen = { task_key: 'generate_demo_data', run_id: 901, notebook_task: { notebook_path: '/g', base_parameters: { business_name: 'Demo', user_description: 'an airline' } } };
+  const disc = { task_key: 'inspire_discovery', run_id: 902, notebook_task: { notebook_path: '/Workspace/x', base_parameters: { ...PARAMS, '00_business_name': '{{tasks.generate_demo_data.values.display_name}}',
+    '01_uc_metadata': '{{tasks.generate_demo_data.values.uc_metadata}}', '08_generation_instructions': '{{tasks.generate_demo_data.values.user_description}}' } } };
+  S.state.runStates[runId] = { life_cycle_state: 'TERMINATED', result_state: 'FAILED', tasks: [gen, disc] };
+  S.state.runOutputs = { 901: { notebook_output: { result: JSON.stringify({ display_name: 'Regional Airline', uc_metadata: 'main.b.c' }) } } };
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  assert.equal(creates().length, before + 1);
+  const sent = S.state.createdJob.tasks[0].notebook_task.base_parameters;
+  assert.equal(sent['00_business_name'], 'Regional Airline');
+  assert.equal(sent['01_uc_metadata'], 'main.b.c');
+  assert.equal(sent['08_generation_instructions'], 'an airline');
+  assert.ok(!JSON.stringify(sent).includes('{{'));
+});
+
+test('Run again on a spilled run passes the spilled params back to the launch (REQ-1594)', async () => {
+  const { runId } = await failedLaunch();
+  S.state.runStates[runId] = { life_cycle_state: 'TERMINATED', result_state: 'FAILED', tasks: [{ task_key: 'inspire_notebook',
+    notebook_task: { notebook_path: '/Workspace/x', base_parameters: { ...PARAMS, inspire_params_ref: 'ref-1' } } }] };
+  S.state.sqlHook = (sql, body) => (/SELECT params FROM .*__inspire_launch_params/.test(sql) && (body.parameters || []).some((p) => p.value === 'ref-1')
+    ? { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'params' }] } }, result: { data_array: [[JSON.stringify({ '08_generation_instructions': 'spilled text' })]] } } : null);
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 200, again.text.slice(0, 300));
+  const sent = S.state.createdJob.tasks[0].notebook_task.base_parameters;
+  assert.equal(sent['08_generation_instructions'], 'spilled text');
+  assert.equal(sent.inspire_params_ref, undefined);
+});
