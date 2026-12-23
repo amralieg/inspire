@@ -27,7 +27,7 @@ SUITE_ROOT = {
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
-DEPS_DIRS = {"backend": ("app/backend",), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend",)}
+DEPS_DIRS = {"backend": ("app/backend",), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
     "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=120000")),

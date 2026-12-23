@@ -748,3 +748,8 @@ def test_req1587_node_bundle_matches_the_serverless_machine():
     assert ci.node_target() == ("node-linux-arm64", "arm64")
     assert ci.node_target("x86_64") == ("node-linux-x64", "x64")
     assert ci.node_target("aarch64") == ("node-linux-arm64", "arm64")
+
+
+def test_req1587_frontend_deps_bundle_includes_backend_modules():
+    import serverless_ci_runner as r
+    assert "app/backend" in r.DEPS_DIRS["frontend"]
