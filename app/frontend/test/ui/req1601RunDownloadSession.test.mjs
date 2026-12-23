@@ -10,7 +10,7 @@ test('REQ-1601: the run Download reads and makes the file for the run it is give
   const results = { business_name: 'Cafe Sales', use_cases: [{ No: 'P01-U01', Name: 'Price elasticity', Statement: 'Stores sell a different mix.', Domain: 'Sales', Type: 'Risk' }] };
   const apiFetch = async (url) => { urls.push(url); return url.includes('/api/inspire/results') ? { results } : {}; };
   const apiPostJson = async (url, body) => { posts.push({ url, body }); return {}; };
-  const { runDownload } = await import('../src/lib/docgen/runDownload.js');
+  const { runDownload } = await import('../../src/lib/docgen/runDownload.js');
   await runDownload({ kind: 'xlsx', sessionId: 111, session: { session_id: 111 }, settings: { inspireDatabase: 'main.x', warehouseId: 'w1' }, apiFetch, apiPostJson });
   assert.ok(urls.length >= 1);
   for (const u of urls) assert.equal(new URLSearchParams(u.split('?')[1]).get('session_id'), '111', u);
