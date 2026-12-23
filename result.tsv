@@ -6,3 +6,11 @@ REQ-1439	NEEDS-WALK	-	-	live walk: click build, then chip answer in generated Ap
 REQ-1438	NEEDS-WALK	-	-	CI triage record: confirm the latest dev CI run is green; no code change
 REQ-1436	NEEDS-WALK	-	-	live walk: Open MVP data renders after the build ends
 REQ-1569	BLOCKED	app/agent/tests/unit/c33_match_test.py	-	req277(143), req1534, v143 (needs sqlglot, env-only) pass; c33_match phase_1 order test fails 3/3: code runs a MatchTables narrowing call on MATCH_PIECES_PROMPT before BREAKDOWN, test expects BREAKDOWN,PIECES x2. ISSUE: stale decided test, needs Opus-approved expected-value update
+REQ-1423	CODE-OK	app/backend/test/walkTtfucSelector.test.js	-	selector fix on dev, test passes; W09 re-walk owed
+REQ-1424	CODE-OK	app/scripts/live_walk/test/walkpick.test.mjs	-	walkpick 19/19 pass on dev; re-walk W03-W09 owed
+REQ-1426	CODE-OK	app/scripts/live_walk/test/walkpick.test.mjs	-	merged to dev, walkpick 19/19 pass
+REQ-1428	CODE-OK	-	-	matrix.mjs w03 step on dev uses exact checkbox names, no loose regex at the cited line; reviews are merged records
+REQ-1429	NEEDS-WALK	-	-	merge and CI re-run records (docsave2, docsinfo806b); verify on a Databricks serverless suite run
+REQ-1430	BLOCKED	-	-	App zip npm step unsolved; assets tar built; needs a release-build session, not a code fix
+REQ-1435	NEEDS-WALK	-	-	rerun walkchip_build once Discover leaves Live Preview
+REQ-1561	BLOCKED	-	-	proof is a GitHub dev CI run; GitHub CI is forbidden (D-G43-12); prove the suites on Databricks serverless instead
