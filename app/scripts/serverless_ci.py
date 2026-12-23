@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import NODE_BUNDLE, PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import NODE_BUNDLE, NODE_PKG_DIR, bundle_name, PIP_DEPS, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -55,7 +55,7 @@ def parse_args(argv=None):
     ap.add_argument("--repo", default=".", help="git checkout that holds the SHA")
     ap.add_argument("--timeout", type=int, default=None, help="run timeout in seconds (default: suite_timeout(suite), D-GATES)")
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
-    ap.add_argument("--node-bundle", action="store_true", help="REQ-1474: backend suite only; ship an aarch64 node and node_modules beside the snapshot (no run-time download)")
+    ap.add_argument("--node-bundle", action="store_true", help="I-C147-1: backend, shell and frontend suites; ship an aarch64 node and node_modules beside the snapshot (no run-time download)")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     args = ap.parse_args(argv)
@@ -171,15 +171,15 @@ def tree_paths(repo, sha):
 NODE_VERSION = "22.12.0"  # the aarch64 node shipped in the bundle (serverless runs aarch64)
 
 
-def build_node_bundle(repo, sha, dest, run=subprocess.run):
-    """REQ-1474: pack the aarch64 node binary and the commit's app/backend node_modules (npm ci --ignore-scripts for linux/arm64) as
+def build_node_bundle(repo, sha, dest, run=subprocess.run, suite="backend"):
+    """REQ-1474: pack the aarch64 node binary and the suite package dir's node_modules (npm ci --ignore-scripts for linux/arm64) as
     node/node and node_modules/. Built here, with the registry the submitter's npm is configured for, because serverless installs nothing."""
     top = run(["git", "-C", repo, "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True).stdout.strip()
     with tempfile.TemporaryDirectory() as td:
         pack = os.path.join(td, "pack")
         os.makedirs(os.path.join(pack, "node"))
         for name in ("package.json", "package-lock.json"):
-            blob = run(["git", "-C", top, "show", "%s:app/backend/%s" % (sha, name)], check=True, capture_output=True).stdout
+            blob = run(["git", "-C", top, "show", "%s:%s/%s" % (sha, NODE_PKG_DIR[suite], name)], check=True, capture_output=True).stdout
             with open(os.path.join(pack, name), "wb") as f:
                 f.write(blob)
         run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--os=linux", "--cpu=arm64"], cwd=pack, check=True)
@@ -196,7 +196,7 @@ def cancel_run(api):
 
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler=build_node_bundle):
-    bundled = bool(getattr(args, "node_bundle", False)) and args.suite == "backend"
+    bundled = bool(getattr(args, "node_bundle", False)) and args.suite in NODE_PKG_DIR
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, bundled)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
@@ -210,11 +210,11 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, bundler
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
-    bundle = snap_dir + "/" + NODE_BUNDLE
+    bundle = snap_dir + "/" + bundle_name(args.suite)
     if bundled and not api.exists(bundle):
         with tempfile.TemporaryDirectory() as td:
-            local = os.path.join(td, NODE_BUNDLE)
-            bundler(args.repo, args.sha, local)
+            local = os.path.join(td, bundle_name(args.suite))
+            bundler(args.repo, args.sha, local, **({} if args.suite == "backend" else {"suite": args.suite}))
             api.upload(bundle, local)
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
@@ -314,7 +314,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--profiles", default=",".join(GATE_PROFILES))
     ap.add_argument("--suites", default=",".join(GATE_SUITES))
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
-    ap.add_argument("--node-bundle", action="store_true", help="REQ-1474: ship an aarch64 node and node_modules for the backend suite")
+    ap.add_argument("--node-bundle", action="store_true", help="I-C147-1: ship an aarch64 node and node_modules for the backend, shell and frontend suites")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", sha):

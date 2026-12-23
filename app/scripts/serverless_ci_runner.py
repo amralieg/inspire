@@ -94,6 +94,17 @@ def deps_refusal(suite, paths):
 
 
 NODE_BUNDLE = "node_bundle.tgz"  # REQ-1474: beside the snapshot; node/node (aarch64) plus node_modules/ of app/backend, built by the submitter
+NODE_PKG_DIR = {"backend": "app/backend", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}  # I-C147-1: the package dir each node suite's bundle fills
+
+
+def bundle_name(suite):
+    return NODE_BUNDLE if suite == "backend" else "node_bundle_%s.tgz" % suite
+
+
+def needs_browser(root, files):
+    """I-C147-1: playwright browsers are not shipped, so a test file that names playwright cannot run. Returns (runnable, not_runnable)."""
+    bad = [f for f in files if "playwright" in open(os.path.join(root, f), errors="replace").read()]
+    return [f for f in files if f not in bad], bad
 
 
 def node_works(env, cwd=None):
@@ -101,10 +112,10 @@ def node_works(env, cwd=None):
     return code == 0
 
 
-def use_node_bundle(snapshot, work, backend, env):
+def use_node_bundle(snapshot, work, backend, env, name=NODE_BUNDLE):
     """REQ-1474: extract the shipped node and node_modules (no download, no install) and put that node first on PATH.
     Returns the env to run node with, or None when there is no bundle or its node does not start."""
-    bundle = os.path.join(os.path.dirname(snapshot), NODE_BUNDLE)
+    bundle = os.path.join(os.path.dirname(snapshot), name)
     if not os.path.exists(bundle):
         return None
     out = os.path.join(work, "bundle")
@@ -161,7 +172,7 @@ def preflight(suite, shard, paths, files_globs="", bundled=False):  # paths None
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
     message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
     refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
-    if refusal:
+    if refusal and not (bundled and suite in NODE_PKG_DIR):
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
@@ -273,8 +284,8 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    backend = os.path.join(root, "app", "backend")
-    node_env = use_node_bundle(snapshot, work, backend, os.environ) if suite == "backend" else None
+    backend = os.path.join(root, NODE_PKG_DIR.get(suite, "app/backend"))
+    node_env = use_node_bundle(snapshot, work, backend, os.environ, bundle_name(suite)) if suite in NODE_PKG_DIR else None
     if node_env:
         print("node bundle in use: " + run(["node", "--version"], root, node_env)[1].strip())
     else:
@@ -287,6 +298,9 @@ def main(sha, suite, shard, files_globs, snapshot):
             raise RuntimeError("REFUSED " + refusal)
     use = suite
     mine = shard_files(collect(root, use, files_globs), i, n)
+    if node_env and use != "backend":
+        mine, no_browser = needs_browser(root, mine)
+        print("NOT RUNNABLE (needs a playwright browser, none shipped): %d files%s" % (len(no_browser), (": " + ", ".join(no_browser)) if no_browser else ""))
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
