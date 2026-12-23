@@ -1778,7 +1778,7 @@ function registerImplementRoutes(app, deps) {
     const asked = [...new Set((spec.outputs?.alert ? spec.outputs.alert_recipients || [] : []).map((e) => String(e).trim()).filter(Boolean))];
     if (!asked.length || !req.dbToken) return [];
     let kept = [];
-    try { kept = (JSON.parse(I.previousBuilt(history)?.spec_json || '{}').outputs?.alert_recipients || []).map((e) => String(e).toLowerCase()); } catch { /* none kept */ }
+    try { kept = (parseExactJson(I.previousBuilt(history)?.spec_json || '{}').outputs?.alert_recipients || []).map((e) => String(e).toLowerCase()); } catch { /* none kept */ }
     const unknown = [];
     await Promise.all(asked.filter((e) => !kept.includes(e.toLowerCase())).map(async (email) => {
       try {
