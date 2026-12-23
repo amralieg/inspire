@@ -128,9 +128,6 @@ function CheckLines({ lines }) {
   return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
 }
 
-// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
-const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
-const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
 
 // RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
 function useTableCount(apiFetch, warehouseId, picks) {
@@ -294,7 +291,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
-  const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked];
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;

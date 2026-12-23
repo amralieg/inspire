@@ -415,7 +415,7 @@ test('RC5-DIS-05: a pick that holds 0 tables shows why on Review and Start stays
   } finally { await ui.close(); }
 });
 
-test('RC5-DIS-09: Review of a samples pick says value cannot be measured and shows the CREATE TABLE AS SELECT how-to; an owned catalog shows neither (must-fail on the base)', async () => {
+test('REQ-109 / D-c23-01: a samples pick is measured directly, so the Data step shows no cannot-measure notice and no CREATE TABLE AS SELECT how-to, the same as an owned catalog (decided-test change of RC5-DIS-09)', async () => {
   const withSamples = (app) => { mount(app); app.get('/api/catalogs', (req, res) => res.json({ catalogs: [{ name: 'main', readable: true, inspire_readable: true }, { name: 'samples', readable: true, inspire_readable: true }], truncated: false })); };
   const review = async (name) => {
     const { ui, dialog } = await toReview(withSamples);
@@ -428,8 +428,7 @@ test('RC5-DIS-09: Review of a samples pick says value cannot be measured and sho
     } finally { await ui.close(); }
   };
   const text = await review('samples');
-  assert.match(text, /Value cannot be measured on the sample data/);
-  assert.match(text, /CREATE TABLE \.\.\. AS SELECT/);
+  assert.doesNotMatch(text, /cannot be measured|CREATE TABLE/);
   const own = await review('main');
   assert.doesNotMatch(own, /cannot be measured|CREATE TABLE/);
 });
