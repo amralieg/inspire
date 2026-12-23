@@ -83,4 +83,35 @@ REQ-1308	PROCESS	-	none	walkhighB WAITING status
 REQ-1309	PROCESS	-	none	walk593b relay: REQ-1152/1122 PASS, install pending
 REQ-441	PROCESS	-	none	row is DONE with live walk PASS; nothing owed
 REQ-466	NEEDS-WALK	-	none	Excel pick-drop columns: download the workbook on an installed build and check the dropped columns
-QUEUE-EMPTY 375aeef9b
+REQ-0915	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-0916	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-0917	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1058	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1059	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1065	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1255	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1256	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1258	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1259	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1261	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1270	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1274	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1584	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1280	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1282	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1288	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1292	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1318	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1326	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1340	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1341	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1342	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1346	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1366	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1377	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1463	PROCESS	-	none	coordinator heartbeat/refill/relay note in the ledger; no product behaviour to fix or test
+REQ-1187	PLANT-OK	app/installer/test/test_redact.py	none	plant inspire_installer.py `if ctx is None`->`if False`: fails 1/10, then 10/10 (covers REQ-1193)
+REQ-1193	PLANT-OK	app/installer/test/test_redact.py	none	same plant as REQ-1187: fails 1/10, then 10/10
+REQ-595e	PLANT-OK	app/backend/test/buildDiagnostics.test.js	none	cloudOf plant fails; recorded with REQ-261 run 5/31
+REQ-1295	ASK	-	noneASK delete scratch App (destructive; not done)
+QUEUE-EMPTY
