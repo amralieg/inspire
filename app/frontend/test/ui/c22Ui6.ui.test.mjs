@@ -75,8 +75,8 @@ test('REQ-1571: while the run is still building, the Review value total says it 
   const live = html(b.RunHeader, { ...props, live: true });
   assert.match(live, /data-run-value-live=""/);
   assert.match(live, /Provisional: /);
-  assert.match(live, /Still changing while the run builds/);
+  assert.match(live, /Still changing while values are worked out/);
   const done = html(b.RunHeader, props);
-  assert.doesNotMatch(done, /data-run-value-live|Still changing while the run builds/);
+  assert.doesNotMatch(done, /data-run-value-live|Still changing while values are worked out/);
   assert.match(done, /Calculated: /);
 });

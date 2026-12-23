@@ -35,7 +35,7 @@ function ValueCard({ value, why, setWhy, live }) {
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
-        {live && <span data-run-value-live-note="" className="block">Still changing while the run builds</span>}
+        {live && <span data-run-value-live-note="" className="block">Still changing while values are worked out</span>}
       </span>
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" />
       <CountNotes run={value || {}} />
