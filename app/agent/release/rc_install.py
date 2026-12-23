@@ -66,7 +66,7 @@ def client():
 
 
 def default_app(tag):
-    found = re.fullmatch(r"v[0-9]\.[0-9]\.[0-9]-rc\.([0-9]+)", tag)
+    found = re.fullmatch(r"v[0-9]\.[0-9]\.[0-9]-rc\.([0-9])", tag)
     if not found:
         raise SystemExit(f"{tag} is not a release candidate tag; pass --app")
     return SCRATCH_APP
