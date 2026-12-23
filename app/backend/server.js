@@ -2282,7 +2282,9 @@ const NO_DEMO_CHAT_MODEL = 'Sample data needs a chat model, and none is served t
 async function demoChatModelName(req) {
   try {
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, req.dbToken, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-    const { names } = await appChatModels(call, {}, {});
+    const appName = String(process.env.DATABRICKS_APP_NAME || '').trim();
+    const found = appName ? await call('GET', `/api/2.0/apps/${encodeURIComponent(appName)}`).catch(() => null) : null;
+    const { names } = await appChatModels(call, (found && found.ok && found.data) || {}, {});
     return (names && names[0]) || '';
   } catch (err) {
     return '';

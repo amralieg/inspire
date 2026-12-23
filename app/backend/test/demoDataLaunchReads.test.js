@@ -63,10 +63,10 @@ test('REQ-1597: the sample-data start hands the generate task the chat model the
   assert.equal(generate.chat_model, 'app-chat-model');
 });
 
-test('REQ-1597: the start route refuses with a typed error when no chat model is served, and an explicit chat_model wins', () => {
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../server.js'), 'utf8');
-  const route = source.slice(source.indexOf("app.post('/api/demo-data/start'"));
-  assert.match(route, /askedChatModel \|\| ''\)\.trim\(\) \|\| \(await demoChatModelName\(req\)\)/);
-  assert.match(route, /status\(424\)\.json\(\{ error: NO_DEMO_CHAT_MODEL, code: 'no_chat_model' \}\)/);
-  assert.match(route, /chatModel,\n\s+discoveryType/);
+test('REQ-1597: the start route answers 424 no_chat_model when neither the serving endpoints nor the gateway name a chat model', async () => {
+  const S = require('./support/serverApp');
+  S.reset({ notebookPresent: true, managers: ['boss@example.com'], modelRateLimited: true });
+  const got = await S.request('POST', '/api/demo-data/start', { person: 'boss@example.com', body: { business_name: 'Acme', description: 'a bakery', inspire_database: 'main._inspire' } });
+  assert.equal(got.status, 424, got.text);
+  assert.equal(got.data.code, 'no_chat_model');
 });

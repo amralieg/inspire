@@ -139,3 +139,32 @@ def test_an_empty_listing_still_tries_the_chat_model_the_app_passed(gen):
 def test_the_chat_model_widget_is_read_and_passed_to_the_chooser():
     text = DEMO.read_text()
     assert 'dbutils.widgets.text("chat_model"' in text and 'chat_model = (dbutils.widgets.get("chat_model")' in text
+
+
+class _GatewayHttp:
+    def __init__(self, endpoints, gateway, answers):
+        self.endpoints, self.gateway, self.answers, self.posted = endpoints, gateway, answers, []
+
+    def get(self, url, headers=None, timeout=None):
+        if url.endswith("/serving-endpoints"):
+            return _Resp(200, {"endpoints": self.endpoints})
+        return _Resp(200, self.gateway.get(url.split("https://h", 1)[1], {})) if url.split("https://h", 1)[1] in self.gateway else _Resp(404)
+
+    def post(self, url, headers=None, data=None, timeout=None):
+        model = json.loads(data)["model"]
+        self.posted.append((url.split("https://h", 1)[1], model))
+        return self.answers.get(model, _Resp(404, text="NOT_FOUND"))
+
+
+def test_a_workspace_with_no_serving_endpoint_calls_the_gateway_model_through_the_gateway_route(gen):
+    http = _GatewayHttp([], {"/ai-gateway/codex/v1/models": {"models": [{"slug": "system.ai.m"}]}}, {"system.ai.m": _answer("g")})
+    assert gen["_complete_with_chat_model"]("https://h", "t", "p", http=http, sleep=lambda s: None) == "g"
+    assert http.posted == [("/ai-gateway/mlflow/v1/chat/completions", "system.ai.m")]
+
+
+def test_a_listed_databricks_model_is_tried_as_its_system_ai_service_first(gen):
+    http = _GatewayHttp([_ep("databricks-claude-sonnet-5-5")],
+                        {"/ai-gateway/anthropic/v1/models": {"data": [{"id": "system.ai.claude-sonnet-5-5"}]}},
+                        {"system.ai.claude-sonnet-5-5": _answer("s")})
+    assert gen["_complete_with_chat_model"]("https://h", "t", "p", http=http, sleep=lambda s: None) == "s"
+    assert http.posted[0] == ("/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-5-5")
