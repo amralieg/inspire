@@ -1,0 +1,7 @@
+REQ-044	CODE-OK	app/backend/test/genieCodeCheck.test.js	-	code on dev 231cf99560; 14/14 pass now; planted plainWhy passthrough fails 2
+REQ-051	CODE-OK	app/agent/tests/unit/kind_choices_test.py	-	code on dev; kind_choices 8 pass, c52 REQ-051 4 pass now; planted fraud label in kinds.json makes kind_choices error 8
+REQ-053	CODE-OK	app/agent/agent/app_shell/web/test/agent.test.mjs	-	code on dev (format.js answerLabel gives "Sum incremental value"); browser test cannot run on w19 (no chromium); direct node check passes
+REQ-054	CODE-OK	app/agent/agent/app_shell/web/test/saveHints.test.mjs	-	Scenario/Scenarios/Plan override use missingWhy; browser test not runnable on w19 (no chromium). ISSUE: PlanVersions ReasonForm Save disabled with no title (Low)
+REQ-058	CODE-OK	app/agent/agent/app_shell/web/test/view.test.mjs	-	overdueFirst (records.js) single call site Records.jsx:716 serves every tab; browser tests view/sections not runnable on w19 (no chromium)
+REQ-059	CODE-OK	app/agent/tests/unit/customer_jargon_test.py	-	code on dev; 15/15 pass now; phrase appears only in negative tests (v220, jargonGate); claim push rate-limited
+REQ-054-ReasonForm	FIXED	(see commit)	app_shell/web/src/PlanVersions.jsx, test/reasonFormHint.test.mjs	fail-before 1 fail, pass-after 2/2 (SSR test)
