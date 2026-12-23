@@ -19,11 +19,14 @@ const PIN_RE = /^INSPIRE_LIB_SHA256 = "([0-9a-f]{64})"$/gm;
 const AGENT_SIDECAR_DIR = 'agent_notebooks';
 const sidecarName = (file) => `${AGENT_SIDECAR_DIR}/${file}.json`;
 
-/** Where this agent file is in the App: next to the App as shipped, else the installer's plain-file copy. */
+/** Where this agent file is in the App: next to the App as shipped, else the same name without .ipynb (the workspace drops the suffix of a notebook object), else the installer's plain-file copy. */
 function agentFilePath(dir, file) {
   const shipped = path.join(dir, file);
+  if (fs.existsSync(shipped) || !file.endsWith('.ipynb')) return shipped;
+  const bare = path.join(dir, file.slice(0, -'.ipynb'.length));
+  if (fs.existsSync(bare)) return bare;
   const sidecar = path.join(dir, sidecarName(file));
-  return !fs.existsSync(shipped) && file.endsWith('.ipynb') && fs.existsSync(sidecar) ? sidecar : shipped;
+  return fs.existsSync(sidecar) ? sidecar : shipped;
 }
 
 /** The preview facts of a shipped notebook. The file is always a Jupyter notebook; where the installer wrote it as agent_notebooks/<name>.ipynb.json the path no longer ends in .ipynb, so the name decides, never the path. */
