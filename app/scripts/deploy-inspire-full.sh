@@ -27,7 +27,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unknown argument: $1 (the only one is --tag <release tag>)"; exit 2 ;;
   esac
 done
-if [[ ! "$TAG" =~ ^v[0-9]\.[0-9]\.[0-9](-rc\.[0-9]+)?$ ]]; then
+if [[ ! "$TAG" =~ ^v[0-9]\.[0-9]\.[0-9](-rc\.[1-9])?$ ]]; then
   echo "Pass the release tag of this build: --tag v1.4.0-rc.1 (or INSPIRE_RELEASE_TAG). Got: '${TAG}'."
   exit 2
 fi

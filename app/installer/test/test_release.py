@@ -390,6 +390,13 @@ class DeployScriptTest(unittest.TestCase):
         self.assertIn("not in the installer exactly once", run.stderr)
         self.assertFalse((self.tmp / "o.py").exists())
 
+    def test_the_tag_pre_check_refuses_rc_ten_and_accepts_rc_nine(self):
+        def refused(tag):
+            run = subprocess.run(["bash", str(self.SCRIPT), "--tag", tag], capture_output=True, text=True, env=dict(os.environ, HOME=str(self.tmp)), timeout=20)
+            return "Pass the release tag of this build" in run.stdout
+        self.assertTrue(refused("v1.4.0-rc.10"))
+        self.assertFalse(refused("v1.4.0-rc.9"))
+
     def test_the_installer_job_runs_once_without_a_serverless_retry(self):
         target = self.tmp / "submit.json"
         subprocess.run([sys.executable, "-c", self.inline_python("'run_name': 'inspire-installer'"), str(target), "/Workspace/x"], check=True)
