@@ -115,6 +115,19 @@ test('value#14: while the live status is not read yet, the tiles say how many ar
   } finally { await ui.close(); }
 });
 
+test('REQ-482: every tile that is still checking its live status shows a spinner, not static text', async () => {
+  const mount = (app) => app.get('/api/inspire/implement/live', () => {});
+  const ui = await openUi('implement', STUDIO_STATE, '', { mount });
+  try {
+    const tiles = ui.page.locator('[data-asset-tiles]');
+    await tiles.waitFor({ timeout: 15000 });
+    await ui.page.waitForFunction(() => /^Checking/.test(document.querySelector('[data-asset-tiles] [data-tile-state]')?.textContent || ''), null, { timeout: 15000 });
+    const rows = await tiles.locator('[data-tile-state]').evaluateAll((els) => els.filter((e) => e.textContent.startsWith('Checking')).map((e) => !!e.querySelector('[data-tile-spinner]')));
+    assert.ok(rows.length > 0, 'at least one tile is checking');
+    assert.ok(rows.every(Boolean), JSON.stringify(rows));
+  } finally { await ui.close(); }
+});
+
 test('docs#6: the first step heading is the question alone, and the question is not repeated under it', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: (app) => {
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
