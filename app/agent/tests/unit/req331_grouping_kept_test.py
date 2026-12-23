@@ -32,3 +32,15 @@ def test_a_swap_that_cannot_be_put_back_is_refused_naming_the_grouping_not_built
     text = agent_ns["implement_choice_refusal"](GROUPING, moved)
     assert text.startswith("could not group by transaction_type: a repair tried to change it"), text
     assert "the grouping from transaction_type to all" in text and text.endswith("change the grouping on the Run page"), text
+
+
+def test_the_repair_loop_raises_the_choice_refusal_when_a_pinned_choice_moved_after_the_restore():
+    import json as _json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "agent", "dbx_inspire_ai_agent.ipynb")
+    with open(path, encoding="utf-8") as handle:
+        nb = _json.load(handle)
+    source = "".join("".join(c["source"]) for c in nb["cells"] if c.get("cell_type") == "code")
+    guard = source.index("moved = implement_choice_changes([fill], pinned)")
+    block = source[guard:guard + 600]
+    assert "if moved:" in block and "raise ImplementBlocked(implement_choice_refusal(spec_nb.get(\"grouping\"), moved))" in block
