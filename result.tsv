@@ -4,3 +4,5 @@ REQ-386	CODE-OK	app/frontend/test/pendingBuildBaseline.test.mjs	src 0	9 pass on 
 REQ-375	NEEDS-WALK	ImplementPage.jsx:1167	src 0	setDrawer(null) on build start is on dev; its test (implementTower 51/51, Opus C149) is on train ae4f511ce3d not dev; click Try again from a drawer
 REQ-356	CODE-OK	app/frontend/test/progressFollowsVersion.test.mjs	src 0	4 pass on dev; planted payload-version mismatch fails 1
 REQ-355	CODE-OK	app/frontend/test/queuedBuildLabel.test.mjs	src 0	2 pass on dev; planted queued:false fails 1
+REQ-345	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
+REQ-324	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
