@@ -114,4 +114,8 @@ REQ-1187	PLANT-OK	app/installer/test/test_redact.py	none	plant inspire_installer
 REQ-1193	PLANT-OK	app/installer/test/test_redact.py	none	same plant as REQ-1187: fails 1/10, then 10/10
 REQ-595e	PLANT-OK	app/backend/test/buildDiagnostics.test.js	none	cloudOf plant fails; recorded with REQ-261 run 5/31
 REQ-1295	ASK	-	noneASK delete scratch App (destructive; not done)
+REQ-1166	PLANT-OK	app/frontend/test/ui/req004MoneyFieldsVisible.ui.test.mjs	none	plant MoneyRuleEditor.jsx:226 style border:0: fail 1/1, then 1/1 (REQ-004)
+REQ-1167	PLANT-OK	app/frontend/test/ui/valueRunKinds.ui.test.mjs;c32AllRunsValueOnce.ui.test.mjs	none	plant RunMetrics.jsx:41 label -> "-": fail 1/3 then 3/3 (REQ-096); plant ValueTotalsPanel.jsx:167 panel attrs removed: fail 3/3 then 3/3 (REQ-095)
+REQ-1178	PLANT-OK	app/frontend/test/ui/valueEstimateRule.test.mjs	none	plant ValueEstimateLine.jsx Estimated->Est: fail 2/15 then 15/15 (REQ-078)
+REQ-1172	NEEDS-WALK	-	none	fix on train ae4f511 only, not on dev; cannot plant on dev (ledger: genieCodeCheck 12/14 -> 14/14)
 QUEUE-EMPTY
