@@ -51300,31 +51300,6 @@ Only include entries for subdomains that need renaming. Start your response with
         return None
 
     def _phaseQ3_validate_relevance(self, use_cases: list, full_schema_details: list) -> tuple:
-        """Phase Q3 RELEVANCE (deterministic; metadata, plus aggregate evidence when Discovery Type
-        is Deep). Returns (kept, dropped).
-
-        Deep only: R20 drops an empty primary table, R21 drops a cited join whose measured match
-        rate is below deep_min_join_match, R22 drops when every grounded signal column has fewer
-        than deep_min_signal_rows non-null rows and flags mostly-null signal columns, R14 drops process
-        mining and sequence analysis when every event table they cite holds one row per case id, R23 flags
-        temporal analysis on less than 60 days of data, R24 drops a classification whose label
-        columns (categorical columns named in the title) hold a single value and flags other
-        constant categorical columns.
-
-        Drops: R1 only technical tables (the agent's own table classification), R2 technique
-        structurally unsupported by the cited tables' columns (numeric needs are waived when the
-        cited columns carry no informative types), R4 no join path (`_find_join_path`), R7 three or
-        more invented figures in Business Value, R9 invented data inputs outside simulation, R11
-        cohorts formed on a biographical attribute, R13 no real column named in Solution / High
-        Level Design, a single one beside unknown names, or a source column no table in scope has that
-        no real column obviously replaces and one LLM check confirms is not computed by the use case
-        (a failed check keeps the use case), R14 technique-specific structural
-        prerequisites (process mining and sequence analysis need a table with a case id, a step and
-        either many rows per case or two milestone times, unless the Generation Instructions ask for them).
-        Flags (`gate_flags`): R5 temporal analysis of one reference table, R8 target listed among
-        its own inputs, R9 assumed configuration parameter, R10 row-hungry technique on one
-        reference table, R13 single real column. R6 is NEXT_ACTIONS only.
-        """
         if not use_cases:
             return use_cases, []
         index = self._gate_schema_index(full_schema_details)
@@ -51644,27 +51619,6 @@ Only include entries for subdomains that need renaming. Start your response with
         return patterns
 
     def _phaseQ5_decision_readiness(self, use_cases: list, full_schema_details: list) -> tuple:
-        """Phase Q5 decision readiness (deterministic, no LLM). Returns (kept, dropped).
-
-        R15 flags (`uc["decision_verb_flag"] = True`) names that open with an observational verb.
-        T2 drops (`Q5_T2_RESTATES_COLUMN`) a use case whose decision filters a flag or status column
-        that already holds the answer its name promises, unless it looks ahead.
-        T3 drops (`Q5_T3_REBUILDS_OUTPUT`) a use case whose technique would build a value (bounds or a band, an anomaly
-        flag, a similarity match, a recommendation, a cluster, a forecast or a prediction) that a column of its main table
-        already holds, when its text never uses that column.
-        T4 drops (`Q5_T4_*`) a decision use case with no named owner, no measurable outcome it moves, a one-off cadence, fewer things
-        to act on per cycle than its layout needs, or one action for all of them. Informational kinds
-        and use cases the instructions ask for skip T2 and T4.
-        R18 flags (`Q5_R18_TECHNIQUE_LABEL_DRIFT`) a technique label named nowhere in the UC while
-        the Solution / High Level Design names another family's specific method; general-purpose
-        learners such as XGBoost serve many techniques and are not counted as contradictions.
-        R19 drops a generic title only when the Solution / High Level Design names no technique at
-        all; otherwise the UC keeps the `Q5_R19_GENERIC_TITLE` gate flag.
-        R25 flags (`Q5_R25_NAME_STYLE:<codes>`) a `Name` that breaks the name rules, unless the user set
-        a naming rule in the Generation Instructions.
-        No score is read: score floors belong after combined scoring. The text-column requirement
-        of text techniques is Q3 R14.
-        """
         if not use_cases:
             return use_cases, []
         observational = {"map", "analyze", "analyse", "understand", "study", "examine", "investigate", "explore",
@@ -55058,25 +55012,6 @@ Only include entries for subdomains that need renaming. Start your response with
 
     def _score_with_split_retry(self, use_cases: list, score_batch, batch_size: int, label: str,
                                 per_task_timeout: int, already_scored: dict = None) -> tuple:
-        """Score every UC with `score_batch(batch_label, batch, skip_cache) -> {uc_id: valid_record}`.
-
-        Round 0 sends `batch_size` UCs per call. The UCs a batch leaves without a valid record, because
-        the call failed or returned invalid items, are re-requested once as a single batch of only the
-        missing UCs with the LLM cache bypassed, and only split in half on the rounds after that, for up
-        to `runtime.scoring_split_retry_rounds` rounds per UC, without waiting for the other batches.
-        A round-0 batch running longer than the per-task timeout, or, once at least three and more than
-        half of the round-0 batches started so far have finished, longer than three times their median
-        duration and twice the slowest of them (a batch still running or cancelled counts as slower than
-        every finished one; at least `_STRAGGLER_FLOOR_SECONDS`), is cancelled, so no single slow batch
-        holds the stage. A timed-out batch is retried in halves and every retry gets the full per-task
-        timeout, because a timeout says the batch was slow, not that its answer was unusable. An empty
-        answer (`score_batch` raises TruncatedResponseError) says the batch was too large for the model's
-        output budget, so it is retried in halves down to single UCs, with no same-size retry. An
-        unusable answer gets one retry per UC; a second unusable answer that recovers nothing is not
-        retried again.
-        Only valid records are ever stored, so a failed or timed-out call can never overwrite a score
-        that was already obtained. Returns (scores_by_id, unscored_reason_by_id).
-        """
         import time as _time
         from collections import deque
         rt = TECHNICAL_CONTEXT["runtime"]
@@ -55838,29 +55773,6 @@ Only include entries for subdomains that need renaming. Start your response with
 
     def _stratified_trim_by_theme(self, scored_use_cases: list, target_max: int,
                                    theme_max_share: float = 0.15, drops: dict = None, kept_elsewhere: list = ()) -> list:
-        """Deterministic stratified trim preserving idea coverage.
-
-        Algorithm:
-          1. Group UCs by idea_theme.
-          2. FLOOR: a theme keeps its best UC by bob_score only when that UC clears the near-par
-             bar of `_kind_floor_bar_miss`; every other theme's best competes in the fill.
-          3. FILL: the remaining slots go to the strongest remaining UCs by bob_score DESC,
-             across all themes. A theme best below the bar still competes here, so the bar changes
-             which use cases are kept, never how many.
-          4. CAP: no theme exceeds floor(target_max * theme_max_share) UCs.
-          5. KINDS: `_apply_kind_seats` gives user-asked kinds and strong kind families a seat,
-             then `_rebalance_techniques` holds each technique to technique_max_share of the places.
-
-        Returns trimmed list. If input count <= target_max, returns input unchanged.
-        `drops`, when given, receives id(uc) -> (code, reason) for every UC left out: "hard_veto",
-        "theme_cap" (its theme already held the cap while slots were left) or "over_target" (the
-        target_max slots were filled by each theme's best UC, then by higher bob_score).
-
-        v0.7.3: Pre-filter hard-veto UCs (bob_hard_veto_gate != None) BEFORE
-        grouping by theme. Any theme that loses all UCs is legitimately
-        eliminated. Prevents the 1-per-theme coverage floor from saving a UC
-        that failed a hard gate.
-        """
         if not scored_use_cases:
             return scored_use_cases
         for uc in scored_use_cases:
@@ -60864,27 +60776,6 @@ class JobLauncher:
                 or any(len(p) == 1 for p in parts))
 
     def _validate_genie_instruction_references(self, use_case: dict, genie_instruction: str, schema_index: dict = None) -> tuple:
-        """Cross-check every table and column a generated Genie instruction cites against live
-        Unity Catalog metadata.
-
-        Returns (ok, unresolved_refs); records the verification basis on
-        `use_case['genie_validation_basis']`:
-          - 'live_metadata': the run's schema index (`schema_index`, else
-            `self._genie_schema_index_cache`) plus metadata fetched through the metadata loader for
-            every cited table. The use case's own `Tables Involved`, `Primary Table` and
-            `available_tables_listing` are never trusted on this basis.
-          - 'uc_declared': no live metadata source exists, so only references outside the use case's
-            declared tables can be detected (a weak check, never reported as validated).
-          - 'none': no baseline at all; nothing is flagged.
-
-        Checked shapes: `catalog.schema.table`, `catalog.schema.table.column`, `schema.table.column`,
-        `table.column[.field]` for tables the metadata knows, and backticked `table.column`. Columns are
-        checked whenever the table's column list is known. `system.*`, `*.information_schema.*` and the
-        objects the implementation itself creates (the use case's `result_table` and names that extend it,
-        such as `<result_table>_model`) are always accepted; dotted names whose
-        first segment is a code namespace (sklearn, mlflow, spark, ...) or that look like host or file
-        names are not table references unless their first segment is a known catalog.
-        """
         uc_id = use_case.get('No', 'UNKNOWN')
         if not genie_instruction:
             return True, []
