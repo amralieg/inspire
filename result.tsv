@@ -1,0 +1,2 @@
+REQ-329	BLOCKED	no push access	-	git push to amralieg/inspire denied for SSH identity amr-ali_data; claim branch cannot be created
+HANDOVER	REQ-329	3a6ee13d0	No code yet. Push denied for amr-ali_data on amralieg/inspire; needs write access, then claim and fix.
