@@ -37,3 +37,21 @@ test('a task that succeeded is never asked for its output, and a failed task who
   assert.equal(unread.status, 200, unread.text.slice(0, 300));
   assert.equal(unread.data.tasks[0].error, '');
 });
+
+test('the output of a run with several tasks is read from one task run, never the parent run, so the Monitor shows the run', async () => {
+  S.reset({ notebookPresent: true, runStates: {}, runOutputs: { 8811: { notebook_output: { result: 'first' } }, 8812: { notebook_output: { result: 'second' }, error: 'boom' } } });
+  await launch(811);
+  S.state.runStates[811] = { life_cycle_state: 'TERMINATED', result_state: 'FAILED', tasks: [task(8811, 'SUCCESS'), { ...task(8812, 'FAILED'), task_key: 'second' }] };
+  const got = await S.request('GET', '/api/run/811/output', { person: PERSON });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.notebook_output.result, 'second');
+});
+
+test('a single-task run keeps reading its output directly (must-keep)', async () => {
+  S.reset({ notebookPresent: true, runStates: {}, runOutputs: { 812: { notebook_output: { result: 'only' } } } });
+  await launch(812);
+  S.state.runStates[812] = { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', tasks: [task(8812, 'SUCCESS')] };
+  const got = await S.request('GET', '/api/run/812/output', { person: PERSON });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.notebook_output.result, 'only');
+});
