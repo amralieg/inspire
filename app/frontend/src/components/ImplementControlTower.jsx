@@ -211,6 +211,7 @@ export function AssetTile({
   const failing = kind === 'failed' || Boolean(failed);
   const settled = failed || tile?.kind === 'failed' ? TILE_LOOK.failed : tile ? tileState(tile) : state || TILE_LOOK.off;
   const shown = building && !failing ? TILE_LOOK.building : settled.label === TILE_LOOK.checking.label && checkingOf ? { ...settled, label: `Checking ${checkingOf}` } : settled;
+  const stateSpinner = (building || shown.label === TILE_LOOK.checking.label || shown.label.startsWith('Checking ')) && <Loader2 data-tile-spinner="" size={14} aria-hidden className="shrink-0 text-db-red-fg motion-safe:animate-spin" />;
   const live = tile ? tile.row || null : row;
   const controls = useAssetControls({ output, row: live, uninstall, useCaseId, submitBusy, actionBusy, onAction, onRemove });
   const Icon = icon || ASSET_ICONS[id];
@@ -229,7 +230,7 @@ export function AssetTile({
           <span data-tile-label="" title={label} className="min-w-0 truncate">{label}</span>{link && <ExternalLink size={14} aria-hidden className="shrink-0 text-text-secondary" />}
         </span>
         <span data-tile-state="" title={shown.label} className={`flex items-center gap-1 min-w-0 text-caption font-medium ${off ? 'text-text-secondary' : shown.tone === 'error' ? 'text-error-fg' : 'text-text-secondary'}`}>
-          {building && <Loader2 data-tile-spinner="" size={14} aria-hidden className="shrink-0 text-db-red-fg motion-safe:animate-spin" />}
+          {stateSpinner}
           <span className="min-w-0 break-words">{shown.label}</span>
         </span>
         {off && tile?.note && <span data-asset-note="" className="mt-0.5 block line-clamp-3 text-caption text-text-secondary">{tile.note}</span>}
