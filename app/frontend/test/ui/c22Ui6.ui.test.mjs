@@ -68,3 +68,15 @@ test('home#9: a run with no value is one muted text line, no repeated "Business 
   assert.doesNotMatch(none, /data-run-value-box/);
   assert.match(none, /Not calculated/);
 });
+
+test('REQ-1571: while the run is still building, the Review value total says it is provisional and still changing', () => {
+  const value = { totals: [{ currency: 'USD', amount: 6230000, calculated: 6230000, estimated: 0 }], n: 3, n_calculated: 3, n_estimated: 0 };
+  const props = { title: 'Acme', business: 'Acme', dateText: '', stats: [], counts: {}, value };
+  const live = html(b.RunHeader, { ...props, live: true });
+  assert.match(live, /data-run-value-live=""/);
+  assert.match(live, /Provisional: /);
+  assert.match(live, /Still changing while the run builds/);
+  const done = html(b.RunHeader, props);
+  assert.doesNotMatch(done, /data-run-value-live|Still changing while the run builds/);
+  assert.match(done, /Calculated: /);
+});
