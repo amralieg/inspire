@@ -11,3 +11,8 @@ REQ-092	NEEDS-WALK	app/agent/agent/app_shell/web/test/genieFirstLoad.test.mjs	-	
 REQ-099	NEEDS-WALK	app/agent/agent/app_shell/web/src/saving.jsx	-	SaveButton and ReasonForm/MoneyRule use Saving busy state on dev (REQ-232); walk a built MVP App Save
 REQ-105	CODE-OK	app/frontend/test/ui/req511Review.ui.test.mjs	-	BuildNext imported only outside the Start/Home page (grep); live-pass recorded on ledger
 REQ-129	CODE-OK	app/agent/tests/unit/rc13_data_filters_test.py	-	code on dev; 37/37 pass now
+REQ-139	CODE-OK	app/backend/test/firstRunMessages.test.js	-	code on dev; 4/4 pass now; server never emits Session table not found
+REQ-155	CODE-OK	app/backend/test/useCaseName.test.js	-	eb60aaa77 is on dev; test pass now; stale card copy NEEDS-WALK
+REQ-063	CODE-OK	app/agent/tests/unit/rc2_app_title_test.py	-	code on dev; test pass now
+REQ-066	CODE-OK	app/frontend/test/ui/mainBundle.ui.test.mjs	-	size cases pass (main 931452 B vs 1300000); 2 browser cases fail only for no chromium on w19
+STOPPED rows above REQ-144 left to pool (per C150 binding); REQ-054 ReasonForm FIXED 20aa2e2240
