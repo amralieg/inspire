@@ -1,1 +1,2 @@
 HANDOVER	none started (REQ-1442 first)	3a6ee13d0	push denied (amr-ali_data lacks write on amralieg/inspire); no claims made, no code yet
+REQ-1442	CODE-OK	app/frontend/test/ui/req1442ValueAllRunsClose.ui.test.mjs	none	pass 1/1 on dev; planted Escape handler removed -> fail 1/1
