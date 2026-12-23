@@ -6,3 +6,4 @@ REQ-356	CODE-OK	app/frontend/test/progressFollowsVersion.test.mjs	src 0	4 pass o
 REQ-355	CODE-OK	app/frontend/test/queuedBuildLabel.test.mjs	src 0	2 pass on dev; planted queued:false fails 1
 REQ-345	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
 REQ-324	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
+REQ-323	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted pending:false fails it
