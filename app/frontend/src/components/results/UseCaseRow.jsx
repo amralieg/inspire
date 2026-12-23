@@ -36,7 +36,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
   const kind = status?.kind;
   if (kind === 'mvp' && status.group === 'in_progress') return { label: 'Building…', busy: true, run: onOpenMvp || null };
   if (kind === 'mvp' && status.group === 'failed') return { label: 'Rebuild MVP', run: onImplement || null };
-  if (kind === 'mvp') return { label: 'Open MVP', run: onOpenMvp || onImplement || null, primary: true };
+  if (kind === 'mvp') return { label: 'Open MVP', run: onOpenMvp || onImplement || null, primary: true, opensMvp: true };
   return { label: 'Build MVP', run: onImplement || null, red: true };
 }
 
@@ -59,7 +59,7 @@ function UseCaseRow({
   const docsLabel = docsMade ? 'Update Strategy Docs' : 'Strategy Docs';
   const mvpGate = useMvpGate();
   const build = buildCell(implementStatus, { onImplement, onOpenMvp });
-  const runBuild = build.label === 'Open MVP' && build.run ? mvpGate.gate(build.run) : build.run;
+  const runBuild = build.opensMvp && build.run ? mvpGate.gate(build.run) : build.run;
   const BuildIcon = build.busy ? Loader2 : build.primary ? ArrowRight : Sparkles;
   // The Calculate box is replaced by the value box once a value is saved, so the dialog hands focus back to the row, which stays.
   const rowRef = useRef(null);
