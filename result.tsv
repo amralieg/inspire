@@ -7,7 +7,6 @@ REQ-1164	NEEDS-WALK	app/agent/tests/unit/v180_source_access_test.py	none	13/13 p
 REQ-1572	BLOCKED	-	none	fix only on train ae4f511 not dev; push to amralieg/inspire denied for this worker identity (amr-ali_data), cannot claim or push
 REQ-1572	CODE-OK	train ae4f511 mvpUncalculated.ui 5/5	none	fix on train/rc12-r2 (Opus FIX-OK), not yet on dev; coordinator merge carries it
 REQ-1164	CODE-OK	app/agent/tests/unit/v180_source_access_test.py	none	clean 13/13; planted tables_unreadable=[] in notebook line 9194: 1 fail (earlier plant hit lib, test loads notebook). Walk still owed
-QUEUE-EMPTY deb44ccf8
 REQ-1153	NEEDS-WALK	-	none	Build wizard both viewports, MVP for REQ-054/062
 REQ-1155	NEEDS-WALK	-	none	after MVP App up and /api/app 200, walk REQ-008/057/058/064/069
 REQ-1158	NEEDS-WALK	-	none	W03-W09 at 1280x800
@@ -40,4 +39,12 @@ REQ-1215	SKIP	-	none	claimed by another lane
 REQ-1216	SKIP	-	none	claimed by another lane
 REQ-1224	SKIP	-	none	claimed by another lane
 REQ-1226	SKIP	-	none	claimed by another lane
-QUEUE-EMPTY b3858c885
+REQ-080	PLANT-OK	v197_app_ten_million_rows_test.py	none	plant: runs_compare_sql floor min(ran)->0 in shell_sql.py: fail 1/69; pass 69/69 after revert; c47pin_req080 2/2
+REQ-232	PLANT-OK	web/test/money.test.mjs	none	plant: Money.jsx SaveButton disabled={false}: fail 2/14; pass 14/14 after revert and rebuild
+REQ-261	PLANT-OK	implementScopeRows+buildDiagnostics tests	none	plant: analysisMinimumRows own+1 and cloudOf always unknown: fail 5/31; pass 31/31 after revert
+REQ-369	PLANT-OK	frontend test/ui/req369ReadLeftOut.test.mjs	none	plant: tableScope.js columns slice(0,1): fail 1/2; pass 2/2 after revert
+REQ-532	PLANT-OK	web/test/story.test.mjs	none	plant: freshness.js gain phrase 'that could save': fail 1/9; pass 9/9 after revert
+REQ-1457	PLANT-OK	v140_implement_test.py::test_halert2	none	earlier plant by b03 in loader notebook: 1 failed; not re-run
+REQ-1197	NEEDS-WALK	-	none	no test exists (Opus REJECT); walk REQ-004 measure editor 8 wizard steps, REQ-022 after MVP build
+REQ-1260	NEEDS-WALK	-	none	no test; timed preflight under 3000 ms both viewports
+REQ-1389	NEEDS-WALK	-	none	no test; cold-load server profiling on live App
