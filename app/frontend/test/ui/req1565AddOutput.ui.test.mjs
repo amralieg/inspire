@@ -33,3 +33,18 @@ for (const output of ['dashboard']) {
     }
   });
 }
+
+test('REQ-1565 Add the App on a build without one opens the wizard with the App card always on', async () => {
+  const ui = await openUi('implement', sceneWithout('app'));
+  try {
+    await closeBuild(ui.page);
+    await ui.page.locator('[data-asset-tile="app"] [data-tile-add]').click({ timeout: 20000 });
+    const card = ui.page.locator('[data-output="app"]');
+    await card.waitFor({ timeout: 20000 });
+    assert.match(await card.innerText(), /App with Genie/);
+    assert.equal(await card.locator('[data-output-card]').count(), 0);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
