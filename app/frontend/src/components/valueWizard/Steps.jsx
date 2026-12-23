@@ -74,7 +74,7 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
   const [held, setHeld] = useState(null);
   const release = () => setHeld(null);
   return (
-    <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
+    <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
         <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example="a quarter saved: 25%." />

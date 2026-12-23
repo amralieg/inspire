@@ -10,16 +10,16 @@ import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
   const unit = yearly?.total?.unit;
   return (
-    <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
+    <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-0.5">
       <StepQuestion question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
-      <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
+      <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-0.5">
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
         <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" />
       </div>
       <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} />
-      <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
+      <div data-accept-summary="" className="rounded-lg border border-border px-3 py-0.5 text-sm leading-[1.1] text-text-primary">
         <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
           {driversOn(plan, answers).map((d) => {
@@ -38,7 +38,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
           <p className="font-semibold">{yearly?.verb || 'Value'} per year: {totalText(yearly) || '...'} ({statusLabel(calculated)})</p>
         </div>
       </div>
-      <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-1">
+      <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-0.5">
         <TermsHeading />
         <p data-value-disclaimer="" role="note" className="text-sm leading-snug text-text-primary">{VALUE_DISCLAIMER}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">

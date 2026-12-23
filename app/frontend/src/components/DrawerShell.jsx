@@ -81,7 +81,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
       aria-modal={side ? 'false' : 'true'}
       aria-label={label}
       className={`relative flex ${fixed ? '' : 'w-full'} flex-col bg-surface shadow-e3 outline-none ${side ? 'pointer-events-auto' : ''} ${
-        fixed ? 'h-[min(820px,96vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
+        fixed ? 'h-[min(820px,98vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
         : center ? 'max-h-[92dvh] max-w-[44rem] rounded-lg border border-border dialog-enter'
           : `drawer-enter h-full border-s border-border md:w-[var(--drawer-width)] ${side ? 'md:max-w-[40vw]' : 'md:max-w-[calc(100vw-3rem)]'}`}`}
       style={center || fixed ? undefined : { '--drawer-width': `${width}px` }}
@@ -90,7 +90,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
         <PaneResizer width={width} onWidth={(next) => setWidth(paneWidth(DRAWER_WIDTH, next))} limits={DRAWER_WIDTH} grows={-1}
           label="Resize this panel" data-drawer-resizer="" className="absolute inset-y-0 -start-1.5 z-10" />
       )}
-      <div className="shrink-0 border-b border-border px-6 pt-5 pb-4">
+      <div className={`shrink-0 border-b border-border px-6 ${fixed ? 'pt-2 pb-1.5' : 'pt-5 pb-4'}`}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">{title}</div>
           <div className="flex shrink-0 items-center gap-1">
@@ -112,7 +112,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
       </div>
 
       {footer && (
-        <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-4 py-3">
+        <div className={`shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-4 ${fixed ? 'py-1.5' : 'py-3'}`}>
           {footer}
         </div>
       )}
