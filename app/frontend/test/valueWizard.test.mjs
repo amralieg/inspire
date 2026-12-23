@@ -69,3 +69,13 @@ test('RC11K5-K03b-01: the opening spinner says what it reads for, and the likely
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 60), 'Likely value (AI): $450K; this use case earns 60% of it');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 100), 'Likely value (AI): $450K');
 });
+
+test('REQ-790: the value wizard has no currency option; the currency is the run level one', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../src/components/value/', import.meta.url);
+  const files = [new URL('../src/components/CalculateValueDialog.jsx', import.meta.url), ...readdirSync(dir).filter((f) => f.endsWith('.jsx')).map((f) => new URL(f, dir))];
+  for (const f of files) {
+    const text = readFileSync(f, 'utf8');
+    assert.doesNotMatch(text, /Currency|CURRENCIES|<select[^>]*urrenc|onCurrency|setCurrency/, `${f.pathname.split('/').pop()} offers no currency choice`);
+  }
+});
