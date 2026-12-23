@@ -7,3 +7,4 @@ REQ-355	CODE-OK	app/frontend/test/queuedBuildLabel.test.mjs	src 0	2 pass on dev;
 REQ-345	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
 REQ-324	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted text change fails 1
 REQ-323	CODE-OK	app/frontend/test/journeyFriction.test.mjs	src 0	10 pass on dev; planted pending:false fails it
+REQ-322	CODE-OK	app/frontend/test/ui/journeyFriction.ui.test.mjs	src 0	5 pass on dev (REQ-322 case); planted regression not located in time, so the failing side is unproven
