@@ -1632,8 +1632,12 @@ _grant_inspire_app_service_principal(
 # COMMAND ----------
 
 
+_task_values = {}
+
+
 def _set_task_value(key, value):
-    dbutils.jobs.taskValues.set(key=key, value=str(value) if value is not None else "")
+    _task_values[key] = str(value) if value is not None else ""
+    dbutils.jobs.taskValues.set(key=key, value=_task_values[key])
 
 
 _set_task_value("uc_metadata", uc_metadata)
@@ -1654,3 +1658,5 @@ for i, t in enumerate(tables):
     _set_task_value(f"table_{i}", t)
 
 print(f"Step 1 complete: {len(tables)} Delta tables with UC descriptions ready for Inspire.")
+
+dbutils.notebook.exit(json.dumps({k: _task_values[k] for k in _task_values}))
