@@ -2277,6 +2277,17 @@ const { board: launchBoard, launcherKey } = LB;
  * Two-step Databricks pipeline: generate demo UC tables → run Inspire discovery.
  * Body: { description, business_name, inspire_database?, cluster_id?, session_id?, plant_kind_signals? }
  */
+const NO_DEMO_CHAT_MODEL = 'Sample data needs a chat model, and none is served to this App. Serve a Databricks-hosted chat model, a provisioned throughput endpoint or a Unity Gateway route, grant the App access to it, or send chat_model with the name of one you can use.';
+// The first chat model the signed-in person's workspace serves, ranked as the other chat routes rank it; '' when the workspace serves none.
+async function demoChatModelName(req) {
+  try {
+    const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, req.dbToken, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const { names } = await appChatModels(call, {}, {});
+    return (names && names[0]) || '';
+  } catch (err) {
+    return '';
+  }
+}
 app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (req, res) => {
   try {
     const {
@@ -2288,6 +2299,7 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
       discovery_type: discoveryType = '',
       demo_schema: demoSchema = '',
       generation_path: askedGenerationPath = '',
+      chat_model: askedChatModel = '',
     } = req.body || {};
 
     const businessName = String(business_name || '').trim();
@@ -2314,6 +2326,11 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
     const writes = discoverWrites({ '11_generation_path': String(askedGenerationPath || '') }, cachedNotebookPath || DEFAULT_NOTEBOOK_PATH);
     const output = await outputWriteVerdict(req, writes);
     if (output.refused) return res.status(output.refused.status).json(writeRefusalBody(req.policyKey, output.refused));
+
+    const chatModel = String(askedChatModel || '').trim() || (await demoChatModelName(req));
+    if (!chatModel) {
+      return res.status(424).json({ error: NO_DEMO_CHAT_MODEL, code: 'no_chat_model' });
+    }
 
     const pipelineClusterId =
       String(cluster_id || process.env.INSPIRE_CLUSTER_ID || process.env.INSPIRE_DEPLOY_CLUSTER_ID || '').trim() ||
@@ -2343,6 +2360,7 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
         warehouse_id: pipelineWarehouseId,
         app_sp_application_id: appSpApplicationId,
         plantKindSignals: req.body?.plant_kind_signals !== false,
+        chatModel,
         discoveryType: String(discoveryType || ''),
         demoSchema: String(demoSchema || ''),
         generationPath: output.generationPath || String(askedGenerationPath || '').trim(),

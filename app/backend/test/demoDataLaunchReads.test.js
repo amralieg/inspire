@@ -46,3 +46,27 @@ test('REQ-1593: the sample-data discovery gets the reporting currency and the ra
   assert.equal(params.currency_default, 'true');
   assert.ok(Object.keys(JSON.parse(params.currency_rates).rates).length > 0);
 });
+
+test('REQ-1597: the sample-data start hands the generate task the chat model the App uses', async () => {
+  const created = [];
+  const fetcher = async (host, token, url, init) => {
+    if (url === '/api/2.1/jobs/create') { created.push(JSON.parse(init.body)); return { ok: true, json: async () => ({ job_id: 7 }) }; }
+    if (url === '/api/2.1/jobs/run-now') return { ok: true, json: async () => ({ run_id: 9 }) };
+    if (url.startsWith('/api/2.0/permissions/jobs/')) return { ok: true, json: async () => ({}) };
+    throw new Error(`unexpected call ${url}`);
+  };
+  await triggerDemoDataPipeline(fetcher, () => 'https://h/run', 'https://h', 't', {
+    description: 'A sample business', businessName: 'Example Org', inspireDatabase: 'main._inspire', sessionId: '42', chatModel: 'app-chat-model',
+    cluster_id: '', resolveWorkspaceNotebookObjectPath: async (host, token, p) => p,
+  });
+  const generate = created[0].tasks.find((task) => task.task_key === 'generate_demo_data').notebook_task.base_parameters;
+  assert.equal(generate.chat_model, 'app-chat-model');
+});
+
+test('REQ-1597: the start route refuses with a typed error when no chat model is served, and an explicit chat_model wins', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../server.js'), 'utf8');
+  const route = source.slice(source.indexOf("app.post('/api/demo-data/start'"));
+  assert.match(route, /askedChatModel \|\| ''\)\.trim\(\) \|\| \(await demoChatModelName\(req\)\)/);
+  assert.match(route, /status\(424\)\.json\(\{ error: NO_DEMO_CHAT_MODEL, code: 'no_chat_model' \}\)/);
+  assert.match(route, /chatModel,\n\s+discoveryType/);
+});

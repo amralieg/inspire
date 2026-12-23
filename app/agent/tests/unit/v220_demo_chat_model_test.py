@@ -127,3 +127,15 @@ def test_the_generator_routes_its_one_call_through_the_chooser():
     text = DEMO.read_text()
     assert "raw = _complete_with_chat_model(host, token, prompt, chat_model)" in text
     assert text.count("/serving-endpoints/chat/completions") == 1
+
+
+def test_an_empty_listing_still_tries_the_chat_model_the_app_passed(gen):
+    http = _Http([], {"app-chat-model": [_answer("w")]})
+    assert gen["_complete_with_chat_model"]("https://h", "t", "p", preferred="app-chat-model", http=http,
+                                            sleep=lambda s: None) == "w"
+    assert [m for m, _ in http.posted] == ["app-chat-model"]
+
+
+def test_the_chat_model_widget_is_read_and_passed_to_the_chooser():
+    text = DEMO.read_text()
+    assert 'dbutils.widgets.text("chat_model"' in text and 'chat_model = (dbutils.widgets.get("chat_model")' in text
