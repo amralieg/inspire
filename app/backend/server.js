@@ -3396,10 +3396,25 @@ async function refuseHiddenRun(req, res, runId) {
   return true;
 }
 
+// runs/get-output refuses a parent run of several tasks; the output is read from one task run: the failed one, else the notebook task, else the last.
+async function outputTaskRunId(req, runId) {
+  try {
+    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(runId)}`);
+    if (!response.ok) return runId;
+    const tasks = ((await response.json()).tasks || []).filter((t) => t && t.run_id);
+    if (tasks.length < 2) return runId;
+    const pick = tasks.find((t) => /FAIL/i.test((t.state || {}).result_state || '')) || tasks.find((t) => t.notebook_task) || tasks[tasks.length - 1];
+    return String(pick.run_id);
+  } catch (_) {
+    return runId;
+  }
+}
+
 app.get('/api/run/:runId/output', requireToken, async (req, res) => {
   try {
     if (await refuseHiddenRun(req, res, req.params.runId)) return;
-    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${req.params.runId}`);
+    const outputRunId = await outputTaskRunId(req, req.params.runId);
+    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
     if (!response.ok) {
       const action = `read the output of run ${req.params.runId}`;
       const refusalBody = await response.text();
