@@ -8,3 +8,35 @@ REQ-1572	BLOCKED	-	none	fix only on train ae4f511 not dev; push to amralieg/insp
 REQ-1572	CODE-OK	train ae4f511 mvpUncalculated.ui 5/5	none	fix on train/rc12-r2 (Opus FIX-OK), not yet on dev; coordinator merge carries it
 REQ-1164	CODE-OK	app/agent/tests/unit/v180_source_access_test.py	none	clean 13/13; planted tables_unreadable=[] in notebook line 9194: 1 fail (earlier plant hit lib, test loads notebook). Walk still owed
 QUEUE-EMPTY deb44ccf8
+REQ-1153	NEEDS-WALK	-	none	Build wizard both viewports, MVP for REQ-054/062
+REQ-1155	NEEDS-WALK	-	none	after MVP App up and /api/app 200, walk REQ-008/057/058/064/069
+REQ-1158	NEEDS-WALK	-	none	W03-W09 at 1280x800
+REQ-1160	NEEDS-WALK	-	none	alerts list + __inspire_step Alert, R05/R01/R02
+REQ-1161	NEEDS-WALK	-	none	data_access.tables_unreadable names customers, walk593a both viewports
+REQ-1162	NEEDS-WALK	-	none	R37 done both viewports; close on ledger evidence; caveat row below fold
+REQ-1165	NEEDS-WALK	-	none	install new scratch App, wizard skipped, MVP, R01/R02 both viewports
+REQ-1166	CODE-OK	-	none	already on dev c7841cd1b per ledger; REQ-004 walk both viewports owed
+REQ-1167	CODE-OK	-	none	already on dev c7841cd1b per ledger; REQ-095/096 walk owed
+REQ-1172	CODE-OK	-	none	backend/test/genieCodeCheck.test.js on train ae4f511 pre 12/14 post 14/14 (ledger); merge via train
+REQ-1173	NEEDS-WALK	-	none	MVP started, R01/R02 both viewports
+REQ-1174	NEEDS-WALK	-	none	code done per ledger; CI + walk of stays-closed flag owed
+REQ-1176	NEEDS-WALK	-	none	code done per ledger (1909->1887 words); rebase check, CI and walk owed
+REQ-1178	CODE-OK	-	none	already on dev; buildValueEstimate.ui + valueEstimateRule on CI and both-viewport walk owed
+REQ-1183	NEEDS-WALK	-	none	REQ-078 rows on installed App both viewports
+REQ-1187	CODE-OK	-	none	C74-INSTSETUP-DECIDED resolved on dev by c9f1706a9; test inspireSetup.test.js; issue can close
+REQ-1188	NEEDS-WALK	-	none	REQ-072 layout rows both viewports on installed App
+REQ-1191	CODE-OK	-	none	process rule, no product code; nothing to fix
+REQ-1193	CODE-OK	-	none	duplicate of REQ-1187: resolved by c9f1706a9 on dev, inspireSetup.test.js
+REQ-1194	NEEDS-WALK	-	none	REQ-078 value estimates/totals, four screens both viewports
+REQ-1195	SKIP	-	none	claimed by another lane
+REQ-1196	SKIP	-	none	claimed by another lane
+REQ-1203	SKIP	-	none	claimed by another lane
+REQ-1204	SKIP	-	none	claimed by another lane
+REQ-1206	SKIP	-	none	claimed by another lane
+REQ-1207	SKIP	-	none	claimed by another lane
+REQ-1211	SKIP	-	none	claimed by another lane
+REQ-1214	SKIP	-	none	claimed by another lane
+REQ-1215	SKIP	-	none	claimed by another lane
+REQ-1216	SKIP	-	none	claimed by another lane
+REQ-1224	SKIP	-	none	claimed by another lane
+REQ-1226	SKIP	-	none	claimed by another lane
