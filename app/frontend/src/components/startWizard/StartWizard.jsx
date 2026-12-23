@@ -118,7 +118,7 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on) {
   useEffect(() => {
     let live = true;
     setLines([]);
-    if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
+    if (body) apiFetch('/api/run/check', { method: 'POST', body }).then((c) => { if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch((e) => { if (live && !e?.dialog && e?.message) setLines([e.message]); });
     return () => { live = false; };
   }, [apiFetch, body]);
   return lines;

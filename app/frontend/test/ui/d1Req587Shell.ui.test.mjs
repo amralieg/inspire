@@ -401,6 +401,24 @@ test('RC5-597-04: the Data step shows the same run check as Review, so a catalog
   } finally { await ui.close(); }
 });
 
+test('REQ-1285: a 403 run check that carries grants opens Permission Required over the wizard and leaves Next on; one without grants shows its refusal inline', async () => {
+  let grants = true;
+  const refuse = (app) => { app.post('/api/run/check', (req, res) => res.status(403).json({ error: 'You cannot read 1 table of this scope, so the run did not start.', ...(grants ? { permissions: [{ statements: [], principal: 'inspire-sp', why: 'no read', instructions: [] }] } : {}) })); mount(app); };
+  const { ui, dialog } = await toReview(refuse);
+  try {
+    await pickMain(dialog);
+    await ui.page.locator('[data-permission-dialog]').waitFor({ timeout: 15000 });
+    assert.equal(await next(dialog).isDisabled(), false, 'Next stays on after the refusal');
+  } finally { await ui.close(); }
+  grants = false;
+  const second = await toReview(refuse);
+  try {
+    await pickMain(second.dialog);
+    await second.dialog.locator('[data-wiz-check]').filter({ hasText: /You cannot read 1 table of this scope/ }).waitFor({ timeout: 15000 });
+    assert.equal(await second.ui.page.locator('[data-permission-dialog]').count(), 0);
+  } finally { await second.ui.close(); }
+});
+
 test('RC5-DIS-05: a pick that holds 0 tables shows why on Review and Start stays off (must-fail on the base)', async () => {
   const empty = (app) => {
     app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 0 }] }));
