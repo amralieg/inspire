@@ -5041,7 +5041,6 @@ SNAPSHOT_SCOPE_COLUMNS = {"schemata": ("schema_name", ""), "referential_constrai
                           "table_constraints": ("table_schema", "table_name"), "key_column_usage": ("table_schema", "table_name"), "table_tags": ("schema_name", "table_name"), "column_tags": ("schema_name", "table_name")}
 
 def generated_snapshot_items():
-    """The demo run's own tables were made by this run's step 1 (the person's run reads nothing of theirs): their details come from the run's own listing of those tables."""
     names = sorted(READABLE_TABLES["names"] or [])
     by_schema = {}
     for name in names:

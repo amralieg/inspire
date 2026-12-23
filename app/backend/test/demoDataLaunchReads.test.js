@@ -14,7 +14,7 @@ async function startedDiscoveryParams(recorded = []) {
     throw new Error(`unexpected call ${url}`);
   };
   await triggerDemoDataPipeline(fetcher, () => 'https://h/run', 'https://h', 't', {
-    description: 'A retailer with stores', businessName: 'Acme Retail', inspireDatabase: 'main._inspire', sessionId: '42',
+    description: 'A sample business', businessName: 'Example Org', inspireDatabase: 'main._inspire', sessionId: '42',
     cluster_id: '', resolveWorkspaceNotebookObjectPath: async (host, token, p) => p, launchedBy: 'pat',
     recordRun: async (run) => { recorded.push(run); return { recorded: true }; },
   });
