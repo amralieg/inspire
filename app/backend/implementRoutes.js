@@ -227,6 +227,11 @@ function registerImplementRoutes(app, deps) {
   // App manager. What a non-manager named in the query or body is replaced, so every route below (tracking reads, answers, docs, runs) shares one
   // target. A deps without isManager, or a check that throws, pins everyone (fail closed).
   async function pinTarget(req) {
+    const named = runDefaults() || {};
+    const pin = { inspire_database: String(named.inspireDatabase || ''), warehouse_id: String(named.warehouseId || '') };
+    const holds = (o) => Object.entries(pin).every(([k, v]) => String(o[k] ?? '') === v);
+    const bodyObject = req.body && typeof req.body === 'object' && !Array.isArray(req.body);
+    if (pin.inspire_database && pin.warehouse_id && holds(req.query || {}) && (!bodyObject || holds(req.body))) return;
     let manager = false;
     try {
       manager = Boolean(await isManager(req));
@@ -234,11 +239,9 @@ function registerImplementRoutes(app, deps) {
       manager = false;
     }
     if (manager) return;
-    const defaults = runDefaults() || {};
-    const pinned = { inspire_database: String(defaults.inspireDatabase || ''), warehouse_id: String(defaults.warehouseId || '') };
     // Express 5 builds req.query on every read, so the pinned copy is set as an own property.
-    Object.defineProperty(req, 'query', { value: { ...(req.query || {}), ...pinned }, writable: true, configurable: true, enumerable: true });
-    if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) Object.assign(req.body, pinned);
+    Object.defineProperty(req, 'query', { value: { ...(req.query || {}), ...pin }, writable: true, configurable: true, enumerable: true });
+    if (bodyObject) Object.assign(req.body, pin);
   }
   const requireToken = (req, res, next) => requireIdentity(req, res, async (err) => {
     if (err) return next(err);
