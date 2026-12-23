@@ -741,3 +741,7 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
         assert r.node_refusal(suite, lambda name: None, bundled=True) is None
     assert r.deps_refusal("backend", TREE + ["app/backend/package.json"], bundled=True) is None
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
+
+
+def test_req1568_frontend_suite_bundle_includes_the_backend_packages_its_ui_support_requires():
+    assert "app/backend" in ci.DEPS_DIRS["frontend"]
