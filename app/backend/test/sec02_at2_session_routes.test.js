@@ -84,3 +84,14 @@ test('a first-run database with no use case table answers genie-progress as 0 of
   assert.equal(got.data.selected_total, 0);
   assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND|SELECT/);
 });
+
+for (const [label, path, field] of [['value answers', one('/api/inspire/value/answers') + UC, 'answers']]) {
+  test(`C89-MISSINGTABLE-500 ${label}: the launcher of a fresh session whose tables do not exist yet gets 200 with empty data`, async () => {
+    await W.seed();
+    W.world.missingTables = new Set(['__inspire_session', '__inspire_usecases', '__inspire_value_answers']);
+    const got = await S.request('GET', path, { person: W.LAUNCHER });
+    assert.equal(got.status, 200, `${label} answers ${got.status}: ${got.text.slice(0, 240)}`);
+    assert.ok(field in got.data, `${label} carries ${field}: ${got.text.slice(0, 240)}`);
+    assert.ok(Object.keys(got.data.answers).length === 0, `${label} is empty: ${got.text.slice(0, 240)}`);
+  });
+}
