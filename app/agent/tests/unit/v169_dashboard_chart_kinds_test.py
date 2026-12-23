@@ -252,3 +252,19 @@ def test_the_dashboard_prompt_says_each_chart_is_drawn_as_its_own_type(agent_ns,
     prompt = runner.prompts[0]
     assert "each chart a dashboard chart of the same type, sort and series" in prompt and "drawn as a bar" not in prompt
     assert "A bar with a series {\"column\", \"top\"} or more than one measure draws its bars side by side, grouped" in prompt
+
+
+def test_every_multi_filter_of_every_dataset_lets_every_row_through_when_nothing_is_picked(agent_ns, tmp_path):
+    inst, context, seen = _flow(agent_ns, tmp_path)
+    inst._implement_dashboard(context, _runner(_churn_page(agent_ns)))
+    ran = [sql for sql, _limit, _calls in seen["queries"]]
+    multis = [(d, p) for d in _doc(seen)["datasets"] for p in d.get("parameters", []) if p["complexType"] == "MULTI"]
+    assert multis, "the churn dashboard has MULTI filters"
+    for dataset, param in multis:
+        sql, key = "".join(dataset["queryLines"]), f":{param['keyword']}"
+        assert f"({key} IS NULL OR size({key}) = 0 OR array_contains({key}, " in sql, (dataset["name"], param["keyword"])
+        empty = dict(dataset, parameters=[dict(p, defaultSelection={"values": {"dataType": "STRING"}}) if p is param else p
+                                         for p in dataset["parameters"]])
+        bound = agent_ns["implement_dashboard_check_sql"](empty)
+        assert bound in ran and key not in bound, (dataset["name"], param["keyword"])
+        assert "size(CAST(array() AS ARRAY<STRING>)) = 0" in bound, (dataset["name"], param["keyword"])
