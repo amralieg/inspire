@@ -44372,7 +44372,7 @@ Start your response with the CSV header line: use_case_id,domain
         try:
             evidence = loader.get_metadata_evidence(tables) or {}
         except Exception as e:
-            self.logger.error(f"[ELITE] metadata evidence unavailable ({redact_error(e)}); "
+            self.logger.warning(f"[ELITE] metadata evidence unavailable ({redact_error(e)}); "
                               f"no candidate can pass verification")
             return {}
         evidence = {str(k).lower(): v for k, v in evidence.items() if isinstance(v, dict)}
