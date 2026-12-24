@@ -106,7 +106,7 @@ const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 function frame(type, { w, h, P, uc, title, tag, note, accent }, body) {
   title = LB(title); tag = LB(tag); // a fixed text is translated before it is clipped
   const ink = P.ink; const a = accent || P.cats[0];
-  const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 146 : 28)) / 6.6)), { size: 12.5, fill: ink, weight: 700 })}`
+  const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 146 : 28)) / 7.6)), { size: 12.5, fill: ink, weight: 700 })}`
     + (tag ? `${box(w - 132, 11, 118, 19, P.soft, { rx: 9.5 })}${txt(w - 73, 25, tag, { size: 12, fill: P.muted, anchor: 'middle' })}` : '')
     + (note ? txt(14, h - 10, clipWords(note, Math.floor((w - 28) / 6.4)), { size: 12, fill: P.muted }) : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}" data-chart="${type}"${uc ? ` data-uc="${esc(uc)}"` : ''} role="img" aria-label="${esc(title)}">${head}${body}</svg>`;
@@ -271,7 +271,7 @@ const SCORE = {
     const axes = scoreAxes(f).slice(0, 4); const n = Math.max(1, axes.length); const cw = p.w / n; const r = Math.min(cw / 2 - 8, (p.h - 26) / 2);
     return axes.map(([l, v, max], i) => { const cx = p.x + cw * i + cw / 2; const cy = p.y + r + 2; const t = Math.max(0.001, Math.min(0.999, v / max)); const c = P.cats[i % P.cats.length];
       return `${dot(cx, cy, r, 'none', { stroke: P.track, sw: r * 0.32 })}<path d="${arcPath(cx, cy, r * 0.84, r * 1.16, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2)}" fill="${c}"/>`
-        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, `${l} / ${max}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
+        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, clip(`${l} / ${max}`, Math.floor((cw - 6) / 7.2)), { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
   } },
   'value-years': { title: 'Value by year', draw(p, P, f) {
     const ys = f.yearly; const top = Math.max(1, ...ys.map((y) => y.high ?? y.likely)); const gw = p.w / ys.length; const H = p.h - 40;
@@ -323,7 +323,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const rows = [...doms].filter((d) => !withValue || d.amount > 0).sort((a, b) => (withValue ? b.amount - a.amount : b.n - a.n) || a.name.localeCompare(b.name)).slice(0, Math.max(1, Math.min(12, Math.floor(p.h / 17))));
     const max = Math.max(1, ...rows.map((d) => (withValue ? d.amount : d.n))); const rh = p.h / Math.max(rows.length, 1); const lw = Math.min(170, p.w * 0.36);
     const body = rows.map((d, i) => { const v = withValue ? d.amount : d.n; const y = p.y + i * rh; const bw = (p.w - lw - 70) * (v / max);
-      return `${txt(p.x, y + rh * 0.66, clip(d.name, Math.floor(lw / 6.6)), { size: 12, fill: P.ink })}${box(p.x + lw, y + rh * 0.18, p.w - lw - 70, rh * 0.64, P.track, { rx: 3 })}${box(p.x + lw, y + rh * 0.18, Math.max(3, bw), rh * 0.64, P.cats[i % P.cats.length], { rx: 3 })}`
+      return `${txt(p.x, y + rh * 0.66, clip(d.name, Math.floor(lw / 7.2)), { size: 12, fill: P.ink })}${box(p.x + lw, y + rh * 0.18, p.w - lw - 70, rh * 0.64, P.track, { rx: 3 })}${box(p.x + lw, y + rh * 0.18, Math.max(3, bw), rh * 0.64, P.cats[i % P.cats.length], { rx: 3 })}`
         + txt(p.x + p.w, y + rh * 0.66, withValue ? moneyText(cur, v) : String(v), { size: 12, fill: P.ink, weight: 700, anchor: 'end' }); }).join('');
     return frame('domain-value', { w, h, P, title: withValue ? 'Value at stake by business domain' : 'Use cases by business domain', note }, body);
   }
@@ -331,7 +331,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const rows = [...doms].sort((a, b) => b.n - a.n); const tot = list.length || 1; const r = Math.min(p.h / 2 - 2, p.w / 4); const cx = p.x + r + 6; const cy = p.y + p.h / 2; let a = -Math.PI / 2;
     const arcs = rows.map((d, i) => { const b = a + (d.n / tot) * Math.PI * 2; const s = `<path d="${arcPath(cx, cy, r * 0.6, r, a, b - 0.015)}" fill="${P.cats[i % P.cats.length]}" fill-opacity="${i < P.cats.length ? 1 : 0.6}"/>`; a = b; return s; }).join('');
     const shown = rows.slice(0, Math.max(1, Math.floor(p.h / 16))); const lh = p.h / Math.max(shown.length, 1);
-    const leg = shown.map((d, i) => `${box(cx + r + 18, p.y + i * lh + lh / 2 - 6, 11, 11, P.cats[i % P.cats.length], { rx: 3, op: i < P.cats.length ? 1 : 0.6 })}${txt(cx + r + 34, p.y + i * lh + lh / 2 + 4, `${clip(d.name, Math.floor((w - cx - r - 70) / 6.6))} (${d.n})`, { size: 10.5, fill: P.ink })}`).join('');
+    const leg = shown.map((d, i) => `${box(cx + r + 18, p.y + i * lh + lh / 2 - 6, 11, 11, P.cats[i % P.cats.length], { rx: 3, op: i < P.cats.length ? 1 : 0.6 })}${txt(cx + r + 34, p.y + i * lh + lh / 2 + 4, `${clip(d.name, Math.floor((w - cx - r - 70) / 7.2))} (${d.n})`, { size: 10.5, fill: P.ink })}`).join('');
     return frame('domain-donut', { w, h, P, title: 'The portfolio by business domain', note }, `${arcs}${txt(cx, cy, String(list.length), { size: 22, fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + 15, 'use cases', { size: 10, fill: P.muted, anchor: 'middle' })}${leg}`);
   }
   if (type === 'quality-mix') {
@@ -392,7 +392,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
   // Each row: the name over its bar (the full name fits), the score at the end of the bar.
   const rows = top.slice(0, Math.max(1, Math.floor(p.h / 26))); const rh = p.h / Math.max(rows.length, 1); const bh = Math.max(6, Math.min(10, rh - 18));
   const body = rows.map((f, i) => { const y = p.y + i * rh; const bw = (p.w - 40) * (f.score / 10);
-    return `${txt(p.x, y + 12, clip(f.name, Math.floor((p.w - 40) / 6.6)), { size: 12, fill: P.ink })}${box(p.x, y + 16, p.w - 40, bh, P.track, { rx: bh / 2 })}${box(p.x, y + 16, bw, bh, P.cats[i % P.cats.length], { rx: bh / 2 })}`
+    return `${txt(p.x, y + 12, clip(f.name, Math.floor((p.w - 40) / 7.2)), { size: 12, fill: P.ink })}${box(p.x, y + 16, p.w - 40, bh, P.track, { rx: bh / 2 })}${box(p.x, y + 16, bw, bh, P.cats[i % P.cats.length], { rx: bh / 2 })}`
       + txt(p.x + p.w, y + 16 + bh, fmt(f.score), { size: 12, fill: P.ink, weight: 800, anchor: 'end' }); }).join('');
   return frame('top', { w, h, P, title: 'Top opportunities by go/inspire Score', note }, body);
 }
