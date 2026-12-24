@@ -1,0 +1,6 @@
+S0-build	PASS	none (local build, dry-run mode)	03d029b57ee0	4 files v1.6.2-rc.9 in ~/c152b/walks6_work/work/c154s6/release; leak scan 34 hits all benign JS/yaml constants (publish gate only, not published)
+S0-install	BLOCKED	installer run 364670144806364	03d029b57ee0	installer ValueError: catalog inspire_walk_c154s6 not available; CLI catalog create refused (Default Storage metastore needs the UI); App not created; rc_install needed an SDK wrapper to ignore a delete-of-already-joined-part error (tool bug at head)
+S6	BLOCKED	none	03d029b57ee0	no installed App on my-aws, so S1-S5 SETUP and S6 not run; no walklist row checked
+REQ-1170	NOT-SEEN	S6	install blocked on catalog creation
+REQ-1228	NOT-SEEN	S6	install blocked on catalog creation
+REQ-1441	NOT-SEEN	S6	install blocked on catalog creation
