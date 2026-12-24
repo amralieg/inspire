@@ -1166,7 +1166,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       onBuildQueued?.();
       // Every build starts here (Try again, roll back, Rebuild, App and notebook changes). A drawer that started it closes, so the docked
       // Build progress panel that opens is in view and its Close is reachable. A rejected submit keeps the drawer for its error.
-      void 0;
+      setDrawer(null);
       setFeatures(null);
       setNotice([resultTableMoveNote(data?.summary), ...(Array.isArray(data?.warnings) ? data.warnings : [])].filter(Boolean).join(' '));
       await loadStatus();
