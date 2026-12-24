@@ -126,3 +126,9 @@ def test_REQ_1576_the_stages_of_one_mvp_build_share_one_budget_and_the_last_ones
 def test_REQ_1576_a_build_inside_its_budget_still_gets_every_round_of_every_stage(agent_ns, monkeypatch):
     runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 1, ["Dashboard", "Genie Agent", "App", "Alert"])
     assert len(runner.bounds) == 4 * 3 and not any("budget of this MVP build" in o for o in outcomes), (runner.bounds, outcomes)
+
+
+def test_REQ_1576_guard_four_failing_stages_never_run_one_mvp_build_past_two_hours(agent_ns, monkeypatch):
+    runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent", "App", "Alert"])
+    assert len(runner.bounds) * 25 <= 115, f"one MVP build ran {len(runner.bounds) * 25} min of rounds: {runner.bounds}"
+    assert all(isinstance(o, str) and o for o in outcomes), outcomes
