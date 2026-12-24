@@ -38,3 +38,20 @@ test('REQ-1283: with the catalog check, admin-only reads that answer 403 for a n
     assert.equal(data.permissions, undefined);
   });
 });
+
+test('REQ-1283: a granted non-admin gets 200 with tables and catalog_check together when the scope is refused and admin reads answer 403', async () => {
+  const made = makeApp({ forwardedToken: 'person-tok', forwardedEmail: 'nonadmin@example.com', spacesOk: true,
+    readableTables: { tok: ['main.s.orders'], 'person-tok': ['main.s.orders'] }, tableScopeRefused: true,
+    responses: { 'GET /api/2.0/postgres/projects': [{ projects: [] }, 200], [`GET ${UC}/catalogs/${CATALOG}`]: [{ name: CATALOG }, 200],
+      'GET /api/2.0/preview/scim/v2/Me': DENIED, [`GET ${UC}/current-metastore-assignment`]: DENIED } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/lakebase?catalog_check=1&tables=${encodeURIComponent('main.s.orders')}`);
+    const data = await resp.json();
+    assert.equal(resp.status, 200, JSON.stringify(data));
+    assert.equal(data.state, 'available');
+    assert.equal(data.permissions, undefined);
+  } finally {
+    await srv.close();
+  }
+});
