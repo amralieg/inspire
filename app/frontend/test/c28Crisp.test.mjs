@@ -53,12 +53,11 @@ test('a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,0
   assert.ok(bytes.length < 4000000, `PDF is ${bytes.length} bytes`);
 });
 
-test('a2: the infographic PDF has >= 200 DPI on every page', async () => {
+test('a2: the infographic PDF is vector, with no page pictures (REQ-666)', async () => {
   const options = defaultDocOptions('English');
   const m = GD.modelFor({ businessName: 'Retail', useCases: ROWS, values: {}, options, language: 'English', ids: ARGS.useCases.map((r) => String(r.No)), translated: null, summary: ARGS.summary, foundations: [] });
   const bytes = await GD.infographicPdf(m, resolveTheme('original', 'databricks', '', 'light'), ARGS, rasterOf(page));
-  const dpis = pdfImageDpis(bytes);
-  assert.ok(Math.min(...dpis) >= 199.5, `lowest page is ${Math.min(...dpis).toFixed(0)} DPI`);
+  assert.equal((Buffer.from(bytes).toString('latin1').match(/\/Subtype \/Image/g) || []).length, 0);
 });
 
 test('a3: every chart picture in the Word file has >= 200 DPI at its printed width', async () => {
@@ -83,7 +82,9 @@ test('a3: every chart picture in the Word file has >= 200 DPI at its printed wid
 
 test('a4: the PPTX deck embeds no raster picture (everything is shapes and text, so it never blurs)', async () => {
   const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
-  assert.deepEqual(Object.keys(zip.files).filter((f) => /^ppt\/media\/./.test(f)), []);
+  // GI-3: the go/inspire Nova mark is vector (an svg image); pptxgenjs adds a png fallback beside each svg, which is not a raster picture.
+  const media = Object.keys(zip.files).filter((f) => /^ppt\/media\/./.test(f));
+  assert.deepEqual(media.filter((f) => !/\.svg$/.test(f) && !media.some((g) => g.endsWith('.svg') && g.replace(/-\d+\.svg$/, '') === f.replace(/-\d+\.\w+$/, ''))), []);
 });
 
 // ---- (b) overlap: lay each SVG out in Chromium and compare the boxes of its text ----
@@ -149,4 +150,15 @@ test('b3: no overlap in any Word chart', async () => {
   for (const u of m.useCases) for (const t of (chartTypesFor(u) || []).slice(0, 2)) charts.push([`${u.id} ${t}`, ucChartSvg(t, u, { w: 560, h: 250 })]);
   for (const [name, svg] of charts) for (const p of await check(svg, ...dimsOf(svg))) bad.push(`${name}: ${p}`);
   assert.deepEqual(bad.slice(0, 20), [], `${bad.length} problems`);
+});
+
+test('a5: a page drawn with a transparent background is white in the indexed raster, not black (RC2-W4-01)', async () => {
+  const { zlibSync } = await import('fflate');
+  const { decodePng } = await import('../src/lib/docgen/pngIndexed.js');
+  const w = 4; const h = 2; const raw = new Uint8Array((w * 4 + 1) * h); // RGBA, filter 0, every pixel (0,0,0,0)
+  const u = (n) => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const ck = (type, d) => { const b = Uint8Array.from([...type].map((c) => c.charCodeAt(0)).concat([...d])); let c = 0xffffffff; for (const v of b) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return [...u(d.length), ...b, ...u((c ^ 0xffffffff) >>> 0)]; };
+  const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...ck('IHDR', [...u(w), ...u(h), 8, 6, 0, 0, 0]), ...ck('IDAT', zlibSync(raw)), ...ck('IEND', [])]);
+  assert.deepEqual([...decodePng(png).rgb], new Array(w * h * 3).fill(255));
 });
