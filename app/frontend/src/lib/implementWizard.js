@@ -149,7 +149,6 @@ export function wizardSteps(mode, spec = null, scope = NO_SCOPE_STEPS) {
     const joined = joinsApp(spec);
     const step = whereStepFor(scope);
     const where = app ? [{ ...step, sections: joined ? ['app_place'] : step.sections, panels: joined ? ['app_place'] : step.panels }] : [];
-    if (scope?.build === BUILD_STANDARD) return standardSteps(spec, scope, where);
     const panelsOf = (w) => w.panels.filter((p) => p !== 'app_features');
     const advancedWhere = where.map((w) => ({ ...w, sections: w.sections.filter((x) => x !== 'app_features'), panels: panelsOf(w) }));
     const features = where.some((w) => w.panels.includes('app_features')) ? [FEATURES_STEP] : [];
