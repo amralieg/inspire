@@ -1,7 +1,9 @@
 // REQ-812 (wuae5 walk): in a crowded cluster the UC labels never overlap each other or a bubble, and a label that is not beside its bubble has a leader line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placeTags } from '../src/lib/valueMapTags.js';
+import * as vmTags from '../src/lib/valueMapTags.js';
+const { placeTags } = vmTags;
+const TAG_HEIGHT = vmTags.TAG_HEIGHT ?? 18;
 
 const W = 900, H = 380;
 const cluster = Array.from({ length: 9 }, (_, i) => ({ no: `AI001UC00${i + 1}`, t: `UC00${i + 1}`, cx: 600 + (i % 3) * 14, cy: 300 + Math.floor(i / 3) * 6, r: 14 }));
@@ -117,3 +119,11 @@ function placeTagsScan(circles, W, H, { leaders = false } = {}) {
     return { no: c.no, t: c.t, x, y, line };
   });
 }
+
+test('REQ-1204: labels stay apart at the drawn text height of 16.5 px, and the old 14 px spacing touches', () => {
+  const dense = Array.from({ length: 14 }, (_, i) => ({ no: `UC${i}`, t: `UC${String(i + 1).padStart(3, '0')}`, cx: 300 + (i % 4) * 12, cy: 200 + Math.floor(i / 4) * 10, r: 8 + (i % 3) * 3 }));
+  const drawn = (g) => [g.x - 22, g.y - 13, g.x + 22, g.y + 3.5];
+  const touching = (tags) => tags.some((g, i) => tags.slice(i + 1).some((h) => hit(drawn(g), drawn(h))));
+  assert.ok(!touching(placeTags(dense, W, H, { leaders: true, measure: () => 44, height: TAG_HEIGHT })), 'tags touch at the drawn height');
+  assert.ok(touching(placeTags(dense, W, H, { leaders: true, measure: () => 44 })), 'guard cluster must reproduce the touching at 14 px');
+});
