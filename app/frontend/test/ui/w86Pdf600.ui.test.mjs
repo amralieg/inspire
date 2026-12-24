@@ -116,3 +116,25 @@ test('REQ-1257 (fails on the parent of the passes commit): the layout is laid ou
   assert.equal(out.firstDiff, -1, 'a page is laid out differently from the parent');
   assert.ok(out.nowMs <= out.beforeMs * 0.9, `the layout took ${out.nowMs} ms, the parent ${out.beforeMs} ms`);
 });
+
+test('REQ-1257 (fails on the parent of the passes commit): the layout lays out a pass of pages together and each page comes out as when laid out alone', { timeout: 180000 }, async () => {
+  const ui = await openUi('results', REVIEW_STATE, '', {});
+  try {
+    const out = await ui.page.evaluate(async (args) => {
+      const { agentPdfPages, LAYOUT_PASS } = await import('/src/lib/docgen/agentPdf.js');
+      const { domLayout } = await import('/src/lib/docgen/pdfLayout.js');
+      const svgs = agentPdfPages(args).slice(0, 16).map((p) => p.svg);
+      const layout = domLayout(document);
+      const alone = [];
+      try { for (const svg of svgs) alone.push(JSON.stringify(await layout(svg))); } finally { layout.done(); }
+      const together = domLayout(document);
+      let many = null;
+      try { many = typeof together.many === 'function' ? (await together.many(svgs)).map((p) => JSON.stringify(p)) : null; } finally { together.done(); }
+      return { pass: LAYOUT_PASS ?? null, hasMany: many !== null, count: svgs.length, same: many ? many.every((p, i) => p === alone[i]) && many.length === alone.length : false };
+    }, ARGS);
+    assert.ok(out.pass > 1, `LAYOUT_PASS is ${out.pass}`);
+    assert.ok(out.hasMany, 'the layout has no many() for a pass of pages');
+    assert.equal(out.count, 16);
+    assert.ok(out.same, 'a page laid out in a pass differs from the same page laid out alone');
+  } finally { await ui.close(); }
+});
