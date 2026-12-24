@@ -92,3 +92,12 @@ for (const [saved, asked] of OTHERS) {
     assert.match(got.data.error, /the spec is for use case/);
   });
 }
+
+test('requireBuildSources: the App denied SELECT on the saved use cases table gets a plain 403 naming that table, not the raw error (REQ-1232)', async () => {
+  const denied = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\nUser does not have SELECT on Table 'main.inspire.__inspire_usecases'. SQLSTATE: 42501";
+  const made = makeApp({ forwardedToken: 'person-tok', appToken: 'app-tok', sqlDeniedFor: { 'app-tok': { __inspire_usecases: denied } } });
+  const got = await call(made, 'POST', `/api/inspire/implement/grant-access?${QS}&use_case_id=N01-U02&kind=source_tables`, { tables: ['main.s.orders'] });
+  assert.equal(got.status, 403, JSON.stringify(got.data));
+  assert.doesNotMatch(got.data.error, /INSUFFICIENT_PERMISSIONS|SQLSTATE/);
+  assert.match(got.data.error, /SELECT on `main`\.`inspire`\.`__inspire_usecases`/);
+});
