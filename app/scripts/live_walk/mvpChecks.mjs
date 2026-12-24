@@ -42,6 +42,16 @@ export function mvpAssetsGreen({ body = '' }) {
   return { rag: 'PASS' };
 }
 
+// REQ-1398: R01 passes on the Open App link; with no link, only on a ready MVP whose header delivers no App and whose delivered assets are all green (REQ-1197).
+export function mvpOffered({ body = '', href = '' }) {
+  if (href) return { rag: 'PASS' };
+  const text = body.replace(/\s+/g, ' ');
+  if (!/MVP READY/.test(text) && !/\b[1-9]\d* of \d+ MVPs? ready/i.test(text)) return { rag: 'FAIL', cause: 'no Open App link and the MVP is not ready' };
+  const asked = deliveredAssets(text);
+  if (!asked || !asked.size || asked.has('App')) return { rag: 'FAIL', cause: `no Open App link though the MVP delivers ${asked && asked.size ? [...asked].join(', ') : 'an App (no delivered line)'}` };
+  return mvpAssetsGreen({ body });
+}
+
 // B01 (REQ-E2E-01): the Review list offers Build MVP (or Rebuild MVP) on a fresh use case. A named use case walked with --no-start may already be built or building, so its row offers Open MVP or Building.
 export function mvpListRow({ labels = [], named = false, noStart = false }) {
   if (labels.some((l) => /^(Re)?build MVP/i.test(l))) return { rag: 'PASS' };
