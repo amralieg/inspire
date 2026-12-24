@@ -136,3 +136,10 @@ test('REQ-608 probe: hiddenUnderFooter ignores an in-flow block that is not pinn
   assert.deepEqual((await run(body('absolute'))).hiddenUnderFooter, [], 'a non-pinned card is not a footer');
   assert.deepEqual((await run(body('fixed'))).hiddenUnderFooter, ['Cut text'], 'a pinned footer over text is flagged');
 });
+
+test('REQ-1230 probe: hiddenUnderFooter ignores text in columns a pinned footer does not cover, and flags it once the columns overlap', async () => {
+  const body = (left) => `<p style="position:fixed;top:620px;left:${left}px;margin:0;height:40px">Beside the footer</p>
+    <footer style="position:fixed;top:640px;left:0;width:300px;height:60px"><button data-variant="primary" style="width:100px;height:40px;background:#1d4ed8;color:#fff;border:0">Next</button></footer>`;
+  assert.deepEqual((await run(body(400))).hiddenUnderFooter, [], 'text right of the footer is not under it');
+  assert.deepEqual((await run(body(100))).hiddenUnderFooter, ['Beside the footer'], 'text over the footer columns is flagged');
+});
