@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import notice from '../../../../../shared/mvp_notice.json';
 import { acknowledgeMvp } from './api.js';
 
-export const MVP_NOTICE = notice;
-
 function Frame({ children }) {
   return <div className="mvp-scrim" data-mvp-notice="">{children}</div>;
 }
