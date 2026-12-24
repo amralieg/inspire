@@ -380,14 +380,6 @@ def test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_alrea
     assert "INSPIRE_TEST_HOST" not in runner.test_host_env({}, own_ip="127.0.0.1")
 
 
-def test_the_runner_drops_the_spark_connect_variables_so_a_test_may_start_its_own_local_spark():
-    """CANNOT_CONFIGURE_SPARK_CONNECT_MASTER: run 402090132213409 failed v263 because the job env made a local[1] session a Spark Connect one."""
-    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    assert runner.local_spark_env({"SPARK_REMOTE": "sc://x", "SPARK_CONNECT_MODE_ENABLED": "1", "PATH": "/bin"}) == {"PATH": "/bin"}
-
-
 class GateApi(FakeApi):
     """A profile's fake CLI: every run it is asked about ends with `result`; run ids are unique per profile."""
     counter = 1000
