@@ -15550,6 +15550,7 @@ class AIAgent:
         except Exception as e:
             if ailog is not None:
                 ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
+                e.ailog_open = (ailog.request, prompt)
             self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
                               {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
@@ -58060,6 +58061,9 @@ Only include entries for subdomains that need renaming. Start your response with
                 raise ValueError(f"streamed reply is cut ({state['rows']} of {implement_number_text(len(full))} use cases closed)")
             return text
         except Exception as e:
+            opened = getattr(e, "ailog_open", None)
+            if opened:
+                AILOG_RECORDER.record_exhausted(opened[0], opened[1], e)
             self.logger.warning(f"{log_prefix} Streaming the use case reply did not complete ({redact_error(e)}); using the standard call")
             return self.ai_agent.run_worker(
                 step_name=step_name, worker_prompt_path=prompt_path, prompt_vars=prompt_vars,
