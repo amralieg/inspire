@@ -81,3 +81,20 @@ test('REQ-441a bulk: with no concurrency given eight use cases run four at a tim
   assert.equal(started.length, 4, 'nothing new starts after abort');
   assert.deepEqual(stopped.map((r) => r.state), ['done', 'done', 'done', 'done', 'stopped', 'stopped', 'stopped', 'stopped']);
 });
+
+test('REQ-780 no ROI card, runRoi export or ROI page wiring remains in the frontend source', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+  const hits = [];
+  const walk = (d) => readdirSync(d).forEach((n) => {
+    const p = join(d, n);
+    if (statSync(p).isDirectory()) return walk(p);
+    if (!/\.(jsx?|mjs)$/.test(n)) return;
+    const s = readFileSync(p, 'utf8');
+    if (/\brunRoi\b|\bRoiCard\b|data-run-roi|Expected ROI/.test(s)) hits.push(p.slice(root.length));
+  });
+  walk(root);
+  assert.deepEqual(hits, []);
+});
