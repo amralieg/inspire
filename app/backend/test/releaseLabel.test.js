@@ -25,3 +25,9 @@ test('the status and defaults endpoints report the release label, not the consta
   const reported = server.match(/agentVersion: [^,\n]+/g) || [];
   assert.deepEqual(reported, ['agentVersion: inspireReleaseLabel()', 'agentVersion: inspireReleaseLabel()']);
 });
+
+test('REQ-234 guard: the installed release tag, rc number included, is what the App reports', () => {
+  assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.6.2-rc.9' }), 'v1.6.2-rc.9');
+  assert.notEqual(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.6.2-rc.9' }), INSPIRE_AGENT_VERSION);
+  assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: ' v1.6.2-rc.3 ' }), 'v1.6.2-rc.3');
+});
