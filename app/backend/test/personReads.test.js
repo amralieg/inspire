@@ -245,6 +245,16 @@ test('a strategy or use case file the App cannot read refuses the run, and one t
   });
 });
 
+test('REQ-1562: a refused file path never becomes a catalog or volume GRANT in Permission Required', async () => {
+  await withInspire(async (url) => {
+    const refused = await launch(url, { '01_uc_metadata': 'main.s.orders', '10_strategic_context': '/Volumes/hr/p/v/strategy.pdf' });
+    assert.equal(refused.status, 403);
+    assert.deepEqual(refused.data.unreadable, ['/Volumes/hr/p/v/strategy.pdf']);
+    assert.equal(refused.data.permissions, undefined);
+    assert.doesNotMatch(JSON.stringify(refused.data), /GRANT /);
+  });
+});
+
 // SEC-02 (c23, D-c23-02): with no forwarded person token the person's read cannot be checked, so the run is refused and says to sign in; it never starts as the App.
 test('with no forwarded person token the run is refused and says to sign in, and a check of the App the workspace cannot answer still starts the run and says what was not checked', async () => {
   await withInspire(async (url, workspace) => {
