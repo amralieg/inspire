@@ -53,3 +53,18 @@ def test_the_final_gate_fails_a_three_word_label_written_into_the_name(scoped):
 
 def test_the_final_gate_passes_a_three_word_name_without_a_three_word_label(scoped):
     assert scoped["name_fits_rule"]("Realign Supplier Territories", "Japan and US") is True
+
+
+@pytest.mark.parametrize("label", ["Japan US", "Japan and US"])
+def test_the_label_reaches_the_name_or_the_subtitle_through_the_whole_naming_path(scoped, label):
+    from v120_gate_recalibration_test import make
+    ns = scoped
+    uc = use_case("Realign Supplier Territories")
+    uc.update({"Analytics Technique": "Predictive Modeling", "Statement": "Territories drift each quarter. More detail follows."})
+    ns["ensure_data_filter_labels"]([uc], label=label)
+    obj = make(ns)
+    name = obj._inspire_name_with_technique(uc)
+    subtitle = obj._inspire_subtitle(uc)
+    assert label in name or f"Scope: {label}." in subtitle
+    assert (label in name) == (len(label.split()) <= 2)
+    assert (f"Scope: {label}." in subtitle) == (len(label.split()) > 2)
