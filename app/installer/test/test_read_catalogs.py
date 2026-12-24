@@ -447,3 +447,26 @@ class SchemaModeInstallCatalogRecord(unittest.TestCase):
         ctx = {"CATALOG": "ops", "SCHEMA_MODE": True}
         with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_NO):
             self.assertEqual(setup.unrevoked_drops(["ops", "a"], ["a"], setup._app_owned_catalog(ctx)), ["ops"])
+
+
+class SchemaModeInstallCatalogRevoke(unittest.TestCase):
+    def revokes(self, previous, picked, schema_mode=True):
+        ran = []
+        ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": "ops", "SCHEMA_MODE": schema_mode, "DATA_CATALOGS": picked, "PREVIOUS_GRANTED_CATALOGS": previous}
+        with mock.patch.object(setup, "_run_statement", lambda _w, _wh, sql: ran.append(sql)), \
+                mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_YES), contextlib.redirect_stdout(io.StringIO()):
+            setup._grant_data_catalogs(ctx, "SP")
+        return [sql for sql in ran if sql.startswith("REVOKE")]
+
+    def test_req1563_h1_un_picking_the_install_catalog_revokes_its_read_grant(self):
+        self.assertEqual(self.revokes(["ops", "a"], ["a"]), ["REVOKE SELECT, READ METADATA, READ VOLUME ON CATALOG `ops` FROM `SP`"])
+
+    def test_req1563_h1_schema_mode_access_on_the_install_catalog_is_never_revoked(self):
+        revoke = " ".join(self.revokes(["ops", "a"], ["a"]))
+        for kept in ("USE CATALOG", "USE SCHEMA", "BROWSE"):
+            self.assertNotIn(kept, revoke)
+
+    def test_req1563_h1_another_dropped_catalog_still_loses_every_read_grant(self):
+        self.assertEqual(self.revokes(["ops", "c"], ["a"]), [
+            "REVOKE SELECT, READ METADATA, READ VOLUME ON CATALOG `ops` FROM `SP`",
+            "REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `c` FROM `SP`"])

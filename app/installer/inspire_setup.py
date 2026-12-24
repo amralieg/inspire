@@ -2096,8 +2096,16 @@ def _write_grant(sp, cat):
     return f"GRANT CREATE SCHEMA ON CATALOG `{cat}` TO `{sp}`"
 
 
-def _scan_revoke(sp, cat):
-    return f"REVOKE {', '.join(SCAN_GRANTS)} ON CATALOG `{cat}` FROM `{sp}`"
+SCHEMA_MODE_KEPT_GRANTS = ("USE CATALOG", "USE SCHEMA", "BROWSE")
+
+
+def _scan_revoke(sp, cat, keep=()):
+    return f"REVOKE {', '.join(g for g in SCAN_GRANTS if g not in keep)} ON CATALOG `{cat}` FROM `{sp}`"
+
+
+def _revoke_sql(ctx, sp, cat):
+    """REQ-1563: the install catalog in schema mode is also where the App's own schema lives, so its read grant is revoked but USE CATALOG, USE SCHEMA and BROWSE stay."""
+    return _scan_revoke(sp, cat, SCHEMA_MODE_KEPT_GRANTS if ctx.get("SCHEMA_MODE") and cat == ctx["CATALOG"] else ())
 
 
 def _revoke_dropped_catalogs(ctx, sp, targets):
@@ -2117,12 +2125,12 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
         print(f"Inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
               f"\"{REVOKE_YES}\" and run this installer again.")
         return []
-    revokes = [_scan_revoke(sp, cat) for cat in dropped]
+    revokes = [_revoke_sql(ctx, sp, cat) for cat in dropped]
     print(f"Inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
-    ctx["READ_REVOKED"] = [cat for cat in dropped if _scan_revoke(sp, cat) not in failed]
+    ctx["READ_REVOKED"] = [cat for cat in dropped if _revoke_sql(ctx, sp, cat) not in failed]
     if failed:
-        refused = [cat for cat in dropped if _scan_revoke(sp, cat) in failed]
+        refused = [cat for cat in dropped if _revoke_sql(ctx, sp, cat) in failed]
         print(f"  ⚠️ Could not revoke on {len(refused)} catalogs ({_plain_list(refused)}): {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to run these, so the App stops reading the catalogs you dropped:")
         for sql in list(failed)[:SCAN_SHOWN]:
