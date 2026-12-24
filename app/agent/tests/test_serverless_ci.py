@@ -885,3 +885,9 @@ def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
 def test_req1587_backend_deps_bundle_includes_frontend_modules():
     import serverless_ci_runner as r
     assert "app/frontend" in r.DEPS_DIRS["backend"]
+
+
+def test_req1227_shell_suite_node_tests_get_the_same_600s_cap_as_pytest():
+    import serverless_ci_runner as r
+    assert r.NODE_TEST_TIMEOUT_MS == r.TEST_TIMEOUT * 1000
+    assert "--test-timeout=%d" % (r.TEST_TIMEOUT * 1000) in r.NODE_CMD["shell"][2]
