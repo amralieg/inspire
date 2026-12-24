@@ -259,7 +259,7 @@ function Shell({ app, onRefreshSiblings }) {
   const setPageState = (id) => (next) => setStates((s) => ({ ...s, [id]: next }));
   const setPageLook = (id) => (change) => setLooks((l) => ({ ...l, [id]: change(l[id] || EMPTY_LOOK) }));
   const themeKey = `${palette}:${theme}:${app.style}`;
-  const chrome = { palette, built: app.palette, theme, onPalette: choosePalette, onTheme: toggleTheme };
+  const chrome = { palette, built: app.palette, theme, onPalette: choosePalette, onTheme: toggleTheme, onMvp: () => setMvp('read') };
   const showGenie = () => { if (page) window.location.hash = sectionHash(page.id, 'genie'); };
   const showScreen = () => { if (page) window.location.hash = sectionHash(page.id, screenSection(app, page)); };
   const welcomed = !!page && !!prefs.welcomed[page.id];
