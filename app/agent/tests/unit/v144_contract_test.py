@@ -110,6 +110,22 @@ def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has
         assert not any("kept action_" in p or "kept dismiss_reason" in p for p in printed), "the action columns are not unwritten columns"
 
 
+def _added_columns(statements):
+    return [m.group(1) for m in (re.match(rf"ALTER TABLE {re.escape(QUOTED)} ADD COLUMN `?(\w+)`? ", s) for s in statements) if m]
+
+
+def test_the_never_adds_check_sees_an_added_column_and_a_run_adds_only_what_its_rows_lack(agent_ns):
+    planted = [f"ALTER TABLE {QUOTED} ADD COLUMN `action_status` STRING", f"ALTER TABLE {QUOTED} ADD COLUMN action_due DATE", "SELECT 1"]
+    assert _added_columns(planted) == ["action_status", "action_due"], "the pattern the never-adds test relies on matches what a run really writes"
+    for target in (CORE + HISTORY, CORE + HISTORY + [("action_status", "string")], CORE + HISTORY + ACTIONS[:6]):
+        tables, _sql, _printed = _merge(agent_ns, target=target)
+        assert _added_columns(tables.spark.statements) == [], target
+    lacking = [c for c in CORE + HISTORY + ACTIONS if c[0] != "explanation"]
+    tables, _sql, printed = _merge(agent_ns, target=lacking)
+    assert _added_columns(tables.spark.statements) == ["explanation"], "a column the run writes and the table lacks is the one thing a run adds"
+    assert any("added explanation" in p for p in printed)
+
+
 def test_a_first_run_creates_the_action_columns_with_their_types(agent_ns):
     first = _Tables(agent_ns, target=None)
     first.run()
