@@ -7,11 +7,12 @@ import { defaultSpecFromUseCase } from '../../src/lib/implementWizard.js';
 import { HARNESS_INSPIRE_URL, HARNESS_USE_CASE, HARNESS_SETTINGS, HARNESS_SESSION_ID, MVP_JOB } from './implementFixtures.js';
 import { FAKE_CLOCK, closeAsset, closeBrowser, closeBuild, expandBuild, featuresBox, featuresHeld, featuresText, lowContrast, openAsset, openFeatures, openSettings, openUi, painted, pollNow, setDark, shot, steadyBox, until } from './uiSupport.mjs';
 import { aimWheel, wheelReads } from './wheelScroll.mjs';
+import { itemsOf } from './req510Declutter.mjs';
 
 const OWNER = ['owner', 'example.com'].join('@');
 const PAGE = 'app:page:decisions';
 const CHART = 'dashboard:w1a2b3c4';
-const NOT_BUILT = 'Inspire has not built the dashboard chart w1a2b3c4 on this MVP, so it cannot rebuild it with your vibes; pick one this MVP built';
+const NOT_BUILT = 'go/inspire has not built the dashboard chart w1a2b3c4 on this MVP, so it cannot rebuild it with your vibes; pick one this MVP built';
 
 test.after(closeBrowser);
 
@@ -76,7 +77,7 @@ const HISTORY = [
 
 const STATE = {
   history: HISTORY, appExists: true,
-  app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } },
+  app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } },
   responses: { 'GET /api/2.0/alerts/a1': [{ display_name: 'Churn over 25' }] },
 };
 
@@ -151,14 +152,14 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
       ['app', 'The whole App, Ready', 'true'], [PAGE, 'Page: Decisions, Ready', 'false'], ['app:page:detail', 'Page: Row detail, Ready', 'false'],
     ], 'the whole App first, picked from the start, then one tab per page of this App only');
     const whole = picked(page, 'app');
-    assert.equal(await whole.getByRole('heading').textContent(), 'The whole App');
+    assert.equal(await whole.getByRole('heading').textContent(), 'The whole App'); // D-LABEL209
     assert.equal(await panel(page).locator('textarea').count(), 0, 'no part has a vibe box of its own');
     const live = panel(page).locator('[data-asset-panel="app"]');
     await live.getByRole('link', { name: /^Open/ }).waitFor();
-    await live.getByRole('button', { name: 'Uninstall', exact: true }).waitFor();
+    await live.getByRole('button', { name: 'Uninstall the App', exact: true }).waitFor();
     await showAsset(page, 'genie_space');
     const agent = panel(page).locator('[data-asset-panel="genie_space"]');
-    assert.equal(await agent.getByRole('button', { name: 'Uninstall', exact: true }).isDisabled(), false, 'the App does not hold the Genie Agent (REQ-152)');
+    assert.equal(await agent.getByRole('button', { name: 'Uninstall the Genie Agent', exact: true }).isDisabled(), false, 'the App does not hold the Genie Agent (REQ-152)'); // home#5
     assert.equal(await agent.locator('[data-uninstall-blocked]').count(), 0);
     await showAsset(page, 'app');
     const card = await pick(page, PAGE);
@@ -168,7 +169,7 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
     assert.equal(await card.getByRole('heading').textContent(), 'Page: Decisions');
     await card.getByText('The rows to act on, with their filters', { exact: true }).waitFor();
     assert.match(await card.locator('[data-live]').textContent(), /^Version 3, built .+/);
-    assert.equal(await card.locator('[data-built-with], [data-held-ask]').count(), 0, 'the asks a part holds are listed in Vibe/Add/Remove Features, not on the part');
+    assert.equal(await card.locator('[data-built-with], [data-held-ask]').count(), 0, 'the asks a part holds are listed in Add or change features, not on the part');
     assert.equal(await card.locator('textarea').count(), 0);
     const versions = panel(page).getByRole('region', { name: 'Versions' });
     await versions.getByText('Roll back puts the whole App of an earlier version live again').waitFor();
@@ -194,7 +195,7 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
       assert.equal(await panel(page).locator('[data-vibe-card]').count(), 1, `${output}: one card at a time`);
     }
     assert.deepEqual(parts, {
-      notebook: ['Notebook, Ready', 'AI reasoning, Ready', 'Money at stake, Ready'],
+      notebook: ['Notebook, Ready', 'AI reasoning, Ready', 'Value at stake, Ready'],
       dashboard: ['The whole dashboard, Ready with warnings', 'Chart: Weekly trend, Ready with warnings'], genie_space: [], alert: [],
     }, 'a tab with one part shows its card with no picker, and the whole dashboard comes before its charts');
 
@@ -215,7 +216,7 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
   }
 });
 
-test('the Features drawer says plainly which waiting ask Inspire will not build, which is too vague and which two conflict, and Rebuild builds without the skipped asks and says so', async () => {
+test('the Features drawer says plainly which waiting ask go/inspire will not build, which is too vague and which two conflict, and Rebuild builds without the skipped asks and says so', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   try {
@@ -230,8 +231,8 @@ test('the Features drawer says plainly which waiting ask Inspire will not build,
     const notes = await dialog(page).locator('[data-waiting]').evaluateAll((items) => items.map((li) => [...li.querySelectorAll('[data-vibe-limit]')].map((n) => n.dataset.vibeLimit)));
     assert.deepEqual(notes, [['refused'], ['refused'], ['vague'], [], ['conflict'], []]);
     const said = await dialog(page).locator('[data-vibe-limit]').allTextContents();
-    assert.match(said[0], /^Not built: Inspire never changes or deletes your source data/);
-    assert.match(said[1], /^Not built: Inspire MVPs run inside your Databricks workspace and never call outside websites/);
+    assert.match(said[0], /^Not built: go\/inspire never changes or deletes your source data/);
+    assert.match(said[1], /^Not built: go\/inspire MVPs run inside your Databricks workspace and never call outside websites/);
     assert.match(said[2], /^Too vague: Say what to change/);
     assert.match(said[3], /^Conflict: “Show the top 10 zip codes as a bar chart” and “Remove the bar chart of the top 10 zip codes” ask for opposite things/);
     const choice = dialog(page).locator('[data-vibe-previous] input');
@@ -242,13 +243,13 @@ test('the Features drawer says plainly which waiting ask Inspire will not build,
     const sent = String(built.spec.vibes).split('\n');
     for (const ask of ['make it better', 'Put the rows to act on first']) assert.ok(sent.includes(ask), `${ask} is sent`);
     for (const ask of [asks[0], asks[1], asks[3], asks[4]]) assert.ok(!sent.includes(ask), `${ask} is not sent`);
-    await page.getByRole('status').filter({ hasText: /Inspire builds without these 4 asks: / }).first().waitFor();
+    await page.getByRole('status').filter({ hasText: /go\/inspire builds without these 4 asks: / }).first().waitFor();
   } finally {
     await ui.close();
   }
 });
 
-test('Vibe/Add/Remove Features opens one tall box for the whole use case: Add vibe keeps an ask in this browser, spaces, a repeat and an ask over the limit add nothing, nothing is written or started, the button counts it, and Take it out lets it go', async () => {
+test('Add or change features opens one tall box for the whole use case: Add vibe keeps an ask in this browser, spaces, a repeat and an ask over the limit add nothing, nothing is written or started, the button counts it, and Take it out lets it go', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   try {
@@ -260,12 +261,13 @@ test('Vibe/Add/Remove Features opens one tall box for the whole use case: Add vi
     }
     await showAsset(page, 'build');
     assert.equal(await page.locator('textarea').count(), 0, 'no vibe box on the page itself');
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (0)');
+    assert.equal(await text(features(page)), 'Add or change features (0)');
     assert.equal(await features(page).getAttribute('data-collected'), '0');
     assert.doesNotMatch(await features(page).getAttribute('class'), /edit-mvp-invite/, 'no invitation while nothing waits');
     await openFeatures(page);
-    await dialog(page).getByRole('heading', { name: `Vibe/Add/Remove Features: ${HARNESS_USE_CASE.Name}`, exact: true }).waitFor();
+    await dialog(page).getByRole('heading', { name: `Add or change features: ${HARNESS_USE_CASE.Name}`, exact: true }).waitFor();
     assert.equal(await dialog(page).locator('textarea').count(), 1, 'one box for the whole use case');
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     const size = await mvpBox(page).evaluate((el) => ({ height: el.getBoundingClientRect().height, resize: getComputedStyle(el).resize }));
     assert.ok(size.height >= 220, `the box is at least 220 px tall (${size.height})`);
     assert.equal(size.resize, 'vertical', 'and the person can make it taller');
@@ -287,7 +289,7 @@ test('Vibe/Add/Remove Features opens one tall box for the whole use case: Add vi
     assert.deepEqual(await waiting(page), [['ask', '“Put the rows to act on first”']], 'the same ask twice is kept once');
 
     await closeAsset(page);
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (1)');
+    assert.equal(await text(features(page)), 'Add or change features (1)');
     assert.equal(await features(page).getAttribute('data-collected'), '1');
     assert.match(await features(page).getAttribute('class'), /edit-mvp-invite/);
     assert.equal(await features(page).evaluate((el) => getComputedStyle(el).animationName), 'editMvpInvite', 'the button pulses to invite the click');
@@ -327,7 +329,7 @@ test('the asks you add and the held asks you remove survive a reload; Rebuild wi
     await dialog(page).getByRole('button', { name: 'Remove “Arabic labels”', exact: true }).click();
     await page.reload();
     await features(page).and(page.locator('[data-collected="3"]')).waitFor({ timeout: 15000 });
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (3)');
+    assert.equal(await text(features(page)), 'Add or change features (3)');
     await openFeatures(page);
     assert.deepEqual(await waiting(page), [['ask', '“Put the rows to act on first,\n  then a map by region”'], ['ask', '“Show the last 12 weeks”'],
       ['remove', 'Take out of the Dashboard: “Arabic labels”']], 'the browser kept them');
@@ -385,7 +387,7 @@ test('Rebuild takes the asks it sends out of Changes waiting at the click, befor
   }
 });
 
-test('closing Vibe/Add/Remove Features or the settings it opens without building keeps every ask you added, and Open all settings carries them to the Vibes step', async () => {
+test('closing Add or change features or the settings it opens without building keeps every ask you added, and Open all settings carries them to the Vibes step', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   try {
@@ -416,7 +418,7 @@ test('Built with lists the asks each part holds with Remove on each: a removed a
     await dialog(page).getByRole('button', { name: 'Remove “A map by region”', exact: true }).click();
     assert.deepEqual((await heldOf(page, 'Weekly trend chart')).map(([state]) => state), ['held', 'removing']);
     assert.deepEqual(await waiting(page), [['remove', 'Take out of the Weekly trend chart: “A map by region”']]);
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (1)');
+    assert.equal(await text(features(page)), 'Add or change features (1)');
     assert.deepEqual(Object.values(await storedVibes(page)), [[{ kind: 'remove', id: CHART, label: 'Weekly trend chart', text: 'A map by region' }]]);
     assert.deepEqual([made.jobs.length, insertsOf(made).length], [0, 0], 'Remove writes nothing until Rebuild');
     await dialog(page).getByRole('button', { name: 'Keep “A map by region”', exact: true }).click();
@@ -557,12 +559,42 @@ test('a missing ask reads not done yet with the asset ready with warnings, and T
 
     const genie = await pick(page, 'genie_space');
     await genie.locator('[data-checks]').getByText('You asked for 3 things. Done: 1 of 3.', { exact: true }).waitFor();
-    await page.waitForFunction(() => [...document.querySelectorAll('[data-mvp-panel] [data-checks] button')].some((b) => !b.disabled));
-    await genie.getByRole('button', { name: 'Try again with the 2 missing things', exact: true }).click();
+    // The chart build is queued from the moment it was submitted (REQ-323), so this use case is active: every Try again waits (one build per use case).
+    assert.equal(await genie.getByRole('button', { name: 'Try again with the 2 missing things', exact: true }).isDisabled(), true, 'Genie Try again waits while the chart build is queued');
+    assert.equal(made.jobs.length, 1, 'only the chart build was sent');
+    // The chart build lands as version 4 (the map ask done). The page reloads and reads it, then the Genie Agent's missing asks go out.
+    made.state.history = [versionRow(4, { outputs: V3_OUTPUTS, assets: { ...V3_ASSETS, [CHART]: ready(4, { name: 'Weekly trend', what: 'Bars by week, the last 8 weeks',
+      vibes_checks: checks(['Bars by week', 'done', 'Checked by running the rebuilt chart query'], ['A map by region', 'done', 'The chart has a region column']) }) },
+    status: 'ready', change_classes: 'retry', top: { retry_outputs: [CHART] } }), ...HISTORY];
+    await page.reload();
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    await page.locator('[data-asset-tiles]').waitFor({ timeout: 15000 });
+    const genieAgain = await pick(page, 'genie_space');
+    await genieAgain.locator('[data-checks]').getByText('You asked for 3 things. Done: 1 of 3.', { exact: true }).waitFor();
+    await genieAgain.getByRole('button', { name: 'Try again with the 2 missing things', exact: true }).click();
     await until(() => made.jobs.length === 2, 'the Genie Agent try again');
     const whole = insertsOf(made)[1];
     assert.deepEqual([whole.spec.retry_outputs, whole.spec.retry_asks, whole.spec.outputs.genie_space_vibes, whole.classes],
       [['genie_space'], { genie_space: ['Answer in euros', 'Add a question about returns'] }, V3_OUTPUTS.genie_space_vibes, 'retry']);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('a Try again started from an asset drawer closes that drawer, so the Build progress panel it opens is in view and its Close works', async () => {
+  const ui = await openTower();
+  const { page, made } = ui;
+  try {
+    const chart = await pick(page, CHART);
+    await chart.locator('[data-checks]').getByRole('button', { name: 'Try again with the missing thing', exact: true }).click();
+    await until(() => made.jobs.length === 1, 'the chart try again');
+    await until(async () => (await panel(page).count()) === 0, 'the drawer closes once the build is queued');
+    const progress = page.locator('[data-progress-panel]');
+    await progress.waitFor();
+    assert.equal(await progress.getByRole('button', { name: 'Close', exact: true }).isVisible(), true, 'the progress panel Close is in view');
+    await progress.getByRole('button', { name: 'Close', exact: true }).click();
+    await progress.waitFor({ state: 'detached' });
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -601,7 +633,7 @@ test('while a version rebuilds the picked asset, it reads Rebuilding with the th
     assert.deepEqual(await waiting(page), [['ask', '“Add a filter by region”']], 'the ask waits for the next build');
     assert.equal(await rebuildButton(page).isDisabled(), true);
     await closeAsset(page);
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (1)');
+    assert.equal(await text(features(page)), 'Add or change features (1)');
     assert.doesNotMatch(await features(page).getAttribute('class'), /edit-mvp-invite/, 'no invitation while the build runs');
     assert.equal(made.jobs.length, 0);
     assert.deepEqual(ui.pageErrors, []);
@@ -640,7 +672,7 @@ test('an App this use case was taken out of says whose App it was and who keeps 
   }
 });
 
-test('the use case list sits on the left; on the right the name, then Use case details, Vibe/Add/Remove Features and Uninstall all, then one row of tiles, then Build progress filling the rest', async () => {
+test('the use case list sits on the left; on the right the name, then Add or change features and Uninstall this use case (Use case details sits in the use case More menu), then one row of tiles, then Build progress filling the rest', async () => {
   const ui = await openTower();
   const { page } = ui;
   try {
@@ -653,12 +685,13 @@ test('the use case list sits on the left; on the right the name, then Use case d
       const name = pane.locator('[data-pinned-name]');
       assert.equal(await name.locator('h2').textContent(), HARNESS_USE_CASE.Name);
       assert.equal(await name.getByRole('progressbar').count(), 0, 'no progress bar while nothing builds');
-      const buttons = await Promise.all(['Use case details', 'Vibe/Add/Remove Features (0)', 'Uninstall all']
+      const buttons = await Promise.all(['Add or change features (0)', 'Uninstall this use case']
         .map((label) => name.getByRole('button', { name: label, exact: true }).boundingBox()));
-      assert.equal(await pane.getByRole('button', { name: /^Edit MVP/ }).count(), 0, 'Vibe/Add/Remove Features replaces Edit MVP');
+      assert.equal(await pane.getByRole('button', { name: 'Use case details', exact: true }).count(), 1, 'Use case details is a visible button (home#4)');
+      assert.equal(await pane.getByRole('button', { name: /^Edit MVP/ }).count(), 0, 'Add or change features replaces Edit MVP');
       const [heading, tiles, progress] = await Promise.all([name.locator('h2'), pane.locator('[data-asset-tiles]'), pane.locator('[data-progress-card]')].map((el) => el.boundingBox()));
-      assert.ok(buttons.every((b) => Math.abs(b.y - buttons[0].y) <= 1), 'the three buttons share one row');
-      assert.ok(buttons[0].x < buttons[1].x && buttons[1].x < buttons[2].x, 'in the order Use case details, Vibe/Add/Remove Features, Uninstall all');
+      assert.ok(buttons.every((b) => Math.abs(b.y - buttons[0].y) <= 1), 'the two buttons share one row');
+      assert.ok(buttons[0].x < buttons[1].x, 'in the order Add or change features, Uninstall this use case');
       assert.ok(heading.y < tiles.y && buttons[0].y + buttons[0].height <= tiles.y, 'the tiles sit below the header');
       const spots = await pane.locator('[data-asset-tile]').evaluateAll((items) => items.map((li) => {
         const b = li.getBoundingClientRect();
@@ -679,7 +712,7 @@ test('the use case list sits on the left; on the right the name, then Use case d
   }
 });
 
-test('every tile opens its asset in a new tab from its name and from a visible Open button, has its Versions and per-asset actions, a drawer never carries a vibe box, and the Notebook tile has its Uninstall', async () => {
+test('every tile opens its asset in a new tab from its name and from a visible Open button, has its Versions and per-asset actions, a drawer never carries a vibe box, and the Notebook tile has no Uninstall (value#15: the header has the only one)', async () => {
   const ui = await openTower({ ...STATE, job: MVP_JOB, useCase: { ...HARNESS_USE_CASE, has_genie_code: 'Y', notebook_path: '/Users/owner@example.com/inspire/Acme/N01-U01' } });
   const { page } = ui;
   try {
@@ -707,8 +740,8 @@ test('every tile opens its asset in a new tab from its name and from a visible O
       seen[id].box = await panel(page).locator('textarea').count();
       seen[id].add = await panel(page).getByRole('button', { name: /^Add vibes?$/ }).count();
     }
-    const each = { open: ['_blank', true], button: ['Open', '_blank', 'noreferrer', true, true, true], sizes: 1, versions: 1, uninstall: 1, box: 0, add: 0 };
-    assert.deepEqual(seen, { app: each, dashboard: each, genie_space: each, alert: each, notebook: each, job: { ...each, uninstall: 0 } });
+    const each = { uninstall: 0, open: ['_blank', true], button: ['Open', '_blank', 'noreferrer', true, true, true], sizes: 1, versions: 1, box: 0, add: 0 };
+    assert.deepEqual(seen, { app: each, dashboard: each, genie_space: each, alert: each, notebook: each, job: each });
     assert.match(await page.locator('[data-asset-tile="job"] [data-tile-open="asset"]').getAttribute('href'), /#job\/77$/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -729,16 +762,16 @@ test('the App tab of an App another use case shares offers Remove from it, says 
   const { page, made } = ui;
   try {
     await showAsset(page, 'dashboard');
-    await page.locator('[data-asset-panel="dashboard"]').getByRole('button', { name: 'Uninstall', exact: true }).waitFor({ timeout: 15000 });
+    await page.locator('[data-asset-panel="dashboard"]').getByRole('button', { name: 'Uninstall the Dashboard', exact: true }).waitFor({ timeout: 15000 }); // home#5
     await showAsset(page, 'app');
     const app = page.locator('[data-asset-panel="app"]');
     const remove = app.getByRole('button', { name: 'Remove from churn-desk', exact: true });
     await remove.waitFor({ timeout: 15000 });
-    assert.equal(await app.getByRole('button', { name: 'Uninstall', exact: true }).count(), 0, 'a shared App is never offered for deletion');
+    assert.equal(await app.getByRole('button', { name: 'Uninstall the App', exact: true }).count(), 0, 'a shared App is never offered for deletion'); // home#5
     await remove.click();
     const dialog = page.getByRole('dialog', { name: 'Remove this use case from churn-desk' });
-    await dialog.getByText("Inspire takes this use case's pages out of churn-desk in a new version of this MVP and keeps the other outputs. "
-      + 'churn-desk stays for Forecast demand. If no other use case holds it by the time the job runs, Inspire deletes it instead.', { exact: true }).waitFor();
+    await dialog.getByText("go/inspire takes this use case's pages out of churn-desk in a new version of this MVP and keeps the other outputs. "
+      + 'churn-desk stays for Forecast demand. If no other use case holds it by the time the job runs, go/inspire deletes it instead.', { exact: true }).waitFor();
     await dialog.getByRole('textbox', { name: 'Type the use case id to confirm' }).fill('N01-U01');
     await dialog.getByRole('button', { name: 'Remove from churn-desk', exact: true }).click();
     await until(() => insertsOf(made).length === 1, 'the removal version');
@@ -759,7 +792,7 @@ const JOINER_STATE = {
     assets: { ...V3_ASSETS, app: { ...V3_ASSETS.app, merged_into: 'sales-hub', page: 'n01_u01_s42' } },
     app_name: 'sales-hub', app_url: 'https://sales-hub-1.aws.example.com',
   }), ...HISTORY.slice(1)],
-  app: { name: 'sales-hub', url: 'https://sales-hub-1.aws.example.com', description: 'Inspire use case N01-U02 (session 42): Forecast demand',
+  app: { name: 'sales-hub', url: 'https://sales-hub-1.aws.example.com', description: 'go/inspire use case N01-U02 (session 42): Forecast demand',
     compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING', message: 'App is running' } },
   registry: [holder('N01-U01', 'Predict churn', { app_name: 'sales-hub', dashboard_id: 'd1', spec_version: 3 }),
     holder('N01-U02', 'Forecast demand', { app_name: 'sales-hub', dashboard_id: 'd1' }), holder('N01-U03', 'Score leads', { app_name: 'sales-hub' })],
@@ -789,7 +822,7 @@ test('a use case that joined another use case\'s App reads it live as part of a 
 
     await app.getByRole('button', { name: 'Stop the App', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Stop the App for every use case in it' });
-    await dialog.getByText("Inspire stops sales-hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.",
+    await dialog.getByText("go/inspire stops sales-hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.",
       { exact: true }).waitFor();
     assert.deepEqual(controls, [], 'nothing is sent before the confirm');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -805,7 +838,7 @@ test('a use case that joined another use case\'s App reads it live as part of a 
     assert.equal(await board.locator('[data-shared-note]').textContent(), 'Dashboard also holds the pages of Forecast demand.');
     await board.getByRole('button', { name: 'Unpublish', exact: true }).click();
     const unpublish = page.getByRole('dialog', { name: 'Unpublish for every use case in it' });
-    await unpublish.getByText("Inspire unpublishes Dashboard for every use case in it: the pages of Forecast demand are unpublished with this use case's pages.",
+    await unpublish.getByText("go/inspire unpublishes Dashboard for every use case in it: the pages of Forecast demand are unpublished with this use case's pages.",
       { exact: true }).waitFor();
     await unpublish.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(controls.length, 1, 'a cancelled unpublish sends nothing');
@@ -815,7 +848,7 @@ test('a use case that joined another use case\'s App reads it live as part of a 
   }
 });
 
-test('when Inspire cannot read who else holds a joined App, its tab names only who built it, and a stop asks a confirm that says Inspire could not check', async () => {
+test('when go/inspire cannot read who else holds a joined App, its tab names only who built it, and a stop asks a confirm that says go/inspire could not check', async () => {
   const ui = await openTower({ ...JOINER_STATE, registryError: 'warehouse is stopped' });
   const { page, made } = ui;
   const controls = [];
@@ -827,7 +860,7 @@ test('when Inspire cannot read who else holds a joined App, its tab names only w
     assert.equal(await app.locator('[data-shared-note]').textContent(), "This use case's pages are part of sales-hub, which Forecast demand built.");
     await app.getByRole('button', { name: 'Stop the App', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Stop the App for every use case in it' });
-    await dialog.getByText('Inspire could not check whether other use cases hold pages in sales-hub. If one does, its pages stop with it too.', { exact: true }).waitFor();
+    await dialog.getByText('go/inspire could not check whether other use cases hold pages in sales-hub. If one does, its pages stop with it too.', { exact: true }).waitFor();
     assert.deepEqual(controls, [], 'nothing is sent before the confirm');
     await dialog.getByRole('textbox', { name: 'Type the use case id to confirm' }).fill('N01-U01');
     await dialog.getByRole('button', { name: 'Stop the App', exact: true }).click();
@@ -864,7 +897,7 @@ const APP_PLAN = { build: [], classes: ['outputs', 'retry', 'vibe'], delete: [],
   restyle: [], rollback: {}, rollback_built: {}, schedule: false, sharing: true };
 const agoIso = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
 const stepRow = (phase, status, seconds, payload = {}, message = '') => ({
-  step_id: String(1000 + seconds), session_id: '42', stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`,
+  step_id: String(1000 + seconds), session_id: '42', stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`,
   sub_step_name: status === 'started' ? 'In progress: n01-u01' : 'Completed: n01-u01', status, message, last_updated: agoIso(seconds),
   result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, event_at: agoIso(seconds), ...payload }),
 });
@@ -877,11 +910,11 @@ const stagesOf = (page) => page.locator('[data-mvp-progress] [aria-label="Build 
 const arrowsOf = (page) => page.locator('[data-mvp-progress] [aria-label="Build stages"] [data-stage-arrow]')
   .evaluateAll((items) => items.map((arrow) => arrow.dataset.stageArrow));
 
-test('a vibe Inspire sent to the App alone rebuilds only the App: the stepper, the kept line and the tiles follow the recorded plan', async () => {
+test('a vibe go/inspire sent to the App alone rebuilds only the App: the stepper, the kept line and the tiles follow the recorded plan', async () => {
   const lines = [`sent to App: ${VIBE}`];
   const steps = [
     stepRow('Vibe', 'started', 90, { spec_version: 4 }),
-    stepRow('Vibe', 'ended_success', 86, { spec_version: 4, lines }, `Inspire has completed vibe: ${lines.join('\n')}`),
+    stepRow('Vibe', 'ended_success', 86, { spec_version: 4, lines }, `go/inspire has completed vibe: ${lines.join('\n')}`),
     stepRow('Plan', 'ended_success', 80, { spec_version: 4, plan: APP_PLAN }),
     stepRow('Genie Code', 'started', 60), stepRow('Genie Code', 'ended_success', 50),
     stepRow('App', 'started', 30, { spec_version: 4, round: 1, rounds: 3 }),
@@ -893,7 +926,7 @@ test('a vibe Inspire sent to the App alone rebuilds only the App: the stepper, t
     const progress = page.locator('[data-mvp-progress]');
     await progress.locator('[data-stage="App"][data-stage-state="running"]').waitFor({ timeout: 15000 });
     assert.deepEqual(await stagesOf(page), [
-      ['Job', 'Vibe, Plan', 'done'], ['Notebook', 'Start Genie Code', 'done'], ['App', 'Rebuild the App', 'running'], ['Finish', 'Done', 'waiting'],
+      ['Job', 'Vibe, Plan', 'done'], ['Notebook', 'Start Databricks AI', 'done'], ['App', 'Rebuild the App', 'running'], ['Finish', 'Done', 'waiting'],
     ], 'only the planned stages, each a chip');
     assert.deepEqual(await arrowsOf(page), ['done', 'done', 'todo'], 'a dark arrow after each done stage, a grey one before what is still to come');
     for (const absent of ['Dashboard', 'Genie Agent', 'Alert', 'Plan', 'Vibe', 'Instruction', 'Genie build', 'Preview run']) {
@@ -902,14 +935,14 @@ test('a vibe Inspire sent to the App alone rebuilds only the App: the stepper, t
     const [stop, chips] = await Promise.all([progress.locator('[data-stop-build]'), progress.getByRole('list', { name: 'Build stages' })].map((el) => el.boundingBox()));
     assert.ok(stop.y + stop.height <= chips.y + 1, 'Stop the build sits at the top, above the stages');
     assert.equal(await text(progress.locator('[data-stop-build]')), 'Stop the build');
-    assert.equal(await text(progress.locator('[data-sorted-to]')), 'This build carries 1 change. Inspire sorted it to: App.');
+    assert.equal(await text(progress.locator('[data-sorted-to]')), 'This build carries 1 change. go/inspire sorted it to: App.'); // D-LABEL209
     const pulse = (id) => progress.locator(`[data-stage="${id}"] [class*="animate-pulse"]`);
     assert.deepEqual([await pulse('App').count(), await pulse('Job').count()], [1, 0], 'only the current stage pulses');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     assert.notEqual(await pulse('App').evaluate((el) => getComputedStyle(el).animationName), 'none');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await pulse('App').evaluate((el) => getComputedStyle(el).animationName), 'none', 'and holds still for a person who asked for less motion');
-    await progress.locator('[data-build-headline]').getByText('Genie is rebuilding the App…', { exact: true }).waitFor();
+    await progress.locator('[data-build-headline]').getByText('Genie is rebuilding the App…', { exact: true }).waitFor(); // D-LABEL209
     assert.equal(await text(progress.locator('[data-scope-note="kept"]')), 'Kept as is: the notebook, the Dashboard, the Genie Agent and the Alert');
     assert.equal(await progress.locator('[data-scope-note="refill"]').count(), 0, 'an App vibe never says the notebook is rebuilt');
     assert.equal(await text(progress.locator('[data-vibe-route="route"]')), `Sent to the App: “${VIBE}”`);
@@ -944,7 +977,7 @@ test('before the plan lands, the stepper shows only the vibe and the plan, and e
     const progress = page.locator('[data-mvp-progress]');
     await progress.locator('[data-stage="Job"][data-stage-state="running"]').waitFor({ timeout: 15000 });
     assert.deepEqual(await stagesOf(page), [['Job', 'Vibe, Plan', 'running']], 'never the full list');
-    await progress.locator('[data-build-headline]').getByText('Inspire is reading your vibe to send each ask to the part it changes…', { exact: true }).waitFor();
+    await progress.locator('[data-build-headline]').getByText('go/inspire is reading your vibe to send each ask to the part it changes…', { exact: true }).waitFor();
     assert.equal(await page.getByRole('progressbar', { name: 'Build progress' }).getAttribute('aria-valuenow'), '0');
     await page.waitForFunction(() => document.querySelector('[data-asset-tile="dashboard"]')?.dataset.tileKind === 'live', null, { timeout: 20000 });
     assert.equal(await page.locator('[data-asset-tile="dashboard"]').getAttribute('data-tile-building'), null);
@@ -954,9 +987,9 @@ test('before the plan lands, the stepper shows only the vibe and the plan, and e
   }
 });
 
-test('when Inspire puts back what no ask targets, the stepper shows the Self-fix stage in Finish, before Done, and the live checklist reads it in green', async () => {
+test('when go/inspire puts back what no ask targets, the stepper shows the Self-fix stage in Finish, before Done, and the live checklist reads it in green', async () => {
   const fixture = createRequire(import.meta.url)('../../../backend/test/fixtures/implement_self_fix_cases.json');
-  const agent = fixture.cases.find((c) => c.name.startsWith('Inspire put back two'));
+  const agent = fixture.cases.find((c) => c.name.startsWith('go/inspire put back two'));
   const fix = agent.steps.find((s) => s.step_name === fixture.self_fix_step);
   const listed = agent.steps.find((s) => s.step_name === fixture.checklist_step);
   const steps = [
@@ -974,15 +1007,15 @@ test('when Inspire puts back what no ask targets, the stepper shows the Self-fix
     const progress = page.locator('[data-mvp-progress]');
     await progress.locator('[data-stage="App"][data-stage-state="done"]').waitFor({ timeout: 15000 });
     assert.deepEqual(await stagesOf(page), [
-      ['Job', 'Vibe, Plan', 'done'], ['Notebook', 'Start Genie Code', 'done'], ['App', 'Rebuild the App', 'done'], ['Finish', 'Self-fix, Done', 'next'],
+      ['Job', 'Vibe, Plan', 'done'], ['Notebook', 'Start Databricks AI', 'done'], ['App', 'Rebuild the App', 'done'], ['Finish', 'Self-fix, Done', 'next'],
     ], 'the Self-fix stage sits in Finish, before Done');
     const list = page.getByRole('region', { name: 'Vibe checklist of v4', exact: true });
     await list.waitFor({ timeout: 15000 });
     assert.deepEqual(await list.locator('[data-requirement]').evaluateAll((rows) => rows.map((r) => r.dataset.requirement)), ['self_fixed', 'self_fixed']);
-    assert.deepEqual(await list.locator('[data-requirement-status]').allTextContents(), agent.entries.map((e) => `Put back by Inspire. ${e.evidence}.`));
+    assert.deepEqual(await list.locator('[data-requirement-status]').allTextContents(), agent.entries.map((e) => `Put back by go/inspire. ${e.evidence}.`));
     const headline = list.locator('[data-checklist-headline]');
     assert.equal(await headline.textContent(), listed.message, 'the agent step message, byte for byte');
-    assert.equal(listed.message, '0 of 0 vibe requirements met; Inspire put back 2 elements no ask targets');
+    assert.equal(listed.message, '0 of 0 vibe requirements met; go/inspire put back 2 elements no ask targets');
     assert.match(await headline.getAttribute('class'), /\btext-success-fg\b/, 'a fix is green, never a warning');
     const contrast = await lowContrast(page, ['[aria-label="Vibe checklist of v4"]']);
     assert.ok(contrast.checked >= 5, `measured ${contrast.checked}`);
@@ -1285,7 +1318,7 @@ test('while Genie rebuilds the App, the App card animates and the Job and Notebo
     const progress = page.locator('[data-mvp-progress]');
     await progress.locator('[data-stage="App"][data-stage-state="running"]').waitFor({ timeout: 15000 });
     assert.deepEqual(await stagesOf(page), [
-      ['Job', 'Vibe, Plan', 'done'], ['Notebook', 'Start Genie Code', 'done'], ['App', 'Rebuild the App', 'running'], ['Finish', 'Done', 'waiting'],
+      ['Job', 'Vibe, Plan', 'done'], ['Notebook', 'Start Databricks AI', 'done'], ['App', 'Rebuild the App', 'running'], ['Finish', 'Done', 'waiting'],
     ]);
     assert.match(await text(progress.locator('[data-stage="Job"]')), /^Job5s/, 'the Job chip carries the plan time');
     await page.waitForFunction(() => document.querySelector('[data-asset-tile="app"]')?.classList.contains('asset-building'), null, { timeout: 20000 });
@@ -1379,7 +1412,7 @@ test('the progress panel opens at 640px, drags and arrow-keys to a new width tha
     const handle = panel.locator('[data-drawer-resizer]');
     assert.equal(await storedOf(handle), 640, 'the panel opens at its 640px width');
     assert.ok(Math.abs(await widthOf() - await capped(640)) <= 1, 'docked beside the use case, it shows at most 40% of the window');
-    const hb = await handle.boundingBox();
+    const hb = await steadyBox(handle);
     await page.mouse.move(hb.x + hb.width / 2, hb.y + 200);
     await page.mouse.down();
     await page.mouse.move(hb.x + hb.width / 2 - 160, hb.y + 200, { steps: 6 });
@@ -1441,12 +1474,13 @@ test('Build progress opens pinned to the right under the App header, full window
     for (const [width, height] of [[1280, 800], [1024, 700]]) {
       await page.setViewportSize({ width, height });
       await painted(page);
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
       const box = await dialog.boundingBox();
       const useCase = await page.locator('section[aria-label="Use case"]').boundingBox();
       assert.ok(Math.abs(box.y - 56) <= 1 && Math.abs(box.height - (height - 56)) <= 2, `at ${width}x${height} the panel runs from under the App header to the bottom of the window ${JSON.stringify(box)}`);
       assert.ok(Math.abs(box.x + box.width - width) <= 1, `at ${width}x${height} the panel is pinned to the right edge ${JSON.stringify(box)}`);
       // The drawer overlays the Build page ("Genie progress overlay the page not push it to the side"): the use case stays under it.
-      assert.ok(useCase.x + useCase.width > box.x + 1, `at ${width}x${height} the use case keeps its place under the overlaid panel ${JSON.stringify({ useCase, box })}`);
+      assert.ok(useCase.x + useCase.width > box.x, `REQ-143: at ${width}x${height} the panel floats over the use case, the page is not pushed aside ${JSON.stringify({ useCase, box })}`);
       assert.ok(box.width >= 400 && box.width <= Math.round(width * 0.4) + 1, `at ${width}x${height} the panel is 400px or more and at most 40% of the window (${box.width} px)`);
       const room = await log.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight, overflow: getComputedStyle(el).overflowY,
         page: document.scrollingElement.scrollHeight - window.innerHeight }));
@@ -1604,7 +1638,7 @@ test('a Build page with short content ends where its content ends: the list and 
         assert.equal(await page.locator('[data-progress-card]').getAttribute('data-progress-open'), 'false', `${name}: page load keeps the progress panel closed, so it covers nothing`);
         await page.locator('[data-progress-card] [data-progress-show]').click();
         assert.equal(await page.locator('[data-progress-card]').getAttribute('data-progress-open'), 'true', `${name}: Show progress opens it`);
-        await page.locator('[data-progress-card] [data-progress-show]').click();
+        await page.locator('[data-progress-panel]').getByRole('button', { name: 'Close', exact: true }).click();
         assert.equal(await page.locator('[data-progress-card]').getAttribute('data-progress-open'), 'false', `${name}: the progress panel is folded`);
       }
       for (const [width, height] of [[1440, 900], [1920, 1080]]) {
@@ -1741,3 +1775,58 @@ for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
     }
   });
 }
+
+// REQ-206: the confirm dialog that stops a shared App is a modal: Escape cancels it with nothing sent, its Cancel and Close stay in
+// view at 1024x700, and Tab stays inside it.
+test('the stop confirm is a modal at 1024x700: Escape cancels it with nothing sent, Close stays in view, and Tab stays inside', async () => {
+  const ui = await openTower(JOINER_STATE);
+  const { page } = ui;
+  const controls = [];
+  page.on('request', (r) => { if (r.url().includes('/api/inspire/implement/control')) controls.push(r.url()); });
+  try {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await showAsset(page, 'app');
+    const app = page.locator('[data-asset-panel="app"]');
+    await app.getByRole('button', { name: 'Stop the App', exact: true }).waitFor({ timeout: 15000 });
+    await app.getByRole('button', { name: 'Stop the App', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Stop the App for every use case in it' });
+    await dialog.waitFor({ timeout: 5000 });
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    const box = await close.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 700, `Close is inside the 1024x700 viewport: ${JSON.stringify(box)}`);
+    const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')?.querySelector('h2')?.textContent === 'Stop the App for every use case in it'));
+    for (let i = 0; i < 15; i += 1) {
+      await page.keyboard.press('Tab');
+      assert.equal(await inside(), true, `Tab ${i + 1} keeps focus in the stop confirm`);
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 5000 }).catch(() => null);
+    assert.equal(await dialog.count(), 0, 'Escape cancels the stop confirm');
+    assert.deepEqual(controls, [], 'Escape sends nothing');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+// RC6-VIB-01: the submit answer can take about a minute; the dialog closes on the click, not on the answer.
+test('Rebuild closes the Add or change features dialog on the click while the server is still answering', async () => {
+  const ui = await openTower();
+  const { page, made } = ui;
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/api/inspire/implement/submit', async (route) => { await held; await route.continue(); });
+  try {
+    await openFeatures(page);
+    await mvpBox(page).fill('Answer in Arabic');
+    await addVibes(page).click();
+    await rebuildButton(page).click();
+    await dialog(page).waitFor({ state: 'detached', timeout: 5000 });
+    release();
+    await until(() => made.jobs.length === 1, 'the build after the answer');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    release();
+    await ui.close();
+  }
+});
