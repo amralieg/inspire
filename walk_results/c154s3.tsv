@@ -1,0 +1,1 @@
+S0	BLOCKED	-	03d029b57ee0	assets build failed: pypi.org json lookup unresolvable (Arca egress), I passed an empty --cache acache instead of the copied cache; no release files built, nothing installed, no App or schema created
