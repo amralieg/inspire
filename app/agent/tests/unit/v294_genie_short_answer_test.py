@@ -151,3 +151,15 @@ def test_req1233_a_which_is_first_question_gets_a_line_not_a_table_of_five_rows(
 def test_req1233_a_list_question_still_gets_its_table():
     for q in ["Show a table of 5 customer records with their name, match score and status.", "List the top 5 records, which is first?", "Ranked?"]:
         assert "| Rank |" in shell_agent.finish_text(FIRST_TABLE, q), q
+
+
+LONG_FIRST = ("None of the 267 customers needs action right now, and the first in line is Jimmy Cross with a 9.4% match score.\n\n"
+              "| Rank | Customer | Match score | Status |\n|---|---|--:|---|\n| 1 | Jimmy Cross | 9.4% | Monitor |\n| 2 | Ann Lee | 9.1% | Monitor |\n"
+              "| 3 | Bo Ray | 8.7% | Monitor |\n\n- All three are in the Monitor tier.\n- The page lists 267 customers in total.\n"
+              "- Scores come from the latest scoring run and are refreshed on every load of the page.\n"
+              "- Open the customer to see the evidence behind the score and the suggested next step.")
+
+
+def test_req1233_the_first_answer_to_a_count_and_first_question_stays_very_short_with_bullets_and_a_table_beside_it():
+    answer = shell_agent.finish_text(LONG_FIRST, "How many records need attention, and which is first?")
+    assert "|" not in answer and "Jimmy Cross" in answer and len(answer) < 300, (len(answer), answer)
