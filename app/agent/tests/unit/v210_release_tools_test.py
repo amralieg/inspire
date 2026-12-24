@@ -750,3 +750,12 @@ def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name
     planted = _release(release_tool.root / "work" / "r2" / "release", "write to someone@secret-host.io today")
     hits = release.leak_scan(planted, "notes")
     assert len(hits) == 1 and "someone@secret-host.io" in hits[0]
+
+
+def test_req1574_release_tools_accept_a_multi_digit_rc_number(release_tool):
+    release = release_tool.load("rc_release")
+    for tag in ("v1.6.2-rc.9", "v1.6.2-rc.10", "v1.6.2-rc.12", "v1.6.2-rc.123"):
+        assert release.TAG.fullmatch(tag), tag
+    assert not release.TAG.fullmatch("v1.6.2-rc.")
+    for name, single in (("kinds_rc.sh", r"-rc\.[0-9]$"), ("rc_install.py", r'-rc\.([0-9])"'), ("rc_release.py", r"-rc\.[0-9])")):
+        assert single not in (release_tool.release / name).read_text(encoding="utf-8"), name
