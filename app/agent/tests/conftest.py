@@ -10,11 +10,14 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+AGENT_ROOT = os.path.dirname(HERE)
+if AGENT_ROOT not in sys.path:
+    sys.path.insert(0, AGENT_ROOT)
 SERVER = os.path.join(os.path.dirname(HERE), "agent", "app_shell", "server")
 if SERVER not in sys.path:
     sys.path.insert(0, SERVER)
 
-for _name in [name for name in os.environ if name.startswith(("DATABRICKS_", "ARM_", "AZURE_", "GOOGLE_CREDENTIALS"))]:
+for _name in [name for name in os.environ if name.startswith(("DATABRICKS_", "ARM_", "AZURE_", "GOOGLE_CREDENTIALS", "SPARK_REMOTE"))]:
     del os.environ[_name]
 ISOLATED_DATABRICKS_CONFIG = os.path.join(tempfile.mkdtemp(prefix="inspire-tests-"), "databrickscfg")
 open(ISOLATED_DATABRICKS_CONFIG, "w").close()
