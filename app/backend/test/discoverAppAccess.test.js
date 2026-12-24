@@ -51,6 +51,7 @@ function workspaceFor(personRows, live) {
         if (call.token === PERSON && /^GRANT READ METADATA ON (CATALOG|SCHEMA|TABLE) .* TO `sp-app-id`$/.test(sql)) live.readMetadata = true;
         return rows([]);
       }
+      if (/information_schema/.test(sql) && live.checkFails) return [500, { message: 'grant check unavailable' }];
       if (/information_schema/.test(sql)) return rows(call.token === PERSON ? personRows : []);
     }
     if (url.pathname === '/api/2.0/workspace/get-status' && url.searchParams.get('path') === '/Shared/inspire/dbx_inspire_ai_agent') {
@@ -65,8 +66,8 @@ function workspaceFor(personRows, live) {
   };
 }
 
-async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false, readMetadata = false } = {}) {
-  const live = { appReads: false, denied, grants: [], policy, readMetadata };
+async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false, readMetadata = false, checkFails = false } = {}) {
+  const live = { appReads: false, denied, grants: [], policy, readMetadata, checkFails };
   const workspace = await fakeWorkspace(workspaceFor(personRows, live));
   let inspire = null;
   try {
@@ -156,6 +157,15 @@ test('RC5-597-05: SELECT works but the ABAC policy read, made with the App beare
 
 // REQ-138 (must-exclude): when the App lacks READ METADATA the statements live only in the Permission Required entry; the rest of the answer
 // (warnings, message, error) never carries raw GRANT SQL, so no banner can print it.
+test('D-SL-9A (REQ-417): Permission Required lists only the grants the App lacks; the full set only when the grant check itself failed', async () => {
+  const lacking = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
+  assert.deepEqual((lacking.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(lacking.data));
+  const failed = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused', checkFails: true });
+  const statements = (failed.data.permissions || []).flatMap((p) => p.statements);
+  for (const privilege of ['SELECT', 'READ METADATA']) assert.ok(statements.some((s) => s.startsWith(`GRANT ${privilege} ON`) && s.endsWith('TO `sp-app-id`')), `${privilege} missing from the full set: ${JSON.stringify(failed.data)}`);
+  assert.ok(statements.length > 1, `a failed check names the full set: ${JSON.stringify(statements)}`);
+});
+
 test('REQ-138: a missing App READ METADATA puts the GRANT only in Permission Required, never as raw SQL in a warning or message', async () => {
   const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.equal(got.status, 200, JSON.stringify(got.data));
