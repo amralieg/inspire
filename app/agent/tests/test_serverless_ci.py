@@ -927,3 +927,10 @@ def test_gate_prints_one_aggregate_line_with_passing_over_total_shards():
     apis = {"my-uae": GateApi(), "my-aws": GateApi("FAILED")}
     rc, lines = _gate(apis, profiles=("my-uae", "my-aws"), suites=("py",))
     assert rc == 1 and len(lines) == 1 and lines[0].startswith("FAIL py") and "shards=2/4" in lines[0]
+
+
+def test_req1611_frontend_suite_collects_tests_outside_ui():
+    import serverless_ci_runner as r
+    top, ui = "app/frontend/test/permissionBus.test.mjs", "app/frontend/test/ui/a.test.mjs"
+    assert r.preflight("frontend", "1/1", TREE + [top, ui], "permissionBus", bundled=True) == [top]
+    assert r.preflight("frontend", "1/1", TREE + [top, ui], "", bundled=True) == [top, ui]

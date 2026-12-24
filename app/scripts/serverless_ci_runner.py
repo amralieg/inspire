@@ -25,7 +25,7 @@ SUITE_ROOT = {
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
-    "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
+    "frontend": ("app/frontend/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
 NODE_CMD = {
