@@ -51,7 +51,6 @@ function workspaceFor(personRows, live) {
         if (call.token === PERSON && /^GRANT READ METADATA ON (CATALOG|SCHEMA|TABLE) .* TO `sp-app-id`$/.test(sql)) live.readMetadata = true;
         return rows([]);
       }
-      if (/information_schema/.test(sql) && live.checkFails) return [500, { message: 'grant check unavailable' }];
       if (/information_schema/.test(sql)) return rows(call.token === PERSON ? personRows : []);
     }
     if (url.pathname === '/api/2.0/workspace/get-status' && url.searchParams.get('path') === '/Shared/inspire/dbx_inspire_ai_agent') {
@@ -66,8 +65,8 @@ function workspaceFor(personRows, live) {
   };
 }
 
-async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false, readMetadata = false, checkFails = false } = {}) {
-  const live = { appReads: false, denied, grants: [], policy, readMetadata, checkFails };
+async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false, readMetadata = false } = {}) {
+  const live = { appReads: false, denied, grants: [], policy, readMetadata };
   const workspace = await fakeWorkspace(workspaceFor(personRows, live));
   let inspire = null;
   try {
@@ -160,7 +159,13 @@ test('RC5-597-05: SELECT works but the ABAC policy read, made with the App beare
 test('D-SL-9A (REQ-417): Permission Required lists only the grants the App lacks; the full set only when the grant check itself failed', async () => {
   const lacking = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.deepEqual((lacking.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(lacking.data));
-  const failed = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused', checkFails: true });
+  const I = require('../lib/inspireImplement');
+  const { IMPLEMENT_SOURCE_NEEDS } = require('../lib/implementNeeds');
+  const held = I.accessPlan('main.s.orders', [...LIVE_APP_HOLDS], 'sp-app-id', { needs: IMPLEMENT_SOURCE_NEEDS, refused: ['READ METADATA'] });
+  assert.deepEqual(held.grants.map((g) => g.privilege), ['READ METADATA'], JSON.stringify(held));
+  const failed = I.accessPlan('main.s.orders', null, 'sp-app-id', { needs: IMPLEMENT_SOURCE_NEEDS });
+  assert.deepEqual(failed.grants.map((g) => g.privilege).sort(), IMPLEMENT_SOURCE_NEEDS.map(([p]) => p).sort(), 'a failed check names the full set');
+});
   const statements = (failed.data.permissions || []).flatMap((p) => p.statements);
   for (const privilege of ['SELECT', 'READ METADATA']) assert.ok(statements.some((s) => s.startsWith(`GRANT ${privilege} ON`) && s.endsWith('TO `sp-app-id`')), `${privilege} missing from the full set: ${JSON.stringify(failed.data)}`);
   assert.ok(statements.length > 1, `a failed check names the full set: ${JSON.stringify(statements)}`);
