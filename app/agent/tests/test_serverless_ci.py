@@ -945,12 +945,3 @@ def test_req1611_frontend_suite_collects_tests_outside_ui():
     top, ui = "app/frontend/test/permissionBus.test.mjs", "app/frontend/test/ui/a.test.mjs"
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "permissionBus", bundled=True) == [top]
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "", bundled=True) == [top, ui]
-
-
-def test_the_py_suite_env_drops_the_spark_connect_remote_so_a_local_master_session_can_start():
-    """REQ-070: v263 spawns a local[1] SparkSession and serverless exports SPARK_REMOTE, which pyspark refuses next to a master."""
-    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    kept = runner.local_spark_env({"SPARK_REMOTE": "unix:///x.sock", "PATH": "/bin"})
-    assert "SPARK_REMOTE" not in kept and kept["PATH"] == "/bin"

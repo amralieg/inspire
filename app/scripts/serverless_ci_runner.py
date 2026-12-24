@@ -391,10 +391,6 @@ def pre_314_env(env, version=None, python=None):
     return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
 
 
-def local_spark_env(env):
-    return {k: v for k, v in env.items() if k != "SPARK_REMOTE"}
-
-
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -454,7 +450,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = local_spark_env(pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))))
+        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
