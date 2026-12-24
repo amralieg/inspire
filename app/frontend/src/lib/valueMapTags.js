@@ -1,6 +1,7 @@
 // REQ-812: where each bubble's UC label goes on the value map. Beside the bubble first (above, below, right, left); when those are taken, further out on a
 // leader line, the first spot clear of earlier labels and of every bubble. Pure, so a test can place a crowded cluster.
 const HEIGHT = 14;
+export const TAG_HEIGHT = 18;
 const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 // REQ-812: bubble size is the yearly value (area grows with it), never the feasibility. A use case with no value is the smallest bubble.
@@ -32,15 +33,15 @@ function boxGrid() {
 /** circles: [{ no, t, cx, cy, r }]; returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
 // REQ-1123: `measure(text)` is the label's width in the font it is drawn in (canvas measureText); without it the width is a 7.5 px per character estimate.
 export const estimateWidth = (t) => t.length * 7.5;
-export function placeTags(circles, W, H, { leaders = false, measure = estimateWidth, avoid = [] } = {}) {
+export function placeTags(circles, W, H, { leaders = false, measure = estimateWidth, avoid = [], height = HEIGHT } = {}) {
   const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
   const grid = boxGrid();
   for (const b of bubbles) grid.add(b);
   for (const b of avoid) grid.add(b);
   return circles.map((c) => {
     const w = measure(c.t) + 4;
-    const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
-    const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
+    const box = (cx, cy) => [cx - w / 2, cy - height / 2, cx + w / 2, cy + height / 2];
+    const near = [[c.cx, c.cy - c.r - height / 2 - 2], [c.cx, c.cy + c.r + height / 2 + 2], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
     const far = [];
     for (const d of leaders ? [20, 32, 46, 62, 80] : [26, 42, 58, 76]) {
       for (let k = 0; k < 12; k++) {
@@ -51,7 +52,7 @@ export function placeTags(circles, W, H, { leaders = false, measure = estimateWi
     const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !grid.hits(b);
     const pick = (leaders ? far.find(free) : near.find(free) || far.find(free)) || (leaders ? far[0] : near[0]); // leaders: every label stands off its bubble on a line
     grid.add(pick.b);
-    const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - 2;
+    const x = (pick.b[0] + pick.b[2]) / 2, y = (pick.b[1] + pick.b[3]) / 2 + 5;
     let line = null;
     if (pick.far || leaders) {
       const lx = (pick.b[0] + pick.b[2]) / 2, ly = (pick.b[1] + pick.b[3]) / 2, dx = lx - c.cx, dy = ly - c.cy, len = Math.hypot(dx, dy) || 1;
