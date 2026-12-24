@@ -2056,3 +2056,12 @@ test('each step heading is one short question of at most 8 words, and the access
   assert.equal(w.RUN_IT_TITLE, 'How often should it run?');
   assert.equal(w.APP_ACCESS_QUESTION, 'Who sees which rows?');
 });
+
+test('REQ-240 guard: a missing source catalog is explained and offers a replacement picker, never a silent block', async () => {
+  const w = await load();
+  const missing = [{ table: 'gone_catalog.s.orders', reason: 'catalog not found', primary: true }];
+  assert.match(w.lostTablesText(missing), /gone_catalog\.s\.orders.*catalog not found/);
+  assert.match(w.lostTablesText(missing), /Swap gone_catalog\.s\.orders for a table with the same role/);
+  assert.deepEqual(w.missingSourcePick(missing), { label: 'Choose a replacement table', step: 'data' });
+  assert.match(w.duplicateSourceNotice(['a.b.c', 'd.e.f'], 'a.b.c', 'a.b.c', 'd.e.f'), /already a source table/);
+});
