@@ -82,3 +82,37 @@ test('REQ-806 (must fail before the redesign): the layout reads the 600 use case
   console.log(`W86 layout600: ${out.nowMs} ms, before the redesign ${out.beforeMs} ms`);
   assert.ok(out.nowMs <= out.beforeMs * 0.85, `the layout took ${out.nowMs} ms, the layout before the redesign ${out.beforeMs} ms`);
 });
+
+// REQ-1257: the layout one commit before the passes redesign (pdfLayoutW86ParentReference.js) and the current one read the same pages: same output, and the current one is at most 90% of the time.
+const PARENT = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'pdfLayoutW86ParentReference.js'), 'utf8');
+let comparedParent = null;
+const compareParent = () => (comparedParent ??= (async () => {
+  const ui = await openUi('results', REVIEW_STATE, '', {});
+  try {
+    return await ui.page.evaluate(async ({ args, reference }) => {
+      const { agentPdfPages, LAYOUT_PASS } = await import('/src/lib/docgen/agentPdf.js');
+      const { domLayout } = await import('/src/lib/docgen/pdfLayout.js');
+      const before = (await import(URL.createObjectURL(new Blob([reference], { type: 'text/javascript' })))).domLayout;
+      const svgs = agentPdfPages(args).map((p) => p.svg);
+      const read = async (make) => {
+        const layout = make(document); const pages = []; const t = performance.now();
+        try {
+          if (layout.many && LAYOUT_PASS) for (let at = 0; at < svgs.length; at += LAYOUT_PASS) pages.push(...(await layout.many(svgs.slice(at, at + LAYOUT_PASS))));
+          else for (const svg of svgs) pages.push(await layout(svg));
+        } finally { layout.done(); }
+        return { ms: performance.now() - t, pages: pages.map((p) => JSON.stringify(p)) };
+      };
+      const runs = { before: [], now: [] };
+      for (let i = 0; i < 3; i += 1) { runs.before.push(await read(before)); runs.now.push(await read(domLayout)); }
+      const a = runs.before[0].pages; const b = runs.now[0].pages;
+      return { firstDiff: a.length === b.length ? a.findIndex((p, i) => p !== b[i]) : 0, beforeMs: Math.round(Math.min(...runs.before.map((r) => r.ms))), nowMs: Math.round(Math.min(...runs.now.map((r) => r.ms))) };
+    }, { args: ARGS, reference: PARENT });
+  } finally { await ui.close(); }
+})());
+
+test('REQ-1257 (fails on the parent of the passes commit): the layout is laid out the same as its parent and takes at most 90% of the parent time', { timeout: 180000 }, async () => {
+  const out = await compareParent();
+  console.log(`REQ-1257 layout600: ${out.nowMs} ms, parent ${out.beforeMs} ms`);
+  assert.equal(out.firstDiff, -1, 'a page is laid out differently from the parent');
+  assert.ok(out.nowMs <= out.beforeMs * 0.9, `the layout took ${out.nowMs} ms, the parent ${out.beforeMs} ms`);
+});
