@@ -11,7 +11,7 @@ const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
 const RP = require('./routePolicy');
 const { within } = require('./answerWithin');
-const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
+const { isInspireOwnSchema, isInspireOwnName } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const { isReadDenied } = require('./inspireImplement');
 
 const UNSURE = 'unsure, kept';
@@ -177,7 +177,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
       for (const r of await reads[1]) {
-        if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
+        if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`) && !isInspireOwnName(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
     } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; denied = isReadDenied(err.message); /* only a permission refusal makes the catalog unreadable; a slow or failed read keeps what was read */ }
