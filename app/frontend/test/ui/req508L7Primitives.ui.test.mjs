@@ -60,7 +60,7 @@ test('F24: a run with no value shows "Not calculated" as a neutral grey badge wi
   }
 });
 
-test('F25: the Results section tabs are underline tabs (2px primary underline on the current one, no filled pill), still centred', async () => {
+test('F25: the Results section tabs are underline tabs (2px primary underline on the current one, no filled pill), next to the run name (REQ-1550)', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, sessions: REVIEW_SESSIONS }, '', { init: (page) => page.setViewportSize({ width: 1440, height: 900 }) });
   const { page } = ui;
   try {
@@ -79,7 +79,8 @@ test('F25: the Results section tabs are underline tabs (2px primary underline on
     assert.ok(tabs.every((t) => (rgb(t.bg)[3] ?? 1) === 0 || t.bg === 'transparent'), `no tab has a filled background: ${tabs.map((t) => t.bg).join(' | ')}`);
     assert.ok(tabs.filter((t) => !t.selected).every((t) => t.bw === '0px' || (rgb(t.bc)[3] ?? 1) === 0), 'other tabs show no underline');
     const box = await list.boundingBox();
-    assert.ok(Math.abs(box.x + box.width / 2 - 720) <= 40, `the tabs stay centred (must-keep, REQ-504): centre ${box.x + box.width / 2}`);
+    const name = await page.locator('[data-run-box]').getByRole('heading', { level: 2 }).boundingBox();
+    assert.ok(box.y < name.y + name.height && box.y + box.height > name.y && box.x > name.x + name.width - 1, `the tabs sit on the run name row, to its right (REQ-1550): tabs ${box.x},${box.y} name ${name.x},${name.y}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

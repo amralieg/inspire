@@ -131,12 +131,10 @@ test('RC5-DIS-06b T-587-UI-09: More names the runs page of the session and opens
   const { mount } = sessionOnlyBackend({ rows: [ROW(), ROW({ plan_id: 'p2', status: 'deferred', job_run_id: null })], session: LIVE_SESSION });
   const ui = await openUi('monitor', {}, '&run=none', { mount });
   try {
-    await ui.page.getByRole('button', { name: /^More$/ }).click();
-    await ui.page.getByRole('menuitem', { name: 'All runs of this session' }).click();
+    await ui.page.getByRole('button', { name: 'All runs of this session' }).click();
     await until(async () => (await ui.page.evaluate(() => window.__runsOpened)) === true, 'the runs page opens');
     // two plan rows: Monitor cannot tell which one to stop, so it offers no Stop
-    await ui.page.getByRole('button', { name: /^More$/ }).click();
-    assert.equal(await ui.page.getByRole('menuitem', { name: 'Stop this run' }).count(), 0);
+    assert.equal(await ui.page.getByRole('button', { name: 'Stop this run' }).count(), 0);
   } finally { await ui.close(); }
 });
 
@@ -165,7 +163,6 @@ test('RC5-MON-01 T-593-M1-01: a finished run opened from the session list offers
     const link = ui.page.getByRole('link', { name: 'Open Job Run' });
     await link.waitFor({ timeout: 10000 });
     assert.equal(await link.getAttribute('href'), url);
-    await ui.page.getByRole('button', { name: /^More$/ }).click();
-    assert.equal(await ui.page.getByRole('menuitem', { name: 'Notebook output' }).count(), 0, 'one control, not two');
+    assert.equal(await ui.page.getByRole('button', { name: 'Notebook output' }).count(), 0, 'one control, not two');
   } finally { await ui.close(); }
 });

@@ -55,7 +55,7 @@ const SCREENS = [
   ], []],
   ['Monitor', 'monitor', {}, { mount: monitorMount }, 'h1', [], [
     ['F193', { role: 'button', name: 'Stop this run' }, 'main'],
-    ['F190', { role: 'menuitem', name: 'Run log' }, 'more'],
+    ['F190', { role: 'button', name: 'Run log' }, 'main'],
   ]],
   ['Review', 'results', REVIEW_STATE, {}, '[data-use-case-no="N01-U01"]', [
     ['F211', { role: 'textbox', name: /Search/i }, 'main'],
