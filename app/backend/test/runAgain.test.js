@@ -220,3 +220,18 @@ test('Run again on a cancelled demo run whose value cannot be read still gives t
   assert.match(again.data.error, /never resolved/);
   assert.equal(creates().length, before);
 });
+
+test('REQ-184: Run again succeeds when only the person is denied the old run, and a missing run is refused in plain words with no API body', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.runViewDenied = { tokens: [S.PERSON_TOKEN], jobId: '5' };
+  const ok = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7210' } });
+  assert.equal(ok.status, 200, ok.text.slice(0, 300));
+  assert.deepEqual(readsOf().slice(-1), [S.APP_TOKEN]);
+  assert.equal(creates().length, before + 1);
+
+  S.state.runViewDenied = { tokens: [S.APP_TOKEN], jobId: '5', status: 404 };
+  const missing = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7211' } });
+  assert.equal(missing.status, 404, missing.text.slice(0, 300));
+  assert.doesNotMatch(missing.data.error, /error_code|RESOURCE_DOES_NOT_EXIST|[{}]/);
+  assert.equal(creates().length, before + 1);
+});
