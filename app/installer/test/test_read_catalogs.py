@@ -6,6 +6,7 @@ read GRANT per picked catalog to the App's service principal, and prints the GRA
 the person cannot grant on. A refused grant never fails the install.
 """
 import contextlib
+import json
 import io
 import os
 import tempfile
@@ -426,3 +427,23 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         self.assertEqual(setup._previous_granted_catalogs(api, current), ["a", "c"])
         self.assertIn("/Shared/inspire/src/app.yaml", " ".join(asked).replace("%2F", "/"))
         self.assertEqual(setup._previous_granted_catalogs(api, {}), [], "an App with no deployment has no record")
+
+
+class SchemaModeInstallCatalogRecord(unittest.TestCase):
+    def record(self, ctx):
+        env = setup.granted_catalog_env(ctx["DATA_CATALOGS"], setup._app_owned_catalog(ctx))
+        return json.loads(env[setup.GRANTED_CATALOGS_ENV]) if env else []
+
+    def test_req1563_schema_mode_records_the_install_catalog_it_granted_reads_on(self):
+        ctx = {"CATALOG": "ops", "SCHEMA_MODE": True, "DATA_CATALOGS": ["ops", "a"]}
+        self.assertEqual(self.record(ctx), ["ops", "a"])
+        self.assertEqual(setup._read_catalogs(ctx), ["ops", "a"])
+
+    def test_req1563_normal_mode_still_leaves_the_owned_install_catalog_out(self):
+        ctx = {"CATALOG": "ops", "SCHEMA_MODE": False, "DATA_CATALOGS": ["ops", "a"]}
+        self.assertEqual(self.record(ctx), ["a"])
+
+    def test_req1563_a_schema_mode_un_pick_of_the_install_catalog_stays_recorded_until_the_revoke_is_confirmed(self):
+        ctx = {"CATALOG": "ops", "SCHEMA_MODE": True}
+        with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_NO):
+            self.assertEqual(setup.unrevoked_drops(["ops", "a"], ["a"], setup._app_owned_catalog(ctx)), ["ops"])

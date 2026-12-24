@@ -1456,7 +1456,7 @@ def step_create_app_and_find_sp(ctx):
         builder_id = ""
         print(f"  ⚠️ Could not create the {BUILDER_SP_NAME} service principal (an admin creates it): {_error_words(exc)}")
     data_env = {**installer_data_catalog_env(ctx.get("DATA_CATALOGS"), ctx.get("DATA_ALL_PICKED", False)),
-                **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog)}
+                **granted_catalog_env(ctx.get("DATA_CATALOGS"), _app_owned_catalog(ctx))}
     def write_yaml(env):
         return write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
                                      ctx.get("TEST_TAG"), {**env, **data_env} or None)
@@ -1474,9 +1474,9 @@ def step_create_app_and_find_sp(ctx):
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
-        kept = unrevoked_drops(ctx["PREVIOUS_GRANTED_CATALOGS"], ctx.get("DATA_CATALOGS"), catalog)
+        kept = unrevoked_drops(ctx["PREVIOUS_GRANTED_CATALOGS"], ctx.get("DATA_CATALOGS"), _app_owned_catalog(ctx))
         if kept:  # a dropped catalog not yet revoked stays in the record, so the next confirmed run can revoke it
-            data_env.update(granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog, kept))
+            data_env.update(granted_catalog_env(ctx.get("DATA_CATALOGS"), _app_owned_catalog(ctx), kept))
             wanted_yaml = write_yaml(release_env)
         app_url = _noted_app_url(app_url, current)
         described = _apply_description(api, api_get, app_name, description, current)
@@ -1787,6 +1787,10 @@ def _new_apps_access_check(ctx, sp):
     raise RuntimeError(f"{line[3:] if line.startswith('⚠️ ') else line}. A catalog owner runs {' and '.join(needed)} (opens no data){own}. Or pick another catalog. "
                        "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
+
+def _app_owned_catalog(ctx):
+    return None if ctx.get("SCHEMA_MODE") else ctx["CATALOG"]
+
 
 def _read_catalogs(ctx):
     """C69-INST-SCHEMA-SAMECAT: the picked data catalogs that get read grants. The install catalog is left out only when the App owns it (normal mode);
