@@ -100,3 +100,9 @@ test('REQ-103: a code with no rate anywhere keeps the per-currency sum', () => {
   const out = bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: mixedWith({ totals: [{ currency: 'AED', amount: 1e6, calculated: 1e6, estimated: 0 }, { currency: 'ZZZ', amount: 5, calculated: 5, estimated: 0 }], rates: { }, rates_source: 'today' }) }));
   assert.match(out, / \+ /);
 });
+
+test('REQ-609: the saved-effort box of a run counts all the run use cases, not only the valued ones', () => {
+  const hours = (props) => (/(\d[\d,]*) hours at/.exec(bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: value(2e6, 0), ...props }))) || [])[1];
+  assert.equal(hours({ useCases: 32 }), '192', '32 use cases at 6 hours each, though only 3 are valued');
+  assert.equal(hours({}), '18', 'without the run count the valued count is the fallback');
+});
