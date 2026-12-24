@@ -1,7 +1,7 @@
 // REQ-220: one dialog per distinct grant list. The same list raised twice opens once; a different list opens; one host receives each raise.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { raisePermissions, subscribePermissions } from '../src/lib/permissionBus.js';
+import { raisePermissions, subscribePermissions, grantAsk } from '../src/lib/permissionBus.js';
 
 const listA = (n) => [{ statements: [`GRANT SELECT ON TABLE \`main\`.\`s\`.\`a${n}\` TO \`app-sp\`;`], principal: 'app-sp' }];
 const listB = (n) => [{ statements: [`GRANT SELECT ON TABLE \`main\`.\`s\`.\`b${n}\` TO \`app-sp\`;`], principal: 'app-sp' }];
@@ -119,4 +119,25 @@ test('a coarse schema-level grant list raised twice opens once, and a whole-cata
   raisePermissions(catalog);
   off();
   assert.deepEqual(calls.map((c) => c.quiet), [false, true, false], 'open, quiet repeat, then the catalog list opens');
+});
+
+// REQ-239: the optional Lakebase grant opens once, then stays closed on every later Build page open, however the same grants are ordered.
+test('the optional Lakebase grant shown on the first Build page open stays closed on every later open and says Optional', () => {
+  const a = 'GRANT CREATE ON DATABASE `databricks_postgres` TO `build-probe`;';
+  const b = 'GRANT USE SCHEMA ON SCHEMA `databricks_postgres`.`public` TO `build-probe`;';
+  const storage = fakeSessionStorage();
+  globalThis.sessionStorage = storage;
+  try {
+    const calls = [];
+    const off = subscribePermissions((permissions, extra, opts = {}) => calls.push({ quiet: Boolean(opts.quiet) }));
+    raisePermissions([{ statements: [a, b], optional: true, principal: 'build-probe' }]);
+    raisePermissions([{ statements: [b, a], optional: true, principal: 'build-probe' }]);
+    raisePermissions([{ statements: [a], optional: true, principal: 'build-probe' }]);
+    raisePermissions([{ statements: [a, b], optional: true, principal: 'build-probe' }]);
+    off();
+    assert.deepEqual(calls.map((c) => c.quiet), [false, true, true, true], 'one open, then every later Build page open is quiet');
+    assert.match(grantAsk({ optional: true, principal: 'build-probe' }), /^Optional/);
+  } finally {
+    delete globalThis.sessionStorage;
+  }
 });
