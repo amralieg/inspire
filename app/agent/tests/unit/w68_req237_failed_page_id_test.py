@@ -22,3 +22,13 @@ def test_every_spelling_of_a_page_id_is_hidden_and_ordinary_page_words_stay(agen
         assert "n06_u0" not in text.lower(), (raw, text)
     for kept in ("the landing page is missing a title", "page 3 of the report is empty", "the pages are slow to load"):
         assert agent_ns["implement_status_error"](kept).startswith(kept.split(" is ")[0].split(" are ")[0].split(" of ")[0]), kept
+
+
+def test_a_failed_app_build_names_the_page_by_its_use_case(agent_ns):
+    """REQ-1242. Fail-pre: the error said "a page", so the person could not tell which page failed."""
+    raw = "the App files do not hold together: page ai009uc004: table cards in segment_cards reads cat._s.t__segments; point its dataset at that table"
+    text = agent_ns["implement_status_error"](raw, "Regions to decide")
+    assert 'the "Regions to decide" page' in text, text
+    assert "ai009uc004" not in text and "cat._s" not in text, text
+    assert "a page" in agent_ns["implement_status_error"](raw) and "ai009uc004" not in agent_ns["implement_status_error"](raw), "without a use case name the id still never shows"
+    assert "a page" in agent_ns["implement_status_error"](raw, "  "), "a blank name is no name"
