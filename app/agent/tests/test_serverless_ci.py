@@ -945,3 +945,10 @@ def test_req1611_frontend_suite_collects_tests_outside_ui():
     top, ui = "app/frontend/test/permissionBus.test.mjs", "app/frontend/test/ui/a.test.mjs"
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "permissionBus", bundled=True) == [top]
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "", bundled=True) == [top, ui]
+
+
+def test_req1227_shell_suite_per_test_timeout_outlasts_a_loaded_shard():
+    import serverless_ci_runner as runner
+    flags = [a for a in runner.NODE_CMD["shell"][2] if a.startswith("--test-timeout=")]
+    assert flags, "the shell suite must carry a per-test timeout"
+    assert int(flags[0].split("=")[1]) >= 300000, flags
