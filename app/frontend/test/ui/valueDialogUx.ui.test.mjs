@@ -1,36 +1,40 @@
 // REQ-449 to REQ-453: the value dialog and value box UX. Save closes the dialog; the numbers move live with the slider; every number shows
-// its unit; the refine banner is a short summary; the card keeps the rename pencil next to the name and the value box clear of text.
+// its unit; (REQ-523: the refine banner U4 case went with the feature) the card keeps the rename pencil next to the name and the value box clear of text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, idle, openUi } from './uiSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mjs';
+import { openReader } from './reviewRows.mjs';
 
 test.after(closeBrowser);
 
 const text = async (loc) => (await loc.innerText()).replace(/\s+/g, ' ').trim();
 
-test('U1 (REQ-449): Save closes the dialog within 2 s and the card shows the saved value; a 500 shows its error inside the dialog', async () => {
+test('U1 (REQ-449, REQ-507): Accept and save finishes within 2 s, the Save page closes the dialog and the card shows the saved value; a 500 shows its error inside the dialog', async () => {
   const puts = [];
   const { ui, card, page } = await openCard(mountWizard({ puts }));
   try {
     const dialog = await openWizard(page, card);
     await goTo(dialog, 'driver:time_saved');
     await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('60');
-    await goTo(dialog, 'save');
+    await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByLabel('I have read and accept these terms').check();
+    await dialog.getByRole('button', { name: 'Accept and save' }).click();
+    // T-VAL-04 (REQ-449): Accept and save closes the dialog once the save lands.
     await dialog.waitFor({ state: 'hidden', timeout: 2000 });
     assert.equal(puts.length, 1);
     await card.locator('[data-value-yearly] [data-value-amount]').waitFor({ timeout: 5000 });
-    assert.match(await text(card.locator('[data-value-yearly] [data-value-qualifier]')), /calculated/);
+    assert.match(await text(card.locator('[data-value-yearly] [data-value-qualifier]')), /Reviewed calculation/);
   } finally { await ui.close(); }
   const failing = await openCard(mountWizard({ putReply: { status: 500, body: { error: 'The warehouse refused the write.' } } }));
   try {
     const dialog = await openWizard(failing.page, failing.card);
-    await goTo(dialog, 'save');
+    await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByLabel('I have read and accept these terms').check();
+    await dialog.getByRole('button', { name: 'Accept and save' }).click();
     await dialog.getByRole('alert').filter({ hasText: 'The warehouse refused the write.' }).waitFor({ timeout: 5000 });
     assert.equal(await dialog.isVisible(), true, 'a failed save keeps the dialog open');
   } finally { await failing.ui.close(); }
@@ -52,6 +56,26 @@ test('U2 (REQ-450): the number follows the slider on input, before any change ev
     await slider.focus();
     await slider.press('ArrowRight');
     assert.match(await text(ask.locator('[data-live-value]')), /^38\b/, 'one ArrowRight moves the live number');
+  } finally { await ui.close(); }
+});
+
+test('U2b (REQ-450): the amount refreshes while the slider is still moving, not only after it stops', async () => {
+  const previews = [];
+  const { ui, card, page } = await openCard(mountWizard({ previews }));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'driver:risk_avoided');
+    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
+    const before = previews.length;
+    const slider = dialog.locator('[data-ask="reduction_pct"] input[type=range]');
+    // A drag: one input event every 50 ms for 1 s, no change event. A debounce sends nothing until it stops.
+    const during = await slider.evaluate(async (el) => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      for (let v = 10; v < 30; v += 1) { set.call(el, String(v)); el.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 50)); }
+      return true;
+    });
+    assert.ok(during);
+    assert.ok(previews.length - before >= 3, `at least 3 preview requests during a 1 s drag, got ${previews.length - before}`);
   } finally { await ui.close(); }
 });
 
@@ -77,34 +101,6 @@ test('U3 (REQ-451): every ask and the result lines show their unit', async () =>
 });
 
 const usd = (amount) => ({ verb: 'AVOID RISK', period: 'Per Year', estimated: true, entries: [{ kind: 'money', unit: 'USD', amount }] });
-const many = (n = 31) => {
-  const out = structuredClone(REVIEW_RESULTS);
-  const base = out.domains[0].use_cases[0];
-  out.domains = [{ ...out.domains[0], use_cases: Array.from({ length: n }, (_, i) => ({ ...base, No: `N09-U${String(i).padStart(2, '0')}`, Name: `Refine case ${i}`, use_case: `Refine case ${i}`,
-    user_use_case_name: `Refine case ${i}`, inspire_score: '8.39', best_of_best: 'N', meets_quality_bar: 'Y' })) }];
-  return out;
-};
-
-test('U4 (REQ-452): with 30 refine pairs the banner shows at most 3 lines and a more control, and no use case twice', async () => {
-  const results = many();
-  const yearly = Object.fromEntries(results.domains[0].use_cases.map((u, i) => [u.No, usd(i === 0 ? 25.61e6 : 638.96e6)]));
-  const mount = (app) => {
-    app.get('/api/inspire/value/yearly', (_req, res) => res.json({ use_cases: yearly }));
-    mountWizard()(app);
-  };
-  const ui = await openUi('results', { ...REVIEW_STATE, results }, '', { mount });
-  const { page } = ui;
-  try {
-    const banner = page.getByRole('region', { name: 'Score refinement' });
-    await banner.waitFor({ timeout: 20000 });
-    const lines = await banner.locator('li').count();
-    assert.ok(lines >= 1 && lines <= 3, `at most 3 lines, got ${lines}`);
-    assert.equal(await banner.getByRole('button', { name: /more/i }).count(), 1, 'one control shows the rest');
-    const names = (await text(banner)).match(/Refine case \d+\b/g) || [];
-    assert.equal(new Set(names).size, names.length, `no use case twice: ${names.join(', ')}`);
-  } finally { await ui.close(); }
-});
-
 const ARABIC = 'التنبؤ بانسحاب العملاء';
 const rect = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
 const hit = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
@@ -121,8 +117,9 @@ for (const [width, rtl] of [[1280, false], [1280, true], [390, false], [390, tru
     try {
       await page.setViewportSize({ width, height: 800 });
       if (rtl) await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
-      const card = page.locator('[data-use-case-no="N01-U01"]');
-      await card.locator('[data-value-yearly]').waitFor({ timeout: 15000 });
+      // REQ-511: the full card (name, pencil, yearly value box) lives in the reader, not the row.
+      const card = await openReader(page, page.locator('[data-use-case-no="N01-U01"]'));
+      await card.locator('[data-value-yearly]').first().waitFor({ timeout: 15000 });
       await idle(page);
       const m = await card.evaluate((root, isRtl) => {
         const rectOf = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
