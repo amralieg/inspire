@@ -68,6 +68,7 @@ const FAMILIES = [
 export const LEAD_TYPES = ['trend', 'survival', 'risk', 'gauge', 'before-after', 'waterfall', 'donut', 'treemap', 'ranked', 'scatter', 'network', 'impact', 'bridge', 'peers', 'grid-map', 'funnel', 'agent-flow'];
 export const SCORE_TYPES = ['score-bars', 'radar', 'score-rings'];
 export const PORTFOLIO_TYPES = ['domain-value', 'domain-donut', 'quality-mix', 'matrix', 'top'];
+const ringLabel = (l, max, cw) => { const n = Math.floor((cw - 6) / 7.2); const full = `${l} / ${max}`; return full.length <= n ? full : clip(l, n); };
 const scoreAxes = (f) => [[LB('go/inspire Score'), f.score, 10], [LB('Priority'), f.priority, 10], [LB('Value'), f.valueScore, 5], [LB('Feasibility'), f.feasibility, 5], [LB('Quality'), f.qualityScore, 5]]
   .filter(([, v]) => v !== null);
 
@@ -271,7 +272,7 @@ const SCORE = {
     const axes = scoreAxes(f).slice(0, 4); const n = Math.max(1, axes.length); const cw = p.w / n; const r = Math.min(cw / 2 - 8, (p.h - 26) / 2);
     return axes.map(([l, v, max], i) => { const cx = p.x + cw * i + cw / 2; const cy = p.y + r + 2; const t = Math.max(0.001, Math.min(0.999, v / max)); const c = P.cats[i % P.cats.length];
       return `${dot(cx, cy, r, 'none', { stroke: P.track, sw: r * 0.32 })}<path d="${arcPath(cx, cy, r * 0.84, r * 1.16, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2)}" fill="${c}"/>`
-        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, `${l} / ${max}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
+        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, ringLabel(l, max, cw), { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
   } },
   'value-years': { title: 'Value by year', draw(p, P, f) {
     const ys = f.yearly; const top = Math.max(1, ...ys.map((y) => y.high ?? y.likely)); const gw = p.w / ys.length; const H = p.h - 40;
