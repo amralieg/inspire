@@ -33,3 +33,22 @@ for (const [name, entry] of [['no estimate', { status: 'none', verb: '', amount:
     } finally { await ui.close(); }
   });
 }
+
+const STALE_REVIEW = { approved: true, accepted_amount: 90000 };
+const savedAnswer = (calculated, review = STALE_REVIEW) => ({ [ID]: { version: 1, answers: { shape: 2, calculated, plan: { ...PLAN, review } },
+  yearly: { ...fakeYearly({ plan: PLAN, answers: { drivers: {}, excluded_groups: [] } }), calculated, total: { unit: 'USD', amount: 900000 }, verb: 'REDUCE COST' } } });
+const ESTIMATED = { status: 'estimated', verb: 'REDUCE COST', amount: 900000, currency: 'USD' };
+for (const [name, entry, review] of [['a review of another amount', ESTIMATED, STALE_REVIEW],
+  ['the server counting it estimated while the saved review covers it', ESTIMATED, { approved: true, accepted_amount: 900000 }]]) {
+  test(`REQ-1572 (${name}): the Build MVP value box is a provisional estimate, never Reviewed, the same as the totals count of 0 reviewed`, async () => {
+    const totals = totalsOf(entry);
+    const ui = await openUi('valuePanel', ME, '', { mount: (app) => { app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: savedAnswer(true, review) })); mountWith(totals)(app); } });
+    try {
+      const panel = ui.page.locator('[data-mvp-value]');
+      await panel.waitFor({ timeout: 15000 });
+      await panel.getByText(/Provisional|Reviewed/).first().waitFor({ timeout: 15000 }).catch(async (e) => { throw new Error((await panel.innerText()) + String(e)); });
+      assert.equal(await panel.getByText(/Reviewed calculation/i).count(), 0, 'no Reviewed label while the totals count 0 reviewed');
+      assert.equal(totals.run.n_calculated, 0);
+    } finally { await ui.close(); }
+  });
+}
