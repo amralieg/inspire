@@ -59,3 +59,10 @@ def test_deep_value_prompt_is_a_registered_template_not_an_inline_name(agent_ns)
     seen = {}
     agent_ns["inspire_deep_value"]({"Name": "n"}, lambda **kw: seen.update(kw) or "{}")
     assert seen["prompt"].startswith(agent_ns["PROMPT_TEMPLATES"]["deep_value"])
+
+
+def test_deep_value_is_a_registered_template_that_the_call_sends(agent_ns):
+    assert "deep_value" in agent_ns["PROMPT_TEMPLATES"] and "deep_value" not in agent_ns["INLINE_PROMPT_NAMES"]
+    sent = []
+    agent_ns["inspire_deep_value"]({"Name": "Churn", "Statement": "s"}, lambda **kw: sent.append(kw["prompt"]))
+    assert sent and sent[0].startswith(agent_ns["PROMPT_TEMPLATES"]["deep_value"])
