@@ -10,3 +10,9 @@ test('a Genie answer column names its aggregate in words, never with the SQL fun
   assert.equal(answerLabel('category'), 'Category');
   assert.equal(answerLabel(undefined), undefined);
 });
+
+test('REQ-053: an upper-cased SQL alias header never reaches the page in capitals', () => {
+  for (const alias of ['SUM INCREMENTAL VALUE', 'SUM(INCREMENTAL_VALUE)', 'AVG_ROI']) {
+    assert.doesNotMatch(answerLabel(alias), /[A-Z]{2,}/, alias);
+  }
+});
