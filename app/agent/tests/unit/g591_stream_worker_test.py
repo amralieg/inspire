@@ -129,3 +129,31 @@ def test_d_splitter_releases_each_record_at_its_newline(agent_ns):
     assert s.feed('"d"\n') == ['"c","d"']
     assert s.feed('"e","f"') == []
     assert s.finish() == ['"e","f"']
+
+
+def test_f_a_stream_that_falls_back_to_the_standard_call_still_closes_its_own_request(agent_ns, monkeypatch):
+    import logging
+    import threading
+
+    rows = []
+
+    class _Boom(_Reply):
+        def __iter__(self):
+            raise RuntimeError("sse error")
+            yield
+
+    agent = _agent(agent_ns, monkeypatch, [], rows)
+    sys.modules["databricks.sdk"].WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    agent.run_worker = lambda **kw: "ok"
+    cls = agent_ns["DatabricksInspire"]
+    obj = cls.__new__(cls)
+    obj.logger = logging.getLogger("g591f")
+    obj.session_id = 91
+    obj.registry_lock = threading.Lock()
+    obj.ai_agent = agent
+    obj._validate_use_case_tables = lambda rows_, schema, prefix: (True, [], list(rows_))
+    obj._emit_pipeline_status = lambda **kw: 1
+    assert obj._generate_use_case_reply({}, 1, "01", [], "[Batch 1]", emitted_ids=set()) == "ok"
+    check = agent_ns["AILOG_RECORDER"].self_check({})
+    assert check["checks"]["every_request_terminates"], (check, rows)
+    assert [r["status"] for r in rows] == ["failed", "exhausted"] and rows[0]["request_id"] == rows[1]["request_id"], rows
