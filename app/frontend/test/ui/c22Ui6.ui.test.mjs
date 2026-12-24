@@ -39,6 +39,23 @@ test('results#15: unvalued map points are at least 24 px across and the "No valu
   assert.ok(Number(label[1]) <= cx0 - Math.min(...radii), `label ends at ${label[1]}, the point starts at ${cx0 - Math.min(...radii)}`);
 });
 
+test('REQ-1225: with valued and unvalued points mixed, every point is at least 24 px, names its domain, keeps its focus outline, and the "No value" label clears the unvalued point', () => {
+  const useCases = [{ No: '1', Name: 'A', _domain: 'Orders', inspire_score: 0 }, { No: '2', Name: 'B', _domain: 'Finance', inspire_score: 6 }, { No: '3', Name: 'C', _domain: 'Orders', inspire_score: 8 }];
+  const out = html(b.ValueMap, { useCases, valueTotals: { use_cases: { 2: { amount: 2e6 }, 3: { amount: 5e5 } } } });
+  const circles = [...out.matchAll(/<circle[^>]*data-map-point[^>]*>/g)].map((m) => m[0]);
+  assert.equal(circles.length, 3);
+  for (const c of circles) {
+    assert.ok(Number(/ r="([\d.]+)"/.exec(c)[1]) >= 12, c);
+    assert.doesNotMatch(c, /outline:\s*none/);
+  }
+  assert.match(circles[0], /aria-label="[^"]*Orders/);
+  assert.match(circles[1], /aria-label="[^"]*Finance/);
+  const cx0 = Number(/ cx="([\d.]+)"/.exec(circles[0])[1]);
+  const label = /<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*>No value</.exec(out);
+  assert.ok(label, 'No value axis label present');
+  assert.ok(Number(label[1]) <= cx0 - 12);
+});
+
 test('results#5 / docs#2: Active and Archived both carry an icon', () => {
   assert.equal(b.ARCHIVE_VIEWS.length, 2);
   for (const v of b.ARCHIVE_VIEWS) assert.ok(v.icon, `${v.id} has an icon`);
