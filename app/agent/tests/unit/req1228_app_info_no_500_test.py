@@ -11,7 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from v141_app_shell_test import PAGE, SETTINGS, call, shell  # noqa: E402
+from v141_app_shell_test import PAGE, SETTINGS, app_dir, call, shell  # noqa: E402
+import shell_core  # noqa: E402
 
 
 def _info(tmp_path, settings=None, pages=None):
@@ -45,3 +46,13 @@ def test_an_app_missing_an_optional_setting_answers_200(tmp_path, drop):
     settings = {k: v for k, v in SETTINGS.items() if k != drop}
     status, _info_ = _info(tmp_path, settings)
     assert status == 200
+
+
+def test_an_app_without_requests_or_the_sdk_answers_200_with_its_own_workspace_clients(tmp_path, monkeypatch):
+    for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
+        monkeypatch.setitem(sys.modules, name, None)
+    monkeypatch.setenv("DATABRICKS_HOST", "dbc-1.example.com")
+    assert shell_core.sp_workspace_factory().host
+    s = shell_core.Shell(app_dir(tmp_path), env={"DATABRICKS_WAREHOUSE_ID": "wh1", "DATABRICKS_HOST": "dbc-1.example.com"})
+    status, info = call(s, "GET", "app", headers={"x-forwarded-email": "a@example.com"})
+    assert status == 200 and [p["id"] for p in info["pages"]] == ["n01_u05"], info
