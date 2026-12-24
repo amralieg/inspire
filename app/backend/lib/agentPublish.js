@@ -97,8 +97,7 @@ async function publishAgent({ dbFetch, host, token, folder, dir = APP_DIR }) {
   const mk = await dbFetch(host, token, '/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: folder }) });
   if (!mk.ok) throw new Error(`Publish failed creating ${folder}: ${await mk.text()}`);
   for (const n of NOTEBOOK_NAMES) {
-    const buf = files[`${n}.ipynb`];
-    await importOne(dbFetch, host, token, { path: `${folder}/${n}`, format: isSourceNotebook(buf) ? 'SOURCE' : 'JUPYTER', language: 'PYTHON', content: buf.toString('base64') });
+    await importOne(dbFetch, host, token, { path: `${folder}/${n}`, format: isSourceNotebook(files[`${n}.ipynb`]) ? 'SOURCE' : 'JUPYTER', language: 'PYTHON', content: files[`${n}.ipynb`].toString('base64') });
   }
   await importOne(dbFetch, host, token, { path: `${folder}/${AGENT_LIB}`, format: 'AUTO', content: files[AGENT_LIB].toString('base64') });
   return { path: `${folder}/${AGENT_NOTEBOOKS.discover}` };
