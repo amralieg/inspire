@@ -29589,9 +29589,14 @@ IMPLEMENT_NAV_MODE_BY_CONTRACT = {"plan": "plan", "forecast": "forecast", "scena
 IMPLEMENT_NAV_MODE_BY_LAYOUT = {"dashboard": "explore", "agent_chat": "ask"}
 IMPLEMENT_NAV_LABELS = {"queue": ("Work", "Performance"), "plan": ("Plan", "Performance"), "forecast": ("Review", "Accuracy"),
                         "scenarios": ("Scenarios", "Performance"), "explore": ("Explore", "Usage"), "ask": ("Ask", "Answer quality")}
+IMPLEMENT_NAV_NOUN = r"(?:pages?|screens?|tabs?|sections?|views?|menus?|(?:nav(?:igation)?|menu)(?:\s+(?:items?|entr(?:y|ies)))?)"
 IMPLEMENT_NAV_REMOVE_RE = re.compile(r"^(?:please\s+)?(?:remove|drop|hide|take out|delete|get rid of)\s+(?:the\s+)?(.+?)"
-                                     r"(?:\s+(?:page|screen|tab|section|view))?"
-                                     r"(?:\s+(?:from|in|on|of)\s+(?:this\s+|our\s+|the\s+)?(?:app|dashboard|page|screen|tab|section|view)s?)?\s*[.!]*$", re.IGNORECASE)
+                                     rf"(?:\s+{IMPLEMENT_NAV_NOUN})?(?:\s+and\s+(?:its|the)\s+(?:nav(?:igation)?|menu)\s+(?:items?|entr(?:y|ies)))?"
+                                     r"(?:\s+(?:from|in|on|of)\s+(?:(?:this|our|the)\s+)?(?:app['\u2019]?s?\s+)?(?:app|dashboard|page|screen|tab|section|view|nav(?:igation)?|menu|sidebar)s?"
+                                     r"(?:\s+and\s+(?:the\s+)?(?:page|content|app))?)?"
+                                     r"(?:\s+(?:entirely|completely|altogether))?(?:\s*,?\s*please)?\s*[.!]*$", re.IGNORECASE)
+IMPLEMENT_NAV_SPLIT_RE = re.compile(r"\s*(?:,|\band\b|&)\s*(?:the\s+)?", re.IGNORECASE)
+IMPLEMENT_NAV_NOUN_TAIL_RE = re.compile(rf"\s+{IMPLEMENT_NAV_NOUN}$", re.IGNORECASE)
 IMPLEMENT_LAYOUT_CORE = ("todo", "kpis")
 IMPLEMENT_NAV_STAYS = f"{{label}} is the {IMPLEMENT_OUTPUT_LABELS['app']}'s main part, so it stays in every {IMPLEMENT_OUTPUT_LABELS['app']}: remove a page, tab or Runs instead"
 
@@ -29611,23 +29616,26 @@ def implement_app_removals(asks_text, layout_id) -> tuple:
         match = IMPLEMENT_NAV_REMOVE_RE.match(ask)
         if not match:
             continue
-        said = " ".join(match.group(1).split())
-        base = re.sub(r"\s+(?:chart|table|tile)$", "", said.lower())
-        key = by_label.get(said.lower())
-        section = sections.get(said.lower()) or sections.get(base)
-        if key in ("performance", "runs"):
-            if key not in ids:
-                ids.append(key)
-        elif key:
-            notes.append(IMPLEMENT_NAV_STAYS.format(label=items[key]))
-        elif section:
-            if section not in removed_sections:
-                removed_sections.append(section)
-        elif said.lower().replace(" ", "_") in kept or said.lower() in {k.replace("_", " ") for k in kept}:
-            notes.append(f"{said} is required by the {layout.get('label') or IMPLEMENT_OUTPUT_LABELS['app']} layout, so it stays")
-        else:
-            names = list(items.values()) + [name.replace("_", " ") for name in sections.values()]
-            notes.append(f"the App has no nav item or section named {said}: it has {', '.join(names)}")
+        whole = " ".join(match.group(1).replace("'", "").replace('"', "").replace("\u2018", "").replace("\u2019", "").replace("\u201c", "").replace("\u201d", "").split())
+        names = [whole] if whole.lower() in by_label or whole.lower() in sections else \
+            [IMPLEMENT_NAV_NOUN_TAIL_RE.sub("", part) for part in IMPLEMENT_NAV_SPLIT_RE.split(whole) if part]
+        for said in names:
+            base = re.sub(r"\s+(?:chart|table|tile)$", "", said.lower())
+            key = by_label.get(said.lower())
+            section = sections.get(said.lower()) or sections.get(base)
+            if key in ("performance", "runs"):
+                if key not in ids:
+                    ids.append(key)
+            elif key:
+                notes.append(IMPLEMENT_NAV_STAYS.format(label=items[key]))
+            elif section:
+                if section not in removed_sections:
+                    removed_sections.append(section)
+            elif said.lower().replace(" ", "_") in kept or said.lower() in {k.replace("_", " ") for k in kept}:
+                notes.append(f"{said} is required by the {layout.get('label') or IMPLEMENT_OUTPUT_LABELS['app']} layout, so it stays")
+            else:
+                all_names = list(items.values()) + [name.replace("_", " ") for name in sections.values()]
+                notes.append(f"the App has no nav item or section named {said}: it has {', '.join(all_names)}")
     return ids, [items[key] for key in ids], removed_sections, notes
 
 def implement_removed_section_uses(page, removed) -> list:
