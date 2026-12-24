@@ -3,7 +3,7 @@ import { nameOfUseCase, trackingIdOf } from './useCaseFields.js';
 import { CASE_PLAN_ROUTE, PREVIEW_ROUTE, bodyOf, initialAnswers, isDeterministicFailure, moneyText, reviewCovers } from './valueWizard.js';
 
 // REQ-441: value for many use cases at once, from the defaults. A pure runner (no React, no network): the worker does one use case.
-export const VALUE_BULK_WORKERS = 4;
+export const VALUE_BULK_WORKERS = 1;
 // RC11D-C2-02: one rule with the value totals (backend valueTotals.useCaseOf): a shape 2 save whose plan review covers its amount.
 export const isCalculated = (saved) => Boolean(saved && saved.answers?.shape === 2 && reviewCovers(saved.answers.plan?.review, saved.yearly?.total) && (saved.yearly?.calculated ?? saved.answers.calculated));
 
