@@ -312,6 +312,20 @@ test('RC7W-W2-09: launching a Match plan writes its typed use cases to __inspire
   assert.deepEqual(['n0', 'n1'].map((n) => paramOf(inputs[0], n)), ['Forecast weekly demand', 'Reduce churn']);
 });
 
+test('REQ-1575: a Match plan whose use cases carry default refs (uc1, uc2) still writes numbered rows to __inspire_match_input', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  const inputs = [];
+  S.state.sqlHook = (sql, body) => { if (/INSERT\s+INTO[^(]*__inspire_match_input/i.test(sql)) { inputs.push(sql); return S.sqlResult(['ok'], [['1']]); } return db.hook(sql, body); };
+  const body = LAUNCH_BODY();
+  body.params['15_operation'] = 'Match Use Cases';
+  body.runs = body.runs.slice(0, 1).map((r) => ({ selected: true, plan: { ...r.plan, run_type: 'Match', user_use_cases: [{ ref: 'uc1', text: 'Forecast weekly demand' }, { ref: 'uc2', text: 'Reduce churn' }, { ref: 'uc3', text: 'Price tiers' }] } }));
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(inputs.length, 1, 'one insert of the typed use cases');
+  assert.match(inputs[0], /VALUES \(CAST\(:session_id AS BIGINT\), 1, :n0, :d0, current_timestamp\(\)\), \(CAST\(:session_id AS BIGINT\), 2, :n1, :d1, current_timestamp\(\)\), \(CAST\(:session_id AS BIGINT\), 3, :n2/);
+});
+
 test('RC3-W2b-01: a run with no plan, or a plan with no plan_id, is a 400 with a plain message, never a 500', async () => {
   S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
   const db = store();
