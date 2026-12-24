@@ -7061,6 +7061,8 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
         return _with_metadata_retries(spark_session, lambda: spark_session.sql(query, args=args).collect(), logger, context)
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
 
+METADATA_SNAPSHOT_MISSING = "not in the metadata snapshot this run was launched with"
+
 class SnapshotSpark:
     """REQ-593a: the loader's session when the run holds the person's metadata snapshot. The metadata is read from the snapshot rows in
     Python (DataLoader._snap_rows); this session runs no SQL, so the job's own identity never lists a table."""
@@ -9352,6 +9354,8 @@ class TableSizeAnalyzer:
 
     def _get_column_count_fallback(self, catalog, schema, table):
         """Fallback method to get column count using DESCRIBE."""
+        if self._snap_rows:
+            return 0
         try:
             rows = _metadata_rows(self.spark, f"DESCRIBE TABLE {build_fqn(catalog, schema, table)}", logger=self.logger,
                                   context=f"DESCRIBE {catalog}.{schema}.{table}")
@@ -9802,6 +9806,9 @@ class DataLoader:
         except SparkWorkCancelled:
             raise
         except Exception as e_info:
+            if self._snapshot:
+                self._record_metadata_unavailable((catalog_name, "*", "*"), METADATA_SNAPSHOT_MISSING)
+                return []
             try:
                 query = f"SHOW SCHEMAS IN {inspire_quote_identifier(catalog_name)}"
                 all_schemas = _with_metadata_retries(self.spark, lambda: self._show_names(query, ("databaseName", "namespace")),
@@ -9905,7 +9912,7 @@ class DataLoader:
             if key in views:
                 self._record_metadata_unavailable((cat, db, table), "metric view: left out of the scan; its source table may be gone")
             elif key in unknown:
-                self._record_metadata_unavailable((cat, db, table), "table type unknown: DESCRIBE could not read it; left out of the scan")
+                self._record_metadata_unavailable((cat, db, table), METADATA_SNAPSHOT_MISSING if self._snapshot else "table type unknown: DESCRIBE could not read it; left out of the scan")
             else:
                 kept.append((cat, db, table))
         self.individual_tables = kept
@@ -9917,6 +9924,8 @@ class DataLoader:
     def _metric_views_by_describe(self, cat, db, tables):
         """(views, unknown) as (cat, db, table) keys of the given tables, typed by DESCRIBE (see metric_view_names_by_describe).
         Used where information_schema cannot be read."""
+        if self._snapshot:
+            return set(), {(cat, db, t.lower()) for t in tables}
         fqns = [build_fqn(cat, db, t) for t in tables]
         views, unknown = metric_view_names_by_describe(self.spark, fqns, self.logger, cap=self.streaming_batch_size)
         left = set(unknown)
@@ -9979,6 +9988,9 @@ class DataLoader:
         except SparkWorkCancelled:
             raise
         except Exception:
+            if self._snapshot:
+                self._record_metadata_unavailable((cat_normalized, schema_normalized, "*"), METADATA_SNAPSHOT_MISSING)
+                return []
             try:
                 query = f"SHOW TABLES IN {fq_schema}"
                 names = _with_metadata_retries(
@@ -10323,6 +10335,10 @@ class DataLoader:
 
     def _describe_table_columns(self, catalog, schema, table):
         key = self._lkey(catalog, schema, table)
+        if self._snapshot:
+            with self._metadata_lock:
+                self._metadata_errors[key] = METADATA_SNAPSHOT_MISSING
+            return None
         if self._describe_failures.get(key, 0) >= 2:
             return None
         try:

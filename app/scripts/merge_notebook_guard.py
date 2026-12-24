@@ -9,7 +9,7 @@ import argparse
 import subprocess
 import sys
 
-DEFAULT_PATHS = ["app/agent/agent/dbx_inspire_ai_agent.ipynb", "app/dbx_inspire_ai_agent.ipynb"]
+DEFAULT_PATHS = ["app/agent/agent/dbx_inspire_ai_agent.ipynb", "app/dbx_inspire_ai_agent.ipynb", "app/agent/agent/inspire_lib.py", "app/inspire_lib.py"]
 
 
 def git(repo, *args):
