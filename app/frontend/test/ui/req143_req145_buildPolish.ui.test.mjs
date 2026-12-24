@@ -74,9 +74,9 @@ test('REQ-146 the Best-of-Best short-list label counts only the use cases that m
   assert.equal(agent, copy, 'the bundled notebook is byte-identical to the agent notebook');
   assert.equal(agent.includes('the catalog holds'), false, 'no label says the catalog holds the subset');
   // REQ-165 moved the wording into _quality_bar_count_text; REQ-146: found and meets are both the filtered list, never the catalog total.
-  assert.ok(agent.includes('_quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than'), 'the short-list label counts only the use cases that meet the bar, via the shared helper');
+  assert.ok(agent.includes('_quality_bar_count_text(catalog_size, len(use_cases), self.use_cases_quality)}, not more than'), 'the short-list label counts only the use cases that meet the bar, via the shared helper');
   const nb = JSON.parse(readFileSync(new URL('dbx_inspire_ai_agent.ipynb', ROOT), 'utf8'));
-  assert.ok(nb.cells.some((c) => c.cell_type === 'code' && c.source.join('').includes('_quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than')), 'the label is in a code cell');
+  assert.ok(nb.cells.some((c) => c.cell_type === 'code' && c.source.join('').includes('_quality_bar_count_text(catalog_size, len(use_cases), self.use_cases_quality)}, not more than')), 'the label is in a code cell');
 });
 
 // REQ-143 (Amr, verbatim: "Genie progress overlay the page not push it to the side"): the Build progress drawer overlays the page at
