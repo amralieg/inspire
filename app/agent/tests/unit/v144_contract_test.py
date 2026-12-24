@@ -1210,3 +1210,13 @@ def test_a_holdout_only_edit_rewrites_the_run_controls_with_the_new_share_and_re
     assert inst.updates[-1]["status_message"] == "ready: no new preview was needed; the last preview wrote 40 rows"
     assert [u["change_classes"] for u in inst.updates if "change_classes" in u] == ["", "holdout"]
     assert "spec v4: changes holdout; keep the built notebook" in [e.get("message") for e in inst.emitted]
+
+
+def test_a_table_that_already_has_every_action_and_kept_column_gains_nothing_on_a_run(agent_ns):
+    full = CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
+    assert full, "a never-adds check over no table checks nothing"
+    for target in (full, CORE + HISTORY + ACTIONS):
+        tables, _sql, printed = _merge(agent_ns, target=target)
+        assert any(s.startswith("MERGE INTO") for s in tables.spark.statements), "the run reached the merge it is checked on"
+        assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements), target
+        assert not any(p.startswith("Actions: added") for p in printed)
