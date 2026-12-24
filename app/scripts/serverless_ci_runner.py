@@ -370,6 +370,12 @@ def summarize(code, out, junit_path=None):
     return "\n".join(lines)
 
 
+def local_spark_env(env):
+    """REQ-1561: serverless sets SPARK_REMOTE to its Spark Connect socket, so a test subprocess that builds a local[1] session dies with
+    CANNOT_CONFIGURE_SPARK_CONNECT_MASTER; tests never talk to the job's own session, so the variables are dropped for them."""
+    return {k: v for k, v in env.items() if k not in ("SPARK_REMOTE", "SPARK_CONNECT_MODE_ENABLED")}
+
+
 def test_host_env(env, own_ip=None):
     """REQ-1124: serverless refuses TCP to the loopback literal; tests bind INSPIRE_TEST_HOST, so export the job's own IPv4 (never override a set one)."""
     if env.get("INSPIRE_TEST_HOST"):
@@ -450,7 +456,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
+        env = pre_314_env(test_host_env(local_spark_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))))
         for attempt in (1, 2):
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
