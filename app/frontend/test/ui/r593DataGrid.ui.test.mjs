@@ -337,3 +337,31 @@ test('REQ-646: the Data grid and Classify show the same catalog, schema and tabl
     }
   } finally { await cls.close(); }
 });
+
+test('REQ-1418 REQ-593a: at 1280x800 the Ask-for-SELECT line of an unreadable table wraps inside the grid and is not clipped (must-fail with whitespace-normal reverted)', async () => {
+  const owner = 'Dana Data-Platform Stewardship And Governance Office';
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+    app.get('/api/tables/:catalog/:schema', (_req, res) => res.json({ tables: [
+      { name: 'orders', full_name: 'alpha.sales.orders', readable: true, pickable: false, request: 'person', owner, inspire_readable: null },
+    ], count: 1, metric_views: [] }));
+  }, ...withDraft({ dataChoice: 'choose' }) });
+  try {
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha$/i }).click();
+    await step.getByRole('button', { name: /Expand alpha.sales$/i }).click();
+    const ask = step.locator('[data-grid-row="alpha.sales.orders"] [data-grid-ask]');
+    await ask.waitFor({ timeout: 15000 });
+    const m = await ask.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const cell = el.closest('td').getBoundingClientRect();
+      return { white: getComputedStyle(el).whiteSpace, right: box.right, cellRight: cell.right, scroll: el.scrollWidth, client: el.clientWidth };
+    });
+    assert.notEqual(m.white, 'nowrap', 'the ask line may wrap');
+    assert.ok(m.right <= m.cellRight + 1, `the ask line stays inside its cell (${m.right} <= ${m.cellRight})`);
+    assert.ok(m.scroll <= m.client + 1, 'and its text is not clipped');
+  } finally { await ui.close(); }
+});
