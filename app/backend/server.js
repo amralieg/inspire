@@ -3723,9 +3723,11 @@ app.get('/api/inspire/value/estimates', requireToken, async (req, res) => {
     if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
     if (session_id === undefined || session_id === '') {
       // The same runs the Start list shows: the latest SESSION_LIST_CAP, newest first.
+      const listed = visibleSessionList(req, warehouse_id, parsedDb);
+      listed.catch(() => {});
       const values = runValuesOf(req, warehouse_id, parsedDb);
       values.catch(() => {});
-      const { rows, truncated, first_run } = await visibleSessionList(req, warehouse_id, parsedDb);
+      const { rows, truncated, first_run } = await listed;
       const sids = rows.slice(0, SESSION_LIST_CAP).map((row) => String(row.session_id)).filter((sid) => !invalidSessionId(sid));
       const [answers, { all, byRun }] = await Promise.all([Promise.all(sids.map((sid) => estimatesOfSession(req, warehouse_id, parsedDb, sid))), values]);
       const runs = Object.fromEntries(sids.map((sid, i) => [sid, answers[i]]));
