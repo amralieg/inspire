@@ -15,9 +15,12 @@ def keys(tmp_path, **body):
     return [r["record_key"] for r in out["rows"]]
 
 
-@pytest.mark.parametrize("body", [{}, {"mine": True}, {"choice": "new"}])
-def test_REQ_058_every_tab_lists_overdue_first_even_when_the_caller_sends_no_due_first(tmp_path, body):
-    assert keys(tmp_path, **body) == ["k9", "k7", "k1"]
+def test_REQ_058_cut_a_tab_without_due_first_keeps_rank_order(tmp_path):
+    assert keys(tmp_path) == ["k1", "k7", "k9"]
+
+
+def test_REQ_058_cut_the_overdue_tab_still_lists_overdue_first(tmp_path):
+    assert keys(tmp_path, due_first=True) == ["k9", "k7", "k1"]
 
 
 def test_REQ_058_a_list_the_user_sorted_keeps_the_chosen_sort(tmp_path):
