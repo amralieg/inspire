@@ -28,21 +28,21 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
 GATE_SUITES = ("py", "backend", "shell", "frontend")
-GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
+GATE_PROFILES = ("my-uae", "my-aws")
 GATE_PY_SHARDS = 4
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
 
 # D-GATES: the full Python suite measured 72 min on serverless; a 40-50 min budget killed it at 41% (exit 143). One budget per suite.
-DEFAULT_TIMEOUT_S = 3000
-SUITE_TIMEOUT_S = {"py": 5400}  # 72 min measured + 25% headroom
+DEFAULT_TIMEOUT_S = 1200
+SUITE_TIMEOUT_S = {"py": 5400, "shell": 3934, "frontend": 1296}  # D-G50-3 (4): 2x the p95 of successful runs; py stays at the unsharded 72 min; backend and installer sit on the 1200 s floor above TEST_TIMEOUT
 
 
 def suite_timeout(suite):
@@ -384,6 +384,16 @@ def gate_profiles(text):
     return profiles
 
 
+def py_shard_count(repo, sha, lister=tree_paths, shower=_git_show):
+    """REQ-1610: how many py sub-shards keep every one at or under SHARD_CAP_S, balanced by the durations recorded at the commit (file count when none)."""
+    try:
+        raw = shower(repo, sha, DURATIONS_PATH)
+        durations = {k: float(v) for k, v in json.loads(raw).items()} if raw else {}
+        return max(1, len(plan_shards(select_paths(lister(repo, sha), "py", ""), durations)))
+    except (ValueError, TypeError, AttributeError, subprocess.SubprocessError, OSError):
+        return GATE_PY_SHARDS
+
+
 def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
     """[(suite, shard)]: py in py_shards shards, every other suite as one run."""
     unknown = [s for s in suites if s not in GATE_SUITES]
@@ -400,7 +410,7 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, n
 
 
 def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False):
-    jobs, runs = gate_jobs(suites), []
+    jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []))
@@ -426,7 +436,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
         mine = [r for r in runs if r["suite"] == suite]
         bad = [r for r in mine if r["res"] != "SUCCESS"]
         rc |= bool(bad)
-        out("%s %s sha=%s runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8],
+        out("%s %s sha=%s shards=%d/%d runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8], len(mine) - len(bad), len(mine),
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
                                        "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad)))
     return 1 if rc else 0

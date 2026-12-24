@@ -154,7 +154,7 @@ export const actRecords = async (body) => {
   const { rows, ...rest } = body;
   const sent = { request_id: requestId(), ...rest };
   // REQ-257: asking for the written rows rides a header, so the act body keeps the contract shape.
-  const extra = rows === true ? { [ROWS_HEADER]: '1' } : null;
+  const extra = rows !== false ? { [ROWS_HEADER]: '1' } : null;
   if (VALUE_NAMED_ACTIONS.includes(sent.action)) delete sent.action;
   try {
     return acted(await json('POST', 'records/act', sent, extra));
@@ -163,7 +163,7 @@ export const actRecords = async (body) => {
     return acted(await json('POST', 'records/act', sent, extra));
   }
 };
-export const writeRecord = (kind, body) => (kind === 'act' ? actRecords(body) : json('POST', `records/${kind}`, body));
+export const writeRecord = (kind, body) => (kind === 'act' ? actRecords({ rows: false, ...body }) : json('POST', `records/${kind}`, body));
 export const decidePlan = async (body) => {
   const got = await json('POST', 'plan/decide', body);
   if (got?.showcase === true && got.saved === false && got.row && body?.record_key != null) rememberDemo(body.page, String(body.record_key), got.row);

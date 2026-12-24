@@ -7061,8 +7061,6 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
         return _with_metadata_retries(spark_session, lambda: spark_session.sql(query, args=args).collect(), logger, context)
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
 
-METADATA_SNAPSHOT_MISSING = "not in the metadata snapshot this run was launched with"
-
 class SnapshotSpark:
     """REQ-593a: the loader's session when the run holds the person's metadata snapshot. The metadata is read from the snapshot rows in
     Python (DataLoader._snap_rows); this session runs no SQL, so the job's own identity never lists a table."""
@@ -9354,8 +9352,6 @@ class TableSizeAnalyzer:
 
     def _get_column_count_fallback(self, catalog, schema, table):
         """Fallback method to get column count using DESCRIBE."""
-        if self._snap_rows:
-            return 0
         try:
             rows = _metadata_rows(self.spark, f"DESCRIBE TABLE {build_fqn(catalog, schema, table)}", logger=self.logger,
                                   context=f"DESCRIBE {catalog}.{schema}.{table}")
@@ -9806,9 +9802,6 @@ class DataLoader:
         except SparkWorkCancelled:
             raise
         except Exception as e_info:
-            if self._snapshot:
-                self._record_metadata_unavailable((catalog_name, "*", "*"), METADATA_SNAPSHOT_MISSING)
-                return []
             try:
                 query = f"SHOW SCHEMAS IN {inspire_quote_identifier(catalog_name)}"
                 all_schemas = _with_metadata_retries(self.spark, lambda: self._show_names(query, ("databaseName", "namespace")),
@@ -9912,7 +9905,7 @@ class DataLoader:
             if key in views:
                 self._record_metadata_unavailable((cat, db, table), "metric view: left out of the scan; its source table may be gone")
             elif key in unknown:
-                self._record_metadata_unavailable((cat, db, table), METADATA_SNAPSHOT_MISSING if self._snapshot else "table type unknown: DESCRIBE could not read it; left out of the scan")
+                self._record_metadata_unavailable((cat, db, table), "table type unknown: DESCRIBE could not read it; left out of the scan")
             else:
                 kept.append((cat, db, table))
         self.individual_tables = kept
@@ -9924,8 +9917,6 @@ class DataLoader:
     def _metric_views_by_describe(self, cat, db, tables):
         """(views, unknown) as (cat, db, table) keys of the given tables, typed by DESCRIBE (see metric_view_names_by_describe).
         Used where information_schema cannot be read."""
-        if self._snapshot:
-            return set(), {(cat, db, t.lower()) for t in tables}
         fqns = [build_fqn(cat, db, t) for t in tables]
         views, unknown = metric_view_names_by_describe(self.spark, fqns, self.logger, cap=self.streaming_batch_size)
         left = set(unknown)
@@ -9988,9 +9979,6 @@ class DataLoader:
         except SparkWorkCancelled:
             raise
         except Exception:
-            if self._snapshot:
-                self._record_metadata_unavailable((cat_normalized, schema_normalized, "*"), METADATA_SNAPSHOT_MISSING)
-                return []
             try:
                 query = f"SHOW TABLES IN {fq_schema}"
                 names = _with_metadata_retries(
@@ -10335,10 +10323,6 @@ class DataLoader:
 
     def _describe_table_columns(self, catalog, schema, table):
         key = self._lkey(catalog, schema, table)
-        if self._snapshot:
-            with self._metadata_lock:
-                self._metadata_errors[key] = METADATA_SNAPSHOT_MISSING
-            return None
         if self._describe_failures.get(key, 0) >= 2:
             return None
         try:
@@ -12739,7 +12723,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "980a1c4b6528b561a636dd65b179dc2d8c4f3cc1a9e38505a51fc4c055e46400", "size": 2057320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "5ebed9db62a6453eeb8c34e1a01270029a252c6ee1af91d553e24dc901297d9e", "size": 2057348}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -49747,9 +49731,10 @@ Only include entries for subdomains that need renaming. Start your response with
                     return inspire_deep_value(uc, call)
 
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
-                    self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
-                                               message=f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}",
-                                               step_id=run.step_id)
+                    row = self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
+                                                     message=f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}",
+                                                     step_id=run.step_id)
+                    return row
                 results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
                 for uc, deep in zip(use_cases, results):
                     if isinstance(deep, dict) and deep:

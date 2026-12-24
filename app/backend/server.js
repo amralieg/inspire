@@ -2513,7 +2513,7 @@ async function taskValuesOfRun(req, run) {
     try {
       const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(taskRun.run_id)}`);
       if (!response.ok) continue;
-      const result = JSON.parse(String(((await response.json()).notebook_output || {}).result || ''));
+      const result = parseExactJson(String(((await response.json()).notebook_output || {}).result || ''));
       if (result && typeof result === 'object' && !Array.isArray(result)) values[taskKey] = result;
     } catch (_) { }
   }

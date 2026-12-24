@@ -25,13 +25,12 @@ SUITE_ROOT = {
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
-    "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
+    "frontend": ("app/frontend/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
-NODE_TEST_TIMEOUT_MS = 600000
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
-    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
+    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=120000")),
     "frontend": ("app/frontend", (), ("node", "--test", "--test-global-setup=test/ui/prebundle.mjs")),
 }
 IMPORT_CAP = 50 * 1024 * 1024
@@ -44,16 +43,27 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 def drop_mentioning(root, files, module):
     """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
-    requirements line, does not make a file unimportable)."""
-    dropped = []
+    requirements line, does not make a file unimportable) and, transitively, the files that import a dropped file by its module name (D-G50-3:
+    req528_auto_storage_test imports v146_lakebase_build_test imports v145_lakebase_test imports psycopg)."""
     uses = re.compile(r"^\s*(?:import|from)\s+" + re.escape(module) + r"\b|importorskip\(\s*[\"']" + re.escape(module), re.M)
+    texts = {}
     for f in files:
         try:
             with open(os.path.join(root, f), errors="replace") as fh:
-                if uses.search(fh.read()):
-                    dropped.append(f)
+                texts[f] = fh.read()
         except OSError:
             pass
+    dropped = [f for f in files if f in texts and uses.search(texts[f])]
+    grew = bool(dropped)
+    while grew:
+        grew = False
+        stems = "|".join(re.escape(os.path.splitext(os.path.basename(d))[0]) for d in dropped)
+        via = re.compile(r"^\s*(?:import|from)\s+(?:" + stems + r")\b", re.M)
+        for f in files:
+            if f in texts and f not in dropped and via.search(texts[f]):
+                dropped.append(f)
+                grew = True
+    dropped = [f for f in files if f in dropped]
     return [f for f in files if f not in dropped], dropped
 
 
@@ -157,18 +167,41 @@ def pick_deps(deps, machine=None):
     return bundles[machine]
 
 
-def install_bundle(manifest_path, root, work):
+ZIP_SHIM = """#!%s
+import os, sys, zipfile
+args = [a for a in sys.argv[1:] if not a.startswith("-")]
+out, paths = os.path.abspath(args[0]), args[1:] or ["."]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for top in paths:
+        for d, _, names in os.walk(top):
+            for n in sorted(names):
+                full = os.path.join(d, n)
+                z.write(full, os.path.normpath(full))
+"""
+
+
+def install_bundle(manifest_path, root, work, tools=None):
+    tools = tools or root
     with open(manifest_path) as f:
         manifest = json.load(f)
     local = join_parts(manifest, os.path.dirname(manifest_path), os.path.join(work, "deps.tgz"))
     with tarfile.open(local) as tf:
-        tf.extractall(root)
+        members = tf.getmembers()
+        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR)
+        tf.extractall(tools, members=[m for m in members if is_tool(m)])
+        tf.extractall(root, members=[m for m in members if not is_tool(m)])
     os.remove(local)
-    env = dict(os.environ, PATH=os.path.join(root, NODE_DIR, "bin") + os.pathsep + os.environ.get("PATH", ""))
-    if os.path.isdir(os.path.join(root, BROWSERS_DIR)):
-        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(root, BROWSERS_DIR)
-        if os.path.isdir(os.path.join(root, BROWSERS_DIR, "lib")):
-            env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(root, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
+    bin_dir = os.path.join(tools, NODE_DIR, "bin")
+    if not shutil.which("zip"):
+        shim = os.path.join(bin_dir, "zip")
+        with open(shim, "w") as f:
+            f.write(ZIP_SHIM % sys.executable)
+        os.chmod(shim, 0o755)
+    env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+    if os.path.isdir(os.path.join(tools, BROWSERS_DIR)):
+        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
+        if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
+            env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
     return env
 
 
@@ -195,6 +228,44 @@ def parse_shard(text):
 def shard_files(files, i, n):
     """Stable split: the sorted list dealt round-robin; every file lands in exactly one shard."""
     return sorted(files)[i - 1::n]
+
+
+SHARD_CAP_S = 1200
+FILE_DEFAULT_S = 4.0
+DURATIONS_PATH = "app/scripts/ci_durations.json"
+
+
+def load_durations(root):
+    try:
+        with open(os.path.join(root, DURATIONS_PATH), encoding="utf-8") as f:
+            return {k: float(v) for k, v in json.load(f).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def balanced_shards(files, n, durations=None):
+    """REQ-1610: longest file first into the lightest of n shards; a file without a recorded duration weighs FILE_DEFAULT_S, so no record means a balance by file count."""
+    durations = durations or {}
+    bins = [[0.0, []] for _ in range(n)]
+    for f in sorted(files, key=lambda p: (-durations.get(p, FILE_DEFAULT_S), p)):
+        lightest = min(bins, key=lambda b: b[0])
+        lightest[0] += durations.get(f, FILE_DEFAULT_S)
+        lightest[1].append(f)
+    return [(b[0], sorted(b[1])) for b in bins]
+
+
+def plan_shards(files, durations=None, cap_s=SHARD_CAP_S):
+    """REQ-1610: the fewest shards in which none is estimated over cap_s (a single file longer than the cap gets a shard of its own)."""
+    files = list(files)
+    for n in range(1, len(files) + 1):
+        plan = balanced_shards(files, n, durations)
+        if all(w <= cap_s or len(fs) <= 1 for w, fs in plan):
+            return [fs for _, fs in plan if fs]
+    return [files] if files else []
+
+
+def balanced_shard(files, i, n, durations=None):
+    return balanced_shards(files, n, durations)[i - 1][1]
 
 
 def glob_matches(path, base, glob_text):
@@ -314,6 +385,12 @@ def test_host_env(env, own_ip=None):
     return dict(env, INSPIRE_TEST_HOST=own_ip) if own_ip and not own_ip.startswith("127.") else env
 
 
+def pre_314_env(env, version=None, python=None):
+    if env.get("INSPIRE_PRE_314_PYTHON") or (version or sys.version_info) >= (3, 14):
+        return env
+    return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
+
+
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -321,7 +398,7 @@ def run(cmd, cwd, env=None):
 
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
-    for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]):
         code, out = run(cmd, root)
         if code:
             print("git setup failed: " + out[-500:])
@@ -341,7 +418,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     deps = pick_deps(deps) if deps else ""
-    node_env = install_bundle(deps, root, work) if deps else None
+    node_env = install_bundle(deps, root, work, os.path.join(work, "tools")) if deps else None
     if node_env:
         print("deps bundle %s installed" % deps)
         print(require_node(node_env))
@@ -354,7 +431,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
-    mine = shard_files(collect(root, use, files_globs), i, n)
+    mine = balanced_shard(collect(root, use, files_globs), i, n, load_durations(root))
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
@@ -373,7 +450,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))
+        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
