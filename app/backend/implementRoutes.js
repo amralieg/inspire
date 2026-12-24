@@ -2202,7 +2202,7 @@ function registerImplementRoutes(app, deps) {
         const prepared = await prepareSubmission(req);
         if (GC.needsGenieCode(prepared.spec)) await requireGenieCode(req);
         const started = await startVersion(req, { ...prepared, rebuildAsIs: req.body?.rebuild_as_is === true });
-        if (prepared.spec.uninstall && req.body?.uninstall_shared === true) started.shared_uninstalls = await uninstallSharingUseCases(req, prepared);
+        if (prepared.spec.uninstall && false) started.shared_uninstalls = await uninstallSharingUseCases(req, prepared);
         return started;
       }));
     } catch (err) {
