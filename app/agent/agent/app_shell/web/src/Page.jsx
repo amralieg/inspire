@@ -391,9 +391,6 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
               <FeedbackSettings pageId={page.id} context={{ ...report, section: cameFrom.current || 'settings' }} sections={sections} reports={page.reports} owner={page.is_owner === true} />
             </Suspense>
           ) : null}>
-          <SettingGroup id="mvp" title="About this App" why="This App is an MVP, not for production.">
-            <div className="set-row"><button type="button" className="btn" data-mvp-open onClick={chrome?.onMvp}>Read the MVP notice</button></div>
-          </SettingGroup>
           <SettingGroup id="look" title="Look" why="Only you see these, in this browser.">
             <div className="set-row" role="radiogroup" aria-label="Colors" onKeyDown={radioKeys}>
               {colors.map((item, i) => (
@@ -408,6 +405,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
                 <Icon name={chrome.theme === 'dark' ? 'sun' : 'moon'} size={15} />Switch to {chrome.theme === 'dark' ? 'light' : 'dark'} theme
               </button>
             )}
+            <button type="button" className="btn" data-mvp-open onClick={chrome?.onMvp}>Read the MVP notice</button>
           </SettingGroup>
           <SettingGroup id="measurement" title="Measurement" why="How the value of this use case is measured, the target it should reach and how each number is worked out.">
             {kpiGapLine && <p data-kpi-gap>{kpiGapLine}.</p>}

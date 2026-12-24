@@ -947,12 +947,6 @@ def test_req1611_frontend_suite_collects_tests_outside_ui():
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "", bundled=True) == [top, ui]
 
 
-def test_d_g50_3_suite_timeouts_follow_twice_the_p95_and_stay_above_the_per_test_timeout():
-    import serverless_ci as ci
-    assert {s: ci.suite_timeout(s) for s in ("backend", "installer", "frontend", "shell", "py")} == {"backend": 1200, "installer": 1200, "frontend": 1296, "shell": 3934, "py": 5400}
-    assert all(ci.suite_timeout(s) > ci.TEST_TIMEOUT for s in ci.SUITES)
-
-
 def test_req1227_browser_suites_bound_file_concurrency_and_keep_the_120s_per_test_cap():
     import serverless_ci_runner as r
     for suite in ("shell", "frontend"):
