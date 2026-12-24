@@ -264,6 +264,17 @@ class PreflightTest(unittest.TestCase):
         done = setup._wait_statement(w, statement(setup.StatementState.PENDING), sleep=waited.append)
         self.assertEqual((done.status.state, len(waited)), (SUCCEEDED, 3))
 
+    def test_req1564_an_unknown_install_catalog_names_create_catalog_and_the_grant(self):
+        w = Workspace()
+        w.catalogs = types.SimpleNamespace(get=lambda name: (_ for _ in ()).throw(RuntimeError(f"CATALOG_DOES_NOT_EXIST: Catalog '{name}' does not exist.")))
+        api, calls = recording(app_exists())
+        steps, error, _ = self.run_install(context(api, w=w))
+        self.assertEqual(steps, [])
+        self.assertIn("catalog `main` does not exist", error)
+        self.assertIn("CREATE CATALOG `main`", error)
+        self.assertIn("GRANT CREATE CATALOG ON METASTORE TO `someone@example.com`", error)
+        self.assertNotIn("could not be read", error)
+
 
 class AppScopesTest(unittest.TestCase):
     # REQ-334: a fresh install never asks the workspace for a scope it refuses
