@@ -166,10 +166,6 @@ test('D-SL-9A (REQ-417): Permission Required lists only the grants the App lacks
   const failed = I.accessPlan('main.s.orders', null, 'sp-app-id', { needs: IMPLEMENT_SOURCE_NEEDS });
   assert.deepEqual(failed.grants.map((g) => g.privilege).sort(), IMPLEMENT_SOURCE_NEEDS.map(([p]) => p).sort(), 'a failed check names the full set');
 });
-  const statements = (failed.data.permissions || []).flatMap((p) => p.statements);
-  for (const privilege of ['SELECT', 'READ METADATA']) assert.ok(statements.some((s) => s.startsWith(`GRANT ${privilege} ON`) && s.endsWith('TO `sp-app-id`')), `${privilege} missing from the full set: ${JSON.stringify(failed.data)}`);
-  assert.ok(statements.length > 1, `a failed check names the full set: ${JSON.stringify(statements)}`);
-});
 
 test('REQ-138: a missing App READ METADATA puts the GRANT only in Permission Required, never as raw SQL in a warning or message', async () => {
   const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
