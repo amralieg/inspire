@@ -7821,3 +7821,7 @@ def sibling_items(rows, own) -> list:
     for at, item in enumerate(out, 1):
         item["name"] = item["name"] or f"Use case ({at})"  # D-C49-03: never show the raw use-case id
     return out
+
+
+def mvp_ack_all(page: dict) -> tuple:
+    return f"SELECT `person` FROM {mvp_acks_table(page)}", []
