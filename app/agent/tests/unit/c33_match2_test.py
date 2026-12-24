@@ -258,7 +258,8 @@ def test_a_failing_normal_step_does_not_lose_the_accepted_use_cases(agent_ns):
 # ---------------------------------------------------------------- e. must-keep: one batch is one call of each
 
 
-def test_a_scan_that_fits_one_batch_makes_one_breakdown_and_one_pieces_call_per_input(agent_ns):
+def test_a_scan_that_fits_one_batch_makes_one_breakdown_and_one_pieces_call_per_input(agent_ns, monkeypatch):
+    monkeypatch.setitem(agent_ns["TECHNICAL_CONTEXT"]["runtime"], "llm_stage_concurrency", 1)
     llm = _Llm2({"main.sales.orders": {1: _p("matched", 90, _ev("main.sales.orders", "amount"))}})
     spark = _Spark({"__inspire_match_input": _inputs()})
     _inst(agent_ns, spark, "match", llm, _Loader(SCAN))._run_match_mode()
