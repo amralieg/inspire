@@ -1,0 +1,6 @@
+S0	BLOCKED	769677359643378	4b6dd136ccf8	build OK v1.6.2-rc.9 (4 files; zip 3657c1c0db46, assets 142027df75db); first install run 129196856562175 failed (catalog missing), created inspire_walk_c155uae; reinstall run 769677359643378 on inspire-e2e-c155uae still running at wrap-up; /api/defaults and asset-hash check not done
+S1	BLOCKED	-	4b6dd136ccf8	not started: S0 install unfinished, time budget
+S2	BLOCKED	-	4b6dd136ccf8	not started: S0 install unfinished, time budget
+REQ-1197	NOT-SEEN	S1	wizard stopwatch not run, no installed App
+REQ-289	NOT-SEEN	S5	not walked
+REQ-1441	NOT-SEEN	S5	not walked
