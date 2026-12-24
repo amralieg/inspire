@@ -1,0 +1,1 @@
+S0	PASS	1069698757330773	4b6dd136ccf8	built 4 files v1.6.2 (label rc.1, not rc.10); local-mode install on inspire-e2e-c155adp job SUCCESS 425s; /api/defaults 200 envSkipsSetupWizard=true agentVersion v1.6.2-rc.1; landing_assets_match_build=true; 209/209 assets; leak-scan not run (publish gate, repo scanner lacks LEAK rules); pre-install: App did not exist so no SP jobs
