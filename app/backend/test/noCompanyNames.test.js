@@ -291,6 +291,21 @@ test('the scan lists only real files: an untracked symlinked node_modules folder
   }
 });
 
+test('REQ-1126: a name planted in a file under reports/ is found by the whole-repo scan', () => {
+  const os = require('node:os');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-names-reports-'));
+  try {
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0);
+    fs.mkdirSync(path.join(repo, 'reports'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'reports', 'walk.md'), `a run for ${PLANTED}\n`);
+    const files = trackedFiles(repo);
+    assert.deepEqual(files, ['reports/walk.md']);
+    assert.ok(denylistHits(fs.readFileSync(path.join(repo, files[0]), 'utf8'), PLANTED_NAMES).length > 0);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('the scan covers every tracked file, demo fixtures and tests included, and names no company in any of them', () => {
   const files = trackedFiles();
   assert.ok(files.includes('app/frontend/src/pages/GenerateDataPage.jsx') && files.includes('app/dbx_generate_demo_data.py')
