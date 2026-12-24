@@ -46,7 +46,7 @@ const {
 const { SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
-const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows } = require('./lib/sqlInputs');
+const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows, stageBusyStatement, stageBusyOf } = require('./lib/sqlInputs');
 const { valueLedgerTable, valueSessionSql, valueOfSession, qualified: qualifiedInspireTable } = require('./lib/inspireValue');
 const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
@@ -3890,6 +3890,22 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
     if (isMissingTableError(err)) {
       return res.json({ steps: [], count: 0, message: 'Step table not yet created.' });
     }
+    PM_ERROR.sendFailure(res, 500, err.message);
+  }
+});
+
+app.get('/api/inspire/stage-durations', requireToken, async (req, res) => {
+  try {
+    const { inspire_database, warehouse_id, session_id } = req.query;
+    if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
+    const parsedDb = splitInspireDatabase(inspire_database);
+    if (!parsedDb || !warehouse_id) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
+    if (await refuseHiddenSession(req, res, session_id)) return;
+    const statement = stageBusyStatement(`\`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_step_ledger\``, session_id);
+    const rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters));
+    res.json({ stages: stageBusyOf(rows) });
+  } catch (err) {
+    if (isMissingTableError(err)) return res.json({ stages: [] });
     PM_ERROR.sendFailure(res, 500, err.message);
   }
 });
