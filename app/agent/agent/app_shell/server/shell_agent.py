@@ -974,8 +974,18 @@ def asks_one(question) -> bool:
     return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
+SQL_FENCE = re.compile(r"```[^`]*```")
+SQL_PREDICATE = re.compile(r"(?:\s*,)?(?:\s+(?:where|when|and|with|if))?\s+\b[a-z_][a-z0-9_]*\s*(?:<>|!=|>=|<=|=)\s*(?:'[^']*'|\"[^\"]*\"|-?\d[\d.,]*|[A-Za-z_]\w*)(?=\s*[.,;:!?)]|\s|$)", re.I)
+SQL_TICKS = re.compile(r"`[^`\n]*(?:=|\bSELECT\b|\bFROM\b|\bGROUP BY\b)[^`\n]*`", re.I)
+
+
+def plain_words(text) -> str:
+    text = SQL_TICKS.sub("", SQL_FENCE.sub("", str(text or "")))
+    return re.sub(r"[ \t]{2,}", " ", re.sub(r"\s+([.,;:!?])", r"\1", SQL_PREDICATE.sub("", text))).strip()
+
+
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(text, genie)
+    text = drop_tables(plain_words(text), genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
         text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text
