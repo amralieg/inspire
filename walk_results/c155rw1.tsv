@@ -1,0 +1,1 @@
+REQ-1283	BLOCKED	1071253862730569	12afb387c01c	As admin on installed b8 (inspire-e2e-c155rw1): GET /api/inspire/implement/lakebase 200 state=available, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx. The row symptom needs a non-admin user with ALL PRIVILEGES; no non-admin identity exists and making one needs a new credential, so the original symptom was not reproduced
