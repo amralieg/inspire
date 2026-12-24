@@ -15,3 +15,13 @@ test('W09 ttfuc counts the Monitoring board cards', () => {
   assert.match(block, /\[data-live-use-case\]/);
   assert.doesNotMatch(block, /data-use-case-row/);
 });
+
+test('REQ-1244 the review walk finds the Calculate value button by its name with the leading plus', () => {
+  const valueBox = fs.readFileSync(path.join(root, 'frontend/src/components/ValueBox.jsx'), 'utf8');
+  assert.match(valueBox, /<span[^>]*>\+<\/span>\s*<span[^>]*>Calculate value<\/span>/);
+  const calls = journey.match(/name: [^}]*Calculate value[^}]*\}/g) || [];
+  assert.ok(calls.length >= 1);
+  for (const c of calls) assert.doesNotMatch(c, /\/\^Calculate value\//, c);
+  const re = new RegExp('^\\+?\\s*Calculate value');
+  assert.ok(re.test('+ Calculate value at stake'));
+});
