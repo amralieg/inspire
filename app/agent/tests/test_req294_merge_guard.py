@@ -71,3 +71,27 @@ def test_non_merge_commit_passes(tmp_path):
     repo = _repo(tmp_path)
     _git(repo, "reset", "-q", "--hard", "lane2")
     assert guard.main(["--repo", str(repo), NB]) == 0
+
+
+def test_default_paths_cover_the_shipped_library_a_merge_can_drop_lines_from():
+    assert {"app/agent/agent/inspire_lib.py", "app/inspire_lib.py"} <= set(guard.DEFAULT_PATHS)
+
+
+def test_a_merge_that_drops_a_library_line_fails_by_default(tmp_path, capsys):
+    lib = "app/inspire_lib.py"
+    repo = tmp_path / "r"
+    (repo / lib).parent.mkdir(parents=True)
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / lib).write_text("a\nPIN\nz\n")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-qm", "base")
+    _git(repo, "checkout", "-qb", "lane1")
+    (repo / lib).write_text("a\nLIB_FIX\nPIN\nz\n")
+    _git(repo, "commit", "-qam", "lane1")
+    _git(repo, "checkout", "-q", "main")
+    (repo / lib).write_text("a\nPIN\nother\nz\n")
+    _git(repo, "commit", "-qam", "main")
+    _git(repo, "merge", "-q", "--no-commit", "--no-ff", "lane1")
+    (repo / lib).write_text("a\nPIN\nother\nz\n")
+    _git(repo, "commit", "-qam", "bad merge")
+    assert guard.main(["--repo", str(repo)]) == 1
+    assert "LIB_FIX" in capsys.readouterr().out
