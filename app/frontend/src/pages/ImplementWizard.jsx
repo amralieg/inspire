@@ -2511,7 +2511,7 @@ export default function ImplementWizard({
           <div className="flex items-center gap-2">
             {/* implement#10 G4: the status is helper text beside the primary button, inside the footer row. */}
             {dataCheckAt > 0 && (
-              <p data-data-progress="" className="whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
+              <p data-data-progressx="" className="whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
             )}
             {lastStep && !sourceAccessRefused && (
               <p data-access-progress="" aria-hidden={!checksBusy} className={`whitespace-nowrap text-xs tabular-nums text-text-secondary ${checksBusy ? '' : 'invisible'}`}>{accessCheckingText(checksBusy ? checkSeconds : 0)}</p>

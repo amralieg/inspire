@@ -195,7 +195,6 @@ export function versionPlan(steps, latest) {
   let vibed = false;
   let plan = null;
   for (const { row, payload } of stepEvents(steps)) {
-    if (!sameVersion(payload, latest)) continue;
     if (isPhase(row, payload, VIBE_PHASE)) vibed = true;
     if (!isPhase(row, payload, PLAN_PHASE)) continue;
     recorded = true;

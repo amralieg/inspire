@@ -1252,11 +1252,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     className="min-w-0 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-primary glow-focus">
                     <option value="">No profile</option>
                     {/* The loaded profile is its own option, so the picker shows its name even when the list below does not carry it (REQ-390). */}
-                    {loadedProfile && (
-                      <option value={loadedProfile.profile_id}>
-                        {sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.name : `${loadedProfile.name} (changed)`}
-                      </option>
-                    )}
                     {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id && p.name.toLowerCase().includes(profileQuery.trim().toLowerCase())).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
                   </select>
                   {/* Most used: no usage field on a profile, so the first 3 in the list's own order. */}

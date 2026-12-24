@@ -3346,7 +3346,6 @@ export function implementState(latest, notebook = null) {
     if (runStopped(s, latest.stalled)) return { group: 'failed', label: 'MVP stopped', tone: 'error', kind: 'mvp' };
     if (s === 'failed') return { group: 'failed', label: 'MVP failed', tone: 'error', kind: 'mvp' };
     // REQ-355: a queued build is in the active class (Building) with the same label. The card text (ImplementStatusBadge) says queued when this flag is set.
-    if (s === 'queued') return { group: 'in_progress', label: 'MVP running', tone: 'busy', kind: 'mvp', queued: true };
     if (IMPLEMENT_ACTIVE_STATUSES.includes(s)) return { group: 'in_progress', label: 'MVP running', tone: 'busy', kind: 'mvp' };
     return { group: 'in_progress', label: `MVP ${s.replace(/_/g, ' ')}`, tone: 'idle', kind: 'mvp' };
   }
